@@ -1,0 +1,19 @@
+{
+  "Name": "Rosé Pine Dawn",
+  "Light": true,
+  "Colors": {
+    "Background": "#FFFAF4ED",
+    "Surface": "#FFF2E9E1",
+    "Ink": "#FF575279",
+    "MutedInk": "#FF797593",
+    "Accent": "#FF286983",
+    "Focus": "#FF575279",
+    "OnFocus": "#FFFAF4ED",
+    "Scrim": "#F5FAF4ED",
+    "ScrimSoft": "#8CFAF4ED",
+    "Glass": "#B3FFFAF3",
+    "GlassBorder": "#1A000000",
+    "Success": "#FF56949F",
+    "Warning": "#FFEA9D34"
+  }
+}

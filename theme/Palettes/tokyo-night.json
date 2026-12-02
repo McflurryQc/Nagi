@@ -1,0 +1,19 @@
+{
+  "Name": "Tokyo Night",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF1A1B26",
+    "Surface": "#FF292E42",
+    "Ink": "#FFC0CAF5",
+    "MutedInk": "#FFA9B1D6",
+    "Accent": "#FF7AA2F7",
+    "Focus": "#FFC0CAF5",
+    "OnFocus": "#FF1A1B26",
+    "Scrim": "#F51A1B26",
+    "ScrimSoft": "#8C1A1B26",
+    "Glass": "#8516161E",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FF9ECE6A",
+    "Warning": "#FFE0AF68"
+  }
+}

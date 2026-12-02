@@ -1,0 +1,19 @@
+{
+  "Name": "Kanagawa",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF1F1F28",
+    "Surface": "#FF2A2A37",
+    "Ink": "#FFDCD7BA",
+    "MutedInk": "#FFC8C093",
+    "Accent": "#FF7E9CD8",
+    "Focus": "#FFDCD7BA",
+    "OnFocus": "#FF1F1F28",
+    "Scrim": "#F51F1F28",
+    "ScrimSoft": "#8C1F1F28",
+    "Glass": "#8516161D",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FF98BB6C",
+    "Warning": "#FFE6C384"
+  }
+}
