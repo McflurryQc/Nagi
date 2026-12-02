@@ -1,0 +1,12 @@
+bin/
+obj/
+dist/
+.vs/
+*.user
+
+# Workspace files that must never be committed
+CLAUDE*.md
+openspec/
+.claude/
+.agents/
+reference/
