@@ -15,6 +15,7 @@ namespace Nagi.Core
         private readonly bool active;
         private SettingsWatcher settingsWatcher;
         private GlassSurfaces glass;
+        private MotionPublisher motion;
 
         public override Guid Id => PluginId;
 
@@ -51,6 +52,8 @@ namespace Nagi.Core
             {
                 var appearance = new AppearancePublisher(app.Resources, palettes);
                 glass = new GlassSurfaces(app.Dispatcher);
+                motion = new MotionPublisher(app.Resources);
+                motion.Apply();
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
                 Publish(appearance, glass);
                 Settings.Changed += (s, e) => Publish(appearance, glass);
@@ -71,7 +74,11 @@ namespace Nagi.Core
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
         {
             if (glass == null) return;
-            Application.Current.Dispatcher.BeginInvoke(new Action(glass.AdoptExisting), DispatcherPriority.Loaded);
+            Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                glass.AdoptExisting();
+                motion.AdoptExisting();
+            }), DispatcherPriority.Loaded);
         }
 
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)

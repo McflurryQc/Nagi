@@ -247,11 +247,14 @@
     <CornerRadius x:Key="NagiIconButtonRadius">32</CornerRadius>
     <sys:Double x:Key="NagiIconSize">24</sys:Double>
 
+    <!-- Storyboards cannot use these: Playnite parses each theme file on its own, so a StaticResource cannot reach
+         this file, and WPF freezes storyboards, which a DynamicResource prevents. Nagi Core runs the animations on
+         named parts (NagiFocusLift) and publishes its exact values here, with the cubic-bezier curves (move
+         0.22,1,0.36,1; focus overshoot 0.34,1.56,0.64,1) in place of these stand-ins. -->
     <Duration x:Key="NagiDurationFocus">0:0:0.2</Duration>
     <Duration x:Key="NagiDurationMove">0:0:0.32</Duration>
     <Duration x:Key="NagiDurationScene">0:0:0.7</Duration>
     <KeySpline x:Key="NagiCurveMove">0.22,1 0.36,1</KeySpline>
-    <!-- WPF key splines stay within 0..1, so the focus overshoot (0.34, 1.56, 0.64, 1) is a back ease. -->
     <BackEase x:Key="NagiEaseFocus" EasingMode="EaseOut" Amplitude="0.35" />
     <QuinticEase x:Key="NagiEaseMove" EasingMode="EaseOut" />
 

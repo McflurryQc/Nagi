@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+
+namespace Nagi.Core
+{
+    // Runs the theme's motion: scales a control's NagiFocusLift part when it takes or loses focus, gives Playnite's
+    // background crossfade (FadeImage, 500 ms linear) the scene duration and the move curve, and publishes the values
+    // as Nagi* resources.
+    public sealed class MotionPublisher
+    {
+        public const string LiftPartName = "NagiFocusLift";
+
+        public static readonly Duration Focus = new Duration(TimeSpan.FromMilliseconds(200));
+        public static readonly Duration Move = new Duration(TimeSpan.FromMilliseconds(320));
+        public static readonly Duration Scene = new Duration(TimeSpan.FromMilliseconds(700));
+
+        private static readonly string[] FadeStoryboards = { "Image1FadeIn", "Image1FadeOut", "Image2FadeIn", "Image2FadeOut", "BorderDarkenFadeOut" };
+
+        private readonly ResourceDictionary resources;
+        private readonly List<WeakReference<FrameworkElement>> fades = new List<WeakReference<FrameworkElement>>();
+        private bool fadeWarned;
+        private bool fadeLogged;
+
+        public MotionPublisher(ResourceDictionary resources)
+        {
+            this.resources = resources;
+            MoveEase = Frozen(new CubicBezierEase(0.22, 1, 0.36, 1));
+            FocusEase = Frozen(new CubicBezierEase(0.34, 1.56, 0.64, 1));
+            EventManager.RegisterClassHandler(typeof(UserControl), FrameworkElement.SizeChangedEvent, new SizeChangedEventHandler(OnUserControlSized));
+            EventManager.RegisterClassHandler(typeof(Control), UIElement.GotFocusEvent, new RoutedEventHandler(OnFocusChanged));
+            EventManager.RegisterClassHandler(typeof(Control), UIElement.LostFocusEvent, new RoutedEventHandler(OnFocusChanged));
+        }
+
+        public IEasingFunction MoveEase { get; }
+
+        public IEasingFunction FocusEase { get; }
+
+        public void Apply()
+        {
+            resources["NagiDurationFocus"] = Focus;
+            resources["NagiDurationMove"] = Move;
+            resources["NagiDurationScene"] = Scene;
+            resources["NagiEaseMove"] = MoveEase;
+            resources["NagiEaseFocus"] = FocusEase;
+            foreach (var fade in LiveFades()) Tune(fade);
+        }
+
+        public void AdoptExisting()
+        {
+            var found = VisualTree.InAllWindows().OfType<FrameworkElement>().Where(IsFadeImage).ToList();
+            foreach (var fade in found) Track(fade);
+            NagiLog.Info($"Motion: {found.Count} background crossfades on screen at start");
+        }
+
+        private static CubicBezierEase Frozen(CubicBezierEase ease)
+        {
+            ease.Freeze();
+            return ease;
+        }
+
+        // Focus events bubble, so each ancestor control sees them too; only the control that changed is lifted.
+        private void OnFocusChanged(object sender, RoutedEventArgs e)
+        {
+            if (!ReferenceEquals(sender, e.OriginalSource) || !(sender is Control control)) return;
+            if (!(control.Template?.FindName(LiftPartName, control) is UIElement lift) || !(lift.RenderTransform is ScaleTransform scale)) return;
+            if (scale.IsFrozen)
+            {
+                // A template shares and freezes its Freezables; each item gets its own transform to animate.
+                scale = scale.Clone();
+                lift.RenderTransform = scale;
+            }
+
+            var focused = control.IsFocused;
+            var to = focused ? (control.TryFindResource("NagiFocusScale") is double value ? value : 1.12) : 1.0;
+            var animation = new DoubleAnimation(to, Focus) { EasingFunction = focused ? FocusEase : MoveEase };
+            animation.Freeze();
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, animation);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, animation);
+        }
+
+        private static bool IsFadeImage(FrameworkElement element) => element.GetType().FullName == "Playnite.Controls.FadeImage";
+
+        private void OnUserControlSized(object sender, SizeChangedEventArgs e)
+        {
+            if (sender is FrameworkElement element && IsFadeImage(element)) Track(element);
+        }
+
+        private IEnumerable<FrameworkElement> LiveFades()
+        {
+            fades.RemoveAll(r => !r.TryGetTarget(out _));
+            return fades.Select(r => r.TryGetTarget(out var f) ? f : null).Where(f => f != null).ToList();
+        }
+
+        private void Track(FrameworkElement fade)
+        {
+            if (fades.Any(r => r.TryGetTarget(out var f) && ReferenceEquals(f, fade))) return;
+            fades.Add(new WeakReference<FrameworkElement>(fade));
+            Tune(fade);
+        }
+
+        // FadeImage keeps its storyboards in private fields; if a Playnite update renames them, the crossfade simply
+        // stays Playnite's own.
+        private void Tune(FrameworkElement fade)
+        {
+            foreach (var name in FadeStoryboards)
+            {
+                var field = fade.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+                if (!(field?.GetValue(fade) is Storyboard storyboard) || storyboard.IsFrozen)
+                {
+                    if (!fadeWarned) NagiLog.Info($"Motion: FadeImage.{name} not found or frozen; the background crossfade stays Playnite's");
+                    fadeWarned = true;
+                    continue;
+                }
+
+                foreach (var animation in storyboard.Children.OfType<DoubleAnimation>())
+                {
+                    animation.Duration = Scene;
+                    animation.EasingFunction = MoveEase;
+                }
+            }
+
+            if (!fadeLogged && !fadeWarned) NagiLog.Info($"Motion: background crossfade set to {Scene.TimeSpan.TotalMilliseconds} ms on the move curve");
+            fadeLogged = true;
+        }
+    }
+}
