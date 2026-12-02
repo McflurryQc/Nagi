@@ -61,7 +61,7 @@
                                     BorderThickness="2" BorderBrush="{DynamicResource NagiSurfaceBrush}"
                                     Grid.Column="1" Width="26" Height="26">
                                 <Viewbox x:Name="CheckIcon" Visibility="Collapsed">
-                                    <TextBlock Text="b" FontFamily="Marlett" Foreground="White"
+                                    <TextBlock Text="b" FontFamily="Marlett" Foreground="{DynamicResource NagiInkBrush}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Viewbox>
                             </Border>

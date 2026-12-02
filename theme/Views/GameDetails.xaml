@@ -48,7 +48,7 @@
                                Source="{Binding LibraryPlugin.LibraryIcon}"
                                Height="48" RenderOptions.BitmapScalingMode="Fant">
                             <Image.Effect>
-                                <DropShadowEffect Color="White" BlurRadius="20" ShadowDepth="0"
+                                <DropShadowEffect Color="{DynamicResource NagiInkColor}" BlurRadius="20" ShadowDepth="0"
                                                   RenderingBias="Quality" Opacity="1"/>
                             </Image.Effect>
                         </Image>
@@ -59,10 +59,10 @@
 
                             <TextBlock Style="{DynamicResource TextBlockBaseStyle}"
                                        Text="{Binding DisplayName}"
-                                       Foreground="White" FontFamily="{DynamicResource FontTitilliumWebBold}"
+                                       Foreground="{DynamicResource NagiInkBrush}" FontFamily="{DynamicResource FontTitilliumWebBold}"
                                        FontSize="38" DockPanel.Dock="Top">
                                 <TextBlock.Effect>
-                                    <DropShadowEffect ShadowDepth="2" Color="Black"
+                                    <DropShadowEffect ShadowDepth="2" Color="{DynamicResource NagiBackgroundColor}"
                                                       RenderingBias="Quality" Opacity="1"/>
                                 </TextBlock.Effect>
                             </TextBlock>

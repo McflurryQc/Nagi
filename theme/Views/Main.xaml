@@ -47,7 +47,7 @@
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding PowerStatus.Charge}" Value="Critical">
                                                     <Setter Property="Content" Value="{DynamicResource BatteryStatusCritical}" />
-                                                    <Setter Property="Foreground" Value="Red" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource NagiWarningBrush}" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding PowerStatus.Charge}" Value="Low">
                                                     <Setter Property="Content" Value="{DynamicResource BatteryStatusLow}" />
@@ -92,7 +92,7 @@
                                         <Grid>
                                             <TextBlock Text="&#xeea3;" FontFamily="{StaticResource FontIcoFont}"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2"
-                                                       Foreground="White" FontSize="30" />
+                                                       Foreground="{DynamicResource NagiInkBrush}" FontSize="30" />
                                             <TextBlock Text="&#x25CF;" Foreground="{DynamicResource NagiAccentBrush}"
                                                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                                        FontSize="24" Margin="0,0,5,0" />
@@ -213,7 +213,7 @@
                                                 TextAlignment="Center"
                                                 Style="{DynamicResource TextBlockBaseStyle}"
                                                 Text="{DynamicResource LOCGameListSearchResults}"/>
-                                    <TextBlock  Foreground="White"
+                                    <TextBlock  Foreground="{DynamicResource NagiInkBrush}"
                                                 TextAlignment="Center"
                                                 Style="{DynamicResource TextBlockBaseStyle}"
                                                 Text="{Binding AppSettings.Fullscreen.FilterSettings.Name}"/>
