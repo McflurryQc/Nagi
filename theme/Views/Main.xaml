@@ -41,6 +41,99 @@
         </Grid>
     </DataTemplate>
 
+    <Style x:Key="NagiSectionKeyStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="ExtraBold" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiMutedInkBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="12,0" />
+    </Style>
+
+    <!-- The current section is a filled pill; the others are muted text on the group's glass. -->
+    <Style x:Key="NagiSectionStyle" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="Fill" Height="48" CornerRadius="24" Padding="22,0" Background="Transparent">
+                            <TextBlock x:Name="Label" Text="{Binding Label}" FontFamily="{DynamicResource NagiFont}" FontSize="18"
+                                       FontWeight="Bold" Foreground="{DynamicResource NagiInkBrush}" Opacity="0.72"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <!-- A gap between ring and pill keeps the ring visible around the filled, ink-coloured pill. -->
+                        <Border x:Name="Ring" CornerRadius="30" Margin="-6" BorderThickness="3"
+                                BorderBrush="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                            <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiInkBrush}" />
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource NagiBackgroundBrush}" />
+                            <Setter TargetName="Label" Property="Opacity" Value="1" />
+                        </DataTrigger>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="NagiTopBarCircleStyle" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Width" Value="52" />
+        <Setter Property="Height" Value="52" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="26" />
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Ellipse x:Name="Ring" Margin="-4" StrokeThickness="3" Stroke="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="NagiAvatarStyle" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Width" Value="52" />
+        <Setter Property="Height" Value="52" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Ellipse>
+                            <Ellipse.Fill>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="{DynamicResource NagiAccentColor}" Offset="0" />
+                                    <GradientStop Color="#FF1A1F2B" Offset="1" />
+                                </LinearGradientBrush>
+                            </Ellipse.Fill>
+                        </Ellipse>
+                        <TextBlock Text="{DynamicResource NagiUserInitial}" FontFamily="{DynamicResource NagiFont}" FontSize="20"
+                                   FontWeight="ExtraBold" Foreground="{DynamicResource NagiBackgroundBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Ellipse x:Name="Ring" Margin="-4" StrokeThickness="3" Stroke="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Nagi Core focuses the cover and scales NagiFocusLift; it grows from its bottom-left corner like the canvas. -->
     <Style x:Key="NagiCoverStyle" TargetType="Button">
         <Setter Property="Width" Value="184" />
@@ -190,120 +283,75 @@
                                             Visibility="{DynamicResource NagiHomeVisibility}"
                                             ContentTemplate="{DynamicResource NagiHomeTemplate}" />
 
-                            <Grid Grid.Row="0" Height="110">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="100" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="100" />
-                                </Grid.ColumnDefinitions>
-
-                                <Grid Grid.Column="1" VerticalAlignment="Center" Margin="0,0,50,0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <Control Style="{DynamicResource NagiMarkStyle}" Margin="0,0,16,0" />
-                                    <Border Grid.Column="1" Style="{DynamicResource NagiGlassStyle}" HorizontalAlignment="Left"
-                                            Height="{DynamicResource NagiIconButtonSize}" Padding="24,0"
-                                            CornerRadius="{DynamicResource NagiIconButtonRadius}">
-                                        <FilterPresetSelector x:Name="PART_FilterPresetSelector" VerticalAlignment="Center" />
+                            <!-- Floats over the art with no bar behind it; each group sits on its own glass. Nagi Core fills
+                                 NagiSections, NagiClockText and NagiUserInitial, and moves focus here with Up. -->
+                            <Grid x:Name="NagiTopBar" Grid.Row="0" Margin="{DynamicResource NagiTopBarMargin}" Height="64">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <Control Style="{DynamicResource NagiMarkStyle}" Width="52" Height="52" Margin="0,0,16,0"
+                                             VerticalAlignment="Center" />
+                                    <Border Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="6">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{DynamicResource NagiKeyPreviousSection}" Style="{StaticResource NagiSectionKeyStyle}" />
+                                            <ItemsControl ItemsSource="{DynamicResource NagiSections}" Focusable="False" VerticalAlignment="Center">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Button Style="{StaticResource NagiSectionStyle}" Command="{Binding Pick}" Margin="2,0" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Text="{DynamicResource NagiKeyNextSection}" Style="{StaticResource NagiSectionKeyStyle}" />
+                                        </StackPanel>
                                     </Border>
-                                </Grid>
+                                </StackPanel>
 
-                                <Border Grid.Column="2" Grid.ColumnSpan="6" Style="{DynamicResource NagiGlassStyle}"
-                                        VerticalAlignment="Center" Height="{DynamicResource NagiIconButtonSize}"
-                                        CornerRadius="{DynamicResource NagiIconButtonRadius}" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <ButtonEx x:Name="PART_ButtonProgramUpdate" Style="{StaticResource NagiTopBarCircleStyle}" Margin="0,0,12,0">
+                                        <TextBlock Text="&#xef08;" FontFamily="{StaticResource FontIcoFont}" FontSize="24"
+                                                   Foreground="{DynamicResource NagiAccentBrush}" />
+                                    </ButtonEx>
 
-                                <ContentControl x:Name="PART_ElemBatteryStatus" Focusable="False" FontSize="42"
-                                            VerticalAlignment="Center" Margin="10,0,10,0"
-                                            Grid.Column="2">
-                                    <ContentControl.Style>
-                                        <Style TargetType="ContentControl">
-                                            <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding PowerStatus.Charge}" Value="Critical">
-                                                    <Setter Property="Content" Value="{DynamicResource BatteryStatusCritical}" />
-                                                    <Setter Property="Foreground" Value="{DynamicResource NagiWarningBrush}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding PowerStatus.Charge}" Value="Low">
-                                                    <Setter Property="Content" Value="{DynamicResource BatteryStatusLow}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding PowerStatus.Charge}" Value="Medium">
-                                                    <Setter Property="Content" Value="{DynamicResource BatteryStatusMedium}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding PowerStatus.Charge}" Value="High">
-                                                    <Setter Property="Content" Value="{DynamicResource BatteryStatusHigh}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding PowerStatus.IsCharging}" Value="True">
-                                                    <Setter Property="Content" Value="{DynamicResource BatteryStatusCharging}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </ContentControl.Style>
-                                </ContentControl>
-
-                                <TextBlock x:Name="PART_TextBatteryPercentage" Style="{DynamicResource TextBlockBaseStyle}"
-                                       VerticalAlignment="Center" Margin="0,0,20,0"
-                                       Grid.Column="3"/>
-
-                                <TextBlock x:Name="PART_TextClock" Style="{DynamicResource TextBlockBaseStyle}"
-                                       VerticalAlignment="Center" Margin="20,0,20,0"
-                                       Grid.Column="4"/>
-
-                                <ButtonEx x:Name="PART_ButtonProgramUpdate" VerticalAlignment="Center"
-                                          Margin="10,0,10,0" Height="48" MinWidth="48"
-                                          Style="{DynamicResource ButtonTopMenu}"                                          
-                                          Grid.Column="5">
-                                    <ButtonEx.Content>
-                                        <TextBlock Text="&#xef08;" FontFamily="{StaticResource FontIcoFont}"                                                   
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2"
-                                                   Foreground="{DynamicResource NagiAccentBrush}" FontSize="30" />
-                                    </ButtonEx.Content>
-                                </ButtonEx>
-
-                                <ButtonEx x:Name="PART_ButtonNotifications" VerticalAlignment="Center"
-                                          Margin="10,0,10,0" Height="48" MinWidth="48"
-                                          Grid.Column="6">
-                                    <Button.Content>
+                                    <ButtonEx x:Name="PART_ButtonNotifications" Margin="0,0,12,0">
                                         <Grid>
-                                            <TextBlock Text="&#xeea3;" FontFamily="{StaticResource FontIcoFont}"
-                                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2"
-                                                       Foreground="{DynamicResource NagiInkBrush}" FontSize="30" />
-                                            <TextBlock Text="&#x25CF;" Foreground="{DynamicResource NagiAccentBrush}"
-                                                       HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                                       FontSize="24" Margin="0,0,5,0" />
+                                            <TextBlock Text="&#xeea3;" FontFamily="{StaticResource FontIcoFont}" FontSize="24"
+                                                       Foreground="{DynamicResource NagiInkBrush}" />
+                                            <Ellipse Width="10" Height="10" Fill="{DynamicResource NagiAccentBrush}"
+                                                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-4,0" />
                                         </Grid>
-                                    </Button.Content>
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource ButtonTopMenu}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Api Notifications.Count}" Value="0">
-                                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </ButtonEx>
+                                        <ButtonEx.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource NagiTopBarCircleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Api Notifications.Count}" Value="0">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ButtonEx.Style>
+                                    </ButtonEx>
 
-                                <ButtonEx x:Name="PART_ButtonMainMenu" VerticalAlignment="Center"
-                                          Style="{DynamicResource ButtonTopMenu}"
-                                          Margin="10,0,10,0" Height="48" MinWidth="48"
-                                          Grid.Column="7">
-                                    <Button.Content>
-                                        <Image RenderOptions.BitmapScalingMode="Fant" Margin="2"
-                                           Source="{ThemeFile 'Images/applogo_clean.png'}" />
-                                    </Button.Content>
-                                </ButtonEx>
+                                    <Border Style="{DynamicResource NagiGlassStyle}" Height="52" CornerRadius="26" Padding="20,0"
+                                            Margin="0,0,12,0" Visibility="{DynamicResource NagiClockVisibility}">
+                                        <TextBlock Text="{DynamicResource NagiClockText}" FontFamily="{DynamicResource NagiFont}"
+                                                   FontSize="20" FontWeight="ExtraBold" Foreground="{DynamicResource NagiInkBrush}"
+                                                   VerticalAlignment="Center" />
+                                    </Border>
+
+                                    <!-- Playnite has no user picture, so the avatar is the initial; it opens Playnite's menu. -->
+                                    <ButtonEx x:Name="PART_ButtonMainMenu" Style="{StaticResource NagiAvatarStyle}" />
+                                </StackPanel>
                             </Grid>
 
-                            <Grid Grid.Row="1" Visibility="{DynamicResource NagiLibraryVisibility}">
+                            <Grid x:Name="NagiLibraryView" Grid.Row="1" Visibility="{DynamicResource NagiLibraryVisibility}">
                             <DockPanel>
+                                <Border DockPanel.Dock="Top" Style="{DynamicResource NagiGlassStyle}" HorizontalAlignment="Left"
+                                        Height="52" CornerRadius="26" Padding="24,0" Margin="72,8,0,8">
+                                    <FilterPresetSelector x:Name="PART_FilterPresetSelector" VerticalAlignment="Center" />
+                                </Border>
+
                                 <Filters x:Name="PART_ElemFilters"
                                          DockPanel.Dock="Left" Focusable="False" />
 
@@ -353,7 +401,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Grid Grid.Row="2" Height="100" Visibility="{DynamicResource NagiLibraryVisibility}">
+                            <Grid x:Name="NagiLibraryFooter" Grid.Row="2" Height="100" Visibility="{DynamicResource NagiLibraryVisibility}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="100" />
                                     <ColumnDefinition Width="Auto" />
