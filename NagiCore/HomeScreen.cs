@@ -18,8 +18,11 @@ namespace Nagi.Core
         public const string ArtHostName = "NagiHomeArt";
         public const string ShelfName = "NagiHomeShelf";
         public const string ArtZoomName = "NagiArtZoom";
+        public const string InfoName = "NagiHomeInfo";
 
-        private const double CoverStride = 184 + 22;
+        private const double CoverGap = 22;
+        private const double CoverStride = 184 + CoverGap;
+        private const double ShelfInset = 72;
         private const int CoverDecodeWidth = 400;
         private const double ZoomedScale = 1.06;
         private static readonly Duration ZoomDuration = new Duration(TimeSpan.FromSeconds(9));
@@ -31,6 +34,7 @@ namespace Nagi.Core
         private ContentControl host;
         private ContentControl artHost;
         private int index;
+        private int textVersion;
 
         public HomeScreen(IPlayniteAPI api, GlassSurfaces glass, MotionPublisher motion)
         {
@@ -58,7 +62,7 @@ namespace Nagi.Core
 
         public void Focus() => host.Dispatcher.BeginInvoke(new Action(() =>
         {
-            SlideShelf();
+            SlideShelf(false);
             FocusCover(index);
         }), DispatcherPriority.Loaded);
 
@@ -66,13 +70,14 @@ namespace Nagi.Core
         public bool Handle(NagiInput input)
         {
             if (input.Kind == InputKind.Release || input.Kind == InputKind.Hold) return true;
+            var repeating = input.Kind == InputKind.Repeat;
             switch (input.Action)
             {
                 case NagiAction.MoveLeft:
-                    Select(index - 1, true);
+                    Select(index - 1, true, repeating);
                     break;
                 case NagiAction.MoveRight:
-                    Select(index + 1, true);
+                    Select(index + 1, true, repeating);
                     break;
             }
 
@@ -111,16 +116,18 @@ namespace Nagi.Core
             }).ContinueWith(t => NagiLog.Error("Home: covers failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
         }
 
-        private void Select(int wanted, bool focus)
+        private void Select(int wanted, bool focus, bool repeating = false)
         {
             if (model.Games.Count == 0) return;
             var next = Math.Max(0, Math.Min(model.Games.Count - 1, wanted));
             var changed = next != index || model.Selected == null;
             index = next;
             model.Selected = model.Games[index];
-            SlideShelf();
+            SlideShelf(repeating);
             if (focus) FocusCover(index);
-            if (changed) ShowArt(model.Selected);
+            if (!changed) return;
+            ShowArt(model.Selected);
+            ShowText(model.Selected);
         }
 
         private void OnCoverFocused(object sender, RoutedEventArgs e)
@@ -140,7 +147,9 @@ namespace Nagi.Core
         }
 
         // The lifted cover grows over its right-hand neighbour, which is drawn later, so it is raised above the row.
-        private void SlideShelf()
+        // A held direction repeats faster than a full move, so repeated steps slide in half a focus duration to keep the
+        // focused cover at the anchor instead of trailing it.
+        private void SlideShelf(bool repeating)
         {
             var shelf = Shelf;
             if (shelf == null) return;
@@ -156,7 +165,50 @@ namespace Nagi.Core
                 shelf.RenderTransform = slide;
             }
 
-            slide.X = -Math.Max(0, index - 1) * CoverStride;
+            var target = -Math.Min(Math.Max(0, index - 1) * CoverStride, LastSlide());
+            if (!motion.Profile.Slide)
+            {
+                slide.BeginAnimation(TranslateTransform.XProperty, null);
+                slide.X = target;
+                return;
+            }
+
+            var duration = repeating ? new Duration(TimeSpan.FromTicks(motion.Profile.Focus.TimeSpan.Ticks / 2)) : motion.Profile.Move;
+            var animation = new DoubleAnimation(target, duration) { EasingFunction = motion.MoveEase };
+            animation.Freeze();
+            slide.BeginAnimation(TranslateTransform.XProperty, animation);
+        }
+
+        // At the end of the row the anchor gives way so the last cover rests at the right inset instead of leaving a gap.
+        private double LastSlide()
+        {
+            var visible = host.ActualWidth - 2 * ShelfInset;
+            if (visible <= 0) return double.MaxValue;
+            return Math.Max(0, model.Games.Count * CoverStride - CoverGap - visible);
+        }
+
+        // The old text fades out while the new art starts; the new text follows once the art has a head start.
+        private void ShowText(HomeGame game)
+        {
+            var version = ++textVersion;
+            var info = VisualTree.Named<FrameworkElement>(host, InfoName);
+            if (info == null || model.Info == null)
+            {
+                model.Info = game;
+                return;
+            }
+
+            var profile = motion.Profile;
+            var fadeOut = new DoubleAnimation(0, new Duration(profile.TextDelay)) { EasingFunction = motion.MoveEase };
+            fadeOut.Completed += (s, e) =>
+            {
+                if (version != textVersion) return;
+                model.Info = game;
+                var fadeIn = new DoubleAnimation(1, profile.Focus) { EasingFunction = motion.MoveEase };
+                fadeIn.Freeze();
+                info.BeginAnimation(UIElement.OpacityProperty, fadeIn);
+            };
+            info.BeginAnimation(UIElement.OpacityProperty, fadeOut);
         }
 
         private void ShowArt(HomeGame game)
