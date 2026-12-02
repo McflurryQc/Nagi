@@ -35,12 +35,18 @@
                                     <ColumnDefinition Width="100" />
                                 </Grid.ColumnDefinitions>
 
-                                <Border Grid.Column="1" Style="{DynamicResource NagiGlassStyle}"
-                                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,50,0"
-                                        Height="{DynamicResource NagiIconButtonSize}" Padding="24,0"
-                                        CornerRadius="{DynamicResource NagiIconButtonRadius}">
-                                    <FilterPresetSelector x:Name="PART_FilterPresetSelector" VerticalAlignment="Center" />
-                                </Border>
+                                <Grid Grid.Column="1" VerticalAlignment="Center" Margin="0,0,50,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Control Style="{DynamicResource NagiMarkStyle}" Margin="0,0,16,0" />
+                                    <Border Grid.Column="1" Style="{DynamicResource NagiGlassStyle}" HorizontalAlignment="Left"
+                                            Height="{DynamicResource NagiIconButtonSize}" Padding="24,0"
+                                            CornerRadius="{DynamicResource NagiIconButtonRadius}">
+                                        <FilterPresetSelector x:Name="PART_FilterPresetSelector" VerticalAlignment="Center" />
+                                    </Border>
+                                </Grid>
 
                                 <Border Grid.Column="2" Grid.ColumnSpan="6" Style="{DynamicResource NagiGlassStyle}"
                                         VerticalAlignment="Center" Height="{DynamicResource NagiIconButtonSize}"
@@ -168,8 +174,8 @@
                                     BorderBrush="{DynamicResource NagiGlassBorderBrush}" BorderThickness="1"
                                     IsHitTestVisible="False">
                                 <StackPanel Orientation="Horizontal">
-                                    <Path Data="{DynamicResource NagiGlyph}" Fill="{DynamicResource NagiAccentBrush}"
-                                          Stretch="Uniform" Height="20" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                    <Control Style="{DynamicResource NagiMarkStyle}" Width="28" Height="28"
+                                             VerticalAlignment="Center" Margin="-12,0,12,0" />
                                     <TextBlock Text="{DynamicResource NagiTextCoreNeeded}"
                                                FontFamily="{DynamicResource NagiFont}" FontWeight="Medium"
                                                Foreground="{DynamicResource NagiInkBrush}"

@@ -135,6 +135,85 @@
         <Setter Property="Fill" Value="{DynamicResource NagiInkBrush}" />
     </Style>
 
+    <!-- Drawn at the canvas size and scaled: a 120 square, radius 30, the kanji's ink about two thirds of the side. -->
+    <Style x:Key="NagiMarkStyle" TargetType="Control">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Width" Value="{DynamicResource NagiIconButtonSize}" />
+        <Setter Property="Height" Value="{DynamicResource NagiIconButtonSize}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Control">
+                    <Viewbox>
+                        <Grid Width="120" Height="120">
+                            <Border CornerRadius="30" Background="{DynamicResource NagiAccentBrush}" />
+                            <Border CornerRadius="30">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0.25,0.07" EndPoint="0.75,0.93">
+                                        <GradientStop Color="#00000000" Offset="0" />
+                                        <GradientStop Color="#73000000" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <Path Data="{DynamicResource NagiGlyph}" Fill="{DynamicResource NagiBackgroundBrush}"
+                                  Stretch="Uniform" Width="79" Height="71" />
+                        </Grid>
+                    </Viewbox>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- WPF text has no letter spacing, so the tracked wordmark sets each letter on its own. The content, if any,
+         is the caption under it. -->
+    <Style x:Key="NagiWordmarkStyle" TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <StackPanel>
+                        <ItemsControl Focusable="False">
+                            <ItemsControl.ItemsSource>
+                                <sys:String>NAGI</sys:String>
+                            </ItemsControl.ItemsSource>
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" FontSize="72" FontWeight="ExtraBold" Margin="0,0,14,0"
+                                               Foreground="{DynamicResource NagiInkBrush}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl x:Name="Caption" Focusable="False" ItemsSource="{TemplateBinding Content}" Margin="0,4,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" FontSize="18" FontWeight="Bold" Margin="0,0,6,0"
+                                               Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Content" Value="{x:Null}">
+                            <Setter TargetName="Caption" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <sys:Double x:Key="NagiTextDisplay">92</sys:Double>
     <sys:Double x:Key="NagiTextTitle">64</sys:Double>
     <sys:Double x:Key="NagiTextHeading">38</sys:Double>
