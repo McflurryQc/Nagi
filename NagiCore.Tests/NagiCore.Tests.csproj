@@ -18,4 +18,8 @@
     <ProjectReference Include="..\NagiCore\NagiCore.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\theme\theme.yaml" Link="theme.yaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
