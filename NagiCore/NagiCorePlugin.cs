@@ -18,6 +18,7 @@ namespace Nagi.Core
         private MotionPublisher motion;
         private NagiShell shell;
         private TopBar topBar;
+        private HintBar hints;
 
         public override Guid Id => PluginId;
 
@@ -59,15 +60,16 @@ namespace Nagi.Core
                 motion = new MotionPublisher(app.Resources);
                 Input = new InputRouter(app.Dispatcher);
                 topBar = new TopBar(app.Resources, app.Dispatcher);
-                shell = new NagiShell(app.Resources, Input, new HomeScreen(api, glass, motion), topBar, motion);
+                hints = new HintBar(app.Resources);
+                shell = new NagiShell(app.Resources, Input, new HomeScreen(api, glass, motion), topBar, hints, motion);
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
-                Publish(appearance, glass, motion, topBar);
-                Settings.Changed += (s, e) => Publish(appearance, glass, motion, topBar);
+                Publish(appearance, glass, motion, topBar, hints);
+                Settings.Changed += (s, e) => Publish(appearance, glass, motion, topBar, hints);
                 settingsWatcher = new SettingsWatcher(settingsFile, Settings, app.Dispatcher);
             });
         }
 
-        private static void Publish(AppearancePublisher appearance, GlassSurfaces glass, MotionPublisher motion, TopBar topBar)
+        private static void Publish(AppearancePublisher appearance, GlassSurfaces glass, MotionPublisher motion, TopBar topBar, HintBar hints)
         {
             var settings = Settings.Current;
             var palette = appearance.Apply(settings);
@@ -77,6 +79,7 @@ namespace Nagi.Core
             NagiLog.Info($"Appearance: palette {palette?.Id ?? "none"} (asked {settings.Palette}), accent {(settings.Accent.Length > 0 ? settings.Accent : "from palette")}, corners {settings.Corners}, glass {(glass.Enabled ? "blurred, art toned " + glass.Tone : "solid")}");
             motion.Apply(settings);
             topBar.Apply(settings);
+            hints.Apply(settings);
         }
 
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
@@ -87,6 +90,7 @@ namespace Nagi.Core
                 glass.AdoptExisting();
                 motion.AdoptExisting();
                 motion.UseDisplay(Application.Current.MainWindow);
+                hints.ClaimPlaynitePrompts();
                 shell.Start(Application.Current.MainWindow);
             }), DispatcherPriority.Loaded);
         }

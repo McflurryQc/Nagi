@@ -14,7 +14,6 @@ Assets that came with the template, as Playnite ships them:
 
 - `theme\Fonts\TitilliumWeb-*.ttf`: Titillium Web, SIL Open Font License 1.1.
 - `theme\Fonts\icofont.ttf`: IcoFont.
-- `theme\Fonts\XBOXONE.ttf`, `theme\Fonts\PlayStation4.ttf`: controller button fonts.
 - `theme\Audio\navigation.wav`, `theme\Audio\activation.wav`: Kenney, https://www.kenney.nl, CC0.
 - `theme\Audio\background.mp3`: "Shades of Orange" from ZapSplat, https://www.zapsplat.com, attribution licence.
 

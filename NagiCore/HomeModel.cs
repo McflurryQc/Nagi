@@ -47,20 +47,7 @@ namespace Nagi.Core
         }
     }
 
-    public sealed class Hint
-    {
-        public Hint(string key, string label)
-        {
-            Key = key;
-            Label = label;
-        }
-
-        public string Key { get; }
-
-        public string Label { get; }
-    }
-
-    // What Home's theme templates bind to: NagiHomeTemplate (info, shelf, hints) and NagiHomeArtTemplate (the art).
+    // What Home's theme templates bind to: NagiHomeTemplate (info and shelf) and NagiHomeArtTemplate (the art).
     public sealed class HomeModel : Observable
     {
         private HomeGame selected;
@@ -70,11 +57,6 @@ namespace Nagi.Core
         private string shelfTitle;
 
         public ObservableCollection<HomeGame> Games { get; } = new ObservableCollection<HomeGame>();
-
-        public IList<Hint> Hints { get; } = new List<Hint>
-        {
-            new Hint("A", "Play"), new Hint("X", "Options"), new Hint("Y", "Search"), new Hint("≡", "Sort"), new Hint("⧉", "Library")
-        };
 
         public HomeGame Selected
         {

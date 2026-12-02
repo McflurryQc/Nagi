@@ -28,6 +28,7 @@ namespace Nagi.Core
         private readonly ResourceDictionary resources;
         private readonly HomeScreen home;
         private readonly TopBar topBar;
+        private readonly HintBar hints;
         private readonly MotionPublisher motion;
         private Window window;
         private FrameworkElement topBarElement;
@@ -35,11 +36,12 @@ namespace Nagi.Core
         private bool homeReady;
         private bool restoreOnActivate;
 
-        public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, TopBar topBar, MotionPublisher motion)
+        public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, TopBar topBar, HintBar hints, MotionPublisher motion)
         {
             this.resources = resources;
             this.home = home;
             this.topBar = topBar;
+            this.hints = hints;
             this.motion = motion;
             topBar.Picked += Switch;
             input.Listen(Handle, button => Current == NagiScreen.Home || button == PadButton.View);
@@ -60,6 +62,7 @@ namespace Nagi.Core
                 restoreOnActivate = false;
                 FocusContent();
             };
+            window.AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((s, e) => ShowHints()), true);
             homeReady = home.Attach(window);
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0);
         }
@@ -89,7 +92,11 @@ namespace Nagi.Core
             Publish();
             if (direction != 0) SlideIn(screen, direction);
             FocusContent();
+            ShowHints();
         }
+
+        private void ShowHints() =>
+            hints.Show(InTopBar() ? HintPlace.TopBar : Current == NagiScreen.Home ? HintPlace.HomeShelf : HintPlace.Library);
 
         private void FocusContent()
         {
