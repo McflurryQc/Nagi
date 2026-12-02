@@ -24,5 +24,15 @@ namespace Nagi.Core
 
         public static T Named<T>(DependencyObject root, string name) where T : FrameworkElement =>
             Descendants(root).OfType<T>().FirstOrDefault(e => e.Name == name);
+
+        public static bool IsInside(DependencyObject ancestor, DependencyObject node)
+        {
+            for (var at = node; at != null; at = at is Visual ? VisualTreeHelper.GetParent(at) : LogicalTreeHelper.GetParent(at))
+            {
+                if (ReferenceEquals(at, ancestor)) return true;
+            }
+
+            return false;
+        }
     }
 }

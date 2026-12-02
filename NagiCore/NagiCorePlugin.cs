@@ -17,6 +17,7 @@ namespace Nagi.Core
         private GlassSurfaces glass;
         private MotionPublisher motion;
         private NagiShell shell;
+        private TopBar topBar;
 
         public override Guid Id => PluginId;
 
@@ -57,15 +58,16 @@ namespace Nagi.Core
                 glass = new GlassSurfaces(app.Dispatcher);
                 motion = new MotionPublisher(app.Resources);
                 Input = new InputRouter(app.Dispatcher);
-                shell = new NagiShell(app.Resources, Input, new HomeScreen(api, glass, motion));
+                topBar = new TopBar(app.Resources, app.Dispatcher);
+                shell = new NagiShell(app.Resources, Input, new HomeScreen(api, glass, motion), topBar, motion);
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
-                Publish(appearance, glass, motion);
-                Settings.Changed += (s, e) => Publish(appearance, glass, motion);
+                Publish(appearance, glass, motion, topBar);
+                Settings.Changed += (s, e) => Publish(appearance, glass, motion, topBar);
                 settingsWatcher = new SettingsWatcher(settingsFile, Settings, app.Dispatcher);
             });
         }
 
-        private static void Publish(AppearancePublisher appearance, GlassSurfaces glass, MotionPublisher motion)
+        private static void Publish(AppearancePublisher appearance, GlassSurfaces glass, MotionPublisher motion, TopBar topBar)
         {
             var settings = Settings.Current;
             var palette = appearance.Apply(settings);
@@ -74,6 +76,7 @@ namespace Nagi.Core
             glass.Refresh();
             NagiLog.Info($"Appearance: palette {palette?.Id ?? "none"} (asked {settings.Palette}), accent {(settings.Accent.Length > 0 ? settings.Accent : "from palette")}, corners {settings.Corners}, glass {(glass.Enabled ? "blurred, art toned " + glass.Tone : "solid")}");
             motion.Apply(settings);
+            topBar.Apply(settings);
         }
 
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
