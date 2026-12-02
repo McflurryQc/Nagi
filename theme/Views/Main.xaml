@@ -22,8 +22,7 @@
                             <FadeImage x:Name="PART_ImageBackground" Grid.RowSpan="3"
                                        HorizontalAlignment="Center" VerticalAlignment="Top"/>
 
-                            <Grid Grid.Row="0" Background="{DynamicResource NagiScrimSoftBrush}"
-                                  Height="110">
+                            <Grid Grid.Row="0" Height="110">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="100" />
                                     <ColumnDefinition Width="*" />
@@ -36,7 +35,16 @@
                                     <ColumnDefinition Width="100" />
                                 </Grid.ColumnDefinitions>
 
-                                <FilterPresetSelector x:Name="PART_FilterPresetSelector" Grid.Column="1" Margin="0,0,50,0" />
+                                <Border Grid.Column="1" Style="{DynamicResource NagiGlassStyle}"
+                                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,50,0"
+                                        Height="{DynamicResource NagiIconButtonSize}" Padding="24,0"
+                                        CornerRadius="{DynamicResource NagiIconButtonRadius}">
+                                    <FilterPresetSelector x:Name="PART_FilterPresetSelector" VerticalAlignment="Center" />
+                                </Border>
+
+                                <Border Grid.Column="2" Grid.ColumnSpan="6" Style="{DynamicResource NagiGlassStyle}"
+                                        VerticalAlignment="Center" Height="{DynamicResource NagiIconButtonSize}"
+                                        CornerRadius="{DynamicResource NagiIconButtonRadius}" />
 
                                 <ContentControl x:Name="PART_ElemBatteryStatus" Focusable="False" FontSize="42"
                                             VerticalAlignment="Center" Margin="10,0,10,0"
