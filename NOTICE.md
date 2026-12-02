@@ -81,3 +81,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ## Palettes
+
+The files in `theme\Palettes` other than `nagi.json` take their colors from these published color schemes. Nagi
+assigns them to its own color roles and derives the translucent scrim and glass values.
+
+- `catppuccin-mocha.json`, `catppuccin-latte.json`: Catppuccin, https://github.com/catppuccin/catppuccin, MIT License,
+  Copyright (c) 2021-present Catppuccin Org.
+- `tokyo-night.json`: Tokyo Night, https://github.com/enkia/tokyo-night-vscode-theme, MIT License, by enkia.
+- `nord.json`: Nord, https://github.com/nordtheme/nord, MIT License, Copyright (c) 2016-present Sven Greb.
+- `gruvbox.json`: Gruvbox, https://github.com/morhetz/gruvbox, MIT/X11 License, by Pavel Pertsev (morhetz).
+- `rose-pine-dawn.json`: Rosé Pine, https://github.com/rose-pine/rose-pine-palette, MIT License, by the Rosé Pine
+  contributors.
+- `kanagawa.json`: Kanagawa, https://github.com/rebelot/kanagawa.nvim, MIT License, by Tommaso Laurenzi (rebelot).
+- `everforest.json`: Everforest, https://github.com/sainnhe/everforest, MIT License, by sainnhe.

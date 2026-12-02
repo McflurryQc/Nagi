@@ -1,0 +1,19 @@
+{
+  "Name": "Catppuccin Mocha",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF1E1E2E",
+    "Surface": "#FF313244",
+    "Ink": "#FFCDD6F4",
+    "MutedInk": "#FFA6ADC8",
+    "Accent": "#FF89B4FA",
+    "Focus": "#FFCDD6F4",
+    "OnFocus": "#FF1E1E2E",
+    "Scrim": "#F51E1E2E",
+    "ScrimSoft": "#8C1E1E2E",
+    "Glass": "#85181825",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FFA6E3A1",
+    "Warning": "#FFF9E2AF"
+  }
+}

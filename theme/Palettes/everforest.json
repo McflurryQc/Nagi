@@ -1,0 +1,19 @@
+{
+  "Name": "Everforest",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF2D353B",
+    "Surface": "#FF3D484D",
+    "Ink": "#FFD3C6AA",
+    "MutedInk": "#FF9DA9A0",
+    "Accent": "#FFA7C080",
+    "Focus": "#FFD3C6AA",
+    "OnFocus": "#FF2D353B",
+    "Scrim": "#F52D353B",
+    "ScrimSoft": "#8C2D353B",
+    "Glass": "#85232A2E",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FF83C092",
+    "Warning": "#FFDBBC7F"
+  }
+}

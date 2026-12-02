@@ -4,6 +4,7 @@
     <TargetFramework>net462</TargetFramework>
     <LangVersion>7.3</LangVersion>
     <Nullable>disable</Nullable>
+    <UseWPF>true</UseWPF>
     <IsPackable>false</IsPackable>
     <RootNamespace>Nagi.Core.Tests</RootNamespace>
   </PropertyGroup>
@@ -20,6 +21,8 @@
 
   <ItemGroup>
     <None Include="..\theme\theme.yaml" Link="theme.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\theme\Constants.xaml" Link="Constants.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\theme\Palettes\*.json" LinkBase="Palettes" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,19 @@
+{
+  "Name": "Gruvbox",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF282828",
+    "Surface": "#FF3C3836",
+    "Ink": "#FFEBDBB2",
+    "MutedInk": "#FFA89984",
+    "Accent": "#FFFE8019",
+    "Focus": "#FFEBDBB2",
+    "OnFocus": "#FF282828",
+    "Scrim": "#F5282828",
+    "ScrimSoft": "#8C282828",
+    "Glass": "#851D2021",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FFB8BB26",
+    "Warning": "#FFFABD2F"
+  }
+}

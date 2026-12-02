@@ -1,0 +1,19 @@
+{
+  "Name": "Nord",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF2E3440",
+    "Surface": "#FF3B4252",
+    "Ink": "#FFECEFF4",
+    "MutedInk": "#FFD8DEE9",
+    "Accent": "#FF88C0D0",
+    "Focus": "#FFECEFF4",
+    "OnFocus": "#FF2E3440",
+    "Scrim": "#F52E3440",
+    "ScrimSoft": "#8C2E3440",
+    "Glass": "#852E3440",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FFA3BE8C",
+    "Warning": "#FFEBCB8B"
+  }
+}

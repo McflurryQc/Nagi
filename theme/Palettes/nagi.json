@@ -1,0 +1,19 @@
+{
+  "Name": "Nagi",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF0B0D12",
+    "Surface": "#FF1A1F2B",
+    "Ink": "#FFF4F5F7",
+    "MutedInk": "#9EF4F5F7",
+    "Accent": "#FF9CCBFF",
+    "Focus": "#FFF4F5F7",
+    "OnFocus": "#FF0B0D12",
+    "Scrim": "#F50B0D12",
+    "ScrimSoft": "#8C0B0D12",
+    "Glass": "#85141820",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FF3DDC84",
+    "Warning": "#FFF2B134"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "Name": "Catppuccin Latte",
+  "Light": true,
+  "Colors": {
+    "Background": "#FFEFF1F5",
+    "Surface": "#FFCCD0DA",
+    "Ink": "#FF4C4F69",
+    "MutedInk": "#FF6C6F85",
+    "Accent": "#FF1E66F5",
+    "Focus": "#FF4C4F69",
+    "OnFocus": "#FFEFF1F5",
+    "Scrim": "#F5EFF1F5",
+    "ScrimSoft": "#8CEFF1F5",
+    "Glass": "#B3E6E9EF",
+    "GlassBorder": "#1A000000",
+    "Success": "#FF40A02B",
+    "Warning": "#FFDF8E1D"
+  }
+}
