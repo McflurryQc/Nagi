@@ -159,9 +159,14 @@
                                     Background="{DynamicResource NagiScrimBrush}"
                                     BorderBrush="{DynamicResource NagiGlassBorderBrush}" BorderThickness="1"
                                     IsHitTestVisible="False">
-                                <TextBlock Text="{DynamicResource NagiTextCoreNeeded}" Style="{StaticResource TextBlockBaseStyle}"
-                                           Foreground="{DynamicResource NagiInkBrush}"
-                                           FontSize="{DynamicResource NagiTextLabel}" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{DynamicResource NagiIconInfo}" Style="{DynamicResource NagiIconStyle}"
+                                          Stroke="{DynamicResource NagiAccentBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <TextBlock Text="{DynamicResource NagiTextCoreNeeded}"
+                                               FontFamily="{DynamicResource NagiFont}" FontWeight="Medium"
+                                               Foreground="{DynamicResource NagiInkBrush}"
+                                               FontSize="{DynamicResource NagiTextLabel}" VerticalAlignment="Center" />
+                                </StackPanel>
                             </Border>
 
                             <Grid Grid.Row="2" Background="{DynamicResource TopBarBackgroundBrush}"
