@@ -16,7 +16,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsFocused" Value="True">
-                            <Setter Property="BorderBrush" Value="{DynamicResource GlyphBrush}" TargetName="MainBorder" />   
+                            <Setter Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" TargetName="MainBorder" />   
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

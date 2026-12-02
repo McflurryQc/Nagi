@@ -3,7 +3,7 @@
 
     <Style TargetType="ComboBox">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Padding" Value="12,5,12,5" />
@@ -21,7 +21,7 @@
                                     <DockPanel LastChildFill="False" Background="Transparent">
                                         <Viewbox DockPanel.Dock="Right" Height="20">
                                             <TextBlock Text="&#xeab2;" FontFamily="{StaticResource FontIcoFont}"
-                                                       Foreground="{DynamicResource TextBrush}"
+                                                       Foreground="{DynamicResource NagiInkBrush}"
                                                        FontSize="{DynamicResource FontSize}"
                                                        VerticalAlignment="Center"/>
                                         </Viewbox>
@@ -46,8 +46,8 @@
                             <Grid MaxHeight="{TemplateBinding MaxDropDownHeight}"
                                   MinWidth="{TemplateBinding ActualWidth}"
                                   SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}">
-                                <Border BorderBrush="{DynamicResource SelectionLightBrush}"                                        
-                                        Background="{DynamicResource ControlBackgroundDarkBrush}"
+                                <Border BorderBrush="{DynamicResource NagiMutedInkBrush}"                                        
+                                        Background="{DynamicResource NagiBackgroundBrush}"
                                         BorderThickness="2">
                                     <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                                                   VerticalScrollBarVisibility="Auto">
@@ -58,11 +58,11 @@
                         </Popup>
 
                         <Border x:Name="BorderStandard"
-                                BorderBrush="{DynamicResource SelectionLightBrush}"
+                                BorderBrush="{DynamicResource NagiMutedInkBrush}"
                                 BorderThickness="2" Margin="-2" />
 
                         <Border x:Name="BorderFocus" Margin="-3" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                                BorderBrush="{DynamicResource SelectionBrush}"
+                                BorderBrush="{DynamicResource NagiAccentBrush}"
                                 BorderThickness="3" Visibility="Hidden" />
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -70,13 +70,13 @@
                             <Setter Property="Opacity" Value="0.5" />
                         </Trigger>
                         <Trigger Property="IsFocused" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource ControlBackgroundDarkBrush}" />
+                            <Setter Property="Background" Value="{DynamicResource NagiBackgroundBrush}" />
                             <Setter Property="Foreground" Value="Black" />
                             <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
                             <Setter Property="Visibility" Value="Hidden" TargetName="BorderStandard" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource ControlBackgroundDarkBrush}" />
+                            <Setter Property="Background" Value="{DynamicResource NagiBackgroundBrush}" />
                             <Setter Property="Foreground" Value="Black" />
                             <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
                             <Setter Property="Visibility" Value="Hidden" TargetName="BorderStandard" />
@@ -89,7 +89,7 @@
 
     <Style TargetType="{x:Type ComboBoxItem}">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Padding" Value="12,5,12,5" />
@@ -108,17 +108,17 @@
 
                         <Border x:Name="BorderFocus"
                                 SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                                BorderBrush="{DynamicResource SelectionBrush}"
+                                BorderBrush="{DynamicResource NagiAccentBrush}"
                                 BorderThickness="3" Visibility="Hidden" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsFocused" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
+                            <Setter Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
                             <Setter Property="Foreground" Value="Black" />
                             <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
+                            <Setter Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
                             <Setter Property="Foreground" Value="Black" />
                             <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
                         </Trigger>

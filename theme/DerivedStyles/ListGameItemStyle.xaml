@@ -37,13 +37,13 @@
                             <ScaleTransform x:Name="ScaleTransform" ScaleX="1" ScaleY="1" />
                         </Grid.RenderTransform>
                         <ContentPresenter />
-                        <Border CornerRadius="3" BorderThickness="3" BorderBrush="{DynamicResource ControlBackgroundBrush}"
+                        <Border CornerRadius="{DynamicResource NagiCornerRadius}" BorderThickness="3" BorderBrush="{DynamicResource NagiSurfaceBrush}"
                                 Margin="-3"/>
-                        <Border x:Name="MainBorder" BorderThickness="5" BorderBrush="{DynamicResource SelectionBrush}"
-                                Margin="-5" Visibility="Collapsed" CornerRadius="3">
+                        <Border x:Name="MainBorder" BorderThickness="5" BorderBrush="{DynamicResource NagiAccentBrush}"
+                                Margin="-5" Visibility="Collapsed" CornerRadius="{DynamicResource NagiCornerRadius}">
                             <Border.Effect>
                                 <DropShadowEffect ShadowDepth="0" Opacity="1"
-                                                  Color="{DynamicResource GlyphColor}"                                                  
+                                                  Color="{DynamicResource NagiAccentColor}"                                                  
                                                   RenderingBias="Quality" BlurRadius="20"/>
                             </Border.Effect>
                         </Border>

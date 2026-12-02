@@ -2,11 +2,11 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Style x:Key="SettingsMenuBorder" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource OverlayMenuBackgroundBrush}" />
+        <Setter Property="Background" Value="{DynamicResource NagiScrimBrush}" />
     </Style>
     
     <Style x:Key="SettingsSectionBorder" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource OverlayMenuBackgroundBrush}" />
+        <Setter Property="Background" Value="{DynamicResource NagiScrimBrush}" />
         <Setter Property="CornerRadius" Value="3" />
         <Setter Property="Margin" Value="0,0,20,0" />
     </Style>
@@ -34,7 +34,7 @@
     <Style x:Key="SettingsSectionCheckbox" TargetType="CheckBoxEx">
         <Setter Property="Margin" Value="{DynamicResource SettingsSectionItemSpacing}" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -56,9 +56,9 @@
                                         Grid.Column="0" TextTrimming="WordEllipsis">
                                 <ContentPresenter RecognizesAccessKey="True" />
                             </TextBlock>
-                            <Border Background="{DynamicResource CheckBoxCheckMarkBkBrush}"
+                            <Border Background="{DynamicResource NagiBackgroundBrush}"
                                     VerticalAlignment="Center"
-                                    BorderThickness="2" BorderBrush="{DynamicResource ControlBackgroundBrush}"
+                                    BorderThickness="2" BorderBrush="{DynamicResource NagiSurfaceBrush}"
                                     Grid.Column="1" Width="26" Height="26">
                                 <Viewbox x:Name="CheckIcon" Visibility="Collapsed">
                                     <TextBlock Text="b" FontFamily="Marlett" Foreground="White"
@@ -68,7 +68,7 @@
                             <Border x:Name="BorderFocus"
                                     Grid.Column="1" Width="26" Height="26"
                                     SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                                    BorderBrush="{DynamicResource SelectionBrush}"
+                                    BorderBrush="{DynamicResource NagiAccentBrush}"
                                     BorderThickness="3" Visibility="Hidden" />
                         </Grid>
                     </Grid>
@@ -80,11 +80,11 @@
                             <Setter Property="Visibility" Value="Visible" TargetName="CheckIcon" />
                         </Trigger>
                         <Trigger Property="IsFocused" Value="True">
-                            <Setter Property="Foreground" Value="{DynamicResource GlyphLightBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
                             <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Foreground" Value="{DynamicResource GlyphLightBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
                             <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
                         </Trigger>
                     </ControlTemplate.Triggers>

@@ -3,7 +3,7 @@
 
     <Style x:Key="FilterPanelNagivationButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Padding" Value="6,5,6,5" />
@@ -37,22 +37,22 @@
 
                         <Border x:Name="BorderFocus" Margin="-3"
                                 SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                                BorderBrush="{DynamicResource SelectionBrush}"
+                                BorderBrush="{DynamicResource NagiAccentBrush}"
                                 BorderThickness="3" Visibility="Hidden" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsFocused" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource ControlBackgroundDarkBrush}" />
+                            <Setter Property="Background" Value="{DynamicResource NagiBackgroundBrush}" />
                             <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
                             <Setter Property="Visibility" Value="Hidden" TargetName="BorderStandard" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource ControlBackgroundDarkBrush}" />
+                            <Setter Property="Background" Value="{DynamicResource NagiBackgroundBrush}" />
                             <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
                             <Setter Property="Visibility" Value="Hidden" TargetName="BorderStandard" />
                         </Trigger>
                         <Trigger Property="Tag" Value="{StaticResource True}">
-                            <Setter Property="Foreground" Value="{DynamicResource GlyphLightBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -72,10 +72,10 @@
     <Style x:Key="FilterPanelButtonEx" TargetType="ButtonEx" BasedOn="{StaticResource {x:Type ButtonEx}}">
         <Setter Property="Margin" Value="15,5,15,5" />
         <Setter Property="BorderThickness" Value="2" />
-        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
         <Style.Triggers>
             <Trigger Property="Tag" Value="{StaticResource True}">
-                <Setter Property="Foreground" Value="{DynamicResource GlyphLightBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -96,21 +96,21 @@
     <DataTemplate x:Key="FilterPanelAddPresetTemplate">
         <TextBlock Text="&#xee00;" TextAlignment="Center"
                    FontFamily="{DynamicResource FontIcoFont}"
-                   FontSize="20" Foreground="{DynamicResource TextBrush}"
+                   FontSize="20" Foreground="{DynamicResource NagiInkBrush}"
                    VerticalAlignment="Center" HorizontalAlignment="Center"/>
     </DataTemplate>
 
     <DataTemplate x:Key="FilterPanelRenamePresetTemplate">
         <TextBlock Text="&#xec55;" TextAlignment="Center"
                    FontFamily="{DynamicResource FontIcoFont}"
-                   FontSize="20" Foreground="{DynamicResource TextBrush}"
+                   FontSize="20" Foreground="{DynamicResource NagiInkBrush}"
                    VerticalAlignment="Center" HorizontalAlignment="Center"/>
     </DataTemplate>
 
     <DataTemplate x:Key="FilterPanelRemovePresetTemplate">
         <TextBlock Text="&#xec53;" TextAlignment="Center"
                    FontFamily="{DynamicResource FontIcoFont}"
-                   FontSize="20" Foreground="{DynamicResource TextBrush}"
+                   FontSize="20" Foreground="{DynamicResource NagiInkBrush}"
                    VerticalAlignment="Center" HorizontalAlignment="Center"/>
     </DataTemplate>
 
@@ -118,7 +118,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Filters}">
-                    <Border Background="{DynamicResource OverlayMenuBackgroundBrush}"
+                    <Border Background="{DynamicResource NagiScrimBrush}"
                             MinWidth="{DynamicResource FilterPanelWidth}">
                         <ItemsControlEx x:Name="PART_ItemsHost" Focusable="False"
                                         KeyboardNavigation.DirectionalNavigation="Once">

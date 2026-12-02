@@ -28,7 +28,7 @@
 
     <Style x:Key="ItemSelectionBorder" TargetType="Border">
         <Setter Property="CornerRadius" Value="3" />
-        <Setter Property="Background" Value="{DynamicResource OverlayMenuBackgroundBrush}" />
+        <Setter Property="Background" Value="{DynamicResource NagiScrimBrush}" />
     </Style>
 
     <Style x:Key="ItemSelectionFooterBorder" TargetType="Border">

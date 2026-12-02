@@ -4,7 +4,7 @@
     <DataTemplate x:Key="ButtonPromptA">
         <Viewbox>
             <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                       Foreground="{DynamicResource TextBrush}"
+                       Foreground="{DynamicResource NagiInkBrush}"
                        Text="q" />
         </Viewbox>
     </DataTemplate>
@@ -12,7 +12,7 @@
     <DataTemplate x:Key="ButtonPromptB">
         <Viewbox>
             <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource TextBrush}"
+                        Foreground="{DynamicResource NagiInkBrush}"
                         Text="e" />
         </Viewbox>
     </DataTemplate>
@@ -20,7 +20,7 @@
     <DataTemplate x:Key="ButtonPromptX">
         <Viewbox>
             <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                       Foreground="{DynamicResource TextBrush}"
+                       Foreground="{DynamicResource NagiInkBrush}"
                        Text="t" />
         </Viewbox>
     </DataTemplate>
@@ -28,7 +28,7 @@
     <DataTemplate x:Key="ButtonPromptY">
         <Viewbox>
             <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource TextBrush}"
+                        Foreground="{DynamicResource NagiInkBrush}"
                         Text="u" />
         </Viewbox>
     </DataTemplate>
@@ -36,7 +36,7 @@
     <DataTemplate x:Key="ButtonPromptLB">
         <Viewbox>
             <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource TextBrush}"
+                        Foreground="{DynamicResource NagiInkBrush}"
                         Text="f" />
         </Viewbox>
     </DataTemplate>
@@ -44,7 +44,7 @@
     <DataTemplate x:Key="ButtonPromptRB">
         <Viewbox>
             <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource TextBrush}"
+                        Foreground="{DynamicResource NagiInkBrush}"
                         Text="z" />
         </Viewbox>
     </DataTemplate>
@@ -52,7 +52,7 @@
     <DataTemplate x:Key="ButtonPromptLT">
         <Viewbox>
             <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource TextBrush}"
+                        Foreground="{DynamicResource NagiInkBrush}"
                         Text="j" />
         </Viewbox>
     </DataTemplate>
@@ -60,7 +60,7 @@
     <DataTemplate x:Key="ButtonPromptRT">
         <Viewbox>
             <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource TextBrush}"
+                        Foreground="{DynamicResource NagiInkBrush}"
                         Text="v" />
         </Viewbox>
     </DataTemplate>
@@ -68,7 +68,7 @@
     <DataTemplate x:Key="ButtonPromptBack">
         <Viewbox>
             <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource TextBrush}"
+                        Foreground="{DynamicResource NagiInkBrush}"
                         Text="b" />
         </Viewbox>
     </DataTemplate>
@@ -76,7 +76,7 @@
     <DataTemplate x:Key="ButtonPromptStart">
         <Viewbox>
             <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource TextBrush}"
+                        Foreground="{DynamicResource NagiInkBrush}"
                         Text="k" />
         </Viewbox>
     </DataTemplate>
@@ -84,7 +84,7 @@
     <DataTemplate x:Key="ButtonPromptLS">
         <Viewbox>
             <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource TextBrush}"
+                        Foreground="{DynamicResource NagiInkBrush}"
                         Text="g" />
         </Viewbox>
     </DataTemplate>
@@ -92,7 +92,7 @@
     <DataTemplate x:Key="ButtonPromptRS">
         <Viewbox>
             <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource TextBrush}"
+                        Foreground="{DynamicResource NagiInkBrush}"
                         Text="x" />
         </Viewbox>
     </DataTemplate>

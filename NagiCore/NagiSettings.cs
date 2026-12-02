@@ -1,0 +1,35 @@
+namespace Nagi.Core
+{
+    public enum MotionStyle { Fluid, Calm, Snappy, Reduced }
+
+    public enum CoverSize { Small, Medium, Large }
+
+    public enum LibrarySort { LastPlayed, NameAscending, NameDescending, RecentlyAdded, MostPlayed, HowLongToBeat }
+
+    public enum HltbTimes { MainStory, MainExtras, MainExtrasCompletionist, Completionist, Off }
+
+    public enum ButtonStyle { Xbox, PlayStation, Nintendo }
+
+    public class NagiSettings
+    {
+        public const int MinCorners = 0;
+        public const int MaxCorners = 28;
+
+        public string Palette { get; set; } = Core.Palette.DefaultId;
+
+        // Empty means the active palette's own accent.
+        public string Accent { get; set; } = "";
+
+        public int Corners { get; set; } = 18;
+        public MotionStyle Motion { get; set; } = MotionStyle.Fluid;
+        public bool PerformanceMode { get; set; }
+        public bool Clock { get; set; } = true;
+        public string DefaultShelf { get; set; } = "JumpBackIn";
+        public CoverSize CoverSize { get; set; } = CoverSize.Medium;
+        public LibrarySort DefaultSort { get; set; } = LibrarySort.LastPlayed;
+        public HltbTimes HltbTimes { get; set; } = HltbTimes.MainStory;
+        public ButtonStyle ButtonStyle { get; set; } = ButtonStyle.Xbox;
+
+        public NagiSettings Clone() => (NagiSettings)MemberwiseClone();
+    }
+}

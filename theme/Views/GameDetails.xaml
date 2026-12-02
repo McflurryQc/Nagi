@@ -8,7 +8,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type GameDetails}">
-                    <Grid Background="{DynamicResource MainBackgourndBrush}"
+                    <Grid Background="{DynamicResource NagiBackgroundBrush}"
                           x:Name="PART_ViewHost"
                           d:DesignWidth="{StaticResource DesignWidth}"
                           d:DesignHeight="{StaticResource DesignHeight}"
@@ -31,10 +31,10 @@
                                    Grid.ColumnSpan="4" Grid.RowSpan="2"
                                    x:Name="PART_ImageBackground" />
 
-                        <Border Background="{DynamicResource GameDetailsBackgroundBrush}"
+                        <Border Background="{DynamicResource NagiScrimSoftBrush}"
                                 Grid.ColumnSpan="4" Grid.Row="1" />
 
-                        <Border CornerRadius="3" BorderThickness="3" BorderBrush="{DynamicResource ControlBackgroundBrush}"
+                        <Border CornerRadius="3" BorderThickness="3" BorderBrush="{DynamicResource NagiSurfaceBrush}"
                                 Margin="14" Grid.Column="1" Grid.Row="1"
                                 VerticalAlignment="Top"
                                 HorizontalAlignment="Right">
@@ -118,8 +118,8 @@
                                             CustomScrollAmount="42">
                                 <HtmlTextView x:Name="PART_HtmlDescription"
                                               HtmlFontSize="16"
-                                              HtmlForeground="{DynamicResource TextColor}"
-                                              LinkForeground="{DynamicResource GlyphColor}"
+                                              HtmlForeground="{DynamicResource NagiInkColor}"
+                                              LinkForeground="{DynamicResource NagiAccentColor}"
                                               FocusVisualStyle="{x:Null}" />
                             </ScrollViewerEx>
                         </DockPanel>

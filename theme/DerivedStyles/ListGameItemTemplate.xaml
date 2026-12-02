@@ -20,7 +20,7 @@
                                    FontSize="{DynamicResource FontSizeSmall}"
                                    HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
                                    TextAlignment="Center" Padding="5"                                    
-                                   Background="{DynamicResource ControlBackgroundDarkBrush}"/>
+                                   Background="{DynamicResource NagiBackgroundBrush}"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <MultiDataTrigger>
