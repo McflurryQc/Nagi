@@ -8,6 +8,7 @@ namespace Nagi.Core
         public const double BaseFocusMs = 200;
         public const double BaseMoveMs = 320;
         public const double BaseSceneMs = 700;
+        public const double BaseTextDelayMs = 80;
 
         private MotionProfile(MotionStyle style, double factor, bool lift, bool slide, bool zoom, bool sceneAsMove)
         {
@@ -15,6 +16,7 @@ namespace Nagi.Core
             Focus = Of(BaseFocusMs * factor);
             Move = Of(BaseMoveMs * factor);
             Scene = sceneAsMove ? Move : Of(BaseSceneMs * factor);
+            TextDelay = TimeSpan.FromMilliseconds(Math.Round(BaseTextDelayMs * factor));
             Lift = lift;
             Slide = slide;
             Zoom = zoom;
@@ -27,6 +29,9 @@ namespace Nagi.Core
         public Duration Move { get; }
 
         public Duration Scene { get; }
+
+        // How long a newly selected game's text waits after its art starts.
+        public TimeSpan TextDelay { get; }
 
         public bool Lift { get; }
 

@@ -64,6 +64,7 @@ namespace Nagi.Core
     public sealed class HomeModel : Observable
     {
         private HomeGame selected;
+        private HomeGame info;
         private string art;
         private bool artIsCover;
         private string shelfTitle;
@@ -79,6 +80,13 @@ namespace Nagi.Core
         {
             get => selected;
             set => Set(ref selected, value);
+        }
+
+        // The game whose title shows; it follows Selected a moment after the art so text never leads its picture.
+        public HomeGame Info
+        {
+            get => info;
+            set => Set(ref info, value);
         }
 
         // A file path: Playnite's FadeImage decodes and caches it.

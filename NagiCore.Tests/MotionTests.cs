@@ -71,16 +71,17 @@ namespace Nagi.Core.Tests
         private static double Ms(Duration duration) => duration.TimeSpan.TotalMilliseconds;
 
         [Theory]
-        [InlineData(MotionStyle.Fluid, 200, 320, 700)]
-        [InlineData(MotionStyle.Calm, 320, 512, 1120)]
-        [InlineData(MotionStyle.Snappy, 110, 176, 385)]
-        public void MotionScalesEveryDuration(MotionStyle motion, double focus, double move, double scene)
+        [InlineData(MotionStyle.Fluid, 200, 320, 700, 80)]
+        [InlineData(MotionStyle.Calm, 320, 512, 1120, 128)]
+        [InlineData(MotionStyle.Snappy, 110, 176, 385, 44)]
+        public void MotionScalesEveryDuration(MotionStyle motion, double focus, double move, double scene, double textDelay)
         {
             var profile = Profile(motion);
 
             Assert.Equal(focus, Ms(profile.Focus));
             Assert.Equal(move, Ms(profile.Move));
             Assert.Equal(scene, Ms(profile.Scene));
+            Assert.Equal(textDelay, profile.TextDelay.TotalMilliseconds);
             Assert.True(profile.Lift && profile.Slide && profile.Zoom);
         }
 
