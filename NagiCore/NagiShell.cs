@@ -31,8 +31,9 @@ namespace Nagi.Core
         private readonly MotionPublisher motion;
         private Window window;
         private FrameworkElement topBarElement;
-        private WeakReference<IInputElement> returnFocus;
+        private LibraryFocus libraryFocus;
         private bool homeReady;
+        private bool restoreOnActivate;
 
         public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, TopBar topBar, MotionPublisher motion)
         {
@@ -51,8 +52,28 @@ namespace Nagi.Core
         {
             window = mainWindow;
             topBarElement = VisualTree.Named<FrameworkElement>(window, TopBar.ElementName);
+            var list = VisualTree.Named<ListBox>(window, LibraryListName);
+            if (list != null) libraryFocus = new LibraryFocus(list, () => Current == NagiScreen.Library && window.IsActive);
+            window.Activated += (s, e) =>
+            {
+                if (!restoreOnActivate) return;
+                restoreOnActivate = false;
+                FocusContent();
+            };
             homeReady = home.Attach(window);
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0);
+        }
+
+        // After a game Home's shelf is reordered and focus goes back to what was focused, once Playnite is in front.
+        public void AfterGame()
+        {
+            if (window == null) return;
+            window.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (homeReady) home.Reload();
+                if (window.IsActive) FocusContent();
+                else restoreOnActivate = true;
+            }), DispatcherPriority.ApplicationIdle);
         }
 
         public void Switch(NagiScreen screen)
@@ -67,7 +88,12 @@ namespace Nagi.Core
             Current = screen;
             Publish();
             if (direction != 0) SlideIn(screen, direction);
-            if (screen == NagiScreen.Home) home.Focus();
+            FocusContent();
+        }
+
+        private void FocusContent()
+        {
+            if (Current == NagiScreen.Home) home.Focus();
             else FocusLibrary();
         }
 
@@ -149,7 +175,7 @@ namespace Nagi.Core
         {
             var buttons = TopBarButtons();
             if (buttons.Length == 0) return;
-            returnFocus = Keyboard.FocusedElement is IInputElement focused ? new WeakReference<IInputElement>(focused) : null;
+
             var current = buttons.FirstOrDefault(b => b.DataContext is SectionItem section && section.IsCurrent) ?? buttons[0];
             current.Focus();
         }
@@ -162,17 +188,7 @@ namespace Nagi.Core
             buttons[Math.Max(0, Math.Min(buttons.Length - 1, at + by))].Focus();
         }
 
-        private void ReturnToContent()
-        {
-            if (Current == NagiScreen.Home)
-            {
-                home.Focus();
-                return;
-            }
-
-            if (returnFocus != null && returnFocus.TryGetTarget(out var target) && target is UIElement element && element.IsVisible) element.Focus();
-            else FocusLibrary();
-        }
+        private void ReturnToContent() => FocusContent();
 
         private static void Invoke(ButtonBase button)
         {
@@ -207,6 +223,12 @@ namespace Nagi.Core
         private void FocusLibrary()
         {
             if (window == null) return;
+            if (libraryFocus != null)
+            {
+                libraryFocus.Restore();
+                return;
+            }
+
             window.Dispatcher.BeginInvoke(new Action(() => VisualTree.Named<FrameworkElement>(window, LibraryListName)?.Focus()), DispatcherPriority.Loaded);
         }
     }

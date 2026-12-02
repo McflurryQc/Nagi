@@ -75,9 +75,13 @@ namespace Nagi.Core
             FocusCover(index);
         }), DispatcherPriority.Loaded);
 
+        // After a game the shelf's order changes (the game just played comes first); the selection follows the game.
+        public void Reload() => Load(model.Selected?.Game.Id, index);
+
         // Home takes every button while it shows, so nothing reaches Playnite's hidden list behind it.
         public bool Handle(NagiInput input)
         {
+            if (input.Action == NagiAction.Back && input.Kind == InputKind.Press) FocusCover(index);
             var direction = input.Action == NagiAction.MoveLeft || input.Action == NagiAction.MoveRight;
             if (direction && input.Kind == InputKind.Release) EndHeldMove(input);
             if (input.Kind == InputKind.Release || input.Kind == InputKind.Hold || !direction) return true;
@@ -102,7 +106,7 @@ namespace Nagi.Core
             NagiLog.Info($"Frames: held {input.Button} for {stats.Seconds:0.0} s across {moved} games, {stats}; managed memory {managedMb} MB");
         }
 
-        private void Load()
+        private void Load(Guid? keep = null, int fallback = 0)
         {
             var games = HomeShelves.JumpBackIn(api.Database.Games);
             model.Games.Clear();
@@ -112,8 +116,14 @@ namespace Nagi.Core
             var kinds = model.Games.Select(g => HomeShelves.ArtFor(HasFile(g.Game.BackgroundImage), HasFile(g.Game.CoverImage))).ToList();
             NagiLog.Info($"Home: {model.Games.Count} games in Jump back in, {kinds.Count(k => k == ArtKind.Cover)} shown by their cover, {kinds.Count(k => k == ArtKind.None)} by the palette");
             LoadCovers();
-            if (model.Games.Count > 0) Select(0, false);
-            else ShowArt(null);
+            if (model.Games.Count == 0)
+            {
+                ShowArt(null);
+                return;
+            }
+
+            model.Selected = null;
+            Select(HomeShelves.IndexToKeep(model.Games.Select(g => g.Game.Id).ToList(), keep, fallback), false);
         }
 
         private bool HasFile(string databasePath) => ArtLoader.IsLocalFile(FullPath(databasePath));
