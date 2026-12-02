@@ -76,6 +76,68 @@
     
     <SolidColorBrush x:Key="WarningBrush" Color="#ff6b6b" />
 
+    <!-- Nagi Core replaces these at runtime with the active palette, accent, corners and motion. -->
+    <Color x:Key="NagiBackgroundColor">#FF0B0D12</Color>
+    <Color x:Key="NagiSurfaceColor">#FF1A1F2B</Color>
+    <Color x:Key="NagiInkColor">#FFF4F5F7</Color>
+    <Color x:Key="NagiMutedInkColor">#9EF4F5F7</Color>
+    <Color x:Key="NagiAccentColor">#FF9CCBFF</Color>
+    <Color x:Key="NagiFocusColor">#FFF4F5F7</Color>
+    <Color x:Key="NagiOnFocusColor">#FF0B0D12</Color>
+    <Color x:Key="NagiScrimColor">#F50B0D12</Color>
+    <Color x:Key="NagiScrimSoftColor">#8C0B0D12</Color>
+    <Color x:Key="NagiGlassColor">#85141820</Color>
+    <Color x:Key="NagiGlassBorderColor">#17FFFFFF</Color>
+    <Color x:Key="NagiSuccessColor">#FF3DDC84</Color>
+    <Color x:Key="NagiWarningColor">#FFF2B134</Color>
+
+    <SolidColorBrush x:Key="NagiBackgroundBrush" Color="{DynamicResource NagiBackgroundColor}" />
+    <SolidColorBrush x:Key="NagiSurfaceBrush" Color="{DynamicResource NagiSurfaceColor}" />
+    <SolidColorBrush x:Key="NagiInkBrush" Color="{DynamicResource NagiInkColor}" />
+    <SolidColorBrush x:Key="NagiMutedInkBrush" Color="{DynamicResource NagiMutedInkColor}" />
+    <SolidColorBrush x:Key="NagiAccentBrush" Color="{DynamicResource NagiAccentColor}" />
+    <SolidColorBrush x:Key="NagiFocusBrush" Color="{DynamicResource NagiFocusColor}" />
+    <SolidColorBrush x:Key="NagiOnFocusBrush" Color="{DynamicResource NagiOnFocusColor}" />
+    <SolidColorBrush x:Key="NagiScrimBrush" Color="{DynamicResource NagiScrimColor}" />
+    <SolidColorBrush x:Key="NagiScrimSoftBrush" Color="{DynamicResource NagiScrimSoftColor}" />
+    <SolidColorBrush x:Key="NagiGlassBrush" Color="{DynamicResource NagiGlassColor}" />
+    <SolidColorBrush x:Key="NagiGlassBorderBrush" Color="{DynamicResource NagiGlassBorderColor}" />
+    <SolidColorBrush x:Key="NagiSuccessBrush" Color="{DynamicResource NagiSuccessColor}" />
+    <SolidColorBrush x:Key="NagiWarningBrush" Color="{DynamicResource NagiWarningColor}" />
+
+    <sys:Double x:Key="NagiTextDisplay">92</sys:Double>
+    <sys:Double x:Key="NagiTextTitle">64</sys:Double>
+    <sys:Double x:Key="NagiTextHeading">38</sys:Double>
+    <sys:Double x:Key="NagiTextBody">20</sys:Double>
+    <sys:Double x:Key="NagiTextLabel">16</sys:Double>
+    <sys:Double x:Key="NagiTextCaption">13</sys:Double>
+
+    <sys:Double x:Key="NagiSpace1">8</sys:Double>
+    <sys:Double x:Key="NagiSpace2">16</sys:Double>
+    <sys:Double x:Key="NagiSpace3">24</sys:Double>
+    <sys:Double x:Key="NagiSpace4">32</sys:Double>
+    <sys:Double x:Key="NagiSpace6">48</sys:Double>
+    <sys:Double x:Key="NagiSpace8">64</sys:Double>
+    <Thickness x:Key="NagiScreenMargin">72</Thickness>
+    <Thickness x:Key="NagiTopBarMargin">56,28,56,0</Thickness>
+
+    <CornerRadius x:Key="NagiCornerRadius">18</CornerRadius>
+    <!-- WPF turns a radius above half the height into an ellipse, so a pill's radius is half its own height. -->
+    <sys:Double x:Key="NagiPillHeight">44</sys:Double>
+    <CornerRadius x:Key="NagiPillRadius">22</CornerRadius>
+    <sys:Double x:Key="NagiFocusRingThickness">4</sys:Double>
+    <sys:Double x:Key="NagiFocusScale">1.12</sys:Double>
+    <sys:Double x:Key="NagiIconButtonSize">64</sys:Double>
+    <sys:Double x:Key="NagiIconSize">24</sys:Double>
+
+    <Duration x:Key="NagiDurationFocus">0:0:0.2</Duration>
+    <Duration x:Key="NagiDurationMove">0:0:0.32</Duration>
+    <Duration x:Key="NagiDurationScene">0:0:0.7</Duration>
+    <KeySpline x:Key="NagiCurveMove">0.22,1 0.36,1</KeySpline>
+    <!-- WPF key splines stay within 0..1, so the focus overshoot (0.34, 1.56, 0.64, 1) is a back ease. -->
+    <BackEase x:Key="NagiEaseFocus" EasingMode="EaseOut" Amplitude="0.35" />
+    <QuinticEase x:Key="NagiEaseMove" EasingMode="EaseOut" />
+
     <Visibility x:Key="NagiCoreNoticeVisibility">Visible</Visibility>
     <sys:String x:Key="NagiTextCoreNeeded">Nagi Core is needed for the full experience. Install the Nagi Core add-on to get Home, Nagi settings and the rest.</sys:String>
 </ResourceDictionary>
