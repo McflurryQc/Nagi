@@ -73,13 +73,10 @@ namespace Nagi.Core
         public void AdoptExisting()
         {
             var found = 0;
-            foreach (Window window in Application.Current.Windows)
+            foreach (var border in VisualTree.InAllWindows().OfType<Border>().Where(IsGlass))
             {
-                foreach (var border in Descendants(window).OfType<Border>().Where(IsGlass))
-                {
-                    Track(border);
-                    found++;
-                }
+                Track(border);
+                found++;
             }
 
             NagiLog.Info($"Glass: {found} surfaces on screen at start");
@@ -270,18 +267,6 @@ namespace Nagi.Core
             }
 
             return null;
-        }
-
-        private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
-        {
-            var queue = new Queue<DependencyObject>();
-            queue.Enqueue(root);
-            while (queue.Count > 0)
-            {
-                var node = queue.Dequeue();
-                yield return node;
-                for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++) queue.Enqueue(VisualTreeHelper.GetChild(node, i));
-            }
         }
     }
 }

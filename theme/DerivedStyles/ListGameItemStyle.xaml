@@ -12,29 +12,12 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <ControlTemplate.Resources>
-                        <Storyboard x:Key="FocusedOn">
-                            <DoubleAnimation Storyboard.TargetName="ScaleTransform"
-                                             Storyboard.TargetProperty="ScaleX"
-                                             From="1" To="1.06" Duration="0:0:0.1"/>
-                            <DoubleAnimation Storyboard.TargetName="ScaleTransform"
-                                             Storyboard.TargetProperty="ScaleY"
-                                             From="1" To="1.06" Duration="0:0:0.1"/>
-                        </Storyboard>
-                        <Storyboard x:Key="FocusedOff">
-                            <DoubleAnimation Storyboard.TargetName="ScaleTransform"
-                                             Storyboard.TargetProperty="ScaleX"
-                                             From="1.06" To="1" Duration="0:0:0.2"/>
-                            <DoubleAnimation Storyboard.TargetName="ScaleTransform"
-                                             Storyboard.TargetProperty="ScaleY"
-                                             From="1.06" To="1" Duration="0:0:0.2"/>
-                        </Storyboard>
-                    </ControlTemplate.Resources>
-                    <Grid Margin="{Settings FullscreenItemSpacingMargin}"
+                    <!-- Nagi Core scales NagiFocusLift when the item takes or loses focus; the theme alone shows the ring only. -->
+                    <Grid x:Name="NagiFocusLift" Margin="{Settings FullscreenItemSpacingMargin}"
                           RenderTransformOrigin="0.5,0.5"
                           d:DataContext="{x:Static DesignMainViewModel.DesignSelectedGameIntance}">
                         <Grid.RenderTransform>
-                            <ScaleTransform x:Name="ScaleTransform" ScaleX="1" ScaleY="1" />
+                            <ScaleTransform ScaleX="1" ScaleY="1" />
                         </Grid.RenderTransform>
                         <ContentPresenter />
                         <Border CornerRadius="{DynamicResource NagiCornerRadius}" BorderThickness="3" BorderBrush="{DynamicResource NagiSurfaceBrush}"
@@ -52,12 +35,6 @@
                         <Trigger Property="IsFocused" Value="True">
                             <Setter Property="Visibility" Value="Visible" TargetName="MainBorder" />
                             <Setter Property="Canvas.ZIndex" Value="90" />
-                            <Trigger.ExitActions>
-                                <BeginStoryboard Storyboard="{StaticResource FocusedOff}" />
-                            </Trigger.ExitActions>
-                            <Trigger.EnterActions>
-                                <BeginStoryboard Storyboard="{StaticResource FocusedOn}" />
-                            </Trigger.EnterActions>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
