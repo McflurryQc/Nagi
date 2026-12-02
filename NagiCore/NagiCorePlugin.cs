@@ -91,6 +91,8 @@ namespace Nagi.Core
             }), DispatcherPriority.Loaded);
         }
 
+        public override void OnGameStopped(OnGameStoppedEventArgs args) => shell?.AfterGame();
+
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
         {
             if (!active) return;

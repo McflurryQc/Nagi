@@ -122,6 +122,14 @@ namespace Nagi.Core
             return shelf.Take(ShelfSize).ToList();
         }
 
+        // The kept game where it now is; if it left the shelf, its old place, which is now its nearest neighbour.
+        public static int IndexToKeep(IList<Guid> shelf, Guid? kept, int oldIndex)
+        {
+            if (shelf.Count == 0) return -1;
+            var at = kept.HasValue ? shelf.IndexOf(kept.Value) : -1;
+            return at >= 0 ? at : Math.Max(0, Math.Min(shelf.Count - 1, oldIndex));
+        }
+
         public static ArtKind ArtFor(bool hasBackground, bool hasCover) =>
             hasBackground ? ArtKind.Background : hasCover ? ArtKind.Cover : ArtKind.None;
     }
