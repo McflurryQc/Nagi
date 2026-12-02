@@ -1,0 +1,198 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using Playnite.SDK;
+
+namespace Nagi.Core
+{
+    // Fills the theme's NagiHomeHost (info, shelf, hints) and NagiHomeArt (the selected game's art, inside the
+    // NagiBackdrop that glass blurs) with one HomeModel, and moves the selection along the shelf.
+    public sealed class HomeScreen
+    {
+        public const string HostName = "NagiHomeHost";
+        public const string ArtHostName = "NagiHomeArt";
+        public const string ShelfName = "NagiHomeShelf";
+        public const string ArtZoomName = "NagiArtZoom";
+
+        private const double CoverStride = 184 + 22;
+        private const int CoverDecodeWidth = 400;
+        private const double ZoomedScale = 1.06;
+        private static readonly Duration ZoomDuration = new Duration(TimeSpan.FromSeconds(9));
+
+        private readonly IPlayniteAPI api;
+        private readonly GlassSurfaces glass;
+        private readonly MotionPublisher motion;
+        private readonly HomeModel model = new HomeModel();
+        private ContentControl host;
+        private ContentControl artHost;
+        private int index;
+
+        public HomeScreen(IPlayniteAPI api, GlassSurfaces glass, MotionPublisher motion)
+        {
+            this.api = api;
+            this.glass = glass;
+            this.motion = motion;
+        }
+
+        public bool Attach(Window window)
+        {
+            host = VisualTree.Named<ContentControl>(window, HostName);
+            artHost = VisualTree.Named<ContentControl>(window, ArtHostName);
+            if (host == null || artHost == null)
+            {
+                NagiLog.Info($"Home: the theme has no {(host == null ? HostName : ArtHostName)}; Home stays off");
+                return false;
+            }
+
+            host.Content = model;
+            artHost.Content = model;
+            host.AddHandler(UIElement.GotFocusEvent, new RoutedEventHandler(OnCoverFocused));
+            Load();
+            return true;
+        }
+
+        public void Focus() => host.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            SlideShelf();
+            FocusCover(index);
+        }), DispatcherPriority.Loaded);
+
+        // Home takes every button while it shows, so nothing reaches Playnite's hidden list behind it.
+        public bool Handle(NagiInput input)
+        {
+            if (input.Kind == InputKind.Release || input.Kind == InputKind.Hold) return true;
+            switch (input.Action)
+            {
+                case NagiAction.MoveLeft:
+                    Select(index - 1, true);
+                    break;
+                case NagiAction.MoveRight:
+                    Select(index + 1, true);
+                    break;
+            }
+
+            return true;
+        }
+
+        private void Load()
+        {
+            var games = HomeShelves.JumpBackIn(api.Database.Games);
+            model.Games.Clear();
+            foreach (var game in games) model.Games.Add(new HomeGame(game));
+            model.ShelfTitle = "Jump back in";
+
+            var kinds = model.Games.Select(g => HomeShelves.ArtFor(HasFile(g.Game.BackgroundImage), HasFile(g.Game.CoverImage))).ToList();
+            NagiLog.Info($"Home: {model.Games.Count} games in Jump back in, {kinds.Count(k => k == ArtKind.Cover)} shown by their cover, {kinds.Count(k => k == ArtKind.None)} by the palette");
+            LoadCovers();
+            if (model.Games.Count > 0) Select(0, false);
+            else ShowArt(null);
+        }
+
+        private bool HasFile(string databasePath) => ArtLoader.IsLocalFile(FullPath(databasePath));
+
+        private string FullPath(string databasePath) =>
+            string.IsNullOrEmpty(databasePath) ? null : api.Database.GetFullFilePath(databasePath);
+
+        private void LoadCovers()
+        {
+            var covers = model.Games.Select(g => new { Game = g, Path = FullPath(g.Game.CoverImage) }).ToList();
+            Task.Run(() =>
+            {
+                foreach (var cover in covers)
+                {
+                    var image = ArtLoader.Decode(cover.Path, CoverDecodeWidth);
+                    if (image != null) host.Dispatcher.BeginInvoke(new Action(() => cover.Game.Cover = image));
+                }
+            }).ContinueWith(t => NagiLog.Error("Home: covers failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+        }
+
+        private void Select(int wanted, bool focus)
+        {
+            if (model.Games.Count == 0) return;
+            var next = Math.Max(0, Math.Min(model.Games.Count - 1, wanted));
+            var changed = next != index || model.Selected == null;
+            index = next;
+            model.Selected = model.Games[index];
+            SlideShelf();
+            if (focus) FocusCover(index);
+            if (changed) ShowArt(model.Selected);
+        }
+
+        private void OnCoverFocused(object sender, RoutedEventArgs e)
+        {
+            if (!(e.OriginalSource is FrameworkElement element) || !(element.DataContext is HomeGame game)) return;
+            var focused = model.Games.IndexOf(game);
+            if (focused >= 0 && focused != index) Select(focused, false);
+        }
+
+        private ItemsControl Shelf => VisualTree.Named<ItemsControl>(host, ShelfName);
+
+        private void FocusCover(int at)
+        {
+            var shelf = Shelf;
+            if (!(shelf?.ItemContainerGenerator.ContainerFromIndex(at) is DependencyObject container)) return;
+            VisualTree.Descendants(container).OfType<Control>().FirstOrDefault(c => c.Focusable)?.Focus();
+        }
+
+        // The lifted cover grows over its right-hand neighbour, which is drawn later, so it is raised above the row.
+        private void SlideShelf()
+        {
+            var shelf = Shelf;
+            if (shelf == null) return;
+            for (var i = 0; i < model.Games.Count; i++)
+            {
+                if (shelf.ItemContainerGenerator.ContainerFromIndex(i) is UIElement container) Panel.SetZIndex(container, i == index ? 1 : 0);
+            }
+
+            if (!(shelf.RenderTransform is TranslateTransform slide)) return;
+            if (slide.IsFrozen)
+            {
+                slide = slide.Clone();
+                shelf.RenderTransform = slide;
+            }
+
+            slide.X = -Math.Max(0, index - 1) * CoverStride;
+        }
+
+        private void ShowArt(HomeGame game)
+        {
+            var background = FullPath(game?.Game.BackgroundImage);
+            var cover = FullPath(game?.Game.CoverImage);
+            var kind = HomeShelves.ArtFor(ArtLoader.IsLocalFile(background), ArtLoader.IsLocalFile(cover));
+            model.ArtIsCover = kind == ArtKind.Cover;
+            model.Art = kind == ArtKind.Background ? background : kind == ArtKind.Cover ? cover : null;
+            glass.ArtChanged();
+            Drift();
+        }
+
+        // The slow zoom is the one linear motion; it turns around at each new picture instead of jumping back.
+        private void Drift()
+        {
+            if (!(VisualTree.Named<FrameworkElement>(artHost, ArtZoomName) is FrameworkElement zoom) || !(zoom.RenderTransform is ScaleTransform scale)) return;
+            if (scale.IsFrozen)
+            {
+                scale = scale.Clone();
+                zoom.RenderTransform = scale;
+            }
+
+            if (!motion.Profile.Zoom)
+            {
+                scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                scale.ScaleX = scale.ScaleY = 1;
+                return;
+            }
+
+            var target = scale.ScaleX < (1 + ZoomedScale) / 2 ? ZoomedScale : 1.0;
+            var animation = new DoubleAnimation(target, ZoomDuration);
+            animation.Freeze();
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, animation);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, animation);
+        }
+    }
+}

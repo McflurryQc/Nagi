@@ -20,7 +20,7 @@ namespace Nagi.Core
         private const double PointerMoveSlack = 3;
 
         private readonly ButtonTracker tracker;
-        private readonly List<Func<NagiInput, bool>> listeners = new List<Func<NagiInput, bool>>();
+        private readonly List<Listener> listeners = new List<Listener>();
         private readonly HashSet<string> logged = new HashSet<string>();
         private readonly DispatcherTimer timer;
         private readonly Stopwatch clock = Stopwatch.StartNew();
@@ -32,7 +32,7 @@ namespace Nagi.Core
 
         public InputRouter(Dispatcher dispatcher)
         {
-            tracker = new ButtonTracker(Deliver, () => listeners.Count > 0);
+            tracker = new ButtonTracker(Deliver, button => listeners.Exists(l => l.Owns(button)));
             timer = new DispatcherTimer(DispatcherPriority.Input, dispatcher) { Interval = TimeSpan.FromMilliseconds(10) };
             timer.Tick += (s, e) => Tick();
             InputManager.Current.PreProcessInput += OnPreProcessInput;
@@ -41,8 +41,10 @@ namespace Nagi.Core
             guide.Start();
         }
 
-        public IDisposable Listen(Func<NagiInput, bool> listener)
+        // owns names the buttons the screen claims before knowing whether it is a tap or a hold (Start); null claims all.
+        public IDisposable Listen(Func<NagiInput, bool> handle, Func<PadButton, bool> owns = null)
         {
+            var listener = new Listener { Handle = handle, Owns = owns ?? (b => true) };
             listeners.Add(listener);
             return new Subscription(() => listeners.Remove(listener));
         }
@@ -129,7 +131,7 @@ namespace Nagi.Core
                 NagiLog.Info("Input: first " + input);
             for (var i = listeners.Count - 1; i >= 0; i--)
             {
-                if (listeners[i](input)) return true;
+                if (listeners[i].Handle(input)) return true;
             }
 
             return false;
@@ -164,6 +166,12 @@ namespace Nagi.Core
         private static extern bool GetCursorPos(out NativePoint point);
 
         private static Point PointerOnScreen() => GetCursorPos(out var point) ? new Point(point.X, point.Y) : default(Point);
+
+        private sealed class Listener
+        {
+            public Func<NagiInput, bool> Handle;
+            public Func<PadButton, bool> Owns;
+        }
 
         private sealed class Subscription : IDisposable
         {

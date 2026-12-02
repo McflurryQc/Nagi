@@ -45,9 +45,9 @@ namespace Nagi.Core
 
         private readonly Dictionary<PadButton, Held> held = new Dictionary<PadButton, Held>();
         private readonly Func<NagiInput, bool> deliver;
-        private readonly Func<bool> owned;
+        private readonly Func<PadButton, bool> owned;
 
-        public ButtonTracker(Func<NagiInput, bool> deliver, Func<bool> owned)
+        public ButtonTracker(Func<NagiInput, bool> deliver, Func<PadButton, bool> owned)
         {
             this.deliver = deliver;
             this.owned = owned;
@@ -63,7 +63,7 @@ namespace Nagi.Core
             var state = new Held { Source = source, Since = nowMs };
             held[button] = state;
             state.Taken = ButtonGrammar.HoldActionFor(button) != NagiAction.None
-                ? owned()
+                ? owned(button)
                 : deliver(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Press, source));
             return state.Taken;
         }
