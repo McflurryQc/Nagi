@@ -53,15 +53,14 @@ namespace Nagi.Core
                 var appearance = new AppearancePublisher(app.Resources, palettes);
                 glass = new GlassSurfaces(app.Dispatcher);
                 motion = new MotionPublisher(app.Resources);
-                motion.Apply();
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
-                Publish(appearance, glass);
-                Settings.Changed += (s, e) => Publish(appearance, glass);
+                Publish(appearance, glass, motion);
+                Settings.Changed += (s, e) => Publish(appearance, glass, motion);
                 settingsWatcher = new SettingsWatcher(settingsFile, Settings, app.Dispatcher);
             });
         }
 
-        private static void Publish(AppearancePublisher appearance, GlassSurfaces glass)
+        private static void Publish(AppearancePublisher appearance, GlassSurfaces glass, MotionPublisher motion)
         {
             var settings = Settings.Current;
             var palette = appearance.Apply(settings);
@@ -69,6 +68,7 @@ namespace Nagi.Core
             glass.Enabled = !settings.PerformanceMode;
             glass.Refresh();
             NagiLog.Info($"Appearance: palette {palette?.Id ?? "none"} (asked {settings.Palette}), accent {(settings.Accent.Length > 0 ? settings.Accent : "from palette")}, corners {settings.Corners}, glass {(glass.Enabled ? "blurred, art toned " + glass.Tone : "solid")}");
+            motion.Apply(settings);
         }
 
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)

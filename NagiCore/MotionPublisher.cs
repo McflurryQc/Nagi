@@ -9,23 +9,21 @@ using System.Windows.Media.Animation;
 
 namespace Nagi.Core
 {
-    // Runs the theme's motion: scales a control's NagiFocusLift part when it takes or loses focus, gives Playnite's
-    // background crossfade (FadeImage, 500 ms linear) the scene duration and the move curve, and publishes the values
-    // as Nagi* resources.
+    // Runs the theme's motion for the current Motion setting: scales a control's NagiFocusLift part when it takes or
+    // loses focus, gives Playnite's background crossfade (FadeImage, 500 ms linear) the scene duration and the move
+    // curve, and publishes the values as Nagi* resources.
     public sealed class MotionPublisher
     {
         public const string LiftPartName = "NagiFocusLift";
 
-        public static readonly Duration Focus = new Duration(TimeSpan.FromMilliseconds(200));
-        public static readonly Duration Move = new Duration(TimeSpan.FromMilliseconds(320));
-        public static readonly Duration Scene = new Duration(TimeSpan.FromMilliseconds(700));
 
         private static readonly string[] FadeStoryboards = { "Image1FadeIn", "Image1FadeOut", "Image2FadeIn", "Image2FadeOut", "BorderDarkenFadeOut" };
 
         private readonly ResourceDictionary resources;
         private readonly List<WeakReference<FrameworkElement>> fades = new List<WeakReference<FrameworkElement>>();
         private bool fadeWarned;
-        private bool fadeLogged;
+        private MotionProfile profile = MotionProfile.For(new NagiSettings());
+        private WeakReference<Control> lastLifted;
 
         public MotionPublisher(ResourceDictionary resources)
         {
@@ -41,14 +39,19 @@ namespace Nagi.Core
 
         public IEasingFunction FocusEase { get; }
 
-        public void Apply()
+        public MotionProfile Profile => profile;
+
+        public void Apply(NagiSettings settings)
         {
-            resources["NagiDurationFocus"] = Focus;
-            resources["NagiDurationMove"] = Move;
-            resources["NagiDurationScene"] = Scene;
+            profile = MotionProfile.For(settings);
+            resources["NagiDurationFocus"] = profile.Focus;
+            resources["NagiDurationMove"] = profile.Move;
+            resources["NagiDurationScene"] = profile.Scene;
             resources["NagiEaseMove"] = MoveEase;
             resources["NagiEaseFocus"] = FocusEase;
             foreach (var fade in LiveFades()) Tune(fade);
+            if (lastLifted != null && lastLifted.TryGetTarget(out var control)) Lift(control);
+            NagiLog.Info("Motion: " + profile);
         }
 
         public void AdoptExisting()
@@ -67,8 +70,13 @@ namespace Nagi.Core
         // Focus events bubble, so each ancestor control sees them too; only the control that changed is lifted.
         private void OnFocusChanged(object sender, RoutedEventArgs e)
         {
-            if (!ReferenceEquals(sender, e.OriginalSource) || !(sender is Control control)) return;
+            if (ReferenceEquals(sender, e.OriginalSource) && sender is Control control) Lift(control);
+        }
+
+        private void Lift(Control control)
+        {
             if (!(control.Template?.FindName(LiftPartName, control) is UIElement lift) || !(lift.RenderTransform is ScaleTransform scale)) return;
+            if (control.IsFocused) lastLifted = new WeakReference<Control>(control);
             if (scale.IsFrozen)
             {
                 // A template shares and freezes its Freezables; each item gets its own transform to animate.
@@ -76,9 +84,9 @@ namespace Nagi.Core
                 lift.RenderTransform = scale;
             }
 
-            var focused = control.IsFocused;
-            var to = focused ? (control.TryFindResource("NagiFocusScale") is double value ? value : 1.12) : 1.0;
-            var animation = new DoubleAnimation(to, Focus) { EasingFunction = focused ? FocusEase : MoveEase };
+            var lifted = control.IsFocused && profile.Lift;
+            var to = lifted ? (control.TryFindResource("NagiFocusScale") is double value ? value : 1.12) : 1.0;
+            var animation = new DoubleAnimation(to, profile.Focus) { EasingFunction = lifted ? FocusEase : MoveEase };
             animation.Freeze();
             scale.BeginAnimation(ScaleTransform.ScaleXProperty, animation);
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, animation);
@@ -120,13 +128,10 @@ namespace Nagi.Core
 
                 foreach (var animation in storyboard.Children.OfType<DoubleAnimation>())
                 {
-                    animation.Duration = Scene;
+                    animation.Duration = profile.Scene;
                     animation.EasingFunction = MoveEase;
                 }
             }
-
-            if (!fadeLogged && !fadeWarned) NagiLog.Info($"Motion: background crossfade set to {Scene.TimeSpan.TotalMilliseconds} ms on the move curve");
-            fadeLogged = true;
         }
     }
 }

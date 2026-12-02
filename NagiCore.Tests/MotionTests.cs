@@ -56,7 +56,7 @@ namespace Nagi.Core.Tests
         {
             var resources = new ResourceDictionary();
 
-            new MotionPublisher(resources).Apply();
+            new MotionPublisher(resources).Apply(new NagiSettings());
 
             Assert.Equal(new Duration(TimeSpan.FromMilliseconds(200)), resources["NagiDurationFocus"]);
             Assert.Equal(new Duration(TimeSpan.FromMilliseconds(320)), resources["NagiDurationMove"]);
@@ -65,11 +65,66 @@ namespace Nagi.Core.Tests
             Assert.IsType<CubicBezierEase>(resources["NagiEaseFocus"]);
         }
 
+        private static MotionProfile Profile(MotionStyle motion, bool performance = false) =>
+            MotionProfile.For(new NagiSettings { Motion = motion, PerformanceMode = performance });
+
+        private static double Ms(Duration duration) => duration.TimeSpan.TotalMilliseconds;
+
+        [Theory]
+        [InlineData(MotionStyle.Fluid, 200, 320, 700)]
+        [InlineData(MotionStyle.Calm, 320, 512, 1120)]
+        [InlineData(MotionStyle.Snappy, 110, 176, 385)]
+        public void MotionScalesEveryDuration(MotionStyle motion, double focus, double move, double scene)
+        {
+            var profile = Profile(motion);
+
+            Assert.Equal(focus, Ms(profile.Focus));
+            Assert.Equal(move, Ms(profile.Move));
+            Assert.Equal(scene, Ms(profile.Scene));
+            Assert.True(profile.Lift && profile.Slide && profile.Zoom);
+        }
+
+        [Fact]
+        public void ReducedKeepsOnlyShortFades()
+        {
+            var profile = Profile(MotionStyle.Reduced);
+
+            Assert.False(profile.Lift);
+            Assert.False(profile.Slide);
+            Assert.False(profile.Zoom);
+            Assert.Equal(320, Ms(profile.Scene));
+        }
+
+        [Theory]
+        [InlineData(MotionStyle.Fluid)]
+        [InlineData(MotionStyle.Calm)]
+        [InlineData(MotionStyle.Snappy)]
+        public void PerformanceModeStopsTheZoomAndShortensCrossfadesToTheMove(MotionStyle motion)
+        {
+            var profile = Profile(motion, performance: true);
+
+            Assert.False(profile.Zoom);
+            Assert.True(profile.Lift);
+            Assert.Equal(Ms(profile.Move), Ms(profile.Scene));
+        }
+
+        [Fact]
+        public void ApplyingASettingRepublishesTheDurations()
+        {
+            var resources = new ResourceDictionary();
+            var publisher = new MotionPublisher(resources);
+
+            publisher.Apply(new NagiSettings { Motion = MotionStyle.Calm });
+
+            Assert.Equal(new Duration(TimeSpan.FromMilliseconds(1120)), resources["NagiDurationScene"]);
+            Assert.Equal(MotionStyle.Calm, publisher.Profile.Style);
+        }
+
         [Fact]
         public void TheThemeDefinesEveryKeyNagiCorePublishes()
         {
             var published = new ResourceDictionary();
-            new MotionPublisher(published).Apply();
+            new MotionPublisher(published).Apply(new NagiSettings());
             var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Constants.xaml");
             var theme = (ResourceDictionary)XamlReader.Parse(File.ReadAllText(path));
 
