@@ -107,7 +107,7 @@ namespace Nagi.Core
 
         private static string IdOf(string file) => Path.GetFileNameWithoutExtension(file).ToLowerInvariant();
 
-        private static bool TryParseColor(string value, out Color color)
+        public static bool TryParseColor(string value, out Color color)
         {
             color = default(Color);
             if (string.IsNullOrWhiteSpace(value) || !value.Trim().StartsWith("#", StringComparison.Ordinal))

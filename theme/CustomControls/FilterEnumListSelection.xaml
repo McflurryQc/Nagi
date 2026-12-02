@@ -7,7 +7,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type FilterEnumListSelection}">
                     <DockPanel Width="{DynamicResource FilterPanelWidth}"
-                               Background="{DynamicResource OverlayMenuBackgroundBrush}"
+                               Background="{DynamicResource NagiScrimBrush}"
                                x:Name="PART_MenuHost">
                         <ButtonEx DockPanel.Dock="Top" Margin="15,5,15,5" BorderThickness="2"                                                             
                                   x:Name="PART_ButtonBack">

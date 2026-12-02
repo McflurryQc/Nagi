@@ -12,7 +12,7 @@
                           d:DesignWidth="{StaticResource DesignWidth}"
                           d:DesignHeight="{StaticResource DesignHeight}"
                           d:DataContext="{x:Static DesignMainViewModel.DesignIntance}">
-                        <Grid x:Name="PART_ViewHost" Background="{DynamicResource MainBackgourndBrush}">
+                        <Grid x:Name="PART_ViewHost" Background="{DynamicResource NagiBackgroundBrush}">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
@@ -22,7 +22,7 @@
                             <FadeImage x:Name="PART_ImageBackground" Grid.RowSpan="3"
                                        HorizontalAlignment="Center" VerticalAlignment="Top"/>
 
-                            <Grid Grid.Row="0" Background="{DynamicResource TopBarBackgroundBrush}"
+                            <Grid Grid.Row="0" Background="{DynamicResource NagiScrimSoftBrush}"
                                   Height="110">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="100" />
@@ -43,7 +43,7 @@
                                             Grid.Column="2">
                                     <ContentControl.Style>
                                         <Style TargetType="ContentControl">
-                                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding PowerStatus.Charge}" Value="Critical">
                                                     <Setter Property="Content" Value="{DynamicResource BatteryStatusCritical}" />
@@ -81,7 +81,7 @@
                                     <ButtonEx.Content>
                                         <TextBlock Text="&#xef08;" FontFamily="{StaticResource FontIcoFont}"                                                   
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2"
-                                                   Foreground="{DynamicResource GlyphLightBrush}" FontSize="30" />
+                                                   Foreground="{DynamicResource NagiAccentBrush}" FontSize="30" />
                                     </ButtonEx.Content>
                                 </ButtonEx>
 
@@ -93,7 +93,7 @@
                                             <TextBlock Text="&#xeea3;" FontFamily="{StaticResource FontIcoFont}"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2"
                                                        Foreground="White" FontSize="30" />
-                                            <TextBlock Text="&#x25CF;" Foreground="{DynamicResource GlyphBrush}"
+                                            <TextBlock Text="&#x25CF;" Foreground="{DynamicResource NagiAccentBrush}"
                                                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                                        FontSize="24" Margin="0,0,5,0" />
                                         </Grid>
@@ -169,7 +169,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Grid Grid.Row="2" Background="{DynamicResource TopBarBackgroundBrush}"
+                            <Grid Grid.Row="2" Background="{DynamicResource NagiScrimSoftBrush}"
                               Height="100">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="100" />

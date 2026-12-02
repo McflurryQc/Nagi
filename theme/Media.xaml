@@ -19,12 +19,12 @@
                         <Ellipse HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                     Fill="Transparent"
                     StrokeThickness="4"
-                    Stroke="{DynamicResource ControlBackgroundBrush}"/>
+                    Stroke="{DynamicResource NagiSurfaceBrush}"/>
 
                         <Ellipse HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                     Fill="Transparent" RenderTransformOrigin="0.5,0.5"
                     StrokeThickness="4"
-                    Stroke="{DynamicResource GlyphBrush}">
+                    Stroke="{DynamicResource NagiAccentBrush}">
                             <Ellipse.Resources>
                                 <Storyboard x:Key="VisibleOn">
                                     <DoubleAnimation Storyboard.TargetProperty="(Rectangle.RenderTransform).(RotateTransform.Angle)"

@@ -32,7 +32,7 @@ namespace Nagi.Core
 
         public static void Error(string message, Exception error)
         {
-            Write("ERROR", message + ": " + error);
+            Write("ERROR", error == null ? message : message + ": " + error);
         }
 
         private static void Write(string level, string message)

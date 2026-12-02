@@ -19,15 +19,15 @@
     <Color x:Key="TextColor">#FFEBEBEB</Color>
     <Color x:Key="TextColorDark">#FF757575</Color>
 
-    <SolidColorBrush x:Key="TextBrush" Color="{DynamicResource TextColor}" />
-    <SolidColorBrush x:Key="TextBrushDark" Color="{DynamicResource TextColorDark}" />
-    <SolidColorBrush x:Key="GlyphBrush" Color="{DynamicResource GlyphColor}" />
-    <SolidColorBrush x:Key="GlyphLightBrush" Color="{DynamicResource GlyphLightColor}" />
-    <SolidColorBrush x:Key="ControlBackgroundBrush" Color="{DynamicResource ControlBackgroundColor}" />
-    <SolidColorBrush x:Key="ControlBackgroundDarkBrush" Color="{DynamicResource ControlBackgroundColorDark}" />
+    <SolidColorBrush x:Key="TextBrush" Color="{DynamicResource NagiInkColor}" />
+    <SolidColorBrush x:Key="TextBrushDark" Color="{DynamicResource NagiMutedInkColor}" />
+    <SolidColorBrush x:Key="GlyphBrush" Color="{DynamicResource NagiAccentColor}" />
+    <SolidColorBrush x:Key="GlyphLightBrush" Color="{DynamicResource NagiAccentColor}" />
+    <SolidColorBrush x:Key="ControlBackgroundBrush" Color="{DynamicResource NagiSurfaceColor}" />
+    <SolidColorBrush x:Key="ControlBackgroundDarkBrush" Color="{DynamicResource NagiBackgroundColor}" />
     <SolidColorBrush x:Key="SelectionLightBrush" Color="{DynamicResource SelectionLightColor}" />
-    <SolidColorBrush x:Key="OverlayBrush" Color="{DynamicResource OverlayColor}" />
-    <SolidColorBrush x:Key="CheckBoxCheckMarkBkBrush" Color="{DynamicResource ControlBackgroundColorDark}" />
+    <SolidColorBrush x:Key="OverlayBrush" Color="{DynamicResource NagiScrimSoftColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckMarkBkBrush" Color="{DynamicResource NagiBackgroundColor}" />
 
     <sys:Double x:Key="FontSizeSmall">18</sys:Double>
     <sys:Double x:Key="FontSize">22</sys:Double>
@@ -44,39 +44,40 @@
 
     <RadialGradientBrush x:Key="MainBackgourndBrush" GradientOrigin="0.5,0.1" Center="0.5,0.2" RadiusX="0.5" RadiusY="0.7">
         <RadialGradientBrush.GradientStops>
-            <GradientStop Color="#FF091F51" Offset="0" />
-            <GradientStop Color="#FF0B1027" Offset="1.0" />
+            <GradientStop Color="{DynamicResource NagiSurfaceColor}" Offset="0" />
+            <GradientStop Color="{DynamicResource NagiBackgroundColor}" Offset="1.0" />
         </RadialGradientBrush.GradientStops>
     </RadialGradientBrush>
 
     <LinearGradientBrush x:Key="TopBarBackgroundBrush" StartPoint="-0.5,0.5" EndPoint="1,0.5" >
-        <GradientStop Color="#FF091F51" Offset="0"/>
-        <GradientStop Color="#AA0B1027" Offset="1.0"/>
+        <GradientStop Color="{DynamicResource NagiSurfaceColor}" Offset="0"/>
+        <GradientStop Color="{DynamicResource NagiScrimSoftColor}" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="BottomBarBackgroundBrush" StartPoint="-0.5,0.5" EndPoint="1.5,1" >
-        <GradientStop Color="#FF091F51" Offset="0"/>
-        <GradientStop Color="#AA0B1027" Offset="1.0"/>
+        <GradientStop Color="{DynamicResource NagiSurfaceColor}" Offset="0"/>
+        <GradientStop Color="{DynamicResource NagiScrimSoftColor}" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="OverlayMenuBackgroundBrush" StartPoint="0.5,0" EndPoint="0.5,1.5" >
-        <GradientStop Color="#FF091F51" Offset="0"/>
-        <GradientStop Color="#FF000623" Offset="1.0"/>
+        <GradientStop Color="{DynamicResource NagiSurfaceColor}" Offset="0"/>
+        <GradientStop Color="{DynamicResource NagiBackgroundColor}" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="SelectionBrush" StartPoint="0.5,-0.5" EndPoint="1,1.5" >
-        <GradientStop Color="{DynamicResource GlyphColor}" Offset="0"/>
-        <GradientStop Color="{DynamicResource GlyphLightColor}" Offset="1.0"/>
+        <GradientStop Color="{DynamicResource NagiAccentColor}" Offset="0"/>
+        <GradientStop Color="{DynamicResource NagiAccentColor}" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="GameDetailsBackgroundBrush" StartPoint="0.5,0" EndPoint="0.5,0.4" >
-        <GradientStop Color="#00091F51" Offset="0.0"/>
-        <GradientStop Color="#EE0B1027" Offset="0.8"/>
+        <GradientStop Color="Transparent" Offset="0.0"/>
+        <GradientStop Color="{DynamicResource NagiScrimColor}" Offset="0.8"/>
     </LinearGradientBrush>
     
     <SolidColorBrush x:Key="WarningBrush" Color="#ff6b6b" />
 
-    <!-- Nagi Core replaces these at runtime with the active palette, accent, corners and motion. -->
+    <!-- Nagi Core replaces these at runtime with the active palette, accent, corners and motion.
+         Views use the Nagi*Brush keys: a brush built from a Nagi*Color resource keeps the color it first resolved. -->
     <Color x:Key="NagiBackgroundColor">#FF0B0D12</Color>
     <Color x:Key="NagiSurfaceColor">#FF1A1F2B</Color>
     <Color x:Key="NagiInkColor">#FFF4F5F7</Color>

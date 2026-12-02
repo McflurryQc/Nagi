@@ -19,7 +19,7 @@
     <Style x:Key="GameClientsBorder" TargetType="Border">
         <Setter Property="CornerRadius" Value="3" />
         <Setter Property="Width" Value="400" />
-        <Setter Property="Background" Value="{DynamicResource OverlayMenuBackgroundBrush}" />
+        <Setter Property="Background" Value="{DynamicResource NagiScrimBrush}" />
     </Style>
 
     <Style x:Key="SoftwareToolMenuButton" BasedOn="{StaticResource {x:Type ButtonEx}}" TargetType="ButtonEx">
@@ -40,7 +40,7 @@
     <Style x:Key="SoftwareToolsBorder" TargetType="Border">
         <Setter Property="CornerRadius" Value="3" />
         <Setter Property="Width" Value="400" />
-        <Setter Property="Background" Value="{DynamicResource OverlayMenuBackgroundBrush}" />
+        <Setter Property="Background" Value="{DynamicResource NagiScrimBrush}" />
     </Style>
 
     <Style x:Key="ExtensionMenuButton" BasedOn="{StaticResource {x:Type ButtonEx}}" TargetType="ButtonEx">
@@ -65,6 +65,6 @@
     <Style x:Key="ExtensionsBorder" TargetType="Border">
         <Setter Property="CornerRadius" Value="3" />
         <Setter Property="Width" Value="400" />
-        <Setter Property="Background" Value="{DynamicResource OverlayMenuBackgroundBrush}" />
+        <Setter Property="Background" Value="{DynamicResource NagiScrimBrush}" />
     </Style>
 </ResourceDictionary>
