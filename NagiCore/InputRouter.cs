@@ -1,0 +1,181 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Threading;
+using Playnite.SDK.Events;
+
+namespace Nagi.Core
+{
+    // One entry point for buttons. Playnite's controller presses (GameControllerInputEventArgs, a KeyEventArgs sent through
+    // WPF's InputManager), keyboard keys and the XInput Guide button become NagiInputs for the screens listening, newest
+    // first. A press a screen takes is kept from Playnite; with no Nagi screen listening, Playnite handles everything.
+    public sealed class InputRouter : IDisposable
+    {
+        private const double PointerMoveSlack = 3;
+
+        private readonly ButtonTracker tracker;
+        private readonly List<Func<NagiInput, bool>> listeners = new List<Func<NagiInput, bool>>();
+        private readonly HashSet<string> logged = new HashSet<string>();
+        private readonly DispatcherTimer timer;
+        private readonly Stopwatch clock = Stopwatch.StartNew();
+        private readonly XInputGuide guide;
+        private KeyEventArgs lastControllerArgs;
+        private bool lastControllerTaken;
+        private bool pointerHidden;
+        private Point pointerAt;
+
+        public InputRouter(Dispatcher dispatcher)
+        {
+            tracker = new ButtonTracker(Deliver, () => listeners.Count > 0);
+            timer = new DispatcherTimer(DispatcherPriority.Input, dispatcher) { Interval = TimeSpan.FromMilliseconds(10) };
+            timer.Tick += (s, e) => Tick();
+            InputManager.Current.PreProcessInput += OnPreProcessInput;
+            if (Application.Current != null) Application.Current.Deactivated += (s, e) => tracker.Forget();
+            guide = new XInputGuide(down => dispatcher.BeginInvoke(new Action(() => Route(PadButton.Guide, down, InputSource.Controller))));
+            guide.Start();
+        }
+
+        public IDisposable Listen(Func<NagiInput, bool> listener)
+        {
+            listeners.Add(listener);
+            return new Subscription(() => listeners.Remove(listener));
+        }
+
+        public void Dispose()
+        {
+            InputManager.Current.PreProcessInput -= OnPreProcessInput;
+            timer.Stop();
+            guide.Dispose();
+        }
+
+        private void OnPreProcessInput(object sender, PreProcessInputEventArgs e)
+        {
+            var input = e.StagingItem.Input;
+            if (input is MouseEventArgs mouse)
+            {
+                ShowPointerIfMoved(mouse);
+                return;
+            }
+
+            if (!(input is KeyEventArgs key)) return;
+            if (ControllerButton(key, out var button, out var down))
+            {
+                if (!ReferenceEquals(key, lastControllerArgs))
+                {
+                    lastControllerArgs = key;
+                    HidePointer();
+                    lastControllerTaken = Route(button, down, InputSource.Controller);
+                }
+
+                if (lastControllerTaken) e.Cancel();
+                return;
+            }
+
+            var preview = key.RoutedEvent == Keyboard.PreviewKeyDownEvent || key.RoutedEvent == Keyboard.PreviewKeyUpEvent;
+            if (!preview) return;
+            var pressed = key.Key == Key.System ? key.SystemKey : key.Key;
+            if (Typing() && pressed != Key.Escape) return;
+            var keyButton = ButtonGrammar.FromKey(pressed, Keyboard.Modifiers);
+            if (keyButton == PadButton.None) return;
+            if (Route(keyButton, key.RoutedEvent == Keyboard.PreviewKeyDownEvent, InputSource.Keyboard)) e.Cancel();
+        }
+
+        private static PropertyInfo buttonProperty;
+        private static PropertyInfo stateProperty;
+
+        private static bool ControllerButton(KeyEventArgs key, out PadButton button, out bool down)
+        {
+            button = PadButton.None;
+            down = false;
+            var type = key.GetType();
+            if (type.Name != "GameControllerInputEventArgs") return false;
+            if (buttonProperty?.DeclaringType != type)
+            {
+                buttonProperty = type.GetProperty("Button");
+                stateProperty = type.GetProperty("ButtonState");
+            }
+
+            if (!(buttonProperty?.GetValue(key) is ControllerInput input) || !(stateProperty?.GetValue(key) is ControllerInputState state)) return false;
+            button = ButtonGrammar.FromController(input);
+            down = state == ControllerInputState.Pressed;
+            return button != PadButton.None;
+        }
+
+        private static bool Typing() => Keyboard.FocusedElement is TextBoxBase || Keyboard.FocusedElement is PasswordBox;
+
+        private bool Route(PadButton button, bool down, InputSource source)
+        {
+            var now = clock.Elapsed.TotalMilliseconds;
+            var taken = down ? tracker.Down(button, source, now) : tracker.Up(button, source, now);
+            if (tracker.AnyHeld) timer.Start();
+            return taken;
+        }
+
+        private void Tick()
+        {
+            tracker.Tick(clock.Elapsed.TotalMilliseconds);
+            if (!tracker.AnyHeld) timer.Stop();
+        }
+
+        private bool Deliver(NagiInput input)
+        {
+            if ((input.Kind == InputKind.Press || input.Kind == InputKind.Hold) && logged.Add(input.Button + " " + input.Kind))
+                NagiLog.Info("Input: first " + input);
+            for (var i = listeners.Count - 1; i >= 0; i--)
+            {
+                if (listeners[i](input)) return true;
+            }
+
+            return false;
+        }
+
+        private void HidePointer()
+        {
+            if (pointerHidden) return;
+            pointerHidden = true;
+            pointerAt = PointerOnScreen();
+            Mouse.OverrideCursor = Cursors.None;
+        }
+
+        // Layout changes raise mouse moves too; only a real move of the pointer shows it again.
+        private void ShowPointerIfMoved(MouseEventArgs mouse)
+        {
+            if (!pointerHidden || mouse.RoutedEvent != Mouse.PreviewMouseMoveEvent) return;
+            var now = PointerOnScreen();
+            if (Math.Abs(now.X - pointerAt.X) <= PointerMoveSlack && Math.Abs(now.Y - pointerAt.Y) <= PointerMoveSlack) return;
+            pointerHidden = false;
+            Mouse.OverrideCursor = null;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativePoint
+        {
+            public int X;
+            public int Y;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetCursorPos(out NativePoint point);
+
+        private static Point PointerOnScreen() => GetCursorPos(out var point) ? new Point(point.X, point.Y) : default(Point);
+
+        private sealed class Subscription : IDisposable
+        {
+            private Action dispose;
+
+            public Subscription(Action dispose) => this.dispose = dispose;
+
+            public void Dispose()
+            {
+                dispose?.Invoke();
+                dispose = null;
+            }
+        }
+    }
+}
