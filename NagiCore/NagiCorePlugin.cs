@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Windows;
+using System.Windows.Threading;
 using Playnite.SDK;
 using Playnite.SDK.Events;
 using Playnite.SDK.Plugins;
@@ -13,6 +14,7 @@ namespace Nagi.Core
 
         private readonly bool active;
         private SettingsWatcher settingsWatcher;
+        private GlassSurfaces glass;
 
         public override Guid Id => PluginId;
 
@@ -48,18 +50,27 @@ namespace Nagi.Core
             app.Dispatcher.Invoke(() =>
             {
                 var appearance = new AppearancePublisher(app.Resources, palettes);
+                glass = new GlassSurfaces(app.Dispatcher);
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
-                Publish(appearance);
-                Settings.Changed += (s, e) => Publish(appearance);
+                Publish(appearance, glass);
+                Settings.Changed += (s, e) => Publish(appearance, glass);
                 settingsWatcher = new SettingsWatcher(settingsFile, Settings, app.Dispatcher);
             });
         }
 
-        private static void Publish(AppearancePublisher appearance)
+        private static void Publish(AppearancePublisher appearance, GlassSurfaces glass)
         {
             var settings = Settings.Current;
             var palette = appearance.Apply(settings);
-            NagiLog.Info($"Appearance: palette {palette?.Id ?? "none"} (asked {settings.Palette}), accent {(settings.Accent.Length > 0 ? settings.Accent : "from palette")}, corners {settings.Corners}");
+            glass.Enabled = !settings.PerformanceMode;
+            glass.Refresh();
+            NagiLog.Info($"Appearance: palette {palette?.Id ?? "none"} (asked {settings.Palette}), accent {(settings.Accent.Length > 0 ? settings.Accent : "from palette")}, corners {settings.Corners}, glass {(glass.Enabled ? "blurred" : "solid")}");
+        }
+
+        public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
+        {
+            if (glass == null) return;
+            Application.Current.Dispatcher.BeginInvoke(new Action(glass.AdoptExisting), DispatcherPriority.Loaded);
         }
 
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
