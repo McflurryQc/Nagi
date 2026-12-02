@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="NagiCore.Tests/NagiCore.Tests.csproj" />
+  <Project Path="NagiCore/NagiCore.csproj" />
+</Solution>
