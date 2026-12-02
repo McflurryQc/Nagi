@@ -31,7 +31,9 @@
                                    Grid.ColumnSpan="4" Grid.RowSpan="2"
                                    x:Name="PART_ImageBackground" />
 
-                        <Border Background="{DynamicResource NagiScrimSoftBrush}"
+                        <Border Background="{DynamicResource NagiScrimBrush}" OpacityMask="{DynamicResource NagiFadeInMask}"
+                                Grid.ColumnSpan="4" Grid.Row="0" Height="160" VerticalAlignment="Bottom" />
+                        <Border Background="{DynamicResource NagiScrimBrush}"
                                 Grid.ColumnSpan="4" Grid.Row="1" />
 
                         <Border CornerRadius="3" BorderThickness="3" BorderBrush="{DynamicResource NagiSurfaceBrush}"

@@ -183,8 +183,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Grid Grid.Row="2" Background="{DynamicResource NagiScrimSoftBrush}"
-                              Height="100">
+                            <Grid Grid.Row="2" Height="100">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="100" />
                                     <ColumnDefinition Width="Auto" />
@@ -192,6 +191,10 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="100" />
                                 </Grid.ColumnDefinitions>
+
+                                <Border Grid.ColumnSpan="5" Height="28" VerticalAlignment="Top"
+                                        Background="{DynamicResource NagiScrimBrush}" OpacityMask="{DynamicResource NagiFadeInMask}" />
+                                <Border Grid.ColumnSpan="5" Margin="0,28,0,0" Background="{DynamicResource NagiScrimBrush}" />
 
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                     <!--Install-->

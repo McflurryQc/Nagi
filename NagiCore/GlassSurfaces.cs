@@ -31,6 +31,7 @@ namespace Nagi.Core
         private int captureVersion;
         private int capturesLeft;
         private bool enabled = true;
+        private GlassTone tone = GlassTone.None;
 
         public GlassSurfaces(Dispatcher dispatcher)
         {
@@ -52,6 +53,17 @@ namespace Nagi.Core
                 enabled = value;
                 if (enabled) ScheduleCapture();
                 PaintAll();
+            }
+        }
+
+        public GlassTone Tone
+        {
+            get => tone;
+            set
+            {
+                if (tone.Equals(value)) return;
+                tone = value;
+                ScheduleCapture();
             }
         }
 
@@ -175,9 +187,11 @@ namespace Nagi.Core
             bitmap.CopyPixels(pixels, width * 4, 0);
 
             var version = ++captureVersion;
+            var toneNow = tone;
             Task.Run(() =>
             {
                 BoxBlur.Apply(pixels, width, height, BlurRadius);
+                toneNow.Apply(pixels);
                 var result = BitmapSource.Create(width, height, 96, 96, PixelFormats.Pbgra32, null, pixels, width * 4);
                 result.Freeze();
                 dispatcher.BeginInvoke(new Action(() =>

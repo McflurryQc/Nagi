@@ -83,7 +83,8 @@ SOFTWARE.
 ## Palettes
 
 The files in `theme\Palettes` other than `nagi.json` take their colors from these published color schemes. Nagi
-assigns them to its own color roles and derives the translucent scrim and glass values.
+assigns them to its own color roles and derives the translucent scrim and glass values. For 4.5:1 text contrast, the
+muted ink of Everforest and Rosé Pine Dawn is a shade between two of the scheme's own colors.
 
 - `catppuccin-mocha.json`, `catppuccin-latte.json`: Catppuccin, https://github.com/catppuccin/catppuccin, MIT License,
   Copyright (c) 2021-present Catppuccin Org.

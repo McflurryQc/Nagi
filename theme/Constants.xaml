@@ -106,6 +106,13 @@
     <SolidColorBrush x:Key="NagiSuccessBrush" Color="{DynamicResource NagiSuccessColor}" />
     <SolidColorBrush x:Key="NagiWarningBrush" Color="{DynamicResource NagiWarningColor}" />
 
+    <!-- Text over art sits on the full scrim, glass, surface or background: those keep 4.5:1 on any art. The soft
+         scrim only dims art. A scrim edge fades in under this mask so the full strength starts where the text does. -->
+    <LinearGradientBrush x:Key="NagiFadeInMask" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00000000" Offset="0" />
+        <GradientStop Color="#FF000000" Offset="1" />
+    </LinearGradientBrush>
+
     <FontFamily x:Key="NagiFont">./Fonts/#Manrope</FontFamily>
 
     <Style x:Key="NagiIconStyle" TargetType="Path">
