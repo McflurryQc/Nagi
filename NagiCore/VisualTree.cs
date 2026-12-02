@@ -21,5 +21,8 @@ namespace Nagi.Core
 
         public static IEnumerable<DependencyObject> InAllWindows() =>
             Application.Current.Windows.Cast<Window>().SelectMany(Descendants);
+
+        public static T Named<T>(DependencyObject root, string name) where T : FrameworkElement =>
+            Descendants(root).OfType<T>().FirstOrDefault(e => e.Name == name);
     }
 }

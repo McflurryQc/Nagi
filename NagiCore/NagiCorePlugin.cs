@@ -16,6 +16,7 @@ namespace Nagi.Core
         private SettingsWatcher settingsWatcher;
         private GlassSurfaces glass;
         private MotionPublisher motion;
+        private NagiShell shell;
 
         public override Guid Id => PluginId;
 
@@ -56,6 +57,7 @@ namespace Nagi.Core
                 glass = new GlassSurfaces(app.Dispatcher);
                 motion = new MotionPublisher(app.Resources);
                 Input = new InputRouter(app.Dispatcher);
+                shell = new NagiShell(app.Resources, Input, new HomeScreen(api, glass, motion));
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
                 Publish(appearance, glass, motion);
                 Settings.Changed += (s, e) => Publish(appearance, glass, motion);
@@ -81,6 +83,7 @@ namespace Nagi.Core
             {
                 glass.AdoptExisting();
                 motion.AdoptExisting();
+                shell.Start(Application.Current.MainWindow);
             }), DispatcherPriority.Loaded);
         }
 

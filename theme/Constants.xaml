@@ -242,6 +242,7 @@
     <sys:Double x:Key="NagiPillHeight">44</sys:Double>
     <CornerRadius x:Key="NagiPillRadius">22</CornerRadius>
     <sys:Double x:Key="NagiFocusRingThickness">4</sys:Double>
+    <Thickness x:Key="NagiFocusRingBorder">4</Thickness>
     <sys:Double x:Key="NagiFocusScale">1.12</sys:Double>
     <sys:Double x:Key="NagiIconButtonSize">64</sys:Double>
     <CornerRadius x:Key="NagiIconButtonRadius">32</CornerRadius>
@@ -259,5 +260,8 @@
     <QuinticEase x:Key="NagiEaseMove" EasingMode="EaseOut" />
 
     <Visibility x:Key="NagiCoreNoticeVisibility">Visible</Visibility>
+    <!-- Without Nagi Core the theme is Playnite's library; Nagi Core shows Home and switches between them. -->
+    <Visibility x:Key="NagiHomeVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiLibraryVisibility">Visible</Visibility>
     <sys:String x:Key="NagiTextCoreNeeded">Nagi Core is needed for the full experience. Install the Nagi Core add-on to get Home, Nagi settings and the rest.</sys:String>
 </ResourceDictionary>

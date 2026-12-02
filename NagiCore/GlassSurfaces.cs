@@ -69,6 +69,9 @@ namespace Nagi.Core
 
         public void Refresh() => PaintAll();
 
+        // Art drawn into the backdrop by Nagi itself (Home) changes without a FadeImage seen at attach time.
+        public void ArtChanged() => ScheduleCapture();
+
         // Borders laid out before Nagi Core started raised their first SizeChanged too early to be seen.
         public void AdoptExisting()
         {
@@ -133,8 +136,11 @@ namespace Nagi.Core
             backdrop = found;
             backdrop.SizeChanged += OnBackdropChanged;
             backdrop.LayoutUpdated += OnLayoutUpdated;
-            var source = DependencyPropertyDescriptor.FromName("Source", backdrop.GetType(), backdrop.GetType());
-            source?.AddValueChanged(backdrop, (s, e) => ScheduleCapture());
+            foreach (var image in VisualTree.Descendants(backdrop).OfType<FrameworkElement>().Where(e => e.GetType().Name == "FadeImage"))
+            {
+                var source = DependencyPropertyDescriptor.FromName("Source", image.GetType(), image.GetType());
+                source?.AddValueChanged(image, (s, e) => ScheduleCapture());
+            }
             NagiLog.Info($"Glass backdrop: {backdrop.Name} ({backdrop.GetType().Name})");
             ScheduleCapture();
         }
@@ -249,8 +255,9 @@ namespace Nagi.Core
             }
         }
 
-        // The art behind a surface is the nearest element named NagiBackdrop, or Playnite's FadeImage (which renames
-        // itself, so a theme's PART_ImageBackground name is lost), found among the siblings of the surface's ancestors.
+        // The art behind a surface is the nearest element named NagiBackdrop (Playnite's art and Home's together), or
+        // Playnite's FadeImage (which renames itself, so a theme's PART_ImageBackground name is lost), found among the
+        // siblings of the surface's ancestors.
         private static FrameworkElement FindBackdrop(DependencyObject surface)
         {
             var child = surface;

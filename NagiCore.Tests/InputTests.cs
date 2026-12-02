@@ -101,7 +101,7 @@ namespace Nagi.Core.Tests
             public bool Takes = true;
             public bool Listening = true;
 
-            public ButtonTracker Tracker() => new ButtonTracker(i => { Seen.Add(i); return Takes; }, () => Listening);
+            public ButtonTracker Tracker() => new ButtonTracker(i => { Seen.Add(i); return Takes; }, b => Listening);
 
             public string[] Log => Seen.Select(i => $"{i.Button} {i.Kind} {i.Action}").ToArray();
         }

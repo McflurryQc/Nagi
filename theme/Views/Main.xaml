@@ -4,6 +4,162 @@
                     xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
                     mc:Ignorable="d">
 
+    <!-- Home's art sits in NagiBackdrop under the top bar, so glass blurs it. Without a background image Nagi Core
+         passes the cover, shown blurred; without either the palette's own glow shows. -->
+    <DataTemplate x:Key="NagiHomeArtTemplate">
+        <Grid ClipToBounds="True">
+            <Border Background="{DynamicResource NagiBackgroundBrush}" />
+            <Border Opacity="0.35">
+                <Border.Background>
+                    <RadialGradientBrush Center="0.75,0.3" GradientOrigin="0.75,0.3" RadiusX="0.7" RadiusY="0.9">
+                        <GradientStop Color="{DynamicResource NagiAccentColor}" Offset="0" />
+                        <GradientStop Color="{DynamicResource NagiBackgroundColor}" Offset="1" />
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
+            <Grid x:Name="NagiArtZoom" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <ScaleTransform ScaleX="1" ScaleY="1" />
+                </Grid.RenderTransform>
+                <!-- FadeImage's own blur did not take effect on a bound source, so the cover fallback is blurred here. -->
+                <FadeImage Source="{Binding Art}" Stretch="UniformToFill">
+                    <FadeImage.Style>
+                        <Style TargetType="FadeImage">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ArtIsCover}" Value="True">
+                                    <Setter Property="Effect">
+                                        <Setter.Value>
+                                            <BlurEffect Radius="60" KernelType="Gaussian" RenderingBias="Performance" />
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </FadeImage.Style>
+                </FadeImage>
+            </Grid>
+        </Grid>
+    </DataTemplate>
+
+    <!-- Nagi Core focuses the cover and scales NagiFocusLift; it grows from its bottom-left corner like the canvas. -->
+    <Style x:Key="NagiCoverStyle" TargetType="Button">
+        <Setter Property="Width" Value="184" />
+        <Setter Property="Height" Value="276" />
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="NagiFocusLift" RenderTransformOrigin="0,1">
+                        <Grid.RenderTransform>
+                            <ScaleTransform ScaleX="1" ScaleY="1" />
+                        </Grid.RenderTransform>
+                        <Border CornerRadius="{DynamicResource NagiCornerRadius}" Background="{DynamicResource NagiSurfaceBrush}">
+                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" TextAlignment="Center" Margin="14"
+                                       VerticalAlignment="Center" FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold"
+                                       FontSize="{DynamicResource NagiTextBody}" Foreground="{DynamicResource NagiInkBrush}" />
+                        </Border>
+                        <Border CornerRadius="{DynamicResource NagiCornerRadius}">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill" />
+                            </Border.Background>
+                        </Border>
+                        <Border x:Name="Ring" Margin="-6" CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="Collapsed"
+                                BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Text over art sits where the scrims are at full strength (4.5:1 over any art); past the text they fade out. -->
+    <DataTemplate x:Key="NagiHomeTemplate">
+        <Grid>
+            <Border Background="{DynamicResource NagiScrimBrush}" IsHitTestVisible="False">
+                <Border.OpacityMask>
+                    <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                        <GradientStop Color="#FF000000" Offset="0" />
+                        <GradientStop Color="#FF000000" Offset="0.5" />
+                        <GradientStop Color="#8C000000" Offset="0.66" />
+                        <GradientStop Color="#00000000" Offset="0.88" />
+                    </LinearGradientBrush>
+                </Border.OpacityMask>
+            </Border>
+            <Border Background="{DynamicResource NagiScrimBrush}" IsHitTestVisible="False">
+                <Border.OpacityMask>
+                    <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                        <GradientStop Color="#FF000000" Offset="0" />
+                        <GradientStop Color="#FF000000" Offset="0.42" />
+                        <GradientStop Color="#8C000000" Offset="0.55" />
+                        <GradientStop Color="#00000000" Offset="0.7" />
+                    </LinearGradientBrush>
+                </Border.OpacityMask>
+            </Border>
+
+            <!-- Long titles reach past the full scrim; as large text they need 3:1, which the shadow keeps there. -->
+            <StackPanel x:Name="NagiHomeInfo" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="72,0,0,470" Width="1200">
+                <TextBlock Text="{Binding Selected.Name}" FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold"
+                           FontSize="{DynamicResource NagiTextDisplay}" Foreground="{DynamicResource NagiInkBrush}"
+                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="90"
+                           LineStackingStrategy="BlockLineHeight" MaxHeight="180">
+                    <TextBlock.Effect>
+                        <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
+                    </TextBlock.Effect>
+                </TextBlock>
+            </StackPanel>
+
+            <StackPanel HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="72,0,0,92">
+                <StackPanel HorizontalAlignment="Left" Margin="0,0,0,20">
+                    <TextBlock Text="{Binding ShelfTitle}" FontFamily="{DynamicResource NagiFont}" FontWeight="Bold" FontSize="21"
+                               Foreground="{DynamicResource NagiInkBrush}" Margin="0,0,0,6" />
+                    <Border Height="3" CornerRadius="1.5" Background="{DynamicResource NagiAccentBrush}" />
+                </StackPanel>
+                <ItemsControl x:Name="NagiHomeShelf" ItemsSource="{Binding Games}" Height="300" Focusable="False"
+                              HorizontalAlignment="Left">
+                    <ItemsControl.RenderTransform>
+                        <TranslateTransform />
+                    </ItemsControl.RenderTransform>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource NagiCoverStyle}" Margin="0,0,22,0" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <ItemsControl ItemsSource="{Binding Hints}" Focusable="False" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                          Margin="0,0,72,23">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Margin="32,0,0,0">
+                            <Border MinWidth="30" Height="30" CornerRadius="15" Padding="6,0" Background="{DynamicResource NagiSurfaceBrush}">
+                                <TextBlock Text="{Binding Key}" FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold" FontSize="13"
+                                           Foreground="{DynamicResource NagiInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="{Binding Label}" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold" FontSize="18"
+                                       Foreground="{DynamicResource NagiMutedInkBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+    </DataTemplate>
+
     <Style TargetType="{x:Type Main}">
         <Setter Property="Template">
             <Setter.Value>
@@ -19,8 +175,17 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <FadeImage x:Name="PART_ImageBackground" Grid.RowSpan="3"
-                                       HorizontalAlignment="Center" VerticalAlignment="Top"/>
+                            <Grid x:Name="NagiBackdrop" Grid.RowSpan="3">
+                                <FadeImage x:Name="PART_ImageBackground"
+                                           HorizontalAlignment="Center" VerticalAlignment="Top"/>
+                                <ContentControl x:Name="NagiHomeArt" Focusable="False" IsTabStop="False"
+                                                Visibility="{DynamicResource NagiHomeVisibility}"
+                                                ContentTemplate="{DynamicResource NagiHomeArtTemplate}" />
+                            </Grid>
+
+                            <ContentControl x:Name="NagiHomeHost" Grid.RowSpan="3" Focusable="False" IsTabStop="False"
+                                            Visibility="{DynamicResource NagiHomeVisibility}"
+                                            ContentTemplate="{DynamicResource NagiHomeTemplate}" />
 
                             <Grid Grid.Row="0" Height="110">
                                 <Grid.ColumnDefinitions>
@@ -134,7 +299,8 @@
                                 </ButtonEx>
                             </Grid>
 
-                            <DockPanel Grid.Row="1">
+                            <Grid Grid.Row="1" Visibility="{DynamicResource NagiLibraryVisibility}">
+                            <DockPanel>
                                 <Filters x:Name="PART_ElemFilters"
                                          DockPanel.Dock="Left" Focusable="False" />
 
@@ -150,7 +316,7 @@
                                            KeyboardNavigation.DirectionalNavigation="Once" />
                             </DockPanel>
 
-                            <TextBlock Grid.Row="1" FontSize="40"
+                            <TextBlock FontSize="40"
                                        Text="{DynamicResource LOCNoGamesFound}"
                                        TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock.Style>
@@ -164,6 +330,7 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
+                            </Grid>
 
                             <Border x:Name="NagiCoreNotice" Grid.Row="1" Panel.ZIndex="10"
                                     Visibility="{DynamicResource NagiCoreNoticeVisibility}"
@@ -183,7 +350,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Grid Grid.Row="2" Height="100">
+                            <Grid Grid.Row="2" Height="100" Visibility="{DynamicResource NagiLibraryVisibility}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="100" />
                                     <ColumnDefinition Width="Auto" />
