@@ -1,4 +1,4 @@
-# Turns Lucide (stroke) and Simple Icons (fill) SVG files into theme\Icons.xaml geometries.
+# Turns Lucide (stroke) and Simple Icons (fill) SVG files into geometries in theme\Media.xaml.
 param(
     [Parameter(Mandatory)][string]$LucideDir,
     [Parameter(Mandatory)][string]$SimpleIconsDir
@@ -80,16 +80,4 @@ foreach ($file in Get-ChildItem $SimpleIconsDir -Filter *.svg | Sort-Object Name
 }
 $lines.Add($end)
 
-# Playnite loads only the theme files it knows, so the icons live inside Media.xaml rather than a file of their own.
-$target = Join-Path $ThemeDir 'Media.xaml'
-$text = [IO.File]::ReadAllText($target)
-$newline = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
-$block = $lines -join $newline
-$pattern = [regex]::Escape($begin) + '.*?' + [regex]::Escape($end)
-if ([regex]::IsMatch($text, $pattern, 'Singleline')) {
-    $text = [regex]::Replace($text, $pattern, { param($m) $block }, 'Singleline')
-} else {
-    $text = $text -replace '\s*</ResourceDictionary>\s*$', "$newline$newline$block$newline</ResourceDictionary>$newline"
-}
-[IO.File]::WriteAllText($target, $text, (New-Object Text.UTF8Encoding $false))
-Write-Host "Updated icons in $target"
+Set-MediaBlock $begin $end $lines
