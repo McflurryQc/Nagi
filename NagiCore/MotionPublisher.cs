@@ -16,7 +16,6 @@ namespace Nagi.Core
     {
         public const string LiftPartName = "NagiFocusLift";
 
-
         private static readonly string[] FadeStoryboards = { "Image1FadeIn", "Image1FadeOut", "Image2FadeIn", "Image2FadeOut", "BorderDarkenFadeOut" };
 
         private readonly ResourceDictionary resources;
@@ -40,6 +39,22 @@ namespace Nagi.Core
         public IEasingFunction FocusEase { get; }
 
         public MotionProfile Profile => profile;
+
+        public int FrameRate { get; private set; } = DisplayRate.Fallback;
+
+        public void UseDisplay(Window window)
+        {
+            var hz = DisplayRate.Of(window);
+            FrameRate = DisplayRate.PacingFor(hz);
+            foreach (var fade in LiveFades()) Tune(fade);
+            NagiLog.Info($"Motion: screen at {hz} Hz, animating at {FrameRate} fps");
+        }
+
+        public T Paced<T>(T timeline) where T : Timeline
+        {
+            Timeline.SetDesiredFrameRate(timeline, FrameRate);
+            return timeline;
+        }
 
         public void Apply(NagiSettings settings)
         {
@@ -86,7 +101,7 @@ namespace Nagi.Core
 
             var lifted = control.IsFocused && profile.Lift;
             var to = lifted ? (control.TryFindResource("NagiFocusScale") is double value ? value : 1.12) : 1.0;
-            var animation = new DoubleAnimation(to, profile.Focus) { EasingFunction = lifted ? FocusEase : MoveEase };
+            var animation = Paced(new DoubleAnimation(to, profile.Focus) { EasingFunction = lifted ? FocusEase : MoveEase });
             animation.Freeze();
             scale.BeginAnimation(ScaleTransform.ScaleXProperty, animation);
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, animation);
@@ -126,6 +141,7 @@ namespace Nagi.Core
                     continue;
                 }
 
+                Paced(storyboard);
                 foreach (var animation in storyboard.Children.OfType<DoubleAnimation>())
                 {
                     animation.Duration = profile.Scene;

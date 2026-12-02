@@ -27,14 +27,21 @@ namespace Nagi.Core
         private const double ZoomedScale = 1.06;
         private static readonly Duration ZoomDuration = new Duration(TimeSpan.FromSeconds(9));
 
+        // While a direction is held, each new background would be decoded and uploaded at full size many times a second
+        // and drop frames, so the art waits until the selection rests this long or the button is let go.
+        private static readonly TimeSpan SettleDelay = TimeSpan.FromMilliseconds(150);
+
         private readonly IPlayniteAPI api;
         private readonly GlassSurfaces glass;
         private readonly MotionPublisher motion;
         private readonly HomeModel model = new HomeModel();
+        private readonly FrameMeter meter = new FrameMeter();
         private ContentControl host;
         private ContentControl artHost;
+        private DispatcherTimer settle;
         private int index;
         private int textVersion;
+        private int heldFrom = -1;
 
         public HomeScreen(IPlayniteAPI api, GlassSurfaces glass, MotionPublisher motion)
         {
@@ -53,6 +60,8 @@ namespace Nagi.Core
                 return false;
             }
 
+            settle = new DispatcherTimer(DispatcherPriority.Normal, host.Dispatcher) { Interval = SettleDelay };
+            settle.Tick += (s, e) => ShowSelected();
             host.Content = model;
             artHost.Content = model;
             host.AddHandler(UIElement.GotFocusEvent, new RoutedEventHandler(OnCoverFocused));
@@ -69,19 +78,28 @@ namespace Nagi.Core
         // Home takes every button while it shows, so nothing reaches Playnite's hidden list behind it.
         public bool Handle(NagiInput input)
         {
-            if (input.Kind == InputKind.Release || input.Kind == InputKind.Hold) return true;
-            var repeating = input.Kind == InputKind.Repeat;
-            switch (input.Action)
+            var direction = input.Action == NagiAction.MoveLeft || input.Action == NagiAction.MoveRight;
+            if (direction && input.Kind == InputKind.Release) EndHeldMove(input);
+            if (input.Kind == InputKind.Release || input.Kind == InputKind.Hold || !direction) return true;
+            if (input.Kind == InputKind.Press)
             {
-                case NagiAction.MoveLeft:
-                    Select(index - 1, true, repeating);
-                    break;
-                case NagiAction.MoveRight:
-                    Select(index + 1, true, repeating);
-                    break;
+                heldFrom = index;
+                meter.Start();
             }
 
+            Select(index + (input.Action == NagiAction.MoveLeft ? -1 : 1), true, input.Kind == InputKind.Repeat);
             return true;
+        }
+
+        private void EndHeldMove(NagiInput input)
+        {
+            if (settle.IsEnabled) ShowSelected();
+            var stats = meter.Stop(motion.FrameRate);
+            var moved = heldFrom < 0 ? 0 : Math.Abs(index - heldFrom);
+            heldFrom = -1;
+            if (moved < 2) return;
+            var managedMb = GC.GetTotalMemory(false) / (1024 * 1024);
+            NagiLog.Info($"Frames: held {input.Button} for {stats.Seconds:0.0} s across {moved} games, {stats}; managed memory {managedMb} MB");
         }
 
         private void Load()
@@ -126,6 +144,20 @@ namespace Nagi.Core
             SlideShelf(repeating);
             if (focus) FocusCover(index);
             if (!changed) return;
+            if (!repeating)
+            {
+                ShowSelected();
+                return;
+            }
+
+            HideText();
+            settle.Stop();
+            settle.Start();
+        }
+
+        private void ShowSelected()
+        {
+            settle?.Stop();
             ShowArt(model.Selected);
             ShowText(model.Selected);
         }
@@ -174,7 +206,7 @@ namespace Nagi.Core
             }
 
             var duration = repeating ? new Duration(TimeSpan.FromTicks(motion.Profile.Focus.TimeSpan.Ticks / 2)) : motion.Profile.Move;
-            var animation = new DoubleAnimation(target, duration) { EasingFunction = motion.MoveEase };
+            var animation = motion.Paced(new DoubleAnimation(target, duration) { EasingFunction = motion.MoveEase });
             animation.Freeze();
             slide.BeginAnimation(TranslateTransform.XProperty, animation);
         }
@@ -185,6 +217,13 @@ namespace Nagi.Core
             var visible = host.ActualWidth - 2 * ShelfInset;
             if (visible <= 0) return double.MaxValue;
             return Math.Max(0, model.Games.Count * CoverStride - CoverGap - visible);
+        }
+
+        private void HideText()
+        {
+            textVersion++;
+            var fadeOut = motion.Paced(new DoubleAnimation(0, new Duration(motion.Profile.TextDelay)) { EasingFunction = motion.MoveEase });
+            VisualTree.Named<FrameworkElement>(host, InfoName)?.BeginAnimation(UIElement.OpacityProperty, fadeOut);
         }
 
         // The old text fades out while the new art starts; the new text follows once the art has a head start.
@@ -199,12 +238,12 @@ namespace Nagi.Core
             }
 
             var profile = motion.Profile;
-            var fadeOut = new DoubleAnimation(0, new Duration(profile.TextDelay)) { EasingFunction = motion.MoveEase };
+            var fadeOut = motion.Paced(new DoubleAnimation(0, new Duration(profile.TextDelay)) { EasingFunction = motion.MoveEase });
             fadeOut.Completed += (s, e) =>
             {
                 if (version != textVersion) return;
                 model.Info = game;
-                var fadeIn = new DoubleAnimation(1, profile.Focus) { EasingFunction = motion.MoveEase };
+                var fadeIn = motion.Paced(new DoubleAnimation(1, profile.Focus) { EasingFunction = motion.MoveEase });
                 fadeIn.Freeze();
                 info.BeginAnimation(UIElement.OpacityProperty, fadeIn);
             };
@@ -241,7 +280,7 @@ namespace Nagi.Core
             }
 
             var target = scale.ScaleX < (1 + ZoomedScale) / 2 ? ZoomedScale : 1.0;
-            var animation = new DoubleAnimation(target, ZoomDuration);
+            var animation = motion.Paced(new DoubleAnimation(target, ZoomDuration));
             animation.Freeze();
             scale.BeginAnimation(ScaleTransform.ScaleXProperty, animation);
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, animation);

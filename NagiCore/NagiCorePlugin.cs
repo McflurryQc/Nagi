@@ -83,6 +83,7 @@ namespace Nagi.Core
             {
                 glass.AdoptExisting();
                 motion.AdoptExisting();
+                motion.UseDisplay(Application.Current.MainWindow);
                 shell.Start(Application.Current.MainWindow);
             }), DispatcherPriority.Loaded);
         }
