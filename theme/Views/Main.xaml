@@ -154,10 +154,14 @@
                             <Border x:Name="NagiCoreNotice" Grid.Row="1" Panel.ZIndex="10"
                                     Visibility="{DynamicResource NagiCoreNoticeVisibility}"
                                     HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,16,0,0"
-                                    Padding="24,10" CornerRadius="22" Background="#E6101420"
+                                    Padding="24,0" Height="{DynamicResource NagiPillHeight}"
+                                    CornerRadius="{DynamicResource NagiPillRadius}"
+                                    Background="{DynamicResource NagiScrimBrush}"
+                                    BorderBrush="{DynamicResource NagiGlassBorderBrush}" BorderThickness="1"
                                     IsHitTestVisible="False">
                                 <TextBlock Text="{DynamicResource NagiTextCoreNeeded}" Style="{StaticResource TextBlockBaseStyle}"
-                                           FontSize="{DynamicResource FontSizeSmall}" TextWrapping="Wrap" MaxWidth="1100" />
+                                           Foreground="{DynamicResource NagiInkBrush}"
+                                           FontSize="{DynamicResource NagiTextLabel}" VerticalAlignment="Center" />
                             </Border>
 
                             <Grid Grid.Row="2" Background="{DynamicResource TopBarBackgroundBrush}"
