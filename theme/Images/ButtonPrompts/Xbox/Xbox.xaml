@@ -1,99 +1,52 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+    <!-- Playnite's prompts, drawn as Nagi key caps. The label comes from Nagi's Button style, not Playnite's. -->
     <DataTemplate x:Key="ButtonPromptA">
-        <Viewbox>
-            <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                       Foreground="{DynamicResource NagiInkBrush}"
-                       Text="q" />
-        </Viewbox>
+        <ContentControl Style="{DynamicResource NagiKeyCapStyle}" Content="{DynamicResource NagiKeyA}" />
     </DataTemplate>
 
     <DataTemplate x:Key="ButtonPromptB">
-        <Viewbox>
-            <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource NagiInkBrush}"
-                        Text="e" />
-        </Viewbox>
+        <ContentControl Style="{DynamicResource NagiKeyCapStyle}" Content="{DynamicResource NagiKeyB}" />
     </DataTemplate>
 
     <DataTemplate x:Key="ButtonPromptX">
-        <Viewbox>
-            <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                       Foreground="{DynamicResource NagiInkBrush}"
-                       Text="t" />
-        </Viewbox>
+        <ContentControl Style="{DynamicResource NagiKeyCapStyle}" Content="{DynamicResource NagiKeyX}" />
     </DataTemplate>
 
     <DataTemplate x:Key="ButtonPromptY">
-        <Viewbox>
-            <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource NagiInkBrush}"
-                        Text="u" />
-        </Viewbox>
+        <ContentControl Style="{DynamicResource NagiKeyCapStyle}" Content="{DynamicResource NagiKeyY}" />
     </DataTemplate>
 
     <DataTemplate x:Key="ButtonPromptLB">
-        <Viewbox>
-            <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource NagiInkBrush}"
-                        Text="f" />
-        </Viewbox>
+        <ContentControl Style="{DynamicResource NagiKeyCapStyle}" Content="{DynamicResource NagiKeyLB}" />
     </DataTemplate>
 
     <DataTemplate x:Key="ButtonPromptRB">
-        <Viewbox>
-            <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource NagiInkBrush}"
-                        Text="z" />
-        </Viewbox>
+        <ContentControl Style="{DynamicResource NagiKeyCapStyle}" Content="{DynamicResource NagiKeyRB}" />
     </DataTemplate>
 
     <DataTemplate x:Key="ButtonPromptLT">
-        <Viewbox>
-            <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource NagiInkBrush}"
-                        Text="j" />
-        </Viewbox>
+        <ContentControl Style="{DynamicResource NagiKeyCapStyle}" Content="{DynamicResource NagiKeyLT}" />
     </DataTemplate>
 
     <DataTemplate x:Key="ButtonPromptRT">
-        <Viewbox>
-            <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource NagiInkBrush}"
-                        Text="v" />
-        </Viewbox>
+        <ContentControl Style="{DynamicResource NagiKeyCapStyle}" Content="{DynamicResource NagiKeyRT}" />
     </DataTemplate>
 
     <DataTemplate x:Key="ButtonPromptBack">
-        <Viewbox>
-            <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource NagiInkBrush}"
-                        Text="b" />
-        </Viewbox>
+        <ContentControl Style="{DynamicResource NagiKeyCapStyle}" Content="{DynamicResource NagiKeyView}" />
     </DataTemplate>
 
     <DataTemplate x:Key="ButtonPromptStart">
-        <Viewbox>
-            <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource NagiInkBrush}"
-                        Text="k" />
-        </Viewbox>
+        <ContentControl Style="{DynamicResource NagiKeyCapStyle}" Content="{DynamicResource NagiKeyStart}" />
     </DataTemplate>
 
     <DataTemplate x:Key="ButtonPromptLS">
-        <Viewbox>
-            <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource NagiInkBrush}"
-                        Text="g" />
-        </Viewbox>
+        <ContentControl Style="{DynamicResource NagiKeyCapStyle}" Content="{DynamicResource NagiKeyL3}" />
     </DataTemplate>
 
     <DataTemplate x:Key="ButtonPromptRS">
-        <Viewbox>
-            <TextBlock FontFamily="{DynamicResource FontXboxOneController}"
-                        Foreground="{DynamicResource NagiInkBrush}"
-                        Text="x" />
-        </Viewbox>
+        <ContentControl Style="{DynamicResource NagiKeyCapStyle}" Content="{DynamicResource NagiKeyR3}" />
     </DataTemplate>
 </ResourceDictionary>

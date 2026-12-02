@@ -1,0 +1,153 @@
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Nagi.Core
+{
+    public sealed class Hint
+    {
+        public Hint(string key, string label)
+        {
+            Key = key;
+            Label = label;
+        }
+
+        public string Key { get; }
+
+        public string Label { get; }
+    }
+
+    public enum HintPlace { None, HomeShelf, TopBar, Library }
+
+    public static class ButtonLabels
+    {
+        public static readonly PadButton[] Published =
+        {
+            PadButton.A, PadButton.B, PadButton.X, PadButton.Y, PadButton.LB, PadButton.RB, PadButton.LT, PadButton.RT,
+            PadButton.Start, PadButton.View, PadButton.L3, PadButton.R3
+        };
+
+        public static string PlaynitePromptKey(PadButton button)
+        {
+            switch (button)
+            {
+                case PadButton.View: return "ButtonPromptBack";
+                case PadButton.L3: return "ButtonPromptLS";
+                case PadButton.R3: return "ButtonPromptRS";
+                default: return "ButtonPrompt" + button;
+            }
+        }
+
+        // Playnite reads controllers through SDL 2, which by default names a Nintendo controller's face buttons by their
+        // printed letters, so those stay A, B, X, Y and only the shoulders, triggers and menu buttons change.
+        public static string For(PadButton button, ButtonStyle style)
+        {
+            if (style == ButtonStyle.PlayStation)
+            {
+                switch (button)
+                {
+                    case PadButton.A: return "✕";
+                    case PadButton.B: return "◯";
+                    case PadButton.X: return "▢";
+                    case PadButton.Y: return "△";
+                    case PadButton.LB: return "L1";
+                    case PadButton.RB: return "R1";
+                    case PadButton.LT: return "L2";
+                    case PadButton.RT: return "R2";
+                    case PadButton.L3: return "L3";
+                    case PadButton.R3: return "R3";
+                }
+            }
+            else if (style == ButtonStyle.Nintendo)
+            {
+                switch (button)
+                {
+                    case PadButton.LB: return "L";
+                    case PadButton.RB: return "R";
+                    case PadButton.LT: return "ZL";
+                    case PadButton.RT: return "ZR";
+                    case PadButton.Start: return "+";
+                    case PadButton.View: return "−";
+                }
+            }
+
+            switch (button)
+            {
+                case PadButton.Start: return "≡";
+                case PadButton.View: return "⧉";
+                case PadButton.L3: return "LS";
+                case PadButton.R3: return "RS";
+                default: return button.ToString();
+            }
+        }
+    }
+
+    // Only buttons that act where focus is. Section switching shows in the top bar itself, so it is not repeated here.
+    public static class HintSets
+    {
+        public static IList<Hint> For(HintPlace place, ButtonStyle style)
+        {
+            Hint On(PadButton button, string label) => new Hint(ButtonLabels.For(button, style), label);
+
+            switch (place)
+            {
+                case HintPlace.HomeShelf: return new List<Hint> { On(PadButton.View, "Library") };
+                case HintPlace.Library: return new List<Hint> { On(PadButton.View, "Home") };
+                case HintPlace.TopBar: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
+                default: return new List<Hint>();
+            }
+        }
+    }
+
+    // Publishes NagiKey<Button> for every labelled button, NagiHints for the place that has focus, and hides Playnite's
+    // own footer prompts (NagiPlayniteHintsVisibility) while focus is in the top bar, where they would not act.
+    public sealed class HintBar
+    {
+        private readonly ResourceDictionary resources;
+        private ButtonStyle style;
+        private HintPlace place;
+
+        public HintBar(ResourceDictionary resources)
+        {
+            this.resources = resources;
+            Publish();
+        }
+
+        public void Apply(NagiSettings settings)
+        {
+            style = settings.ButtonStyle;
+            foreach (var button in ButtonLabels.Published) resources["NagiKey" + button] = ButtonLabels.For(button, style);
+            Publish();
+        }
+
+        // With its Button Prompts setting on PlayStation, Playnite puts its default theme's prompt templates over the
+        // theme's. Nagi takes the keys back so its own Button style decides every prompt.
+        public void ClaimPlaynitePrompts()
+        {
+            foreach (var button in ButtonLabels.Published) resources[ButtonLabels.PlaynitePromptKey(button)] = KeyCap(button);
+        }
+
+        private static DataTemplate KeyCap(PadButton button)
+        {
+            var cap = new FrameworkElementFactory(typeof(ContentControl));
+            cap.SetResourceReference(FrameworkElement.StyleProperty, "NagiKeyCapStyle");
+            cap.SetResourceReference(ContentControl.ContentProperty, "NagiKey" + button);
+            var template = new DataTemplate { VisualTree = cap };
+            template.Seal();
+            return template;
+        }
+
+        public void Show(HintPlace next)
+        {
+            if (next == place) return;
+            place = next;
+            Publish();
+        }
+
+        private void Publish()
+        {
+            resources["NagiHints"] = HintSets.For(place, style);
+            resources["NagiPlayniteHintsVisibility"] = place == HintPlace.TopBar ? Visibility.Collapsed : Visibility.Visible;
+        }
+    }
+}

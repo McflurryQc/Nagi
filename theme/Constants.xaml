@@ -267,6 +267,37 @@
     <sys:String x:Key="NagiClockText"></sys:String>
     <Visibility x:Key="NagiClockVisibility">Collapsed</Visibility>
     <sys:String x:Key="NagiUserInitial"></sys:String>
-    <sys:String x:Key="NagiKeyPreviousSection">LB</sys:String>
-    <sys:String x:Key="NagiKeyNextSection">RB</sys:String>    <sys:String x:Key="NagiTextCoreNeeded">Nagi Core is needed for the full experience. Install the Nagi Core add-on to get Home, Nagi settings and the rest.</sys:String>
+    <!-- Button labels in the Button style chosen in Nagi settings, and the hints for what has focus. -->
+    <sys:String x:Key="NagiKeyA">A</sys:String>
+    <sys:String x:Key="NagiKeyB">B</sys:String>
+    <sys:String x:Key="NagiKeyX">X</sys:String>
+    <sys:String x:Key="NagiKeyY">Y</sys:String>
+    <sys:String x:Key="NagiKeyLB">LB</sys:String>
+    <sys:String x:Key="NagiKeyRB">RB</sys:String>
+    <sys:String x:Key="NagiKeyLT">LT</sys:String>
+    <sys:String x:Key="NagiKeyRT">RT</sys:String>
+    <sys:String x:Key="NagiKeyStart">≡</sys:String>
+    <sys:String x:Key="NagiKeyView">⧉</sys:String>
+    <sys:String x:Key="NagiKeyL3">LS</sys:String>
+    <sys:String x:Key="NagiKeyR3">RS</sys:String>
+    <x:Array x:Key="NagiHints" Type="sys:Object" />
+    <Visibility x:Key="NagiPlayniteHintsVisibility">Visible</Visibility>
+    <Style x:Key="NagiKeyCapStyle" TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Border MinWidth="30" Height="30" CornerRadius="15" Padding="7,0" Background="{DynamicResource NagiSurfaceBrush}">
+                        <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                   FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold" FontSize="13"
+                                   Foreground="{DynamicResource NagiInkBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <sys:String x:Key="NagiTextCoreNeeded">Nagi Core is needed for the full experience. Install the Nagi Core add-on to get Home, Nagi settings and the rest.</sys:String>
 </ResourceDictionary>
