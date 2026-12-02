@@ -23,6 +23,8 @@ namespace Nagi.Core
 
         public static SettingsStore Settings { get; private set; }
 
+        public static InputRouter Input { get; private set; }
+
         public NagiCorePlugin(IPlayniteAPI api) : base(api)
         {
             Properties = new GenericPluginProperties { HasSettings = false };
@@ -53,6 +55,7 @@ namespace Nagi.Core
                 var appearance = new AppearancePublisher(app.Resources, palettes);
                 glass = new GlassSurfaces(app.Dispatcher);
                 motion = new MotionPublisher(app.Resources);
+                Input = new InputRouter(app.Dispatcher);
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
                 Publish(appearance, glass, motion);
                 Settings.Changed += (s, e) => Publish(appearance, glass, motion);
@@ -85,6 +88,7 @@ namespace Nagi.Core
         {
             if (!active) return;
             settingsWatcher?.Dispose();
+            Input?.Dispose();
             NagiLog.Info("Nagi Core stopped");
         }
 
