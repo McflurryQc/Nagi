@@ -3,9 +3,9 @@
   "Light": true,
   "Colors": {
     "Background": "#FFEFF1F5",
-    "Surface": "#FFCCD0DA",
+    "Surface": "#FFDCE0E8",
     "Ink": "#FF4C4F69",
-    "MutedInk": "#FF6C6F85",
+    "MutedInk": "#FF5C5F77",
     "Accent": "#FF1E66F5",
     "Focus": "#FF4C4F69",
     "OnFocus": "#FFEFF1F5",
