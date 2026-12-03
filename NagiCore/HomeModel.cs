@@ -122,7 +122,7 @@ namespace Nagi.Core
         private HomeGame info;
         private string art;
         private bool artIsCover;
-        private string shelfTitle;
+        private string emptyMessage;
 
         public ObservableCollection<HomeGame> Games { get; } = new ObservableCollection<HomeGame>();
 
@@ -152,10 +152,40 @@ namespace Nagi.Core
             set => Set(ref artIsCover, value);
         }
 
-        public string ShelfTitle
+        public ObservableCollection<ShelfTab> Tabs { get; } = new ObservableCollection<ShelfTab>();
+
+        // Null while the shelf has games.
+        public string EmptyMessage
         {
-            get => shelfTitle;
-            set => Set(ref shelfTitle, value);
+            get => emptyMessage;
+            set => Set(ref emptyMessage, value);
+        }
+    }
+
+    public sealed class ShelfTab : Observable
+    {
+        private bool isCurrent;
+
+        public ShelfTab(string key, string label, string emptyMessage, Func<IEnumerable<Game>, List<Game>> games)
+        {
+            Key = key;
+            Label = label;
+            EmptyMessage = emptyMessage;
+            Games = games;
+        }
+
+        public string Key { get; }
+        public string Label { get; }
+        public string EmptyMessage { get; }
+        public Func<IEnumerable<Game>, List<Game>> Games { get; }
+
+        public Guid? RememberedGame { get; set; }
+        public int RememberedIndex { get; set; }
+
+        public bool IsCurrent
+        {
+            get => isCurrent;
+            set => Set(ref isCurrent, value);
         }
     }
 
@@ -179,6 +209,60 @@ namespace Nagi.Core
             var played = visible.Where(g => g.LastActivity != null).OrderByDescending(g => g.LastActivity).ToList();
             var shelf = played.Count > 0 ? played : visible.OrderByDescending(g => g.Added ?? DateTime.MinValue).ToList();
             return shelf.Take(ShelfSize).ToList();
+        }
+
+        public static List<Game> Installed(IEnumerable<Game> games) => RecentFirst(games.Where(g => !g.Hidden && g.IsInstalled));
+
+        public static List<Game> Favorites(IEnumerable<Game> games) => RecentFirst(games.Where(g => !g.Hidden && g.Favorite));
+
+        public static List<Game> NeverPlayed(IEnumerable<Game> games) =>
+            games.Where(g => !g.Hidden && g.LastActivity == null && g.Playtime == 0)
+                .OrderByDescending(g => g.Added ?? DateTime.MinValue).ThenBy(SortName, NameOrder)
+                .Take(ShelfSize).ToList();
+
+        // A preset's games, already filtered by Playnite, in the preset's own order (by name when it has none).
+        public static List<Game> Preset(IEnumerable<Game> matching, bool showsHidden, SortOrder? order, SortOrderDirection? direction)
+        {
+            var games = matching.Where(g => showsHidden || !g.Hidden);
+            var key = SortKey(order);
+            var descending = direction == SortOrderDirection.Descending;
+            var sorted = key == null
+                ? (descending ? games.OrderByDescending(SortName, NameOrder) : games.OrderBy(SortName, NameOrder))
+                : (descending ? games.OrderByDescending(key, ValueOrder) : games.OrderBy(key, ValueOrder)).ThenBy(SortName, NameOrder);
+            return sorted.Take(ShelfSize).ToList();
+        }
+
+        public const int ToActions = -1;
+
+        // Down walks the tabs and wraps; Up walks back, and from the first tab goes on up to the actions.
+        public static int TabAfter(int current, int count, bool down) =>
+            down ? (current + 1) % count : current == 0 ? ToActions : current - 1;
+
+        private static readonly StringComparer NameOrder = StringComparer.CurrentCultureIgnoreCase;
+        private static readonly Comparer<IComparable> ValueOrder = Comparer<IComparable>.Default;
+
+        private static string SortName(Game game) => string.IsNullOrEmpty(game.SortingName) ? game.Name ?? "" : game.SortingName;
+
+        private static List<Game> RecentFirst(IEnumerable<Game> games) =>
+            games.OrderByDescending(g => g.LastActivity ?? DateTime.MinValue).ThenBy(SortName, NameOrder).Take(ShelfSize).ToList();
+
+        private static Func<Game, IComparable> SortKey(SortOrder? order)
+        {
+            switch (order)
+            {
+                case SortOrder.LastActivity:
+                case SortOrder.RecentActivity: return g => g.LastActivity;
+                case SortOrder.Added: return g => g.Added;
+                case SortOrder.Modified: return g => g.Modified;
+                case SortOrder.ReleaseDate: return g => g.ReleaseDate?.Date;
+                case SortOrder.Playtime: return g => g.Playtime;
+                case SortOrder.PlayCount: return g => g.PlayCount;
+                case SortOrder.UserScore: return g => g.UserScore;
+                case SortOrder.CriticScore: return g => g.CriticScore;
+                case SortOrder.CommunityScore: return g => g.CommunityScore;
+                case SortOrder.InstallSize: return g => g.InstallSize;
+                default: return null;
+            }
         }
 
         // The kept game where it now is; if it left the shelf, its old place, which is now its nearest neighbour.

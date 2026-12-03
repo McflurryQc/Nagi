@@ -622,36 +622,65 @@
             </StackPanel>
 
             <StackPanel HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="72,0,0,92">
-                <StackPanel HorizontalAlignment="Left" Margin="0,0,0,20">
-                    <TextBlock Text="{Binding ShelfTitle}" FontFamily="{DynamicResource NagiFont}" FontWeight="Bold" FontSize="21"
-                               Foreground="{DynamicResource NagiInkBrush}" Margin="0,0,0,6" />
-                    <Border Height="3" CornerRadius="1.5" Background="{DynamicResource NagiAccentBrush}" />
-                </StackPanel>
-                <!-- In a Canvas the row is measured at its full length; laid out at screen width, WPF would clip it
-                     before the slide and the covers past the first screen would never show. -->
-                <Canvas Height="300">
-                    <ItemsControl x:Name="NagiHomeShelf" ItemsSource="{Binding Games}" Height="300" Focusable="False">
-                        <ItemsControl.RenderTransform>
-                            <TranslateTransform />
-                        </ItemsControl.RenderTransform>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Style="{StaticResource NagiCoverStyle}" Margin="0,0,22,0" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Canvas>
+                <ItemsControl ItemsSource="{Binding Tabs}" Focusable="False" HorizontalAlignment="Left" Margin="0,0,0,20">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,0,28,0">
+                                <TextBlock x:Name="Label" Text="{Binding Label}" FontFamily="{DynamicResource NagiFont}" FontWeight="Bold"
+                                           FontSize="21" Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,0,0,6" />
+                                <Border x:Name="Line" Height="3" CornerRadius="1.5" Background="{DynamicResource NagiAccentBrush}" Visibility="Hidden" />
+                            </StackPanel>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                    <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+                                    <Setter TargetName="Line" Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid>
+                    <Border x:Name="NagiHomeEmpty" Focusable="True" FocusVisualStyle="{x:Null}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding EmptyMessage}" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold" FontSize="24"
+                                   Foreground="{DynamicResource NagiMutedInkBrush}" />
+                    </Border>
+                    <!-- In a Canvas the row is measured at its full length; laid out at screen width, WPF would clip it
+                         before the slide and the covers past the first screen would never show. -->
+                    <Canvas Height="300">
+                        <ItemsControl x:Name="NagiHomeShelf" ItemsSource="{Binding Games}" Height="300" Focusable="False">
+                            <ItemsControl.RenderTransform>
+                                <TranslateTransform />
+                            </ItemsControl.RenderTransform>
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource NagiCoverStyle}" Margin="0,0,22,0" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Canvas>
+                </Grid>
             </StackPanel>
 
             <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                           Margin="0,0,72,23" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
         </Grid>
         <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding EmptyMessage}" Value="{x:Null}">
+                <Setter TargetName="NagiHomeEmpty" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Info}" Value="{x:Null}">
+                <Setter TargetName="NagiHomeInfo" Property="Visibility" Value="Hidden" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding Info.Badge}" Value="{x:Null}">
                 <Setter TargetName="NagiPlatformBadge" Property="Visibility" Value="Collapsed" />
             </DataTrigger>

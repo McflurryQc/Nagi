@@ -11,6 +11,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Playnite.SDK;
+using Playnite.SDK.Models;
 
 namespace Nagi.Core
 {
@@ -23,6 +24,7 @@ namespace Nagi.Core
         public const string ShelfName = "NagiHomeShelf";
         public const string ArtZoomName = "NagiArtZoom";
         public const string InfoName = "NagiHomeInfo";
+        public const string EmptyName = "NagiHomeEmpty";
 
         private const double CoverGap = 22;
         private const double CoverStride = 184 + CoverGap;
@@ -60,19 +62,26 @@ namespace Nagi.Core
         private PlayniteMain playnite;
         private bool onActions;
         private int actionIndex;
+        private readonly Func<string> defaultShelf;
+        private int tabIndex;
+        private bool snapShelf;
 
-        public HomeScreen(IPlayniteAPI api, GlassSurfaces glass, MotionPublisher motion, RunningGames running)
+        public HomeScreen(IPlayniteAPI api, GlassSurfaces glass, MotionPublisher motion, RunningGames running, Func<string> defaultShelf)
         {
             this.api = api;
             this.glass = glass;
             this.motion = motion;
             this.running = running;
+            this.defaultShelf = defaultShelf;
         }
 
         // Details and Game settings open Playnite's own views; the shell gives focus back when they close.
         public event Action HandedToPlaynite;
 
         public bool OnActions => onActions;
+
+        // Up from here leaves Home's content for the top bar: from the actions, or from an empty first tab.
+        public bool AtTop => onActions || model.Games.Count == 0 && tabIndex == 0;
 
         public bool Attach(Window window, PlayniteMain playniteMain)
         {
@@ -94,6 +103,7 @@ namespace Nagi.Core
             host.AddHandler(UIElement.GotFocusEvent, new RoutedEventHandler(OnFocused));
             host.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
             achievements = AchievementsReader.Find(api);
+            BuildTabs();
             Load();
             return true;
         }
@@ -101,7 +111,8 @@ namespace Nagi.Core
         public void Focus() => host.Dispatcher.BeginInvoke(new Action(() =>
         {
             SlideShelf(false);
-            if (onActions) FocusAction(actionIndex);
+            if (model.Games.Count == 0) VisualTree.Named<FrameworkElement>(host, EmptyName)?.Focus();
+            else if (onActions) FocusAction(actionIndex);
             else FocusCover(index);
         }), DispatcherPriority.Loaded);
 
@@ -114,10 +125,16 @@ namespace Nagi.Core
         public bool Handle(NagiInput input)
         {
             if (onActions) return HandleActions(input);
-            if (input.Action == NagiAction.MoveUp && input.Kind == InputKind.Press)
+            if ((input.Action == NagiAction.MoveUp || input.Action == NagiAction.MoveDown) && input.Kind == InputKind.Press)
             {
-                actionIndex = 0;
-                FocusAction(actionIndex);
+                var next = HomeShelves.TabAfter(tabIndex, model.Tabs.Count, input.Action == NagiAction.MoveDown);
+                if (next != HomeShelves.ToActions) ShowTab(next);
+                else if (model.Games.Count > 0)
+                {
+                    actionIndex = 0;
+                    FocusAction(actionIndex);
+                }
+
                 return true;
             }
 
@@ -207,9 +224,68 @@ namespace Nagi.Core
             NagiLog.Info($"Frames: held {input.Button} for {stats.Seconds:0.0} s across {moved} games, {stats}; managed memory {managedMb} MB");
         }
 
+        private void BuildTabs()
+        {
+            model.Tabs.Add(new ShelfTab("JumpBackIn", "Jump back in", "Your library is empty.", HomeShelves.JumpBackIn));
+            model.Tabs.Add(new ShelfTab("Installed", "Installed", "No games are installed.", HomeShelves.Installed));
+            model.Tabs.Add(new ShelfTab("Favorites", "Favorites", "No favorites yet. Mark a game as a favorite in its game menu.", HomeShelves.Favorites));
+            model.Tabs.Add(new ShelfTab("NeverPlayed", "Never played", "You have played every game.", HomeShelves.NeverPlayed));
+            foreach (var preset in FullscreenPresets())
+            {
+                var settings = preset.Settings ?? new FilterPresetSettings();
+                model.Tabs.Add(new ShelfTab(preset.Id.ToString(), preset.Name, "No games match this filter.",
+                    games => HomeShelves.Preset(api.Database.GetFilteredGames(settings), settings.Hidden, preset.SortingOrder, preset.SortingOrderDirection)));
+            }
+
+            tabIndex = Math.Max(0, model.Tabs.ToList().FindIndex(t => t.Key == defaultShelf()));
+            model.Tabs[tabIndex].IsCurrent = true;
+            NagiLog.Info($"Home: shelves {string.Join(", ", model.Tabs.Select(t => t.Label))}; opening on {model.Tabs[tabIndex].Label}");
+        }
+
+        private IEnumerable<FilterPreset> FullscreenPresets()
+        {
+            try
+            {
+                var presets = api.MainView.GetSortedFilterPresets() ?? api.Database.FilterPresets.ToList();
+                return presets.Where(p => p.ShowInFullscreeQuickSelection).ToList();
+            }
+            catch (Exception e)
+            {
+                NagiLog.Error("Home: filter presets could not be read", e);
+                return Enumerable.Empty<FilterPreset>();
+            }
+        }
+
+        // Each tab keeps the game it was on; the new row appears in place instead of sliding from the old one's position.
+        private void ShowTab(int next)
+        {
+            var current = model.Tabs[tabIndex];
+            current.RememberedGame = model.Selected?.Game.Id;
+            current.RememberedIndex = index;
+            current.IsCurrent = false;
+            tabIndex = next;
+            var tab = model.Tabs[tabIndex];
+            tab.IsCurrent = true;
+            snapShelf = true;
+            Load(tab.RememberedGame, tab.RememberedIndex);
+            snapShelf = false;
+            FadeInShelf();
+            Focus();
+        }
+
+        private void FadeInShelf()
+        {
+            var shelf = Shelf;
+            if (shelf == null) return;
+            var fadeIn = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Focus) { EasingFunction = motion.MoveEase });
+            fadeIn.Freeze();
+            shelf.BeginAnimation(UIElement.OpacityProperty, fadeIn);
+        }
+
         private void Load(Guid? keep = null, int fallback = 0)
         {
-            var games = HomeShelves.JumpBackIn(api.Database.Games);
+            var tab = model.Tabs[tabIndex];
+            var games = tab.Games(api.Database.Games);
             model.Games.Clear();
             foreach (var game in games)
             {
@@ -219,19 +295,24 @@ namespace Nagi.Core
                 });
             }
 
-            model.ShelfTitle = "Jump back in";
-
             var kinds = model.Games.Select(g => HomeShelves.ArtFor(HasFile(g.Game.BackgroundImage), HasFile(g.Game.CoverImage))).ToList();
-            NagiLog.Info($"Home: {model.Games.Count} games in Jump back in, {kinds.Count(k => k == ArtKind.Cover)} shown by their cover, {kinds.Count(k => k == ArtKind.None)} by the palette");
+            NagiLog.Info($"Home: {model.Games.Count} games in {tab.Label}, {kinds.Count(k => k == ArtKind.Cover)} shown by their cover, {kinds.Count(k => k == ArtKind.None)} by the palette");
             LoadCovers();
             LoadTrophies();
+            model.Selected = null;
             if (model.Games.Count == 0)
             {
+                textVersion++;
+                settle?.Stop();
+                onActions = false;
+                index = 0;
+                model.Info = null;
+                model.EmptyMessage = tab.EmptyMessage;
                 ShowArt(null);
                 return;
             }
 
-            model.Selected = null;
+            model.EmptyMessage = null;
             Select(HomeShelves.IndexToKeep(model.Games.Select(g => g.Game.Id).ToList(), keep, fallback), false);
         }
 
@@ -336,7 +417,7 @@ namespace Nagi.Core
             }
 
             var target = -Math.Min(Math.Max(0, index - 1) * CoverStride, LastSlide());
-            if (!motion.Profile.Slide)
+            if (!motion.Profile.Slide || snapShelf)
             {
                 slide.BeginAnimation(TranslateTransform.XProperty, null);
                 slide.X = target;
@@ -372,6 +453,7 @@ namespace Nagi.Core
             var info = VisualTree.Named<FrameworkElement>(host, InfoName);
             if (info == null || model.Info == null)
             {
+                info?.BeginAnimation(UIElement.OpacityProperty, null);
                 model.Info = game;
                 return;
             }

@@ -46,5 +46,61 @@ namespace Nagi.Core.Tests
         {
             Assert.Equal(kind, HomeShelves.ArtFor(background, cover));
         }
+
+        [Fact]
+        public void InstalledShowsPlayedGamesFirstThenByName()
+        {
+            var games = new[] { Game("Zeta"), Game("Alpha"), Game("Played", 3), Game("Absent", 1) };
+            foreach (var game in games) game.IsInstalled = game.Name != "Absent";
+
+            Assert.Equal(new[] { "Played", "Alpha", "Zeta" }, HomeShelves.Installed(games).Select(g => g.Name));
+        }
+
+        [Fact]
+        public void FavoritesLeaveOutHiddenGames()
+        {
+            var games = new[] { Game("Loved"), Game("Other"), Game("Secret", hidden: true) };
+            games[0].Favorite = games[2].Favorite = true;
+
+            Assert.Equal(new[] { "Loved" }, HomeShelves.Favorites(games).Select(g => g.Name));
+        }
+
+        [Fact]
+        public void NeverPlayedShowsTheNewestUnplayedGamesFirst()
+        {
+            var timed = Game("Timed");
+            timed.Playtime = 60;
+            var games = new[] { Game("Older", addedDaysAgo: 30), Game("Played", 2), timed, Game("Newer", addedDaysAgo: 1) };
+
+            Assert.Equal(new[] { "Newer", "Older" }, HomeShelves.NeverPlayed(games).Select(g => g.Name));
+        }
+
+        [Fact]
+        public void APresetKeepsItsOwnOrder()
+        {
+            var games = new[] { Game("A", addedDaysAgo: 5), Game("B", addedDaysAgo: 1), Game("C", addedDaysAgo: 9) };
+
+            Assert.Equal(new[] { "B", "A", "C" },
+                HomeShelves.Preset(games, false, SortOrder.Added, SortOrderDirection.Descending).Select(g => g.Name));
+        }
+
+        [Fact]
+        public void APresetWithoutAnOrderGoesByNameAndHidesHiddenGamesUnlessItShowsThem()
+        {
+            var games = new[] { Game("Beta"), Game("alpha"), Game("Hidden", hidden: true) };
+
+            Assert.Equal(new[] { "alpha", "Beta" }, HomeShelves.Preset(games, false, null, null).Select(g => g.Name));
+            Assert.Equal(3, HomeShelves.Preset(games, true, null, null).Count);
+        }
+
+        [Theory]
+        [InlineData(0, true, 1)]
+        [InlineData(4, true, 0)]
+        [InlineData(2, false, 1)]
+        [InlineData(0, false, HomeShelves.ToActions)]
+        public void UpAndDownWalkTheTabsAndUpFromTheFirstReachesTheActions(int current, bool down, int expected)
+        {
+            Assert.Equal(expected, HomeShelves.TabAfter(current, 5, down));
+        }
     }
 }
