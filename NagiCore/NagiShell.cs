@@ -27,6 +27,7 @@ namespace Nagi.Core
 
         private readonly ResourceDictionary resources;
         private readonly HomeScreen home;
+        private readonly LibraryScreen library;
         private readonly TopBar topBar;
         private readonly HintBar hints;
         private readonly SettingsScreen settings;
@@ -38,11 +39,12 @@ namespace Nagi.Core
         private bool restoreOnActivate;
         private PlayniteMain playnite;
 
-        public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, TopBar topBar, HintBar hints,
+        public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, LibraryScreen library, TopBar topBar, HintBar hints,
             SettingsScreen settings, MotionPublisher motion)
         {
             this.resources = resources;
             this.home = home;
+            this.library = library;
             this.topBar = topBar;
             this.hints = hints;
             this.settings = settings;
@@ -61,7 +63,7 @@ namespace Nagi.Core
 
         public NagiScreen Current { get; private set; } = NagiScreen.Library;
 
-        public void Start(Window mainWindow)
+        public void Start(Window mainWindow, AddonData addons)
         {
             window = mainWindow;
             topBarElement = VisualTree.Named<FrameworkElement>(window, TopBar.ElementName);
@@ -85,7 +87,8 @@ namespace Nagi.Core
                 };
             }
 
-            homeReady = home.Attach(window, playnite);
+            homeReady = home.Attach(window, playnite, addons);
+            library.Attach(window, addons);
             settings.Attach(window);
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0);
         }

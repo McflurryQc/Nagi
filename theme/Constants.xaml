@@ -238,6 +238,7 @@
     <Thickness x:Key="NagiTopBarMargin">56,28,56,0</Thickness>
 
     <CornerRadius x:Key="NagiCornerRadius">18</CornerRadius>
+    <sys:Double x:Key="NagiCornerSize">18</sys:Double>
     <!-- WPF turns a radius above half the height into an ellipse, so a pill's radius is half its own height. -->
     <sys:Double x:Key="NagiPillHeight">44</sys:Double>
     <CornerRadius x:Key="NagiPillRadius">22</CornerRadius>
@@ -264,6 +265,11 @@
     <Visibility x:Key="NagiHomeVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiLibraryVisibility">Visible</Visibility>
     <Visibility x:Key="NagiSettingsVisibility">Collapsed</Visibility>
+    <!-- Nagi Core moves Library's grid right of its info panel and takes over Playnite's preset chips. -->
+    <Thickness x:Key="NagiLibraryListMargin">25,0,25,0</Thickness>
+    <Thickness x:Key="NagiLibraryCoverMargin">10</Thickness>
+    <Rect x:Key="NagiLibraryCoverRect">0,0,184,276</Rect>
+    <Visibility x:Key="NagiPlayniteChipsVisibility">Visible</Visibility>
     <x:Array x:Key="NagiSections" Type="sys:Object" />
     <sys:String x:Key="NagiClockText"></sys:String>
     <Visibility x:Key="NagiClockVisibility">Collapsed</Visibility>

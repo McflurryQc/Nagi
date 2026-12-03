@@ -20,6 +20,7 @@ namespace Nagi.Core
         private TopBar topBar;
         private HintBar hints;
         private HomeScreen home;
+        private LibraryScreen library;
         private readonly RunningGames running = new RunningGames();
 
         public override Guid Id => PluginId;
@@ -65,7 +66,8 @@ namespace Nagi.Core
                 hints = new HintBar(app.Resources);
                 var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, GetType().Assembly.GetName().Version.ToString(3),
                     preview => Publish(appearance, glass, motion, topBar, hints, preview));
-                shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, glass, motion, running, () => Settings.Current), topBar, hints, settingsScreen, motion);
+                shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, glass, motion, running, () => Settings.Current),
+                    library = new LibraryScreen(api, app.Resources, motion, () => Settings.Current), topBar, hints, settingsScreen, motion);
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
                 Publish(appearance, glass, motion, topBar, hints, Settings.Current);
@@ -73,6 +75,7 @@ namespace Nagi.Core
                 {
                     Publish(appearance, glass, motion, topBar, hints, Settings.Current);
                     home.ShowTimes(Settings.Current.HltbTimes);
+                    library.Apply(Settings.Current);
                 };
                 settingsWatcher = new SettingsWatcher(settingsFile, Settings, app.Dispatcher);
             });
@@ -101,7 +104,7 @@ namespace Nagi.Core
                 motion.AdoptExisting();
                 motion.UseDisplay(Application.Current.MainWindow);
                 hints.ClaimPlaynitePrompts();
-                shell.Start(Application.Current.MainWindow);
+                shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi));
             }), DispatcherPriority.Loaded);
         }
 
