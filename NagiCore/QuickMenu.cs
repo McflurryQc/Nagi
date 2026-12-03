@@ -1,0 +1,472 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using Playnite.SDK;
+
+namespace Nagi.Core
+{
+    public enum QuickAction
+    {
+        ReturnToGame, CloseGame, NagiSettings, PlayniteSettings, Sleep, Restart, ShutDown, DesktopMode, ExitPlaynite, Cancel, Confirm
+    }
+
+    public sealed class QuickItem : Observable
+    {
+        private bool isFocused;
+
+        public QuickItem(QuickAction action, string label, string detail, Action<QuickItem> pick)
+        {
+            Action = action;
+            Label = label;
+            Detail = detail;
+            Pick = new ActionCommand(() => pick(this));
+        }
+
+        public QuickAction Action { get; }
+
+        public string Label { get; }
+
+        public string Detail { get; }
+
+        public ICommand Pick { get; }
+
+        public bool IsFocused
+        {
+            get => isFocused;
+            set => Set(ref isFocused, value);
+        }
+    }
+
+    public sealed class QuickConfirm
+    {
+        public QuickConfirm(QuickItem asking, string title, string message, IReadOnlyList<QuickItem> buttons)
+        {
+            Asking = asking;
+            Title = title;
+            Message = message;
+            Buttons = buttons;
+        }
+
+        public QuickItem Asking { get; }
+
+        public string Title { get; }
+
+        public string Message { get; }
+
+        public IReadOnlyList<QuickItem> Buttons { get; }
+    }
+
+    public sealed class QuickMenuModel : Observable
+    {
+        private string time;
+        private string date;
+        private string runningName;
+        private QuickConfirm confirm;
+
+        public string UserName { get; } = Environment.UserName;
+
+        public string Time
+        {
+            get => time;
+            set => Set(ref time, value);
+        }
+
+        public string Date
+        {
+            get => date;
+            set => Set(ref date, value);
+        }
+
+        public string RunningName
+        {
+            get => runningName;
+            set
+            {
+                Set(ref runningName, value);
+                Notify(nameof(HasRunning));
+            }
+        }
+
+        public bool HasRunning => runningName != null;
+
+        public QuickItem ReturnItem { get; set; }
+
+        public QuickItem CloseItem { get; set; }
+
+        public IReadOnlyList<QuickItem> Tiles { get; set; }
+
+        public IReadOnlyList<QuickItem> Power { get; set; }
+
+        public QuickConfirm Confirm
+        {
+            get => confirm;
+            set
+            {
+                Set(ref confirm, value);
+                Notify(nameof(Confirming));
+            }
+        }
+
+        public bool Confirming => confirm != null;
+    }
+
+    public static class QuickMenuText
+    {
+        public static string DateText(DateTime now, CultureInfo culture) =>
+            now.ToString("ddd", culture) + " " + now.ToString(culture.DateTimeFormat.MonthDayPattern, culture);
+
+        public static bool NeedsConfirm(QuickAction action) =>
+            action == QuickAction.Sleep || action == QuickAction.Restart || action == QuickAction.ShutDown || action == QuickAction.CloseGame;
+    }
+
+    public static class QuickGrid
+    {
+        // Up and Down move between rows and keep the column where the next row is long enough; Left and Right stop at the ends.
+        public static void Step(IList<int> rowLengths, ref int row, ref int column, int dRow, int dColumn)
+        {
+            if (rowLengths.Count == 0) return;
+            if (dRow != 0)
+            {
+                var next = Math.Max(0, Math.Min(rowLengths.Count - 1, row + dRow));
+                if (next == row) return;
+                row = next;
+                column = Math.Min(column, rowLengths[row] - 1);
+                return;
+            }
+
+            column = Math.Max(0, Math.Min(rowLengths[row] - 1, column + dColumn));
+        }
+    }
+
+    // The Quick menu (NagiQuickMenuHost, shown through NagiQuickMenuVisibility): a panel from the right with the clock,
+    // the running game, settings and power. Guide or holding Start opens it; B or Guide closes it. Focus is drawn from
+    // IsFocused, so the screen under it keeps its own focus and gets it back as it was.
+    public sealed class QuickMenu
+    {
+        public const string HostName = "NagiQuickMenuHost";
+        public const string PanelName = "NagiQuickMenuPanel";
+
+        private const double SlideDistance = 120;
+        private static readonly TimeSpan ClockTick = TimeSpan.FromSeconds(10);
+
+        private readonly IPlayniteAPI api;
+        private readonly ResourceDictionary resources;
+        private readonly MotionPublisher motion;
+        private readonly RunningGames running;
+        private readonly SettingsScreen settings;
+        private readonly Func<bool> available;
+        private readonly QuickMenuModel model = new QuickMenuModel();
+        private readonly List<List<QuickItem>> rows = new List<List<QuickItem>>();
+        private readonly DispatcherTimer clock;
+        private ContentControl host;
+        private PlayniteMain playnite;
+        private Guid runningId;
+        private int row;
+        private int column;
+        private int confirmIndex;
+
+        public QuickMenu(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, RunningGames running, SettingsScreen settings,
+            Func<bool> available)
+        {
+            this.api = api;
+            this.resources = resources;
+            this.motion = motion;
+            this.running = running;
+            this.settings = settings;
+            this.available = available;
+            model.ReturnItem = new QuickItem(QuickAction.ReturnToGame, "Return to game", null, Activate);
+            model.CloseItem = new QuickItem(QuickAction.CloseGame, "Close game", null, Activate);
+            model.Tiles = new[]
+            {
+                new QuickItem(QuickAction.NagiSettings, "Nagi settings", "Look, screens, controls", Activate),
+                new QuickItem(QuickAction.PlayniteSettings, "Playnite settings", "Libraries, add-ons", Activate)
+            };
+            model.Power = new[]
+            {
+                new QuickItem(QuickAction.Sleep, "Sleep", null, Activate),
+                new QuickItem(QuickAction.Restart, "Restart", null, Activate),
+                new QuickItem(QuickAction.ShutDown, "Shut down", null, Activate),
+                new QuickItem(QuickAction.DesktopMode, "Desktop mode", null, Activate),
+                new QuickItem(QuickAction.ExitPlaynite, "Exit Playnite", null, Activate)
+            };
+            clock = new DispatcherTimer(DispatcherPriority.Background) { Interval = ClockTick };
+            clock.Tick += (s, e) => ShowTime();
+            resources["NagiQuickMenuVisibility"] = Visibility.Collapsed;
+        }
+
+        public event Action Closed;
+
+        public event Action FocusMoved;
+
+        public bool IsOpen { get; private set; }
+
+        public HintPlace HintPlace => model.Confirming ? HintPlace.QuickConfirm : HintPlace.QuickMenu;
+
+        public bool Attach(Window window, PlayniteMain playniteMain)
+        {
+            playnite = playniteMain;
+            host = VisualTree.Named<ContentControl>(window, HostName);
+            if (host == null)
+            {
+                NagiLog.Info($"Quick menu: the theme has no {HostName}; Guide opens Nagi settings instead");
+                return false;
+            }
+
+            host.Content = model;
+            return true;
+        }
+
+        public bool Owns(PadButton button) => IsOpen || (button == PadButton.Guide || button == PadButton.Start) && available();
+
+        public bool Handle(NagiInput input)
+        {
+            if (!IsOpen)
+            {
+                if (input.Action != NagiAction.QuickMenu || !available()) return false;
+                if (input.Kind == InputKind.Press || input.Kind == InputKind.Hold)
+                {
+                    if (host != null) Open();
+                    else settings.Open();
+                }
+
+                return true;
+            }
+
+            var press = input.Kind == InputKind.Press || input.Kind == InputKind.Hold;
+            if (!press && input.Kind != InputKind.Repeat) return true;
+            if (input.Action == NagiAction.QuickMenu)
+            {
+                if (press) Close();
+                return true;
+            }
+
+            if (model.Confirming) HandleConfirm(input.Action, press);
+            else HandlePanel(input.Action, press);
+            return true;
+        }
+
+        private void HandlePanel(NagiAction action, bool press)
+        {
+            switch (action)
+            {
+                case NagiAction.Back:
+                    if (press) Close();
+                    return;
+                case NagiAction.Confirm:
+                    if (press) Activate(rows[row][column]);
+                    return;
+                case NagiAction.MoveUp:
+                case NagiAction.MoveDown:
+                case NagiAction.MoveLeft:
+                case NagiAction.MoveRight:
+                    var dRow = action == NagiAction.MoveDown ? 1 : action == NagiAction.MoveUp ? -1 : 0;
+                    var dColumn = action == NagiAction.MoveRight ? 1 : action == NagiAction.MoveLeft ? -1 : 0;
+                    QuickGrid.Step(rows.Select(r => r.Count).ToList(), ref row, ref column, dRow, dColumn);
+                    ShowFocus();
+                    return;
+            }
+        }
+
+        private void HandleConfirm(NagiAction action, bool press)
+        {
+            var buttons = model.Confirm.Buttons;
+            switch (action)
+            {
+                case NagiAction.Back:
+                    if (press) CancelConfirm();
+                    return;
+                case NagiAction.Confirm:
+                    if (press) Activate(buttons[confirmIndex]);
+                    return;
+                case NagiAction.MoveLeft:
+                case NagiAction.MoveRight:
+                    confirmIndex = Math.Max(0, Math.Min(buttons.Count - 1, confirmIndex + (action == NagiAction.MoveRight ? 1 : -1)));
+                    ShowFocus();
+                    return;
+            }
+        }
+
+        private void Open()
+        {
+            var game = api.Database.Games.FirstOrDefault(g => g.IsRunning || g.IsLaunching);
+            runningId = game?.Id ?? Guid.Empty;
+            model.RunningName = game?.Name;
+            model.Confirm = null;
+            rows.Clear();
+            if (game != null) rows.Add(new List<QuickItem> { model.ReturnItem, model.CloseItem });
+            rows.Add(model.Tiles.ToList());
+            rows.Add(model.Power.ToList());
+            row = 0;
+            column = 0;
+            ShowTime();
+            clock.Start();
+            IsOpen = true;
+            ShowFocus();
+            resources["NagiQuickMenuVisibility"] = Visibility.Visible;
+            Animate(true);
+            NagiLog.Info("Quick menu: opened" + (game != null ? " with " + game.Name + " running" : ""));
+        }
+
+        private void Close()
+        {
+            if (!IsOpen) return;
+            IsOpen = false;
+            model.Confirm = null;
+            clock.Stop();
+            Animate(false);
+            Closed?.Invoke();
+        }
+
+        private void Animate(bool opening)
+        {
+            var panel = VisualTree.Named<FrameworkElement>(host, PanelName);
+            var profile = motion.Profile;
+            var fade = motion.Paced(new DoubleAnimation(opening ? 0 : 1, opening ? 1 : 0, profile.Move) { EasingFunction = motion.MoveEase });
+            if (!opening)
+            {
+                fade.Completed += (s, e) =>
+                {
+                    if (!IsOpen) resources["NagiQuickMenuVisibility"] = Visibility.Collapsed;
+                };
+            }
+
+            host.BeginAnimation(UIElement.OpacityProperty, fade);
+            if (panel == null || !profile.Slide) return;
+            var shift = new TranslateTransform();
+            panel.RenderTransform = shift;
+            var slide = motion.Paced(new DoubleAnimation(opening ? SlideDistance : 0, opening ? 0 : SlideDistance, profile.Move) { EasingFunction = motion.MoveEase });
+            shift.BeginAnimation(TranslateTransform.XProperty, slide);
+        }
+
+        private void ShowTime()
+        {
+            var now = DateTime.Now;
+            var culture = TopBar.WindowsCulture();
+            model.Time = TopBar.ClockText(now, culture);
+            model.Date = QuickMenuText.DateText(now, culture);
+        }
+
+        private void ShowFocus()
+        {
+            var focused = model.Confirming ? model.Confirm.Buttons[confirmIndex] : rows.Count > 0 ? rows[row][column] : null;
+            foreach (var item in AllItems()) item.IsFocused = item == focused;
+            if (IsOpen) FocusMoved?.Invoke();
+        }
+
+        private IEnumerable<QuickItem> AllItems()
+        {
+            var items = new[] { model.ReturnItem, model.CloseItem }.Concat(model.Tiles).Concat(model.Power);
+            return model.Confirming ? items.Concat(model.Confirm.Buttons) : items;
+        }
+
+        private void Activate(QuickItem item)
+        {
+            if (!IsOpen) return;
+            if (QuickMenuText.NeedsConfirm(item.Action))
+            {
+                Ask(item);
+                return;
+            }
+
+            switch (item.Action)
+            {
+                case QuickAction.Cancel:
+                    CancelConfirm();
+                    return;
+                case QuickAction.Confirm:
+                    RunAfterClosing(model.Confirm.Asking.Action);
+                    return;
+                default:
+                    RunAfterClosing(item.Action);
+                    return;
+            }
+        }
+
+        // Playnite's settings open as a modal window, so actions run once the button that chose them has been handled.
+        private void RunAfterClosing(QuickAction action)
+        {
+            Close();
+            host.Dispatcher.BeginInvoke(new Action(() => Run(action)));
+        }
+
+        // Cancel comes first and takes focus, so a stray A never shuts the PC down.
+        private void Ask(QuickItem item)
+        {
+            string title;
+            string message;
+            switch (item.Action)
+            {
+                case QuickAction.CloseGame:
+                    title = "Close " + model.RunningName + "?";
+                    message = "Progress since the game last saved will be lost.";
+                    break;
+                case QuickAction.Sleep:
+                    title = "Put the PC to sleep?";
+                    message = "Running games stay open.";
+                    break;
+                case QuickAction.Restart:
+                    title = "Restart the PC?";
+                    message = "Running games and apps close without saving.";
+                    break;
+                default:
+                    title = "Shut down the PC?";
+                    message = "Running games and apps close without saving.";
+                    break;
+            }
+
+            model.Confirm = new QuickConfirm(item, title, message, new[]
+            {
+                new QuickItem(QuickAction.Cancel, "Cancel", null, Activate),
+                new QuickItem(QuickAction.Confirm, item.Label, null, Activate)
+            });
+            confirmIndex = 0;
+            ShowFocus();
+            NagiLog.Info("Quick menu: asking to confirm " + item.Label);
+        }
+
+        private void CancelConfirm()
+        {
+            NagiLog.Info("Quick menu: " + model.Confirm.Asking.Label + " cancelled");
+            model.Confirm = null;
+            ShowFocus();
+        }
+
+        private void Run(QuickAction action)
+        {
+            NagiLog.Info("Quick menu: " + action);
+            switch (action)
+            {
+                case QuickAction.ReturnToGame:
+                    running.Resume(runningId);
+                    break;
+                case QuickAction.CloseGame:
+                    running.Close(runningId);
+                    break;
+                case QuickAction.NagiSettings:
+                    settings.Open();
+                    break;
+                case QuickAction.PlayniteSettings:
+                    if (playnite == null || !playnite.OpenSettings()) NagiLog.Info("Quick menu: Playnite's settings could not be opened");
+                    break;
+                case QuickAction.DesktopMode:
+                    if (playnite == null || !playnite.SwitchToDesktop()) NagiLog.Info("Quick menu: desktop mode could not be opened");
+                    break;
+                case QuickAction.ExitPlaynite:
+                    PlayniteMain.Quit();
+                    break;
+                case QuickAction.Sleep:
+                case QuickAction.Restart:
+                case QuickAction.ShutDown:
+                    Power.Run(action);
+                    break;
+            }
+        }
+    }
+}

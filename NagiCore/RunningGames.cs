@@ -1,15 +1,18 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 
 namespace Nagi.Core
 {
-    // Resume brings back the window of the process Playnite started for the game. A launcher that hands the game to
-    // another process leaves nothing to bring back, and Resume then does nothing.
+    // Resume and Close act on the process Playnite started for the game. A launcher that hands the game to another
+    // process leaves nothing to act on, and they then do nothing.
     public sealed class RunningGames
     {
         private const int RestoreWindow = 9;
+        private const int CloseGraceMs = 5000;
 
         private readonly Dictionary<Guid, int> processes = new Dictionary<Guid, int>();
 
@@ -34,6 +37,40 @@ namespace Nagi.Core
                     NagiLog.Info("Home: resumed " + gameId + " in process " + processId);
                     return true;
                 }
+            }
+            catch (ArgumentException)
+            {
+                processes.Remove(gameId);
+                return Missing(gameId, "process " + processId + " has ended");
+            }
+        }
+
+        // Asks the game's window to close as Alt+F4 would, and ends the process if it is still there after a grace period.
+        public bool Close(Guid gameId)
+        {
+            if (!processes.TryGetValue(gameId, out var processId)) return Missing(gameId, "no process was reported");
+            try
+            {
+                var process = Process.GetProcessById(processId);
+                process.CloseMainWindow();
+                Task.Run(() =>
+                {
+                    using (process)
+                    {
+                        if (process.WaitForExit(CloseGraceMs)) return;
+                        try
+                        {
+                            process.Kill();
+                            NagiLog.Info("Games: ended process " + processId + " of " + gameId);
+                        }
+                        catch (Exception e) when (e is Win32Exception || e is InvalidOperationException)
+                        {
+                            NagiLog.Error("Games: could not end process " + processId, e);
+                        }
+                    }
+                });
+                NagiLog.Info("Games: closing " + gameId + " in process " + processId);
+                return true;
             }
             catch (ArgumentException)
             {

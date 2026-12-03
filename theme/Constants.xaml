@@ -265,6 +265,7 @@
     <Visibility x:Key="NagiHomeVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiLibraryVisibility">Visible</Visibility>
     <Visibility x:Key="NagiSettingsVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiQuickMenuVisibility">Collapsed</Visibility>
     <!-- Nagi Core moves Library's grid right of its info panel and takes over Playnite's preset chips. -->
     <Thickness x:Key="NagiLibraryListMargin">25,0,25,0</Thickness>
     <Thickness x:Key="NagiLibraryCoverMargin">10</Thickness>
