@@ -263,6 +263,7 @@
     <!-- Without Nagi Core the theme is Playnite's library; Nagi Core shows Home and switches between them. -->
     <Visibility x:Key="NagiHomeVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiLibraryVisibility">Visible</Visibility>
+    <Visibility x:Key="NagiSettingsVisibility">Collapsed</Visibility>
     <x:Array x:Key="NagiSections" Type="sys:Object" />
     <sys:String x:Key="NagiClockText"></sys:String>
     <Visibility x:Key="NagiClockVisibility">Collapsed</Visibility>

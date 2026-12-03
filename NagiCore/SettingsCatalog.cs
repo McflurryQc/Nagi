@@ -1,0 +1,263 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Windows.Input;
+
+namespace Nagi.Core
+{
+    public enum RowKind { Switch, Choice, Slider }
+
+    public sealed class SettingOption
+    {
+        public SettingOption(object value, string label)
+        {
+            Value = value;
+            Label = label;
+        }
+
+        public object Value { get; }
+
+        public string Label { get; }
+    }
+
+    // One row of the settings screen. It reads its value from NagiSettings and answers what a button would change it to;
+    // the screen writes that through the settings store.
+    public sealed class SettingRow : Observable
+    {
+        private static readonly NagiSettings Defaults = new NagiSettings();
+
+        private readonly Func<NagiSettings, object> get;
+        private readonly Action<NagiSettings, object> set;
+        private object value;
+        private string valueText;
+        private bool isChanged;
+        private bool isFocused;
+        private double fill;
+
+        private SettingRow(string label, string description, RowKind kind, Func<NagiSettings, object> get, Action<NagiSettings, object> set)
+        {
+            Label = label;
+            Description = description;
+            Kind = kind;
+            this.get = get;
+            this.set = set;
+        }
+
+        public static SettingRow Switch(string label, string description, Func<NagiSettings, bool> get, Action<NagiSettings, bool> set) =>
+            new SettingRow(label, description, RowKind.Switch, s => get(s), (s, v) => set(s, (bool)v));
+
+        public static SettingRow Choice<T>(string label, string description, Func<NagiSettings, T> get, Action<NagiSettings, T> set,
+            params SettingOption[] options) =>
+            new SettingRow(label, description, RowKind.Choice, s => get(s), (s, v) => set(s, (T)v)) { Options = options };
+
+        public static SettingRow Slider(string label, string description, Func<NagiSettings, int> get, Action<NagiSettings, int> set,
+            int min, int max, int step, string unit) =>
+            new SettingRow(label, description, RowKind.Slider, s => get(s), (s, v) => set(s, (int)v)) { Min = min, Max = max, Step = step, Unit = unit };
+
+        public string Label { get; }
+
+        public string Description { get; }
+
+        public RowKind Kind { get; }
+
+        public IReadOnlyList<SettingOption> Options { get; private set; } = new SettingOption[0];
+
+        public int Min { get; private set; }
+
+        public int Max { get; private set; }
+
+        public int Step { get; private set; } = 1;
+
+        public string Unit { get; private set; } = "";
+
+        public bool IsSwitch => Kind == RowKind.Switch;
+
+        public bool IsChoice => Kind == RowKind.Choice;
+
+        public bool IsSlider => Kind == RowKind.Slider;
+
+        public ICommand Pick { get; set; }
+
+        public object Value => value;
+
+        public bool IsOn => IsOnValue(value);
+
+        public string ValueText
+        {
+            get => valueText;
+            private set => Set(ref valueText, value);
+        }
+
+        public bool IsChanged
+        {
+            get => isChanged;
+            private set => Set(ref isChanged, value);
+        }
+
+        public bool IsFocused
+        {
+            get => isFocused;
+            set => Set(ref isFocused, value);
+        }
+
+        // How full a slider's track is, 0 to 1.
+        public double Fill
+        {
+            get => fill;
+            private set => Set(ref fill, value);
+        }
+
+        public void Refresh(NagiSettings settings)
+        {
+            var now = get(settings);
+            var changedValue = !Equals(now, value);
+            value = now;
+            IsChanged = !Equals(now, get(Defaults));
+            ValueText = TextOf(now);
+            Fill = Kind == RowKind.Slider && Max > Min ? (Convert.ToInt32(now, CultureInfo.InvariantCulture) - Min) / (double)(Max - Min) : 0;
+            if (changedValue) Notify(nameof(IsOn));
+        }
+
+        // Left and Right: a switch turns off or on, a choice moves to its neighbour, a slider moves one step; all stop at
+        // their ends.
+        public object Stepped(int by)
+        {
+            switch (Kind)
+            {
+                case RowKind.Switch:
+                    return by > 0;
+                case RowKind.Choice:
+                    var at = IndexOfValue();
+                    return Options.Count == 0 ? value : Options[Math.Max(0, Math.Min(Options.Count - 1, at + by))].Value;
+                default:
+                    var number = Convert.ToInt32(value, CultureInfo.InvariantCulture);
+                    return Math.Max(Min, Math.Min(Max, number + by * Step));
+            }
+        }
+
+        // A: a switch flips and a choice moves on, coming back round to the first; a slider has nothing to do.
+        public object Activated()
+        {
+            switch (Kind)
+            {
+                case RowKind.Switch:
+                    return !IsOn;
+                case RowKind.Choice:
+                    return Options.Count == 0 ? value : Options[(IndexOfValue() + 1) % Options.Count].Value;
+                default:
+                    return value;
+            }
+        }
+
+        public object DefaultValue => get(Defaults);
+
+        public void Write(NagiSettings settings, object newValue) => set(settings, newValue);
+
+        private int IndexOfValue()
+        {
+            for (var i = 0; i < Options.Count; i++)
+            {
+                if (Equals(Options[i].Value, value)) return i;
+            }
+
+            return 0;
+        }
+
+        private string TextOf(object now)
+        {
+            switch (Kind)
+            {
+                case RowKind.Switch:
+                    return IsOnValue(now) ? "On" : "Off";
+                case RowKind.Choice:
+                    return Options.FirstOrDefault(o => Equals(o.Value, now))?.Label ?? Convert.ToString(now, CultureInfo.InvariantCulture);
+                default:
+                    return Convert.ToString(now, CultureInfo.InvariantCulture) + Unit;
+            }
+        }
+
+        private static bool IsOnValue(object now) => now is bool on && on;
+    }
+
+    public sealed class SettingsGroup : Observable
+    {
+        private bool isCurrent;
+        private bool isFocused;
+
+        public SettingsGroup(string name, params SettingRow[] rows)
+        {
+            Name = name;
+            Rows = rows;
+        }
+
+        public string Name { get; }
+
+        public IReadOnlyList<SettingRow> Rows { get; }
+
+        public ICommand Pick { get; set; }
+
+        public bool IsCurrent
+        {
+            get => isCurrent;
+            set => Set(ref isCurrent, value);
+        }
+
+        public bool IsFocused
+        {
+            get => isFocused;
+            set => Set(ref isFocused, value);
+        }
+    }
+
+    // The settings screen's groups and rows. Rows whose effect belongs to a later screen (shelves, Library, HowLongToBeat)
+    // are saved now and read when that screen lands.
+    public static class SettingsCatalog
+    {
+        public static readonly SettingOption[] Accents =
+        {
+            new SettingOption("", "From palette"),
+            new SettingOption("#9CCBFF", "Sky"),
+            new SettingOption("#7FD1AE", "Jade"),
+            new SettingOption("#F2B66D", "Amber"),
+            new SettingOption("#F28C7A", "Coral"),
+            new SettingOption("#B9A3F5", "Lilac")
+        };
+
+        public static List<SettingsGroup> Build(IEnumerable<Palette> palettes)
+        {
+            var paletteOptions = palettes.Select(p => new SettingOption(p.Id, p.Name)).ToArray();
+            return new List<SettingsGroup>
+            {
+                new SettingsGroup("Look",
+                    SettingRow.Choice("Palette", "The colours of every screen.", s => s.Palette, (s, v) => s.Palette = v, paletteOptions),
+                    SettingRow.Choice("Accent", "The colour of focus rings and highlights.", s => s.Accent, (s, v) => s.Accent = v, Accents),
+                    SettingRow.Slider("Corners", "How round covers, panels and buttons are.", s => s.Corners, (s, v) => s.Corners = v,
+                        NagiSettings.MinCorners, NagiSettings.MaxCorners, 2, " px"),
+                    SettingRow.Choice("Motion", "How things move: Calm is slower, Reduced only fades.", s => s.Motion, (s, v) => s.Motion = v,
+                        Options<MotionStyle>("Fluid", "Calm", "Snappy", "Reduced")),
+                    SettingRow.Switch("Performance mode", "Solid panels instead of blurred glass, for streaming or older PCs.",
+                        s => s.PerformanceMode, (s, v) => s.PerformanceMode = v),
+                    SettingRow.Switch("Clock", "Show the time in the top bar.", s => s.Clock, (s, v) => s.Clock = v)),
+                new SettingsGroup("Home",
+                    SettingRow.Choice("Default shelf", "The shelf Home opens on.", s => s.DefaultShelf, (s, v) => s.DefaultShelf = v,
+                        new SettingOption("JumpBackIn", "Jump back in"), new SettingOption("Installed", "Installed"),
+                        new SettingOption("Favorites", "Favorites"), new SettingOption("NeverPlayed", "Never played"))),
+                new SettingsGroup("Library",
+                    SettingRow.Choice("Cover size", "How many covers fit on a row.", s => s.CoverSize, (s, v) => s.CoverSize = v,
+                        Options<CoverSize>("Small", "Medium", "Large")),
+                    SettingRow.Choice("Default sort", "The order Library opens in.", s => s.DefaultSort, (s, v) => s.DefaultSort = v,
+                        Options<LibrarySort>("Last played", "Name A–Z", "Name Z–A", "Recently added", "Most played", "HowLongToBeat"))),
+                new SettingsGroup("Games",
+                    SettingRow.Choice("HowLongToBeat times", "Which times show on covers and on Home.", s => s.HltbTimes, (s, v) => s.HltbTimes = v,
+                        Options<HltbTimes>("Main story", "Main + extras", "Main, extras, completionist", "Completionist", "Off"))),
+                new SettingsGroup("Controls",
+                    SettingRow.Choice("Button style", "The button names in hints.", s => s.ButtonStyle, (s, v) => s.ButtonStyle = v,
+                        Options<ButtonStyle>("Xbox", "PlayStation", "Nintendo")))
+            };
+        }
+
+        private static SettingOption[] Options<T>(params string[] labels) where T : struct =>
+            ((T[])Enum.GetValues(typeof(T))).Select((v, i) => new SettingOption(v, labels[i])).ToArray();
+    }
+}

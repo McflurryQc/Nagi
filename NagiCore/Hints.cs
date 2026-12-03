@@ -17,7 +17,7 @@ namespace Nagi.Core
         public string Label { get; }
     }
 
-    public enum HintPlace { None, HomeShelf, TopBar, Library }
+    public enum HintPlace { None, HomeShelf, TopBar, Library, SettingsGroups, SettingsSwitch, SettingsValue }
 
     public static class ButtonLabels
     {
@@ -85,27 +85,41 @@ namespace Nagi.Core
     // Only buttons that act where focus is. Section switching shows in the top bar itself, so it is not repeated here.
     public static class HintSets
     {
-        public static IList<Hint> For(HintPlace place, ButtonStyle style)
+        public const string LeftRight = "←→";
+
+        public static IList<Hint> For(HintPlace place, ButtonStyle style, bool canReset = false)
         {
             Hint On(PadButton button, string label) => new Hint(ButtonLabels.For(button, style), label);
 
+            List<Hint> hints;
             switch (place)
             {
                 case HintPlace.HomeShelf: return new List<Hint> { On(PadButton.View, "Library") };
                 case HintPlace.Library: return new List<Hint> { On(PadButton.View, "Home") };
                 case HintPlace.TopBar: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
+                case HintPlace.SettingsGroups: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.B, "Close") };
+                case HintPlace.SettingsSwitch:
+                    hints = new List<Hint> { On(PadButton.A, "Switch"), On(PadButton.B, "Back") };
+                    break;
+                case HintPlace.SettingsValue:
+                    hints = new List<Hint> { new Hint(LeftRight, "Change"), On(PadButton.B, "Back") };
+                    break;
                 default: return new List<Hint>();
             }
+
+            if (canReset) hints.Insert(1, On(PadButton.X, "Reset"));
+            return hints;
         }
     }
 
-    // Publishes NagiKey<Button> for every labelled button, NagiHints for the place that has focus, and hides Playnite's
-    // own footer prompts (NagiPlayniteHintsVisibility) while focus is in the top bar, where they would not act.
+    // Publishes NagiKey<Button> for every labelled button, NagiHints for the place that has focus, and shows Playnite's
+    // own footer prompts (NagiPlayniteHintsVisibility) only while Library's list has focus, the one place they act.
     public sealed class HintBar
     {
         private readonly ResourceDictionary resources;
         private ButtonStyle style;
         private HintPlace place;
+        private bool canReset;
 
         public HintBar(ResourceDictionary resources)
         {
@@ -137,17 +151,18 @@ namespace Nagi.Core
             return template;
         }
 
-        public void Show(HintPlace next)
+        public void Show(HintPlace next, bool reset = false)
         {
-            if (next == place) return;
+            if (next == place && reset == canReset) return;
             place = next;
+            canReset = reset;
             Publish();
         }
 
         private void Publish()
         {
-            resources["NagiHints"] = HintSets.For(place, style);
-            resources["NagiPlayniteHintsVisibility"] = place == HintPlace.TopBar ? Visibility.Collapsed : Visibility.Visible;
+            resources["NagiHints"] = HintSets.For(place, style, canReset);
+            resources["NagiPlayniteHintsVisibility"] = place == HintPlace.Library || place == HintPlace.None ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 }
