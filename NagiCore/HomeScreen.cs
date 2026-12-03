@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -26,6 +27,7 @@ namespace Nagi.Core
         private const double CoverStride = 184 + CoverGap;
         private const double ShelfInset = 72;
         private const int CoverDecodeWidth = 400;
+        private const int LogoDecodeWidth = 800;
         private const double ZoomedScale = 1.06;
         private static readonly Duration ZoomDuration = new Duration(TimeSpan.FromSeconds(9));
         private static readonly TimeSpan ArtLoadLimit = TimeSpan.FromSeconds(1);
@@ -122,7 +124,14 @@ namespace Nagi.Core
         {
             var games = HomeShelves.JumpBackIn(api.Database.Games);
             model.Games.Clear();
-            foreach (var game in games) model.Games.Add(new HomeGame(game, key => host.TryFindResource(key) as Geometry));
+            foreach (var game in games)
+            {
+                model.Games.Add(new HomeGame(game, key => host.TryFindResource(key) as Geometry)
+                {
+                    LogoPath = Path.Combine(api.Paths.ConfigurationPath, "ExtraMetadata", "games", game.Id.ToString(), "Logo.png")
+                });
+            }
+
             model.ShelfTitle = "Jump back in";
 
             var kinds = model.Games.Select(g => HomeShelves.ArtFor(HasFile(g.Game.BackgroundImage), HasFile(g.Game.CoverImage))).ToList();
@@ -252,6 +261,7 @@ namespace Nagi.Core
         private void ShowText(HomeGame game)
         {
             var version = ++textVersion;
+            PrepareText(game);
             var info = VisualTree.Named<FrameworkElement>(host, InfoName);
             if (info == null || model.Info == null)
             {
@@ -270,6 +280,16 @@ namespace Nagi.Core
                 info.BeginAnimation(UIElement.OpacityProperty, fadeIn);
             };
             info.BeginAnimation(UIElement.OpacityProperty, fadeOut);
+        }
+
+        // A logo is a few hundred pixels wide; decoding it here, once the selection has settled, costs a few milliseconds.
+        private static void PrepareText(HomeGame game)
+        {
+            if (game == null) return;
+            game.RefreshMeta(DateTime.Now);
+            if (game.LogoTried) return;
+            game.LogoTried = true;
+            game.Logo = ArtLoader.Decode(game.LogoPath, LogoDecodeWidth);
         }
 
         private void ShowArt(HomeGame game)
