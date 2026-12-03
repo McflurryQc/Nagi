@@ -21,7 +21,7 @@ namespace Nagi.Core
         public string Label { get; }
     }
 
-    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsPalettes, QuickMenu, QuickConfirm }
+    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, SettingsPalettes, QuickMenu, QuickConfirm }
 
     public static class ButtonLabels
     {
@@ -122,10 +122,13 @@ namespace Nagi.Core
                 case HintPlace.SettingsValue:
                     hints = new List<Hint> { new Hint(LeftRight, "Change"), On(PadButton.B, "Back") };
                     break;
+                case HintPlace.SettingsEntry:
+                    hints = new List<Hint> { On(PadButton.A, canReset ? "Change" : "Add"), On(PadButton.B, "Back") };
+                    break;
                 default: return new List<Hint>();
             }
 
-            if (canReset) hints.Insert(1, On(PadButton.X, "Reset"));
+            if (canReset) hints.Insert(1, On(PadButton.X, place == HintPlace.SettingsEntry ? "Remove" : "Reset"));
             return hints;
         }
     }

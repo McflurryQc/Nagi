@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Threading;
 using Playnite.SDK;
@@ -21,6 +22,8 @@ namespace Nagi.Core
         private HintBar hints;
         private HomeScreen home;
         private LibraryScreen library;
+        private SquareKeys keys;
+        private SquareArt squares;
         private readonly RunningGames running = new RunningGames();
 
         public override Guid Id => PluginId;
@@ -56,6 +59,11 @@ namespace Nagi.Core
             var palettes = Palette.LoadFolder(paletteFolder);
             NagiLog.Info($"{palettes.Count} palettes in {paletteFolder}");
 
+            var version = GetType().Assembly.GetName().Version.ToString(3);
+            keys = new SquareKeys(api.Paths.ExtensionsDataPath);
+            var steamGridDb = new SteamGridDb(version);
+            squares = new SquareArt(Path.Combine(DataDir, "Square"), steamGridDb, () => api.Database.Games.Where(g => !g.Hidden));
+
             app.Dispatcher.Invoke(() =>
             {
                 var appearance = new AppearancePublisher(app.Resources, palettes);
@@ -64,10 +72,13 @@ namespace Nagi.Core
                 Input = new InputRouter(app.Dispatcher);
                 topBar = new TopBar(app.Resources, app.Dispatcher);
                 hints = new HintBar(app.Resources);
-                var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, GetType().Assembly.GetName().Version.ToString(3),
-                    preview => Publish(appearance, glass, motion, topBar, hints, preview));
+                var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, version,
+                    preview => Publish(appearance, glass, motion, topBar, hints, preview), keys.SourceFor);
+                var keyEntry = new SquareKeyEntry(api, Settings, steamGridDb, settingsScreen);
+                var keyRow = settingsScreen.Row("SteamGridDB key");
+                if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
                 var quickMenu = new QuickMenu(api, app.Resources, motion, running, settingsScreen, () => shell != null && shell.NagiInFront);
-                shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, glass, motion, running, () => Settings.Current),
+                shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
                     library = new LibraryScreen(api, app.Resources, motion, () => Settings.Current), topBar, hints, settingsScreen, quickMenu, motion);
                 Input.Listen(quickMenu.Handle, quickMenu.Owns);
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
@@ -78,6 +89,7 @@ namespace Nagi.Core
                     Publish(appearance, glass, motion, topBar, hints, Settings.Current);
                     home.ShowTimes(Settings.Current.HltbTimes);
                     library.Apply(Settings.Current);
+                    ApplySquares();
                 };
                 settingsWatcher = new SettingsWatcher(settingsFile, Settings, app.Dispatcher);
             });
@@ -107,7 +119,16 @@ namespace Nagi.Core
                 motion.UseDisplay(Application.Current.MainWindow);
                 hints.ClaimPlaynitePrompts();
                 shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi));
+                ApplySquares();
             }), DispatcherPriority.Loaded);
+        }
+
+        // Square art starts once the library is loaded and Home has its shelf, which it asks for first.
+        private void ApplySquares()
+        {
+            var current = Settings.Current;
+            squares.Apply(current.SquareTiles, keys.KeyFor(current), home.ShelfGames);
+            home.ApplyTiles(current);
         }
 
         public override void OnGameStarted(OnGameStartedEventArgs args)

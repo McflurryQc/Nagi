@@ -31,6 +31,7 @@ namespace Nagi.Core
     public sealed class HomeGame : Observable
     {
         private ImageSource cover;
+        private ImageSource square;
         private ImageSource logo;
         private string meta;
         private TrophyCount trophies;
@@ -78,6 +79,13 @@ namespace Nagi.Core
         {
             get => cover;
             set => Set(ref cover, value);
+        }
+
+        // Square tiles' art; without it the tile shows the top of the cover.
+        public ImageSource Square
+        {
+            get => square;
+            set => Set(ref square, value);
         }
 
         // Extra Metadata Loader's logo, decoded the first time the game's title shows.

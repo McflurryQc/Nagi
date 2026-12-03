@@ -26,10 +26,14 @@ namespace Nagi.Core
         public const string InfoName = "NagiHomeInfo";
         public const string EmptyName = "NagiHomeEmpty";
 
+        public const string SquareLayerName = "NagiTileSquare";
+
         private const double CoverGap = 22;
-        private const double CoverStride = 184 + CoverGap;
+        private const double CoverWidth = 184;
+        private const double SquareSide = 276;
         private const double ShelfInset = 72;
         private const int CoverDecodeWidth = 400;
+        private const int SquareDecodeWidth = 560;
         private const int LogoDecodeWidth = 800;
         private const double ZoomedScale = 1.06;
         private static readonly Duration ZoomDuration = new Duration(TimeSpan.FromSeconds(9));
@@ -66,15 +70,27 @@ namespace Nagi.Core
         private HltbReader hltb;
         private int tabIndex;
         private bool snapShelf;
+        private readonly ResourceDictionary resources;
+        private readonly SquareArt squares;
+        private bool squareTiles;
+        private int coverVersion;
 
-        public HomeScreen(IPlayniteAPI api, GlassSurfaces glass, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings)
+        public HomeScreen(IPlayniteAPI api, ResourceDictionary resources, GlassSurfaces glass, MotionPublisher motion, RunningGames running,
+            Func<NagiSettings> settings, SquareArt squares)
         {
             this.api = api;
+            this.resources = resources;
             this.glass = glass;
             this.motion = motion;
             this.running = running;
             this.settings = settings;
+            this.squares = squares;
         }
+
+        // A square tile is as tall as a cover, so the shelf's height and the info block's place stay.
+        private double TileWidth => squareTiles ? SquareSide : CoverWidth;
+
+        private double Stride => TileWidth + CoverGap;
 
         // Details and Game settings open Playnite's own views; the shell gives focus back when they close.
         public event Action HandedToPlaynite;
@@ -105,6 +121,9 @@ namespace Nagi.Core
             host.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
             achievements = addons.Achievements;
             hltb = addons.Hltb;
+            squareTiles = settings().SquareTiles;
+            resources["NagiHomeTileWidth"] = TileWidth;
+            if (squares != null) squares.Arrived += id => host.Dispatcher.BeginInvoke(new Action(() => SquareArrived(id)));
             BuildTabs();
             Load();
             return true;
@@ -305,6 +324,7 @@ namespace Nagi.Core
             var kinds = model.Games.Select(g => HomeShelves.ArtFor(HasFile(g.Game.BackgroundImage), HasFile(g.Game.CoverImage))).ToList();
             NagiLog.Info($"Home: {model.Games.Count} games in {tab.Label}, {kinds.Count(k => k == ArtKind.Cover)} shown by their cover, {kinds.Count(k => k == ArtKind.None)} by the palette");
             LoadCovers();
+            if (squareTiles) squares?.Prefer(games);
             LoadTrophies();
             LoadTimes();
             model.Selected = null;
@@ -329,17 +349,80 @@ namespace Nagi.Core
         private string FullPath(string databasePath) =>
             string.IsNullOrEmpty(databasePath) ? null : api.Database.GetFullFilePath(databasePath);
 
+        // A square tile shows the top of the cover at the tile's width, so covers are decoded larger then.
         private void LoadCovers()
         {
+            var version = ++coverVersion;
+            var square = squareTiles && squares != null;
+            var width = square ? SquareDecodeWidth : CoverDecodeWidth;
             var covers = model.Games.Select(g => new { Game = g, Path = FullPath(g.Game.CoverImage) }).ToList();
             Task.Run(() =>
             {
                 foreach (var cover in covers)
                 {
-                    var image = ArtLoader.Decode(cover.Path, CoverDecodeWidth);
-                    if (image != null) host.Dispatcher.BeginInvoke(new Action(() => cover.Game.Cover = image));
+                    var art = square ? ArtLoader.Decode(squares.FileFor(cover.Game.Game.Id), SquareDecodeWidth) : null;
+                    var image = ArtLoader.Decode(cover.Path, width);
+                    if (image == null && art == null) continue;
+                    host.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (version != coverVersion) return;
+                        if (image != null) cover.Game.Cover = image;
+                        if (art != null) cover.Game.Square = art;
+                    }));
                 }
             }).ContinueWith(t => NagiLog.Error("Home: covers failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+        }
+
+        public IList<Game> ShelfGames => model.Games.Select(g => g.Game).ToList();
+
+        // Turning Square tiles off brings the covers back at once: they stay loaded and only the tile's width changes.
+        public void ApplyTiles(NagiSettings current)
+        {
+            if (host == null) return;
+            if (current.SquareTiles != squareTiles)
+            {
+                squareTiles = current.SquareTiles;
+                resources["NagiHomeTileWidth"] = TileWidth;
+                foreach (var game in model.Games) game.Square = null;
+                LoadCovers();
+                snapShelf = true;
+                SlideShelf(false);
+                snapShelf = false;
+                NagiLog.Info("Home: square tiles " + (squareTiles ? "on" : "off"));
+            }
+
+            if (squareTiles) squares?.Prefer(ShelfGames);
+        }
+
+        private void SquareArrived(Guid id)
+        {
+            if (!squareTiles) return;
+            var game = model.Games.FirstOrDefault(g => g.Game.Id == id);
+            var path = game == null ? null : squares.FileFor(id);
+            if (path == null) return;
+            var version = coverVersion;
+            Task.Run(() =>
+            {
+                var art = ArtLoader.Decode(path, SquareDecodeWidth);
+                if (art == null) return;
+                host.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (version != coverVersion || !squareTiles) return;
+                    game.Square = art;
+                    FadeInSquare(game);
+                }));
+            });
+        }
+
+        private void FadeInSquare(HomeGame game)
+        {
+            var at = model.Games.IndexOf(game);
+            if (at < 0 || !(Shelf?.ItemContainerGenerator.ContainerFromIndex(at) is DependencyObject container)) return;
+            var layer = VisualTree.Descendants(container).OfType<FrameworkElement>().FirstOrDefault(e => e.Name == SquareLayerName);
+            if (layer == null) return;
+            var fade = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Focus) { EasingFunction = motion.MoveEase });
+            fade.Freeze();
+            layer.BeginAnimation(UIElement.OpacityProperty, fade);
         }
 
         private void LoadTrophies()
@@ -449,7 +532,7 @@ namespace Nagi.Core
                 shelf.RenderTransform = slide;
             }
 
-            var target = -Math.Min(Math.Max(0, index - 1) * CoverStride, LastSlide());
+            var target = -Math.Min(Math.Max(0, index - 1) * Stride, LastSlide());
             if (!motion.Profile.Slide || snapShelf)
             {
                 slide.BeginAnimation(TranslateTransform.XProperty, null);
@@ -468,7 +551,7 @@ namespace Nagi.Core
         {
             var visible = host.ActualWidth - 2 * ShelfInset;
             if (visible <= 0) return double.MaxValue;
-            return Math.Max(0, model.Games.Count * CoverStride - CoverGap - visible);
+            return Math.Max(0, model.Games.Count * Stride - CoverGap - visible);
         }
 
         private void HideText()
