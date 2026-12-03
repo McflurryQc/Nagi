@@ -117,7 +117,7 @@ namespace Nagi.Core
         public const int PaletteColumns = 3;
 
         public SettingsScreen(ResourceDictionary resources, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version,
-            Action<NagiSettings> preview)
+            Action<NagiSettings> preview, Func<NagiSettings, KeySource> keys = null)
         {
             this.resources = resources;
             this.store = store;
@@ -131,7 +131,7 @@ namespace Nagi.Core
                 paletteItems[i].Pick = new ActionCommand(() => PickPalette(at));
             }
 
-            groups = SettingsCatalog.Build(paletteList, version);
+            groups = SettingsCatalog.Build(paletteList, version, keys);
             for (var g = 0; g < groups.Count; g++)
             {
                 var groupAt = g;
@@ -156,6 +156,15 @@ namespace Nagi.Core
 
         public bool IsOpen { get; private set; }
 
+        public SettingRow Row(string label) => groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.Label == label);
+
+        // After an entry row's outcome, so its hints and value show the new state.
+        public void Refresh(SettingRow row)
+        {
+            row.Refresh(store.Current);
+            if (IsOpen) FocusMoved?.Invoke();
+        }
+
         public HintPlace HintPlace
         {
             get
@@ -163,6 +172,7 @@ namespace Nagi.Core
                 if (model.ShowingPalettes) return HintPlace.SettingsPalettes;
                 if (!inRows) return HintPlace.SettingsGroups;
                 if (CurrentRow.IsLink) return HintPlace.SettingsLink;
+                if (CurrentRow.IsEntry) return HintPlace.SettingsEntry;
                 return CurrentRow.IsSwitch ? HintPlace.SettingsSwitch : HintPlace.SettingsValue;
             }
         }
@@ -230,10 +240,13 @@ namespace Nagi.Core
                     if (!inRows) EnterRows();
                     else if (CurrentRow.OpensPaletteList) OpenPalettes();
                     else if (CurrentRow.IsLink) OpenLink(CurrentRow);
+                    else if (CurrentRow.IsEntry) CurrentRow.Open?.Invoke();
                     else Change(CurrentRow.Activated());
                     break;
                 case NagiAction.GameMenu:
-                    if (press && CanReset) Change(CurrentRow.DefaultValue);
+                    if (!press || !CanReset) break;
+                    if (CurrentRow.IsEntry) ClearEntry(CurrentRow);
+                    else Change(CurrentRow.DefaultValue);
                     break;
                 case NagiAction.PreviousTab:
                 case NagiAction.NextTab:
@@ -390,8 +403,15 @@ namespace Nagi.Core
             inRows = true;
             if (CurrentRow.OpensPaletteList) OpenPalettes();
             else if (CurrentRow.IsLink) OpenLink(CurrentRow);
+            else if (CurrentRow.IsEntry) CurrentRow.Open?.Invoke();
             else Change(CurrentRow.Activated());
             ShowFocus();
+        }
+
+        private void ClearEntry(SettingRow row)
+        {
+            store.Update(s => row.Write(s, null));
+            NagiLog.Info($"Settings: {row.Label} removed, now {row.ValueText}");
         }
 
         private static void OpenLink(SettingRow row)

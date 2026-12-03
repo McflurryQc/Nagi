@@ -25,6 +25,11 @@ namespace Nagi.Core
         public bool PerformanceMode { get; set; }
         public bool Clock { get; set; } = true;
         public string DefaultShelf { get; set; } = "JumpBackIn";
+        public bool SquareTiles { get; set; }
+
+        // Sealed with Secret for the Windows user; empty when no key was added.
+        public string SteamGridDbKey { get; set; } = "";
+
         public CoverSize CoverSize { get; set; } = CoverSize.Medium;
         public LibrarySort DefaultSort { get; set; } = LibrarySort.LastPlayed;
         public HltbTimes HltbTimes { get; set; } = HltbTimes.MainStory;

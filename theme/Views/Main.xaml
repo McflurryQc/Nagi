@@ -145,9 +145,10 @@
         </Setter>
     </Style>
 
-    <!-- Nagi Core focuses the cover and scales NagiFocusLift; it grows from its bottom-left corner like the canvas. -->
+    <!-- Nagi Core focuses the cover and scales NagiFocusLift; it grows from its bottom-left corner like the canvas. With
+         Square tiles, NagiHomeTileWidth makes the tile square and NagiTileSquare shows its square art over the top of the cover. -->
     <Style x:Key="NagiCoverStyle" TargetType="Button">
-        <Setter Property="Width" Value="184" />
+        <Setter Property="Width" Value="{DynamicResource NagiHomeTileWidth}" />
         <Setter Property="Height" Value="276" />
         <Setter Property="Focusable" Value="True" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -162,7 +163,7 @@
                             <Grid.OpacityMask>
                                 <VisualBrush>
                                     <VisualBrush.Visual>
-                                        <Border Width="184" Height="276" Background="Black" CornerRadius="{DynamicResource NagiCornerRadius}" />
+                                        <Border Width="{DynamicResource NagiHomeTileWidth}" Height="276" Background="Black" CornerRadius="{DynamicResource NagiCornerRadius}" />
                                     </VisualBrush.Visual>
                                 </VisualBrush>
                             </Grid.OpacityMask>
@@ -173,7 +174,12 @@
                             </Border>
                             <Border>
                                 <Border.Background>
-                                    <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill" />
+                                    <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill" AlignmentY="Top" />
+                                </Border.Background>
+                            </Border>
+                            <Border x:Name="NagiTileSquare">
+                                <Border.Background>
+                                    <ImageBrush ImageSource="{Binding Square}" Stretch="UniformToFill" />
                                 </Border.Background>
                             </Border>
                         </Grid>
@@ -348,6 +354,8 @@
                                         <TextBlock Text="↗" FontSize="20" FontWeight="Bold" Opacity="0.5" Margin="10,0,0,0"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
+                                    <TextBlock x:Name="Entry" Text="{Binding ValueText}" FontSize="20" FontWeight="SemiBold"
+                                               VerticalAlignment="Center" Visibility="Collapsed" />
                                 </Grid>
                             </Grid>
                         </Border>
@@ -366,6 +374,9 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsLink}" Value="True">
                             <Setter TargetName="Link" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsEntry}" Value="True">
+                            <Setter TargetName="Entry" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsChanged}" Value="True">
                             <Setter TargetName="Dot" Property="Visibility" Value="Visible" />

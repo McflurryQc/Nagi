@@ -65,7 +65,7 @@ namespace Nagi.Core
                 return;
             }
 
-            if (!(input is KeyEventArgs key)) return;
+            if (!(input is KeyEventArgs key) || InOtherWindow()) return;
             if (ControllerButton(key, out var button, out var down))
             {
                 if (!ReferenceEquals(key, lastControllerArgs))
@@ -107,6 +107,16 @@ namespace Nagi.Core
             button = ButtonGrammar.FromController(input);
             down = state == ControllerInputState.Pressed;
             return button != PadButton.None;
+        }
+
+        // PreProcessInput sees every window of the application: Playnite's own windows over the main one (its text entry
+        // and keyboard, message boxes, the game menu) keep their buttons.
+        private static bool InOtherWindow()
+        {
+            var main = Application.Current?.MainWindow;
+            if (main == null || !(Keyboard.FocusedElement is DependencyObject focused)) return false;
+            var window = Window.GetWindow(focused);
+            return window != null && window != main;
         }
 
         private static bool Typing() => Keyboard.FocusedElement is TextBoxBase || Keyboard.FocusedElement is PasswordBox;

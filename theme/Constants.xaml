@@ -270,6 +270,7 @@
     <Thickness x:Key="NagiLibraryListMargin">25,0,25,0</Thickness>
     <Thickness x:Key="NagiLibraryCoverMargin">10</Thickness>
     <Rect x:Key="NagiLibraryCoverRect">0,0,184,276</Rect>
+    <sys:Double x:Key="NagiHomeTileWidth">184</sys:Double>
     <Rect x:Key="NagiLibraryCoverRingRect">2,2,192,284</Rect>
     <Visibility x:Key="NagiPlayniteFiltersVisibility">Visible</Visibility>
     <x:Null x:Key="NagiLibraryListMask" />

@@ -118,6 +118,7 @@ namespace Nagi.Core
             settings.Corners = Math.Max(NagiSettings.MinCorners, Math.Min(NagiSettings.MaxCorners, settings.Corners));
             settings.Palette = string.IsNullOrWhiteSpace(settings.Palette) ? Palette.DefaultId : settings.Palette.Trim();
             settings.Accent = settings.Accent?.Trim() ?? "";
+            settings.SteamGridDbKey = settings.SteamGridDbKey?.Trim() ?? "";
             settings.DefaultShelf = string.IsNullOrWhiteSpace(settings.DefaultShelf) ? new NagiSettings().DefaultShelf : settings.DefaultShelf.Trim();
         }
 

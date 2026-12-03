@@ -6,7 +6,7 @@ using System.Windows.Input;
 
 namespace Nagi.Core
 {
-    public enum RowKind { Switch, Choice, Slider, Link }
+    public enum RowKind { Switch, Choice, Slider, Link, Entry }
 
     public sealed class SettingOption
     {
@@ -35,10 +35,14 @@ namespace Nagi.Core
         private bool isFocused;
         private double fill;
 
+        private readonly string baseDescription;
+        private string description;
+
         private SettingRow(string label, string description, RowKind kind, Func<NagiSettings, object> get, Action<NagiSettings, object> set)
         {
             Label = label;
-            Description = description;
+            baseDescription = description;
+            this.description = description;
             Kind = kind;
             this.get = get;
             this.set = set;
@@ -67,9 +71,26 @@ namespace Nagi.Core
         public static SettingRow Link(string label, string description, string url) =>
             new SettingRow(label, description, RowKind.Link, s => null, (s, v) => { }) { Url = url };
 
+        // An entry row's value is a status worked out from the settings; A asks for text through Open, and writing any
+        // value clears what was entered.
+        public static SettingRow Entry(string label, string description, Func<NagiSettings, string> status, Func<NagiSettings, bool> isSet,
+            Action<NagiSettings> clear) =>
+            new SettingRow(label, description, RowKind.Entry, s => status(s), (s, v) => clear(s)) { isSet = isSet };
+
+        private Func<NagiSettings, bool> isSet;
+
         public string Label { get; }
 
-        public string Description { get; }
+        public string Description
+        {
+            get => description;
+            private set => Set(ref description, value);
+        }
+
+        // A description that depends on more than this row's own value.
+        public Func<NagiSettings, string> Explain { get; set; }
+
+        public Action Open { get; set; }
 
         public RowKind Kind { get; }
 
@@ -92,6 +113,8 @@ namespace Nagi.Core
         public bool IsSlider => Kind == RowKind.Slider;
 
         public bool IsLink => Kind == RowKind.Link;
+
+        public bool IsEntry => Kind == RowKind.Entry;
 
         public ICommand Pick { get; set; }
 
@@ -132,11 +155,15 @@ namespace Nagi.Core
             var now = get(settings);
             var changedValue = !Equals(now, value);
             value = now;
-            IsChanged = !Equals(now, get(Defaults));
+            IsChanged = isSet?.Invoke(settings) ?? !Equals(now, get(Defaults));
             ValueText = TextOf(now);
+            Description = Explain?.Invoke(settings) ?? baseDescription;
             Fill = Kind == RowKind.Slider && Max > Min ? (Convert.ToInt32(now, CultureInfo.InvariantCulture) - Min) / (double)(Max - Min) : 0;
             if (changedValue) Notify(nameof(IsOn));
         }
+
+        // Until the next refresh, for an entry row's outcome ("Key not accepted").
+        public void Say(string text) => ValueText = text;
 
         // Left and Right: a switch turns off or on, a choice moves to its neighbour, a slider moves one step; all stop at
         // their ends.
@@ -150,6 +177,7 @@ namespace Nagi.Core
                     var at = IndexOfValue();
                     return Options.Count == 0 ? value : Options[Math.Max(0, Math.Min(Options.Count - 1, at + by))].Value;
                 case RowKind.Link:
+                case RowKind.Entry:
                     return value;
                 default:
                     var number = Convert.ToInt32(value, CultureInfo.InvariantCulture);
@@ -195,6 +223,8 @@ namespace Nagi.Core
                     return Options.FirstOrDefault(o => Equals(o.Value, now))?.Label ?? Convert.ToString(now, CultureInfo.InvariantCulture);
                 case RowKind.Link:
                     return Url.Replace("https://", "");
+                case RowKind.Entry:
+                    return now as string;
                 default:
                     return Convert.ToString(now, CultureInfo.InvariantCulture) + Unit;
             }
@@ -270,8 +300,14 @@ namespace Nagi.Core
             "Manrope and Zen Kaku Gothic New for the letters and the mark, Lucide and Simple Icons for the icons, " +
             "and the people behind Catppuccin, Tokyo Night, Nord, Gruvbox, Rosé Pine, Kanagawa and Everforest for the palettes.";
 
-        public static List<SettingsGroup> Build(IEnumerable<Palette> palettes, string version = "")
+        public const string SquareTilesNeedAKey = "Needs a SteamGridDB key (Games) for square art; until then tiles show the top of each cover.";
+
+        public static List<SettingsGroup> Build(IEnumerable<Palette> palettes, string version = "", Func<NagiSettings, KeySource> keys = null)
         {
+            var keySource = keys ?? (s => SquareKeys.OwnKey(s) != null ? KeySource.Own : KeySource.None);
+            var squareTiles = SettingRow.Switch("Square tiles", "Square art on Home's shelf, from SteamGridDB. Library keeps its covers.",
+                s => s.SquareTiles, (s, v) => s.SquareTiles = v);
+            squareTiles.Explain = s => s.SquareTiles && keySource(s) == KeySource.None ? SquareTilesNeedAKey : null;
             return new List<SettingsGroup>
             {
                 new SettingsGroup("Look",
@@ -287,7 +323,8 @@ namespace Nagi.Core
                 new SettingsGroup("Home",
                     SettingRow.Choice("Default shelf", "The shelf Home opens on.", s => s.DefaultShelf, (s, v) => s.DefaultShelf = v,
                         new SettingOption("JumpBackIn", "Jump back in"), new SettingOption("Installed", "Installed"),
-                        new SettingOption("Favorites", "Favorites"), new SettingOption("NeverPlayed", "Never played"))),
+                        new SettingOption("Favorites", "Favorites"), new SettingOption("NeverPlayed", "Never played")),
+                    squareTiles),
                 new SettingsGroup("Library",
                     SettingRow.Choice("Cover size", "How many covers fit on a row.", s => s.CoverSize, (s, v) => s.CoverSize = v,
                         Options<CoverSize>("Small", "Medium", "Large")),
@@ -295,7 +332,9 @@ namespace Nagi.Core
                         Options<LibrarySort>("Last played", "Name A–Z", "Name Z–A", "Recently added", "Most played", "HowLongToBeat"))),
                 new SettingsGroup("Games",
                     SettingRow.Choice("HowLongToBeat times", "Which times show on covers and on Home.", s => s.HltbTimes, (s, v) => s.HltbTimes = v,
-                        Options<HltbTimes>("Main story", "Main + extras", "Main · extras · 100%", "Completionist", "Off"))),
+                        Options<HltbTimes>("Main story", "Main + extras", "Main · extras · 100%", "Completionist", "Off")),
+                    SettingRow.Entry("SteamGridDB key", "Your free API key from steamgriddb.com, for square tiles.",
+                        s => KeyStatus(keySource(s)), s => SquareKeys.OwnKey(s) != null, s => s.SteamGridDbKey = "")),
                 new SettingsGroup("Controls",
                     SettingRow.Choice("Button style", "The button names in hints.", s => s.ButtonStyle, (s, v) => s.ButtonStyle = v,
                         Options<ButtonStyle>("Xbox", "PlayStation", "Nintendo"))),
@@ -305,6 +344,16 @@ namespace Nagi.Core
                     About = new AboutInfo("Version " + version, Thanks)
                 }
             };
+        }
+
+        public static string KeyStatus(KeySource source)
+        {
+            switch (source)
+            {
+                case KeySource.Own: return "Key added";
+                case KeySource.Addon: return "Using the SteamGridDB add-on's key";
+                default: return "No key";
+            }
         }
 
         private static SettingOption[] Options<T>(params string[] labels) where T : struct =>
