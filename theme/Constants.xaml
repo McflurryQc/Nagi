@@ -266,6 +266,7 @@
     <Visibility x:Key="NagiLibraryVisibility">Visible</Visibility>
     <Visibility x:Key="NagiSettingsVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiQuickMenuVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiSessionCardVisibility">Collapsed</Visibility>
     <!-- Without Nagi Core the game page is Playnite's details in a plain layout; Nagi Core shows its own layer. -->
     <Visibility x:Key="NagiGamePageVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiGamePagePlayniteVisibility">Visible</Visibility>

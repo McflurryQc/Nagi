@@ -104,6 +104,8 @@ namespace Nagi.Core
 
         public string SourceFor(Guid gameId) => current != null && current.GameId == gameId ? current.Source : null;
 
+        public bool WasCancelled(Guid gameId) => current != null && current.GameId == gameId && current.Cancelled;
+
         public void Starting(Game game, GameAction action)
         {
             if (!dispatcher.CheckAccess())
