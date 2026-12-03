@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -26,6 +28,9 @@ namespace Nagi.Core
         private const int CoverDecodeWidth = 400;
         private const double ZoomedScale = 1.06;
         private static readonly Duration ZoomDuration = new Duration(TimeSpan.FromSeconds(9));
+        private static readonly TimeSpan ArtLoadLimit = TimeSpan.FromSeconds(1);
+        private static readonly DependencyPropertyDescriptor ImageSourceProperty =
+            DependencyPropertyDescriptor.FromProperty(Image.SourceProperty, typeof(Image));
 
         // While a direction is held, each new background would be decoded and uploaded at full size many times a second
         // and drop frames, so the art waits until the selection rests this long or the button is let go.
@@ -42,6 +47,11 @@ namespace Nagi.Core
         private int index;
         private int textVersion;
         private int heldFrom = -1;
+        private DispatcherTimer artTimeout;
+        private readonly HashSet<Image> watchedArtImages = new HashSet<Image>();
+        private string wantedArt;
+        private bool wantedArtIsCover;
+        private bool artLoading;
 
         public HomeScreen(IPlayniteAPI api, GlassSurfaces glass, MotionPublisher motion)
         {
@@ -62,6 +72,8 @@ namespace Nagi.Core
 
             settle = new DispatcherTimer(DispatcherPriority.Normal, host.Dispatcher) { Interval = SettleDelay };
             settle.Tick += (s, e) => ShowSelected();
+            artTimeout = new DispatcherTimer(DispatcherPriority.Normal, host.Dispatcher) { Interval = ArtLoadLimit };
+            artTimeout.Tick += (s, e) => ArtShown();
             host.Content = model;
             artHost.Content = model;
             host.AddHandler(UIElement.GotFocusEvent, new RoutedEventHandler(OnCoverFocused));
@@ -265,10 +277,43 @@ namespace Nagi.Core
             var background = FullPath(game?.Game.BackgroundImage);
             var cover = FullPath(game?.Game.CoverImage);
             var kind = HomeShelves.ArtFor(ArtLoader.IsLocalFile(background), ArtLoader.IsLocalFile(cover));
-            model.ArtIsCover = kind == ArtKind.Cover;
-            model.Art = kind == ArtKind.Background ? background : kind == ArtKind.Cover ? cover : null;
-            glass.ArtChanged();
+            wantedArtIsCover = kind == ArtKind.Cover;
+            wantedArt = kind == ArtKind.Background ? background : kind == ArtKind.Cover ? cover : null;
+            if (!artLoading) PassArt();
             Drift();
+        }
+
+        // Playnite's FadeImage loads each new source on its own task, so a slow picture asked for first can land after a
+        // quick one asked for later and stay on screen. It gets one picture at a time: the next waits until the last
+        // shows (one of its two Images takes it) or a second has passed.
+        private void PassArt()
+        {
+            if (wantedArt == model.Art && wantedArtIsCover == model.ArtIsCover) return;
+            var newPicture = wantedArt != model.Art;
+            WatchArtImages();
+            model.ArtIsCover = wantedArtIsCover;
+            model.Art = wantedArt;
+            glass.ArtChanged();
+            if (!newPicture) return;
+            artLoading = true;
+            artTimeout.Stop();
+            artTimeout.Start();
+        }
+
+        private void ArtShown()
+        {
+            if (!artLoading) return;
+            artLoading = false;
+            artTimeout.Stop();
+            PassArt();
+        }
+
+        private void WatchArtImages()
+        {
+            foreach (var image in VisualTree.Descendants(artHost).OfType<Image>())
+            {
+                if (watchedArtImages.Add(image)) ImageSourceProperty.AddValueChanged(image, (s, e) => ArtShown());
+            }
         }
 
         // The slow zoom is the one linear motion; it turns around at each new picture instead of jumping back.
