@@ -533,6 +533,23 @@
                 </Image>
                 <TextBlock Text="{Binding Info.Meta}" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold" FontSize="20"
                            Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,14,0,0" />
+                <!-- HowLongToBeat joins the trophies here with 9.2, a thin divider between items. -->
+                <StackPanel x:Name="NagiGlance" Orientation="Horizontal" Margin="0,24,0,0" Visibility="Collapsed"
+                            TextElement.Foreground="{DynamicResource NagiInkBrush}" TextElement.FontFamily="{DynamicResource NagiFont}"
+                            TextElement.FontSize="19" TextElement.FontWeight="Bold">
+                    <StackPanel Orientation="Horizontal">
+                        <Grid Width="26" Height="26" VerticalAlignment="Center">
+                            <Ellipse Stroke="{DynamicResource NagiInkBrush}" StrokeThickness="4" Opacity="0.16" />
+                            <Ellipse Stroke="{DynamicResource NagiAccentBrush}" StrokeThickness="4" StrokeDashCap="Flat"
+                                     StrokeDashArray="{Binding Info.Trophies.RingDash}" RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform>
+                                    <RotateTransform Angle="-90" />
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                        </Grid>
+                        <TextBlock Text="{Binding Info.Trophies.Text}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
             </StackPanel>
 
             <StackPanel HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="72,0,0,92">
@@ -575,6 +592,9 @@
             </DataTrigger>
             <DataTrigger Binding="{Binding Info.Players}" Value="{x:Null}">
                 <Setter TargetName="NagiPlayersChip" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Info.HasGlance}" Value="True">
+                <Setter TargetName="NagiGlance" Property="Visibility" Value="Visible" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Info.HasLogo}" Value="True">
                 <Setter TargetName="NagiHomeTitle" Property="Visibility" Value="Collapsed" />

@@ -30,6 +30,7 @@ namespace Nagi.Core
         private ImageSource cover;
         private ImageSource logo;
         private string meta;
+        private TrophyCount trophies;
 
         public HomeGame(Game game, Func<string, Geometry> icon)
         {
@@ -77,6 +78,19 @@ namespace Nagi.Core
         }
 
         public bool HasLogo => logo != null;
+
+        // Read in the background after the shelf loads; null while unread or when Playnite Achievements has nothing.
+        public TrophyCount Trophies
+        {
+            get => trophies;
+            set
+            {
+                Set(ref trophies, value);
+                Notify(nameof(HasGlance));
+            }
+        }
+
+        public bool HasGlance => trophies != null;
 
         // Worked out each time the title shows, so "2 h ago" stays true.
         public string Meta

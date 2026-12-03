@@ -54,6 +54,7 @@ namespace Nagi.Core
         private string wantedArt;
         private bool wantedArtIsCover;
         private bool artLoading;
+        private AchievementsReader achievements;
 
         public HomeScreen(IPlayniteAPI api, GlassSurfaces glass, MotionPublisher motion)
         {
@@ -79,6 +80,7 @@ namespace Nagi.Core
             host.Content = model;
             artHost.Content = model;
             host.AddHandler(UIElement.GotFocusEvent, new RoutedEventHandler(OnCoverFocused));
+            achievements = AchievementsReader.Find(api);
             Load();
             return true;
         }
@@ -137,6 +139,7 @@ namespace Nagi.Core
             var kinds = model.Games.Select(g => HomeShelves.ArtFor(HasFile(g.Game.BackgroundImage), HasFile(g.Game.CoverImage))).ToList();
             NagiLog.Info($"Home: {model.Games.Count} games in Jump back in, {kinds.Count(k => k == ArtKind.Cover)} shown by their cover, {kinds.Count(k => k == ArtKind.None)} by the palette");
             LoadCovers();
+            LoadTrophies();
             if (model.Games.Count == 0)
             {
                 ShowArt(null);
@@ -163,6 +166,21 @@ namespace Nagi.Core
                     if (image != null) host.Dispatcher.BeginInvoke(new Action(() => cover.Game.Cover = image));
                 }
             }).ContinueWith(t => NagiLog.Error("Home: covers failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+        }
+
+        private void LoadTrophies()
+        {
+            var reader = achievements;
+            if (reader == null) return;
+            var games = model.Games.ToList();
+            Task.Run(() =>
+            {
+                foreach (var game in games)
+                {
+                    var count = reader.Read(game.Game.Id);
+                    if (count != null) host.Dispatcher.BeginInvoke(new Action(() => game.Trophies = count));
+                }
+            }).ContinueWith(t => NagiLog.Error("Home: trophies failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
         }
 
         private void Select(int wanted, bool focus, bool repeating = false)
