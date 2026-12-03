@@ -24,7 +24,7 @@ namespace Nagi.Core
         private readonly HashSet<string> logged = new HashSet<string>();
         private readonly DispatcherTimer timer;
         private readonly Stopwatch clock = Stopwatch.StartNew();
-        private readonly XInputGuide guide;
+        private readonly XInputWatch pads;
         private KeyEventArgs lastControllerArgs;
         private bool lastControllerTaken;
         private bool pointerHidden;
@@ -37,8 +37,18 @@ namespace Nagi.Core
             timer.Tick += (s, e) => Tick();
             InputManager.Current.PreProcessInput += OnPreProcessInput;
             if (Application.Current != null) Application.Current.Deactivated += (s, e) => tracker.Forget();
-            guide = new XInputGuide(down => dispatcher.BeginInvoke(new Action(() => Route(PadButton.Guide, down, InputSource.Controller))));
-            guide.Start();
+            pads = new XInputWatch((button, down) => dispatcher.BeginInvoke(new Action(() => FromWatch(button, down))));
+            pads.Start();
+        }
+
+        // B on any controller, read directly: it arrives whichever window has the focus, so a press Playnite also hears
+        // comes twice. Only for screens that act on it while Playnite's window is not active.
+        public event Action PadBackPressed;
+
+        private void FromWatch(PadButton button, bool down)
+        {
+            if (button == PadButton.Guide) Route(PadButton.Guide, down, InputSource.Controller);
+            else if (button == PadButton.B && down) PadBackPressed?.Invoke();
         }
 
         // owns names the buttons the screen claims before knowing whether it is a tap or a hold (Start); null claims all.
@@ -56,7 +66,7 @@ namespace Nagi.Core
         {
             InputManager.Current.PreProcessInput -= OnPreProcessInput;
             timer.Stop();
-            guide.Dispose();
+            pads.Dispose();
         }
 
         private void OnPreProcessInput(object sender, PreProcessInputEventArgs e)

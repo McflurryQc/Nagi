@@ -12,14 +12,37 @@ namespace Nagi.Core.Tests
         private static RunningViewModel Model(ImageSource logo = null) => new RunningViewModel(Guid.NewGuid(), "Plex", logo);
 
         [Fact]
-        public void StartingOffersBackOnly()
+        public void StartingIsTheLaunchScreen()
         {
             var model = Model();
             model.Update(false, false);
 
+            Assert.True(model.IsStarting);
             Assert.Equal("Starting…", model.Status);
             Assert.False(model.CanReturn);
-            Assert.Equal("Back", model.MainLabel);
+            Assert.Equal("Cancel", model.MainLabel);
+        }
+
+        [Fact]
+        public void StartingNamesWhatItGoesThrough()
+        {
+            var model = new RunningViewModel(Guid.NewGuid(), "Hades II", null, "Steam");
+            model.Update(false, false);
+
+            Assert.Equal("Starting through Steam…", model.Status);
+            model.Update(true, true);
+            Assert.False(model.IsStarting);
+            Assert.Equal("Running", model.Status);
+        }
+
+        [Theory]
+        [InlineData(ButtonStyle.Xbox, "B")]
+        [InlineData(ButtonStyle.PlayStation, "◯")]
+        public void HintsWhileStartingOnlyCancel(ButtonStyle style, string b)
+        {
+            var hints = HintSets.For(HintPlace.RunningGame, style, false, RunningViewModel.CancelLabel);
+
+            Assert.Equal(new[] { b + " Cancel" }, hints.Select(h => h.Key + " " + h.Label));
         }
 
         [Fact]
@@ -41,6 +64,18 @@ namespace Nagi.Core.Tests
 
             Assert.Equal("Running", model.Status);
             Assert.False(model.CanReturn);
+            Assert.Equal("Back", model.MainLabel);
+        }
+
+        [Fact]
+        public void AStoppedGameDoesNotGoBackToStarting()
+        {
+            var model = Model();
+            model.Update(true, true);
+            model.Update(false, false);
+
+            Assert.False(model.IsStarting);
+            Assert.Equal("Running", model.Status);
             Assert.Equal("Back", model.MainLabel);
         }
 
