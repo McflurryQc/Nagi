@@ -24,6 +24,32 @@ namespace Nagi.Core.Tests
             Assert.Equal("3 h played", MetaText.For(3 * 3600, null, null, Now));
         }
 
+        [Fact]
+        public void TheBandListsEveryFactItHas()
+        {
+            var hltb = HltbText.For(new BeatTimes(30 * 3600, 0, 0), HltbTimes.MainStory, 0);
+
+            var facts = MetaText.BandFacts(27 * 3600, Now.AddDays(-2), "PC (Windows)", 2025, hltb, new TrophyCount(38, 49), Now);
+
+            Assert.Equal(new[] { "27 h played", "Last played 2 days ago", "PC (Windows)", "2025", "30 h main story", "38 / 49 trophies" }, facts);
+        }
+
+        [Fact]
+        public void ANeverPlayedGameWithLittleDataShowsOnlyThatAndItsPlatform()
+        {
+            Assert.Equal(new[] { "Never played", "Nintendo Switch" }, MetaText.BandFacts(0, null, "Nintendo Switch", null, null, null, Now));
+            Assert.Equal(new[] { "Never played" }, MetaText.BandFacts(0, null, " ", 0, null, new TrophyCount(0, 0), Now));
+        }
+
+        [Theory]
+        [InlineData(1, "1 game")]
+        [InlineData(0, "0 games")]
+        [InlineData(1234, "1,234 games")]
+        public void TheGameCountReadsInEnglish(int count, string expected)
+        {
+            Assert.Equal(expected, MetaText.GameCount(count));
+        }
+
         [Theory]
         [InlineData(0, "today")]
         [InlineData(1, "yesterday")]

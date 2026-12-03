@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.DirectoryServices.AccountManagement;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -69,8 +71,13 @@ namespace Nagi.Core
         private string date;
         private string runningName;
         private QuickConfirm confirm;
+        private string userName = QuickMenuText.PlayerName(null, Environment.UserName);
 
-        public string UserName { get; } = Environment.UserName;
+        public string UserName
+        {
+            get => userName;
+            set => Set(ref userName, value);
+        }
 
         public string Time
         {
@@ -119,8 +126,33 @@ namespace Nagi.Core
 
     public static class QuickMenuText
     {
-        public static string DateText(DateTime now, CultureInfo culture) =>
-            now.ToString("ddd", culture) + " " + now.ToString(culture.DateTimeFormat.MonthDayPattern, culture);
+        // Nagi's own language until it has translations; Playnite's language and Windows' only set the clock's format.
+        private static readonly CultureInfo Language = CultureInfo.GetCultureInfo("en-US");
+
+        public static string DateText(DateTime now) =>
+            now.ToString("ddd", Language) + " " + now.ToString(Language.DateTimeFormat.MonthDayPattern, Language);
+
+        public static string PlayerName(string displayName, string userName)
+        {
+            if (!string.IsNullOrWhiteSpace(displayName)) return displayName.Trim();
+            if (string.IsNullOrWhiteSpace(userName)) return "";
+            var name = userName.Trim();
+            return char.ToUpperInvariant(name[0]) + name.Substring(1);
+        }
+
+        // Asking for the account's display name can take seconds or fail on a local account, so it never runs on the UI thread.
+        public static string WindowsDisplayName()
+        {
+            try
+            {
+                using (var user = UserPrincipal.Current) return user?.DisplayName;
+            }
+            catch (Exception e)
+            {
+                NagiLog.Info("Quick menu: no Windows display name (" + e.GetType().Name + "); using the user name");
+                return null;
+            }
+        }
 
         public static bool NeedsConfirm(QuickAction action) =>
             action == QuickAction.Sleep || action == QuickAction.Restart || action == QuickAction.ShutDown || action == QuickAction.CloseGame;
@@ -155,6 +187,7 @@ namespace Nagi.Core
 
         private const double SlideDistance = 120;
         private static readonly TimeSpan ClockTick = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan DisplayNameLimit = TimeSpan.FromSeconds(1);
 
         private readonly IPlayniteAPI api;
         private readonly ResourceDictionary resources;
@@ -199,6 +232,17 @@ namespace Nagi.Core
             clock = new DispatcherTimer(DispatcherPriority.Background) { Interval = ClockTick };
             clock.Tick += (s, e) => ShowTime();
             resources["NagiQuickMenuVisibility"] = Visibility.Collapsed;
+            ReadPlayerName(Dispatcher.CurrentDispatcher);
+        }
+
+        private void ReadPlayerName(Dispatcher dispatcher)
+        {
+            var read = Task.Run(() => QuickMenuText.WindowsDisplayName());
+            Task.WhenAny(read, Task.Delay(DisplayNameLimit)).ContinueWith(first =>
+            {
+                if (first.Result != read || read.IsFaulted || string.IsNullOrWhiteSpace(read.Result)) return;
+                dispatcher.BeginInvoke(new Action(() => model.UserName = QuickMenuText.PlayerName(read.Result, Environment.UserName)));
+            });
         }
 
         public event Action Closed;
@@ -348,9 +392,8 @@ namespace Nagi.Core
         private void ShowTime()
         {
             var now = DateTime.Now;
-            var culture = TopBar.WindowsCulture();
-            model.Time = TopBar.ClockText(now, culture);
-            model.Date = QuickMenuText.DateText(now, culture);
+            model.Time = TopBar.ClockText(now, TopBar.WindowsCulture());
+            model.Date = QuickMenuText.DateText(now);
         }
 
         private void ShowFocus()

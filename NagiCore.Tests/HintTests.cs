@@ -59,9 +59,12 @@ namespace Nagi.Core.Tests
         [Fact]
         public void HintsFollowTheScreen()
         {
-            Assert.Equal("Library", HintSets.For(HintPlace.HomeShelf, ButtonStyle.Xbox).Single().Label);
-            Assert.Equal(new[] { "A Details", "X Game settings", "Y Search", "≡ Sort", "RS Letters", "⧉ Home" },
-                HintSets.For(HintPlace.Library, ButtonStyle.Xbox).Select(h => h.Key + " " + h.Label));
+            Assert.Equal(new[] { "LB RB Shelf", "⧉ Library" },
+                HintSets.For(HintPlace.HomeShelf, ButtonStyle.Xbox).Select(h => (h.Key + " " + h.SecondKey).Trim() + " " + h.Label));
+            Assert.Equal(new[] { "A Details", "X Game settings", "Y Search", "LB RB Filter", "≡ Sort", "RS Letters", "⧉ Home" },
+                HintSets.For(HintPlace.Library, ButtonStyle.Xbox).Select(h => (h.Key + " " + h.SecondKey).Trim() + " " + h.Label));
+            Assert.Equal(new[] { "L1", "R1" }, new[] { HintSets.For(HintPlace.LibraryEmpty, ButtonStyle.PlayStation)[0] }
+                .SelectMany(h => new[] { h.Key, h.SecondKey }));
             Assert.Empty(HintSets.For(HintPlace.None, ButtonStyle.Xbox));
         }
     }

@@ -81,8 +81,8 @@ namespace Nagi.Core
 
         public bool OnActions => onActions;
 
-        // Up from here leaves Home's content for the top bar: from the actions, or from an empty first tab.
-        public bool AtTop => onActions || model.Games.Count == 0 && tabIndex == 0;
+        // Up from here leaves Home's content for the top bar: from the actions, or from an empty tab.
+        public bool AtTop => onActions || model.Games.Count == 0;
 
         public bool Attach(Window window, PlayniteMain playniteMain, AddonData addons)
         {
@@ -126,12 +126,16 @@ namespace Nagi.Core
         // Home takes every button while it shows, so nothing reaches Playnite's hidden list behind it.
         public bool Handle(NagiInput input)
         {
-            if (onActions) return HandleActions(input);
-            if ((input.Action == NagiAction.MoveUp || input.Action == NagiAction.MoveDown) && input.Kind == InputKind.Press)
+            if (input.Action == NagiAction.PreviousTab || input.Action == NagiAction.NextTab)
             {
-                var next = HomeShelves.TabAfter(tabIndex, model.Tabs.Count, input.Action == NagiAction.MoveDown);
-                if (next != HomeShelves.ToActions) ShowTab(next);
-                else if (model.Games.Count > 0)
+                if (input.Kind == InputKind.Press) StepTab(input.Action == NagiAction.NextTab ? 1 : -1);
+                return true;
+            }
+
+            if (onActions) return HandleActions(input);
+            if (input.Action == NagiAction.MoveUp)
+            {
+                if (input.Kind == InputKind.Press && model.Games.Count > 0)
                 {
                     actionIndex = 0;
                     FocusAction(actionIndex);
@@ -228,20 +232,35 @@ namespace Nagi.Core
 
         private void BuildTabs()
         {
-            model.Tabs.Add(new ShelfTab("JumpBackIn", "Jump back in", "Your library is empty.", HomeShelves.JumpBackIn));
-            model.Tabs.Add(new ShelfTab("Installed", "Installed", "No games are installed.", HomeShelves.Installed));
-            model.Tabs.Add(new ShelfTab("Favorites", "Favorites", "No favorites yet. Mark a game as a favorite in its game menu.", HomeShelves.Favorites));
-            model.Tabs.Add(new ShelfTab("NeverPlayed", "Never played", "You have played every game.", HomeShelves.NeverPlayed));
-            foreach (var preset in LibraryFilters.FullscreenPresets(api))
+            model.Tabs.Add(new ShelfTab("JumpBackIn", "Jump back in", "Your library is empty.", HomeShelves.JumpBackIn, PickTab));
+            model.Tabs.Add(new ShelfTab("Installed", "Installed", "No games are installed.", HomeShelves.Installed, PickTab));
+            model.Tabs.Add(new ShelfTab("Favorites", "Favorites", "No favorites yet. Mark a game as a favorite in its game menu.", HomeShelves.Favorites, PickTab));
+            model.Tabs.Add(new ShelfTab("NeverPlayed", "Never played", "You have played every game.", HomeShelves.NeverPlayed, PickTab));
+            var words = PlayniteWords.For(api);
+            var builtIn = model.Tabs.SelectMany(t => LibraryFilters.NamesOf(t.Key, t.Label, words)).ToList();
+            foreach (var preset in LibraryFilters.FullscreenPresets(api, builtIn))
             {
                 var filter = preset.Settings ?? new FilterPresetSettings();
                 model.Tabs.Add(new ShelfTab(preset.Id.ToString(), preset.Name, "No games match this filter.",
-                    games => HomeShelves.Preset(api.Database.GetFilteredGames(filter), filter.Hidden, preset.SortingOrder, preset.SortingOrderDirection)));
+                    games => HomeShelves.Preset(api.Database.GetFilteredGames(filter), filter.Hidden, preset.SortingOrder, preset.SortingOrderDirection),
+                    PickTab));
             }
 
             tabIndex = Math.Max(0, model.Tabs.ToList().FindIndex(t => t.Key == settings().DefaultShelf));
             model.Tabs[tabIndex].IsCurrent = true;
             NagiLog.Info($"Home: shelves {string.Join(", ", model.Tabs.Select(t => t.Label))}; opening on {model.Tabs[tabIndex].Label}");
+        }
+
+        private void StepTab(int by)
+        {
+            var next = LibraryFilters.Step(tabIndex, model.Tabs.Count, by);
+            if (next != tabIndex) ShowTab(next);
+        }
+
+        private void PickTab(ShelfTab tab)
+        {
+            var at = model.Tabs.IndexOf(tab);
+            if (at >= 0 && at != tabIndex) ShowTab(at);
         }
 
         // Each tab keeps the game it was on; the new row appears in place instead of sliding from the old one's position.

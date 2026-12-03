@@ -56,11 +56,28 @@ namespace Nagi.Core.Tests
         public void PowerAndCloseGameAskFirst(QuickAction action, bool asks) => Assert.Equal(asks, QuickMenuText.NeedsConfirm(action));
 
         [Fact]
-        public void DateFollowsTheCulture()
+        public void TheDateIsInNagisLanguageWhateverWindowsUses()
         {
-            var day = new DateTime(2026, 12, 2);
-            Assert.Equal("Wed December 2", QuickMenuText.DateText(day, CultureInfo.GetCultureInfo("en-US")));
-            Assert.Equal("mer. 2 décembre", QuickMenuText.DateText(day, CultureInfo.GetCultureInfo("fr-FR")));
+            var before = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+                Assert.Equal("Thu December 3", QuickMenuText.DateText(new DateTime(2026, 12, 3)));
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = before;
+            }
+        }
+
+        [Theory]
+        [InlineData("Keven Dupont", "keven", "Keven Dupont")]
+        [InlineData(null, "keven", "Keven")]
+        [InlineData("  ", " élise ", "Élise")]
+        [InlineData(null, "", "")]
+        public void TheNameIsTheDisplayNameElseTheUserNameWithACapital(string displayName, string userName, string expected)
+        {
+            Assert.Equal(expected, QuickMenuText.PlayerName(displayName, userName));
         }
     }
 }

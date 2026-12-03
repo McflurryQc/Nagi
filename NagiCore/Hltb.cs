@@ -152,17 +152,6 @@ namespace Nagi.Core
             return new HltbShown(string.Join(" · ", parts.Select(p => Number(p.Key))) + " h", label, Math.Min(1.0, (double)playedSeconds / largest));
         }
 
-        public static string Pill(BeatTimes times, HltbTimes mode)
-        {
-            if (times == null || mode == HltbTimes.Off) return null;
-            var seconds = mode == HltbTimes.Completionist ? times.Completionist : times.MainStory;
-            return seconds > 0 ? Number(seconds) + " h" : null;
-        }
-
-        // Time played against the main story; null without a main story time.
-        public static double? Progress(BeatTimes times, ulong playedSeconds) =>
-            times == null || times.MainStory <= 0 ? (double?)null : Math.Min(1.0, (double)playedSeconds / times.MainStory);
-
         // Whole hours from 10 h up, half hours below, never less than a half.
         public static string Number(long seconds)
         {

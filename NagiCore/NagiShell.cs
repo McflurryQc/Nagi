@@ -14,8 +14,8 @@ namespace Nagi.Core
 {
     public enum NagiScreen { Home, Library }
 
-    // Which screen shows, and the top bar above it. Library is Playnite's own list: there the shell claims View, LB, RB,
-    // Up from the first row, the chips row and the top bar's buttons, and Playnite keeps the rest. The theme shows each screen through
+    // Which screen shows, and the top bar above it. Library is Playnite's own list: there Nagi claims View, LT, RT, LB, RB,
+    // Up from the first row and the top bar's buttons, and Playnite keeps the rest. The theme shows each screen through
     // NagiHomeVisibility and NagiLibraryVisibility.
     public sealed class NagiShell
     {
@@ -207,14 +207,8 @@ namespace Nagi.Core
                 .OrderBy(b => b.TranslatePoint(new Point(), topBarElement).X)
                 .Cast<Control>().ToArray();
 
-        private void FocusTopBar()
-        {
-            var buttons = TopBarButtons();
-            if (buttons.Length == 0) return;
-
-            var current = buttons.FirstOrDefault(b => b.DataContext is SectionItem section && section.IsCurrent) ?? buttons[0];
-            current.Focus();
-        }
+        // The section pills take no focus, so the first button is the update or notifications button, else the avatar.
+        private void FocusTopBar() => TopBarButtons().FirstOrDefault()?.Focus();
 
         private void MoveInTopBar(int by)
         {
@@ -231,7 +225,7 @@ namespace Nagi.Core
             if (UIElementAutomationPeer.CreatePeerForElement(button)?.GetPattern(PatternInterface.Invoke) is IInvokeProvider invoke) invoke.Invoke();
         }
 
-        // The new screen comes in from the side that was pressed: from the right for RB, from the left for LB.
+        // The new screen comes in from the side that was pressed: from the right for RT, from the left for LT.
         private void SlideIn(NagiScreen screen, int direction)
         {
             if (window == null) return;
@@ -259,7 +253,6 @@ namespace Nagi.Core
         private void FocusLibrary()
         {
             if (window == null) return;
-            if (library.FocusChipsIfLast()) return;
             if (libraryFocus != null)
             {
                 libraryFocus.Restore();

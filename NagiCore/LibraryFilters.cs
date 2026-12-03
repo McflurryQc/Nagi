@@ -68,17 +68,47 @@ namespace Nagi.Core
                 Transient("Never played", new FilterPresetSettings { PlayTime = new EnumFilterItemProperties((int)PlaytimeCategory.NotPlayed) }), pick);
         }
 
-        public static IEnumerable<FilterPreset> FullscreenPresets(IPlayniteAPI api)
+        private static readonly Dictionary<string, string[]> PlayniteKeys = new Dictionary<string, string[]>
+        {
+            { "All", new[] { "LOCQuickFilterAllGames", "LOCAll" } },
+            { "Installed", new[] { "LOCGameIsInstalledTitle" } },
+            { "Favorites", new[] { "LOCQuickFilterFavorites", "LOCGameFavoriteTitle" } },
+            { "NeverPlayed", new[] { "LOCPlayedNone" } }
+        };
+
+        public static IEnumerable<string> PlayniteResourceKeys => PlayniteKeys.Values.SelectMany(k => k).Distinct();
+
+        // A built-in tab or chip goes by its English label and by Playnite's own words for it in any language: Playnite
+        // names its default presets in the language it runs in when it creates them, which may not be today's.
+        public static IEnumerable<string> NamesOf(string key, string label, Func<string, IEnumerable<string>> playniteWords)
+        {
+            yield return label;
+            if (!PlayniteKeys.TryGetValue(key, out var keys)) yield break;
+            foreach (var resource in keys)
+            {
+                foreach (var name in playniteWords(resource) ?? Enumerable.Empty<string>())
+                    if (!string.IsNullOrWhiteSpace(name) && name != resource) yield return name;
+            }
+        }
+
+        // A fresh Playnite has fullscreen presets ("All", "Favorites") that repeat Nagi's own tabs and chips.
+        public static List<FilterPreset> WithoutNames(IEnumerable<FilterPreset> presets, IEnumerable<string> names)
+        {
+            var taken = new HashSet<string>(names.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()), StringComparer.InvariantCultureIgnoreCase);
+            return presets.Where(p => !taken.Contains((p.Name ?? "").Trim())).ToList();
+        }
+
+        public static List<FilterPreset> FullscreenPresets(IPlayniteAPI api, IEnumerable<string> builtInNames)
         {
             try
             {
                 var presets = api.MainView.GetSortedFilterPresets() ?? api.Database.FilterPresets.ToList();
-                return presets.Where(p => p.ShowInFullscreeQuickSelection).ToList();
+                return WithoutNames(presets.Where(p => p.ShowInFullscreeQuickSelection), builtInNames);
             }
             catch (Exception e)
             {
                 NagiLog.Error("Filter presets could not be read", e);
-                return Enumerable.Empty<FilterPreset>();
+                return new List<FilterPreset>();
             }
         }
 

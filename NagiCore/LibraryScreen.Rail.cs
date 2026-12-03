@@ -83,7 +83,6 @@ namespace Nagi.Core
             var items = list.Items.Cast<object>().ToList();
             var at = LetterRail.FirstWith(items.Select(NameOf).ToList(), letter.Letter);
             if (at < 0) return;
-            chipsLast = false;
             LibraryFocus.Bring(list, items[at]);
             NagiLog.Info($"Library: jumped to {letter.Letter}, {NameOf(items[at])}");
         }

@@ -7,7 +7,7 @@ namespace Nagi.Core
 
     public enum NagiAction
     {
-        None, Confirm, Back, GameMenu, Search, PreviousSection, NextSection, PageUp, PageDown, SortFilter, SwitchScreen,
+        None, Confirm, Back, GameMenu, Search, PreviousTab, NextTab, PreviousSection, NextSection, SortFilter, SwitchScreen,
         QuickMenu, JumpToFirst, LetterJump, MoveUp, MoveDown, MoveLeft, MoveRight
     }
 
@@ -23,10 +23,10 @@ namespace Nagi.Core
                 case PadButton.B: return NagiAction.Back;
                 case PadButton.X: return NagiAction.GameMenu;
                 case PadButton.Y: return NagiAction.Search;
-                case PadButton.LB: return NagiAction.PreviousSection;
-                case PadButton.RB: return NagiAction.NextSection;
-                case PadButton.LT: return NagiAction.PageUp;
-                case PadButton.RT: return NagiAction.PageDown;
+                case PadButton.LB: return NagiAction.PreviousTab;
+                case PadButton.RB: return NagiAction.NextTab;
+                case PadButton.LT: return NagiAction.PreviousSection;
+                case PadButton.RT: return NagiAction.NextSection;
                 case PadButton.Start: return NagiAction.SortFilter;
                 case PadButton.View: return NagiAction.SwitchScreen;
                 case PadButton.Guide: return NagiAction.QuickMenu;
@@ -44,8 +44,7 @@ namespace Nagi.Core
         public static NagiAction HoldActionFor(PadButton button) => button == PadButton.Start ? NagiAction.QuickMenu : NagiAction.None;
 
         public static bool Repeats(PadButton button) =>
-            button == PadButton.Up || button == PadButton.Down || button == PadButton.Left || button == PadButton.Right
-            || button == PadButton.LT || button == PadButton.RT;
+            button == PadButton.Up || button == PadButton.Down || button == PadButton.Left || button == PadButton.Right;
 
         // Held directions repeat after 400 ms, every 100 ms, then every 50 ms once held for 600 ms.
         public static int RepeatsDue(double heldMs)
