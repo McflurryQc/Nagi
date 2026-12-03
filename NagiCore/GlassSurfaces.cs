@@ -1,47 +1,94 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace Nagi.Core
 {
-    // Glass without live blur: the art behind the theme is rendered small once per change, blurred off the UI thread,
-    // and every glass border paints its own slice of that copy under the glass tint.
+    // Glass without live blur: the picture Playnite's FadeImage shows behind the theme is blurred once from its file
+    // (GlassPicture), and every glass border paints its own slice of one shared scene under the glass tint. The scene
+    // crossfades to a new picture when the background does, over the same time, so the glass changes in one step.
     public sealed class GlassSurfaces
     {
         public const string GlassTag = "NagiGlass";
 
         private const string BackdropName = "NagiBackdrop";
-        private const int Downscale = 8;
-        private const int BlurRadius = 5;
+        private const int CacheSize = 32;
+
+        // FadeImage loads a picture on its own task before crossfading; if no crossfade is seen by then, the glass moves on.
+        private static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(1);
+        private const double Opaque = 0.999;
+        private const double LateFollow = 0.25;
+        private static readonly DependencyPropertyDescriptor ImageSourceProperty =
+            DependencyPropertyDescriptor.FromProperty(Image.SourceProperty, typeof(Image));
+        private static readonly DependencyPropertyDescriptor ImageOpacityProperty =
+            DependencyPropertyDescriptor.FromProperty(UIElement.OpacityProperty, typeof(Image));
 
         private readonly Dispatcher dispatcher;
+        private readonly MotionPublisher motion;
+        private readonly Func<string, string> fullPath;
         private readonly List<WeakReference<Border>> surfaces = new List<WeakReference<Border>>();
-        private readonly Dictionary<Border, Point> paintedAt = new Dictionary<Border, Point>();
-        private readonly DispatcherTimer settle;
+        private readonly Dictionary<Border, Painted> painted = new Dictionary<Border, Painted>();
+        private readonly List<FrameworkElement> fades = new List<FrameworkElement>();
+        private readonly HashSet<FrameworkElement> watchedChildren = new HashSet<FrameworkElement>();
+        private readonly PictureCache<BitmapSource> cache = new PictureCache<BitmapSource>(CacheSize);
+        private readonly HashSet<string> unreadable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> loggedSources = new HashSet<string>();
+        private readonly SolidColorBrush groundBrush = new SolidColorBrush(Colors.Black);
+        private readonly RectangleGeometry groundShape = new RectangleGeometry();
+        private readonly DrawingGroup scene = new DrawingGroup();
+        private readonly DrawingGroup current = new DrawingGroup();
+        private readonly DrawingGroup next = new DrawingGroup { Opacity = 0 };
+        private readonly DrawingGroup overlays = new DrawingGroup();
+        private readonly DispatcherTimer startLimit;
+        private readonly DispatcherTimer followLimit;
+        private readonly Stopwatch clock = Stopwatch.StartNew();
         private FrameworkElement backdrop;
-        private BitmapSource blurred;
-        private Size blurredSize;
-        private int captureVersion;
-        private int capturesLeft;
+        private FrameworkElement front;
+        private string wanted;
+        private string shown;
+        private bool shownKnown;
+        private bool started;
+        private bool instant;
+        private Image incoming;
+        private bool incomingLow;
+        private int followToken;
+        private TimeSpan startedAt;
+        private string blurring;
+        private int toneVersion;
+        private int fadeToken;
+        private bool arranging;
+        private TimeSpan followUntil;
+        private bool following;
         private bool enabled = true;
         private GlassTone tone = GlassTone.None;
 
-        public GlassSurfaces(Dispatcher dispatcher)
+        // fullPath turns a path relative to Playnite's library files into a full one.
+        public GlassSurfaces(Dispatcher dispatcher, MotionPublisher motion, Func<string, string> fullPath)
         {
             this.dispatcher = dispatcher;
-            // The art keeps changing for a moment after a new background is set (decoding, then the crossfade), so it is
-            // captured once it settles and again a little later.
-            settle = new DispatcherTimer(TimeSpan.FromMilliseconds(700), DispatcherPriority.Background, (s, e) => CaptureTick(), dispatcher);
-            settle.Stop();
+            this.motion = motion;
+            this.fullPath = fullPath;
+            scene.Children.Add(new GeometryDrawing(groundBrush, null, groundShape));
+            scene.Children.Add(current);
+            scene.Children.Add(next);
+            scene.Children.Add(overlays);
+            startLimit = new DispatcherTimer(StartLimit, DispatcherPriority.Normal, (s, e) => Start(), dispatcher);
+            startLimit.Stop();
+            followLimit = new DispatcherTimer(StartLimit, DispatcherPriority.Normal, (s, e) => Settle(), dispatcher);
+            followLimit.Stop();
             // Loaded only reaches elements that have their own handlers, but every border raises SizeChanged on its first layout.
             EventManager.RegisterClassHandler(typeof(Border), FrameworkElement.SizeChangedEvent, new SizeChangedEventHandler(OnBorderSized));
+            EventManager.RegisterClassHandler(typeof(UserControl), FrameworkElement.SizeChangedEvent, new SizeChangedEventHandler(OnUserControlSized));
         }
 
         public bool Enabled
@@ -51,7 +98,7 @@ namespace Nagi.Core
             {
                 if (enabled == value) return;
                 enabled = value;
-                if (enabled) ScheduleCapture();
+                if (enabled) Snap();
                 PaintAll();
             }
         }
@@ -63,14 +110,27 @@ namespace Nagi.Core
             {
                 if (tone.Equals(value)) return;
                 tone = value;
-                ScheduleCapture();
+                toneVersion++;
+                cache.Clear();
+                unreadable.Clear();
+                Snap();
             }
         }
 
-        public void Refresh() => PaintAll();
+        public void Refresh()
+        {
+            groundBrush.Color = Application.Current?.TryFindResource(Palette.ResourceKey("Background")) is Color ground ? ground : Colors.Black;
+            PaintAll();
+        }
 
-        // Art drawn into the backdrop by Nagi itself (Home) changes without a FadeImage seen at attach time.
-        public void ArtChanged() => ScheduleCapture();
+        // Render transforms move a surface without a layout pass; while one runs, the glass checks every frame.
+        public void Follow(TimeSpan duration)
+        {
+            followUntil = clock.Elapsed + duration;
+            if (following) return;
+            following = true;
+            CompositionTarget.Rendering += OnRendering;
+        }
 
         // Borders laid out before Nagi Core started raised their first SizeChanged too early to be seen.
         public void AdoptExisting()
@@ -93,10 +153,17 @@ namespace Nagi.Core
 
         private static bool IsGlass(Border border) => border.Tag is string tag && tag == GlassTag;
 
+        private static bool IsFadeImage(object element) => element.GetType().FullName == "Playnite.Controls.FadeImage";
+
         private void OnBorderSized(object sender, SizeChangedEventArgs e)
         {
             var border = (Border)sender;
             if (IsGlass(border)) Track(border);
+        }
+
+        private void OnUserControlSized(object sender, SizeChangedEventArgs e)
+        {
+            if (backdrop != null && IsFadeImage(sender) && VisualTree.IsInside(backdrop, (DependencyObject)sender)) TrackFade((FrameworkElement)sender);
         }
 
         private void Track(Border border)
@@ -105,21 +172,11 @@ namespace Nagi.Core
             {
                 surfaces.Add(new WeakReference<Border>(border));
                 border.Loaded += (s, a) => { AttachBackdrop(border); Paint(border); };
-                border.Unloaded += (s, a) => paintedAt.Remove(border);
+                border.Unloaded += (s, a) => painted.Remove(border);
                 AttachBackdrop(border);
             }
 
             Paint(border);
-        }
-
-        // LayoutUpdated fires after any layout pass in the window and has no sender, so one handler (on the backdrop)
-        // checks every surface for a move; there are only a handful.
-        private void OnLayoutUpdated(object sender, EventArgs e)
-        {
-            foreach (var border in LiveSurfaces())
-            {
-                if (paintedAt.TryGetValue(border, out var at) && OffsetOf(border) is Point now && now != at) Paint(border);
-            }
         }
 
         private void AttachBackdrop(Border border)
@@ -129,82 +186,292 @@ namespace Nagi.Core
 
             if (backdrop != null)
             {
-                backdrop.SizeChanged -= OnBackdropChanged;
+                backdrop.SizeChanged -= OnBackdropSized;
                 backdrop.LayoutUpdated -= OnLayoutUpdated;
             }
 
             backdrop = found;
-            backdrop.SizeChanged += OnBackdropChanged;
+            backdrop.SizeChanged += OnBackdropSized;
             backdrop.LayoutUpdated += OnLayoutUpdated;
-            foreach (var image in VisualTree.Descendants(backdrop).OfType<FrameworkElement>().Where(e => e.GetType().Name == "FadeImage"))
-            {
-                var source = DependencyPropertyDescriptor.FromName("Source", image.GetType(), image.GetType());
-                source?.AddValueChanged(image, (s, e) => ScheduleCapture());
-            }
             NagiLog.Info($"Glass backdrop: {backdrop.Name} ({backdrop.GetType().Name})");
-            ScheduleCapture();
+            foreach (var fade in VisualTree.Descendants(backdrop).OfType<FrameworkElement>().Where(IsFadeImage)) TrackFade(fade);
+            Refresh();
+            Rearrange();
         }
 
-        private void OnBackdropChanged(object sender, SizeChangedEventArgs e) => ScheduleCapture();
-
-        private void ScheduleCapture()
+        private void TrackFade(FrameworkElement fade)
         {
-            if (!enabled) return;
-            capturesLeft = 2;
-            settle.Stop();
-            settle.Start();
-        }
-
-        private void CaptureTick()
-        {
-            Capture();
-            capturesLeft--;
-            if (capturesLeft <= 0)
+            if (fades.Contains(fade)) return;
+            fades.Add(fade);
+            DependencyPropertyDescriptor.FromName("Source", fade.GetType(), fade.GetType())?.AddValueChanged(fade, (s, e) => OnFadeSource(fade));
+            // FadeImage fades an Image in from the moment it gives it the loaded picture; the glass follows that Image's opacity.
+            foreach (var image in VisualTree.Descendants(fade).OfType<Image>())
             {
-                settle.Stop();
-                settle.Interval = TimeSpan.FromMilliseconds(700);
-            }
-            else
-            {
-                settle.Interval = TimeSpan.FromMilliseconds(1800);
-            }
-        }
-
-        private void Capture()
-        {
-            if (!enabled || backdrop == null || backdrop.ActualWidth < 1 || backdrop.ActualHeight < 1) return;
-
-            var size = new Size(backdrop.ActualWidth, backdrop.ActualHeight);
-            var width = Math.Max(1, (int)(size.Width / Downscale));
-            var height = Math.Max(1, (int)(size.Height / Downscale));
-            var visual = new DrawingVisual();
-            using (var context = visual.RenderOpen())
-            {
-                var brush = new VisualBrush(backdrop) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(size) };
-                context.DrawRectangle(brush, null, new Rect(0, 0, width, height));
-            }
-
-            var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-            bitmap.Render(visual);
-            var pixels = new byte[width * height * 4];
-            bitmap.CopyPixels(pixels, width * 4, 0);
-
-            var version = ++captureVersion;
-            var toneNow = tone;
-            Task.Run(() =>
-            {
-                BoxBlur.Apply(pixels, width, height, BlurRadius);
-                toneNow.Apply(pixels);
-                var result = BitmapSource.Create(width, height, 96, 96, PixelFormats.Pbgra32, null, pixels, width * 4);
-                result.Freeze();
-                dispatcher.BeginInvoke(new Action(() =>
+                ImageSourceProperty.AddValueChanged(image, (s, e) =>
                 {
-                    if (version != captureVersion) return;
-                    blurred = result;
-                    blurredSize = size;
-                    PaintAll();
-                }));
-            }).ContinueWith(t => NagiLog.Error("Glass blur failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+                    if (image.Source != null) OnCrossfade(fade, image);
+                });
+                ImageOpacityProperty.AddValueChanged(image, (s, e) => OnIncomingOpacity(image));
+            }
+
+            fade.IsVisibleChanged += (s, e) => Rearrange();
+            Rearrange();
+        }
+
+        // Which picture is in front changes with the screen (Home's art covers Library's); what the backdrop draws over
+        // that picture (Library's dimming) is painted over the blur as it is.
+        private void Rearrange()
+        {
+            if (arranging) return;
+            arranging = true;
+            dispatcher.BeginInvoke(new Action(() =>
+            {
+                arranging = false;
+                if (backdrop == null) return;
+                fades.RemoveAll(f => !VisualTree.IsInside(backdrop, f));
+                var children = IsFadeImage(backdrop) ? new List<FrameworkElement>() : Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(backdrop))
+                    .Select(i => VisualTreeHelper.GetChild(backdrop, i)).OfType<FrameworkElement>().ToList();
+                foreach (var child in children.Where(c => watchedChildren.Add(c))) child.IsVisibleChanged += (s, e) => Rearrange();
+
+                var top = fades.Where(f => f.IsVisible).OrderBy(f => children.FindIndex(c => VisualTree.IsInside(c, f))).LastOrDefault();
+                var frontAt = top == null ? -1 : children.FindIndex(c => VisualTree.IsInside(c, top));
+                overlays.Children.Clear();
+                foreach (var child in children.Skip(frontAt + 1).Where(c => c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0))
+                {
+                    var brush = new VisualBrush(child) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(child.RenderSize) };
+                    overlays.Children.Add(new GeometryDrawing(brush, null, new RectangleGeometry(BoundsOf(child))));
+                }
+
+                if (ReferenceEquals(top, front)) return;
+                front = top;
+                NagiLog.Info("Glass: following the art in " + (frontAt < 0 ? "nothing" : NameOf(children[frontAt])));
+                Snap();
+            }), DispatcherPriority.Loaded);
+        }
+
+        private static string NameOf(FrameworkElement element) => string.IsNullOrEmpty(element.Name) ? element.GetType().Name : element.Name;
+
+        private void OnBackdropSized(object sender, SizeChangedEventArgs e)
+        {
+            groundShape.Rect = new Rect(backdrop.RenderSize);
+            foreach (var drawing in current.Children.Concat(next.Children).OfType<ImageDrawing>()) drawing.Rect = PlaceOf(drawing.ImageSource);
+            Rearrange();
+        }
+
+        private void OnFadeSource(FrameworkElement fade)
+        {
+            if (!ReferenceEquals(fade, front)) return;
+            Want(PathOf(fade));
+            if (wanted == null) Start();
+        }
+
+        private void OnCrossfade(FrameworkElement fade, Image image)
+        {
+            if (!ReferenceEquals(fade, front)) return;
+            incoming = image;
+            incomingLow = false;
+            Start();
+        }
+
+        // FadeImage gives the Image its picture at full opacity and drops it to zero in the same pass, so the fade counts
+        // from the first drop.
+        private void OnIncomingOpacity(Image image)
+        {
+            if (!ReferenceEquals(image, incoming)) return;
+            var opacity = image.Opacity;
+            if (!incomingLow)
+            {
+                if (opacity >= Opaque) return;
+                incomingLow = true;
+            }
+
+            if (followToken == 0 || followToken != fadeToken) return;
+            next.Opacity = opacity;
+            if (opacity >= Opaque) Settle();
+        }
+
+        private void Want(string path)
+        {
+            wanted = path;
+            incoming = null;
+            started = false;
+            instant = false;
+            startLimit.Stop();
+            startLimit.Start();
+            Blur();
+        }
+
+        // A screen change (or the glass coming back) shows the front picture at once, as the screen itself does.
+        private void Snap()
+        {
+            wanted = front == null ? null : PathOf(front);
+            shownKnown = false;
+            startLimit.Stop();
+            started = true;
+            instant = true;
+            startedAt = TimeSpan.Zero;
+            Blur();
+            Show();
+        }
+
+        private void Start()
+        {
+            startLimit.Stop();
+            if (started) return;
+            started = true;
+            startedAt = clock.Elapsed;
+            Show();
+        }
+
+        private string Target => wanted != null && unreadable.Contains(wanted) ? null : wanted;
+
+        private void Show()
+        {
+            if (!started || !enabled || backdrop == null) return;
+            var target = Target;
+            if (shownKnown && string.Equals(target, shown, StringComparison.OrdinalIgnoreCase)) return;
+            var picture = target == null ? null : cache.Get(target);
+            if (target != null && picture == null) return;
+
+            // A blur ready before the art is well under way follows the art's own fade; one that comes late finishes with it.
+            var follow = !instant && incoming != null && (!incomingLow || incoming.Opacity < LateFollow);
+            var least = motion.Profile.Focus.TimeSpan;
+            var left = motion.Profile.Scene.TimeSpan - (clock.Elapsed - startedAt);
+            Crossfade(picture, target, instant ? TimeSpan.Zero : left < least ? least : left, follow);
+            instant = false;
+        }
+
+        // Only one picture is blurred at a time; when it is done, the one wanted by then goes next. A quick run of new
+        // pictures so blurs only the last.
+        private void Blur()
+        {
+            var path = Target;
+            if (!enabled || path == null || blurring != null || cache.Get(path) != null) return;
+            blurring = path;
+            var version = toneVersion;
+            var toneNow = tone;
+            Task.Run(() => GlassPicture.Blur(path, toneNow)).ContinueWith(t =>
+            {
+                if (t.IsFaulted) NagiLog.Error("Glass blur failed", t.Exception);
+                var picture = t.IsFaulted ? null : t.Result;
+                dispatcher.BeginInvoke(new Action(() => Blurred(path, version, picture)));
+            });
+        }
+
+        private void Blurred(string path, int version, BitmapSource picture)
+        {
+            blurring = null;
+            if (version == toneVersion)
+            {
+                if (picture != null) cache.Add(path, picture);
+                else unreadable.Add(path);
+            }
+
+            Show();
+            Blur();
+        }
+
+        private void Crossfade(BitmapSource picture, string path, TimeSpan duration, bool follow)
+        {
+            var token = ++fadeToken;
+            Settle();
+            next.Children.Add(picture == null ? (Drawing)new GeometryDrawing(groundBrush, null, groundShape) : new ImageDrawing(picture, PlaceOf(picture)));
+            shown = path;
+            shownKnown = true;
+            if (follow)
+            {
+                followToken = token;
+                next.Opacity = incomingLow ? incoming.Opacity : 0;
+                followLimit.Interval = motion.Profile.Scene.TimeSpan + StartLimit;
+                followLimit.Start();
+                return;
+            }
+
+            if (duration <= TimeSpan.Zero)
+            {
+                Settle();
+                return;
+            }
+
+            var animation = motion.Paced(new DoubleAnimation(0, 1, new Duration(duration)) { EasingFunction = motion.MoveEase });
+            animation.Completed += (s, e) =>
+            {
+                if (token == fadeToken) Settle();
+            };
+            next.BeginAnimation(DrawingGroup.OpacityProperty, animation);
+        }
+
+        // The incoming layer becomes the one shown; a crossfade cut short by a newer picture ends at once.
+        private void Settle()
+        {
+            followToken = 0;
+            followLimit.Stop();
+            if (next.Children.Count == 0) return;
+            current.Children.Clear();
+            foreach (var drawing in next.Children.ToList())
+            {
+                next.Children.Remove(drawing);
+                current.Children.Add(drawing);
+            }
+
+            next.BeginAnimation(DrawingGroup.OpacityProperty, null);
+            next.Opacity = 0;
+        }
+
+        // The picture is laid out as the front FadeImage lays out its own Images; the slow zoom on Home is taken as it is
+        // at that moment.
+        private Rect PlaceOf(ImageSource picture)
+        {
+            var whole = backdrop == null ? Rect.Empty : new Rect(backdrop.RenderSize);
+            var image = front == null ? null : VisualTree.Descendants(front).OfType<Image>().FirstOrDefault();
+            var holder = image == null ? null : VisualTreeHelper.GetParent(image) as FrameworkElement;
+            var slot = holder == null ? whole : BoundsOf(holder);
+            if (image == null) return GlassPicture.Place(new Size(picture.Width, picture.Height), slot, Stretch.UniformToFill, HorizontalAlignment.Center, VerticalAlignment.Center);
+            return GlassPicture.Place(new Size(picture.Width, picture.Height), slot, image.Stretch, image.HorizontalAlignment, image.VerticalAlignment);
+        }
+
+        private Rect BoundsOf(FrameworkElement element)
+        {
+            try
+            {
+                return element.TransformToVisual(backdrop).TransformBounds(new Rect(element.RenderSize));
+            }
+            catch (InvalidOperationException)
+            {
+                return new Rect(backdrop.RenderSize);
+            }
+        }
+
+        // Home hands FadeImage a path; Playnite's own background may be a path, a Uri, a picture or its load properties.
+        private string PathOf(FrameworkElement fade)
+        {
+            var source = DependencyPropertyDescriptor.FromName("Source", fade.GetType(), fade.GetType())?.GetValue(fade);
+            string path;
+            switch (source)
+            {
+                case null:
+                    return null;
+                case string text:
+                    path = text;
+                    break;
+                case Uri uri:
+                    path = uri.IsAbsoluteUri && uri.IsFile ? uri.LocalPath : null;
+                    break;
+                case BitmapImage bitmap:
+                    var from = bitmap.UriSource != null && !bitmap.UriSource.IsAbsoluteUri && bitmap.BaseUri != null
+                        ? new Uri(bitmap.BaseUri, bitmap.UriSource) : bitmap.UriSource;
+                    path = from != null && from.IsAbsoluteUri && from.IsFile ? from.LocalPath : null;
+                    break;
+                default:
+                    // Playnite's BitmapLoadProperties names its file in Source.
+                    path = source.GetType().GetProperty("Source")?.GetValue(source) as string;
+                    break;
+            }
+
+            if (!string.IsNullOrEmpty(path) && !path.StartsWith("http", StringComparison.OrdinalIgnoreCase) && !Path.IsPathRooted(path)) path = fullPath?.Invoke(path);
+            if (ArtLoader.IsLocalFile(path)) return path;
+            if (loggedSources.Add(source.GetType().Name)) NagiLog.Info($"Glass: a background given as {source.GetType().Name} has no local file; the glass shows the palette background");
+            return null;
         }
 
         private void PaintAll()
@@ -215,21 +482,23 @@ namespace Nagi.Core
         private void Paint(Border border)
         {
             var offset = OffsetOf(border);
-            if (!enabled || blurred == null || offset == null || border.ActualWidth < 1 || border.ActualHeight < 1
-                || !ReferenceEquals(FindBackdrop(border), backdrop))
+            if (!enabled || offset == null || border.ActualWidth < 1 || border.ActualHeight < 1 || !ReferenceEquals(FindBackdrop(border), backdrop))
             {
                 border.ClearValue(Border.BackgroundProperty);
-                paintedAt.Remove(border);
+                painted.Remove(border);
                 return;
             }
 
             var bounds = new Rect(0, 0, border.ActualWidth, border.ActualHeight);
             var tint = Application.Current?.TryFindResource(Palette.ResourceKey("Glass")) is Color glass ? glass : Colors.Transparent;
+            var shift = new TranslateTransform(-offset.Value.X, -offset.Value.Y);
+            var behind = new DrawingGroup { Transform = shift };
+            behind.Children.Add(scene);
             var layers = new DrawingGroup { ClipGeometry = new RectangleGeometry(bounds) };
-            layers.Children.Add(new ImageDrawing(blurred, new Rect(-offset.Value.X, -offset.Value.Y, blurredSize.Width, blurredSize.Height)));
+            layers.Children.Add(behind);
             layers.Children.Add(new GeometryDrawing(new SolidColorBrush(tint), null, new RectangleGeometry(bounds)));
 
-            var background = new DrawingBrush(layers)
+            border.Background = new DrawingBrush(layers)
             {
                 Stretch = Stretch.Fill,
                 ViewboxUnits = BrushMappingMode.Absolute,
@@ -237,9 +506,30 @@ namespace Nagi.Core
                 ViewportUnits = BrushMappingMode.Absolute,
                 Viewport = bounds
             };
-            background.Freeze();
-            border.Background = background;
-            paintedAt[border] = offset.Value;
+            painted[border] = new Painted { At = offset.Value, Shift = shift };
+        }
+
+        // LayoutUpdated fires after any layout pass in the window and has no sender, so one handler (on the backdrop)
+        // checks every surface for a move; there are only a handful.
+        private void OnLayoutUpdated(object sender, EventArgs e) => FollowSurfaces();
+
+        private void OnRendering(object sender, EventArgs e)
+        {
+            FollowSurfaces();
+            if (clock.Elapsed < followUntil) return;
+            CompositionTarget.Rendering -= OnRendering;
+            following = false;
+        }
+
+        private void FollowSurfaces()
+        {
+            foreach (var border in LiveSurfaces())
+            {
+                if (!painted.TryGetValue(border, out var at) || !(OffsetOf(border) is Point now) || now == at.At) continue;
+                at.At = now;
+                at.Shift.X = -now.X;
+                at.Shift.Y = -now.Y;
+            }
         }
 
         private Point? OffsetOf(Border border)
@@ -266,7 +556,7 @@ namespace Nagi.Core
                 for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
                 {
                     if (VisualTreeHelper.GetChild(parent, i) is FrameworkElement sibling && !ReferenceEquals(sibling, child)
-                        && (sibling.Name == BackdropName || sibling.GetType().Name == "FadeImage"))
+                        && (sibling.Name == BackdropName || IsFadeImage(sibling)))
                     {
                         return sibling;
                     }
@@ -274,6 +564,12 @@ namespace Nagi.Core
             }
 
             return null;
+        }
+
+        private sealed class Painted
+        {
+            public Point At;
+            public TranslateTransform Shift;
         }
     }
 }

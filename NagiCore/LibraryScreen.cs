@@ -151,6 +151,7 @@ namespace Nagi.Core
         private readonly IPlayniteAPI api;
         private readonly ResourceDictionary resources;
         private readonly MotionPublisher motion;
+        private readonly TextEntrance entrance;
         private readonly Func<NagiSettings> settings;
         private readonly LibraryModel model = new LibraryModel();
         private ListBox list;
@@ -172,6 +173,7 @@ namespace Nagi.Core
             this.api = api;
             this.resources = resources;
             this.motion = motion;
+            entrance = new TextEntrance(motion);
             this.settings = settings;
         }
 
@@ -453,7 +455,7 @@ namespace Nagi.Core
             var info = VisualTree.Named<FrameworkElement>(host, InfoName);
             if (info == null || model.Info == null)
             {
-                info?.BeginAnimation(UIElement.OpacityProperty, null);
+                if (info != null) entrance.Settle(info);
                 model.Info = game;
                 return;
             }
@@ -464,9 +466,7 @@ namespace Nagi.Core
             {
                 if (version != textVersion) return;
                 model.Info = game;
-                var fadeIn = motion.Paced(new DoubleAnimation(1, profile.Focus) { EasingFunction = motion.MoveEase });
-                fadeIn.Freeze();
-                info.BeginAnimation(UIElement.OpacityProperty, fadeIn);
+                entrance.Play(info);
             };
             info.BeginAnimation(UIElement.OpacityProperty, fadeOut);
         }
