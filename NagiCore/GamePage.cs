@@ -167,14 +167,11 @@ namespace Nagi.Core
 
         public event Action FocusMoved;
 
-        // The game menu is a window of its own; focus comes back to the page when the main window is active again.
-        public event Action HandedToPlaynite;
-
         public bool IsOpen => details != null && details.IsVisible && model != null;
 
         public HintPlace HintPlace => model?.Tab == GamePageTab.About ? HintPlace.GamePageAbout : HintPlace.GamePage;
 
-        public string ActionLabel => actionIndex == 0 ? model?.Info.MainAction : "Game settings";
+        public string ActionLabel => actionIndex == 0 ? model?.Info.MainAction : HintSets.GameSettings;
 
         public bool Attach(Window mainWindow, PlayniteMain playniteMain, AddonData addonData, Func<string> back)
         {
@@ -197,8 +194,7 @@ namespace Nagi.Core
                 if ((bool)e.NewValue) details.Dispatcher.BeginInvoke(new Action(Opened), DispatcherPriority.Loaded);
                 else Closed();
             };
-            details.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
-            api.Database.Games.ItemUpdated += (s, e) =>
+            details.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));            api.Database.Games.ItemUpdated += (s, e) =>
             {
                 var shown = model?.Info.Game.Id;
                 if (shown == null || e.UpdatedItems?.Any(u => u.NewData?.Id == shown) != true) return;
@@ -243,7 +239,7 @@ namespace Nagi.Core
             return true;
         }
 
-        public void Focus() => details?.Dispatcher.BeginInvoke(new Action(() => FocusAction(actionIndex)), DispatcherPriority.Loaded);
+        public void Focus() => details?.Dispatcher.BeginInvoke(new Action(() => FocusAction(actionIndex)), DispatcherPriority.ContextIdle);
 
         public void RefreshAction()
         {
@@ -352,7 +348,7 @@ namespace Nagi.Core
             if (game == null) return;
             if (action == 1)
             {
-                if (playnite.OpenGameMenu(game.Id)) HandedToPlaynite?.Invoke();
+                if (playnite.OpenGameMenu(game.Id)) Focus();
                 NagiLog.Info("Game page: game menu of " + game.Name);
                 return;
             }
