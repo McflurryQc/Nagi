@@ -1,11 +1,13 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -49,6 +51,15 @@ namespace Nagi.Core
     public sealed class LibraryModel : Observable
     {
         private HomeGame info;
+        private string emptyMessage;
+
+        public ObservableCollection<FilterChip> Chips { get; } = new ObservableCollection<FilterChip>();
+
+        public string EmptyMessage
+        {
+            get => emptyMessage;
+            set => Set(ref emptyMessage, value);
+        }
 
         public HomeGame Info
         {
@@ -104,8 +115,9 @@ namespace Nagi.Core
         public const string InfoName = "NagiLibraryInfo";
         private const string TilePanelType = "FullscreenTilePanel";
         private const int LogoDecodeWidth = 600;
-        private static readonly Thickness ListMargin = new Thickness(680, 70, 120, 0);
+        private static readonly Thickness ListMargin = new Thickness(680, 20, 120, 0);
         private static readonly TimeSpan SettleDelay = TimeSpan.FromMilliseconds(150);
+        private static readonly TimeSpan RecountDelay = TimeSpan.FromSeconds(1);
 
         private readonly IPlayniteAPI api;
         private readonly ResourceDictionary resources;
@@ -117,6 +129,9 @@ namespace Nagi.Core
         private ContentControl host;
         private AddonData addons;
         private DispatcherTimer settle;
+        private DispatcherTimer recount;
+        private int chipIndex;
+        private bool chipsLast;
         private Guid shownId;
         private Guid wantedId;
         private int textVersion;
@@ -144,17 +159,70 @@ namespace Nagi.Core
 
             host.Content = model;
             resources["NagiLibraryListMargin"] = ListMargin;
-            resources["NagiPlayniteChipsVisibility"] = Visibility.Collapsed;
+            resources["NagiPlayniteFiltersVisibility"] = Visibility.Collapsed;
             settle = new DispatcherTimer(DispatcherPriority.Normal, list.Dispatcher) { Interval = SettleDelay };
             settle.Tick += (s, e) => ShowWanted();
+            recount = new DispatcherTimer(DispatcherPriority.Background, list.Dispatcher) { Interval = RecountDelay };
+            recount.Tick += (s, e) => Recount();
             list.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnFocused), true);
+            host.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((s, e) => chipsLast = true), true);
             EventManager.RegisterClassHandler(typeof(ListBoxItem), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnCoverLoaded));
+            api.Database.Games.ItemCollectionChanged += (s, e) => QueueRecount();
+            api.Database.Games.ItemUpdated += (s, e) => QueueRecount();
+            BuildChips();
             list.Dispatcher.BeginInvoke(new Action(() =>
             {
                 ShapeGrid();
                 foreach (var container in VisualTree.Descendants(list).OfType<ListBoxItem>()) DressCover(container);
-                if (list.SelectedItem != null) Want(list.SelectedItem, true);
+                Pick(model.Chips[chipIndex]);
             }), DispatcherPriority.Loaded);
+            return true;
+        }
+
+        public bool OnChips => list != null && Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(host, focused);
+
+        // Library's top is the chips row; Up from there goes on to the top bar.
+        public bool AtTop => OnChips;
+
+        public HintPlace HintPlace => !OnChips ? HintPlace.Library : list.Items.Count > 0 ? HintPlace.LibraryChips : HintPlace.LibraryEmpty;
+
+        // Library comes back to the chips when they were last focused or nothing is listed, else Playnite's list.
+        public bool FocusChipsIfLast()
+        {
+            if (list == null || !chipsLast && list.Items.Count > 0) return false;
+            list.Dispatcher.BeginInvoke(new Action(FocusChip), DispatcherPriority.Loaded);
+            return true;
+        }
+
+        // On the chips Nagi takes every button; in the grid only Up from the first row, which goes to the chips.
+        public bool Handle(NagiInput input)
+        {
+            if (list == null) return false;
+            var acts = input.Kind == InputKind.Press || input.Kind == InputKind.Repeat;
+            if (OnChips)
+            {
+                if (!acts) return true;
+                switch (input.Action)
+                {
+                    case NagiAction.MoveLeft:
+                    case NagiAction.MoveRight:
+                        var next = LibraryFilters.Step(chipIndex, model.Chips.Count, input.Action == NagiAction.MoveRight ? 1 : -1);
+                        if (next == chipIndex) return true;
+                        Pick(model.Chips[next]);
+                        FocusChip();
+                        return true;
+                    case NagiAction.Confirm:
+                    case NagiAction.MoveDown:
+                    case NagiAction.Back:
+                        if (list.Items.Count > 0) FocusGrid();
+                        return true;
+                }
+
+                return true;
+            }
+
+            if (input.Action != NagiAction.MoveUp || !acts || !InFirstRow()) return false;
+            FocusChip();
             return true;
         }
 
@@ -166,9 +234,102 @@ namespace Nagi.Core
             model.Info?.ShowTimes(current.HltbTimes);
         }
 
+        private void BuildChips()
+        {
+            foreach (var chip in LibraryFilters.BuiltIn(Pick)) model.Chips.Add(chip);
+            foreach (var preset in LibraryFilters.FullscreenPresets(api))
+                model.Chips.Add(new FilterChip(preset.Id.ToString(), preset.Name, "Nothing matches this filter", preset, Pick));
+            var active = api.MainView.GetActiveFilterPreset();
+            chipIndex = Math.Max(0, model.Chips.ToList().FindIndex(c => active != Guid.Empty && c.Preset.Id == active));
+            Recount();
+            NagiLog.Info($"Library: chips {string.Join(", ", model.Chips.Select(c => c.Text))}; opening on {model.Chips[chipIndex].Label}");
+        }
+
+        private void Pick(FilterChip chip)
+        {
+            chipIndex = model.Chips.IndexOf(chip);
+            foreach (var each in model.Chips) each.IsCurrent = each == chip;
+            try
+            {
+                api.MainView.ApplyFilterPreset(chip.Preset);
+            }
+            catch (Exception e)
+            {
+                NagiLog.Error($"Library: filter {chip.Label} could not be applied", e);
+            }
+
+            var count = list.Items.Count;
+            model.EmptyMessage = count == 0 ? chip.EmptyMessage : null;
+            if (count == 0)
+            {
+                settle.Stop();
+                wantedId = shownId = Guid.Empty;
+                ShowText(null);
+            }
+            else Want(LibraryFocus.Pick(list.Items.Cast<object>(), shownId), true);
+            NagiLog.Info($"Library: filter {chip.Label}, {count} games");
+        }
+
+        private void QueueRecount() => list.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            recount.Stop();
+            recount.Start();
+        }));
+
+        private void Recount()
+        {
+            recount?.Stop();
+            foreach (var chip in model.Chips)
+            {
+                try
+                {
+                    chip.Count = api.Database.GetFilteredGames(chip.Preset.Settings ?? new FilterPresetSettings()).Count();
+                }
+                catch (Exception e)
+                {
+                    chip.Count = null;
+                    NagiLog.Error($"Library: {chip.Label} could not be counted", e);
+                }
+            }
+        }
+
+        private void FocusChip()
+        {
+            chipsLast = true;
+            var chip = model.Chips.ElementAtOrDefault(chipIndex);
+            var button = VisualTree.Descendants(host).OfType<ButtonBase>().FirstOrDefault(b => b.DataContext == chip);
+            if (button == null) return;
+            button.Focus();
+            button.BringIntoView();
+        }
+
+        private void FocusGrid()
+        {
+            chipsLast = false;
+            var item = LibraryFocus.Pick(list.Items.Cast<object>(), shownId);
+            list.SelectedItem = item;
+            list.ScrollIntoView(item);
+            list.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (list.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem container) container.Focus();
+                else list.Focus();
+            }), DispatcherPriority.Loaded);
+        }
+
+        private bool InFirstRow()
+        {
+            if (!(Keyboard.FocusedElement is DependencyObject focused) || !VisualTree.IsInside(list, focused)) return false;
+            if (!(ItemsControl.ContainerFromElement(list, focused) is FrameworkElement item)) return true;
+            var index = list.ItemContainerGenerator.IndexFromContainer(item);
+            var top = item.TranslatePoint(new Point(), list).Y;
+            var first = list.ItemContainerGenerator.ContainerFromIndex(0) as FrameworkElement;
+            return index >= 0 && (index == 0 || first != null && Math.Abs(first.TranslatePoint(new Point(), list).Y - top) < 1);
+        }
+
         private void OnFocused(object sender, KeyboardFocusChangedEventArgs e)
         {
             if (!(e.NewFocus is DependencyObject focused) || !(ItemsControl.ContainerFromElement(list, focused) is ListBoxItem container)) return;
+            chipsLast = false;
             Want(list.ItemContainerGenerator.ItemFromContainer(container), false);
         }
 

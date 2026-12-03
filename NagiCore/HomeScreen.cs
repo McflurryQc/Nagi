@@ -232,7 +232,7 @@ namespace Nagi.Core
             model.Tabs.Add(new ShelfTab("Installed", "Installed", "No games are installed.", HomeShelves.Installed));
             model.Tabs.Add(new ShelfTab("Favorites", "Favorites", "No favorites yet. Mark a game as a favorite in its game menu.", HomeShelves.Favorites));
             model.Tabs.Add(new ShelfTab("NeverPlayed", "Never played", "You have played every game.", HomeShelves.NeverPlayed));
-            foreach (var preset in FullscreenPresets())
+            foreach (var preset in LibraryFilters.FullscreenPresets(api))
             {
                 var filter = preset.Settings ?? new FilterPresetSettings();
                 model.Tabs.Add(new ShelfTab(preset.Id.ToString(), preset.Name, "No games match this filter.",
@@ -242,20 +242,6 @@ namespace Nagi.Core
             tabIndex = Math.Max(0, model.Tabs.ToList().FindIndex(t => t.Key == settings().DefaultShelf));
             model.Tabs[tabIndex].IsCurrent = true;
             NagiLog.Info($"Home: shelves {string.Join(", ", model.Tabs.Select(t => t.Label))}; opening on {model.Tabs[tabIndex].Label}");
-        }
-
-        private IEnumerable<FilterPreset> FullscreenPresets()
-        {
-            try
-            {
-                var presets = api.MainView.GetSortedFilterPresets() ?? api.Database.FilterPresets.ToList();
-                return presets.Where(p => p.ShowInFullscreeQuickSelection).ToList();
-            }
-            catch (Exception e)
-            {
-                NagiLog.Error("Home: filter presets could not be read", e);
-                return Enumerable.Empty<FilterPreset>();
-            }
         }
 
         // Each tab keeps the game it was on; the new row appears in place instead of sliding from the old one's position.

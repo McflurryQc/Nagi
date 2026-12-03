@@ -15,7 +15,7 @@ namespace Nagi.Core
     public enum NagiScreen { Home, Library }
 
     // Which screen shows, and the top bar above it. Library is Playnite's own list: there the shell claims View, LB, RB,
-    // Up from the first row and the top bar's buttons, and Playnite keeps the rest. The theme shows each screen through
+    // Up from the first row, the chips row and the top bar's buttons, and Playnite keeps the rest. The theme shows each screen through
     // NagiHomeVisibility and NagiLibraryVisibility.
     public sealed class NagiShell
     {
@@ -126,7 +126,7 @@ namespace Nagi.Core
             if (settings.IsOpen) hints.Show(settings.HintPlace, settings.CanReset);
             else if (InTopBar()) hints.Show(HintPlace.TopBar);
             else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf);
-            else hints.Show(HintPlace.Library);
+            else hints.Show(library.HintPlace);
         }
 
         // Playnite's game menu is a window of its own and its details view sits over Home; while either is up, every
@@ -161,7 +161,7 @@ namespace Nagi.Core
                 return true;
             }
 
-            return Current == NagiScreen.Home && home.Handle(input);
+            return Current == NagiScreen.Home ? home.Handle(input) : library.Handle(input);
         }
 
         // In the top bar the shell takes every button, so nothing reaches the screen under it.
@@ -191,22 +191,7 @@ namespace Nagi.Core
         private bool InTopBar() =>
             topBarElement != null && Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(topBarElement, focused);
 
-        private bool AtTopOfContent() => Current == NagiScreen.Home ? home.AtTop : AtTopOfLibrary();
-
-        private bool AtTopOfLibrary()
-        {
-            var list = VisualTree.Named<ListBox>(window, LibraryListName);
-            if (list == null || !(Keyboard.FocusedElement is DependencyObject focused) || !VisualTree.IsInside(list, focused)) return false;
-            if (!(ItemsControl.ContainerFromElement(list, focused) is FrameworkElement item)) return true;
-
-            var index = list.ItemContainerGenerator.IndexFromContainer(item);
-            var row = item.TranslatePoint(new Point(), list).Y;
-            // The focused item is in the first row when its index is below the number of items in its row.
-            var nearby = Enumerable.Range(Math.Max(0, index - 64), Math.Min(list.Items.Count, index + 64) - Math.Max(0, index - 64));
-            var inRow = nearby.Select(i => list.ItemContainerGenerator.ContainerFromIndex(i) as FrameworkElement)
-                .Count(c => c != null && Math.Abs(c.TranslatePoint(new Point(), list).Y - row) < 1);
-            return index >= 0 && index < inRow;
-        }
+        private bool AtTopOfContent() => Current == NagiScreen.Home ? home.AtTop : library.AtTop;
 
         private Control[] TopBarButtons() =>
             VisualTree.Descendants(topBarElement).OfType<ButtonBase>()
@@ -266,6 +251,7 @@ namespace Nagi.Core
         private void FocusLibrary()
         {
             if (window == null) return;
+            if (library.FocusChipsIfLast()) return;
             if (libraryFocus != null)
             {
                 libraryFocus.Restore();
