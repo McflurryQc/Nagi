@@ -71,3 +71,72 @@ namespace Nagi.Core.Tests
         }
     }
 }
+
+namespace Nagi.Core.Tests
+{
+    public class BeatCardTests
+    {
+        private const long Hour = 3600;
+        private static readonly BeatTimes Hades = new BeatTimes(30 * Hour, 45 * Hour, 70 * Hour);
+
+        [Fact]
+        public void BetweenMainAndExtrasReadsLikeTheSpec()
+        {
+            var card = BeatCard.For(Hades, HltbTimes.MainStory, 41 * Hour);
+
+            Assert.Equal(new[] { "30 h", "45 h", "70 h" }, card.Times.Select(t => t.Value));
+            Assert.Equal(new[] { "Main story", "+ Extras", "Completionist" }, card.Times.Select(t => t.Label));
+            Assert.Equal(0.586, card.Fill, 3);
+            Assert.Equal(new[] { 0.429, 0.643 }, card.Marks.Select(m => System.Math.Round(m, 3)));
+            Assert.Equal("You: 41 h · past main", card.You);
+            Assert.Equal("≈ 4 h to finish Extras", card.Next);
+        }
+
+        [Fact]
+        public void BeforeTheFirstTimeOnlyTheHoursShow()
+        {
+            var card = BeatCard.For(Hades, HltbTimes.MainStory, 12 * Hour);
+
+            Assert.Equal("You: 12 h", card.You);
+            Assert.Equal("≈ 18 h to finish the main story", card.Next);
+        }
+
+        [Fact]
+        public void PastEveryTime()
+        {
+            var card = BeatCard.For(Hades, HltbTimes.MainStory, 80 * Hour);
+
+            Assert.Equal(1.0, card.Fill);
+            Assert.Equal("You: 80 h · past completionist", card.You);
+            Assert.Equal("Past every time", card.Next);
+        }
+
+        [Fact]
+        public void NeverPlayedShowsTheTimesAlone()
+        {
+            var card = BeatCard.For(Hades, HltbTimes.MainStory, 0);
+
+            Assert.Equal(3, card.Times.Count);
+            Assert.Equal(0, card.Fill);
+            Assert.Null(card.You);
+            Assert.Null(card.Next);
+        }
+
+        [Fact]
+        public void MissingTimesAreLeftOut()
+        {
+            var card = BeatCard.For(new BeatTimes(10 * Hour, 0, 25 * Hour), HltbTimes.MainStory, 0);
+
+            Assert.Equal(new[] { "Main story", "Completionist" }, card.Times.Select(t => t.Label));
+            Assert.Equal(new[] { 0.4 }, card.Marks);
+        }
+
+        [Fact]
+        public void OffOrNoTimesMeansNoCard()
+        {
+            Assert.Null(BeatCard.For(Hades, HltbTimes.Off, 0));
+            Assert.Null(BeatCard.For(null, HltbTimes.MainStory, 0));
+            Assert.Null(BeatCard.For(new BeatTimes(0, 0, 0), HltbTimes.MainStory, 0));
+        }
+    }
+}

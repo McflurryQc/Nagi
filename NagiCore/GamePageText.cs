@@ -119,3 +119,79 @@ namespace Nagi.Core
         }
     }
 }
+
+namespace Nagi.Core
+{
+    public sealed class BeatTime
+    {
+        public BeatTime(string value, string label, double at)
+        {
+            Value = value;
+            Label = label;
+            At = at;
+        }
+
+        public string Value { get; }
+        public string Label { get; }
+
+        // Where the time sits along the card's bar, from 0 to 1.
+        public double At { get; }
+    }
+
+    // The game page's HowLongToBeat card: each time, a bar of time played against the largest, and how far the player is.
+    public sealed class BeatCard
+    {
+        private BeatCard(IList<BeatTime> times, double fill, string you, string next)
+        {
+            Times = times;
+            Fill = fill;
+            You = you;
+            Next = next;
+        }
+
+        public IList<BeatTime> Times { get; }
+
+        // The smaller times, drawn as marks on the bar.
+        public IEnumerable<double> Marks => Times.Take(Times.Count - 1).Select(t => t.At);
+
+        public double Fill { get; }
+        public string You { get; }
+        public string Next { get; }
+
+        public static BeatCard For(BeatTimes times, HltbTimes mode, ulong playedSeconds)
+        {
+            if (times == null || mode == HltbTimes.Off) return null;
+            var parts = new[]
+            {
+                new { Seconds = times.MainStory, Label = "Main story", Passed = "main", Goal = "finish the main story" },
+                new { Seconds = times.MainExtras, Label = "+ Extras", Passed = "extras", Goal = "finish Extras" },
+                new { Seconds = times.Completionist, Label = "Completionist", Passed = "completionist", Goal = "100%" }
+            }.Where(p => p.Seconds > 0).OrderBy(p => p.Seconds).ToList();
+            if (parts.Count == 0) return null;
+
+            double largest = parts[parts.Count - 1].Seconds;
+            var shown = parts.Select(p => new BeatTime(HltbText.Number(p.Seconds) + " h", p.Label, p.Seconds / largest)).ToList();
+            if (playedSeconds == 0) return new BeatCard(shown, 0, null, null);
+
+            var passed = parts.LastOrDefault(p => (ulong)p.Seconds <= playedSeconds);
+            var played = HltbText.Number((long)playedSeconds) + " h";
+            var you = "You: " + played + (passed == null ? "" : " · past " + passed.Passed);
+            var ahead = parts.FirstOrDefault(p => (ulong)p.Seconds > playedSeconds);
+            var next = ahead == null ? "Past every time" : "≈ " + HltbText.Number(ahead.Seconds - (long)playedSeconds) + " h to " + ahead.Goal;
+            return new BeatCard(shown, Math.Min(1.0, playedSeconds / largest), you, next);
+        }
+    }
+
+    public enum GamePageTab { Overview, About }
+
+    public static class PageTabs
+    {
+        public static readonly GamePageTab[] Order = { GamePageTab.Overview, GamePageTab.About };
+
+        public static GamePageTab Step(GamePageTab current, int by)
+        {
+            var at = Array.IndexOf(Order, current) + by;
+            return Order[Math.Max(0, Math.Min(Order.Length - 1, at))];
+        }
+    }
+}
