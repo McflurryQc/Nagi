@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -55,16 +56,27 @@ namespace Nagi.Core
         private bool wantedArtIsCover;
         private bool artLoading;
         private AchievementsReader achievements;
+        private readonly RunningGames running;
+        private PlayniteMain playnite;
+        private bool onActions;
+        private int actionIndex;
 
-        public HomeScreen(IPlayniteAPI api, GlassSurfaces glass, MotionPublisher motion)
+        public HomeScreen(IPlayniteAPI api, GlassSurfaces glass, MotionPublisher motion, RunningGames running)
         {
             this.api = api;
             this.glass = glass;
             this.motion = motion;
+            this.running = running;
         }
 
-        public bool Attach(Window window)
+        // Details and Game settings open Playnite's own views; the shell gives focus back when they close.
+        public event Action HandedToPlaynite;
+
+        public bool OnActions => onActions;
+
+        public bool Attach(Window window, PlayniteMain playniteMain)
         {
+            playnite = playniteMain;
             host = VisualTree.Named<ContentControl>(window, HostName);
             artHost = VisualTree.Named<ContentControl>(window, ArtHostName);
             if (host == null || artHost == null)
@@ -79,7 +91,8 @@ namespace Nagi.Core
             artTimeout.Tick += (s, e) => ArtShown();
             host.Content = model;
             artHost.Content = model;
-            host.AddHandler(UIElement.GotFocusEvent, new RoutedEventHandler(OnCoverFocused));
+            host.AddHandler(UIElement.GotFocusEvent, new RoutedEventHandler(OnFocused));
+            host.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
             achievements = AchievementsReader.Find(api);
             Load();
             return true;
@@ -88,15 +101,26 @@ namespace Nagi.Core
         public void Focus() => host.Dispatcher.BeginInvoke(new Action(() =>
         {
             SlideShelf(false);
-            FocusCover(index);
+            if (onActions) FocusAction(actionIndex);
+            else FocusCover(index);
         }), DispatcherPriority.Loaded);
 
         // After a game the shelf's order changes (the game just played comes first); the selection follows the game.
         public void Reload() => Load(model.Selected?.Game.Id, index);
 
+        public void RefreshActions() => model.Info?.RefreshAction();
+
         // Home takes every button while it shows, so nothing reaches Playnite's hidden list behind it.
         public bool Handle(NagiInput input)
         {
+            if (onActions) return HandleActions(input);
+            if (input.Action == NagiAction.MoveUp && input.Kind == InputKind.Press)
+            {
+                actionIndex = 0;
+                FocusAction(actionIndex);
+                return true;
+            }
+
             if (input.Action == NagiAction.Back && input.Kind == InputKind.Press) FocusCover(index);
             var direction = input.Action == NagiAction.MoveLeft || input.Action == NagiAction.MoveRight;
             if (direction && input.Kind == InputKind.Release) EndHeldMove(input);
@@ -109,6 +133,67 @@ namespace Nagi.Core
 
             Select(index + (input.Action == NagiAction.MoveLeft ? -1 : 1), true, input.Kind == InputKind.Repeat);
             return true;
+        }
+
+        private bool HandleActions(NagiInput input)
+        {
+            var press = input.Kind == InputKind.Press;
+            if (!press && input.Kind != InputKind.Repeat) return true;
+            switch (input.Action)
+            {
+                case NagiAction.MoveLeft:
+                case NagiAction.MoveRight:
+                    actionIndex = Math.Max(0, Math.Min(ActionNames.Length - 1, actionIndex + (input.Action == NagiAction.MoveRight ? 1 : -1)));
+                    FocusAction(actionIndex);
+                    break;
+                case NagiAction.MoveDown:
+                    FocusCover(index);
+                    break;
+                case NagiAction.Back:
+                    if (press) FocusCover(index);
+                    break;
+                case NagiAction.Confirm:
+                    if (press) Activate(HomeActions.Order[actionIndex]);
+                    break;
+            }
+
+            return true;
+        }
+
+        private static readonly string[] ActionNames = { "NagiHomeMainAction", "NagiHomeDetails", "NagiHomeGameMenu" };
+
+        private void FocusAction(int at) => VisualTree.Named<Control>(host, ActionNames[at])?.Focus();
+
+        private void Activate(HomeAction action)
+        {
+            var game = model.Selected?.Game;
+            if (game == null) return;
+            switch (action)
+            {
+                case HomeAction.Main:
+                    if (game.IsRunning) running.Resume(game.Id);
+                    else if (!game.IsInstalled) api.InstallGame(game.Id);
+                    else api.StartGame(game.Id);
+                    NagiLog.Info($"Home: {model.Selected.MainAction} {game.Name}");
+                    break;
+                case HomeAction.Details:
+                    if (playnite != null && playnite.OpenDetails(game.Id)) HandedToPlaynite?.Invoke();
+                    NagiLog.Info("Home: details of " + game.Name);
+                    break;
+                case HomeAction.GameMenu:
+                    if (playnite != null && playnite.OpenGameMenu(game.Id)) HandedToPlaynite?.Invoke();
+                    NagiLog.Info("Home: game menu of " + game.Name);
+                    break;
+            }
+        }
+
+        private void OnClicked(object sender, RoutedEventArgs e)
+        {
+            if (!(e.OriginalSource is FrameworkElement element)) return;
+            var at = Array.IndexOf(ActionNames, element.Name);
+            if (at < 0) return;
+            actionIndex = at;
+            Activate(HomeActions.Order[at]);
         }
 
         private void EndHeldMove(NagiInput input)
@@ -211,9 +296,13 @@ namespace Nagi.Core
             ShowText(model.Selected);
         }
 
-        private void OnCoverFocused(object sender, RoutedEventArgs e)
+        private void OnFocused(object sender, RoutedEventArgs e)
         {
-            if (!(e.OriginalSource is FrameworkElement element) || !(element.DataContext is HomeGame game)) return;
+            if (!(e.OriginalSource is FrameworkElement element)) return;
+            var action = Array.IndexOf(ActionNames, element.Name);
+            onActions = action >= 0;
+            if (onActions) actionIndex = action;
+            if (!(element.DataContext is HomeGame game)) return;
             var focused = model.Games.IndexOf(game);
             if (focused >= 0 && focused != index) Select(focused, false);
         }
@@ -305,6 +394,7 @@ namespace Nagi.Core
         {
             if (game == null) return;
             game.RefreshMeta(DateTime.Now);
+            game.RefreshAction();
             if (game.LogoTried) return;
             game.LogoTried = true;
             game.Logo = ArtLoader.Decode(game.LogoPath, LogoDecodeWidth);

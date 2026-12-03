@@ -31,6 +31,7 @@ namespace Nagi.Core
         private ImageSource logo;
         private string meta;
         private TrophyCount trophies;
+        private string mainAction;
 
         public HomeGame(Game game, Func<string, Geometry> icon)
         {
@@ -99,8 +100,16 @@ namespace Nagi.Core
             set => Set(ref meta, value);
         }
 
+        public string MainAction
+        {
+            get => mainAction;
+            private set => Set(ref mainAction, value);
+        }
+
         public void RefreshMeta(DateTime now) =>
             Meta = MetaText.For(Game.Playtime, Local(Game.LastActivity), Local(Game.Added), now);
+
+        public void RefreshAction() => MainAction = HomeActions.MainLabel(Game.IsRunning || Game.IsLaunching, Game.IsInstalled);
 
         private static DateTime? Local(DateTime? date) =>
             date?.Kind == DateTimeKind.Utc ? date.Value.ToLocalTime() : date;
@@ -148,6 +157,15 @@ namespace Nagi.Core
             get => shelfTitle;
             set => Set(ref shelfTitle, value);
         }
+    }
+
+    public enum HomeAction { Main, Details, GameMenu }
+
+    public static class HomeActions
+    {
+        public static readonly HomeAction[] Order = { HomeAction.Main, HomeAction.Details, HomeAction.GameMenu };
+
+        public static string MainLabel(bool running, bool installed) => running ? "Resume" : installed ? "Play" : "Install";
     }
 
     public static class HomeShelves

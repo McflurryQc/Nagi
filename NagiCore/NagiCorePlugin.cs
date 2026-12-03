@@ -19,6 +19,8 @@ namespace Nagi.Core
         private NagiShell shell;
         private TopBar topBar;
         private HintBar hints;
+        private HomeScreen home;
+        private readonly RunningGames running = new RunningGames();
 
         public override Guid Id => PluginId;
 
@@ -63,7 +65,7 @@ namespace Nagi.Core
                 hints = new HintBar(app.Resources);
                 var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, GetType().Assembly.GetName().Version.ToString(3),
                     preview => Publish(appearance, glass, motion, topBar, hints, preview));
-                shell = new NagiShell(app.Resources, Input, new HomeScreen(api, glass, motion), topBar, hints, settingsScreen, motion);
+                shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, glass, motion, running), topBar, hints, settingsScreen, motion);
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
                 Publish(appearance, glass, motion, topBar, hints, Settings.Current);
@@ -99,7 +101,19 @@ namespace Nagi.Core
             }), DispatcherPriority.Loaded);
         }
 
-        public override void OnGameStopped(OnGameStoppedEventArgs args) => shell?.AfterGame();
+        public override void OnGameStarted(OnGameStartedEventArgs args)
+        {
+            if (!active) return;
+            running.Started(args.Game.Id, args.StartedProcessId);
+            Application.Current?.Dispatcher.BeginInvoke(new Action(() => home?.RefreshActions()));
+        }
+
+        public override void OnGameStopped(OnGameStoppedEventArgs args)
+        {
+            if (!active) return;
+            running.Stopped(args.Game.Id);
+            shell?.AfterGame();
+        }
 
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
         {

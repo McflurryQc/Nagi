@@ -36,6 +36,7 @@ namespace Nagi.Core
         private LibraryFocus libraryFocus;
         private bool homeReady;
         private bool restoreOnActivate;
+        private PlayniteMain playnite;
 
         public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, TopBar topBar, HintBar hints,
             SettingsScreen settings, MotionPublisher motion)
@@ -53,7 +54,8 @@ namespace Nagi.Core
                 FocusContent();
                 ShowHints();
             };
-            input.Listen(Handle, button => Current == NagiScreen.Home || button == PadButton.View);
+            home.HandedToPlaynite += () => restoreOnActivate = true;
+            input.Listen(Handle, button => !PlayniteInFront() && (Current == NagiScreen.Home || button == PadButton.View));
             Publish();
         }
 
@@ -72,7 +74,18 @@ namespace Nagi.Core
                 FocusContent();
             };
             window.AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((s, e) => ShowHints()), true);
-            homeReady = home.Attach(window);
+            playnite = PlayniteMain.For(window);
+            if (playnite != null)
+            {
+                playnite.DetailsClosed += () =>
+                {
+                    restoreOnActivate = false;
+                    FocusContent();
+                    ShowHints();
+                };
+            }
+
+            homeReady = home.Attach(window, playnite);
             settings.Attach(window);
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0);
         }
@@ -108,8 +121,14 @@ namespace Nagi.Core
         private void ShowHints()
         {
             if (settings.IsOpen) hints.Show(settings.HintPlace, settings.CanReset);
-            else hints.Show(InTopBar() ? HintPlace.TopBar : Current == NagiScreen.Home ? HintPlace.HomeShelf : HintPlace.Library);
+            else if (InTopBar()) hints.Show(HintPlace.TopBar);
+            else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf);
+            else hints.Show(HintPlace.Library);
         }
+
+        // Playnite's game menu is a window of its own and its details view sits over Home; while either is up, every
+        // button goes to Playnite.
+        private bool PlayniteInFront() => window != null && (!window.IsActive || playnite != null && playnite.DetailsOpen);
 
         private void FocusContent()
         {
@@ -119,6 +138,7 @@ namespace Nagi.Core
 
         private bool Handle(NagiInput input)
         {
+            if (PlayniteInFront()) return false;
             var acts = input.Kind == InputKind.Press || input.Kind == InputKind.Repeat;
             switch (input.Action)
             {
@@ -168,7 +188,7 @@ namespace Nagi.Core
         private bool InTopBar() =>
             topBarElement != null && Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(topBarElement, focused);
 
-        private bool AtTopOfContent() => Current == NagiScreen.Home || AtTopOfLibrary();
+        private bool AtTopOfContent() => Current == NagiScreen.Home ? home.OnActions : AtTopOfLibrary();
 
         private bool AtTopOfLibrary()
         {
