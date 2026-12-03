@@ -4,8 +4,8 @@
                     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                     mc:Ignorable="d">
 
-    <!-- Library's covers. Nagi Core puts the HowLongToBeat pill and the progress bar on each cover's Tag; without it
-         they stay hidden. -->
+    <!-- Library's covers: the art alone, cut to NagiLibraryCoverRect. The ring draws NagiLibraryCoverRingRect, the same
+         rectangle grown past the ring's 6 px gap, so ring and cover agree whether or not Nagi Core sizes them. -->
     <Style x:Key="ListGameItemStyle" TargetType="ListBoxItem">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -36,33 +36,21 @@
                             </Grid.OpacityMask>
                             <Border Background="{DynamicResource NagiSurfaceBrush}" />
                             <ContentPresenter />
-                            <Border x:Name="Pill" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Padding="8,4"
-                                    CornerRadius="12" Background="#8C000000">
-                                <TextBlock Text="{Binding Tag.Pill, RelativeSource={RelativeSource TemplatedParent}}"
-                                           FontFamily="{DynamicResource NagiFont}" FontSize="12" FontWeight="ExtraBold" Foreground="White" />
-                            </Border>
-                            <Border x:Name="Bar" Height="6" VerticalAlignment="Bottom" Background="#73000000">
-                                <Border Background="{DynamicResource NagiAccentBrush}" RenderTransformOrigin="0,0.5">
-                                    <Border.RenderTransform>
-                                        <ScaleTransform ScaleX="{Binding Tag.Progress, RelativeSource={RelativeSource TemplatedParent}, FallbackValue=0, TargetNullValue=0}" />
-                                    </Border.RenderTransform>
-                                </Border>
-                            </Border>
                         </Grid>
-                        <Border x:Name="Ring" Margin="-6" CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="Collapsed"
-                                BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
+                        <!-- The margin gives the path room for the whole ring, so layout never clips its right and bottom. -->
+                        <Path x:Name="Ring" Margin="-6" Visibility="Collapsed" IsHitTestVisible="False"
+                              Stroke="{DynamicResource NagiFocusBrush}" StrokeThickness="{DynamicResource NagiFocusRingThickness}">
+                            <Path.Data>
+                                <RectangleGeometry Rect="{DynamicResource NagiLibraryCoverRingRect}"
+                                                   RadiusX="{DynamicResource NagiCornerSize}" RadiusY="{DynamicResource NagiCornerSize}" />
+                            </Path.Data>
+                        </Path>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsFocused" Value="True">
                             <Setter Property="Visibility" Value="Visible" TargetName="Ring" />
                             <Setter Property="Canvas.ZIndex" Value="90" />
                         </Trigger>
-                        <DataTrigger Binding="{Binding Tag.Pill, RelativeSource={RelativeSource Self}, FallbackValue={x:Null}}" Value="{x:Null}">
-                            <Setter Property="Visibility" Value="Collapsed" TargetName="Pill" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding Tag.Progress, RelativeSource={RelativeSource Self}, FallbackValue={x:Null}}" Value="{x:Null}">
-                            <Setter Property="Visibility" Value="Collapsed" TargetName="Bar" />
-                        </DataTrigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding IsInstalled}" Value="False" />

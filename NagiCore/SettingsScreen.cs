@@ -235,10 +235,10 @@ namespace Nagi.Core
                 case NagiAction.GameMenu:
                     if (press && CanReset) Change(CurrentRow.DefaultValue);
                     break;
-                case NagiAction.PreviousSection:
-                case NagiAction.NextSection:
+                case NagiAction.PreviousTab:
+                case NagiAction.NextTab:
                     if (!press) return true;
-                    SelectGroup(groupIndex + (input.Action == NagiAction.NextSection ? 1 : -1));
+                    SelectGroup(groupIndex + (input.Action == NagiAction.NextTab ? 1 : -1));
                     break;
                 default:
                     return true;

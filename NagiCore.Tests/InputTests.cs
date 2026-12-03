@@ -14,10 +14,10 @@ namespace Nagi.Core.Tests
         [InlineData(PadButton.B, NagiAction.Back)]
         [InlineData(PadButton.X, NagiAction.GameMenu)]
         [InlineData(PadButton.Y, NagiAction.Search)]
-        [InlineData(PadButton.LB, NagiAction.PreviousSection)]
-        [InlineData(PadButton.RB, NagiAction.NextSection)]
-        [InlineData(PadButton.LT, NagiAction.PageUp)]
-        [InlineData(PadButton.RT, NagiAction.PageDown)]
+        [InlineData(PadButton.LB, NagiAction.PreviousTab)]
+        [InlineData(PadButton.RB, NagiAction.NextTab)]
+        [InlineData(PadButton.LT, NagiAction.PreviousSection)]
+        [InlineData(PadButton.RT, NagiAction.NextSection)]
         [InlineData(PadButton.Start, NagiAction.SortFilter)]
         [InlineData(PadButton.View, NagiAction.SwitchScreen)]
         [InlineData(PadButton.Guide, NagiAction.QuickMenu)]
@@ -27,6 +27,17 @@ namespace Nagi.Core.Tests
         public void EveryButtonMeansOneThing(PadButton button, NagiAction action)
         {
             Assert.Equal(action, ButtonGrammar.ActionFor(button));
+        }
+
+        [Theory]
+        [InlineData(PadButton.Up, true)]
+        [InlineData(PadButton.Right, true)]
+        [InlineData(PadButton.LB, false)]
+        [InlineData(PadButton.LT, false)]
+        [InlineData(PadButton.RT, false)]
+        public void OnlyDirectionsRepeat(PadButton button, bool repeats)
+        {
+            Assert.Equal(repeats, ButtonGrammar.Repeats(button));
         }
 
         [Fact]

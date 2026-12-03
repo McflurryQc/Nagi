@@ -92,15 +92,5 @@ namespace Nagi.Core.Tests
             Assert.Equal(new[] { "alpha", "Beta" }, HomeShelves.Preset(games, false, null, null).Select(g => g.Name));
             Assert.Equal(3, HomeShelves.Preset(games, true, null, null).Count);
         }
-
-        [Theory]
-        [InlineData(0, true, 1)]
-        [InlineData(4, true, 0)]
-        [InlineData(2, false, 1)]
-        [InlineData(0, false, HomeShelves.ToActions)]
-        public void UpAndDownWalkTheTabsAndUpFromTheFirstReachesTheActions(int current, bool down, int expected)
-        {
-            Assert.Equal(expected, HomeShelves.TabAfter(current, 5, down));
-        }
     }
 }

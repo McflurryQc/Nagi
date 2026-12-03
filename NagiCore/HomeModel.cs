@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Windows.Input;
 using System.Windows.Media;
 using Playnite.SDK;
 using Playnite.SDK.Models;
@@ -34,9 +35,9 @@ namespace Nagi.Core
         private string meta;
         private TrophyCount trophies;
         private string mainAction;
-        private string pill;
-        private double? progress;
         private HltbShown hltb;
+        private IList<string> facts = new string[0];
+        private DateTime factsAt = DateTime.Now;
 
         public HomeGame(Game game, Func<string, Geometry> icon)
         {
@@ -47,11 +48,22 @@ namespace Nagi.Core
             var badge = PlatformBadge.KeyFor(game.Platforms?.Select(p => p.SpecificationId), game.Source?.Name);
             Badge = badge == null ? null : icon(badge);
             BadgeIsOutline = badge == PlatformBadge.PcIcon;
+            var genres = game.Genres?.Where(g => !string.IsNullOrWhiteSpace(g.Name)).Take(3).Select(g => g.Name.Trim()).ToList();
+            Genres = genres == null || genres.Count == 0 ? null : string.Join(" · ", genres);
         }
 
         public Game Game { get; }
 
         public string Name { get; }
+
+        public string Genres { get; }
+
+        // Library's band line; worked out with Meta, and again as trophies and times arrive.
+        public IList<string> Facts
+        {
+            get => facts;
+            private set => Set(ref facts, value);
+        }
 
         public bool IsInstalled { get; }
 
@@ -96,6 +108,7 @@ namespace Nagi.Core
             {
                 Set(ref trophies, value);
                 Notify(nameof(HasGlance));
+                RefreshFacts();
             }
         }
 
@@ -104,18 +117,6 @@ namespace Nagi.Core
         // HowLongToBeat's times, read in the background after the shelf loads; what shows of them follows the setting.
         public BeatTimes Beat { get; set; }
 
-        public string Pill
-        {
-            get => pill;
-            private set => Set(ref pill, value);
-        }
-
-        public double? Progress
-        {
-            get => progress;
-            private set => Set(ref progress, value);
-        }
-
         public HltbShown Hltb
         {
             get => hltb;
@@ -123,15 +124,11 @@ namespace Nagi.Core
             {
                 Set(ref hltb, value);
                 Notify(nameof(HasGlance));
+                RefreshFacts();
             }
         }
 
-        public void ShowTimes(HltbTimes mode)
-        {
-            Pill = HltbText.Pill(Beat, mode);
-            Progress = mode == HltbTimes.Off ? null : HltbText.Progress(Beat, Game.Playtime);
-            Hltb = HltbText.For(Beat, mode, Game.Playtime);
-        }
+        public void ShowTimes(HltbTimes mode) => Hltb = HltbText.For(Beat, mode, Game.Playtime);
 
         // Worked out each time the title shows, so "2 h ago" stays true.
         public string Meta
@@ -146,8 +143,16 @@ namespace Nagi.Core
             private set => Set(ref mainAction, value);
         }
 
-        public void RefreshMeta(DateTime now) =>
+        public void RefreshMeta(DateTime now)
+        {
             Meta = MetaText.For(Game.Playtime, Local(Game.LastActivity), Local(Game.Added), now);
+            factsAt = now;
+            RefreshFacts();
+        }
+
+        private void RefreshFacts() =>
+            Facts = MetaText.BandFacts(Game.Playtime, Local(Game.LastActivity), Game.Platforms?.FirstOrDefault()?.Name,
+                Game.ReleaseDate?.Year, hltb, trophies, factsAt);
 
         public void RefreshAction() => MainAction = HomeActions.MainLabel(Game.IsRunning || Game.IsLaunching, Game.IsInstalled);
 
@@ -206,13 +211,16 @@ namespace Nagi.Core
     {
         private bool isCurrent;
 
-        public ShelfTab(string key, string label, string emptyMessage, Func<IEnumerable<Game>, List<Game>> games)
+        public ShelfTab(string key, string label, string emptyMessage, Func<IEnumerable<Game>, List<Game>> games, Action<ShelfTab> pick)
         {
             Key = key;
             Label = label;
             EmptyMessage = emptyMessage;
             Games = games;
+            Pick = new ActionCommand(() => pick(this));
         }
+
+        public ICommand Pick { get; }
 
         public string Key { get; }
         public string Label { get; }
@@ -271,12 +279,6 @@ namespace Nagi.Core
                 : (descending ? games.OrderByDescending(key, ValueOrder) : games.OrderBy(key, ValueOrder)).ThenBy(SortName, NameOrder);
             return sorted.Take(ShelfSize).ToList();
         }
-
-        public const int ToActions = -1;
-
-        // Down walks the tabs and wraps; Up walks back, and from the first tab goes on up to the actions.
-        public static int TabAfter(int current, int count, bool down) =>
-            down ? (current + 1) % count : current == 0 ? ToActions : current - 1;
 
         private static readonly StringComparer NameOrder = StringComparer.CurrentCultureIgnoreCase;
         private static readonly Comparer<IComparable> ValueOrder = Comparer<IComparable>.Default;

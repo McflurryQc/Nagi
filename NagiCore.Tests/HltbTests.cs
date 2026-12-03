@@ -86,7 +86,6 @@ namespace Nagi.Core.Tests
         {
             Assert.Null(HltbText.For(Thirty, HltbTimes.Off, 0));
             Assert.Null(HltbText.For(null, HltbTimes.MainStory, 0));
-            Assert.Null(HltbText.Pill(Thirty, HltbTimes.Off));
         }
 
         [Fact]
@@ -96,23 +95,6 @@ namespace Nagi.Core.Tests
 
             Assert.Equal("30 · 70 h", shown.Value);
             Assert.Equal("main · 100%", shown.Label);
-        }
-
-        [Theory]
-        [InlineData(HltbTimes.MainStory, "30 h")]
-        [InlineData(HltbTimes.MainExtras, "30 h")]
-        [InlineData(HltbTimes.Completionist, "70 h")]
-        public void ThePillShowsTheMainStoryOrTheCompletionistTime(HltbTimes mode, string pill)
-        {
-            Assert.Equal(pill, HltbText.Pill(Thirty, mode));
-        }
-
-        [Fact]
-        public void TheCoverBarIsHalfFullHalfwayThroughTheMainStory()
-        {
-            Assert.Equal(0.5, HltbText.Progress(Thirty, 15 * Hour).Value, 3);
-            Assert.Equal(1.0, HltbText.Progress(Thirty, 90 * Hour).Value, 3);
-            Assert.Null(HltbText.Progress(new BeatTimes(0, 45 * Hour, 0), 3 * Hour));
         }
 
         [Theory]

@@ -89,8 +89,7 @@ namespace Nagi.Core
         private void CloseSort()
         {
             model.SortOpen = false;
-            if (chipsLast || list.Items.Count == 0) FocusChip();
-            else FocusGrid();
+            FocusGrid();
         }
 
         private void FocusSortOption()
@@ -131,7 +130,6 @@ namespace Nagi.Core
                 playnite.RefreshGames();
             }
 
-            DressAll();
             ShowSort();
             NagiLog.Info($"Library: sorted by {LibrarySorts.Label(sort)}");
         }

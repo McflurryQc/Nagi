@@ -6,18 +6,22 @@ namespace Nagi.Core
 {
     public sealed class Hint
     {
-        public Hint(string key, string label)
+        public Hint(string key, string label, string secondKey = null)
         {
             Key = key;
             Label = label;
+            SecondKey = secondKey;
         }
 
         public string Key { get; }
 
+        // A pair such as LB and RB, shown as two caps before one label.
+        public string SecondKey { get; }
+
         public string Label { get; }
     }
 
-    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, Library, LibraryChips, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsPalettes, QuickMenu, QuickConfirm }
+    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsPalettes, QuickMenu, QuickConfirm }
 
     public static class ButtonLabels
     {
@@ -90,19 +94,19 @@ namespace Nagi.Core
         public static IList<Hint> For(HintPlace place, ButtonStyle style, bool canReset = false)
         {
             Hint On(PadButton button, string label) => new Hint(ButtonLabels.For(button, style), label);
+            Hint Tabs(string label) => new Hint(ButtonLabels.For(PadButton.LB, style), label, ButtonLabels.For(PadButton.RB, style));
 
             List<Hint> hints;
             switch (place)
             {
-                case HintPlace.HomeShelf: return new List<Hint> { On(PadButton.View, "Library") };
+                case HintPlace.HomeShelf: return new List<Hint> { Tabs("Shelf"), On(PadButton.View, "Library") };
                 case HintPlace.Library:
                     return new List<Hint>
                     {
-                        On(PadButton.A, "Details"), On(PadButton.X, "Game settings"), On(PadButton.Y, "Search"), On(PadButton.Start, "Sort"),
-                        On(PadButton.R3, "Letters"), On(PadButton.View, "Home")
+                        On(PadButton.A, "Details"), On(PadButton.X, "Game settings"), On(PadButton.Y, "Search"), Tabs("Filter"),
+                        On(PadButton.Start, "Sort"), On(PadButton.R3, "Letters"), On(PadButton.View, "Home")
                     };
-                case HintPlace.LibraryChips: return new List<Hint> { On(PadButton.A, "Games"), On(PadButton.Start, "Sort"), On(PadButton.View, "Home") };
-                case HintPlace.LibraryEmpty: return new List<Hint> { On(PadButton.Start, "Sort"), On(PadButton.View, "Home") };
+                case HintPlace.LibraryEmpty: return new List<Hint> { Tabs("Filter"), On(PadButton.Start, "Sort"), On(PadButton.View, "Home") };
                 case HintPlace.LibrarySort: return new List<Hint> { On(PadButton.A, "Sort"), On(PadButton.B, "Back") };
                 case HintPlace.LibraryRail: return new List<Hint> { On(PadButton.A, "Jump"), On(PadButton.B, "Back") };
                 case HintPlace.TopBar:

@@ -82,7 +82,7 @@ namespace Nagi.Core
             foreach (var section in Sections) section.IsCurrent = section.Screen == screen;
         }
 
-        // LB and RB stop at the first and last section instead of wrapping.
+        // LT and RT stop at the first and last section instead of wrapping.
         public NagiScreen Step(NagiScreen from, int by) => StepIn(Order(), from, by);
 
         public static NagiScreen StepIn(IList<NagiScreen> order, NagiScreen from, int by)

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 
 namespace Nagi.Core
 {
@@ -33,6 +35,30 @@ namespace Nagi.Core
             if (elapsed < TimeSpan.FromHours(24) && then.Date == now.Date) return (int)elapsed.TotalHours + " h ago";
             return DaysAgo(then, now);
         }
+
+        // Library's band: "27 h played · Last played 2 days ago · PC · 2025 · 30 h main story · 38 / 49 trophies", each
+        // fact left out when the game has no data for it.
+        public static List<string> BandFacts(ulong playtimeSeconds, DateTime? lastPlayed, string platform, int? releaseYear,
+            HltbShown hltb, TrophyCount trophies, DateTime now)
+        {
+            var facts = new List<string>();
+            if (lastPlayed == null && playtimeSeconds == 0) facts.Add("Never played");
+            else
+            {
+                var time = PlayedTime(playtimeSeconds);
+                if (time != null) facts.Add(time);
+                if (lastPlayed != null) facts.Add("Last played " + Ago(lastPlayed.Value, now));
+            }
+
+            if (!string.IsNullOrWhiteSpace(platform)) facts.Add(platform.Trim());
+            if (releaseYear > 0) facts.Add(releaseYear.Value.ToString(CultureInfo.InvariantCulture));
+            if (hltb != null) facts.Add(hltb.Value + " " + hltb.Label);
+            if (trophies != null && trophies.Total > 0) facts.Add(trophies.Text + " trophies");
+            return facts;
+        }
+
+        public static string GameCount(int count) =>
+            count.ToString("N0", CultureInfo.GetCultureInfo("en-US")) + (count == 1 ? " game" : " games");
 
         // By calendar day, so a game added last night reads "yesterday" this morning.
         public static string DaysAgo(DateTime then, DateTime now)

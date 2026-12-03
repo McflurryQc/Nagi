@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -17,43 +16,13 @@ using Playnite.SDK.Models;
 
 namespace Nagi.Core
 {
-    // What a Library cover shows beyond Playnite's own entry: Nagi Core puts one on each cover's Tag.
-    public sealed class CoverBadges : Observable
-    {
-        private string pill;
-        private double? progress;
-
-        public CoverBadges(Guid gameId) => GameId = gameId;
-
-        public Guid GameId { get; }
-
-        public BeatTimes Beat { get; set; }
-
-        public string Pill
-        {
-            get => pill;
-            private set => Set(ref pill, value);
-        }
-
-        public double? Progress
-        {
-            get => progress;
-            private set => Set(ref progress, value);
-        }
-
-        public void ShowTimes(HltbTimes mode, ulong playedSeconds)
-        {
-            Pill = HltbText.Pill(Beat, mode);
-            Progress = mode == HltbTimes.Off ? null : HltbText.Progress(Beat, playedSeconds);
-        }
-    }
-
     public sealed class LibraryModel : Observable
     {
         private HomeGame info;
         private string emptyMessage;
         private string sortLabel;
         private bool sortOpen;
+        private string gameCount;
 
         public ObservableCollection<FilterChip> Chips { get; } = new ObservableCollection<FilterChip>();
 
@@ -84,17 +53,27 @@ namespace Nagi.Core
             get => info;
             set => Set(ref info, value);
         }
+
+        public string GameCount
+        {
+            get => gameCount;
+            set => Set(ref gameCount, value);
+        }
     }
 
     public sealed class GridShape
     {
-        public GridShape(int rows, int ratioWidth, int ratioHeight, Thickness coverMargin, double coverWidth)
+        public GridShape(int rows, int ratioWidth, int ratioHeight, Thickness coverMargin, double coverWidth, double outset, double sidePadding,
+            double fadeEnd)
         {
             CoverWidth = coverWidth;
             Rows = rows;
             RatioWidth = ratioWidth;
             RatioHeight = ratioHeight;
             CoverMargin = coverMargin;
+            Outset = outset;
+            SidePadding = sidePadding;
+            FadeEnd = fadeEnd;
         }
 
         public int Rows { get; }
@@ -102,31 +81,60 @@ namespace Nagi.Core
         public int RatioHeight { get; }
         public Thickness CoverMargin { get; }
         public double CoverWidth { get; }
+
+        // How far the tile panel reaches past the width it was shaped for on each side, so the outer covers still line up
+        // with the band when the spare width goes between the covers.
+        public double Outset { get; }
+
+        // Room left and right of the tile panel for the focused cover of the first and last columns.
+        public double SidePadding { get; }
+
+        // Where the list's top fade must be fully opaque so the focused cover of the first row shows whole.
+        public double FadeEnd { get; }
     }
 
     public static class LibraryGrid
     {
         public const double Gap = 20;
+        public const double LiftScale = 1.12;
+        public const double RingGap = 6;
+        public const double RingThickness = 4;
+        private const double QuarterRow = 0.25;
 
         public static int Columns(CoverSize size) => size == CoverSize.Small ? 9 : size == CoverSize.Large ? 5 : 7;
 
         // Playnite's tile panel makes each slot viewport height / (Rows + 0.5) tall, as wide as its aspect ratio says, and fits
-        // as many columns as it can. Rows is picked so a 2:3 cover nearly fills its slot, the ratio so exactly the wanted
-        // columns fit (a hair under, as the panel floors), and the cover margin centres a true 2:3 cover in the slot.
+        // as many columns as it can, a quarter row above the first. Rows is picked so a 2:3 cover nearly fills its slot, the
+        // ratio so exactly the wanted columns fit (a hair under, as the panel floors), and the cover margin centres a true 2:3
+        // cover in the slot. When the height limits the covers, the spare width goes between them rather than around each
+        // one, and the panel reaches out by Outset so the outer covers stay half a gap inside the given width. A focused
+        // cover grows from its centre and wears its ring outside it, past its slot's edge.
         public static GridShape Shape(double width, double height, int columns)
         {
-            var slotWidth = width / columns;
-            var widest = slotWidth - Gap;
+            var widest = width / columns - Gap;
             var rows = Math.Max(1, (int)Math.Round(height / (widest * 1.5 + Gap) - 0.5));
             var slotHeight = height / (rows + 0.5);
             var coverWidth = Math.Max(1, Math.Min(widest, (slotHeight - Gap) / 1.5));
-            var margin = new Thickness((slotWidth - coverWidth) / 2, (slotHeight - coverWidth * 1.5) / 2, (slotWidth - coverWidth) / 2, (slotHeight - coverWidth * 1.5) / 2);
-            return new GridShape(rows, (int)Math.Floor(slotWidth * 1000) - 2, (int)Math.Round(slotHeight * 1000), margin, coverWidth);
+            var spacing = columns > 1 ? (width - Gap - columns * coverWidth) / (columns - 1) : Gap;
+            var slotWidth = coverWidth + spacing;
+            var margin = new Thickness(spacing / 2, (slotHeight - coverWidth * 1.5) / 2, spacing / 2, (slotHeight - coverWidth * 1.5) / 2);
+            var past = RingGap * LiftScale;
+            var side = Math.Max(0, Math.Ceiling(coverWidth * (LiftScale - 1) / 2 + past - margin.Left) + 1);
+            var liftedTop = slotHeight * QuarterRow + margin.Top - coverWidth * 1.5 * (LiftScale - 1) / 2 - past;
+            return new GridShape(rows, (int)Math.Floor(slotWidth * 1000) - 2, (int)Math.Round(slotHeight * 1000), margin, coverWidth,
+                (spacing - Gap) / 2, side, Math.Max(0, Math.Floor(liftedTop) - 2));
+        }
+
+        // The ring's path sits RingGap outside the cover on every side; its stroke is centred on the rectangle.
+        public static Rect RingRect(double coverWidth)
+        {
+            var inset = RingGap - RingThickness / 2;
+            return new Rect(RingGap - inset, RingGap - inset, coverWidth + 2 * inset, coverWidth * 1.5 + 2 * inset);
         }
     }
 
-    // Library is Playnite's own game list, shaped by Nagi Core: 2:3 covers in as many columns as Cover size asks, Nagi's
-    // badges on each cover, and Home's info block for the focused game in the panel at the left (NagiLibraryHost).
+    // Library is Playnite's own game list, shaped by Nagi Core: 2:3 covers across the screen in as many columns as Cover size
+    // asks, under a band with the focused game's logo and facts (NagiLibraryHost).
     public sealed partial class LibraryScreen
     {
         public const string HostName = "NagiLibraryHost";
@@ -134,30 +142,30 @@ namespace Nagi.Core
         public const string ChipsName = "NagiLibraryChips";
         private const string TilePanelType = "FullscreenTilePanel";
         private const int LogoDecodeWidth = 600;
-        private static readonly Thickness ListMargin = new Thickness(680, 20, 120, 0);
+        private const double Edge = 96;
+        private const double ListTop = 198;
+        private const double FadeLength = 24;
         private static readonly TimeSpan SettleDelay = TimeSpan.FromMilliseconds(150);
         private static readonly TimeSpan RecountDelay = TimeSpan.FromSeconds(1);
-        private const double ListFadeStart = 50;
-        private const double ListFadeEnd = 74;
 
         private readonly IPlayniteAPI api;
         private readonly ResourceDictionary resources;
         private readonly MotionPublisher motion;
         private readonly Func<NagiSettings> settings;
         private readonly LibraryModel model = new LibraryModel();
-        private readonly HashSet<ListBoxItem> dressed = new HashSet<ListBoxItem>();
         private ListBox list;
         private ContentControl host;
         private AddonData addons;
         private DispatcherTimer settle;
         private DispatcherTimer recount;
         private int chipIndex;
-        private bool chipsLast;
         private Guid shownId;
         private Guid wantedId;
         private int textVersion;
         private Panel shapedPanel;
         private string shapeKey;
+        private double appliedOutset;
+        private bool awaitingLayout;
 
         public LibraryScreen(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, Func<NagiSettings> settings)
         {
@@ -180,16 +188,13 @@ namespace Nagi.Core
             }
 
             host.Content = model;
-            resources["NagiLibraryListMargin"] = ListMargin;
+            resources["NagiLibraryListMargin"] = ListMargin(0, 0);
             resources["NagiPlayniteFiltersVisibility"] = Visibility.Collapsed;
-            resources["NagiLibraryListMask"] = ListMask();
             settle = new DispatcherTimer(DispatcherPriority.Normal, list.Dispatcher) { Interval = SettleDelay };
             settle.Tick += (s, e) => ShowWanted();
             recount = new DispatcherTimer(DispatcherPriority.Background, list.Dispatcher) { Interval = RecountDelay };
             recount.Tick += (s, e) => Recount();
             list.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnFocused), true);
-            host.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((s, e) => chipsLast |= OnChips), true);
-            EventManager.RegisterClassHandler(typeof(ListBoxItem), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnCoverLoaded));
             api.Database.Games.ItemCollectionChanged += (s, e) => QueueRecount();
             api.Database.Games.ItemUpdated += (s, e) => QueueRecount();
             BuildChips();
@@ -197,103 +202,83 @@ namespace Nagi.Core
             list.Dispatcher.BeginInvoke(new Action(() =>
             {
                 ShapeGrid();
-                foreach (var container in VisualTree.Descendants(list).OfType<ListBoxItem>()) DressCover(container);
                 Pick(model.Chips[chipIndex]);
                 Sort(settings().DefaultSort);
             }), DispatcherPriority.Loaded);
             return true;
         }
 
-        // Playnite's panel keeps a quarter row above the first, where the row before shows when scrolled; the list starts under
-        // the chips, so that strip fades out.
-        private static Brush ListMask()
+        // The tile panel spans the screen between the edges, plus half a gap each side so a cover's own margin lines it up
+        // with the band, and by the shape's outset; the list grows past that by the side padding, which its items presenter
+        // gives back as room.
+        private static Thickness ListMargin(double sidePadding, double outset)
         {
+            var side = Edge - LibraryGrid.Gap / 2 - outset - sidePadding;
+            return new Thickness(side, ListTop, side, 0);
+        }
+
+        // Rows scrolled up fade out under the chips, ending where the focused cover of the first row starts.
+        private static Brush ListMask(double fadeEnd)
+        {
+            var end = Math.Max(FadeLength, fadeEnd);
             var mask = new LinearGradientBrush
             {
                 MappingMode = BrushMappingMode.Absolute,
                 StartPoint = new Point(0, 0),
-                EndPoint = new Point(0, ListFadeEnd)
+                EndPoint = new Point(0, end)
             };
             mask.GradientStops.Add(new GradientStop(Colors.Transparent, 0));
-            mask.GradientStops.Add(new GradientStop(Colors.Transparent, ListFadeStart / ListFadeEnd));
+            mask.GradientStops.Add(new GradientStop(Colors.Transparent, (end - FadeLength) / end));
             mask.GradientStops.Add(new GradientStop(Colors.Black, 1));
             mask.Freeze();
             return mask;
         }
 
-        public bool OnChips => list != null && Keyboard.FocusedElement is DependencyObject focused
-            && VisualTree.Named<FrameworkElement>(host, ChipsName) is FrameworkElement chips && VisualTree.IsInside(chips, focused);
-
         private bool InGrid => list != null && Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(list, focused);
 
-        // Library's top is the chips row; Up from there goes on to the top bar.
-        public bool AtTop => OnChips;
+        // Up from the grid's first row, or from a filter with no games, goes on to the top bar.
+        public bool AtTop => InGrid && (list.Items.Count == 0 || InFirstRow());
 
         public HintPlace HintPlace =>
             model.SortOpen ? HintPlace.LibrarySort
             : InRail ? HintPlace.LibraryRail
-            : !OnChips ? HintPlace.Library
-            : list.Items.Count > 0 ? HintPlace.LibraryChips : HintPlace.LibraryEmpty;
+            : list.Items.Count > 0 ? HintPlace.Library : HintPlace.LibraryEmpty;
 
-        // Library comes back to the chips when they were last focused or nothing is listed, else Playnite's list.
-        public bool FocusChipsIfLast()
-        {
-            if (list == null || !chipsLast && list.Items.Count > 0) return false;
-            list.Dispatcher.BeginInvoke(new Action(FocusChip), DispatcherPriority.Loaded);
-            return true;
-        }
-
-        // On the chips, the sort list and the letter rail Nagi takes every button; in the grid only Start, R3, X (Playnite's X
-        // plays, the grammar's opens the game menu) and Up from the first row.
+        // In the sort list and the letter rail Nagi takes every button; in the grid LB, RB, Start, R3 and X (Playnite's X
+        // plays, the grammar's opens the game menu), and Playnite keeps the rest.
         public bool Handle(NagiInput input)
         {
             if (list == null) return false;
             var acts = input.Kind == InputKind.Press || input.Kind == InputKind.Repeat;
             if (model.SortOpen) return HandleSort(input, acts);
             if (InRail) return HandleRail(input, acts);
-            if (input.Action == NagiAction.LetterJump && input.Kind == InputKind.Press && (OnChips || InGrid))
+            if (!InGrid) return false;
+            switch (input.Action)
             {
-                EnterRail();
-                return true;
+                case NagiAction.PreviousTab:
+                case NagiAction.NextTab:
+                    if (input.Kind == InputKind.Press) StepChip(input.Action == NagiAction.NextTab ? 1 : -1);
+                    return true;
+                case NagiAction.LetterJump:
+                    if (input.Kind == InputKind.Press) EnterRail();
+                    return true;
+                case NagiAction.SortFilter:
+                    if (input.Kind == InputKind.Press) OpenSort();
+                    return true;
+                case NagiAction.GameMenu:
+                    if (input.Kind == InputKind.Press) list.Dispatcher.BeginInvoke(new Action(OpenGameMenu));
+                    return true;
             }
 
-            if (input.Action == NagiAction.SortFilter && input.Kind == InputKind.Press && (OnChips || InGrid))
-            {
-                OpenSort();
-                return true;
-            }
+            return false;
+        }
 
-            if (OnChips)
-            {
-                if (!acts) return true;
-                switch (input.Action)
-                {
-                    case NagiAction.MoveLeft:
-                    case NagiAction.MoveRight:
-                        var next = LibraryFilters.Step(chipIndex, model.Chips.Count, input.Action == NagiAction.MoveRight ? 1 : -1);
-                        if (next == chipIndex) return true;
-                        Pick(model.Chips[next]);
-                        FocusChip();
-                        return true;
-                    case NagiAction.Confirm:
-                    case NagiAction.MoveDown:
-                    case NagiAction.Back:
-                        if (list.Items.Count > 0) FocusGrid();
-                        return true;
-                }
-
-                return true;
-            }
-
-            if (input.Action == NagiAction.GameMenu && InGrid)
-            {
-                if (input.Kind == InputKind.Press) list.Dispatcher.BeginInvoke(new Action(OpenGameMenu));
-                return true;
-            }
-
-            if (input.Action != NagiAction.MoveUp || !acts || !InFirstRow()) return false;
-            FocusChip();
-            return true;
+        private void StepChip(int by)
+        {
+            var next = LibraryFilters.Step(chipIndex, model.Chips.Count, by);
+            if (next == chipIndex) return;
+            Pick(model.Chips[next]);
+            FocusGrid();
         }
 
         // Playnite's game menu is a modal window; when it closes Playnite's list focuses another cover, so the game's own
@@ -311,14 +296,15 @@ namespace Nagi.Core
         {
             if (list == null) return;
             ShapeGrid();
-            foreach (var cover in dressed) ShowTimes(cover);
             model.Info?.ShowTimes(current.HltbTimes);
         }
 
         private void BuildChips()
         {
             foreach (var chip in LibraryFilters.BuiltIn(Pick)) model.Chips.Add(chip);
-            foreach (var preset in LibraryFilters.FullscreenPresets(api))
+            var words = PlayniteWords.For(api);
+            var builtIn = model.Chips.SelectMany(c => LibraryFilters.NamesOf(c.Key, c.Label, words)).ToList();
+            foreach (var preset in LibraryFilters.FullscreenPresets(api, builtIn))
                 model.Chips.Add(new FilterChip(preset.Id.ToString(), preset.Name, "Nothing matches this filter", preset, Pick));
             var active = api.MainView.GetActiveFilterPreset();
             chipIndex = Math.Max(0, model.Chips.ToList().FindIndex(c => active != Guid.Empty && c.Preset.Id == active));
@@ -342,9 +328,10 @@ namespace Nagi.Core
             if (chip.Preset.SortingOrder != null) hltbSorted = false;
             if (hltbSorted) ApplyHltbOrder();
             ShowSort();
+            ShowChip();
 
-            DressAll();
             var count = list.Items.Count;
+            model.GameCount = MetaText.GameCount(count);
             model.EmptyMessage = count == 0 ? chip.EmptyMessage : null;
             if (count == 0)
             {
@@ -378,23 +365,24 @@ namespace Nagi.Core
                 }
             }
 
-            if (list != null) ShowRail();
+            if (list == null) return;
+            model.GameCount = MetaText.GameCount(list.Items.Count);
+            ShowRail();
         }
 
-        private void FocusChip()
+        // More chips than fit scroll sideways, so the selected one is brought into view.
+        private void ShowChip()
         {
-            chipsLast = true;
             var chip = model.Chips.ElementAtOrDefault(chipIndex);
-            var button = VisualTree.Descendants(host).OfType<ButtonBase>().FirstOrDefault(b => b.DataContext == chip);
-            if (button == null) return;
-            button.Focus();
-            button.BringIntoView();
+            list.Dispatcher.BeginInvoke(new Action(() =>
+                VisualTree.Descendants(host).OfType<ButtonBase>().FirstOrDefault(b => b.DataContext == chip)?.BringIntoView()), DispatcherPriority.Loaded);
         }
 
         private void FocusGrid()
         {
-            chipsLast = false;
-            LibraryFocus.Bring(list, LibraryFocus.Pick(list.Items.Cast<object>(), shownId));
+            var item = LibraryFocus.Pick(list.Items.Cast<object>(), shownId);
+            if (item == null) list.Focus();
+            else LibraryFocus.Bring(list, item);
         }
 
         private bool InFirstRow()
@@ -410,13 +398,12 @@ namespace Nagi.Core
         private void OnFocused(object sender, KeyboardFocusChangedEventArgs e)
         {
             if (!(e.NewFocus is DependencyObject focused) || !(ItemsControl.ContainerFromElement(list, focused) is ListBoxItem container)) return;
-            chipsLast = false;
             var entry = list.ItemContainerGenerator.ItemFromContainer(container);
             MarkLetter(entry);
             Want(entry, false);
         }
 
-        // While a direction is held the panel waits for the selection to rest, as Home does.
+        // While a direction is held the band waits for the selection to rest, as Home does.
         private void Want(object entry, bool now)
         {
             if (!(LibraryFocus.IdOf(entry) is Guid id) || id == wantedId && id == shownId) return;
@@ -435,7 +422,6 @@ namespace Nagi.Core
             shownId = wantedId;
             var info = new HomeGame(game, key => host.TryFindResource(key) as Geometry) { LogoPath = HomeGame.LogoPathFor(api, game) };
             info.RefreshMeta(DateTime.Now);
-            info.RefreshAction();
             info.LogoTried = true;
             info.Logo = ArtLoader.Decode(info.LogoPath, LogoDecodeWidth);
             ReadAddons(info);
@@ -495,23 +481,56 @@ namespace Nagi.Core
             {
                 shapedPanel = panel;
                 panel.SizeChanged += (s, e) => ShapeGrid();
-                panel.IsVisibleChanged += (s, e) => DressAll();
             }
 
             var type = panel.GetType();
             var columns = LibraryGrid.Columns(settings().CoverSize);
-            var shape = LibraryGrid.Shape(panel.ActualWidth, panel.ActualHeight, columns);
-            var key = $"{shape.Rows}:{shape.RatioWidth}:{shape.RatioHeight}";
+            // The panel already reaches out by the last outset; the shape is for the width between the band's edges. Until a
+            // new margin is laid out, the panel's width still has the old outset in it.
+            if (!LaidOut(panel))
+            {
+                AwaitLayout(panel);
+                return;
+            }
+
+            var width = panel.ActualWidth - 2 * appliedOutset;
+            var shape = LibraryGrid.Shape(width, panel.ActualHeight, columns);
+            var key = $"{shape.Rows}:{shape.RatioWidth}:{shape.RatioHeight}:{shape.SidePadding}:{shape.Outset}";
             if (key == shapeKey) return;
             shapeKey = key;
+            appliedOutset = shape.Outset;
+            resources["NagiLibraryListMargin"] = ListMargin(shape.SidePadding, shape.Outset);
+            if (VisualTree.Descendants(list).OfType<ItemsPresenter>().FirstOrDefault() is ItemsPresenter presenter)
+                presenter.Margin = new Thickness(shape.SidePadding, 0, shape.SidePadding, 0);
+            resources["NagiLibraryListMask"] = ListMask(shape.FadeEnd);
             resources["NagiLibraryCoverMargin"] = shape.CoverMargin;
             resources["NagiLibraryCoverRect"] = new Rect(0, 0, shape.CoverWidth, shape.CoverWidth * 1.5);
+            resources["NagiLibraryCoverRingRect"] = LibraryGrid.RingRect(shape.CoverWidth);
             Set(panel, Property(type, "UseHorizontalLayoutProperty"), false);
             Set(panel, Property(type, "RowsProperty"), shape.Rows);
             var ratio = type.GetProperty("ItemAspectRatio")?.PropertyType.GetConstructor(new[] { typeof(int), typeof(int) })
                 ?.Invoke(new object[] { shape.RatioWidth, shape.RatioHeight });
             if (ratio != null) panel.SetValue(Property(type, "ItemAspectRatioProperty"), ratio);
-            NagiLog.Info($"Library: {columns} columns in {panel.ActualWidth:0}x{panel.ActualHeight:0}, {shape.Rows} rows, cover margin {shape.CoverMargin}");
+            NagiLog.Info($"Library: {columns} columns in {width:0}x{panel.ActualHeight:0}, {shape.Rows} rows, cover {shape.CoverWidth:0} px, margin {shape.CoverMargin}, outset {shape.Outset:0.#}, side padding {shape.SidePadding}, fade to {shape.FadeEnd}");
+        }
+
+        private bool LaidOut(UIElement panel) =>
+            panel.IsMeasureValid && !(VisualTreeHelper.GetParent(list) is UIElement holder && !holder.IsMeasureValid);
+
+        // A hidden Library is never measured, so waiting by re-queuing would spin the dispatcher above input priority.
+        private void AwaitLayout(UIElement panel)
+        {
+            if (awaitingLayout) return;
+            awaitingLayout = true;
+            EventHandler done = null;
+            done = (s, e) =>
+            {
+                if (!LaidOut(panel)) return;
+                panel.LayoutUpdated -= done;
+                awaitingLayout = false;
+                ShapeGrid();
+            };
+            panel.LayoutUpdated += done;
         }
 
         private static DependencyProperty Property(Type type, string name) =>
@@ -520,53 +539,6 @@ namespace Nagi.Core
         private static void Set(DependencyObject target, DependencyProperty property, object value)
         {
             if (property != null && !Equals(target.GetValue(property), value)) target.SetValue(property, value);
-        }
-
-        private void OnCoverLoaded(object sender, RoutedEventArgs e)
-        {
-            if (sender is ListBoxItem container && ItemsControl.ItemsControlFromItemContainer(container) == list) DressCover(container);
-        }
-
-        // Playnite makes covers again when its list is filtered or sorted, some while Library is hidden.
-        private void DressAll() => list.Dispatcher.BeginInvoke(new Action(() =>
-        {
-            foreach (var container in VisualTree.Descendants(list).OfType<ListBoxItem>()) DressCover(container);
-        }), DispatcherPriority.Loaded);
-
-        // Playnite recycles cover containers as the grid scrolls, so each one is dressed again when its entry changes.
-        private void DressCover(ListBoxItem container)
-        {
-            if (!dressed.Add(container)) return;
-            container.DataContextChanged += (s, e) => Dress(container);
-            Dress(container);
-        }
-
-        private void Dress(ListBoxItem container)
-        {
-            if (!(LibraryFocus.IdOf(container.DataContext) is Guid id))
-            {
-                container.Tag = null;
-                return;
-            }
-
-            if (container.Tag is CoverBadges current && current.GameId == id) return;
-            var badges = new CoverBadges(id);
-            container.Tag = badges;
-            var hltb = addons?.Hltb;
-            if (hltb == null) return;
-            Task.Run(() => hltb.Read(id)).ContinueWith(t =>
-            {
-                if (t.IsFaulted || t.Result == null) return;
-                badges.Beat = t.Result;
-                ShowTimes(container);
-            }, TaskScheduler.FromCurrentSynchronizationContext());
-        }
-
-        private void ShowTimes(ListBoxItem container)
-        {
-            if (!(container.Tag is CoverBadges badges)) return;
-            var played = api.Database.Games.Get(badges.GameId)?.Playtime ?? 0;
-            badges.ShowTimes(settings().HltbTimes, played);
         }
     }
 }
