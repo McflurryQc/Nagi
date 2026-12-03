@@ -140,3 +140,33 @@ namespace Nagi.Core.Tests
         }
     }
 }
+
+namespace Nagi.Core.Tests
+{
+    public class GamePageTabTests
+    {
+        [Fact]
+        public void TabsStepWithoutWrapping()
+        {
+            Assert.Equal(GamePageTab.About, PageTabs.Step(GamePageTab.Overview, 1));
+            Assert.Equal(GamePageTab.About, PageTabs.Step(GamePageTab.About, 1));
+            Assert.Equal(GamePageTab.Overview, PageTabs.Step(GamePageTab.Overview, -1));
+            Assert.Equal(GamePageTab.Overview, PageTabs.Step(GamePageTab.About, -1));
+        }
+
+        private static string[] Read(HintPlace place, ButtonStyle style, string action) =>
+            HintSets.For(place, style, false, action).Select(h => (h.Key + " " + h.SecondKey).Trim() + " " + h.Label).ToArray();
+
+        [Fact]
+        public void PageHintsNameTheFocusedAction()
+        {
+            Assert.Equal(new[] { "A Resume", "X Game settings", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePage, ButtonStyle.Xbox, "Resume"));
+        }
+
+        [Fact]
+        public void AboutAddsScrolling()
+        {
+            Assert.Equal(new[] { "✕ Play", "▢ Game settings", "↑↓ Scroll", "L1 R1 Tabs", "◯ Back" }, Read(HintPlace.GamePageAbout, ButtonStyle.PlayStation, "Play"));
+        }
+    }
+}
