@@ -49,6 +49,9 @@ namespace Nagi.Core
             return new Subscription(() => listeners.Remove(listener));
         }
 
+        // A modal window of Playnite's takes the releases of the buttons that opened it; they are no longer held.
+        public void Forget() => tracker.Forget();
+
         public void Dispose()
         {
             InputManager.Current.PreProcessInput -= OnPreProcessInput;
