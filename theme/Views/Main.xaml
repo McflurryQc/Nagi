@@ -790,9 +790,60 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
-    <!-- Library's own parts around Playnite's game list: the info panel for the focused game. -->
+    <Style x:Key="NagiFilterChipStyle" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Margin" Value="0,0,10,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="22" />
+                        <Border x:Name="Tint" CornerRadius="22" Background="{DynamicResource NagiAccentBrush}" Opacity="0.18" Visibility="Collapsed" />
+                        <Border x:Name="Fill" CornerRadius="22" Background="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
+                        <TextBlock x:Name="Label" Text="{Binding Text}" Margin="20,0" VerticalAlignment="Center" FontFamily="{DynamicResource NagiFont}"
+                                   FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource NagiInkBrush}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                            <Setter TargetName="Tint" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
+                            <Setter TargetName="Label" Property="FontWeight" Value="Bold" />
+                        </DataTrigger>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Fill" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                            <Setter TargetName="Label" Property="FontWeight" Value="Bold" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Library's own parts around Playnite's game list: the info panel for the focused game, the filter chips with their
+         counts and the message for a filter with no games. -->
     <DataTemplate x:Key="NagiLibraryTemplate">
         <Grid>
+            <!-- More chips than fit scroll sideways; Nagi Core brings the focused one into view. -->
+            <ScrollViewer Margin="674,114,114,0" VerticalAlignment="Top" Focusable="False" HorizontalScrollBarVisibility="Hidden"
+                          VerticalScrollBarVisibility="Disabled" Padding="6">
+                <ItemsControl x:Name="NagiLibraryChips" ItemsSource="{Binding Chips}" Focusable="False" HorizontalAlignment="Left">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource NagiFilterChipStyle}" Command="{Binding Pick}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <TextBlock x:Name="NagiLibraryEmpty" Text="{Binding EmptyMessage}" Margin="680,190,120,96" HorizontalAlignment="Center"
+                       VerticalAlignment="Center" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold" FontSize="28"
+                       Foreground="{DynamicResource NagiMutedInkBrush}" />
             <ContentControl x:Name="NagiLibraryInfo" Tag="Library" Content="{Binding Info}" ContentTemplate="{StaticResource NagiInfoTemplate}"
                             Focusable="False" IsTabStop="False" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                             Margin="72,0,0,110" Width="540" />
@@ -800,6 +851,9 @@
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Info}" Value="{x:Null}">
                 <Setter TargetName="NagiLibraryInfo" Property="Visibility" Value="Hidden" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding EmptyMessage}" Value="{x:Null}">
+                <Setter TargetName="NagiLibraryEmpty" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
@@ -914,7 +968,7 @@
                             <DockPanel Margin="{DynamicResource NagiLibraryListMargin}">
                                 <Border DockPanel.Dock="Top" Style="{DynamicResource NagiGlassStyle}" HorizontalAlignment="Left"
                                         Height="52" CornerRadius="26" Padding="24,0" Margin="47,8,0,8"
-                                        Visibility="{DynamicResource NagiPlayniteChipsVisibility}">
+                                        Visibility="{DynamicResource NagiPlayniteFiltersVisibility}">
                                     <FilterPresetSelector x:Name="PART_FilterPresetSelector" VerticalAlignment="Center" />
                                 </Border>
 
@@ -930,23 +984,26 @@
                                 <ListBoxEx x:Name="PART_ListGameItems"
                                            Background="Transparent" BorderThickness="0"
                                            DockPanel.Dock="Right"
-                                           KeyboardNavigation.DirectionalNavigation="Once" />
+                                           KeyboardNavigation.DirectionalNavigation="Once"
+                                           ScrollViewer.VerticalScrollBarVisibility="Hidden" />
                             </DockPanel>
 
-                            <TextBlock FontSize="40"
-                                       Text="{DynamicResource LOCNoGamesFound}"
-                                       TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TextBlockBaseStyle}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Items.Count, ElementName=PART_ListGameItems}" Value="0">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                            <Grid Visibility="{DynamicResource NagiPlayniteFiltersVisibility}">
+                                <TextBlock FontSize="40"
+                                           Text="{DynamicResource LOCNoGamesFound}"
+                                           TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource TextBlockBaseStyle}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Items.Count, ElementName=PART_ListGameItems}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
                             </Grid>
 
                             <Border x:Name="NagiCoreNotice" Grid.Row="1" Panel.ZIndex="10"
