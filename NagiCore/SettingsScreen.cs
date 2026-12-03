@@ -96,8 +96,7 @@ namespace Nagi.Core
     }
 
     // Nagi settings over the whole screen (NagiSettingsHost, shown through NagiSettingsVisibility): groups on the left,
-    // the current group's rows on the right. Guide opens it until the Quick menu exists; B goes back to the groups, then
-    // closes. Every change goes through the settings store, which saves it and applies it at once.
+    // the current group's rows on the right. The Quick menu opens it; B goes back to the groups, then closes. Every change goes through the settings store, which saves it and applies it at once.
     public sealed class SettingsScreen
     {
         public const string HostName = "NagiSettingsHost";
@@ -187,17 +186,11 @@ namespace Nagi.Core
             return true;
         }
 
-        public bool Owns(PadButton button) => IsOpen || button == PadButton.Guide;
+        public bool Owns(PadButton button) => IsOpen;
 
         public bool Handle(NagiInput input)
         {
-            if (host == null) return false;
-            if (!IsOpen)
-            {
-                if (input.Action != NagiAction.QuickMenu) return false;
-                if (input.Kind == InputKind.Press) Open();
-                return true;
-            }
+            if (host == null || !IsOpen) return false;
 
             var press = input.Kind == InputKind.Press;
             if (!press && input.Kind != InputKind.Repeat) return true;
@@ -255,8 +248,9 @@ namespace Nagi.Core
             return true;
         }
 
-        private void Open()
+        public void Open()
         {
+            if (host == null || IsOpen) return;
             IsOpen = true;
             groupIndex = 0;
             rowIndex = 0;

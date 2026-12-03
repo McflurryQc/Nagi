@@ -11,7 +11,8 @@ using Playnite.SDK.Models;
 namespace Nagi.Core
 {
     // Playnite's fullscreen view model, reached by reflection: Home opens Playnite's own details view and game menu for
-    // its game by selecting it there first, the shell steps aside while either is open, and Library sorts Playnite's list.
+    // its game by selecting it there first, the shell steps aside while either is open, Library sorts Playnite's list, and the Quick menu opens Playnite's
+    // settings and desktop mode.
     public sealed class PlayniteMain
     {
         private readonly object viewModel;
@@ -98,6 +99,40 @@ namespace Nagi.Core
                 main.openGameMenu == null ? "OpenGameMenuCommand" : null, main.entries == null ? "GamesView" : null }.Where(n => n != null).ToList();
             if (missing.Count > 0) NagiLog.Info("Playnite: its fullscreen view has no " + string.Join(", ", missing) + "; Details and Game settings stay off");
             return main;
+        }
+
+        // The view model's own OpenSettings is empty in fullscreen; Playnite's main menu builds its settings view like this.
+        public bool OpenSettings()
+        {
+            var assembly = viewModel.GetType().Assembly;
+            var factory = assembly.GetType("Playnite.FullscreenApp.Windows.SettingsWindowFactory");
+            var model = assembly.GetType("Playnite.FullscreenApp.ViewModels.SettingsViewModel");
+            var open = model?.GetMethod("OpenView", Type.EmptyTypes);
+            if (factory == null || open == null) return false;
+            open.Invoke(Activator.CreateInstance(model, Activator.CreateInstance(factory), viewModel), null);
+            return true;
+        }
+
+        public bool SwitchToDesktop()
+        {
+            var method = viewModel.GetType().GetMethod("SwitchToDesktopMode", Type.EmptyTypes);
+            if (method == null) return false;
+            method.Invoke(viewModel, null);
+            return true;
+        }
+
+        // Playnite's own exit, which saves its settings first; WPF's shutdown is the fallback.
+        public static void Quit()
+        {
+            var type = Type.GetType("Playnite.PlayniteApplication, Playnite");
+            var current = type?.GetProperty("Current", BindingFlags.Public | BindingFlags.Static)?.GetValue(null, null);
+            var quit = type?.GetMethod("Quit", new[] { typeof(bool) });
+            if (current != null && quit != null) quit.Invoke(current, new object[] { true });
+            else
+            {
+                NagiLog.Info("Playnite: its Quit was not found; closing the application");
+                Application.Current?.Shutdown();
+            }
         }
 
         public bool OpenDetails(Guid gameId)

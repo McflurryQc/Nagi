@@ -31,6 +31,7 @@ namespace Nagi.Core
         private readonly TopBar topBar;
         private readonly HintBar hints;
         private readonly SettingsScreen settings;
+        private readonly QuickMenu quickMenu;
         private readonly MotionPublisher motion;
         private Window window;
         private FrameworkElement topBarElement;
@@ -40,7 +41,7 @@ namespace Nagi.Core
         private PlayniteMain playnite;
 
         public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, LibraryScreen library, TopBar topBar, HintBar hints,
-            SettingsScreen settings, MotionPublisher motion)
+            SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion)
         {
             this.resources = resources;
             this.home = home;
@@ -48,9 +49,12 @@ namespace Nagi.Core
             this.topBar = topBar;
             this.hints = hints;
             this.settings = settings;
+            this.quickMenu = quickMenu;
             this.motion = motion;
             topBar.Picked += Switch;
             settings.FocusMoved += ShowHints;
+            quickMenu.FocusMoved += ShowHints;
+            quickMenu.Closed += ShowHints;
             settings.Closed += () =>
             {
                 FocusContent();
@@ -90,6 +94,7 @@ namespace Nagi.Core
             homeReady = home.Attach(window, playnite, addons);
             library.Attach(window, playnite, addons);
             settings.Attach(window);
+            quickMenu.Attach(window, playnite);
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0);
         }
 
@@ -124,6 +129,7 @@ namespace Nagi.Core
         private void ShowHints()
         {
             if (settings.IsOpen) hints.Show(settings.HintPlace, settings.CanReset);
+            else if (quickMenu.IsOpen) hints.Show(quickMenu.HintPlace);
             else if (InTopBar()) hints.Show(HintPlace.TopBar);
             else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf);
             else hints.Show(library.HintPlace);
@@ -131,7 +137,9 @@ namespace Nagi.Core
 
         // Playnite's game menu is a window of its own and its details view sits over Home; while either is up, every
         // button goes to Playnite.
-        private bool PlayniteInFront() => window != null && (!window.IsActive || playnite != null && playnite.DetailsOpen);
+        public bool NagiInFront => window != null && !PlayniteInFront();
+
+        private bool PlayniteInFront() =>window != null && (!window.IsActive || playnite != null && playnite.DetailsOpen);
 
         private void FocusContent()
         {
