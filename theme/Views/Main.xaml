@@ -182,6 +182,66 @@
         </Setter>
     </Style>
 
+    <!-- Home's actions. The main action is the only solid light pill, with the A badge; the others sit on glass. -->
+    <Style x:Key="NagiMainActionStyle" TargetType="Button">
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border Height="64" CornerRadius="32" Padding="13,0,36,0" Background="{DynamicResource NagiInkBrush}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource NagiBackgroundBrush}">
+                                    <TextBlock Text="{DynamicResource NagiKeyA}" FontFamily="{DynamicResource NagiFont}" FontSize="16"
+                                               FontWeight="ExtraBold" Foreground="{DynamicResource NagiInkBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="{TemplateBinding Content}" FontFamily="{DynamicResource NagiFont}" FontSize="22"
+                                           FontWeight="ExtraBold" Foreground="{DynamicResource NagiBackgroundBrush}" Margin="14,0,0,0"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="Ring" Margin="-6" CornerRadius="38" Visibility="Collapsed"
+                                BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="NagiGlassButtonStyle" TargetType="Button">
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Padding" Value="28,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border Style="{DynamicResource NagiGlassStyle}" Height="64" MinWidth="64" CornerRadius="32"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontSize="20"
+                                              TextElement.FontWeight="Bold" TextElement.Foreground="{DynamicResource NagiInkBrush}" />
+                        </Border>
+                        <Border x:Name="Ring" Margin="-6" CornerRadius="38" Visibility="Collapsed"
+                                BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Text over art sits where the scrims are at full strength (4.5:1 over any art); past the text they fade out. -->
     <!-- Nagi settings. Nagi Core fills Groups and Group and sets IsCurrent, IsFocused, IsChanged and IsOn; the rows'
          text takes the colour set on Fill, so a focused row turns every line to the background colour at once. -->
@@ -549,6 +609,15 @@
                         </Grid>
                         <TextBlock Text="{Binding Info.Trophies.Text}" Margin="10,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
+                </StackPanel>
+                <!-- Nagi Core finds these by name, moves focus between them and runs them. -->
+                <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
+                    <Button x:Name="NagiHomeMainAction" Style="{StaticResource NagiMainActionStyle}" Content="{Binding Info.MainAction}" />
+                    <Button x:Name="NagiHomeDetails" Style="{StaticResource NagiGlassButtonStyle}" Content="Details" Margin="12,0,0,0" />
+                    <Button x:Name="NagiHomeGameMenu" Style="{StaticResource NagiGlassButtonStyle}" Padding="0" Margin="12,0,0,0"
+                            AutomationProperties.Name="Game settings">
+                        <Path Data="{DynamicResource NagiIconSettings}" Style="{DynamicResource NagiIconStyle}" />
+                    </Button>
                 </StackPanel>
             </StackPanel>
 
