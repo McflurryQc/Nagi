@@ -27,6 +27,7 @@ namespace Nagi.Core
 
             if (Palette.TryParseColor(settings.Accent, out var accent)) SetColor("Accent", accent);
             resources["NagiCornerRadius"] = new CornerRadius(settings.Corners);
+            resources["NagiCornerSize"] = (double)settings.Corners;
             return palette;
         }
 

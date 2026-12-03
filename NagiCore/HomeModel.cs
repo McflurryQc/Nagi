@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Media;
+using Playnite.SDK;
 using Playnite.SDK.Models;
 
 namespace Nagi.Core
@@ -68,6 +70,9 @@ namespace Nagi.Core
 
         // Extra Metadata Loader's logo, decoded the first time the game's title shows.
         public string LogoPath { get; set; }
+
+        public static string LogoPathFor(IPlayniteAPI api, Game game) =>
+            Path.Combine(api.Paths.ConfigurationPath, "ExtraMetadata", "games", game.Id.ToString(), "Logo.png");
 
         public bool LogoTried { get; set; }
 

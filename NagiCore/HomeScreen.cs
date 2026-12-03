@@ -84,7 +84,7 @@ namespace Nagi.Core
         // Up from here leaves Home's content for the top bar: from the actions, or from an empty first tab.
         public bool AtTop => onActions || model.Games.Count == 0 && tabIndex == 0;
 
-        public bool Attach(Window window, PlayniteMain playniteMain)
+        public bool Attach(Window window, PlayniteMain playniteMain, AddonData addons)
         {
             playnite = playniteMain;
             host = VisualTree.Named<ContentControl>(window, HostName);
@@ -103,8 +103,8 @@ namespace Nagi.Core
             artHost.Content = model;
             host.AddHandler(UIElement.GotFocusEvent, new RoutedEventHandler(OnFocused));
             host.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
-            achievements = AchievementsReader.Find(api);
-            hltb = HltbReader.Find(api);
+            achievements = addons.Achievements;
+            hltb = addons.Hltb;
             BuildTabs();
             Load();
             return true;
@@ -293,7 +293,7 @@ namespace Nagi.Core
             {
                 model.Games.Add(new HomeGame(game, key => host.TryFindResource(key) as Geometry)
                 {
-                    LogoPath = Path.Combine(api.Paths.ConfigurationPath, "ExtraMetadata", "games", game.Id.ToString(), "Logo.png")
+                    LogoPath = HomeGame.LogoPathFor(api, game)
                 });
             }
 
