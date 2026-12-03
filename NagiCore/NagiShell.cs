@@ -77,7 +77,7 @@ namespace Nagi.Core
             window = mainWindow;
             topBarElement = VisualTree.Named<FrameworkElement>(window, TopBar.ElementName);
             var list = VisualTree.Named<ListBox>(window, LibraryListName);
-            if (list != null) libraryFocus = new LibraryFocus(list, () => Current == NagiScreen.Library && window.IsActive);
+            if (list != null) libraryFocus = new LibraryFocus(list, () => Current == NagiScreen.Library && window.IsActive && !page.IsOpen);
             window.Activated += (s, e) =>
             {
                 if (!restoreOnActivate) return;
