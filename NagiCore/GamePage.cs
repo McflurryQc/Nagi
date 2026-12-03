@@ -203,12 +203,14 @@ namespace Nagi.Core
             return true;
         }
 
-        public bool Owns(PadButton button) => IsOpen && window.IsActive && button != PadButton.B && button != PadButton.Guide;
+        private bool InFront => IsOpen && window.IsActive && !playnite.GameStatusOpen;
+
+        public bool Owns(PadButton button) => InFront && button != PadButton.B && button != PadButton.Guide;
 
         // The page takes every button but B (Playnite closes the view) and Guide (the Quick menu opens over the page).
         public bool Handle(NagiInput input)
         {
-            if (!IsOpen || !window.IsActive) return false;
+            if (!InFront) return false;
             var press = input.Kind == InputKind.Press;
             var acts = press || input.Kind == InputKind.Repeat;
             switch (input.Action)

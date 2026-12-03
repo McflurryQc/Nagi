@@ -16,6 +16,7 @@ namespace Nagi.Core
     // settings and desktop mode.
     public sealed class PlayniteMain
     {
+        private readonly Window window;
         private readonly object viewModel;
         private readonly PropertyInfo selectedGame;
         private readonly PropertyInfo detailsVisible;
@@ -26,9 +27,11 @@ namespace Nagi.Core
         private readonly object viewSettings;
         private readonly PropertyInfo sortOrder;
         private readonly PropertyInfo sortDirection;
+        private FrameworkElement gameStatus;
 
-        private PlayniteMain(object viewModel)
+        private PlayniteMain(Window window, object viewModel)
         {
+            this.window = window;
             this.viewModel = viewModel;
             var type = viewModel.GetType();
             selectedGame = type.GetProperty("SelectedGame");
@@ -67,6 +70,17 @@ namespace Nagi.Core
         public event Action GameMenuClosed;
 
         public bool DetailsOpen => detailsVisible?.GetValue(viewModel, null) is bool open && open;
+
+        // Playnite's "game is running" view over the whole main window. Its view model's GameStatusVisible stays true after
+        // the view is closed while the game runs, so the element itself says whether it shows.
+        public bool GameStatusOpen
+        {
+            get
+            {
+                if (gameStatus == null) gameStatus = VisualTree.Named<FrameworkElement>(window, "PART_ElemGameStatus");
+                return gameStatus != null && gameStatus.IsVisible;
+            }
+        }
 
         // The game Playnite's details view shows: the one Home selected for it, or Library's focused cover.
         public Guid? SelectedGameId
@@ -108,7 +122,7 @@ namespace Nagi.Core
         {
             var viewModel = window?.DataContext;
             if (viewModel == null) return null;
-            var main = new PlayniteMain(viewModel);
+            var main = new PlayniteMain(window, viewModel);
             var missing = new[] { main.selectedGame == null ? "SelectedGame" : null, main.toggleDetails == null ? "ToggleGameDetailsCommand" : null,
                 main.openGameMenu == null ? "OpenGameMenuCommand" : null, main.entries == null ? "GamesView" : null }.Where(n => n != null).ToList();
             if (missing.Count > 0) NagiLog.Info("Playnite: its fullscreen view has no " + string.Join(", ", missing) + "; Details and Game settings stay off");
