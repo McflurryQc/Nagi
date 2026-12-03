@@ -1,0 +1,99 @@
+using System.Linq;
+using Nagi.Core;
+using Xunit;
+
+namespace Nagi.Core.Tests
+{
+    public class SettingsCatalogTests
+    {
+        private static SettingRow Row(string label) =>
+            SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows).Single(r => r.Label == label);
+
+        [Fact]
+        public void TheGroupsComeInTheSpecsOrder()
+        {
+            var names = SettingsCatalog.Build(new Palette[0]).Select(g => g.Name);
+
+            Assert.Equal(new[] { "Look", "Home", "Library", "Games", "Controls" }, names);
+        }
+
+        [Fact]
+        public void EveryRowHasADescription()
+        {
+            Assert.All(SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows), r => Assert.False(string.IsNullOrWhiteSpace(r.Description)));
+        }
+
+        [Fact]
+        public void ASwitchFlipsWithAAndTurnsOffWithLeft()
+        {
+            var clock = Row("Clock");
+            clock.Refresh(new NagiSettings());
+
+            Assert.True(clock.IsOn);
+            Assert.False(clock.IsChanged);
+            Assert.Equal(false, clock.Activated());
+            Assert.Equal(false, clock.Stepped(-1));
+            Assert.Equal(true, clock.Stepped(1));
+        }
+
+        [Fact]
+        public void AChangedChoiceShowsItsDotAndResetsToItsDefault()
+        {
+            var motion = Row("Motion");
+            motion.Refresh(new NagiSettings { Motion = MotionStyle.Snappy });
+
+            Assert.True(motion.IsChanged);
+            Assert.Equal("Snappy", motion.ValueText);
+            Assert.Equal(MotionStyle.Fluid, motion.DefaultValue);
+
+            var settings = new NagiSettings { Motion = MotionStyle.Snappy };
+            motion.Write(settings, motion.DefaultValue);
+            motion.Refresh(settings);
+            Assert.False(motion.IsChanged);
+        }
+
+        [Fact]
+        public void AChoiceStopsAtItsEndsWithArrowsAndComesRoundWithA()
+        {
+            var style = Row("Button style");
+            style.Refresh(new NagiSettings { ButtonStyle = ButtonStyle.Nintendo });
+
+            Assert.Equal(ButtonStyle.Nintendo, style.Stepped(1));
+            Assert.Equal(ButtonStyle.PlayStation, style.Stepped(-1));
+            Assert.Equal(ButtonStyle.Xbox, style.Activated());
+        }
+
+        [Fact]
+        public void TheCornersSliderMovesInStepsWithinItsRange()
+        {
+            var corners = Row("Corners");
+            corners.Refresh(new NagiSettings { Corners = 28 });
+
+            Assert.Equal(28, corners.Stepped(1));
+            Assert.Equal(26, corners.Stepped(-1));
+            Assert.Equal("28 px", corners.ValueText);
+            Assert.Equal(1.0, corners.Fill);
+        }
+
+        [Fact]
+        public void TheAccentOffersThePalettesOwnFirst()
+        {
+            var accent = Row("Accent");
+            accent.Refresh(new NagiSettings());
+
+            Assert.Equal("From palette", accent.ValueText);
+            Assert.False(accent.IsChanged);
+        }
+
+        [Fact]
+        public void SettingsHintsOfferResetOnlyOnAChangedRow()
+        {
+            var plain = HintSets.For(HintPlace.SettingsValue, ButtonStyle.Xbox);
+            var changed = HintSets.For(HintPlace.SettingsValue, ButtonStyle.Xbox, true);
+
+            Assert.Equal(new[] { "←→ Change", "B Back" }, plain.Select(h => h.Key + " " + h.Label));
+            Assert.Equal(new[] { "←→ Change", "X Reset", "B Back" }, changed.Select(h => h.Key + " " + h.Label));
+            Assert.Equal(new[] { "A Open", "B Close" }, HintSets.For(HintPlace.SettingsGroups, ButtonStyle.Xbox).Select(h => h.Key + " " + h.Label));
+        }
+    }
+}

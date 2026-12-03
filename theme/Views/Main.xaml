@@ -183,6 +183,166 @@
     </Style>
 
     <!-- Text over art sits where the scrims are at full strength (4.5:1 over any art); past the text they fade out. -->
+    <!-- Nagi settings. Nagi Core fills Groups and Group and sets IsCurrent, IsFocused, IsChanged and IsOn; the rows'
+         text takes the colour set on Fill, so a focused row turns every line to the background colour at once. -->
+    <Style x:Key="NagiSettingsGroupStyle" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Command" Value="{Binding Pick}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Margin="0,0,0,10">
+                        <Border x:Name="Fill" Height="56" CornerRadius="14" Padding="20,0" Background="Transparent">
+                            <TextBlock x:Name="Label" Text="{Binding Name}" FontFamily="{DynamicResource NagiFont}" FontSize="20"
+                                       FontWeight="Bold" Foreground="{DynamicResource NagiInkBrush}" Opacity="0.72"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <Border x:Name="Ring" CornerRadius="18" Margin="-4" BorderThickness="3"
+                                BorderBrush="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                            <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
+                            <Setter TargetName="Label" Property="Opacity" Value="1" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                            <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiInkBrush}" />
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource NagiBackgroundBrush}" />
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="NagiSettingRowStyle" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Command" Value="{Binding Pick}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Margin="0,0,0,12">
+                        <Border x:Name="Fill" MinHeight="88" CornerRadius="18" Padding="28,14"
+                                Background="{DynamicResource NagiSurfaceBrush}"
+                                TextElement.Foreground="{DynamicResource NagiInkBrush}"
+                                TextElement.FontFamily="{DynamicResource NagiFont}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Label}" FontSize="22" FontWeight="Bold" />
+                                        <Ellipse x:Name="Dot" Width="8" Height="8" Margin="10,2,0,0" VerticalAlignment="Center"
+                                                 Fill="{DynamicResource NagiAccentBrush}" Visibility="Collapsed" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Description}" FontSize="16" FontWeight="Medium" Opacity="0.65"
+                                               Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+
+                                <Grid Grid.Column="1" Margin="32,0,0,0" VerticalAlignment="Center">
+                                    <Border x:Name="Track" Width="56" Height="32" CornerRadius="16" Visibility="Collapsed"
+                                            Background="{DynamicResource NagiBackgroundBrush}">
+                                        <Ellipse x:Name="Knob" Width="24" Height="24" Margin="4" HorizontalAlignment="Left"
+                                                 Fill="{DynamicResource NagiMutedInkBrush}" />
+                                    </Border>
+                                    <StackPanel x:Name="Choice" Orientation="Horizontal" Visibility="Collapsed">
+                                        <TextBlock Text="‹" FontSize="24" FontWeight="Bold" Opacity="0.5" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding ValueText}" FontSize="20" FontWeight="SemiBold" Margin="14,0"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Text="›" FontSize="24" FontWeight="Bold" Opacity="0.5" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <StackPanel x:Name="Slider" Orientation="Horizontal" Visibility="Collapsed">
+                                        <Grid Width="200" Height="6" VerticalAlignment="Center">
+                                            <Border CornerRadius="3" Background="{DynamicResource NagiBackgroundBrush}" />
+                                            <Border CornerRadius="3" Background="{DynamicResource NagiAccentBrush}" RenderTransformOrigin="0,0.5">
+                                                <Border.RenderTransform>
+                                                    <ScaleTransform ScaleX="{Binding Fill}" />
+                                                </Border.RenderTransform>
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock Text="{Binding ValueText}" FontSize="20" FontWeight="SemiBold" Width="76"
+                                                   TextAlignment="Right" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="Ring" CornerRadius="22" Margin="-4" BorderThickness="3"
+                                BorderBrush="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsSwitch}" Value="True">
+                            <Setter TargetName="Track" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsChoice}" Value="True">
+                            <Setter TargetName="Choice" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsSlider}" Value="True">
+                            <Setter TargetName="Slider" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsChanged}" Value="True">
+                            <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsOn}" Value="True">
+                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource NagiAccentBrush}" />
+                            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                            <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource NagiBackgroundBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                            <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiInkBrush}" />
+                            <Setter TargetName="Fill" Property="TextElement.Foreground" Value="{DynamicResource NagiBackgroundBrush}" />
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <DataTemplate x:Key="NagiSettingsTemplate">
+        <Grid Background="{DynamicResource NagiBackgroundBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="560" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Margin="72,64,40,28">
+                <TextBlock Text="SETTINGS" FontFamily="{DynamicResource NagiFont}" FontSize="18" FontWeight="ExtraBold"
+                           Foreground="{DynamicResource NagiAccentBrush}" />
+                <TextBlock Text="{Binding Group.Name}" FontFamily="{DynamicResource NagiFont}" FontSize="56" FontWeight="ExtraBold"
+                           Foreground="{DynamicResource NagiInkBrush}" Margin="0,12,0,0" />
+            </StackPanel>
+
+            <ItemsControl Grid.Row="1" ItemsSource="{Binding Groups}" Focusable="False" Margin="72,0,40,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource NagiSettingsGroupStyle}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <ItemsControl Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Group.Rows}" Focusable="False" Margin="32,0,72,96">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource NagiSettingRowStyle}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <ItemsControl Grid.Row="1" Grid.ColumnSpan="2" ItemsSource="{DynamicResource NagiHints}" Focusable="False"
+                          HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,72,23"
+                          ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
+        </Grid>
+    </DataTemplate>
+
     <DataTemplate x:Key="NagiHomeTemplate">
         <Grid>
             <Border Background="{DynamicResource NagiScrimBrush}" IsHitTestVisible="False">
@@ -469,6 +629,10 @@
                                 </StackPanel>
                             </Grid>
                         </Grid>
+
+                        <ContentControl x:Name="NagiSettingsHost" Focusable="False" IsTabStop="False"
+                                        Visibility="{DynamicResource NagiSettingsVisibility}"
+                                        ContentTemplate="{DynamicResource NagiSettingsTemplate}" />
 
                         <GameDetails x:Name="PART_ElemGameDetails" Grid.RowSpan="3"
                                      HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>

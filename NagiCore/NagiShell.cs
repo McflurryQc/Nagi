@@ -29,6 +29,7 @@ namespace Nagi.Core
         private readonly HomeScreen home;
         private readonly TopBar topBar;
         private readonly HintBar hints;
+        private readonly SettingsScreen settings;
         private readonly MotionPublisher motion;
         private Window window;
         private FrameworkElement topBarElement;
@@ -36,14 +37,22 @@ namespace Nagi.Core
         private bool homeReady;
         private bool restoreOnActivate;
 
-        public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, TopBar topBar, HintBar hints, MotionPublisher motion)
+        public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, TopBar topBar, HintBar hints,
+            SettingsScreen settings, MotionPublisher motion)
         {
             this.resources = resources;
             this.home = home;
             this.topBar = topBar;
             this.hints = hints;
+            this.settings = settings;
             this.motion = motion;
             topBar.Picked += Switch;
+            settings.FocusMoved += ShowHints;
+            settings.Closed += () =>
+            {
+                FocusContent();
+                ShowHints();
+            };
             input.Listen(Handle, button => Current == NagiScreen.Home || button == PadButton.View);
             Publish();
         }
@@ -64,6 +73,7 @@ namespace Nagi.Core
             };
             window.AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((s, e) => ShowHints()), true);
             homeReady = home.Attach(window);
+            settings.Attach(window);
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0);
         }
 
@@ -95,8 +105,11 @@ namespace Nagi.Core
             ShowHints();
         }
 
-        private void ShowHints() =>
-            hints.Show(InTopBar() ? HintPlace.TopBar : Current == NagiScreen.Home ? HintPlace.HomeShelf : HintPlace.Library);
+        private void ShowHints()
+        {
+            if (settings.IsOpen) hints.Show(settings.HintPlace, settings.CanReset);
+            else hints.Show(InTopBar() ? HintPlace.TopBar : Current == NagiScreen.Home ? HintPlace.HomeShelf : HintPlace.Library);
+        }
 
         private void FocusContent()
         {
