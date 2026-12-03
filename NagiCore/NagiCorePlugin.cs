@@ -23,6 +23,7 @@ namespace Nagi.Core
         private HomeScreen home;
         private LibraryScreen library;
         private GamePage page;
+        private RunningView runningView;
         private SquareKeys keys;
         private SquareArt squares;
         private readonly RunningGames running = new RunningGames();
@@ -80,9 +81,11 @@ namespace Nagi.Core
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
                 page = new GamePage(api, app.Resources, motion, running, () => Settings.Current);
                 var quickMenu = new QuickMenu(api, app.Resources, motion, running, settingsScreen, () => shell != null && shell.NagiInFront);
+                runningView = new RunningView(api, app.Resources, motion, running, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
-                    library = new LibraryScreen(api, app.Resources, motion, () => Settings.Current), topBar, hints, settingsScreen, quickMenu, motion, page);
+                    library = new LibraryScreen(api, app.Resources, motion, () => Settings.Current), topBar, hints, settingsScreen, quickMenu, motion, page, runningView);
                 Input.Listen(page.Handle, page.Owns);
+                Input.Listen(runningView.Handle, runningView.Owns);
                 Input.Listen(quickMenu.Handle, quickMenu.Owns);
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
@@ -142,6 +145,7 @@ namespace Nagi.Core
             {
                 home?.RefreshActions();
                 page?.RefreshAction();
+                runningView?.Refresh();
             }));
         }
 

@@ -22,6 +22,7 @@ namespace Nagi.Core
         private readonly PropertyInfo detailsVisible;
         private readonly ICommand toggleDetails;
         private readonly ICommand openGameMenu;
+        private readonly ICommand closeGameStatus;
         private readonly IEnumerable entries;
         private readonly object gamesView;
         private readonly object viewSettings;
@@ -38,6 +39,7 @@ namespace Nagi.Core
             detailsVisible = type.GetProperty("GameDetailsVisible");
             toggleDetails = type.GetProperty("ToggleGameDetailsCommand")?.GetValue(viewModel, null) as ICommand;
             openGameMenu = type.GetProperty("OpenGameMenuCommand")?.GetValue(viewModel, null) as ICommand;
+            closeGameStatus = type.GetProperty("CloseGameStatusCommand")?.GetValue(viewModel, null) as ICommand;
             gamesView = type.GetProperty("GamesView")?.GetValue(viewModel, null);
             entries = gamesView?.GetType().GetProperty("Items")?.GetValue(gamesView, null) as IEnumerable;
             Games = gamesView?.GetType().GetProperty("CollectionView")?.GetValue(gamesView, null) as ListCollectionView;
@@ -80,6 +82,14 @@ namespace Nagi.Core
                 if (gameStatus == null) gameStatus = VisualTree.Named<FrameworkElement>(window, "PART_ElemGameStatus");
                 return gameStatus != null && gameStatus.IsVisible;
             }
+        }
+
+        public bool CanCloseRunningView => closeGameStatus != null;
+
+        // Hides the view with the game still running; Playnite then focuses its game list.
+        public void CloseRunningView()
+        {
+            if (closeGameStatus != null && closeGameStatus.CanExecute(null)) closeGameStatus.Execute(null);
         }
 
         // The game Playnite's details view shows: the one Home selected for it, or Library's focused cover.

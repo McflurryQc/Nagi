@@ -1,54 +1,137 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"                    
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+                    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                     mc:Ignorable="d">
 
-    <Style x:Key="ButtonGameStatusAction" BasedOn="{StaticResource {x:Type ButtonEx}}" TargetType="ButtonEx">
-        <Setter Property="Margin" Value="0,5,0,5" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="MinWidth" Value="100" />
+    <!-- Playnite adds its Close button with this style; it shows only when Nagi Core is not there to put Nagi's in its place. -->
+    <Style x:Key="ButtonGameStatusAction" TargetType="ButtonEx">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ButtonEx">
+                    <Grid>
+                        <Border x:Name="Fill" Height="64" MinWidth="160" CornerRadius="32" Padding="32,0" Background="#24FFFFFF">
+                            <ContentPresenter x:Name="Label" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontSize="22"
+                                              TextElement.FontWeight="ExtraBold" TextElement.Foreground="{DynamicResource NagiInkBrush}" />
+                        </Border>
+                        <Border x:Name="Ring" Margin="-6" CornerRadius="38" Visibility="Collapsed"
+                                BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiInkBrush}" />
+                            <Setter TargetName="Label" Property="TextElement.Foreground" Value="{DynamicResource NagiBackgroundBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
+    <!-- The view's DataContext is Playnite's GameStatusViewModel: Game (the list entry) and GameStatusText. -->
     <Style TargetType="{x:Type GameStatus}">
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type GameStatus}">
-                    <Grid Background="{DynamicResource NagiBackgroundBrush}"
-                          x:Name="PART_ViewHost"
+                    <Grid x:Name="PART_ViewHost"
+                          Background="{DynamicResource NagiBackgroundBrush}" ClipToBounds="True"
                           d:DesignWidth="{StaticResource DesignWidth}"
                           d:DesignHeight="{StaticResource DesignHeight}"
-                          d:DataContext="{x:Static DesignMainViewModel.DesignSelectedGameIntance}"
                           KeyboardNavigation.DirectionalNavigation="Contained"
                           KeyboardNavigation.TabNavigation="Cycle"
                           KeyboardNavigation.ControlTabNavigation="Cycle">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="2*" />
-                            <ColumnDefinition Width="3*" />
-                            <ColumnDefinition Width="2*" />
-                        </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
+                            <RowDefinition Height="80" />
                         </Grid.RowDefinitions>
 
-                        <Image Name="PART_ImageCover"
-                               RenderOptions.BitmapScalingMode="Fant"
-                               Height="350" HorizontalAlignment="Center"
-                               Grid.Row="1" Grid.Column="1"/>
+                        <Border Grid.RowSpan="4" Opacity="0.35">
+                            <Border.Background>
+                                <RadialGradientBrush Center="0.6,0.35" GradientOrigin="0.6,0.35" RadiusX="0.8" RadiusY="0.9">
+                                    <GradientStop Color="{DynamicResource NagiAccentColor}" Offset="0" />
+                                    <GradientStop Color="{DynamicResource NagiBackgroundColor}" Offset="1" />
+                                </RadialGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <!-- FadeImage is a UserControl that keeps its own name, so Nagi Core zooms this Grid. -->
+                        <Grid x:Name="NagiRunningArt" Grid.RowSpan="4">
+                            <FadeImage Stretch="UniformToFill" Source="{Binding Game.DisplayBackgroundImageObject}" />
+                        </Grid>
+                        <Border Grid.RowSpan="4" Background="{DynamicResource NagiScrimSoftBrush}" IsHitTestVisible="False" />
+                        <Border Grid.RowSpan="4" IsHitTestVisible="False">
+                            <Border.Background>
+                                <RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.6" RadiusY="0.6">
+                                    <GradientStop Color="{DynamicResource NagiScrimSoftColor}" Offset="0" />
+                                    <GradientStop Color="Transparent" Offset="1" />
+                                </RadialGradientBrush>
+                            </Border.Background>
+                        </Border>
 
-                        <TextBlock Name="PART_TextStatus" TextWrapping="Wrap"
-                                   Style="{StaticResource TextBlockBaseStyle}"
-                                   HorizontalAlignment="Center" Margin="0,20,0,20"                                   
-                                   Grid.Row="2" Grid.Column="1"/>
+                        <Image x:Name="PART_ImageCover" Visibility="Collapsed" />
 
-                        <StackPanel Name="PART_PanelActionButtons" Orientation="Horizontal"
-                                    HorizontalAlignment="Center"
-                                    Grid.Row="3" Grid.Column="1"/>
+                        <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="160,0"
+                                    Visibility="{DynamicResource NagiRunningPlayniteVisibility}">
+                            <TextBlock x:Name="PART_TextStatus" TextWrapping="Wrap" TextAlignment="Center"
+                                       FontFamily="{DynamicResource NagiFont}" FontSize="44" FontWeight="ExtraBold"
+                                       Foreground="{DynamicResource NagiInkBrush}">
+                                <TextBlock.Effect>
+                                    <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
+                                </TextBlock.Effect>
+                            </TextBlock>
+                            <StackPanel x:Name="PART_PanelActionButtons" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,36,0,0" />
+                        </StackPanel>
+
+                        <!-- Nagi Core sets this layer's DataContext to the view's model, shows it and finds the buttons by name. -->
+                        <Grid x:Name="NagiRunning" Grid.RowSpan="4" Visibility="{DynamicResource NagiRunningVisibility}"
+                              TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="80" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="160,0">
+                                <TextBlock x:Name="Title" Text="{Binding Name}" FontSize="76" FontWeight="ExtraBold" TextAlignment="Center"
+                                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="190" LineHeight="92"
+                                           LineStackingStrategy="BlockLineHeight" HorizontalAlignment="Center">
+                                    <TextBlock.Effect>
+                                        <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
+                                    </TextBlock.Effect>
+                                </TextBlock>
+                                <Image x:Name="Logo" Source="{Binding Logo}" Visibility="Collapsed" HorizontalAlignment="Center"
+                                       MaxWidth="760" MaxHeight="180" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality">
+                                    <Image.Effect>
+                                        <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
+                                    </Image.Effect>
+                                </Image>
+                                <TextBlock Text="{Binding Status}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,24,0,0" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,40,0,0">
+                                    <Button x:Name="NagiRunningMain" Style="{DynamicResource NagiMainActionStyle}" Content="{Binding MainLabel}" />
+                                    <Button x:Name="NagiRunningBack" Style="{DynamicResource NagiGlassButtonStyle}" Content="Back" Margin="16,0,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <ItemsControl Grid.Row="3" ItemsSource="{DynamicResource NagiHints}" Focusable="False" HorizontalAlignment="Right"
+                                          VerticalAlignment="Center" Margin="0,0,72,0" ItemsPanel="{DynamicResource NagiHintsPanel}"
+                                          ItemTemplate="{DynamicResource NagiHintTemplate}" />
+                        </Grid>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding DataContext.HasLogo, ElementName=NagiRunning}" Value="True">
+                            <Setter TargetName="Title" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="Logo" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.CanReturn, ElementName=NagiRunning}" Value="False">
+                            <Setter TargetName="NagiRunningBack" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

@@ -45,6 +45,19 @@ namespace Nagi.Core
             }
         }
 
+        public bool CanResume(Guid gameId)
+        {
+            if (!processes.TryGetValue(gameId, out var processId)) return false;
+            try
+            {
+                using (var process = Process.GetProcessById(processId)) return process.MainWindowHandle != IntPtr.Zero;
+            }
+            catch (Exception e) when (e is ArgumentException || e is InvalidOperationException)
+            {
+                return false;
+            }
+        }
+
         // Asks the game's window to close as Alt+F4 would, and ends the process if it is still there after a grace period.
         public bool Close(Guid gameId)
         {

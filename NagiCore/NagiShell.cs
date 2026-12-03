@@ -34,6 +34,7 @@ namespace Nagi.Core
         private readonly QuickMenu quickMenu;
         private readonly MotionPublisher motion;
         private readonly GamePage page;
+        private readonly RunningView runningView;
         private readonly InputRouter input;
         private Window window;
         private FrameworkElement topBarElement;
@@ -43,7 +44,7 @@ namespace Nagi.Core
         private PlayniteMain playnite;
 
         public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, LibraryScreen library, TopBar topBar, HintBar hints,
-            SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion, GamePage page)
+            SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion, GamePage page, RunningView runningView)
         {
             this.resources = resources;
             this.home = home;
@@ -54,6 +55,7 @@ namespace Nagi.Core
             this.quickMenu = quickMenu;
             this.motion = motion;
             this.page = page;
+            this.runningView = runningView;
             this.input = input;
             topBar.Picked += Switch;
             settings.FocusMoved += ShowHints;
@@ -66,7 +68,9 @@ namespace Nagi.Core
             };
             home.HandedToPlaynite += () => restoreOnActivate = true;
             page.FocusMoved += ShowHints;
-            input.Listen(Handle, button => !PlayniteInFront() && !page.IsOpen && (Current == NagiScreen.Home || button == PadButton.View || button == PadButton.Start));
+            runningView.FocusMoved += ShowHints;
+            runningView.Left += AfterRunningView;
+            input.Listen(Handle, button => ScreenInFront() && (Current == NagiScreen.Home || button == PadButton.View || button == PadButton.Start));
             Publish();
         }
 
@@ -77,10 +81,10 @@ namespace Nagi.Core
             window = mainWindow;
             topBarElement = VisualTree.Named<FrameworkElement>(window, TopBar.ElementName);
             var list = VisualTree.Named<ListBox>(window, LibraryListName);
-            if (list != null) libraryFocus = new LibraryFocus(list, () => Current == NagiScreen.Library && window.IsActive && !page.IsOpen);
+            if (list != null) libraryFocus = new LibraryFocus(list, () => Current == NagiScreen.Library && window.IsActive && !page.IsOpen && !RunningViewOpen);
             window.Activated += (s, e) =>
             {
-                if (!restoreOnActivate) return;
+                if (!restoreOnActivate || RunningViewOpen) return;
                 restoreOnActivate = false;
                 FocusContent();
             };
@@ -106,6 +110,7 @@ namespace Nagi.Core
             settings.Attach(window);
             quickMenu.Attach(window, playnite);
             page.Attach(window, playnite, addons, () => Current == NagiScreen.Home ? "Home" : "Library");
+            runningView.Attach(window, playnite);
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0);
         }
 
@@ -141,6 +146,7 @@ namespace Nagi.Core
         {
             if (settings.IsOpen) hints.Show(settings.HintPlace, settings.CanReset);
             else if (quickMenu.IsOpen) hints.Show(quickMenu.HintPlace);
+            else if (runningView.IsOpen) hints.Show(HintPlace.RunningGame, false, runningView.ActionLabel);
             else if (page.IsOpen) hints.Show(page.HintPlace, false, page.ActionLabel);
             else if (InTopBar()) hints.Show(HintPlace.TopBar);
             else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf);
@@ -151,11 +157,30 @@ namespace Nagi.Core
         // its details view is up without Nagi's game page.
         public bool NagiInFront => window != null && !PlayniteInFront();
 
-        private bool PlayniteInFront() =>window != null && (!window.IsActive || playnite != null && playnite.DetailsOpen && !page.IsOpen);
+        private bool PlayniteInFront() => window != null && (!window.IsActive || playnite != null && playnite.DetailsOpen && !page.IsOpen);
+
+        // Playnite's running view covers every screen; Home, Library and the game page wait behind it, while the Quick menu
+        // still opens over it.
+        private bool RunningViewOpen => runningView.IsOpen || playnite != null && playnite.GameStatusOpen;
+
+        private bool ScreenInFront() => !PlayniteInFront() && !page.IsOpen && !RunningViewOpen;
+
+        // Playnite focuses its game list as the view closes, even on Home: the screen takes focus back after it.
+        private void AfterRunningView()
+        {
+            window.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (RunningViewOpen) return;
+                if (window.IsActive) FocusContent();
+                else restoreOnActivate = true;
+                ShowHints();
+            }), DispatcherPriority.ContextIdle);
+        }
 
         private void FocusContent()
         {
-            if (page.IsOpen) page.Focus();
+            if (runningView.IsOpen) runningView.Focus();
+            else if (page.IsOpen) page.Focus();
             else FocusScreen();
         }
 
@@ -167,7 +192,7 @@ namespace Nagi.Core
 
         private bool Handle(NagiInput input)
         {
-            if (PlayniteInFront() || page.IsOpen) return false;
+            if (!ScreenInFront()) return false;
             var acts = input.Kind == InputKind.Press || input.Kind == InputKind.Repeat;
             switch (input.Action)
             {
