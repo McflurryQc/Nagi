@@ -188,7 +188,7 @@ namespace Nagi.Core
         private bool InTopBar() =>
             topBarElement != null && Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(topBarElement, focused);
 
-        private bool AtTopOfContent() => Current == NagiScreen.Home ? home.OnActions : AtTopOfLibrary();
+        private bool AtTopOfContent() => Current == NagiScreen.Home ? home.AtTop : AtTopOfLibrary();
 
         private bool AtTopOfLibrary()
         {
