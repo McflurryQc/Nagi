@@ -117,7 +117,7 @@
     <DataTemplate x:Key="GameMenuRemoveButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
-                <Path Data="{DynamicResource NagiIconX}" Style="{DynamicResource NagiIconStyle}"
+                <Path Data="{DynamicResource NagiIconTrash2}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
             <TextBlock Text="{Binding}" VerticalAlignment="Center" />
@@ -127,7 +127,7 @@
     <DataTemplate x:Key="GameMenuUninstallButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
-                <Path Data="{DynamicResource NagiIconTrash2}" Style="{DynamicResource NagiIconStyle}"
+                <Path Data="{DynamicResource NagiIconPackageX}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
             <TextBlock Text="{Binding}" VerticalAlignment="Center" />
