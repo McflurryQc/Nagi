@@ -30,9 +30,28 @@ foreach ($stage in $themeStage, $coreStage) {
 }
 $global:LASTEXITCODE = 0
 
+function Add-MissingFiles([string]$Archive, [string]$Source, [string]$Folder) {
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $zip = [IO.Compression.ZipFile]::Open($Archive, 'Update')
+    try {
+        $present = @($zip.Entries | ForEach-Object { $_.FullName })
+        foreach ($file in Get-ChildItem (Join-Path $Source $Folder) -File -Recurse) {
+            $name = $file.FullName.Substring($Source.Length + 1)
+            if ($present -notcontains $name) {
+                [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $name) | Out-Null
+            }
+        }
+    }
+    finally {
+        $zip.Dispose()
+    }
+}
+
 $theme = Read-Manifest (Join-Path $ThemeDir 'theme.yaml')
 $core = Read-Manifest (Join-Path $RepoRoot 'NagiCore\extension.yaml')
 New-Package $themeStage 'Nagi' $theme.Version 'pthm'
+# Toolbox leaves a theme's Fonts folder out, and Playnite's Default theme has none to fall back on.
+Add-MissingFiles (Join-Path $dist "Nagi_$($theme.Version).pthm") $themeStage 'Fonts'
 New-Package $coreStage 'NagiCore' $core.Version 'pext'
 
 Remove-Item $staging -Recurse -Force
