@@ -48,6 +48,7 @@ namespace Nagi.Core
         private readonly IPlayniteAPI api;
         private readonly GlassSurfaces glass;
         private readonly MotionPublisher motion;
+        private readonly TextEntrance entrance;
         private readonly HomeModel model = new HomeModel();
         private readonly FrameMeter meter = new FrameMeter();
         private ContentControl host;
@@ -82,6 +83,7 @@ namespace Nagi.Core
             this.resources = resources;
             this.glass = glass;
             this.motion = motion;
+            entrance = new TextEntrance(motion, glass);
             this.running = running;
             this.settings = settings;
             this.squares = squares;
@@ -569,7 +571,7 @@ namespace Nagi.Core
             var info = VisualTree.Named<FrameworkElement>(host, InfoName);
             if (info == null || model.Info == null)
             {
-                info?.BeginAnimation(UIElement.OpacityProperty, null);
+                if (info != null) entrance.Settle(info);
                 model.Info = game;
                 return;
             }
@@ -580,9 +582,7 @@ namespace Nagi.Core
             {
                 if (version != textVersion) return;
                 model.Info = game;
-                var fadeIn = motion.Paced(new DoubleAnimation(1, profile.Focus) { EasingFunction = motion.MoveEase });
-                fadeIn.Freeze();
-                info.BeginAnimation(UIElement.OpacityProperty, fadeIn);
+                entrance.Play(info);
             };
             info.BeginAnimation(UIElement.OpacityProperty, fadeOut);
         }
@@ -619,7 +619,6 @@ namespace Nagi.Core
             WatchArtImages();
             model.ArtIsCover = wantedArtIsCover;
             model.Art = wantedArt;
-            glass.ArtChanged();
             if (!newPicture) return;
             artLoading = true;
             artTimeout.Stop();

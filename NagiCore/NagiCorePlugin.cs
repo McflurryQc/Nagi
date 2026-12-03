@@ -67,8 +67,8 @@ namespace Nagi.Core
             app.Dispatcher.Invoke(() =>
             {
                 var appearance = new AppearancePublisher(app.Resources, palettes);
-                glass = new GlassSurfaces(app.Dispatcher);
                 motion = new MotionPublisher(app.Resources);
+                glass = new GlassSurfaces(app.Dispatcher, motion, path => api.Database.GetFullFilePath(path));
                 Input = new InputRouter(app.Dispatcher);
                 topBar = new TopBar(app.Resources, app.Dispatcher);
                 hints = new HintBar(app.Resources);

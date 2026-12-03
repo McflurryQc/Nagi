@@ -712,89 +712,94 @@
     <!-- Home's info block for the selected game. -->
     <DataTemplate x:Key="NagiInfoTemplate">
         <StackPanel>
-            <StackPanel x:Name="NagiChips" Orientation="Horizontal" Margin="0,0,0,18" TextElement.Foreground="{DynamicResource NagiInkBrush}">
-                <Border x:Name="NagiPlatformBadge" Style="{DynamicResource NagiGlassStyle}" Width="38" Height="38" CornerRadius="19"
-                        Margin="0,0,10,0">
-                    <Grid Width="20" Height="20">
-                        <Path x:Name="Logo" Data="{Binding Badge}" Style="{DynamicResource NagiPlatformIconStyle}"
-                              Width="20" Height="20" />
-                        <Viewbox x:Name="Outline" Visibility="Collapsed">
-                            <Path Data="{Binding Badge}" Style="{DynamicResource NagiIconStyle}" />
-                        </Viewbox>
-                    </Grid>
-                </Border>
-                <Border x:Name="NagiPlayersChip" Style="{DynamicResource NagiGlassStyle}" Height="38" CornerRadius="19" Padding="14,0">
-                    <StackPanel Orientation="Horizontal">
-                        <Viewbox Width="18" Height="18" VerticalAlignment="Center">
-                            <Path Data="{DynamicResource NagiIconUsers}" Style="{DynamicResource NagiIconStyle}" />
-                        </Viewbox>
-                        <TextBlock Text="{Binding Players}" FontFamily="{DynamicResource NagiFont}" FontSize="15"
-                                   FontWeight="ExtraBold" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-            <TextBlock x:Name="NagiHomeTitle" Text="{Binding Name}" FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold"
-                       FontSize="{DynamicResource NagiTextDisplay}" Foreground="{DynamicResource NagiInkBrush}"
-                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="90"
-                       LineStackingStrategy="BlockLineHeight" MaxHeight="180">
-                <TextBlock.Effect>
-                    <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
-                </TextBlock.Effect>
-            </TextBlock>
-            <!-- Logos come in every shape: a wide one is held to the block's width, a tall one to two lines of title. -->
-            <Image x:Name="NagiHomeLogo" Source="{Binding Logo}" Visibility="Collapsed" HorizontalAlignment="Left"
-                   MaxWidth="640" MaxHeight="180" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality">
-                <Image.Effect>
-                    <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
-                </Image.Effect>
-            </Image>
-            <TextBlock Text="{Binding Meta}" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold" FontSize="20"
-                       Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,14,0,0" />
-            <WrapPanel x:Name="NagiGlance" Orientation="Horizontal" Margin="0,24,0,0" Visibility="Collapsed"
-                        TextElement.Foreground="{DynamicResource NagiInkBrush}" TextElement.FontFamily="{DynamicResource NagiFont}"
-                        TextElement.FontSize="19" TextElement.FontWeight="Bold">
-                <StackPanel x:Name="NagiGlanceHltb" Orientation="Horizontal">
-                    <Path Data="{DynamicResource NagiIconClock}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiAccentBrush}"
-                          VerticalAlignment="Center" />
-                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                        <TextBlock>
-                            <Run Text="{Binding Hltb.Value, Mode=OneWay}" FontSize="24" FontWeight="ExtraBold" />
-                            <Run Text="{Binding Hltb.Label, Mode=OneWay}" FontSize="15" FontWeight="SemiBold"
-                                 Foreground="{DynamicResource NagiMutedInkBrush}" />
-                        </TextBlock>
-                        <Grid Height="3" Margin="0,5,0,0">
-                            <Border CornerRadius="1.5" Background="{DynamicResource NagiInkBrush}" Opacity="0.15" />
-                            <Border CornerRadius="1.5" Background="{DynamicResource NagiAccentBrush}" RenderTransformOrigin="0,0.5">
-                                <Border.RenderTransform>
-                                    <ScaleTransform ScaleX="{Binding Hltb.Fraction, FallbackValue=0}" />
-                                </Border.RenderTransform>
-                            </Border>
+            <!-- Nagi Core plays the selected game's entrance on these two parts: the title first, the facts just after. -->
+            <StackPanel x:Name="NagiInfoTitle">
+                <StackPanel x:Name="NagiChips" Orientation="Horizontal" Margin="0,0,0,18" TextElement.Foreground="{DynamicResource NagiInkBrush}">
+                    <Border x:Name="NagiPlatformBadge" Style="{DynamicResource NagiGlassStyle}" Width="38" Height="38" CornerRadius="19"
+                            Margin="0,0,10,0">
+                        <Grid Width="20" Height="20">
+                            <Path x:Name="Logo" Data="{Binding Badge}" Style="{DynamicResource NagiPlatformIconStyle}"
+                                  Width="20" Height="20" />
+                            <Viewbox x:Name="Outline" Visibility="Collapsed">
+                                <Path Data="{Binding Badge}" Style="{DynamicResource NagiIconStyle}" />
+                            </Viewbox>
                         </Grid>
+                    </Border>
+                    <Border x:Name="NagiPlayersChip" Style="{DynamicResource NagiGlassStyle}" Height="38" CornerRadius="19" Padding="14,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="18" Height="18" VerticalAlignment="Center">
+                                <Path Data="{DynamicResource NagiIconUsers}" Style="{DynamicResource NagiIconStyle}" />
+                            </Viewbox>
+                            <TextBlock Text="{Binding Players}" FontFamily="{DynamicResource NagiFont}" FontSize="15"
+                                       FontWeight="ExtraBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <TextBlock x:Name="NagiHomeTitle" Text="{Binding Name}" FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold"
+                           FontSize="{DynamicResource NagiTextDisplay}" Foreground="{DynamicResource NagiInkBrush}"
+                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="90"
+                           LineStackingStrategy="BlockLineHeight" MaxHeight="180">
+                    <TextBlock.Effect>
+                        <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
+                    </TextBlock.Effect>
+                </TextBlock>
+                <!-- Logos come in every shape: a wide one is held to the block's width, a tall one to two lines of title. -->
+                <Image x:Name="NagiHomeLogo" Source="{Binding Logo}" Visibility="Collapsed" HorizontalAlignment="Left"
+                       MaxWidth="640" MaxHeight="180" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality">
+                    <Image.Effect>
+                        <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
+                    </Image.Effect>
+                </Image>
+            </StackPanel>
+            <StackPanel x:Name="NagiInfoFacts">
+                <TextBlock Text="{Binding Meta}" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold" FontSize="20"
+                           Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,14,0,0" />
+                <WrapPanel x:Name="NagiGlance" Orientation="Horizontal" Margin="0,24,0,0" Visibility="Collapsed"
+                            TextElement.Foreground="{DynamicResource NagiInkBrush}" TextElement.FontFamily="{DynamicResource NagiFont}"
+                            TextElement.FontSize="19" TextElement.FontWeight="Bold">
+                    <StackPanel x:Name="NagiGlanceHltb" Orientation="Horizontal">
+                        <Path Data="{DynamicResource NagiIconClock}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiAccentBrush}"
+                              VerticalAlignment="Center" />
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock>
+                                <Run Text="{Binding Hltb.Value, Mode=OneWay}" FontSize="24" FontWeight="ExtraBold" />
+                                <Run Text="{Binding Hltb.Label, Mode=OneWay}" FontSize="15" FontWeight="SemiBold"
+                                     Foreground="{DynamicResource NagiMutedInkBrush}" />
+                            </TextBlock>
+                            <Grid Height="3" Margin="0,5,0,0">
+                                <Border CornerRadius="1.5" Background="{DynamicResource NagiInkBrush}" Opacity="0.15" />
+                                <Border CornerRadius="1.5" Background="{DynamicResource NagiAccentBrush}" RenderTransformOrigin="0,0.5">
+                                    <Border.RenderTransform>
+                                        <ScaleTransform ScaleX="{Binding Hltb.Fraction, FallbackValue=0}" />
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
                     </StackPanel>
+                    <Border x:Name="NagiGlanceDivider" Width="1" Height="32" Margin="24,0" VerticalAlignment="Center"
+                            Background="{DynamicResource NagiInkBrush}" Opacity="0.2" />
+                    <StackPanel x:Name="NagiGlanceTrophies" Orientation="Horizontal">
+                        <Grid Width="26" Height="26" VerticalAlignment="Center">
+                            <Ellipse Stroke="{DynamicResource NagiInkBrush}" StrokeThickness="4" Opacity="0.16" />
+                            <Ellipse Stroke="{DynamicResource NagiAccentBrush}" StrokeThickness="4" StrokeDashCap="Flat"
+                                     StrokeDashArray="{Binding Trophies.RingDash}" RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform>
+                                    <RotateTransform Angle="-90" />
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                        </Grid>
+                        <TextBlock Text="{Binding Trophies.Text}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </WrapPanel>
+                <!-- Nagi Core finds these by name, moves focus between them and runs them. -->
+                <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
+                    <Button x:Name="NagiHomeMainAction" Style="{StaticResource NagiMainActionStyle}" Content="{Binding MainAction}" />
+                    <Button x:Name="NagiHomeDetails" Style="{StaticResource NagiGlassButtonStyle}" Content="Details" Margin="12,0,0,0" />
+                    <Button x:Name="NagiHomeGameMenu" Style="{StaticResource NagiGlassButtonStyle}" Padding="0" Margin="12,0,0,0"
+                            AutomationProperties.Name="Game settings">
+                        <Path Data="{DynamicResource NagiIconSettings}" Style="{DynamicResource NagiIconStyle}" />
+                    </Button>
                 </StackPanel>
-                <Border x:Name="NagiGlanceDivider" Width="1" Height="32" Margin="24,0" VerticalAlignment="Center"
-                        Background="{DynamicResource NagiInkBrush}" Opacity="0.2" />
-                <StackPanel x:Name="NagiGlanceTrophies" Orientation="Horizontal">
-                    <Grid Width="26" Height="26" VerticalAlignment="Center">
-                        <Ellipse Stroke="{DynamicResource NagiInkBrush}" StrokeThickness="4" Opacity="0.16" />
-                        <Ellipse Stroke="{DynamicResource NagiAccentBrush}" StrokeThickness="4" StrokeDashCap="Flat"
-                                 StrokeDashArray="{Binding Trophies.RingDash}" RenderTransformOrigin="0.5,0.5">
-                            <Ellipse.RenderTransform>
-                                <RotateTransform Angle="-90" />
-                            </Ellipse.RenderTransform>
-                        </Ellipse>
-                    </Grid>
-                    <TextBlock Text="{Binding Trophies.Text}" Margin="10,0,0,0" VerticalAlignment="Center" />
-                </StackPanel>
-            </WrapPanel>
-            <!-- Nagi Core finds these by name, moves focus between them and runs them. -->
-            <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
-                <Button x:Name="NagiHomeMainAction" Style="{StaticResource NagiMainActionStyle}" Content="{Binding MainAction}" />
-                <Button x:Name="NagiHomeDetails" Style="{StaticResource NagiGlassButtonStyle}" Content="Details" Margin="12,0,0,0" />
-                <Button x:Name="NagiHomeGameMenu" Style="{StaticResource NagiGlassButtonStyle}" Padding="0" Margin="12,0,0,0"
-                        AutomationProperties.Name="Game settings">
-                    <Path Data="{DynamicResource NagiIconSettings}" Style="{DynamicResource NagiIconStyle}" />
-                </Button>
             </StackPanel>
         </StackPanel>
         <DataTemplate.Triggers>
@@ -1027,14 +1032,14 @@
     <DataTemplate x:Key="NagiLibraryTemplate">
         <Grid>
             <!-- The band: the focused game's logo, or its name, over its facts; its genres and the grid's game count at the
-                 right. It fades as a whole, a moment after the art. -->
+                 right. A moment after the art, Nagi Core brings in the title, then the facts and the aside. -->
             <Grid x:Name="NagiLibraryInfo" Margin="96,100,96,0" Height="152" VerticalAlignment="Top">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Bottom" Margin="0,0,48,0">
-                    <Grid Height="96" HorizontalAlignment="Left">
+                    <Grid x:Name="NagiInfoTitle" Height="96" HorizontalAlignment="Left">
                         <Image x:Name="BandLogo" Source="{Binding Info.Logo}" Visibility="Collapsed" MaxWidth="520" MaxHeight="96"
                                Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom" RenderOptions.BitmapScalingMode="HighQuality">
                             <Image.Effect>
@@ -1049,7 +1054,7 @@
                             </TextBlock.Effect>
                         </TextBlock>
                     </Grid>
-                    <ItemsControl ItemsSource="{Binding Info.Facts}" Focusable="False" Margin="0,14,0,0">
+                    <ItemsControl x:Name="NagiInfoFacts" ItemsSource="{Binding Info.Facts}" Focusable="False" Margin="0,14,0,0">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Orientation="Horizontal" />
@@ -1072,7 +1077,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-                <StackPanel Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,2">
+                <StackPanel x:Name="NagiInfoAside" Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,2">
                     <TextBlock Text="{Binding Info.Genres}" TextAlignment="Right" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold"
                                FontSize="18" Foreground="{DynamicResource NagiMutedInkBrush}" />
                     <TextBlock Text="{Binding GameCount}" TextAlignment="Right" FontFamily="{DynamicResource NagiFont}" FontWeight="Bold"

@@ -85,6 +85,19 @@ namespace Nagi.Core.Tests
             Assert.True(profile.Lift && profile.Slide && profile.Zoom);
         }
 
+        [Theory]
+        [InlineData(MotionStyle.Fluid, 16, 40)]
+        [InlineData(MotionStyle.Calm, 16, 64)]
+        [InlineData(MotionStyle.Snappy, 16, 22)]
+        [InlineData(MotionStyle.Reduced, 0, 40)]
+        public void TextDriftsInAndItsFactsFollow(MotionStyle motion, double drift, double stagger)
+        {
+            var profile = Profile(motion);
+
+            Assert.Equal(drift, profile.Drift);
+            Assert.Equal(stagger, profile.Stagger.TotalMilliseconds);
+        }
+
         [Fact]
         public void ReducedKeepsOnlyShortFades()
         {
