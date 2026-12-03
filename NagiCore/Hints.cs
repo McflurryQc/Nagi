@@ -21,7 +21,7 @@ namespace Nagi.Core
         public string Label { get; }
     }
 
-    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, SettingsPalettes, QuickMenu, QuickConfirm }
+    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, SettingsPalettes, QuickMenu, QuickConfirm, GamePage, GamePageAbout }
 
     public static class ButtonLabels
     {
@@ -90,8 +90,10 @@ namespace Nagi.Core
     public static class HintSets
     {
         public const string LeftRight = "←→";
+        public const string UpDown = "↑↓";
 
-        public static IList<Hint> For(HintPlace place, ButtonStyle style, bool canReset = false)
+        // On the game page A reads as the focused action ("Play", "Resume", "Game settings").
+        public static IList<Hint> For(HintPlace place, ButtonStyle style, bool canReset = false, string action = null)
         {
             Hint On(PadButton button, string label) => new Hint(ButtonLabels.For(button, style), label);
             Hint Tabs(string label) => new Hint(ButtonLabels.For(PadButton.LB, style), label, ButtonLabels.For(PadButton.RB, style));
@@ -111,6 +113,11 @@ namespace Nagi.Core
                 case HintPlace.LibraryRail: return new List<Hint> { On(PadButton.A, "Jump"), On(PadButton.B, "Back") };
                 case HintPlace.TopBar:
                 case HintPlace.HomeActions: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
+                case HintPlace.GamePage:
+                case HintPlace.GamePageAbout:
+                    hints = new List<Hint> { On(PadButton.A, action ?? "Select"), On(PadButton.X, "Game settings"), Tabs("Tabs"), On(PadButton.B, "Back") };
+                    if (place == HintPlace.GamePageAbout) hints.Insert(2, new Hint(UpDown, "Scroll"));
+                    return hints;
                 case HintPlace.SettingsGroups: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.B, "Close") };
                 case HintPlace.QuickMenu: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Close") };
                 case HintPlace.QuickConfirm: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Cancel") };
@@ -133,14 +140,15 @@ namespace Nagi.Core
         }
     }
 
-    // own footer prompts (NagiPlayniteHintsVisibility) only when no Nagi place has focus.
-    // own footer prompts (NagiPlayniteHintsVisibility) only while Library's list has focus, the one place they act.
+    // Publishes the hints for the place that has focus; Playnite shows its own footer prompts (NagiPlayniteHintsVisibility)
+    // only when no Nagi place has focus.
     public sealed class HintBar
     {
         private readonly ResourceDictionary resources;
         private ButtonStyle style;
         private HintPlace place;
         private bool canReset;
+        private string action;
 
         public HintBar(ResourceDictionary resources)
         {
@@ -172,17 +180,18 @@ namespace Nagi.Core
             return template;
         }
 
-        public void Show(HintPlace next, bool reset = false)
+        public void Show(HintPlace next, bool reset = false, string nextAction = null)
         {
-            if (next == place && reset == canReset) return;
+            if (next == place && reset == canReset && nextAction == action) return;
             place = next;
             canReset = reset;
+            action = nextAction;
             Publish();
         }
 
         private void Publish()
         {
-            resources["NagiHints"] = HintSets.For(place, style, canReset);
+            resources["NagiHints"] = HintSets.For(place, style, canReset, action);
             resources["NagiPlayniteHintsVisibility"] = place == HintPlace.None ? Visibility.Visible : Visibility.Collapsed;
         }
     }
