@@ -28,6 +28,8 @@ namespace Nagi.Core
     public sealed class HomeGame : Observable
     {
         private ImageSource cover;
+        private ImageSource logo;
+        private string meta;
 
         public HomeGame(Game game, Func<string, Geometry> icon)
         {
@@ -58,6 +60,36 @@ namespace Nagi.Core
             get => cover;
             set => Set(ref cover, value);
         }
+
+        // Extra Metadata Loader's logo, decoded the first time the game's title shows.
+        public string LogoPath { get; set; }
+
+        public bool LogoTried { get; set; }
+
+        public ImageSource Logo
+        {
+            get => logo;
+            set
+            {
+                Set(ref logo, value);
+                Notify(nameof(HasLogo));
+            }
+        }
+
+        public bool HasLogo => logo != null;
+
+        // Worked out each time the title shows, so "2 h ago" stays true.
+        public string Meta
+        {
+            get => meta;
+            set => Set(ref meta, value);
+        }
+
+        public void RefreshMeta(DateTime now) =>
+            Meta = MetaText.For(Game.Playtime, Local(Game.LastActivity), Local(Game.Added), now);
+
+        private static DateTime? Local(DateTime? date) =>
+            date?.Kind == DateTimeKind.Utc ? date.Value.ToLocalTime() : date;
     }
 
     // What Home's theme templates bind to: NagiHomeTemplate (info and shelf) and NagiHomeArtTemplate (the art).

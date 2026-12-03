@@ -516,7 +516,7 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
-                <TextBlock Text="{Binding Info.Name}" FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold"
+                <TextBlock x:Name="NagiHomeTitle" Text="{Binding Info.Name}" FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold"
                            FontSize="{DynamicResource NagiTextDisplay}" Foreground="{DynamicResource NagiInkBrush}"
                            TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="90"
                            LineStackingStrategy="BlockLineHeight" MaxHeight="180">
@@ -524,6 +524,15 @@
                         <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
                     </TextBlock.Effect>
                 </TextBlock>
+                <!-- Logos come in every shape: a wide one is held to the block's width, a tall one to two lines of title. -->
+                <Image x:Name="NagiHomeLogo" Source="{Binding Info.Logo}" Visibility="Collapsed" HorizontalAlignment="Left"
+                       MaxWidth="640" MaxHeight="180" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality">
+                    <Image.Effect>
+                        <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
+                    </Image.Effect>
+                </Image>
+                <TextBlock Text="{Binding Info.Meta}" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold" FontSize="20"
+                           Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,14,0,0" />
             </StackPanel>
 
             <StackPanel HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="72,0,0,92">
@@ -566,6 +575,10 @@
             </DataTrigger>
             <DataTrigger Binding="{Binding Info.Players}" Value="{x:Null}">
                 <Setter TargetName="NagiPlayersChip" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Info.HasLogo}" Value="True">
+                <Setter TargetName="NagiHomeTitle" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="NagiHomeLogo" Property="Visibility" Value="Visible" />
             </DataTrigger>
             <MultiDataTrigger>
                 <MultiDataTrigger.Conditions>
