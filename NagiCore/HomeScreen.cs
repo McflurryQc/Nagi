@@ -122,7 +122,7 @@ namespace Nagi.Core
         {
             var games = HomeShelves.JumpBackIn(api.Database.Games);
             model.Games.Clear();
-            foreach (var game in games) model.Games.Add(new HomeGame(game));
+            foreach (var game in games) model.Games.Add(new HomeGame(game, key => host.TryFindResource(key) as Geometry));
             model.ShelfTitle = "Jump back in";
 
             var kinds = model.Games.Select(g => HomeShelves.ArtFor(HasFile(g.Game.BackgroundImage), HasFile(g.Game.CoverImage))).ToList();

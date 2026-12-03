@@ -495,6 +495,27 @@
 
             <!-- Long titles reach past the full scrim; as large text they need 3:1, which the shadow keeps there. -->
             <StackPanel x:Name="NagiHomeInfo" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="72,0,0,470" Width="1200">
+                <StackPanel x:Name="NagiChips" Orientation="Horizontal" Margin="0,0,0,18" TextElement.Foreground="{DynamicResource NagiInkBrush}">
+                    <Border x:Name="NagiPlatformBadge" Style="{DynamicResource NagiGlassStyle}" Width="38" Height="38" CornerRadius="19"
+                            Margin="0,0,10,0">
+                        <Grid Width="20" Height="20">
+                            <Path x:Name="Logo" Data="{Binding Info.Badge}" Style="{DynamicResource NagiPlatformIconStyle}"
+                                  Width="20" Height="20" />
+                            <Viewbox x:Name="Outline" Visibility="Collapsed">
+                                <Path Data="{Binding Info.Badge}" Style="{DynamicResource NagiIconStyle}" />
+                            </Viewbox>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="NagiPlayersChip" Style="{DynamicResource NagiGlassStyle}" Height="38" CornerRadius="19" Padding="14,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="18" Height="18" VerticalAlignment="Center">
+                                <Path Data="{DynamicResource NagiIconUsers}" Style="{DynamicResource NagiIconStyle}" />
+                            </Viewbox>
+                            <TextBlock Text="{Binding Info.Players}" FontFamily="{DynamicResource NagiFont}" FontSize="15"
+                                       FontWeight="ExtraBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
                 <TextBlock Text="{Binding Info.Name}" FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold"
                            FontSize="{DynamicResource NagiTextDisplay}" Foreground="{DynamicResource NagiInkBrush}"
                            TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="90"
@@ -535,6 +556,25 @@
             <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                           Margin="0,0,72,23" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
         </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Info.Badge}" Value="{x:Null}">
+                <Setter TargetName="NagiPlatformBadge" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Info.BadgeIsOutline}" Value="True">
+                <Setter TargetName="Logo" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Outline" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Info.Players}" Value="{x:Null}">
+                <Setter TargetName="NagiPlayersChip" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Info.Badge}" Value="{x:Null}" />
+                    <Condition Binding="{Binding Info.Players}" Value="{x:Null}" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="NagiChips" Property="Visibility" Value="Collapsed" />
+            </MultiDataTrigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
     <Style TargetType="{x:Type Main}">
