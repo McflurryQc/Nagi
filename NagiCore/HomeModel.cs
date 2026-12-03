@@ -29,11 +29,15 @@ namespace Nagi.Core
     {
         private ImageSource cover;
 
-        public HomeGame(Game game)
+        public HomeGame(Game game, Func<string, Geometry> icon)
         {
             Game = game;
             Name = game.Name;
             IsInstalled = game.IsInstalled;
+            Players = PlayersText.For(game.Features?.Select(f => f.Name));
+            var badge = PlatformBadge.KeyFor(game.Platforms?.Select(p => p.SpecificationId), game.Source?.Name);
+            Badge = badge == null ? null : icon(badge);
+            BadgeIsOutline = badge == PlatformBadge.PcIcon;
         }
 
         public Game Game { get; }
@@ -41,6 +45,13 @@ namespace Nagi.Core
         public string Name { get; }
 
         public bool IsInstalled { get; }
+
+        public string Players { get; }
+
+        public Geometry Badge { get; }
+
+        // Store and console logos are filled shapes; the PC icon is a Lucide outline.
+        public bool BadgeIsOutline { get; }
 
         public ImageSource Cover
         {
