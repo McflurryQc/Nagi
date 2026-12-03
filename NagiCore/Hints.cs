@@ -21,7 +21,7 @@ namespace Nagi.Core
         public string Label { get; }
     }
 
-    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, SettingsPalettes, QuickMenu, QuickConfirm, GamePage, GamePageAbout, RunningGame }
+    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, SettingsPalettes, QuickMenu, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard }
 
     public static class ButtonLabels
     {
@@ -125,6 +125,7 @@ namespace Nagi.Core
                     hints = new List<Hint> { On(PadButton.A, action ?? RunningViewModel.BackLabel) };
                     if (hints[0].Label != RunningViewModel.BackLabel) hints.Add(On(PadButton.B, RunningViewModel.BackLabel));
                     return hints;
+                case HintPlace.SessionCard: return new List<Hint> { On(PadButton.A, action ?? "Select"), On(PadButton.B, SessionText.CloseLabel) };
                 case HintPlace.SettingsGroups: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.B, "Close") };
                 case HintPlace.QuickMenu: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Close") };
                 case HintPlace.QuickConfirm: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Cancel") };

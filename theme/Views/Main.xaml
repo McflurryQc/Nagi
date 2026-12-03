@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib"
                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                     xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
                     mc:Ignorable="d">
@@ -591,6 +592,117 @@
 
     <DataTemplate x:Key="NagiQuickLabelTemplate">
         <TextBlock Text="{Binding Label}" FontSize="17" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" />
+    </DataTemplate>
+
+    <Style x:Key="NagiSessionButtonStyle" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="Fill" Height="60" CornerRadius="30" Padding="30,0"
+                                TextElement.Foreground="{DynamicResource NagiInkBrush}" TextElement.FontFamily="{DynamicResource NagiFont}"
+                                TextElement.FontSize="20" TextElement.FontWeight="ExtraBold">
+                            <Border.Background>
+                                <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.1" />
+                            </Border.Background>
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <Border x:Name="Ring" Margin="-6" CornerRadius="36" BorderThickness="{DynamicResource NagiFocusRingBorder}"
+                                BorderBrush="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Tag">
+                            <Trigger.Value>
+                                <sys:Boolean>True</sys:Boolean>
+                            </Trigger.Value>
+                            <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
+                            <Setter TargetName="Fill" Property="TextElement.Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="NagiSessionTileStyle" TargetType="Border">
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="20,18" />
+        <Setter Property="Margin" Value="7,0" />
+        <Setter Property="Background">
+            <Setter.Value>
+                <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.06" />
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The card after a game. Nagi Core sets the model, marks the focused button through Tag and fades NagiSessionCardPanel.
+         Saves and View captures are placeholders until save backups and captures exist. -->
+    <DataTemplate x:Key="NagiSessionCardTemplate">
+        <Grid Background="{DynamicResource NagiScrimBrush}" TextElement.FontFamily="{DynamicResource NagiFont}"
+              TextElement.Foreground="{DynamicResource NagiInkBrush}">
+            <Border IsHitTestVisible="False" Opacity="0.22">
+                <Border.Background>
+                    <RadialGradientBrush Center="0.5,0" GradientOrigin="0.5,0" RadiusX="0.9" RadiusY="0.7">
+                        <GradientStop Color="{DynamicResource NagiWarningColor}" Offset="0" />
+                        <GradientStop Color="Transparent" Offset="1" />
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
+
+            <Border x:Name="NagiSessionCardPanel" Background="{DynamicResource NagiSurfaceBrush}" CornerRadius="28" Padding="44"
+                    Width="1120" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" BlurRadius="100" ShadowDepth="40" Direction="270" Opacity="0.5" />
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="YOU PLAYED" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                    <DockPanel Margin="0,6,0,0">
+                        <TextBlock Text="{Binding Length}" FontSize="88" FontWeight="ExtraBold" VerticalAlignment="Bottom" />
+                        <TextBlock Text="{Binding Name}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource NagiMutedInkBrush}"
+                                   VerticalAlignment="Bottom" Margin="18,0,0,20" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                    <UniformGrid Rows="1" Margin="-7,32,-7,0">
+                        <Border Style="{StaticResource NagiSessionTileStyle}">
+                            <StackPanel>
+                                <TextBlock Text="Total" FontSize="15" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                <TextBlock Text="{Binding Total}" FontSize="28" FontWeight="ExtraBold" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource NagiSessionTileStyle}" Visibility="{Binding TrophiesVisibility}">
+                            <StackPanel>
+                                <TextBlock Text="New trophies" FontSize="15" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                <TextBlock x:Name="Trophies" Text="{Binding Trophies}" FontSize="28" FontWeight="ExtraBold" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource NagiSessionTileStyle}" Opacity="0.45">
+                            <StackPanel>
+                                <TextBlock Text="Saves" FontSize="15" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                <TextBlock Text="Not set up" FontSize="28" FontWeight="ExtraBold" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                    <StackPanel Orientation="Horizontal" Margin="0,32,0,0">
+                        <Button x:Name="NagiSessionMain" Style="{StaticResource NagiSessionButtonStyle}" Content="{Binding MainLabel}"
+                                Tag="{Binding MainFocused}" />
+                        <Button x:Name="NagiSessionCaptures" Style="{StaticResource NagiSessionButtonStyle}" Content="View captures"
+                                IsEnabled="False" Opacity="0.45" Margin="12,0,0,0" />
+                        <Button x:Name="NagiSessionPlayAgain" Style="{StaticResource NagiSessionButtonStyle}" Content="Play again"
+                                Tag="{Binding AgainFocused}" Margin="12,0,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                          Margin="0,0,72,23" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
+        </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding TrophiesGained}" Value="True">
+                <Setter TargetName="Trophies" Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
     <DataTemplate x:Key="NagiQuickMenuTemplate">
@@ -1398,6 +1510,10 @@
 
                         <GameStatus x:Name="PART_ElemGameStatus" Grid.RowSpan="3"
                                      HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+
+                        <ContentControl x:Name="NagiSessionCardHost" Focusable="False" IsTabStop="False"
+                                        Visibility="{DynamicResource NagiSessionCardVisibility}"
+                                        ContentTemplate="{DynamicResource NagiSessionCardTemplate}" />
 
                         <ContentControl x:Name="NagiQuickMenuHost" Focusable="False" IsTabStop="False"
                                         Visibility="{DynamicResource NagiQuickMenuVisibility}"

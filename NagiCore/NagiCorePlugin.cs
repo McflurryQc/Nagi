@@ -25,6 +25,7 @@ namespace Nagi.Core
         private GamePage page;
         private RunningView runningView;
         private LaunchWatch launch;
+        private SessionCard sessionCard;
         private SquareKeys keys;
         private SquareArt squares;
         private readonly RunningGames running = new RunningGames();
@@ -84,11 +85,13 @@ namespace Nagi.Core
                 var quickMenu = new QuickMenu(api, app.Resources, motion, running, settingsScreen, () => shell != null && shell.NagiInFront);
                 launch = new LaunchWatch(api, app.Dispatcher);
                 runningView = new RunningView(api, app.Resources, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen);
+                sessionCard = new SessionCard(api, app.Resources, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
-                    library = new LibraryScreen(api, app.Resources, motion, () => Settings.Current), topBar, hints, settingsScreen, quickMenu, motion, page, runningView);
+                    library = new LibraryScreen(api, app.Resources, motion, () => Settings.Current), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard);
                 Input.Listen(page.Handle, page.Owns);
                 Input.Listen(runningView.Handle, runningView.Owns);
                 Input.PadBackPressed += runningView.PadBack;
+                Input.Listen(sessionCard.Handle, sessionCard.Owns);
                 Input.Listen(quickMenu.Handle, quickMenu.Owns);
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
@@ -145,6 +148,11 @@ namespace Nagi.Core
         {
             if (!active) return;
             launch?.Starting(args.Game, args.SourceAction);
+            var game = args.Game;
+            Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (shell != null) sessionCard?.Starting(game.Id, game.Name, shell.Origin);
+            }));
         }
 
         public override void OnGameStarted(OnGameStartedEventArgs args)
@@ -154,6 +162,7 @@ namespace Nagi.Core
             launch?.Started(args.Game.Id);
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
+                sessionCard?.Started(args.Game.Id);
                 home?.RefreshActions();
                 page?.RefreshAction();
                 runningView?.Refresh();
@@ -164,9 +173,14 @@ namespace Nagi.Core
         {
             if (!active) return;
             running.Stopped(args.Game.Id);
+            var cancelled = launch != null && launch.WasCancelled(args.Game.Id);
             launch?.Stopped(args.Game.Id);
             shell?.AfterGame();
-            Application.Current?.Dispatcher.BeginInvoke(new Action(() => page?.RefreshAction()));
+            Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                page?.RefreshAction();
+                sessionCard?.Stopped(args.Game.Id, args.ElapsedSeconds, cancelled);
+            }));
         }
 
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
