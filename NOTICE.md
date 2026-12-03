@@ -16,6 +16,8 @@ Assets that came with the template, as Playnite ships them:
 - `theme\Fonts\icofont.ttf`: IcoFont.
 - `theme\Audio\navigation.wav`, `theme\Audio\activation.wav`: Kenney, https://www.kenney.nl, CC0.
 - `theme\Audio\background.mp3`: "Shades of Orange" from ZapSplat, https://www.zapsplat.com, attribution licence.
+- `theme\Images\applogo*`, `theme\Images\custom_cover_background.png`, `theme\Images\ButtonPrompts\`: Playnite's own,
+  under its MIT License above.
 
 ## Fonts
 
@@ -25,7 +27,8 @@ Assets that came with the template, as Playnite ships them:
 - `NagiGlyph` in `theme\Media.xaml`: the outline of 凪 (U+51EA) from Zen Kaku Gothic New Bold,
   https://github.com/googlefonts/zen-kakugothic, Copyright 2022 The Zen Kaku Gothic Project Authors, SIL Open Font
   License 1.1 (full text in `theme\Fonts\ZenKakuGothicNew-OFL.txt`). Converted to path geometry by
-  `tools\make-glyph.ps1`; no font file ships.
+  `tools\make-glyph.ps1`; no font file ships. `NagiCore\icon.png` draws the same outline, made by
+  `tools\make-brand-images.ps1`.
 
 ## Icons
 
