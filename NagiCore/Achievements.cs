@@ -35,9 +35,9 @@ namespace Nagi.Core
 
         public DoubleCollection RingDash { get; }
 
-        public static DoubleCollection DashFor(double fraction)
+        public static DoubleCollection DashFor(double fraction, double size = RingSize, double thickness = RingThickness)
         {
-            var around = Math.PI * (RingSize - RingThickness) / RingThickness;
+            var around = Math.PI * (size - thickness) / thickness;
             var dash = new DoubleCollection { fraction * around, around };
             dash.Freeze();
             return dash;

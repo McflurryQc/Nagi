@@ -1,0 +1,417 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using Playnite.SDK;
+using Playnite.SDK.Models;
+
+namespace Nagi.Core
+{
+    public sealed class BeatMark
+    {
+        public BeatMark(double at)
+        {
+            Before = new GridLength(at, GridUnitType.Star);
+            After = new GridLength(1 - at, GridUnitType.Star);
+        }
+
+        public GridLength Before { get; }
+        public GridLength After { get; }
+    }
+
+    public sealed class PageTabItem : Observable
+    {
+        private bool isCurrent;
+
+        public PageTabItem(GamePageTab tab, Action<GamePageTab> pick)
+        {
+            Tab = tab;
+            Label = tab.ToString();
+            Pick = new ActionCommand(() => pick(tab));
+        }
+
+        public GamePageTab Tab { get; }
+        public string Label { get; }
+        public ICommand Pick { get; }
+
+        public bool IsCurrent
+        {
+            get => isCurrent;
+            set => Set(ref isCurrent, value);
+        }
+    }
+
+    // What the theme's NagiGamePage layer binds to.
+    public sealed class GamePageModel : Observable
+    {
+        public const double RingSize = 112;
+        public const double RingThickness = 10;
+
+        private BeatCard beat;
+        private GamePageTab tab;
+
+        public GamePageModel(HomeGame info, string backLabel, IList<GameFact> facts, IList<GameFact> allFacts, bool hasDescription,
+            Action<GamePageTab> pickTab)
+        {
+            Info = info;
+            BackLabel = backLabel;
+            InstallText = Core.InstallText.For(info.Game.IsInstalled, info.Game.InstallSize);
+            Facts = facts;
+            AllFacts = allFacts;
+            HasDescription = hasDescription;
+            Tabs = PageTabs.Order.Select(t => new PageTabItem(t, pickTab)).ToList();
+            Tabs[0].IsCurrent = true;
+            info.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName != nameof(HomeGame.Trophies)) return;
+                Notify(nameof(TrophyRingDash));
+                Notify(nameof(TrophyLine));
+                Notify(nameof(HasCards));
+            };
+        }
+
+        public HomeGame Info { get; }
+        public string BackLabel { get; }
+        public string InstallText { get; }
+        public IList<GameFact> Facts { get; }
+        public IList<GameFact> AllFacts { get; }
+        public bool HasFacts => Facts.Count > 0;
+        public bool HasDescription { get; }
+        public IList<PageTabItem> Tabs { get; }
+
+        public BeatCard Beat
+        {
+            get => beat;
+            set
+            {
+                Set(ref beat, value);
+                Notify(nameof(BeatMarks));
+                Notify(nameof(HasCards));
+            }
+        }
+
+        public IList<BeatMark> BeatMarks => beat?.Marks.Select(m => new BeatMark(m)).ToList() ?? new List<BeatMark>();
+
+        public DoubleCollection TrophyRingDash => Info.Trophies == null ? null : TrophyCount.DashFor(Info.Trophies.Fraction, RingSize, RingThickness);
+
+        public string TrophyLine
+        {
+            get
+            {
+                var trophies = Info.Trophies;
+                if (trophies == null) return null;
+                return trophies.IsComplete ? "All unlocked" : Math.Round(trophies.Fraction * 100, MidpointRounding.AwayFromZero) + "% unlocked";
+            }
+        }
+
+        public bool HasCards => beat != null || HasFacts || Info.Trophies != null;
+
+        public GamePageTab Tab
+        {
+            get => tab;
+            set
+            {
+                Set(ref tab, value);
+                foreach (var item in Tabs) item.IsCurrent = item.Tab == value;
+                Notify(nameof(IsAbout));
+            }
+        }
+
+        public bool IsAbout => tab == GamePageTab.About;
+    }
+
+    // Nagi's game page: Playnite's details view (PART_ElemGameDetails) with the theme's NagiGamePage layer, which Nagi Core
+    // fills when the view opens. Playnite keeps opening it, closing it on B and filling its own parts (art, description).
+    public sealed class GamePage
+    {
+        public const string DetailsName = "PART_ElemGameDetails";
+        public const string PageName = "NagiGamePage";
+        public const string ScrollName = "PART_ScrollHtmlDescription";
+        private static readonly string[] ActionNames = { "NagiGamePageMain", "NagiGamePageGameMenu" };
+        private const int LogoDecodeWidth = 800;
+
+        // About's facts column in the theme; the description stops short of it.
+        private const double AboutFactsWidth = 560;
+
+        private readonly IPlayniteAPI api;
+        private readonly ResourceDictionary resources;
+        private readonly MotionPublisher motion;
+        private readonly TextEntrance entrance;
+        private readonly RunningGames running;
+        private readonly Func<NagiSettings> settings;
+        private Window window;
+        private PlayniteMain playnite;
+        private AddonData addons;
+        private Func<string> backLabel;
+        private FrameworkElement details;
+        private GamePageModel model;
+        private int actionIndex;
+        private ScrollGlide glide;
+
+        public GamePage(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings)
+        {
+            this.api = api;
+            this.resources = resources;
+            this.motion = motion;
+            this.running = running;
+            this.settings = settings;
+            entrance = new TextEntrance(motion);
+        }
+
+        public event Action FocusMoved;
+
+        // The game menu is a window of its own; focus comes back to the page when the main window is active again.
+        public event Action HandedToPlaynite;
+
+        public bool IsOpen => details != null && details.IsVisible && model != null;
+
+        public HintPlace HintPlace => model?.Tab == GamePageTab.About ? HintPlace.GamePageAbout : HintPlace.GamePage;
+
+        public string ActionLabel => actionIndex == 0 ? model?.Info.MainAction : "Game settings";
+
+        public bool Attach(Window mainWindow, PlayniteMain playniteMain, AddonData addonData, Func<string> back)
+        {
+            window = mainWindow;
+            playnite = playniteMain;
+            addons = addonData;
+            backLabel = back;
+            details = VisualTree.Named<FrameworkElement>(window, DetailsName);
+            if (details == null || playnite == null)
+            {
+                NagiLog.Info("Game page: the theme has no " + DetailsName + "; details stay Playnite's");
+                return false;
+            }
+
+            resources["NagiGamePageVisibility"] = Visibility.Visible;
+            resources["NagiGamePagePlayniteVisibility"] = Visibility.Collapsed;
+            resources["NagiGamePageDescriptionMargin"] = new Thickness(72, 0, 72 + AboutFactsWidth + 40, 0);
+            details.IsVisibleChanged += (s, e) =>
+            {
+                if ((bool)e.NewValue) details.Dispatcher.BeginInvoke(new Action(Opened), DispatcherPriority.Loaded);
+                else Closed();
+            };
+            details.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
+            api.Database.Games.ItemUpdated += (s, e) =>
+            {
+                var shown = model?.Info.Game.Id;
+                if (shown == null || e.UpdatedItems?.Any(u => u.NewData?.Id == shown) != true) return;
+                details.Dispatcher.BeginInvoke(new Action(() => Rebuild(shown.Value)), DispatcherPriority.Background);
+            };
+            return true;
+        }
+
+        public bool Owns(PadButton button) => IsOpen && window.IsActive && button != PadButton.B && button != PadButton.Guide;
+
+        // The page takes every button but B (Playnite closes the view) and Guide (the Quick menu opens over the page).
+        public bool Handle(NagiInput input)
+        {
+            if (!IsOpen || !window.IsActive) return false;
+            var press = input.Kind == InputKind.Press;
+            var acts = press || input.Kind == InputKind.Repeat;
+            switch (input.Action)
+            {
+                case NagiAction.Back:
+                case NagiAction.QuickMenu:
+                    return false;
+                case NagiAction.PreviousTab:
+                case NagiAction.NextTab:
+                    if (press) ShowTab(PageTabs.Step(model.Tab, input.Action == NagiAction.NextTab ? 1 : -1));
+                    break;
+                case NagiAction.GameMenu:
+                    if (press) Activate(1);
+                    break;
+                case NagiAction.MoveLeft:
+                case NagiAction.MoveRight:
+                    if (acts) FocusAction(actionIndex + (input.Action == NagiAction.MoveRight ? 1 : -1));
+                    break;
+                case NagiAction.MoveUp:
+                case NagiAction.MoveDown:
+                    if (acts && model.Tab == GamePageTab.About) glide?.Step(input.Action == NagiAction.MoveDown ? 1 : -1);
+                    break;
+                case NagiAction.Confirm:
+                    if (press) Activate(actionIndex);
+                    break;
+            }
+
+            return true;
+        }
+
+        public void Focus() => details?.Dispatcher.BeginInvoke(new Action(() => FocusAction(actionIndex)), DispatcherPriority.Loaded);
+
+        public void RefreshAction()
+        {
+            if (model == null) return;
+            model.Info.RefreshAction();
+            FocusMoved?.Invoke();
+        }
+
+        private void Opened()
+        {
+            if (!details.IsVisible || !(playnite.SelectedGameId is Guid id)) return;
+            if (!Build(id)) return;
+            actionIndex = 0;
+            details.Opacity = 0;
+            var fade = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Move) { EasingFunction = motion.MoveEase });
+            details.BeginAnimation(UIElement.OpacityProperty, fade);
+            var page = VisualTree.Named<FrameworkElement>(details, PageName);
+            if (page != null) entrance.Play(page);
+            FocusAction(0);
+        }
+
+        private void Closed()
+        {
+            glide?.Stop();
+            glide = null;
+            model = null;
+        }
+
+        private bool Build(Guid id)
+        {
+            var game = api.Database.Games.Get(id);
+            var page = VisualTree.Named<FrameworkElement>(details, PageName);
+            if (game == null || page == null)
+            {
+                NagiLog.Info(page == null ? "Game page: the details view has no " + PageName : "Game page: no game " + id);
+                return false;
+            }
+
+            var tab = model?.Tab ?? GamePageTab.Overview;
+            var info = new HomeGame(game, key => details.TryFindResource(key) as Geometry) { LogoPath = HomeGame.LogoPathFor(api, game) };
+            info.RefreshMeta(DateTime.Now);
+            info.RefreshAction();
+            info.LogoTried = true;
+            info.Logo = ArtLoader.Decode(info.LogoPath, LogoDecodeWidth);
+            var source = GameFactSource.From(game);
+            model = new GamePageModel(info, backLabel(), GameFacts.Card(source), GameFacts.About(source),
+                !string.IsNullOrWhiteSpace(game.Description), ShowTab) { Tab = tab };
+            page.DataContext = model;
+            var scroller = VisualTree.Named<ScrollViewer>(details, ScrollName);
+            if (glide == null && scroller != null) glide = new ScrollGlide(scroller, motion);
+            ReadAddons(model);
+            NagiLog.Info($"Game page: {game.Name}, {model.InstallText}, from {model.BackLabel}, facts {model.Facts.Count}, about {model.AllFacts.Count}");
+            return true;
+        }
+
+        // A metadata download or an install changes the game while its page is open.
+        private void Rebuild(Guid id)
+        {
+            if (!IsOpen || model.Info.Game.Id != id) return;
+            Build(id);
+            FocusMoved?.Invoke();
+        }
+
+        private void ReadAddons(GamePageModel shown)
+        {
+            var achievements = addons?.Achievements;
+            var hltb = addons?.Hltb;
+            if (achievements == null && hltb == null)
+            {
+                NagiLog.Info("Game page: no HowLongToBeat or Playnite Achievements data");
+                return;
+            }
+
+            var game = shown.Info.Game;
+            Task.Run(() =>
+            {
+                var trophies = achievements?.Read(game.Id);
+                var times = hltb?.Read(game.Id);
+                details.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    shown.Info.Trophies = trophies;
+                    shown.Beat = BeatCard.For(times, settings().HltbTimes, game.Playtime);
+                    NagiLog.Info($"Game page: {game.Name} cards: times {(shown.Beat != null ? "yes" : "no")}, facts {(shown.HasFacts ? "yes" : "no")}, trophies {(trophies != null ? trophies.Text : "no")}");
+                }));
+            }).ContinueWith(t => NagiLog.Error("Game page: add-on data failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+        }
+
+        private void ShowTab(GamePageTab tab)
+        {
+            if (model == null || model.Tab == tab) return;
+            model.Tab = tab;
+            glide?.Reset();
+            FocusMoved?.Invoke();
+        }
+
+        private void FocusAction(int at)
+        {
+            actionIndex = Math.Max(0, Math.Min(ActionNames.Length - 1, at));
+            VisualTree.Named<Control>(details, ActionNames[actionIndex])?.Focus();
+            FocusMoved?.Invoke();
+        }
+
+        private void Activate(int action)
+        {
+            var game = model?.Info.Game;
+            if (game == null) return;
+            if (action == 1)
+            {
+                if (playnite.OpenGameMenu(game.Id)) HandedToPlaynite?.Invoke();
+                NagiLog.Info("Game page: game menu of " + game.Name);
+                return;
+            }
+
+            NagiLog.Info($"Game page: {model.Info.MainAction} {game.Name}");
+            if (game.IsRunning) running.Resume(game.Id);
+            else if (!game.IsInstalled) api.InstallGame(game.Id);
+            else api.StartGame(game.Id);
+        }
+
+        private void OnClicked(object sender, RoutedEventArgs e)
+        {
+            if (!(e.OriginalSource is FrameworkElement element)) return;
+            var at = Array.IndexOf(ActionNames, element.Name);
+            if (at < 0) return;
+            actionIndex = at;
+            Activate(at);
+        }
+    }
+
+    // Up and Down glide the description by a fifth of its height, a repeat continuing from where the last glide is going.
+    public sealed class ScrollGlide
+    {
+        private static readonly DependencyProperty OffsetProperty = DependencyProperty.RegisterAttached("Offset", typeof(double), typeof(ScrollGlide),
+            new PropertyMetadata(0.0, (d, e) => (d as ScrollViewer)?.ScrollToVerticalOffset((double)e.NewValue)));
+
+        private readonly ScrollViewer scroller;
+        private readonly MotionPublisher motion;
+        private double target;
+
+        public ScrollGlide(ScrollViewer scroller, MotionPublisher motion)
+        {
+            this.scroller = scroller;
+            this.motion = motion;
+        }
+
+        public void Step(int direction)
+        {
+            var from = scroller.VerticalOffset;
+            if (Math.Abs(target - from) > scroller.ViewportHeight) target = from;
+            target = Math.Max(0, Math.Min(scroller.ScrollableHeight, target + direction * Math.Max(40, scroller.ViewportHeight / 5)));
+            if (!motion.Profile.Slide)
+            {
+                Stop();
+                scroller.ScrollToVerticalOffset(target);
+                return;
+            }
+
+            var glide = motion.Paced(new DoubleAnimation(from, target, motion.Profile.Move) { EasingFunction = motion.MoveEase });
+            scroller.BeginAnimation(OffsetProperty, glide);
+        }
+
+        public void Reset()
+        {
+            Stop();
+            target = 0;
+            scroller.ScrollToVerticalOffset(0);
+        }
+
+        public void Stop() => scroller.BeginAnimation(OffsetProperty, null);
+    }
+}

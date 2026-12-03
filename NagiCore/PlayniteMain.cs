@@ -64,6 +64,16 @@ namespace Nagi.Core
 
         public bool DetailsOpen => detailsVisible?.GetValue(viewModel, null) is bool open && open;
 
+        // The game Playnite's details view shows: the one Home selected for it, or Library's focused cover.
+        public Guid? SelectedGameId
+        {
+            get
+            {
+                var entry = selectedGame?.GetValue(viewModel, null);
+                return entry?.GetType().GetProperty("Id")?.GetValue(entry, null) as Guid?;
+            }
+        }
+
         // Playnite's list of games as shown: filtered and sorted.
         public ListCollectionView Games { get; }
 
