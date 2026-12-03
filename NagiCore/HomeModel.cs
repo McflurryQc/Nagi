@@ -32,6 +32,9 @@ namespace Nagi.Core
         private string meta;
         private TrophyCount trophies;
         private string mainAction;
+        private string pill;
+        private double? progress;
+        private HltbShown hltb;
 
         public HomeGame(Game game, Func<string, Geometry> icon)
         {
@@ -91,7 +94,39 @@ namespace Nagi.Core
             }
         }
 
-        public bool HasGlance => trophies != null;
+        public bool HasGlance => trophies != null || hltb != null;
+
+        // HowLongToBeat's times, read in the background after the shelf loads; what shows of them follows the setting.
+        public BeatTimes Beat { get; set; }
+
+        public string Pill
+        {
+            get => pill;
+            private set => Set(ref pill, value);
+        }
+
+        public double? Progress
+        {
+            get => progress;
+            private set => Set(ref progress, value);
+        }
+
+        public HltbShown Hltb
+        {
+            get => hltb;
+            private set
+            {
+                Set(ref hltb, value);
+                Notify(nameof(HasGlance));
+            }
+        }
+
+        public void ShowTimes(HltbTimes mode)
+        {
+            Pill = HltbText.Pill(Beat, mode);
+            Progress = mode == HltbTimes.Off ? null : HltbText.Progress(Beat, Game.Playtime);
+            Hltb = HltbText.For(Beat, mode, Game.Playtime);
+        }
 
         // Worked out each time the title shows, so "2 h ago" stays true.
         public string Meta

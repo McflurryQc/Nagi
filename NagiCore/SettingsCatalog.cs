@@ -295,7 +295,7 @@ namespace Nagi.Core
                         Options<LibrarySort>("Last played", "Name A–Z", "Name Z–A", "Recently added", "Most played", "HowLongToBeat"))),
                 new SettingsGroup("Games",
                     SettingRow.Choice("HowLongToBeat times", "Which times show on covers and on Home.", s => s.HltbTimes, (s, v) => s.HltbTimes = v,
-                        Options<HltbTimes>("Main story", "Main + extras", "Main, extras, completionist", "Completionist", "Off"))),
+                        Options<HltbTimes>("Main story", "Main + extras", "Main · extras · 100%", "Completionist", "Off"))),
                 new SettingsGroup("Controls",
                     SettingRow.Choice("Button style", "The button names in hints.", s => s.ButtonStyle, (s, v) => s.ButtonStyle = v,
                         Options<ButtonStyle>("Xbox", "PlayStation", "Nintendo"))),
