@@ -1346,6 +1346,12 @@
                             </Grid>
                         </Grid>
 
+                        <GameDetails x:Name="PART_ElemGameDetails" Grid.RowSpan="3"
+                                     HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+
+                        <GameStatus x:Name="PART_ElemGameStatus" Grid.RowSpan="3"
+                                     HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+
                         <ContentControl x:Name="NagiQuickMenuHost" Focusable="False" IsTabStop="False"
                                         Visibility="{DynamicResource NagiQuickMenuVisibility}"
                                         ContentTemplate="{DynamicResource NagiQuickMenuTemplate}" />
@@ -1353,12 +1359,6 @@
                         <ContentControl x:Name="NagiSettingsHost" Focusable="False" IsTabStop="False"
                                         Visibility="{DynamicResource NagiSettingsVisibility}"
                                         ContentTemplate="{DynamicResource NagiSettingsTemplate}" />
-
-                        <GameDetails x:Name="PART_ElemGameDetails" Grid.RowSpan="3"
-                                     HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-
-                        <GameStatus x:Name="PART_ElemGameStatus" Grid.RowSpan="3"
-                                     HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>
