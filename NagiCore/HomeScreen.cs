@@ -62,17 +62,18 @@ namespace Nagi.Core
         private PlayniteMain playnite;
         private bool onActions;
         private int actionIndex;
-        private readonly Func<string> defaultShelf;
+        private readonly Func<NagiSettings> settings;
+        private HltbReader hltb;
         private int tabIndex;
         private bool snapShelf;
 
-        public HomeScreen(IPlayniteAPI api, GlassSurfaces glass, MotionPublisher motion, RunningGames running, Func<string> defaultShelf)
+        public HomeScreen(IPlayniteAPI api, GlassSurfaces glass, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings)
         {
             this.api = api;
             this.glass = glass;
             this.motion = motion;
             this.running = running;
-            this.defaultShelf = defaultShelf;
+            this.settings = settings;
         }
 
         // Details and Game settings open Playnite's own views; the shell gives focus back when they close.
@@ -103,6 +104,7 @@ namespace Nagi.Core
             host.AddHandler(UIElement.GotFocusEvent, new RoutedEventHandler(OnFocused));
             host.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
             achievements = AchievementsReader.Find(api);
+            hltb = HltbReader.Find(api);
             BuildTabs();
             Load();
             return true;
@@ -232,12 +234,12 @@ namespace Nagi.Core
             model.Tabs.Add(new ShelfTab("NeverPlayed", "Never played", "You have played every game.", HomeShelves.NeverPlayed));
             foreach (var preset in FullscreenPresets())
             {
-                var settings = preset.Settings ?? new FilterPresetSettings();
+                var filter = preset.Settings ?? new FilterPresetSettings();
                 model.Tabs.Add(new ShelfTab(preset.Id.ToString(), preset.Name, "No games match this filter.",
-                    games => HomeShelves.Preset(api.Database.GetFilteredGames(settings), settings.Hidden, preset.SortingOrder, preset.SortingOrderDirection)));
+                    games => HomeShelves.Preset(api.Database.GetFilteredGames(filter), filter.Hidden, preset.SortingOrder, preset.SortingOrderDirection)));
             }
 
-            tabIndex = Math.Max(0, model.Tabs.ToList().FindIndex(t => t.Key == defaultShelf()));
+            tabIndex = Math.Max(0, model.Tabs.ToList().FindIndex(t => t.Key == settings().DefaultShelf));
             model.Tabs[tabIndex].IsCurrent = true;
             NagiLog.Info($"Home: shelves {string.Join(", ", model.Tabs.Select(t => t.Label))}; opening on {model.Tabs[tabIndex].Label}");
         }
@@ -299,6 +301,7 @@ namespace Nagi.Core
             NagiLog.Info($"Home: {model.Games.Count} games in {tab.Label}, {kinds.Count(k => k == ArtKind.Cover)} shown by their cover, {kinds.Count(k => k == ArtKind.None)} by the palette");
             LoadCovers();
             LoadTrophies();
+            LoadTimes();
             model.Selected = null;
             if (model.Games.Count == 0)
             {
@@ -347,6 +350,31 @@ namespace Nagi.Core
                     if (count != null) host.Dispatcher.BeginInvoke(new Action(() => game.Trophies = count));
                 }
             }).ContinueWith(t => NagiLog.Error("Home: trophies failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+        }
+
+        private void LoadTimes()
+        {
+            var reader = hltb;
+            if (reader == null) return;
+            var games = model.Games.ToList();
+            Task.Run(() =>
+            {
+                foreach (var game in games)
+                {
+                    var times = reader.Read(game.Game.Id);
+                    if (times == null) continue;
+                    host.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        game.Beat = times;
+                        game.ShowTimes(settings().HltbTimes);
+                    }));
+                }
+            }).ContinueWith(t => NagiLog.Error("Home: HowLongToBeat times failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+        }
+
+        public void ShowTimes(HltbTimes mode)
+        {
+            foreach (var game in model.Games) game.ShowTimes(mode);
         }
 
         private void Select(int wanted, bool focus, bool repeating = false)

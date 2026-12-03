@@ -65,11 +65,15 @@ namespace Nagi.Core
                 hints = new HintBar(app.Resources);
                 var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, GetType().Assembly.GetName().Version.ToString(3),
                     preview => Publish(appearance, glass, motion, topBar, hints, preview));
-                shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, glass, motion, running, () => Settings.Current.DefaultShelf), topBar, hints, settingsScreen, motion);
+                shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, glass, motion, running, () => Settings.Current), topBar, hints, settingsScreen, motion);
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
                 Publish(appearance, glass, motion, topBar, hints, Settings.Current);
-                Settings.Changed += (s, e) => Publish(appearance, glass, motion, topBar, hints, Settings.Current);
+                Settings.Changed += (s, e) =>
+                {
+                    Publish(appearance, glass, motion, topBar, hints, Settings.Current);
+                    home.ShowTimes(Settings.Current.HltbTimes);
+                };
                 settingsWatcher = new SettingsWatcher(settingsFile, Settings, app.Dispatcher);
             });
         }

@@ -159,16 +159,38 @@
                         <Grid.RenderTransform>
                             <ScaleTransform ScaleX="1" ScaleY="1" />
                         </Grid.RenderTransform>
-                        <Border CornerRadius="{DynamicResource NagiCornerRadius}" Background="{DynamicResource NagiSurfaceBrush}">
-                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" TextAlignment="Center" Margin="14"
-                                       VerticalAlignment="Center" FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold"
-                                       FontSize="{DynamicResource NagiTextBody}" Foreground="{DynamicResource NagiInkBrush}" />
-                        </Border>
-                        <Border CornerRadius="{DynamicResource NagiCornerRadius}">
-                            <Border.Background>
-                                <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill" />
-                            </Border.Background>
-                        </Border>
+                        <Grid x:Name="Face">
+                            <!-- The pill and bar sit on the cover's rounded shape, so they are cut to it. -->
+                            <Grid.OpacityMask>
+                                <VisualBrush>
+                                    <VisualBrush.Visual>
+                                        <Border Width="184" Height="276" Background="Black" CornerRadius="{DynamicResource NagiCornerRadius}" />
+                                    </VisualBrush.Visual>
+                                </VisualBrush>
+                            </Grid.OpacityMask>
+                            <Border Background="{DynamicResource NagiSurfaceBrush}">
+                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" TextAlignment="Center" Margin="14"
+                                           VerticalAlignment="Center" FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold"
+                                           FontSize="{DynamicResource NagiTextBody}" Foreground="{DynamicResource NagiInkBrush}" />
+                            </Border>
+                            <Border>
+                                <Border.Background>
+                                    <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill" />
+                                </Border.Background>
+                            </Border>
+                            <Border x:Name="Pill" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" Padding="10,5"
+                                    CornerRadius="13" Background="#8C000000">
+                                <TextBlock Text="{Binding Pill}" FontFamily="{DynamicResource NagiFont}" FontSize="13" FontWeight="ExtraBold"
+                                           Foreground="White" />
+                            </Border>
+                            <Border x:Name="Bar" Height="6" VerticalAlignment="Bottom" Background="#73000000">
+                                <Border Background="{DynamicResource NagiAccentBrush}" RenderTransformOrigin="0,0.5">
+                                    <Border.RenderTransform>
+                                        <ScaleTransform ScaleX="{Binding Progress, FallbackValue=0, TargetNullValue=0}" />
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Border>
+                        </Grid>
                         <Border x:Name="Ring" Margin="-6" CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="Collapsed"
                                 BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
                     </Grid>
@@ -176,6 +198,19 @@
                         <Trigger Property="IsFocused" Value="True">
                             <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
                         </Trigger>
+                        <DataTrigger Binding="{Binding Pill}" Value="{x:Null}">
+                            <Setter TargetName="Pill" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Progress}" Value="{x:Null}">
+                            <Setter TargetName="Bar" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsInstalled}" Value="False" />
+                                <Condition Binding="{Binding IsFocused, RelativeSource={RelativeSource Self}}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="Face" Property="Opacity" Value="0.5" />
+                        </MultiDataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
