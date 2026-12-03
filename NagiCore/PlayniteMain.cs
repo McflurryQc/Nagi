@@ -4,12 +4,14 @@ using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Input;
+using Playnite.SDK.Models;
 
 namespace Nagi.Core
 {
     // Playnite's fullscreen view model, reached by reflection: Home opens Playnite's own details view and game menu for
-    // its game by selecting it there first, and the shell steps aside while either is open.
+    // its game by selecting it there first, the shell steps aside while either is open, and Library sorts Playnite's list.
     public sealed class PlayniteMain
     {
         private readonly object viewModel;
@@ -18,6 +20,10 @@ namespace Nagi.Core
         private readonly ICommand toggleDetails;
         private readonly ICommand openGameMenu;
         private readonly IEnumerable entries;
+        private readonly object gamesView;
+        private readonly object viewSettings;
+        private readonly PropertyInfo sortOrder;
+        private readonly PropertyInfo sortDirection;
 
         private PlayniteMain(object viewModel)
         {
@@ -27,8 +33,21 @@ namespace Nagi.Core
             detailsVisible = type.GetProperty("GameDetailsVisible");
             toggleDetails = type.GetProperty("ToggleGameDetailsCommand")?.GetValue(viewModel, null) as ICommand;
             openGameMenu = type.GetProperty("OpenGameMenuCommand")?.GetValue(viewModel, null) as ICommand;
-            var gamesView = type.GetProperty("GamesView")?.GetValue(viewModel, null);
+            gamesView = type.GetProperty("GamesView")?.GetValue(viewModel, null);
             entries = gamesView?.GetType().GetProperty("Items")?.GetValue(gamesView, null) as IEnumerable;
+            Games = gamesView?.GetType().GetProperty("CollectionView")?.GetValue(gamesView, null) as ListCollectionView;
+            var appSettings = type.GetProperty("AppSettings")?.GetValue(viewModel, null);
+            var fullscreen = appSettings?.GetType().GetProperty("Fullscreen")?.GetValue(appSettings, null);
+            viewSettings = fullscreen?.GetType().GetProperty("ViewSettings")?.GetValue(fullscreen, null);
+            sortOrder = viewSettings?.GetType().GetProperty("SortingOrder");
+            sortDirection = viewSettings?.GetType().GetProperty("SortingOrderDirection");
+            if (viewSettings is INotifyPropertyChanged sorting)
+            {
+                sorting.PropertyChanged += (s, e) =>
+                {
+                    if (e.PropertyName == "SortingOrder" || e.PropertyName == "SortingOrderDirection") SortChanged?.Invoke();
+                };
+            }
             if (viewModel is INotifyPropertyChanged notifying)
             {
                 notifying.PropertyChanged += (s, e) =>
@@ -40,7 +59,35 @@ namespace Nagi.Core
 
         public event Action DetailsClosed;
 
+        public event Action SortChanged;
+
         public bool DetailsOpen => detailsVisible?.GetValue(viewModel, null) is bool open && open;
+
+        // Playnite's list of games as shown: filtered and sorted.
+        public ListCollectionView Games { get; }
+
+        public bool ReadSort(out SortOrder order, out SortOrderDirection direction)
+        {
+            order = SortOrder.Name;
+            direction = SortOrderDirection.Ascending;
+            var orderValue = sortOrder?.GetValue(viewSettings, null);
+            var directionValue = sortDirection?.GetValue(viewSettings, null);
+            return orderValue != null && directionValue != null
+                && Enum.TryParse(orderValue.ToString(), out order) && Enum.TryParse(directionValue.ToString(), out direction);
+        }
+
+        public bool SetSort(SortOrder order, SortOrderDirection direction)
+        {
+            if (sortOrder == null || sortDirection == null) return false;
+            sortOrder.SetValue(viewSettings, Enum.Parse(sortOrder.PropertyType, order.ToString()), null);
+            sortDirection.SetValue(viewSettings, Enum.Parse(sortDirection.PropertyType, direction.ToString()), null);
+            return true;
+        }
+
+        // Playnite sorts its list again from its view settings, which drops a custom sort.
+        public void RefreshGames() =>
+            gamesView?.GetType().GetMethod("RefreshView", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance, null, Type.EmptyTypes, null)
+                ?.Invoke(gamesView, null);
 
         public static PlayniteMain For(Window window)
         {

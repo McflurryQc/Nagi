@@ -57,7 +57,7 @@ namespace Nagi.Core
                 ShowHints();
             };
             home.HandedToPlaynite += () => restoreOnActivate = true;
-            input.Listen(Handle, button => !PlayniteInFront() && (Current == NagiScreen.Home || button == PadButton.View));
+            input.Listen(Handle, button => !PlayniteInFront() && (Current == NagiScreen.Home || button == PadButton.View || button == PadButton.Start));
             Publish();
         }
 
@@ -88,7 +88,7 @@ namespace Nagi.Core
             }
 
             homeReady = home.Attach(window, playnite, addons);
-            library.Attach(window, addons);
+            library.Attach(window, playnite, addons);
             settings.Attach(window);
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0);
         }
