@@ -268,6 +268,11 @@
                                         <TextBlock Text="{Binding ValueText}" FontSize="20" FontWeight="SemiBold" Width="76"
                                                    TextAlignment="Right" VerticalAlignment="Center" />
                                     </StackPanel>
+                                    <StackPanel x:Name="Link" Orientation="Horizontal" Visibility="Collapsed">
+                                        <TextBlock Text="{Binding ValueText}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock Text="↗" FontSize="20" FontWeight="Bold" Opacity="0.5" Margin="10,0,0,0"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
                                 </Grid>
                             </Grid>
                         </Border>
@@ -283,6 +288,9 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsSlider}" Value="True">
                             <Setter TargetName="Slider" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsLink}" Value="True">
+                            <Setter TargetName="Link" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsChanged}" Value="True">
                             <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
@@ -329,13 +337,45 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <ItemsControl Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Group.Rows}" Focusable="False" Margin="32,0,72,96">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Button Style="{StaticResource NagiSettingRowStyle}" />
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <StackPanel Grid.Row="1" Grid.Column="1" Margin="32,0,72,96">
+                <!-- Only About has Group.About; for the other groups these two show nothing. -->
+                <ContentControl Content="{Binding Group.About}" Focusable="False" IsTabStop="False">
+                    <ContentControl.ContentTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,36">
+                                <Control Style="{DynamicResource NagiMarkStyle}" Width="120" Height="120" VerticalAlignment="Center" />
+                                <StackPanel Margin="32,0,0,0" VerticalAlignment="Center">
+                                    <ContentControl Style="{DynamicResource NagiWordmarkStyle}" />
+                                    <TextBlock Text="{Binding Version}" FontFamily="{DynamicResource NagiFont}" FontSize="20"
+                                               FontWeight="SemiBold" Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                </ContentControl>
+
+                <ItemsControl ItemsSource="{Binding Group.Rows}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource NagiSettingRowStyle}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <ContentControl Content="{Binding Group.About}" Focusable="False" IsTabStop="False">
+                    <ContentControl.ContentTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="28,24,0,0" MaxWidth="900" HorizontalAlignment="Left">
+                                <TextBlock Text="Thanks" FontFamily="{DynamicResource NagiFont}" FontSize="22" FontWeight="Bold"
+                                           Foreground="{DynamicResource NagiInkBrush}" />
+                                <TextBlock Text="{Binding Thanks}" FontFamily="{DynamicResource NagiFont}" FontSize="18"
+                                           FontWeight="Medium" Foreground="{DynamicResource NagiMutedInkBrush}"
+                                           TextWrapping="Wrap" LineHeight="28" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                </ContentControl>
+            </StackPanel>
 
             <ItemsControl Grid.Row="1" Grid.ColumnSpan="2" ItemsSource="{DynamicResource NagiHints}" Focusable="False"
                           HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,72,23"

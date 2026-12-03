@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Animation;
@@ -38,12 +40,12 @@ namespace Nagi.Core
         private int rowIndex;
         private bool inRows;
 
-        public SettingsScreen(ResourceDictionary resources, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes)
+        public SettingsScreen(ResourceDictionary resources, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version)
         {
             this.resources = resources;
             this.store = store;
             this.motion = motion;
-            groups = SettingsCatalog.Build(palettes);
+            groups = SettingsCatalog.Build(palettes, version);
             for (var g = 0; g < groups.Count; g++)
             {
                 var groupAt = g;
@@ -68,7 +70,15 @@ namespace Nagi.Core
 
         public bool IsOpen { get; private set; }
 
-        public HintPlace HintPlace => !inRows ? HintPlace.SettingsGroups : CurrentRow.IsSwitch ? HintPlace.SettingsSwitch : HintPlace.SettingsValue;
+        public HintPlace HintPlace
+        {
+            get
+            {
+                if (!inRows) return HintPlace.SettingsGroups;
+                if (CurrentRow.IsLink) return HintPlace.SettingsLink;
+                return CurrentRow.IsSwitch ? HintPlace.SettingsSwitch : HintPlace.SettingsValue;
+            }
+        }
 
         public bool CanReset => inRows && CurrentRow.IsChanged;
 
@@ -130,8 +140,9 @@ namespace Nagi.Core
                     break;
                 case NagiAction.Confirm:
                     if (!press) return true;
-                    if (inRows) Change(CurrentRow.Activated());
-                    else EnterRows();
+                    if (!inRows) EnterRows();
+                    else if (CurrentRow.IsLink) OpenLink(CurrentRow);
+                    else Change(CurrentRow.Activated());
                     break;
                 case NagiAction.GameMenu:
                     if (press && CanReset) Change(CurrentRow.DefaultValue);
@@ -214,8 +225,22 @@ namespace Nagi.Core
             groupIndex = groupAt;
             rowIndex = rowAt;
             inRows = true;
-            Change(CurrentRow.Activated());
+            if (CurrentRow.IsLink) OpenLink(CurrentRow);
+            else Change(CurrentRow.Activated());
             ShowFocus();
+        }
+
+        private static void OpenLink(SettingRow row)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(row.Url) { UseShellExecute = true });
+                NagiLog.Info("Settings: opened " + row.Url);
+            }
+            catch (Exception e) when (e is Win32Exception || e is InvalidOperationException)
+            {
+                NagiLog.Error("Settings: could not open " + row.Url, e);
+            }
         }
 
         private void Refresh()
