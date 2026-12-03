@@ -17,7 +17,7 @@ namespace Nagi.Core
         public string Label { get; }
     }
 
-    public enum HintPlace { None, HomeShelf, TopBar, Library, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink }
+    public enum HintPlace { None, HomeShelf, TopBar, Library, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsPalettes }
 
     public static class ButtonLabels
     {
@@ -99,6 +99,7 @@ namespace Nagi.Core
                 case HintPlace.TopBar: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
                 case HintPlace.SettingsGroups: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.B, "Close") };
                 case HintPlace.SettingsLink: return new List<Hint> { On(PadButton.A, "Open in browser"), On(PadButton.B, "Back") };
+                case HintPlace.SettingsPalettes: return new List<Hint> { On(PadButton.A, "Apply"), On(PadButton.B, "Cancel") };
                 case HintPlace.SettingsSwitch:
                     hints = new List<Hint> { On(PadButton.A, "Switch"), On(PadButton.B, "Back") };
                     break;

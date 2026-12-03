@@ -311,6 +311,68 @@
         </Setter>
     </Style>
 
+    <!-- Each tile's chip is drawn in that palette's own background and accent, so it reads while another palette is previewed. -->
+    <Style x:Key="NagiPaletteTileStyle" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Command" Value="{Binding Pick}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Margin="0,0,16,16">
+                        <Border x:Name="Fill" Height="96" CornerRadius="18" Padding="24,0"
+                                Background="{DynamicResource NagiSurfaceBrush}"
+                                TextElement.Foreground="{DynamicResource NagiInkBrush}"
+                                TextElement.FontFamily="{DynamicResource NagiFont}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="48" Height="48" CornerRadius="24" BorderThickness="2"
+                                        BorderBrush="{DynamicResource NagiMutedInkBrush}" ClipToBounds="True">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border CornerRadius="22,0,0,22" Background="{Binding Background}" />
+                                        <Border Grid.Column="1" CornerRadius="0,22,22,0" Background="{Binding Accent}" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel Margin="20,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold" />
+                                    <TextBlock x:Name="Current" Text="Yours" FontSize="15" FontWeight="SemiBold" Opacity="0.65"
+                                               Margin="0,2,0,0" Visibility="Collapsed" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="Ring" CornerRadius="22" Margin="-4" BorderThickness="3"
+                                BorderBrush="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                            <Setter TargetName="Current" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                            <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiInkBrush}" />
+                            <Setter TargetName="Fill" Property="TextElement.Foreground" Value="{DynamicResource NagiBackgroundBrush}" />
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Only the About group has Group.About. A ContentControl with a ContentTemplate still draws it for null content,
+         so the other groups hide these parts outright. -->
+    <Style x:Key="NagiAboutPartStyle" TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Group.About}" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <DataTemplate x:Key="NagiSettingsTemplate">
         <Grid Background="{DynamicResource NagiBackgroundBrush}">
             <Grid.ColumnDefinitions>
@@ -337,9 +399,28 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <StackPanel Grid.Row="1" Grid.Column="1" Margin="32,0,72,96">
-                <!-- Only About has Group.About; for the other groups these two show nothing. -->
-                <ContentControl Content="{Binding Group.About}" Focusable="False" IsTabStop="False">
+            <StackPanel x:Name="Palettes" Grid.Row="1" Grid.Column="1" Margin="32,0,56,96" Visibility="Collapsed">
+                <TextBlock Text="Palette" FontFamily="{DynamicResource NagiFont}" FontSize="22" FontWeight="Bold"
+                           Foreground="{DynamicResource NagiInkBrush}" Margin="4,0,0,0" />
+                <TextBlock Text="Every screen shows the palette you move to. A keeps it, B puts yours back."
+                           FontFamily="{DynamicResource NagiFont}" FontSize="16" FontWeight="Medium"
+                           Foreground="{DynamicResource NagiMutedInkBrush}" Margin="4,4,0,24" />
+                <ItemsControl ItemsSource="{Binding Palettes}" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="3" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource NagiPaletteTileStyle}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <StackPanel x:Name="Rows" Grid.Row="1" Grid.Column="1" Margin="32,0,72,96">
+                <ContentControl Content="{Binding Group.About}" Style="{StaticResource NagiAboutPartStyle}">
                     <ContentControl.ContentTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,36">
@@ -362,7 +443,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <ContentControl Content="{Binding Group.About}" Focusable="False" IsTabStop="False">
+                <ContentControl Content="{Binding Group.About}" Style="{StaticResource NagiAboutPartStyle}">
                     <ContentControl.ContentTemplate>
                         <DataTemplate>
                             <StackPanel Margin="28,24,0,0" MaxWidth="900" HorizontalAlignment="Left">
@@ -381,6 +462,12 @@
                           HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,72,23"
                           ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
         </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding ShowingPalettes}" Value="True">
+                <Setter TargetName="Palettes" Property="Visibility" Value="Visible" />
+                <Setter TargetName="Rows" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
     <DataTemplate x:Key="NagiHomeTemplate">
