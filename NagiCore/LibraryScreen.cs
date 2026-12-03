@@ -59,6 +59,8 @@ namespace Nagi.Core
 
         public ObservableCollection<SortOption> SortOptions { get; } = new ObservableCollection<SortOption>();
 
+        public ObservableCollection<RailLetter> Letters { get; } = new ObservableCollection<RailLetter>();
+
         public string SortLabel
         {
             get => sortLabel;
@@ -135,6 +137,8 @@ namespace Nagi.Core
         private static readonly Thickness ListMargin = new Thickness(680, 20, 120, 0);
         private static readonly TimeSpan SettleDelay = TimeSpan.FromMilliseconds(150);
         private static readonly TimeSpan RecountDelay = TimeSpan.FromSeconds(1);
+        private const double ListFadeStart = 50;
+        private const double ListFadeEnd = 74;
 
         private readonly IPlayniteAPI api;
         private readonly ResourceDictionary resources;
@@ -178,6 +182,7 @@ namespace Nagi.Core
             host.Content = model;
             resources["NagiLibraryListMargin"] = ListMargin;
             resources["NagiPlayniteFiltersVisibility"] = Visibility.Collapsed;
+            resources["NagiLibraryListMask"] = ListMask();
             settle = new DispatcherTimer(DispatcherPriority.Normal, list.Dispatcher) { Interval = SettleDelay };
             settle.Tick += (s, e) => ShowWanted();
             recount = new DispatcherTimer(DispatcherPriority.Background, list.Dispatcher) { Interval = RecountDelay };
@@ -199,6 +204,23 @@ namespace Nagi.Core
             return true;
         }
 
+        // Playnite's panel keeps a quarter row above the first, where the row before shows when scrolled; the list starts under
+        // the chips, so that strip fades out.
+        private static Brush ListMask()
+        {
+            var mask = new LinearGradientBrush
+            {
+                MappingMode = BrushMappingMode.Absolute,
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(0, ListFadeEnd)
+            };
+            mask.GradientStops.Add(new GradientStop(Colors.Transparent, 0));
+            mask.GradientStops.Add(new GradientStop(Colors.Transparent, ListFadeStart / ListFadeEnd));
+            mask.GradientStops.Add(new GradientStop(Colors.Black, 1));
+            mask.Freeze();
+            return mask;
+        }
+
         public bool OnChips => list != null && Keyboard.FocusedElement is DependencyObject focused
             && VisualTree.Named<FrameworkElement>(host, ChipsName) is FrameworkElement chips && VisualTree.IsInside(chips, focused);
 
@@ -208,7 +230,10 @@ namespace Nagi.Core
         public bool AtTop => OnChips;
 
         public HintPlace HintPlace =>
-            model.SortOpen ? HintPlace.LibrarySort : !OnChips ? HintPlace.Library : list.Items.Count > 0 ? HintPlace.LibraryChips : HintPlace.LibraryEmpty;
+            model.SortOpen ? HintPlace.LibrarySort
+            : InRail ? HintPlace.LibraryRail
+            : !OnChips ? HintPlace.Library
+            : list.Items.Count > 0 ? HintPlace.LibraryChips : HintPlace.LibraryEmpty;
 
         // Library comes back to the chips when they were last focused or nothing is listed, else Playnite's list.
         public bool FocusChipsIfLast()
@@ -218,12 +243,20 @@ namespace Nagi.Core
             return true;
         }
 
-        // On the chips and in the sort list Nagi takes every button; in the grid only Start and Up from the first row.
+        // On the chips, the sort list and the letter rail Nagi takes every button; in the grid only Start, R3 and Up from the first
+        // row.
         public bool Handle(NagiInput input)
         {
             if (list == null) return false;
             var acts = input.Kind == InputKind.Press || input.Kind == InputKind.Repeat;
             if (model.SortOpen) return HandleSort(input, acts);
+            if (InRail) return HandleRail(input, acts);
+            if (input.Action == NagiAction.LetterJump && input.Kind == InputKind.Press && (OnChips || InGrid))
+            {
+                EnterRail();
+                return true;
+            }
+
             if (input.Action == NagiAction.SortFilter && input.Kind == InputKind.Press && (OnChips || InGrid))
             {
                 OpenSort();
@@ -327,6 +360,8 @@ namespace Nagi.Core
                     NagiLog.Error($"Library: {chip.Label} could not be counted", e);
                 }
             }
+
+            if (list != null) ShowRail();
         }
 
         private void FocusChip()
@@ -359,7 +394,9 @@ namespace Nagi.Core
         {
             if (!(e.NewFocus is DependencyObject focused) || !(ItemsControl.ContainerFromElement(list, focused) is ListBoxItem container)) return;
             chipsLast = false;
-            Want(list.ItemContainerGenerator.ItemFromContainer(container), false);
+            var entry = list.ItemContainerGenerator.ItemFromContainer(container);
+            MarkLetter(entry);
+            Want(entry, false);
         }
 
         // While a direction is held the panel waits for the selection to rest, as Home does.
