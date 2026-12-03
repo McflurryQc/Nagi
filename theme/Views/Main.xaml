@@ -1253,9 +1253,9 @@
                             </Grid>
                             </Grid>
 
-                            <Border x:Name="NagiCoreNotice" Grid.Row="1" Panel.ZIndex="10"
+                            <Border x:Name="NagiCoreNotice" Grid.Row="0" Panel.ZIndex="10"
                                     Visibility="{DynamicResource NagiCoreNoticeVisibility}"
-                                    HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,16,0,0"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{DynamicResource NagiTopBarMargin}"
                                     Padding="24,0" Height="{DynamicResource NagiPillHeight}"
                                     CornerRadius="{DynamicResource NagiPillRadius}"
                                     Background="{DynamicResource NagiScrimBrush}"
