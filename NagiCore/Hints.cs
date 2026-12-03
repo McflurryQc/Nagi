@@ -95,7 +95,12 @@ namespace Nagi.Core
             switch (place)
             {
                 case HintPlace.HomeShelf: return new List<Hint> { On(PadButton.View, "Library") };
-                case HintPlace.Library: return new List<Hint> { On(PadButton.View, "Home") };
+                case HintPlace.Library:
+                    return new List<Hint>
+                    {
+                        On(PadButton.A, "Details"), On(PadButton.X, "Game settings"), On(PadButton.Y, "Search"), On(PadButton.Start, "Sort"),
+                        On(PadButton.R3, "Letters"), On(PadButton.View, "Home")
+                    };
                 case HintPlace.LibraryChips: return new List<Hint> { On(PadButton.A, "Games"), On(PadButton.Start, "Sort"), On(PadButton.View, "Home") };
                 case HintPlace.LibraryEmpty: return new List<Hint> { On(PadButton.Start, "Sort"), On(PadButton.View, "Home") };
                 case HintPlace.LibrarySort: return new List<Hint> { On(PadButton.A, "Sort"), On(PadButton.B, "Back") };
@@ -121,7 +126,7 @@ namespace Nagi.Core
         }
     }
 
-    // Publishes NagiKey<Button> for every labelled button, NagiHints for the place that has focus, and shows Playnite's
+    // own footer prompts (NagiPlayniteHintsVisibility) only when no Nagi place has focus.
     // own footer prompts (NagiPlayniteHintsVisibility) only while Library's list has focus, the one place they act.
     public sealed class HintBar
     {
@@ -171,7 +176,7 @@ namespace Nagi.Core
         private void Publish()
         {
             resources["NagiHints"] = HintSets.For(place, style, canReset);
-            resources["NagiPlayniteHintsVisibility"] = place == HintPlace.Library || place == HintPlace.None ? Visibility.Visible : Visibility.Collapsed;
+            resources["NagiPlayniteHintsVisibility"] = place == HintPlace.None ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 }

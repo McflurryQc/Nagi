@@ -243,8 +243,8 @@ namespace Nagi.Core
             return true;
         }
 
-        // On the chips, the sort list and the letter rail Nagi takes every button; in the grid only Start, R3 and Up from the first
-        // row.
+        // On the chips, the sort list and the letter rail Nagi takes every button; in the grid only Start, R3, X (Playnite's X
+        // plays, the grammar's opens the game menu) and Up from the first row.
         public bool Handle(NagiInput input)
         {
             if (list == null) return false;
@@ -285,9 +285,26 @@ namespace Nagi.Core
                 return true;
             }
 
+            if (input.Action == NagiAction.GameMenu && InGrid)
+            {
+                if (input.Kind == InputKind.Press) list.Dispatcher.BeginInvoke(new Action(OpenGameMenu));
+                return true;
+            }
+
             if (input.Action != NagiAction.MoveUp || !acts || !InFirstRow()) return false;
             FocusChip();
             return true;
+        }
+
+        // Playnite's game menu is a modal window; when it closes Playnite's list focuses another cover, so the game's own
+        // cover takes focus back.
+        private void OpenGameMenu()
+        {
+            var item = list.SelectedItem;
+            if (!(LibraryFocus.IdOf(item) is Guid id) || playnite == null) return;
+            NagiLog.Info("Library: game menu of " + NameOf(item));
+            if (!playnite.OpenGameMenu(id)) return;
+            if (list.Items.Contains(item)) list.Dispatcher.BeginInvoke(new Action(() => LibraryFocus.Bring(list, item)), DispatcherPriority.ContextIdle);
         }
 
         public void Apply(NagiSettings current)
