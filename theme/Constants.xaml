@@ -266,6 +266,10 @@
     <Visibility x:Key="NagiLibraryVisibility">Visible</Visibility>
     <Visibility x:Key="NagiSettingsVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiQuickMenuVisibility">Collapsed</Visibility>
+    <!-- Without Nagi Core the game page is Playnite's details in a plain layout; Nagi Core shows its own layer. -->
+    <Visibility x:Key="NagiGamePageVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiGamePagePlayniteVisibility">Visible</Visibility>
+    <Thickness x:Key="NagiGamePageDescriptionMargin">72,0,72,0</Thickness>
     <!-- Nagi Core sizes Library's grid and covers and takes over Playnite's preset chips. -->
     <Thickness x:Key="NagiLibraryListMargin">25,0,25,0</Thickness>
     <Thickness x:Key="NagiLibraryCoverMargin">10</Thickness>

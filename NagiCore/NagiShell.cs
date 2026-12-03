@@ -33,6 +33,7 @@ namespace Nagi.Core
         private readonly SettingsScreen settings;
         private readonly QuickMenu quickMenu;
         private readonly MotionPublisher motion;
+        private readonly GamePage page;
         private Window window;
         private FrameworkElement topBarElement;
         private LibraryFocus libraryFocus;
@@ -41,7 +42,7 @@ namespace Nagi.Core
         private PlayniteMain playnite;
 
         public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, LibraryScreen library, TopBar topBar, HintBar hints,
-            SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion)
+            SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion, GamePage page)
         {
             this.resources = resources;
             this.home = home;
@@ -51,6 +52,7 @@ namespace Nagi.Core
             this.settings = settings;
             this.quickMenu = quickMenu;
             this.motion = motion;
+            this.page = page;
             topBar.Picked += Switch;
             settings.FocusMoved += ShowHints;
             quickMenu.FocusMoved += ShowHints;
@@ -61,7 +63,9 @@ namespace Nagi.Core
                 ShowHints();
             };
             home.HandedToPlaynite += () => restoreOnActivate = true;
-            input.Listen(Handle, button => !PlayniteInFront() && (Current == NagiScreen.Home || button == PadButton.View || button == PadButton.Start));
+            page.HandedToPlaynite += () => restoreOnActivate = true;
+            page.FocusMoved += ShowHints;
+            input.Listen(Handle, button => !PlayniteInFront() && !page.IsOpen && (Current == NagiScreen.Home || button == PadButton.View || button == PadButton.Start));
             Publish();
         }
 
@@ -86,7 +90,7 @@ namespace Nagi.Core
                 playnite.DetailsClosed += () =>
                 {
                     restoreOnActivate = false;
-                    FocusContent();
+                    FocusScreen();
                     ShowHints();
                 };
             }
@@ -95,6 +99,7 @@ namespace Nagi.Core
             library.Attach(window, playnite, addons);
             settings.Attach(window);
             quickMenu.Attach(window, playnite);
+            page.Attach(window, playnite, addons, () => Current == NagiScreen.Home ? "Home" : "Library");
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0);
         }
 
@@ -130,18 +135,25 @@ namespace Nagi.Core
         {
             if (settings.IsOpen) hints.Show(settings.HintPlace, settings.CanReset);
             else if (quickMenu.IsOpen) hints.Show(quickMenu.HintPlace);
+            else if (page.IsOpen) hints.Show(page.HintPlace, false, page.ActionLabel);
             else if (InTopBar()) hints.Show(HintPlace.TopBar);
             else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf);
             else hints.Show(library.HintPlace);
         }
 
-        // Playnite's game menu is a window of its own and its details view sits over Home; while either is up, every
-        // button goes to Playnite.
+        // Playnite's game menu is a window of its own and while it is up every button goes to Playnite; so do they while
+        // its details view is up without Nagi's game page.
         public bool NagiInFront => window != null && !PlayniteInFront();
 
-        private bool PlayniteInFront() =>window != null && (!window.IsActive || playnite != null && playnite.DetailsOpen);
+        private bool PlayniteInFront() =>window != null && (!window.IsActive || playnite != null && playnite.DetailsOpen && !page.IsOpen);
 
         private void FocusContent()
+        {
+            if (page.IsOpen) page.Focus();
+            else FocusScreen();
+        }
+
+        private void FocusScreen()
         {
             if (Current == NagiScreen.Home) home.Focus();
             else FocusLibrary();
@@ -149,7 +161,7 @@ namespace Nagi.Core
 
         private bool Handle(NagiInput input)
         {
-            if (PlayniteInFront()) return false;
+            if (PlayniteInFront() || page.IsOpen) return false;
             var acts = input.Kind == InputKind.Press || input.Kind == InputKind.Repeat;
             switch (input.Action)
             {

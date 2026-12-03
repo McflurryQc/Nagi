@@ -22,6 +22,7 @@ namespace Nagi.Core
         private HintBar hints;
         private HomeScreen home;
         private LibraryScreen library;
+        private GamePage page;
         private SquareKeys keys;
         private SquareArt squares;
         private readonly RunningGames running = new RunningGames();
@@ -77,9 +78,11 @@ namespace Nagi.Core
                 var keyEntry = new SquareKeyEntry(api, Settings, steamGridDb, settingsScreen);
                 var keyRow = settingsScreen.Row("SteamGridDB key");
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
+                page = new GamePage(api, app.Resources, motion, running, () => Settings.Current);
                 var quickMenu = new QuickMenu(api, app.Resources, motion, running, settingsScreen, () => shell != null && shell.NagiInFront);
                 shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
-                    library = new LibraryScreen(api, app.Resources, motion, () => Settings.Current), topBar, hints, settingsScreen, quickMenu, motion);
+                    library = new LibraryScreen(api, app.Resources, motion, () => Settings.Current), topBar, hints, settingsScreen, quickMenu, motion, page);
+                Input.Listen(page.Handle, page.Owns);
                 Input.Listen(quickMenu.Handle, quickMenu.Owns);
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
@@ -135,7 +138,11 @@ namespace Nagi.Core
         {
             if (!active) return;
             running.Started(args.Game.Id, args.StartedProcessId);
-            Application.Current?.Dispatcher.BeginInvoke(new Action(() => home?.RefreshActions()));
+            Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                home?.RefreshActions();
+                page?.RefreshAction();
+            }));
         }
 
         public override void OnGameStopped(OnGameStoppedEventArgs args)
@@ -143,6 +150,7 @@ namespace Nagi.Core
             if (!active) return;
             running.Stopped(args.Game.Id);
             shell?.AfterGame();
+            Application.Current?.Dispatcher.BeginInvoke(new Action(() => page?.RefreshAction()));
         }
 
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
