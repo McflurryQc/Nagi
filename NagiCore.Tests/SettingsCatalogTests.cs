@@ -14,7 +14,22 @@ namespace Nagi.Core.Tests
         {
             var names = SettingsCatalog.Build(new Palette[0]).Select(g => g.Name);
 
-            Assert.Equal(new[] { "Look", "Home", "Library", "Games", "Controls" }, names);
+            Assert.Equal(new[] { "Look", "Home", "Library", "Games", "Controls", "About" }, names);
+        }
+
+        [Fact]
+        public void AboutCarriesTheVersionAndALinkThatIsNeverAChangedSetting()
+        {
+            var about = SettingsCatalog.Build(new Palette[0], "0.1.0").Single(g => g.About != null);
+            var link = about.Rows.Single();
+            link.Refresh(new NagiSettings());
+
+            Assert.Equal("About", about.Name);
+            Assert.Equal("Version 0.1.0", about.About.Version);
+            Assert.True(link.IsLink);
+            Assert.Equal("github.com/McflurryQc/Nagi", link.ValueText);
+            Assert.False(link.IsChanged);
+            Assert.Null(link.Stepped(1));
         }
 
         [Fact]

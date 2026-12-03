@@ -6,7 +6,7 @@ using System.Windows.Input;
 
 namespace Nagi.Core
 {
-    public enum RowKind { Switch, Choice, Slider }
+    public enum RowKind { Switch, Choice, Slider, Link }
 
     public sealed class SettingOption
     {
@@ -55,11 +55,17 @@ namespace Nagi.Core
             int min, int max, int step, string unit) =>
             new SettingRow(label, description, RowKind.Slider, s => get(s), (s, v) => set(s, (int)v)) { Min = min, Max = max, Step = step, Unit = unit };
 
+        // A link is not a setting: A opens its address.
+        public static SettingRow Link(string label, string description, string url) =>
+            new SettingRow(label, description, RowKind.Link, s => null, (s, v) => { }) { Url = url };
+
         public string Label { get; }
 
         public string Description { get; }
 
         public RowKind Kind { get; }
+
+        public string Url { get; private set; }
 
         public IReadOnlyList<SettingOption> Options { get; private set; } = new SettingOption[0];
 
@@ -76,6 +82,8 @@ namespace Nagi.Core
         public bool IsChoice => Kind == RowKind.Choice;
 
         public bool IsSlider => Kind == RowKind.Slider;
+
+        public bool IsLink => Kind == RowKind.Link;
 
         public ICommand Pick { get; set; }
 
@@ -130,6 +138,8 @@ namespace Nagi.Core
                 case RowKind.Choice:
                     var at = IndexOfValue();
                     return Options.Count == 0 ? value : Options[Math.Max(0, Math.Min(Options.Count - 1, at + by))].Value;
+                case RowKind.Link:
+                    return value;
                 default:
                     var number = Convert.ToInt32(value, CultureInfo.InvariantCulture);
                     return Math.Max(Min, Math.Min(Max, number + by * Step));
@@ -172,6 +182,8 @@ namespace Nagi.Core
                     return IsOnValue(now) ? "On" : "Off";
                 case RowKind.Choice:
                     return Options.FirstOrDefault(o => Equals(o.Value, now))?.Label ?? Convert.ToString(now, CultureInfo.InvariantCulture);
+                case RowKind.Link:
+                    return Url.Replace("https://", "");
                 default:
                     return Convert.ToString(now, CultureInfo.InvariantCulture) + Unit;
             }
@@ -195,6 +207,9 @@ namespace Nagi.Core
 
         public IReadOnlyList<SettingRow> Rows { get; }
 
+        // Only the About group has this; the theme shows the mark, wordmark, version and thanks around its rows.
+        public AboutInfo About { get; set; }
+
         public ICommand Pick { get; set; }
 
         public bool IsCurrent
@@ -208,6 +223,19 @@ namespace Nagi.Core
             get => isFocused;
             set => Set(ref isFocused, value);
         }
+    }
+
+    public sealed class AboutInfo
+    {
+        public AboutInfo(string version, string thanks)
+        {
+            Version = version;
+            Thanks = thanks;
+        }
+
+        public string Version { get; }
+
+        public string Thanks { get; }
     }
 
     // The settings screen's groups and rows. Rows whose effect belongs to a later screen (shelves, Library, HowLongToBeat)
@@ -224,7 +252,14 @@ namespace Nagi.Core
             new SettingOption("#B9A3F5", "Lilac")
         };
 
-        public static List<SettingsGroup> Build(IEnumerable<Palette> palettes)
+        public const string RepositoryUrl = "https://github.com/McflurryQc/Nagi";
+
+        public const string Thanks =
+            "Playnite by Josef Nemec, which Nagi lives in. Selene by Matthew Silva, which showed the way. " +
+            "Manrope and Zen Kaku Gothic New for the letters and the mark, Lucide and Simple Icons for the icons, " +
+            "and the people behind Catppuccin, Tokyo Night, Nord, Gruvbox, Rosé Pine, Kanagawa and Everforest for the palettes.";
+
+        public static List<SettingsGroup> Build(IEnumerable<Palette> palettes, string version = "")
         {
             var paletteOptions = palettes.Select(p => new SettingOption(p.Id, p.Name)).ToArray();
             return new List<SettingsGroup>
@@ -253,7 +288,12 @@ namespace Nagi.Core
                         Options<HltbTimes>("Main story", "Main + extras", "Main, extras, completionist", "Completionist", "Off"))),
                 new SettingsGroup("Controls",
                     SettingRow.Choice("Button style", "The button names in hints.", s => s.ButtonStyle, (s, v) => s.ButtonStyle = v,
-                        Options<ButtonStyle>("Xbox", "PlayStation", "Nintendo")))
+                        Options<ButtonStyle>("Xbox", "PlayStation", "Nintendo"))),
+                new SettingsGroup("About",
+                    SettingRow.Link("Repository", "Source code, issues and releases, in your browser.", RepositoryUrl))
+                {
+                    About = new AboutInfo("Version " + version, Thanks)
+                }
             };
         }
 

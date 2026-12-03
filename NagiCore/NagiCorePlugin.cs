@@ -61,7 +61,7 @@ namespace Nagi.Core
                 Input = new InputRouter(app.Dispatcher);
                 topBar = new TopBar(app.Resources, app.Dispatcher);
                 hints = new HintBar(app.Resources);
-                var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes);
+                var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, GetType().Assembly.GetName().Version.ToString(3));
                 shell = new NagiShell(app.Resources, Input, new HomeScreen(api, glass, motion), topBar, hints, settingsScreen, motion);
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
