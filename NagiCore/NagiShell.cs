@@ -34,6 +34,7 @@ namespace Nagi.Core
         private readonly QuickMenu quickMenu;
         private readonly MotionPublisher motion;
         private readonly GamePage page;
+        private readonly InputRouter input;
         private Window window;
         private FrameworkElement topBarElement;
         private LibraryFocus libraryFocus;
@@ -53,6 +54,7 @@ namespace Nagi.Core
             this.quickMenu = quickMenu;
             this.motion = motion;
             this.page = page;
+            this.input = input;
             topBar.Picked += Switch;
             settings.FocusMoved += ShowHints;
             quickMenu.FocusMoved += ShowHints;
@@ -63,7 +65,6 @@ namespace Nagi.Core
                 ShowHints();
             };
             home.HandedToPlaynite += () => restoreOnActivate = true;
-            page.HandedToPlaynite += () => restoreOnActivate = true;
             page.FocusMoved += ShowHints;
             input.Listen(Handle, button => !PlayniteInFront() && !page.IsOpen && (Current == NagiScreen.Home || button == PadButton.View || button == PadButton.Start));
             Publish();
@@ -87,6 +88,11 @@ namespace Nagi.Core
             playnite = PlayniteMain.For(window);
             if (playnite != null)
             {
+                playnite.GameMenuClosed += () =>
+                {
+                    input.Forget();
+                    ShowHints();
+                };
                 playnite.DetailsClosed += () =>
                 {
                     restoreOnActivate = false;

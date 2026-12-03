@@ -1,113 +1,173 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Style x:Key="GameMenuButton" BasedOn="{StaticResource {x:Type ButtonEx}}" TargetType="ButtonEx">
-        <Setter Property="Margin" Value="5" />
+    <!-- Playnite builds the game menu from these keys. Rows take the Quick menu's look: a quiet fill, the focus colour
+         and ring on the focused row; icons follow the row's text colour. -->
+    <Style x:Key="GameMenuButton" TargetType="ButtonEx">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ButtonEx">
+                    <Grid>
+                        <Border x:Name="Fill" Height="56" CornerRadius="16" Padding="20,0" Background="Transparent"
+                                TextElement.Foreground="{DynamicResource NagiInkBrush}" TextElement.FontFamily="{DynamicResource NagiFont}"
+                                TextElement.FontSize="19" TextElement.FontWeight="Bold">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left" />
+                        </Border>
+                        <Border x:Name="Ring" Margin="-5" CornerRadius="21" BorderThickness="3"
+                                BorderBrush="{DynamicResource NagiAccentBrush}" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Fill" Property="Background">
+                                <Setter.Value>
+                                    <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.07" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
+                            <Setter TargetName="Fill" Property="TextElement.Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Fill" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style x:Key="GameMenuBorder" TargetType="Border">
-        <Setter Property="CornerRadius" Value="3" />
-        <Setter Property="Width" Value="400" />
-        <Setter Property="Background" Value="{DynamicResource NagiScrimBrush}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource NagiCornerRadius}" />
+        <Setter Property="Width" Value="480" />
+        <Setter Property="Padding" Value="20,0,20,12" />
+        <Setter Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource NagiGlassBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
     </Style>
 
-    <Style x:Key="GameMenuHeaderText" BasedOn="{StaticResource TextBlockBaseStyle}" TargetType="TextBlock" >
+    <Style x:Key="GameMenuHeaderText" TargetType="TextBlock">
         <Setter Property="VerticalAlignment" Value="Bottom" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="Padding" Value="15,15,15,15" />
-        <Setter Property="Background" Value="{DynamicResource NagiBackgroundBrush}" />
+        <Setter Property="Padding" Value="20,24,20,18" />
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontWeight" Value="ExtraBold" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
     </Style>
 
     <DataTemplate x:Key="GameMenuHeaderTemplate">
-        <TextBlock Text="{Binding Name}"
-                   Style="{DynamicResource GameMenuHeaderText}" />
+        <TextBlock Text="{Binding Name}" Style="{DynamicResource GameMenuHeaderText}" />
     </DataTemplate>
 
     <DataTemplate x:Key="GameMenuPlayButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xec74;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24" Width="25"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
+            <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
+                <Path Data="{DynamicResource NagiIconPlay}" Style="{DynamicResource NagiIconStyle}"
+                      Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+            </Grid>
             <TextBlock Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="GameMenuInstallButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xef08;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24" Width="25"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
+            <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
+                <Path Data="{DynamicResource NagiIconDownload}" Style="{DynamicResource NagiIconStyle}"
+                      Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+            </Grid>
             <TextBlock Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="GameMenuFavoriesButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xf000;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24" Width="25"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
+            <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
+                <Path Data="{DynamicResource NagiIconHeart}" Style="{DynamicResource NagiIconStyle}"
+                      Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+            </Grid>
             <TextBlock Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="GameMenuVisibilityButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xef21;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24" Width="25"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
+            <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
+                <Path Data="{DynamicResource NagiIconEyeOff}" Style="{DynamicResource NagiIconStyle}"
+                      Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+            </Grid>
             <TextBlock Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="GameMenuHdrButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xeef2;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24" Width="25"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
+            <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
+                <Path Data="{DynamicResource NagiIconSun}" Style="{DynamicResource NagiIconStyle}"
+                      Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+            </Grid>
             <TextBlock Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="GameMenuRemoveButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xeee4;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24" Width="25"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
+            <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
+                <Path Data="{DynamicResource NagiIconX}" Style="{DynamicResource NagiIconStyle}"
+                      Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+            </Grid>
             <TextBlock Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="GameMenuUninstallButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xec53;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24" Width="25"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
+            <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
+                <Path Data="{DynamicResource NagiIconTrash2}" Style="{DynamicResource NagiIconStyle}"
+                      Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+            </Grid>
             <TextBlock Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="GameMenuCustomActionButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Width="25" Margin="0,0,10,0"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" />
+            <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
+            </Grid>
             <TextBlock Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="GameMenuCompletionStatusTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Width="25" Margin="0,0,10,0"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" />
+            <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
+                <Path Data="{DynamicResource NagiIconCircleCheck}" Style="{DynamicResource NagiIconStyle}"
+                      Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+            </Grid>
             <TextBlock Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="GameMenuSetFieldsTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xeded;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24" Width="25"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
+            <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
+                <Path Data="{DynamicResource NagiIconPencil}" Style="{DynamicResource NagiIconStyle}"
+                      Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+            </Grid>
             <TextBlock Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="GameMenuExtensionsTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xefc7;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24" Width="25"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
+            <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
+                <Path Data="{DynamicResource NagiIconPuzzle}" Style="{DynamicResource NagiIconStyle}"
+                      Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+            </Grid>
             <TextBlock Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>

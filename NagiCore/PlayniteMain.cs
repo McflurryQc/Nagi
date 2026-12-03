@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Threading;
 using Playnite.SDK.Models;
 
 namespace Nagi.Core
@@ -61,6 +62,9 @@ namespace Nagi.Core
         public event Action DetailsClosed;
 
         public event Action SortChanged;
+
+        // The game menu is modal: OpenGameMenu returns once it has closed.
+        public event Action GameMenuClosed;
 
         public bool DetailsOpen => detailsVisible?.GetValue(viewModel, null) is bool open && open;
 
@@ -156,9 +160,26 @@ namespace Nagi.Core
         public bool OpenGameMenu(Guid gameId)
         {
             if (Select(gameId) == null || openGameMenu == null || !openGameMenu.CanExecute(null)) return false;
+            FocusGameMenu(5);
             openGameMenu.Execute(null);
+            GameMenuClosed?.Invoke();
             return true;
         }
+
+        // The game menu is modal and opens while Nagi is still handling the button press, so it comes up with the
+        // window itself focused and no row lit; its first row takes focus once it shows.
+        private static void FocusGameMenu(int tries) => Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            var menu = Application.Current.Windows.Cast<Window>().FirstOrDefault(w => w.GetType().Name == "GameMenuWindow" && w.IsVisible);
+            if (menu == null)
+            {
+                if (tries > 0) FocusGameMenu(tries - 1);
+                return;
+            }
+
+            if (Keyboard.FocusedElement is DependencyObject focused && !(focused is Window) && Window.GetWindow(focused) == menu) return;
+            menu.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        }), DispatcherPriority.ApplicationIdle);
 
         private object Select(Guid gameId)
         {

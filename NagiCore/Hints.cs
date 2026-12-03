@@ -91,6 +91,7 @@ namespace Nagi.Core
     {
         public const string LeftRight = "←→";
         public const string UpDown = "↑↓";
+        public const string GameSettings = "Game settings";
 
         // On the game page A reads as the focused action ("Play", "Resume", "Game settings").
         public static IList<Hint> For(HintPlace place, ButtonStyle style, bool canReset = false, string action = null)
@@ -115,8 +116,9 @@ namespace Nagi.Core
                 case HintPlace.HomeActions: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
                 case HintPlace.GamePage:
                 case HintPlace.GamePageAbout:
-                    hints = new List<Hint> { On(PadButton.A, action ?? "Select"), On(PadButton.X, "Game settings"), Tabs("Tabs"), On(PadButton.B, "Back") };
-                    if (place == HintPlace.GamePageAbout) hints.Insert(2, new Hint(UpDown, "Scroll"));
+                    hints = new List<Hint> { On(PadButton.A, action ?? "Select"), Tabs("Tabs"), On(PadButton.B, "Back") };
+                    if (action != GameSettings) hints.Insert(1, On(PadButton.X, GameSettings));
+                    if (place == HintPlace.GamePageAbout) hints.Insert(hints.Count - 2, new Hint(UpDown, "Scroll"));
                     return hints;
                 case HintPlace.SettingsGroups: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.B, "Close") };
                 case HintPlace.QuickMenu: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Close") };

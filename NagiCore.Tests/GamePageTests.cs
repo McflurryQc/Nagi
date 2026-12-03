@@ -170,3 +170,18 @@ namespace Nagi.Core.Tests
         }
     }
 }
+
+namespace Nagi.Core.Tests
+{
+    public class GamePageHintTests
+    {
+        [Fact]
+        public void GameSettingsFocusedIsNotNamedTwice()
+        {
+            var hints = HintSets.For(HintPlace.GamePageAbout, ButtonStyle.Xbox, false, HintSets.GameSettings)
+                .Select(h => (h.Key + " " + h.SecondKey).Trim() + " " + h.Label);
+
+            Assert.Equal(new[] { "A Game settings", "↑↓ Scroll", "LB RB Tabs", "B Back" }, hints);
+        }
+    }
+}

@@ -94,7 +94,7 @@ namespace Nagi.Core
 
         private double Stride => TileWidth + CoverGap;
 
-        // Details and Game settings open Playnite's own views; the shell gives focus back when they close.
+        // Details opens Playnite's own view; the shell gives focus back when it closes.
         public event Action HandedToPlaynite;
 
         public bool OnActions => onActions;
@@ -225,7 +225,8 @@ namespace Nagi.Core
                     NagiLog.Info("Home: details of " + game.Name);
                     break;
                 case HomeAction.GameMenu:
-                    if (playnite != null && playnite.OpenGameMenu(game.Id)) HandedToPlaynite?.Invoke();
+                    if (playnite != null && playnite.OpenGameMenu(game.Id))
+                        host.Dispatcher.BeginInvoke(new Action(() => FocusAction(actionIndex)), DispatcherPriority.ContextIdle);
                     NagiLog.Info("Home: game menu of " + game.Name);
                     break;
             }
