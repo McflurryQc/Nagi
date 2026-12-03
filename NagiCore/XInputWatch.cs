@@ -4,12 +4,14 @@ using System.Threading;
 
 namespace Nagi.Core
 {
-    // Watches the Guide button of XInput controllers. The documented XInputGetState hides Guide; the undocumented
-    // XInputGetStateEx (ordinal 100 of xinput1_4.dll) reports it as bit 0x0400. Empty slots answer slowly, so they are
-    // asked about once a second and the connected ones at 60 Hz.
-    public sealed class XInputGuide : IDisposable
+    // Reads Guide and B from XInput controllers directly, so Nagi hears them while another window has the focus and
+    // Playnite hears no controller. The documented XInputGetState hides Guide; the undocumented XInputGetStateEx (ordinal
+    // 100 of xinput1_4.dll) reports it as bit 0x0400. Empty slots answer slowly, so they are asked about once a second
+    // and the connected ones at 60 Hz.
+    public sealed class XInputWatch : IDisposable
     {
         private const int GuideBit = 0x0400;
+        private const int BBit = 0x2000;
         private const int Connected = 0;
 
         [StructLayout(LayoutKind.Sequential)]
@@ -28,14 +30,14 @@ namespace Nagi.Core
         [DllImport("xinput1_4.dll", EntryPoint = "#100")]
         private static extern int GetStateEx(int user, out State state);
 
-        private readonly Action<bool> changed;
+        private readonly Action<PadButton, bool> changed;
         private readonly Thread thread;
         private volatile bool stopped;
 
-        public XInputGuide(Action<bool> changed)
+        public XInputWatch(Action<PadButton, bool> changed)
         {
             this.changed = changed;
-            thread = new Thread(Run) { IsBackground = true, Name = "Nagi XInput Guide", Priority = ThreadPriority.AboveNormal };
+            thread = new Thread(Run) { IsBackground = true, Name = "Nagi XInput watch", Priority = ThreadPriority.AboveNormal };
         }
 
         public void Start() => thread.Start();
@@ -45,7 +47,7 @@ namespace Nagi.Core
         private void Run()
         {
             var slots = 0;
-            var down = false;
+            var down = 0;
             var lastScan = DateTime.MinValue;
             try
             {
@@ -53,7 +55,7 @@ namespace Nagi.Core
                 {
                     var scan = (DateTime.UtcNow - lastScan).TotalSeconds >= 1;
                     if (scan) lastScan = DateTime.UtcNow;
-                    var guide = false;
+                    var buttons = 0;
                     for (var user = 0; user < 4; user++)
                     {
                         if (!scan && (slots & (1 << user)) == 0) continue;
@@ -64,21 +66,18 @@ namespace Nagi.Core
                         }
 
                         slots |= 1 << user;
-                        guide |= (state.Buttons & GuideBit) != 0;
+                        buttons |= state.Buttons & (GuideBit | BBit);
                     }
 
-                    if (guide != down)
-                    {
-                        down = guide;
-                        changed(down);
-                    }
-
+                    if (((buttons ^ down) & GuideBit) != 0) changed(PadButton.Guide, (buttons & GuideBit) != 0);
+                    if (((buttons ^ down) & BBit) != 0) changed(PadButton.B, (buttons & BBit) != 0);
+                    down = buttons;
                     Thread.Sleep(16);
                 }
             }
             catch (Exception error) when (error is DllNotFoundException || error is EntryPointNotFoundException)
             {
-                NagiLog.Info("Input: XInput Guide unavailable (" + error.GetType().Name + "); Guide comes from Playnite only");
+                NagiLog.Info("Input: XInput unavailable (" + error.GetType().Name + "); Guide and B come from Playnite only");
             }
         }
     }

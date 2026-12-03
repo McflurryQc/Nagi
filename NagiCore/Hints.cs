@@ -121,6 +121,7 @@ namespace Nagi.Core
                     if (place == HintPlace.GamePageAbout) hints.Insert(hints.Count - 2, new Hint(UpDown, "Scroll"));
                     return hints;
                 case HintPlace.RunningGame:
+                    if (action == RunningViewModel.CancelLabel) return new List<Hint> { On(PadButton.B, RunningViewModel.CancelLabel) };
                     hints = new List<Hint> { On(PadButton.A, action ?? RunningViewModel.BackLabel) };
                     if (hints[0].Label != RunningViewModel.BackLabel) hints.Add(On(PadButton.B, RunningViewModel.BackLabel));
                     return hints;
