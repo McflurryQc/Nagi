@@ -632,7 +632,28 @@
                 <StackPanel x:Name="NagiGlance" Orientation="Horizontal" Margin="0,24,0,0" Visibility="Collapsed"
                             TextElement.Foreground="{DynamicResource NagiInkBrush}" TextElement.FontFamily="{DynamicResource NagiFont}"
                             TextElement.FontSize="19" TextElement.FontWeight="Bold">
-                    <StackPanel Orientation="Horizontal">
+                    <StackPanel x:Name="NagiGlanceHltb" Orientation="Horizontal">
+                        <Path Data="{DynamicResource NagiIconClock}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiAccentBrush}"
+                              VerticalAlignment="Center" />
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock>
+                                <Run Text="{Binding Info.Hltb.Value, Mode=OneWay}" FontSize="24" FontWeight="ExtraBold" />
+                                <Run Text="{Binding Info.Hltb.Label, Mode=OneWay}" FontSize="15" FontWeight="SemiBold"
+                                     Foreground="{DynamicResource NagiMutedInkBrush}" />
+                            </TextBlock>
+                            <Grid Height="3" Margin="0,5,0,0">
+                                <Border CornerRadius="1.5" Background="{DynamicResource NagiInkBrush}" Opacity="0.15" />
+                                <Border CornerRadius="1.5" Background="{DynamicResource NagiAccentBrush}" RenderTransformOrigin="0,0.5">
+                                    <Border.RenderTransform>
+                                        <ScaleTransform ScaleX="{Binding Info.Hltb.Fraction, FallbackValue=0}" />
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                    <Border x:Name="NagiGlanceDivider" Width="1" Height="32" Margin="24,0" VerticalAlignment="Center"
+                            Background="{DynamicResource NagiInkBrush}" Opacity="0.2" />
+                    <StackPanel x:Name="NagiGlanceTrophies" Orientation="Horizontal">
                         <Grid Width="26" Height="26" VerticalAlignment="Center">
                             <Ellipse Stroke="{DynamicResource NagiInkBrush}" StrokeThickness="4" Opacity="0.16" />
                             <Ellipse Stroke="{DynamicResource NagiAccentBrush}" StrokeThickness="4" StrokeDashCap="Flat"
@@ -728,6 +749,14 @@
             </DataTrigger>
             <DataTrigger Binding="{Binding Info.HasGlance}" Value="True">
                 <Setter TargetName="NagiGlance" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Info.Hltb}" Value="{x:Null}">
+                <Setter TargetName="NagiGlanceHltb" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="NagiGlanceDivider" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Info.Trophies}" Value="{x:Null}">
+                <Setter TargetName="NagiGlanceTrophies" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="NagiGlanceDivider" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Info.HasLogo}" Value="True">
                 <Setter TargetName="NagiHomeTitle" Property="Visibility" Value="Collapsed" />
