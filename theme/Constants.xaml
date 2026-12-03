@@ -270,6 +270,7 @@
     <Thickness x:Key="NagiLibraryCoverMargin">10</Thickness>
     <Rect x:Key="NagiLibraryCoverRect">0,0,184,276</Rect>
     <Visibility x:Key="NagiPlayniteFiltersVisibility">Visible</Visibility>
+    <x:Null x:Key="NagiLibraryListMask" />
     <x:Array x:Key="NagiSections" Type="sys:Object" />
     <sys:String x:Key="NagiClockText"></sys:String>
     <Visibility x:Key="NagiClockVisibility">Collapsed</Visibility>

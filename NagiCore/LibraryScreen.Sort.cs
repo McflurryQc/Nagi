@@ -168,6 +168,7 @@ namespace Nagi.Core
 
             model.SortLabel = label;
             foreach (var option in model.SortOptions) option.IsCurrent = option.Sort == current;
+            ShowRail();
         }
 
         private static string NameOf(object entry)
