@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 
@@ -15,6 +16,9 @@ namespace Nagi.Core
     public sealed class LibraryFocus
     {
         private static readonly TimeSpan CheckEvery = TimeSpan.FromMilliseconds(250);
+        private static readonly TimeSpan BringRetry = TimeSpan.FromMilliseconds(40);
+        private const int BringTries = 15;
+        private const double QuarterRow = 0.25;
 
         private static readonly Dictionary<Type, PropertyInfo> IdProperties = new Dictionary<Type, PropertyInfo>();
 
@@ -108,11 +112,50 @@ namespace Nagi.Core
                 return;
             }
 
+            Bring(list, item);
+        }
+
+        // Playnite's tile panel has no BringIndexIntoView, so ListBox.ScrollIntoView does nothing for a game far away, and its
+        // ScrollToItem puts the row flush with the top. Playnite's own moves keep the offset a whole number of rows, a quarter
+        // row showing above the first; a game out of view is brought in the same way, and focus waits for its cover.
+        public static void Bring(ListBox list, object item)
+        {
             list.SelectedItem = item;
-            list.ScrollIntoView(item);
-            list.UpdateLayout();
-            if (list.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem container) container.Focus();
-            else list.Focus();
+            var panel = VisualTree.Descendants(list).OfType<VirtualizingPanel>().FirstOrDefault();
+            var itemRect = panel?.GetType().GetMethod("GetItemRect", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance, null, new[] { typeof(int) }, null);
+            if (panel is IScrollInfo scroll && itemRect?.Invoke(panel, new object[] { list.Items.IndexOf(item) }) is Rect rect && rect.Height > 0)
+            {
+                if (rect.Top < scroll.VerticalOffset || rect.Bottom > scroll.VerticalOffset + scroll.ViewportHeight)
+                    scroll.SetVerticalOffset(rect.Top - rect.Height * QuarterRow);
+            }
+            else list.ScrollIntoView(item);
+            FocusWhenMade(list, item, 0);
+        }
+
+        private static void FocusWhenMade(ListBox list, object item, int tries)
+        {
+            list.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (list.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem container)
+                {
+                    container.Focus();
+                    return;
+                }
+
+                if (tries >= BringTries)
+                {
+                    list.Focus();
+                    return;
+                }
+
+                var wait = new DispatcherTimer(DispatcherPriority.Input, list.Dispatcher) { Interval = BringRetry };
+                wait.Tick += (s, e) =>
+                {
+                    wait.Stop();
+                    FocusWhenMade(list, item, tries + 1);
+                };
+                wait.Start();
+            }), DispatcherPriority.Loaded);
         }
     }
 }

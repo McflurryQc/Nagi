@@ -17,7 +17,7 @@ namespace Nagi.Core
         public string Label { get; }
     }
 
-    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, Library, LibraryChips, LibraryEmpty, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsPalettes }
+    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, Library, LibraryChips, LibraryEmpty, LibrarySort, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsPalettes }
 
     public static class ButtonLabels
     {
@@ -96,8 +96,9 @@ namespace Nagi.Core
             {
                 case HintPlace.HomeShelf: return new List<Hint> { On(PadButton.View, "Library") };
                 case HintPlace.Library: return new List<Hint> { On(PadButton.View, "Home") };
-                case HintPlace.LibraryChips: return new List<Hint> { On(PadButton.A, "Games"), On(PadButton.View, "Home") };
-                case HintPlace.LibraryEmpty: return new List<Hint> { On(PadButton.View, "Home") };
+                case HintPlace.LibraryChips: return new List<Hint> { On(PadButton.A, "Games"), On(PadButton.Start, "Sort"), On(PadButton.View, "Home") };
+                case HintPlace.LibraryEmpty: return new List<Hint> { On(PadButton.Start, "Sort"), On(PadButton.View, "Home") };
+                case HintPlace.LibrarySort: return new List<Hint> { On(PadButton.A, "Sort"), On(PadButton.B, "Back") };
                 case HintPlace.TopBar:
                 case HintPlace.HomeActions: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
                 case HintPlace.SettingsGroups: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.B, "Close") };

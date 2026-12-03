@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -52,8 +52,24 @@ namespace Nagi.Core
     {
         private HomeGame info;
         private string emptyMessage;
+        private string sortLabel;
+        private bool sortOpen;
 
         public ObservableCollection<FilterChip> Chips { get; } = new ObservableCollection<FilterChip>();
+
+        public ObservableCollection<SortOption> SortOptions { get; } = new ObservableCollection<SortOption>();
+
+        public string SortLabel
+        {
+            get => sortLabel;
+            set => Set(ref sortLabel, value);
+        }
+
+        public bool SortOpen
+        {
+            get => sortOpen;
+            set => Set(ref sortOpen, value);
+        }
 
         public string EmptyMessage
         {
@@ -109,10 +125,11 @@ namespace Nagi.Core
 
     // Library is Playnite's own game list, shaped by Nagi Core: 2:3 covers in as many columns as Cover size asks, Nagi's
     // badges on each cover, and Home's info block for the focused game in the panel at the left (NagiLibraryHost).
-    public sealed class LibraryScreen
+    public sealed partial class LibraryScreen
     {
         public const string HostName = "NagiLibraryHost";
         public const string InfoName = "NagiLibraryInfo";
+        public const string ChipsName = "NagiLibraryChips";
         private const string TilePanelType = "FullscreenTilePanel";
         private const int LogoDecodeWidth = 600;
         private static readonly Thickness ListMargin = new Thickness(680, 20, 120, 0);
@@ -146,9 +163,10 @@ namespace Nagi.Core
             this.settings = settings;
         }
 
-        public bool Attach(Window window, AddonData addonData)
+        public bool Attach(Window window, PlayniteMain playniteMain, AddonData addonData)
         {
             addons = addonData;
+            playnite = playniteMain;
             list = VisualTree.Named<ListBox>(window, NagiShell.LibraryListName);
             host = VisualTree.Named<ContentControl>(window, HostName);
             if (list == null || host == null)
@@ -165,26 +183,32 @@ namespace Nagi.Core
             recount = new DispatcherTimer(DispatcherPriority.Background, list.Dispatcher) { Interval = RecountDelay };
             recount.Tick += (s, e) => Recount();
             list.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnFocused), true);
-            host.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((s, e) => chipsLast = true), true);
+            host.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((s, e) => chipsLast |= OnChips), true);
             EventManager.RegisterClassHandler(typeof(ListBoxItem), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnCoverLoaded));
             api.Database.Games.ItemCollectionChanged += (s, e) => QueueRecount();
             api.Database.Games.ItemUpdated += (s, e) => QueueRecount();
             BuildChips();
+            BuildSorts();
             list.Dispatcher.BeginInvoke(new Action(() =>
             {
                 ShapeGrid();
                 foreach (var container in VisualTree.Descendants(list).OfType<ListBoxItem>()) DressCover(container);
                 Pick(model.Chips[chipIndex]);
+                Sort(settings().DefaultSort);
             }), DispatcherPriority.Loaded);
             return true;
         }
 
-        public bool OnChips => list != null && Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(host, focused);
+        public bool OnChips => list != null && Keyboard.FocusedElement is DependencyObject focused
+            && VisualTree.Named<FrameworkElement>(host, ChipsName) is FrameworkElement chips && VisualTree.IsInside(chips, focused);
+
+        private bool InGrid => list != null && Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(list, focused);
 
         // Library's top is the chips row; Up from there goes on to the top bar.
         public bool AtTop => OnChips;
 
-        public HintPlace HintPlace => !OnChips ? HintPlace.Library : list.Items.Count > 0 ? HintPlace.LibraryChips : HintPlace.LibraryEmpty;
+        public HintPlace HintPlace =>
+            model.SortOpen ? HintPlace.LibrarySort : !OnChips ? HintPlace.Library : list.Items.Count > 0 ? HintPlace.LibraryChips : HintPlace.LibraryEmpty;
 
         // Library comes back to the chips when they were last focused or nothing is listed, else Playnite's list.
         public bool FocusChipsIfLast()
@@ -194,11 +218,18 @@ namespace Nagi.Core
             return true;
         }
 
-        // On the chips Nagi takes every button; in the grid only Up from the first row, which goes to the chips.
+        // On the chips and in the sort list Nagi takes every button; in the grid only Start and Up from the first row.
         public bool Handle(NagiInput input)
         {
             if (list == null) return false;
             var acts = input.Kind == InputKind.Press || input.Kind == InputKind.Repeat;
+            if (model.SortOpen) return HandleSort(input, acts);
+            if (input.Action == NagiAction.SortFilter && input.Kind == InputKind.Press && (OnChips || InGrid))
+            {
+                OpenSort();
+                return true;
+            }
+
             if (OnChips)
             {
                 if (!acts) return true;
@@ -258,6 +289,11 @@ namespace Nagi.Core
                 NagiLog.Error($"Library: filter {chip.Label} could not be applied", e);
             }
 
+            if (chip.Preset.SortingOrder != null) hltbSorted = false;
+            if (hltbSorted) ApplyHltbOrder();
+            ShowSort();
+
+            DressAll();
             var count = list.Items.Count;
             model.EmptyMessage = count == 0 ? chip.EmptyMessage : null;
             if (count == 0)
@@ -306,14 +342,7 @@ namespace Nagi.Core
         private void FocusGrid()
         {
             chipsLast = false;
-            var item = LibraryFocus.Pick(list.Items.Cast<object>(), shownId);
-            list.SelectedItem = item;
-            list.ScrollIntoView(item);
-            list.Dispatcher.BeginInvoke(new Action(() =>
-            {
-                if (list.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem container) container.Focus();
-                else list.Focus();
-            }), DispatcherPriority.Loaded);
+            LibraryFocus.Bring(list, LibraryFocus.Pick(list.Items.Cast<object>(), shownId));
         }
 
         private bool InFirstRow()
@@ -412,6 +441,7 @@ namespace Nagi.Core
             {
                 shapedPanel = panel;
                 panel.SizeChanged += (s, e) => ShapeGrid();
+                panel.IsVisibleChanged += (s, e) => DressAll();
             }
 
             var type = panel.GetType();
@@ -442,6 +472,12 @@ namespace Nagi.Core
         {
             if (sender is ListBoxItem container && ItemsControl.ItemsControlFromItemContainer(container) == list) DressCover(container);
         }
+
+        // Playnite makes covers again when its list is filtered or sorted, some while Library is hidden.
+        private void DressAll() => list.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            foreach (var container in VisualTree.Descendants(list).OfType<ListBoxItem>()) DressCover(container);
+        }), DispatcherPriority.Loaded);
 
         // Playnite recycles cover containers as the grid scrolls, so each one is dressed again when its entry changes.
         private void DressCover(ListBoxItem container)

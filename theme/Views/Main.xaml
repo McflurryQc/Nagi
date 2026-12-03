@@ -821,29 +821,80 @@
         </Setter>
     </Style>
 
+    <Style x:Key="NagiSortOptionStyle" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Height" Value="52" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="Fill" CornerRadius="26" Background="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
+                        <DockPanel Margin="22,0">
+                            <Path x:Name="Check" DockPanel.Dock="Right" Data="M 0,6 L 5,11 L 15,0" Stroke="{DynamicResource NagiAccentBrush}"
+                                  StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  VerticalAlignment="Center" Visibility="Hidden" />
+                            <TextBlock x:Name="Label" Text="{Binding Label}" VerticalAlignment="Center" FontFamily="{DynamicResource NagiFont}"
+                                       FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource NagiInkBrush}" />
+                        </DockPanel>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                            <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
+                        </DataTrigger>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Fill" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                            <Setter TargetName="Label" Property="FontWeight" Value="Bold" />
+                            <Setter TargetName="Check" Property="Stroke" Value="{DynamicResource NagiOnFocusBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Library's own parts around Playnite's game list: the info panel for the focused game, the filter chips with their
-         counts and the message for a filter with no games. -->
+         counts, the sort label and list, and the message for a filter with no games.
+         NagiLibraryHost sits above Playnite's list so the sort list covers the grid. -->
     <DataTemplate x:Key="NagiLibraryTemplate">
         <Grid>
             <!-- More chips than fit scroll sideways; Nagi Core brings the focused one into view. -->
-            <ScrollViewer Margin="674,114,114,0" VerticalAlignment="Top" Focusable="False" HorizontalScrollBarVisibility="Hidden"
-                          VerticalScrollBarVisibility="Disabled" Padding="6">
-                <ItemsControl x:Name="NagiLibraryChips" ItemsSource="{Binding Chips}" Focusable="False" HorizontalAlignment="Left">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Button Style="{StaticResource NagiFilterChipStyle}" Command="{Binding Pick}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+            <DockPanel Margin="674,114,120,0" VerticalAlignment="Top">
+                <TextBlock x:Name="NagiLibrarySortLabel" DockPanel.Dock="Right" Text="{Binding SortLabel}" Margin="24,0,0,0" VerticalAlignment="Center"
+                           FontFamily="{DynamicResource NagiFont}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Padding="6">
+                    <ItemsControl x:Name="NagiLibraryChips" ItemsSource="{Binding Chips}" Focusable="False" HorizontalAlignment="Left">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource NagiFilterChipStyle}" Command="{Binding Pick}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
             <TextBlock x:Name="NagiLibraryEmpty" Text="{Binding EmptyMessage}" Margin="680,190,120,96" HorizontalAlignment="Center"
                        VerticalAlignment="Center" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold" FontSize="28"
                        Foreground="{DynamicResource NagiMutedInkBrush}" />
+            <Border x:Name="NagiLibrarySort" Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="10"
+                    Width="340" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,176,120,0" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="SORT BY" Margin="22,10,0,10" FontFamily="{DynamicResource NagiFont}" FontSize="13" FontWeight="Bold"
+                               Foreground="{DynamicResource NagiMutedInkBrush}" />
+                    <ItemsControl ItemsSource="{Binding SortOptions}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource NagiSortOptionStyle}" Command="{Binding Pick}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
             <ContentControl x:Name="NagiLibraryInfo" Tag="Library" Content="{Binding Info}" ContentTemplate="{StaticResource NagiInfoTemplate}"
                             Focusable="False" IsTabStop="False" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                             Margin="72,0,0,110" Width="540" />
@@ -854,6 +905,9 @@
             </DataTrigger>
             <DataTrigger Binding="{Binding EmptyMessage}" Value="{x:Null}">
                 <Setter TargetName="NagiLibraryEmpty" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding SortOpen}" Value="True">
+                <Setter TargetName="NagiLibrarySort" Property="Visibility" Value="Visible" />
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
@@ -898,7 +952,7 @@
                                             Visibility="{DynamicResource NagiHomeVisibility}"
                                             ContentTemplate="{DynamicResource NagiHomeTemplate}" />
 
-                            <ContentControl x:Name="NagiLibraryHost" Grid.RowSpan="3" Focusable="False" IsTabStop="False"
+                            <ContentControl x:Name="NagiLibraryHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
                                             Visibility="{DynamicResource NagiLibraryVisibility}"
                                             ContentTemplate="{DynamicResource NagiLibraryTemplate}" />
 
