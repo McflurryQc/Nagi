@@ -61,19 +61,21 @@ namespace Nagi.Core
                 Input = new InputRouter(app.Dispatcher);
                 topBar = new TopBar(app.Resources, app.Dispatcher);
                 hints = new HintBar(app.Resources);
-                var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, GetType().Assembly.GetName().Version.ToString(3));
+                var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, GetType().Assembly.GetName().Version.ToString(3),
+                    preview => Publish(appearance, glass, motion, topBar, hints, preview));
                 shell = new NagiShell(app.Resources, Input, new HomeScreen(api, glass, motion), topBar, hints, settingsScreen, motion);
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
-                Publish(appearance, glass, motion, topBar, hints);
-                Settings.Changed += (s, e) => Publish(appearance, glass, motion, topBar, hints);
+                Publish(appearance, glass, motion, topBar, hints, Settings.Current);
+                Settings.Changed += (s, e) => Publish(appearance, glass, motion, topBar, hints, Settings.Current);
                 settingsWatcher = new SettingsWatcher(settingsFile, Settings, app.Dispatcher);
             });
         }
 
-        private static void Publish(AppearancePublisher appearance, GlassSurfaces glass, MotionPublisher motion, TopBar topBar, HintBar hints)
+        // Applies settings everywhere; the settings screen also passes unsaved ones to preview a palette.
+        private static void Publish(AppearancePublisher appearance, GlassSurfaces glass, MotionPublisher motion, TopBar topBar, HintBar hints,
+            NagiSettings settings)
         {
-            var settings = Settings.Current;
             var palette = appearance.Apply(settings);
             glass.Tone = palette == null ? GlassTone.None : GlassTone.For(palette);
             glass.Enabled = !settings.PerformanceMode;

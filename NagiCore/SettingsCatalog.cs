@@ -55,6 +55,14 @@ namespace Nagi.Core
             int min, int max, int step, string unit) =>
             new SettingRow(label, description, RowKind.Slider, s => get(s), (s, v) => set(s, (int)v)) { Min = min, Max = max, Step = step, Unit = unit };
 
+        public static SettingRow PaletteChoice(IEnumerable<Palette> palettes)
+        {
+            var options = palettes.Select(p => new SettingOption(p.Id, p.Name)).ToArray();
+            var row = Choice("Palette", "The colours of every screen. A shows them all.", s => s.Palette, (s, v) => s.Palette = v, options);
+            row.OpensPaletteList = true;
+            return row;
+        }
+
         // A link is not a setting: A opens its address.
         public static SettingRow Link(string label, string description, string url) =>
             new SettingRow(label, description, RowKind.Link, s => null, (s, v) => { }) { Url = url };
@@ -86,6 +94,9 @@ namespace Nagi.Core
         public bool IsLink => Kind == RowKind.Link;
 
         public ICommand Pick { get; set; }
+
+        // A opens the palette list instead of moving to the next palette.
+        public bool OpensPaletteList { get; private set; }
 
         public object Value => value;
 
@@ -261,11 +272,10 @@ namespace Nagi.Core
 
         public static List<SettingsGroup> Build(IEnumerable<Palette> palettes, string version = "")
         {
-            var paletteOptions = palettes.Select(p => new SettingOption(p.Id, p.Name)).ToArray();
             return new List<SettingsGroup>
             {
                 new SettingsGroup("Look",
-                    SettingRow.Choice("Palette", "The colours of every screen.", s => s.Palette, (s, v) => s.Palette = v, paletteOptions),
+                    SettingRow.PaletteChoice(palettes),
                     SettingRow.Choice("Accent", "The colour of focus rings and highlights.", s => s.Accent, (s, v) => s.Accent = v, Accents),
                     SettingRow.Slider("Corners", "How round covers, panels and buttons are.", s => s.Corners, (s, v) => s.Corners = v,
                         NagiSettings.MinCorners, NagiSettings.MaxCorners, 2, " px"),

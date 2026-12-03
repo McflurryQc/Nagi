@@ -101,6 +101,38 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void OnlyThePaletteRowOpensThePaletteList()
+        {
+            var rows = SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows).Where(r => r.OpensPaletteList);
+
+            Assert.Equal(new[] { "Palette" }, rows.Select(r => r.Label));
+            Assert.Equal(new[] { "A Apply", "B Cancel" },
+                HintSets.For(HintPlace.SettingsPalettes, ButtonStyle.Xbox, true).Select(h => h.Key + " " + h.Label));
+        }
+
+        [Theory]
+        [InlineData(0, 1, 0, 1)]
+        [InlineData(2, 1, 0, 2)]
+        [InlineData(3, -1, 0, 3)]
+        [InlineData(1, 0, 1, 4)]
+        [InlineData(7, 0, 1, 7)]
+        [InlineData(5, 0, 1, 8)]
+        [InlineData(4, 0, -1, 1)]
+        [InlineData(1, 0, -1, 1)]
+        public void ThePaletteGridMovesByColumnAndRowAndStopsAtItsEdges(int at, int dx, int dy, int expected)
+        {
+            Assert.Equal(expected, GridMoves.Step(at, 9, 3, dx, dy));
+        }
+
+        [Fact]
+        public void APartialLastRowIsReachableOnlyWhereItHasATile()
+        {
+            Assert.Equal(6, GridMoves.Step(3, 7, 3, 0, 1));
+            Assert.Equal(4, GridMoves.Step(4, 7, 3, 0, 1));
+            Assert.Equal(0, GridMoves.Step(0, 0, 3, 1, 0));
+        }
+
+        [Fact]
         public void SettingsHintsOfferResetOnlyOnAChangedRow()
         {
             var plain = HintSets.For(HintPlace.SettingsValue, ButtonStyle.Xbox);
