@@ -14,21 +14,32 @@ namespace Nagi.Core
 {
     public sealed class PopUp
     {
-        public PopUp(string key, FriendFace face, string title, string line)
+        public PopUp(string key, FriendFace face, string title, string line, PadButton button = PadButton.None, string action = null, Action act = null)
         {
             Key = key;
             Face = face;
             Title = title;
             Line = line;
+            Button = button;
+            ActionLabel = action == null ? null : Words.Say(action);
+            Act = act;
         }
 
         public string Key { get; }
         public FriendFace Face { get; }
         public string Title { get; }
         public string Line { get; }
+
+        // The one button this pop-up takes while it shows, with its hint; None for a pop-up that takes nothing.
+        public PadButton Button { get; }
+        public string ActionLabel { get; }
+        public Action Act { get; }
+        public string ButtonCap { get; set; }
+        public bool HasAction => Button != PadButton.None;
     }
 
-    // One pop-up on screen at a time; a waiting one with the same key gives way to the newer.
+    // One pop-up on screen at a time; a waiting one with the same key gives way to the newer, and so does the one on
+    // screen (PopUps changes it in place).
     public sealed class PopUpQueue
     {
         private readonly List<PopUp> waiting = new List<PopUp>();
@@ -53,8 +64,9 @@ namespace Nagi.Core
         public void Clear() => waiting.Clear();
     }
 
-    // Nagi's pop-up card at the top right (NagiPopUpHost). It never takes focus or a button press: the host is not hit
-    // tested and no input listener owns it. Shown only while Nagi is in front with no game running.
+    // Nagi's pop-up card at the top right (NagiPopUpHost). It never takes focus; the host is not hit tested, and the only
+    // press it takes is the own button of the card on screen (Owns, Handle). Shown only while Nagi is in front with no
+    // game running.
     public sealed class PopUps
     {
         public const string HostName = "NagiPopUpHost";
@@ -68,6 +80,8 @@ namespace Nagi.Core
         private readonly DispatcherTimer stay;
         private ContentControl host;
         private bool showing;
+        private PopUp shown;
+        private bool leaving;
 
         public PopUps(Dispatcher dispatcher, MotionPublisher motion, Func<bool> canShow)
         {
@@ -92,6 +106,16 @@ namespace Nagi.Core
         public bool Show(PopUp popUp)
         {
             if (host == null || !InFront()) return false;
+            if (popUp.HasAction) popUp.ButtonCap = host.TryFindResource("NagiKey" + popUp.Button) as string;
+            if (ChangesInPlace(Showing, popUp))
+            {
+                shown = popUp;
+                host.Content = popUp;
+                stay.Stop();
+                stay.Start();
+                return true;
+            }
+
             queue.Add(popUp);
             if (!showing) ShowNext();
             return true;
@@ -102,7 +126,29 @@ namespace Nagi.Core
             queue.Clear();
             stay.Stop();
             showing = false;
+            leaving = false;
+            shown = null;
             if (host != null) host.Visibility = Visibility.Collapsed;
+        }
+
+        // The card on screen takes its own button, and only that one.
+        public bool Owns(PadButton button) => TakesButton(Showing, button);
+
+        private PopUp Showing => showing && !leaving ? shown : null;
+
+        public static bool ChangesInPlace(PopUp onScreen, PopUp next) => onScreen != null && onScreen.Key == next.Key;
+
+        public static bool TakesButton(PopUp onScreen, PadButton button) => button != PadButton.None && onScreen != null && onScreen.Button == button;
+
+        public bool Handle(NagiInput input)
+        {
+            if (!Owns(input.Button)) return false;
+            if (input.Kind != InputKind.Press) return true;
+            var act = shown.Act;
+            stay.Stop();
+            Leave();
+            act?.Invoke();
+            return true;
         }
 
         private void ShowNext()
@@ -115,6 +161,8 @@ namespace Nagi.Core
             }
 
             showing = true;
+            leaving = false;
+            shown = next;
             host.Content = next;
             host.Visibility = Visibility.Visible;
             host.Dispatcher.BeginInvoke(new Action(() => Animate(true)), DispatcherPriority.Loaded);
@@ -132,9 +180,13 @@ namespace Nagi.Core
 
         private void Leave()
         {
+            leaving = true;
             Animate(false, () =>
             {
+                if (!leaving) return;
                 showing = false;
+                leaving = false;
+                shown = null;
                 if (host != null) host.Visibility = Visibility.Collapsed;
                 if (queue.Count > 0) ShowNext();
             });
@@ -184,7 +236,10 @@ namespace Nagi.Core
             this.popUps = popUps;
             this.settings = settings;
             steam.Friends.Activity += (friend, kind) => ui.BeginInvoke(new Action(() => Show(friend, kind)));
+            steam.Chat.Arrived += ShowMessage;
         }
+
+        public Action<ulong> OpenChat { get; set; }
 
         public static bool Wanted(FriendActivityKind kind, NagiSettings settings) =>
             kind == FriendActivityKind.Game ? settings.FriendGamePopUps : settings.FriendOnlinePopUps;
@@ -199,6 +254,18 @@ namespace Nagi.Core
                 : Words.Say("Is online");
             var shown = popUps.Show(new PopUp(friend.SteamId + ":" + kind, face, face.Name, line));
             NagiLog.Info("Pop-ups: a friend " + (kind == FriendActivityKind.Game ? "started a game" : "came online") + (shown ? "" : ", not shown: Nagi is not in front"));
+        }
+
+        private void ShowMessage(ChatMessage message)
+        {
+            if (!settings().FriendMessagePopUps || steam.Chat.OnScreen == message.Friend) return;
+            var friend = steam.Friends.List().FirstOrDefault(f => f.SteamId == message.Friend)
+                ?? new SteamFriend { SteamId = message.Friend, Name = Words.Say("Steam user") };
+            var face = new FriendFace(friend, steam.Avatars);
+            var id = message.Friend;
+            var shown = popUps.Show(new PopUp(id + ":message", face, face.Name, SteamRules.Preview(message.Text, 60), PadButton.L3, "Reply",
+                () => OpenChat?.Invoke(id)));
+            NagiLog.Info("Pop-ups: a message" + (shown ? "" : ", not shown: Nagi is not in front"));
         }
 
         // A game no source has named yet is asked from the store; the pop-up waits a moment for it.

@@ -48,6 +48,7 @@ namespace Nagi.Core
         private PlayniteMain playnite;
         private FriendsScreen friends;
         private SteamSignInScreen signIn;
+        private ChatScreen chat;
 
         public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, LibraryScreen library, TopBar topBar, HintBar hints,
             SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion, GamePage page, RunningView runningView, SessionCard sessionCard, ProfilesScreen profiles,
@@ -100,10 +101,13 @@ namespace Nagi.Core
 
         public ControllerBattery Battery { get; set; }
 
-        public void UseFriends(FriendsScreen friendsScreen, SteamSignInScreen signInScreen)
+        public void UseFriends(FriendsScreen friendsScreen, SteamSignInScreen signInScreen, ChatScreen chatScreen)
         {
             friends = friendsScreen;
             signIn = signInScreen;
+            chat = chatScreen;
+            chat.FocusMoved += ShowHints;
+            chat.Closed += ShowHints;
             friends.FocusMoved += ShowHints;
             friends.SignInRequested += signIn.Open;
             signIn.FocusMoved += ShowHints;
@@ -165,6 +169,7 @@ namespace Nagi.Core
             profiles.Attach(window);
             friends?.Attach(window);
             signIn?.Attach(window);
+            chat?.Attach(window);
             if (Battery != null)
             {
                 Battery.Changed += BatteryChanged;
@@ -215,6 +220,7 @@ namespace Nagi.Core
             else if (themes.IsOpen) hints.Show(themes.HintPlace);
             else if (settings.IsOpen) hints.Show(settings.HintPlace, settings.CanReset, settings.HintAction);
             else if (quickMenu.IsOpen) hints.Show(quickMenu.HintPlace, false, quickMenu.HintAction);
+            else if (chat != null && chat.IsOpen) hints.Show(chat.HintPlace);
             else if (sessionCard.IsOpen) hints.Show(HintPlace.SessionCard, false, sessionCard.ActionLabel);
             else if (runningView.IsOpen) hints.Show(HintPlace.RunningGame, false, runningView.ActionLabel);
             else if (page.IsOpen) hints.Show(page.HintPlace, false, page.ActionLabel);
@@ -227,6 +233,10 @@ namespace Nagi.Core
         // Playnite's game menu is a window of its own and while it is up every button goes to Playnite; so do they while
         // its details view is up without Nagi's game page.
         public bool NagiInFront => window != null && !PlayniteInFront();
+
+        // The chat covers the screens but sits under Nagi's menus: it takes buttons only while none of them is open.
+        public bool ChatInFront => NagiInFront && (signIn == null || !signIn.IsOpen) && !profiles.IsOpen && !themes.IsOpen && !settings.IsOpen
+            && !quickMenu.IsOpen;
 
         private bool PlayniteInFront() => window != null && (!window.IsActive || playnite != null && playnite.DetailsOpen && !page.IsOpen);
 

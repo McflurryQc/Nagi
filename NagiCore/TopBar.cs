@@ -73,6 +73,7 @@ namespace Nagi.Core
             resources["NagiUserInitial"] = InitialOf(Environment.UserName);
             resources["NagiFriendsPillOpen"] = new ActionCommand(() => Picked?.Invoke(NagiScreen.Friends));
             ShowFriends(null);
+            ShowUnread(0);
             clock = new DispatcherTimer(DispatcherPriority.Background, dispatcher);
             clock.Tick += (s, e) => Tick();
         }
@@ -112,6 +113,12 @@ namespace Nagi.Core
             resources["NagiFriendsPillVisibility"] = online == null ? Visibility.Collapsed : Visibility.Visible;
             resources["NagiFriendsOnlineText"] = (online ?? 0).ToString(Words.Culture);
             resources["NagiFriendsOnlineDot"] = online > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        public void ShowUnread(int friends)
+        {
+            resources["NagiFriendsUnreadText"] = friends.ToString(Words.Culture);
+            resources["NagiFriendsUnreadVisibility"] = friends > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         public void ShowBattery(bool shown)

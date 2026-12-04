@@ -13,6 +13,7 @@ namespace Nagi.Core
     public sealed class FriendTile : Observable
     {
         private bool isFocused;
+        private int unread;
 
         public FriendTile(SteamFriend friend, FriendFace face, string line)
         {
@@ -27,6 +28,18 @@ namespace Nagi.Core
         public string Line { get; }
         public bool InGame => Friend.InGame;
         public bool IsOffline => !Friend.IsOnline;
+
+        public int Unread
+        {
+            get => unread;
+            set
+            {
+                Set(ref unread, value);
+                Notify(nameof(HasUnread));
+            }
+        }
+
+        public bool HasUnread => unread > 0;
 
         public bool IsFocused
         {
@@ -234,6 +247,7 @@ namespace Nagi.Core
             this.names = names;
             resources["NagiFriendsVisibility"] = Visibility.Collapsed;
             steam.Connection.Changed += () => Refresh(false);
+            steam.Chat.Changed += ShowUnread;
             steam.Connection.LoginChanged += () =>
             {
                 Close();
@@ -242,6 +256,8 @@ namespace Nagi.Core
         }
 
         public event Action SignInRequested;
+
+        public event Action<ulong> ChatRequested;
 
         public event Action FocusMoved;
 
@@ -349,6 +365,9 @@ namespace Nagi.Core
                     else if (focus == FriendsFocus.Me) OpenStatus();
                     else if (focus == FriendsFocus.Tile && tileIndex < model.Tiles.Count) OpenProfile(model.Tiles[tileIndex]);
                     break;
+                case NagiAction.GameMenu:
+                    if (press && focus == FriendsFocus.Tile && tileIndex < model.Tiles.Count) ChatRequested?.Invoke(model.Tiles[tileIndex].Friend.SteamId);
+                    break;
             }
         }
 
@@ -407,6 +426,10 @@ namespace Nagi.Core
             {
                 model.Profile = null;
                 ShowFocus();
+            }
+            else if (action == NagiAction.GameMenu)
+            {
+                ChatRequested?.Invoke(model.Profile.Tile.Friend.SteamId);
             }
             else if (action == NagiAction.Confirm && model.Profile.Failed)
             {
@@ -520,6 +543,7 @@ namespace Nagi.Core
             model.MyStatus = Words.Say(StatusLabels[Math.Max(0, Array.IndexOf(StatusOrder, chosen))]);
             foreach (var friend in friends.Where(f => f.InGame)) friend.GameName = names.GameNameOf(friend);
             model.Tiles = friends.Select(f => new FriendTile(f, new FriendFace(f, steam.Avatars), FriendsText.StateLine(f, now))).ToList();
+            ShowUnread();
             model.Summary = friends.Count == 0 ? null : FriendsText.Summary(friends);
             var hiding = SteamRules.ForSession(chosen) < 0;
             model.Notice = state == SteamState.Reconnecting ? Words.Say("Reconnecting to Steam…")
@@ -530,6 +554,11 @@ namespace Nagi.Core
             if (focus == FriendsFocus.Button || focus == FriendsFocus.Tile && model.Tiles.Count == 0) focus = model.Tiles.Count == 0 ? FriendsFocus.Me : FriendsFocus.Tile;
             if (model.ProfileOpen) FillProfile(model.Profile);
             ShowFocus();
+        }
+
+        private void ShowUnread()
+        {
+            foreach (var tile in model.Tiles) tile.Unread = steam.Chat.Unread(tile.Friend.SteamId);
         }
 
         private static string Signature(List<SteamFriend> friends, SteamState state, int chosen) =>

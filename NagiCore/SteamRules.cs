@@ -163,6 +163,38 @@ namespace Nagi.Core
         }
 
         public static DateTime FromUnix(long seconds) => new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(seconds);
+
+        public static uint ToUnix(DateTime time) =>
+            (uint)Math.Max(0, (time.ToUniversalTime() - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds);
+
+        public const int MaxMessage = 5000;
+
+        private static readonly Regex Emoticon = new Regex(@"\[emoticon\](.*?)\[/emoticon\]", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        private static readonly Regex Sticker = new Regex(@"\[sticker[^\]]*\](.*?\[/sticker\])?", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        private static readonly Regex Picture = new Regex(@"\[img[^\]]*\](.*?\[/img\])?", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        private static readonly Regex Invite = new Regex(@"\[(lobbyinvite|gameinvite|tradeoffer|broadcastinvite)\b[^\]]*\](.*?\[/\1\])?", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        // Only Steam's own codes: "[like this]" written by someone stays.
+        private static readonly Regex Tag = new Regex(@"(?<!\\)\[/?(?:b|i|u|s|strike|url|spoiler|quote|code|pre|noparse|h1|h2|h3|list|olist|\*|hr|table|tr|td|th|mention|random|flip|roll)(?:=[^\]]*)?(?: [^\]]*)?\]", RegexOptions.IgnoreCase);
+
+        // A chat message as text: an emoticon as :name:, a sticker, picture or invite as a word in brackets.
+        public static string PlainText(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            text = Emoticon.Replace(text, m => ":" + m.Groups[1].Value.Trim() + ":");
+            text = Sticker.Replace(text, "(sticker)");
+            text = Picture.Replace(text, "(picture)");
+            text = Invite.Replace(text, "(invite)");
+            text = Tag.Replace(text, "");
+            return text.Replace("\\[", "[").Replace("\\]", "]").Trim();
+        }
+
+        public static string Preview(string text, int max)
+        {
+            var line = Regex.Replace(PlainText(text), @"\s+", " ").Trim();
+            return line.Length <= max ? line : line.Substring(0, Math.Max(1, max - 1)).TrimEnd() + "…";
+        }
+
+        public static bool Sendable(string text) => text != null && text.Trim().Length > 0 && text.Length <= MaxMessage;
     }
 
     public enum FriendState { Offline, Online, Away, Busy }

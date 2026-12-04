@@ -25,6 +25,10 @@ purpose and keep their origin in a comment at the top.
   of Selene. `NagiCore\SteamConnection.cs` follows the same fork's connection
   for its protocol details (message numbers, logon fields, token renewal, server list). Keven's code, reused by him
   in Nagi under Nagi's MIT License.
+- `NagiCore\ChatStore.cs`: Steam chat (history, live messages, sending, unread, marking read), ported from `ChatData.cs`
+  in the same fork (Keven's commits f8adf40 and 9864783), with the chat text rules `PlainText`, `Preview` and
+  `Sendable` added to `SteamRules.cs` from that fork's version. Keven's code, reused by him in Nagi under Nagi's MIT
+  License.
 - `NagiCore\QrCode.cs`: the QR code encoder from Selene, https://github.com/mattxslv/Selene, MIT License, Copyright (c)
   2026 Matthew Silva. Its notice follows.
 

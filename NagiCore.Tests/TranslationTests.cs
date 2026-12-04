@@ -28,7 +28,7 @@ namespace Nagi.Core.Tests
             "Home", "Not a SteamGridDB key", "Checking…", "Key not accepted", "SteamGridDB could not be reached",
             "Switch profile", "Return to game", "Close game", "Volume", "Output", "Nagi settings", "Look, screens, controls",
             "Playnite settings", "Libraries, add-ons", "Sleep", "Restart", "Shut down", "Desktop mode", "Exit Playnite", "Cancel",
-            "Installed [game]", "Mute", "Unmute", "Invisible", "Not signed in", "Sign out"
+            "Installed [game]", "Mute", "Unmute", "Invisible", "Not signed in", "Sign out", "Reply"
         };
 
         public void Dispose() => Words.Use("en");
@@ -86,7 +86,7 @@ namespace Nagi.Core.Tests
 
         private static HashSet<string> Phrases()
         {
-            var phrases = new HashSet<string>(Indirect);
+            var phrases = new HashSet<string>(Indirect.Concat(ChatText.Replies));
             foreach (var file in Directory.GetFiles(Path.Combine(RepoFolder(), "NagiCore"), "*.cs"))
             {
                 foreach (var literal in LiteralsInCalls(File.ReadAllText(file), "Words.Say(", "Words.Count("))
