@@ -21,7 +21,7 @@ namespace Nagi.Core
         public string Label { get; }
     }
 
-    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, ProfileName, ProfileAvatar, QuickMenuProfile, ThemesList, ThemesTile, ThemesEditing }
+    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, ProfileName, ProfileAvatar, QuickMenuProfile, ThemesList, ThemesTile, ThemesEditing }
 
     public static class ButtonLabels
     {
@@ -134,6 +134,8 @@ namespace Nagi.Core
                 case HintPlace.QuickMenuProfile: return new List<Hint> { On(PadButton.A, "Switch profile"), On(PadButton.B, "Close") };
                 case HintPlace.SettingsGroups: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.B, "Close") };
                 case HintPlace.QuickMenu: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Close") };
+                case HintPlace.QuickVolume: return new List<Hint> { new Hint(LeftRight, "Volume"), On(PadButton.A, action ?? "Mute"), On(PadButton.B, "Close") };
+                case HintPlace.QuickOutput: return new List<Hint> { new Hint(LeftRight, "Output"), On(PadButton.B, "Close") };
                 case HintPlace.QuickConfirm: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Cancel") };
                 case HintPlace.SettingsLink: return new List<Hint> { On(PadButton.A, "Open in browser"), On(PadButton.B, "Back") };
                 case HintPlace.ThemesList: return new List<Hint> { On(PadButton.A, "Apply"), On(PadButton.B, "Back") };

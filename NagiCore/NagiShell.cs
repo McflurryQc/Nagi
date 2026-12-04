@@ -194,7 +194,7 @@ namespace Nagi.Core
             if (profiles.IsOpen) hints.Show(profiles.HintPlace);
             else if (themes.IsOpen) hints.Show(themes.HintPlace);
             else if (settings.IsOpen) hints.Show(settings.HintPlace, settings.CanReset);
-            else if (quickMenu.IsOpen) hints.Show(quickMenu.HintPlace);
+            else if (quickMenu.IsOpen) hints.Show(quickMenu.HintPlace, false, quickMenu.HintAction);
             else if (sessionCard.IsOpen) hints.Show(HintPlace.SessionCard, false, sessionCard.ActionLabel);
             else if (runningView.IsOpen) hints.Show(HintPlace.RunningGame, false, runningView.ActionLabel);
             else if (page.IsOpen) hints.Show(page.HintPlace, false, page.ActionLabel);

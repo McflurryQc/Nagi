@@ -1232,6 +1232,42 @@
                                     Margin="12,0,0,0" Content="{Binding}" ContentTemplate="{StaticResource NagiQuickLabelTemplate}" />
                         </Grid>
 
+                        <!-- Nagi Core's QuickSound: Windows' volume and default output; Left and Right change them. -->
+                        <StackPanel x:Name="SoundCard" DockPanel.Dock="Top" Margin="0,20,0,0" Visibility="Collapsed">
+                            <Button x:Name="VolumeRow" DataContext="{Binding DataContext.VolumeItem, ElementName=Main}" Style="{StaticResource NagiQuickItemStyle}"
+                                    Height="92" HorizontalContentAlignment="Stretch">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock Text="Volume" FontSize="19" FontWeight="Bold" />
+                                        <TextBlock Text="{Binding DataContext.Sound.VolumeText, ElementName=Main}" FontSize="17" FontWeight="SemiBold"
+                                                   Opacity="0.65" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="16,0,0,0" />
+                                    </DockPanel>
+                                    <Grid Height="10" Margin="0,14,0,0">
+                                        <Border CornerRadius="5">
+                                            <Border.Background>
+                                                <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.12" />
+                                            </Border.Background>
+                                        </Border>
+                                        <Border x:Name="Bar" CornerRadius="5" Background="{DynamicResource NagiAccentBrush}" RenderTransformOrigin="0,0.5">
+                                            <Border.RenderTransform>
+                                                <ScaleTransform ScaleX="{Binding DataContext.Sound.Level, ElementName=Main}" />
+                                            </Border.RenderTransform>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+                            </Button>
+                            <Button DataContext="{Binding DataContext.OutputItem, ElementName=Main}" Style="{StaticResource NagiQuickItemStyle}"
+                                    Height="72" Margin="0,12,0,0" HorizontalContentAlignment="Stretch">
+                                <DockPanel>
+                                    <TextBlock Text="Output" FontSize="19" FontWeight="Bold" />
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding DataContext.Sound.OutputPlace, ElementName=Main}" FontSize="17"
+                                               FontWeight="SemiBold" Opacity="0.65" Margin="6,0,0,0" />
+                                    <TextBlock Text="{Binding DataContext.Sound.OutputName, ElementName=Main}" FontSize="17" FontWeight="SemiBold"
+                                               Opacity="0.65" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="16,0,0,0" />
+                                </DockPanel>
+                            </Button>
+                        </StackPanel>
+
                         <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tiles}" Focusable="False" Margin="-6,20,-6,0">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -1295,6 +1331,12 @@
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding HasRunning}" Value="True">
                 <Setter TargetName="RunningCard" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Sound.Available}" Value="True">
+                <Setter TargetName="SoundCard" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding VolumeItem.IsFocused}" Value="True">
+                <Setter TargetName="Bar" Property="Background" Value="{DynamicResource NagiOnFocusBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Confirming}" Value="True">
                 <Setter TargetName="Main" Property="Opacity" Value="0.12" />

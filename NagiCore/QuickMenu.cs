@@ -16,7 +16,7 @@ namespace Nagi.Core
 {
     public enum QuickAction
     {
-        SwitchProfile, ReturnToGame, CloseGame, NagiSettings, PlayniteSettings, Sleep, Restart, ShutDown, DesktopMode, ExitPlaynite, Cancel, Confirm
+        SwitchProfile, ReturnToGame, CloseGame, Volume, Output, NagiSettings, PlayniteSettings, Sleep, Restart, ShutDown, DesktopMode, ExitPlaynite, Cancel, Confirm
     }
 
     public sealed class QuickItem : Observable
@@ -109,6 +109,12 @@ namespace Nagi.Core
 
         public QuickItem CloseItem { get; set; }
 
+        public QuickSound Sound { get; } = new QuickSound();
+
+        public QuickItem VolumeItem { get; set; }
+
+        public QuickItem OutputItem { get; set; }
+
         public IReadOnlyList<QuickItem> Tiles { get; set; }
 
         public IReadOnlyList<QuickItem> Power { get; set; }
@@ -189,6 +195,7 @@ namespace Nagi.Core
 
         private const double SlideDistance = 120;
         private static readonly TimeSpan ClockTick = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan SoundTick = TimeSpan.FromSeconds(1);
         private static readonly TimeSpan DisplayNameLimit = TimeSpan.FromSeconds(1);
 
         private readonly IPlayniteAPI api;
@@ -202,6 +209,7 @@ namespace Nagi.Core
         private readonly QuickMenuModel model = new QuickMenuModel();
         private readonly List<List<QuickItem>> rows = new List<List<QuickItem>>();
         private readonly DispatcherTimer clock;
+        private readonly DispatcherTimer sound;
         private ContentControl host;
         private PlayniteMain playnite;
         private Guid runningId;
@@ -223,6 +231,8 @@ namespace Nagi.Core
             model.ProfileItem = new QuickItem(QuickAction.SwitchProfile, "Switch profile", null, Activate);
             model.ReturnItem = new QuickItem(QuickAction.ReturnToGame, "Return to game", null, Activate);
             model.CloseItem = new QuickItem(QuickAction.CloseGame, "Close game", null, Activate);
+            model.VolumeItem = new QuickItem(QuickAction.Volume, "Volume", null, Activate);
+            model.OutputItem = new QuickItem(QuickAction.Output, "Output", null, Activate);
             model.Tiles = new[]
             {
                 new QuickItem(QuickAction.NagiSettings, "Nagi settings", "Look, screens, controls", Activate),
@@ -238,6 +248,8 @@ namespace Nagi.Core
             };
             clock = new DispatcherTimer(DispatcherPriority.Background) { Interval = ClockTick };
             clock.Tick += (s, e) => ShowTime();
+            sound = new DispatcherTimer(DispatcherPriority.Background) { Interval = SoundTick };
+            sound.Tick += (s, e) => model.Sound.Show(WindowsAudio.Current(), null);
             resources["NagiQuickMenuVisibility"] = Visibility.Collapsed;
             ReadPlayerName(Dispatcher.CurrentDispatcher);
         }
@@ -258,7 +270,13 @@ namespace Nagi.Core
 
         public bool IsOpen { get; private set; }
 
-        public HintPlace HintPlace => model.Confirming ? HintPlace.QuickConfirm : model.ProfileItem.IsFocused ? HintPlace.QuickMenuProfile : HintPlace.QuickMenu;
+        public HintPlace HintPlace =>
+            model.Confirming ? HintPlace.QuickConfirm :
+            model.ProfileItem.IsFocused ? HintPlace.QuickMenuProfile :
+            model.VolumeItem.IsFocused ? HintPlace.QuickVolume :
+            model.OutputItem.IsFocused ? HintPlace.QuickOutput : HintPlace.QuickMenu;
+
+        public string HintAction => model.VolumeItem.IsFocused ? (model.Sound.Muted ? "Unmute" : "Mute") : null;
 
         public bool Attach(Window window, PlayniteMain playniteMain)
         {
@@ -305,6 +323,7 @@ namespace Nagi.Core
 
         private void HandlePanel(NagiAction action, bool press)
         {
+            if (HandleSound(action, press)) return;
             switch (action)
             {
                 case NagiAction.Back:
@@ -324,6 +343,43 @@ namespace Nagi.Core
                     return;
             }
         }
+
+        // Left and Right change the volume or the output instead of moving; A on Volume mutes.
+        private bool HandleSound(NagiAction action, bool press)
+        {
+            if (action != NagiAction.MoveLeft && action != NagiAction.MoveRight) return false;
+            var direction = action == NagiAction.MoveRight ? 1 : -1;
+            if (model.VolumeItem.IsFocused)
+            {
+                var volume = QuickVolume.Step(model.Sound.Volume, direction);
+                if (volume != model.Sound.Volume || model.Sound.Muted)
+                {
+                    WindowsAudio.SetVolume(volume);
+                    if (model.Sound.Muted) WindowsAudio.SetMuted(false);
+                    ReadSound(false);
+                }
+
+                return true;
+            }
+
+            if (!model.OutputItem.IsFocused) return false;
+            if (!press) return true;
+            var next = QuickVolume.Neighbour(model.Sound.Outputs.Select(o => o.Id).ToList(), model.Sound.CurrentId, direction);
+            if (next == null) return true;
+            var name = model.Sound.Outputs.First(o => o.Id == next).Name;
+            NagiLog.Info("Sound: output " + (WindowsAudio.SetDefault(next) ? "set to " : "could not be set to ") + name);
+            ReadSound(true);
+            return true;
+        }
+
+        private void SetMuted(bool muted)
+        {
+            WindowsAudio.SetMuted(muted);
+            ReadSound(false);
+            FocusMoved?.Invoke();
+        }
+
+        private void ReadSound(bool outputs) => model.Sound.Show(WindowsAudio.Current(), outputs ? WindowsAudio.Outputs() : null);
 
         private void HandleConfirm(NagiAction action, bool press)
         {
@@ -359,12 +415,22 @@ namespace Nagi.Core
             }
 
             if (game != null) rows.Add(new List<QuickItem> { model.ReturnItem, model.CloseItem });
+            var start = game != null ? rows.Count - 1 : rows.Count;
+            model.Sound.Show(WindowsAudio.Current(), WindowsAudio.Outputs());
+            if (model.Sound.Available)
+            {
+                rows.Add(new List<QuickItem> { model.VolumeItem });
+                rows.Add(new List<QuickItem> { model.OutputItem });
+                if (game == null) start = rows.Count;
+            }
+
             rows.Add(model.Tiles.ToList());
             rows.Add(model.Power.ToList());
-            row = profile != null ? 1 : 0;
+            row = start;
             column = 0;
             ShowTime();
             clock.Start();
+            sound.Start();
             IsOpen = true;
             ShowFocus();
             resources["NagiQuickMenuVisibility"] = Visibility.Visible;
@@ -378,6 +444,7 @@ namespace Nagi.Core
             IsOpen = false;
             model.Confirm = null;
             clock.Stop();
+            sound.Stop();
             Animate(false);
             Closed?.Invoke();
         }
@@ -419,7 +486,7 @@ namespace Nagi.Core
 
         private IEnumerable<QuickItem> AllItems()
         {
-            var items = new[] { model.ProfileItem, model.ReturnItem, model.CloseItem }.Concat(model.Tiles).Concat(model.Power);
+            var items = new[] { model.ProfileItem, model.ReturnItem, model.CloseItem, model.VolumeItem, model.OutputItem }.Concat(model.Tiles).Concat(model.Power);
             return model.Confirming ? items.Concat(model.Confirm.Buttons) : items;
         }
 
@@ -434,6 +501,11 @@ namespace Nagi.Core
 
             switch (item.Action)
             {
+                case QuickAction.Volume:
+                    SetMuted(!model.Sound.Muted);
+                    return;
+                case QuickAction.Output:
+                    return;
                 case QuickAction.Cancel:
                     CancelConfirm();
                     return;
