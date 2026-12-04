@@ -246,8 +246,8 @@ namespace Nagi.Core
             : InRail ? HintPlace.LibraryRail
             : list.Items.Count > 0 ? HintPlace.Library : HintPlace.LibraryEmpty;
 
-        // In the sort list and the letter rail Nagi takes every button; in the grid LB, RB, Start, R3 and X (Playnite's X
-        // plays, the grammar's opens the game menu), and Playnite keeps the rest.
+        // In the sort list and the letter rail Nagi takes every button; in the grid LB, RB, Start, L3, R3 and X (Playnite's X
+        // plays, the grammar's opens the game menu; its L3 opens filter presets), and Playnite keeps the rest.
         public bool Handle(NagiInput input)
         {
             if (list == null) return false;
@@ -263,6 +263,9 @@ namespace Nagi.Core
                     return true;
                 case NagiAction.LetterJump:
                     if (input.Kind == InputKind.Press) EnterRail();
+                    return true;
+                case NagiAction.JumpToFirst:
+                    if (input.Kind == InputKind.Press && list.Items.Count > 0) LibraryFocus.Bring(list, list.Items[0]);
                     return true;
                 case NagiAction.SortFilter:
                     if (input.Kind == InputKind.Press) OpenSort();
