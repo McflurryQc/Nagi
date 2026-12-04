@@ -24,7 +24,7 @@
 
     <DataTemplate x:Key="MainMenuSettingsButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xef3a;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconSettings}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCSettingsLabel}" VerticalAlignment="Center" />
         </StackPanel>
@@ -32,7 +32,7 @@
 
     <DataTemplate x:Key="MainMenuLibUpdateButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xefd1;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconRefreshCw}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCMenuReloadLibrary}" VerticalAlignment="Center" />
         </StackPanel>
@@ -40,7 +40,7 @@
 
     <DataTemplate x:Key="MainMenuCancelLibUpdateButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xecb1;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconCircleX}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCMenuCancelLibraryUpdate}" VerticalAlignment="Center" />
         </StackPanel>
@@ -48,7 +48,7 @@
 
     <DataTemplate x:Key="MainMenuExitPlayniteButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xef16;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconLogOut}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCExitPlaynite}" VerticalAlignment="Center" />
         </StackPanel>
@@ -56,7 +56,7 @@
 
     <DataTemplate x:Key="MainMenuSwithDesktopButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xef1d;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconMonitor}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCBackToDesktopMode}" VerticalAlignment="Center" />
         </StackPanel>
@@ -64,7 +64,7 @@
 
     <DataTemplate x:Key="MainMenuRandomGameButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xefcf;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconDices}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCMenuSelectRandomGame}" VerticalAlignment="Center" />
         </StackPanel>
@@ -72,7 +72,7 @@
 
     <DataTemplate x:Key="MainMenuShutdowButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xefc4;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconPower}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCMenuShutdownSystem}" VerticalAlignment="Center" />
         </StackPanel>
@@ -80,7 +80,7 @@
 
     <DataTemplate x:Key="MainMenuSuspendButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xef9e;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconMoon}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCMenuSuspendSystem}" VerticalAlignment="Center" />
         </StackPanel>
@@ -88,7 +88,7 @@
 
     <DataTemplate x:Key="MainMenuHibernateButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xefc4;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconMoonStar}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCMenuHibernateSystem}" VerticalAlignment="Center" />
         </StackPanel>
@@ -96,7 +96,7 @@
     
     <DataTemplate x:Key="MainMenuRestartButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xef80;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconRotateCcw}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCMenuRestartSystem}" VerticalAlignment="Center" />
         </StackPanel>
@@ -105,7 +105,7 @@
     <DataTemplate x:Key="MainMenuHelpButtonTemplate">
 
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xefca;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconCircleQuestionMark}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCMenuHelpTitle}" VerticalAlignment="Center" />
         </StackPanel>
@@ -131,7 +131,7 @@
 
     <DataTemplate x:Key="MainMenuLockSystemButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xef7a;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconLock}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCMenuLockSystem}" VerticalAlignment="Center" />
         </StackPanel>
@@ -139,7 +139,7 @@
 
     <DataTemplate x:Key="MainMenuLogoutUserButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xefe9;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconUserX}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCMenuLogoutUser}" VerticalAlignment="Center" />
         </StackPanel>
@@ -147,7 +147,7 @@
 
     <DataTemplate x:Key="MainMenuClientsButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xec84;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconExternalLink}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCMenuOpenClient}" VerticalAlignment="Center" />
         </StackPanel>
@@ -155,7 +155,7 @@
 
     <DataTemplate x:Key="MainMenuToolsButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xf013;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconWrench}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCMenuTools}" VerticalAlignment="Center" />
         </StackPanel>
@@ -163,7 +163,7 @@
 
     <DataTemplate x:Key="MainMenuExtensionsButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xefc7;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconPuzzle}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCExtensions}" VerticalAlignment="Center" />
         </StackPanel>
