@@ -815,3 +815,174 @@ TROPHÉES
 
 No description
 Aucune description
+
+Friends
+Amis
+
+Steam account
+Compte Steam
+
+Not signed in
+Non connecté
+
+Signed in as {0}
+Connecté en tant que {0}
+
+Sign out
+Se déconnecter
+
+Sign out of Steam? Nagi forgets this login and Steam ends it.
+Se déconnecter de Steam? Nagi oublie cette connexion et Steam y met fin.
+
+Sign in with the Steam app on your phone to see your friends in Nagi.
+Connectez-vous avec l'application Steam de votre téléphone pour voir vos amis dans Nagi.
+
+Friend comes online
+Un ami se connecte
+
+A pop-up when a Steam friend comes online.
+Une notification quand un ami Steam se connecte.
+
+Friend starts a game
+Un ami lance un jeu
+
+A pop-up when a Steam friend starts playing.
+Une notification quand un ami Steam commence à jouer.
+
+Sign in to Steam to see your friends
+Connectez-vous à Steam pour voir vos amis
+
+Sign in to Steam
+Se connecter à Steam
+
+Reconnecting to Steam…
+Reconnexion à Steam…
+
+Friends' statuses are hidden while you are {0}
+Les statuts de vos amis sont masqués tant que vous êtes {0}
+
+Loading friends…
+Chargement des amis…
+
+No friends on Steam yet
+Aucun ami sur Steam pour l'instant
+
+Steam friend
+Ami Steam
+
+{0} is in-game now
+{0} joue en ce moment
+
+{0} and {1} more are in-game now
+{0} et {1} autres jouent en ce moment
+
+{0} plays this
+{0} y joue
+
+{0} friends play this
+{0} amis y jouent
+
+In-game now
+En jeu
+
+In-game now · {0} total
+En jeu · {0} au total
+
+Played lately
+Joué récemment
+
+Played lately · {0} total
+Joué récemment · {0} au total
+
+FRIENDS WHO PLAY IT · {0}
+AMIS QUI Y JOUENT · {0}
+
+{0} min
+{0} min
+
+{0} in the last two weeks
+{0} ces deux dernières semaines
+
+In a game
+En jeu
+
+Invisible
+Invisible
+
+Away
+Absent
+
+Busy
+Occupé
+
+Offline
+Hors ligne
+
+Last online {0}
+Vu en ligne {0}
+
+{0} online
+{0} en ligne
+
+{0} online · {1} in game
+{0} en ligne · {1} en jeu
+
+Level {0}
+Niveau {0}
+
+Friends since {0}
+Amis depuis le {0}
+
+{0} badge
+{0} badge
+
+{0} badges
+{0} badges
+
+Profile
+Profil
+
+Status
+Statut
+
+Try again
+Réessayer
+
+Loading…
+Chargement…
+
+The profile could not be loaded.
+Le profil n'a pas pu être chargé.
+
+This profile is private
+Ce profil est privé
+
+LAST TWO WEEKS
+DEUX DERNIÈRES SEMAINES
+
+Steam may email you about a sign-in from a new device. That is this one.
+Steam pourrait vous écrire au sujet d'une connexion depuis un nouvel appareil. C'est celle-ci.
+
+Playing {0}
+Joue à {0}
+
+a game
+un jeu
+
+Is online
+Est en ligne
+
+Asking Steam for a code…
+Demande d'un code à Steam…
+
+Scan the code with the Steam app on your phone
+Scannez le code avec l'application Steam de votre téléphone
+
+Approve the sign-in in the Steam app
+Approuvez la connexion dans l'application Steam
+
+The code was denied or expired
+Le code a été refusé ou a expiré
+
+Steam can't be reached right now
+Steam est injoignable pour l'instant

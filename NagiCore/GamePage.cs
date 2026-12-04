@@ -70,6 +70,7 @@ namespace Nagi.Core
             Tabs[0].IsCurrent = true;
             info.PropertyChanged += (s, e) =>
             {
+                if (e.PropertyName == nameof(HomeGame.FriendRows)) Notify(nameof(HasCards));
                 if (e.PropertyName != nameof(HomeGame.Trophies)) return;
                 Notify(nameof(TrophyRingDash));
                 Notify(nameof(TrophyLine));
@@ -111,7 +112,7 @@ namespace Nagi.Core
             }
         }
 
-        public bool HasCards => beat != null || HasFacts || Info.Trophies != null;
+        public bool HasCards => beat != null || HasFacts || Info.Trophies != null || Info.HasFriendRows;
 
         public GamePageTab Tab
         {
@@ -266,6 +267,10 @@ namespace Nagi.Core
 
         public PlayerCounts Counts { get; set; }
 
+        public FriendsOnGames Friends { get; set; }
+
+        public IEnumerable<HomeGame> ShownGames => model == null ? Enumerable.Empty<HomeGame>() : new[] { model.Info };
+
         private void Closed()
         {
             glide?.Stop();
@@ -298,6 +303,7 @@ namespace Nagi.Core
             var scroller = VisualTree.Named<ScrollViewer>(details, ScrollName);
             if (glide == null && scroller != null) glide = new ScrollGlide(scroller, motion);
             ReadAddons(model);
+            Friends?.Apply(info);
             Counts?.Show(PlayerCounts.Page, info);
             if (countRefresh == null)
             {

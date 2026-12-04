@@ -59,12 +59,12 @@ namespace Nagi.Core
         private bool inRows;
 
         public SettingsScreen(ResourceDictionary resources, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version,
-            Func<NagiSettings, KeySource> keys = null)
+            Func<NagiSettings, KeySource> keys = null, Func<string> steamAccount = null)
         {
             this.resources = resources;
             this.store = store;
             this.motion = motion;
-            groups = SettingsCatalog.Build(palettes, version, keys);
+            groups = SettingsCatalog.Build(palettes, version, keys, steamAccount);
             for (var g = 0; g < groups.Count; g++)
             {
                 var groupAt = g;
@@ -113,6 +113,8 @@ namespace Nagi.Core
         }
 
         public bool CanReset => inRows && CurrentRow.IsChanged;
+
+        public string HintAction => inRows && CurrentRow.IsEntry ? CurrentRow.ActionLabel?.Invoke() : null;
 
         private SettingsGroup CurrentGroup => groups[groupIndex];
 

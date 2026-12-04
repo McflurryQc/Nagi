@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -32,7 +33,10 @@ namespace Nagi.Core
         private SquareKeys keys;
         private SquareArt squares;
         private StartupIntro intro;
+        private SteamAccount steam;
+        private PopUps popUps;
         private readonly RunningGames running = new RunningGames();
+        private readonly HashSet<Guid> playing = new HashSet<Guid>();
 
         public override Guid Id => PluginId;
 
@@ -85,7 +89,10 @@ namespace Nagi.Core
                 Input = new InputRouter(app.Dispatcher);
                 topBar = new TopBar(app.Resources, app.Dispatcher);
                 hints = new HintBar(app.Resources);
-                var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, version, keys.SourceFor);
+                steam = new SteamAccount(app.Dispatcher, DataDir);
+                steam.UseProfileFolder(Path.GetDirectoryName(Settings.FilePath));
+                var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, version, keys.SourceFor,
+                    () => steam.SignedIn ? Words.Say("Signed in as {0}", steam.Connection.Login.AccountName) : null);
                 var themesScreen = new ThemesScreen(app.Resources, Settings, motion, palettes, preview => Publish(appearance, glass, motion, topBar, hints, preview),
                     () => profiles.SignedIn?.Name, () => home?.ThemePreview());
                 settingsScreen.ThemesRequested += themesScreen.Open;
@@ -119,6 +126,7 @@ namespace Nagi.Core
                 Input.Listen(themesScreen.Handle, themesScreen.Owns);
                 Input.Listen(profilesScreen.Handle, profilesScreen.Owns);
                 intro.Listen(Input);
+                StartFriends(api, app, settingsScreen);
                 sounds = new SoundBoard(Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId, "Audio"), api.Paths.ConfigurationPath);
                 sounds.Apply(Settings.Current);
                 Input.Delivering += sounds.Delivering;
@@ -144,6 +152,74 @@ namespace Nagi.Core
                     shell.ReloadHome();
                 };
             });
+        }
+
+        // Steam friends for the signed-in profile: the Friends section, the sign-in screen, the top bar's pill, friends on
+        // Home and the game page, and the activity pop-ups.
+        private void StartFriends(IPlayniteAPI api, Application app, SettingsScreen settingsScreen)
+        {
+            var onGames = new FriendsOnGames(steam, SteamLibraryNames(api));
+            home.Friends = onGames;
+            page.Friends = onGames;
+            onGames.Watch(() => home.ShownGames);
+            onGames.Watch(() => page.ShownGames);
+            var friendsScreen = new FriendsScreen(app.Resources, steam, onGames);
+            var signInScreen = new SteamSignInScreen(app.Resources, steam);
+            shell.UseFriends(friendsScreen, signInScreen);
+            Input.Listen(signInScreen.Handle, signInScreen.Owns);
+            popUps = new PopUps(app.Dispatcher, motion, () => shell.NagiInFront && playing.Count == 0 && !signInScreen.IsOpen);
+            new FriendActivity(steam, onGames, popUps, () => Settings.Current, app.Dispatcher);
+
+            var accountRow = settingsScreen.Row("Steam account");
+            if (accountRow != null)
+            {
+                accountRow.ActionLabel = () => steam.SignedIn ? "Sign out" : "Sign in";
+                accountRow.Open = () =>
+                {
+                    if (!steam.SignedIn)
+                    {
+                        signInScreen.Open();
+                        return;
+                    }
+
+                    var answer = api.Dialogs.ShowMessage(Words.Say("Sign out of Steam? Nagi forgets this login and Steam ends it."),
+                        Words.Say("Steam account"), MessageBoxButton.YesNo);
+                    if (answer == MessageBoxResult.Yes) steam.Connection.SignOut();
+                };
+            }
+
+            Action showPill = () =>
+            {
+                var shown = steam.SignedIn && steam.Friends.HasList;
+                topBar.ShowFriends(shown ? steam.Friends.List().Count(f => f.IsOnline) : (int?)null);
+            };
+            steam.Connection.Changed += showPill;
+            steam.Connection.LoginChanged += () =>
+            {
+                showPill();
+                popUps.Clear();
+                if (accountRow != null) settingsScreen.Refresh(accountRow);
+            };
+            profiles.SignedInChanged += () => steam.UseProfileFolder(Path.GetDirectoryName(Settings.FilePath));
+        }
+
+        // Steam app ids of Playnite's Steam games, for the names of the games friends play; built again every 5 minutes.
+        private static Func<uint, string> SteamLibraryNames(IPlayniteAPI api)
+        {
+            Dictionary<uint, string> names = null;
+            var builtAt = DateTime.MinValue;
+            return appId =>
+            {
+                if (names == null || DateTime.UtcNow - builtAt > TimeSpan.FromMinutes(5))
+                {
+                    names = new Dictionary<uint, string>();
+                    foreach (var game in api.Database.Games.Where(g => g.PluginId == SteamAppIds.SteamLibrary))
+                        if (uint.TryParse(game.GameId, out var id) && !names.ContainsKey(id) && !string.IsNullOrEmpty(game.Name)) names[id] = game.Name;
+                    builtAt = DateTime.UtcNow;
+                }
+
+                return names.TryGetValue(appId, out var name) ? name : null;
+            };
         }
 
         // Applies settings everywhere; the Themes screen also passes unsaved ones to preview them.
@@ -181,6 +257,8 @@ namespace Nagi.Core
                 sounds.Preload();
                 sounds.Apply(Settings.Current);
                 shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi));
+                popUps?.Attach(Application.Current.MainWindow);
+                steam?.Connection.Start();
                 if (profiles.AskAtStart) profilesScreen.Open(true);
                 intro.Play(Application.Current.MainWindow);
                 sounds.PlayStartup(Settings.Current.StartupSound);
@@ -212,6 +290,7 @@ namespace Nagi.Core
         {
             if (!active) return;
             running.Started(args.Game.Id, args.StartedProcessId);
+            if (playing.Add(args.Game.Id) && playing.Count == 1) steam?.Connection.GameStarted();
             launch?.Started(args.Game.Id);
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -227,6 +306,7 @@ namespace Nagi.Core
         {
             if (!active) return;
             running.Stopped(args.Game.Id);
+            if (playing.Remove(args.Game.Id) && playing.Count == 0) steam?.Connection.GameStopped();
             var cancelled = launch != null && launch.WasCancelled(args.Game.Id);
             launch?.Stopped(args.Game.Id);
             shell?.AfterGame();
@@ -240,6 +320,7 @@ namespace Nagi.Core
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
         {
             if (!active) return;
+            steam?.Connection.Stop();
             settingsWatcher?.Dispose();
             Input?.Dispose();
             sounds?.Dispose();

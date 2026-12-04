@@ -66,10 +66,13 @@ namespace Nagi.Core
             Sections = new List<SectionItem>
             {
                 new SectionItem(NagiScreen.Home, "Home", screen => Picked?.Invoke(screen)),
-                new SectionItem(NagiScreen.Library, "Library", screen => Picked?.Invoke(screen))
+                new SectionItem(NagiScreen.Library, "Library", screen => Picked?.Invoke(screen)),
+                new SectionItem(NagiScreen.Friends, "Friends", screen => Picked?.Invoke(screen))
             };
             resources["NagiSections"] = Sections;
             resources["NagiUserInitial"] = InitialOf(Environment.UserName);
+            resources["NagiFriendsPillOpen"] = new ActionCommand(() => Picked?.Invoke(NagiScreen.Friends));
+            ShowFriends(null);
             clock = new DispatcherTimer(DispatcherPriority.Background, dispatcher);
             clock.Tick += (s, e) => Tick();
         }
@@ -101,6 +104,14 @@ namespace Nagi.Core
             resources["NagiClockVisibility"] = clockOn ? Visibility.Visible : Visibility.Collapsed;
             PublishStatus();
             Tick();
+        }
+
+        // Null hides the pill: signed out of Steam, or the friend list not there yet.
+        public void ShowFriends(int? online)
+        {
+            resources["NagiFriendsPillVisibility"] = online == null ? Visibility.Collapsed : Visibility.Visible;
+            resources["NagiFriendsOnlineText"] = (online ?? 0).ToString(Words.Culture);
+            resources["NagiFriendsOnlineDot"] = online > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         public void ShowBattery(bool shown)

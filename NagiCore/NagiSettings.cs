@@ -36,6 +36,8 @@ namespace Nagi.Core
         public LibrarySort DefaultSort { get; set; } = LibrarySort.LastPlayed;
         public HltbTimes HltbTimes { get; set; } = HltbTimes.MainStory;
         public bool PlayersOnline { get; set; } = true;
+        public bool FriendOnlinePopUps { get; set; }
+        public bool FriendGamePopUps { get; set; } = true;
         public ButtonStyle ButtonStyle { get; set; } = ButtonStyle.Xbox;
         public bool InterfaceSounds { get; set; } = true;
         public bool StartupSound { get; set; } = true;

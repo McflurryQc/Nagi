@@ -121,7 +121,56 @@ namespace Nagi.Core
             }
         }
 
-        public bool HasGlance => trophies != null || hltb != null || playingNow != null;
+        public bool HasGlance => trophies != null || hltb != null || playingNow != null || friendsGlance != null;
+
+        private FriendsGlance friendsGlance;
+        private FriendFace friendOnCover;
+        private IList<FriendRow> friendRows;
+        private string friendsTitle;
+
+        // Null when no friend plays the game (friends).
+        public FriendsGlance FriendsGlance
+        {
+            get => friendsGlance;
+            set
+            {
+                WantsFriends = true;
+                Set(ref friendsGlance, value);
+                Notify(nameof(HasGlance));
+                Notify(nameof(HasFriendsBefore));
+            }
+        }
+
+        // Shown once: friends follow it from then on.
+        public bool WantsFriends { get; private set; }
+
+        // The divider after HowLongToBeat belongs to the friends item when both show.
+        public bool HasFriendsBefore => friendsGlance != null && hltb != null;
+
+        public FriendFace FriendOnCover
+        {
+            get => friendOnCover;
+            set => Set(ref friendOnCover, value);
+        }
+
+        public IList<FriendRow> FriendRows
+        {
+            get => friendRows;
+            set
+            {
+                WantsFriends = true;
+                Set(ref friendRows, value);
+                Notify(nameof(HasFriendRows));
+            }
+        }
+
+        public bool HasFriendRows => friendRows != null && friendRows.Count > 0;
+
+        public string FriendsTitle
+        {
+            get => friendsTitle;
+            set => Set(ref friendsTitle, value);
+        }
 
         // Null when the game has no Steam app id: no space for it; otherwise the count, once it arrives (live-player-count).
         public PlayingNowShown PlayingNow
@@ -144,6 +193,7 @@ namespace Nagi.Core
             {
                 Set(ref hltb, value);
                 Notify(nameof(HasGlance));
+                Notify(nameof(HasFriendsBefore));
                 RefreshFacts();
             }
         }

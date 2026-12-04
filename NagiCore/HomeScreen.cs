@@ -22,6 +22,11 @@ namespace Nagi.Core
         public const string HostName = "NagiHomeHost";
 
         public PlayerCounts Counts { get; set; }
+
+        public FriendsOnGames Friends { get; set; }
+
+        public IEnumerable<HomeGame> ShownGames => model.Games.Concat(new[] { model.Info });
+
         public const string ArtHostName = "NagiHomeArt";
         public const string ShelfName = "NagiHomeShelf";
         public const string ArtZoomName = "NagiArtZoom";
@@ -333,6 +338,7 @@ namespace Nagi.Core
             if (squareTiles) squares?.Prefer(games);
             LoadTrophies();
             LoadTimes();
+            Friends?.ApplyCovers(model.Games);
             model.Selected = null;
             if (model.Games.Count == 0)
             {
@@ -579,6 +585,7 @@ namespace Nagi.Core
         {
             var version = ++textVersion;
             PrepareText(game);
+            Friends?.Apply(game);
             Counts?.Show(PlayerCounts.Home, game, model.Games.Select(g => g.Game).ToList(), game == null ? -1 : model.Games.IndexOf(game));
             var info = VisualTree.Named<FrameworkElement>(host, InfoName);
             if (info == null || model.Info == null)
