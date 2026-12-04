@@ -142,6 +142,58 @@
         <Setter Property="Fill" Value="{DynamicResource NagiInkBrush}" />
     </Style>
 
+    <!-- A slow fade in and out, so it suits Reduced motion too. -->
+    <Style x:Key="NagiPulseDotStyle" TargetType="Ellipse">
+        <Setter Property="Width" Value="9" />
+        <Setter Property="Height" Value="9" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Fill" Value="{DynamicResource NagiSuccessBrush}" />
+        <Style.Triggers>
+            <EventTrigger RoutedEvent="Loaded">
+                <BeginStoryboard>
+                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.35" Duration="0:0:0.9">
+                            <DoubleAnimation.EasingFunction>
+                                <SineEase EasingMode="EaseInOut" />
+                            </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                    </Storyboard>
+                </BeginStoryboard>
+            </EventTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Nagi Core's PlayingNowShown: the number counts inside a cell as wide as any number on the way, so nothing moves;
+         until the count arrives the item keeps its space unseen. Font and colour come from where it sits. -->
+    <DataTemplate x:Key="NagiPlayingNowTemplate">
+        <StackPanel x:Name="Item" Orientation="Horizontal" Opacity="0">
+            <Ellipse Style="{StaticResource NagiPulseDotStyle}" />
+            <Grid Margin="10,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Sizing}" Visibility="Hidden" />
+                <TextBlock Text="{Binding Text}" />
+            </Grid>
+            <TextBlock Text=" playing now" VerticalAlignment="Center" />
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding HasCount}" Value="True">
+                <DataTrigger.EnterActions>
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="Item" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.35" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </DataTrigger.EnterActions>
+                <DataTrigger.ExitActions>
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="Item" Storyboard.TargetProperty="Opacity" To="0" Duration="0" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </DataTrigger.ExitActions>
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
     <!-- Drawn at the canvas size and scaled: a 120 square, radius 30, the kanji's ink about two thirds of the side. -->
     <Style x:Key="NagiMarkStyle" TargetType="Control">
         <Setter Property="Focusable" Value="False" />
