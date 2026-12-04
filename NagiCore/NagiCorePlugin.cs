@@ -26,6 +26,7 @@ namespace Nagi.Core
         private RunningView runningView;
         private LaunchWatch launch;
         private SessionCard sessionCard;
+        private SoundBoard sounds;
         private ProfileKeeper profiles;
         private ProfilesScreen profilesScreen;
         private SquareKeys keys;
@@ -104,6 +105,11 @@ namespace Nagi.Core
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
                 Input.Listen(themesScreen.Handle, themesScreen.Owns);
                 Input.Listen(profilesScreen.Handle, profilesScreen.Owns);
+                sounds = new SoundBoard(Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId, "Audio"), api.Paths.ConfigurationPath);
+                sounds.Apply(Settings.Current);
+                Input.Delivering += sounds.Delivering;
+                Input.Delivered += (input, taken) => sounds.Delivered(input, taken, quickMenu.IsOpen);
+                Input.PassedToPlaynite += sounds.PassedToPlaynite;
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
                 Publish(appearance, glass, motion, topBar, hints, Settings.Current);
                 Settings.Changed += (s, e) =>
@@ -111,6 +117,7 @@ namespace Nagi.Core
                     Publish(appearance, glass, motion, topBar, hints, Settings.Current);
                     home.ShowTimes(Settings.Current.HltbTimes);
                     library.Apply(Settings.Current);
+                    sounds.Apply(Settings.Current);
                     ApplySquares();
                 };
                 settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
@@ -147,8 +154,11 @@ namespace Nagi.Core
                 motion.UseDisplay(Application.Current.MainWindow);
                 hints.ClaimPlaynitePrompts();
                 profiles.Attach(Settings, Application.Current.Resources, Application.Current.Dispatcher);
+                sounds.Preload();
+                sounds.Apply(Settings.Current);
                 shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi));
                 if (profiles.AskAtStart) profilesScreen.Open(true);
+                sounds.PlayStartup(Settings.Current.StartupSound);
                 ApplySquares();
             }), DispatcherPriority.Loaded);
         }
@@ -207,6 +217,7 @@ namespace Nagi.Core
             if (!active) return;
             settingsWatcher?.Dispose();
             Input?.Dispose();
+            sounds?.Dispose();
             NagiLog.Info("Nagi Core stopped");
         }
 

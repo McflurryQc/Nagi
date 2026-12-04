@@ -340,6 +340,9 @@ namespace Nagi.Core
                 new SettingsGroup("Controls",
                     SettingRow.Choice("Button style", "The button names in hints.", s => s.ButtonStyle, (s, v) => s.ButtonStyle = v,
                         Options<ButtonStyle>("Xbox", "PlayStation", "Nintendo"))),
+                new SettingsGroup("Sound",
+                    SettingRow.Switch("Interface sounds", "A soft sound for every move, A and B.", s => s.InterfaceSounds, (s, v) => s.InterfaceSounds = v),
+                    SettingRow.Switch("Start-up sound", "A short chime when Playnite starts.", s => s.StartupSound, (s, v) => s.StartupSound = v)),
                 new SettingsGroup("About",
                     SettingRow.Link("Repository", "Source code, issues and releases, in your browser.", RepositoryUrl))
                 {

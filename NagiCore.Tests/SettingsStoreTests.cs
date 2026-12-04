@@ -41,6 +41,8 @@ namespace Nagi.Core.Tests
             Assert.Equal(LibrarySort.LastPlayed, settings.DefaultSort);
             Assert.Equal(HltbTimes.MainStory, settings.HltbTimes);
             Assert.Equal(ButtonStyle.Xbox, settings.ButtonStyle);
+            Assert.True(settings.InterfaceSounds);
+            Assert.True(settings.StartupSound);
         }
 
         [Fact]
@@ -73,6 +75,8 @@ namespace Nagi.Core.Tests
                 s.DefaultSort = LibrarySort.HowLongToBeat;
                 s.HltbTimes = HltbTimes.Off;
                 s.ButtonStyle = ButtonStyle.PlayStation;
+                s.InterfaceSounds = false;
+                s.StartupSound = false;
             });
 
             Assert.Equal(1, changed);
@@ -90,6 +94,8 @@ namespace Nagi.Core.Tests
             Assert.Equal(LibrarySort.HowLongToBeat, restarted.DefaultSort);
             Assert.Equal(HltbTimes.Off, restarted.HltbTimes);
             Assert.Equal(ButtonStyle.PlayStation, restarted.ButtonStyle);
+            Assert.False(restarted.InterfaceSounds);
+            Assert.False(restarted.StartupSound);
             Assert.Empty(errors);
         }
 

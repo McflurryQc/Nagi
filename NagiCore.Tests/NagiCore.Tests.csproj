@@ -23,6 +23,7 @@
     <None Include="..\theme\theme.yaml" Link="theme.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\theme\Constants.xaml" Link="Constants.xaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\theme\Palettes\*.json" LinkBase="Palettes" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\theme\Audio\*.wav" LinkBase="Audio" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
