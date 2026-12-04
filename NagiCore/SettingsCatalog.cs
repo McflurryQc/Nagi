@@ -13,12 +13,14 @@ namespace Nagi.Core
         public SettingOption(object value, string label)
         {
             Value = value;
-            Label = label;
+            Key = label;
         }
 
         public object Value { get; }
 
-        public string Label { get; }
+        public string Key { get; }
+
+        public string Label => Words.Say(Key);
     }
 
     // One row of the settings screen. It reads its value from NagiSettings and answers what a button would change it to;
@@ -40,7 +42,7 @@ namespace Nagi.Core
 
         private SettingRow(string label, string description, RowKind kind, Func<NagiSettings, object> get, Action<NagiSettings, object> set)
         {
-            Label = label;
+            Key = label;
             baseDescription = description;
             this.description = description;
             Kind = kind;
@@ -79,11 +81,14 @@ namespace Nagi.Core
 
         private Func<NagiSettings, bool> isSet;
 
-        public string Label { get; }
+        // The English label, which names the row in code whatever the language.
+        public string Key { get; }
+
+        public string Label => Words.Say(Key);
 
         public string Description
         {
-            get => description;
+            get => Words.Say(description);
             private set => Set(ref description, value);
         }
 
@@ -163,7 +168,7 @@ namespace Nagi.Core
         }
 
         // Until the next refresh, for an entry row's outcome ("Key not accepted").
-        public void Say(string text) => ValueText = text;
+        public void Say(string text) => ValueText = Words.Say(text);
 
         // Left and Right: a switch turns off or on, a choice moves to its neighbour, a slider moves one step; all stop at
         // their ends.
@@ -220,13 +225,13 @@ namespace Nagi.Core
             switch (Kind)
             {
                 case RowKind.Switch:
-                    return IsOnValue(now) ? "On" : "Off";
+                    return Words.Say(IsOnValue(now) ? "On" : "Off");
                 case RowKind.Choice:
                     return Options.FirstOrDefault(o => Equals(o.Value, now))?.Label ?? Convert.ToString(now, CultureInfo.InvariantCulture);
                 case RowKind.Link:
                     return Url.Replace("https://", "");
                 case RowKind.Entry:
-                    return now as string;
+                    return Words.Say(now as string);
                 default:
                     return Convert.ToString(now, CultureInfo.InvariantCulture) + Unit;
             }
@@ -242,11 +247,13 @@ namespace Nagi.Core
 
         public SettingsGroup(string name, params SettingRow[] rows)
         {
-            Name = name;
+            Key = name;
             Rows = rows;
         }
 
-        public string Name { get; }
+        public string Key { get; }
+
+        public string Name => Words.Say(Key);
 
         public IReadOnlyList<SettingRow> Rows { get; }
 
@@ -270,15 +277,17 @@ namespace Nagi.Core
 
     public sealed class AboutInfo
     {
+        private readonly string thanks;
+
         public AboutInfo(string version, string thanks)
         {
             Version = version;
-            Thanks = thanks;
+            this.thanks = thanks;
         }
 
         public string Version { get; }
 
-        public string Thanks { get; }
+        public string Thanks => Words.Say(thanks);
     }
 
     // The settings screen's groups and rows. Rows whose effect belongs to a later screen (shelves, Library, HowLongToBeat)
@@ -351,7 +360,7 @@ namespace Nagi.Core
                 new SettingsGroup("About",
                     SettingRow.Link("Repository", "Source code, issues and releases, in your browser.", RepositoryUrl))
                 {
-                    About = new AboutInfo("Version " + version, Thanks)
+                    About = new AboutInfo(Words.Say("Version {0}", version), Thanks)
                 }
             };
         }

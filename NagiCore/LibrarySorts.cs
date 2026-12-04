@@ -42,12 +42,12 @@ namespace Nagi.Core
         {
             switch (sort)
             {
-                case LibrarySort.NameAscending: return "Name A–Z";
-                case LibrarySort.NameDescending: return "Name Z–A";
-                case LibrarySort.RecentlyAdded: return "Recently added";
-                case LibrarySort.MostPlayed: return "Most played";
+                case LibrarySort.NameAscending: return Words.Say("Name A–Z");
+                case LibrarySort.NameDescending: return Words.Say("Name Z–A");
+                case LibrarySort.RecentlyAdded: return Words.Say("Recently added");
+                case LibrarySort.MostPlayed: return Words.Say("Most played");
                 case LibrarySort.HowLongToBeat: return "HowLongToBeat";
-                default: return "Last played";
+                default: return Words.Say("Last played");
             }
         }
 

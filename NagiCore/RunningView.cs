@@ -45,6 +45,8 @@ namespace Nagi.Core
 
         public string MainLabel => !started ? CancelLabel : CanReturn ? ReturnLabel : BackLabel;
 
+        public string MainText => Words.Say(MainLabel);
+
         public bool Update(bool isRunning, bool canResume)
         {
             // Once running it stays running: a stopped game must not flash the launch screen before the view closes.
@@ -56,6 +58,7 @@ namespace Nagi.Core
             Notify(nameof(Status));
             Notify(nameof(CanReturn));
             Notify(nameof(MainLabel));
+            Notify(nameof(MainText));
             return true;
         }
     }

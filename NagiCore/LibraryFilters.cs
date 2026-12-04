@@ -15,8 +15,8 @@ namespace Nagi.Core
         public FilterChip(string key, string label, string emptyMessage, FilterPreset preset, Action<FilterChip> pick)
         {
             Key = key;
-            Label = label;
-            EmptyMessage = emptyMessage;
+            Label = Words.Say(label);
+            EmptyMessage = Words.Say(emptyMessage);
             Preset = preset;
             Pick = new ActionCommand(() => pick(this));
         }

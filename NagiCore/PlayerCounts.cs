@@ -14,11 +14,10 @@ namespace Nagi.Core
 
         public static string Compact(long count)
         {
-            var c = CultureInfo.InvariantCulture;
-            if (count < 1000) return count.ToString(c);
-            if (count < 100000) return (Math.Floor(count / 100.0) / 10).ToString("0.#", c) + "K";
-            if (count < 1000000) return Math.Floor(count / 1000.0).ToString("0", c) + "K";
-            return (Math.Floor(count / 100000.0) / 10).ToString("0.#", c) + "M";
+            if (count < 1000) return Words.Number(count, "0");
+            if (count < 100000) return Words.Say("{0}K", Words.Number(Math.Floor(count / 100.0) / 10, "0.#"));
+            if (count < 1000000) return Words.Say("{0}K", Words.Number(Math.Floor(count / 1000.0), "0"));
+            return Words.Say("{0}M", Words.Number(Math.Floor(count / 100000.0) / 10, "0.#"));
         }
 
         // The widest text a count between a and b can show while it counts, with 8 standing for every digit.

@@ -178,7 +178,7 @@
                 <TextBlock Text="{Binding Sizing}" Visibility="Hidden" />
                 <TextBlock Text="{Binding Text}" />
             </Grid>
-            <TextBlock Text=" playing now" VerticalAlignment="Center" />
+            <TextBlock VerticalAlignment="Center"><Run Text=" " /><Run Text="{DynamicResource NagiSayPlayingNow}" /></TextBlock>
         </StackPanel>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding HasCount}" Value="True">
@@ -415,4 +415,37 @@
         </Setter>
     </Style>
     <sys:String x:Key="NagiTextCoreNeeded">Nagi Core is needed for the full experience. Install the Nagi Core add-on to get Home, Nagi settings and the rest.</sys:String>
+
+    <!-- The theme's own words, in English. Nagi Core puts each one in Playnite's language when it has a translation. -->
+    <sys:String x:Key="NagiSayAboutTheGame">ABOUT THE GAME</sys:String>
+    <sys:String x:Key="NagiSayBack">Back</sys:String>
+    <sys:String x:Key="NagiSayChooseAvatar">Choose an avatar</sys:String>
+    <sys:String x:Key="NagiSayDetails">Details</sys:String>
+    <sys:String x:Key="NagiSayGameSettings">Game settings</sys:String>
+    <sys:String x:Key="NagiSayHome">Home</sys:String>
+    <sys:String x:Key="NagiSayHowLongToBeat">HOW LONG TO BEAT</sys:String>
+    <sys:String x:Key="NagiSayLibrary">Library</sys:String>
+    <sys:String x:Key="NagiSayName">Name</sys:String>
+    <sys:String x:Key="NagiSayNewTrophies">New trophies</sys:String>
+    <sys:String x:Key="NagiSayNoDescription">No description</sys:String>
+    <sys:String x:Key="NagiSayNotSetUp">Not set up</sys:String>
+    <sys:String x:Key="NagiSayOutput">Output</sys:String>
+    <sys:String x:Key="NagiSayPlay">Play</sys:String>
+    <sys:String x:Key="NagiSayPlayAgain">Play again</sys:String>
+    <sys:String x:Key="NagiSayPlayingNow">playing now</sys:String>
+    <sys:String x:Key="NagiSayProfileKeeps">Each profile keeps its own look and Favorites</sys:String>
+    <sys:String x:Key="NagiSayRemoveProfileNote">Its look and Favorites are deleted. Playtime stays with the games.</sys:String>
+    <sys:String x:Key="NagiSayRunningTitle">RUNNING</sys:String>
+    <sys:String x:Key="NagiSaySaves">Saves</sys:String>
+    <sys:String x:Key="NagiSaySettingsTitle">SETTINGS</sys:String>
+    <sys:String x:Key="NagiSaySortBy">SORT BY</sys:String>
+    <sys:String x:Key="NagiSayTagline">FULLSCREEN FOR PLAYNITE</sys:String>
+    <sys:String x:Key="NagiSayThanks">Thanks</sys:String>
+    <sys:String x:Key="NagiSayTheme">Theme</sys:String>
+    <sys:String x:Key="NagiSayTotal">Total</sys:String>
+    <sys:String x:Key="NagiSayTrophies">TROPHIES</sys:String>
+    <sys:String x:Key="NagiSayViewCaptures">View captures</sys:String>
+    <sys:String x:Key="NagiSayVolume">Volume</sys:String>
+    <sys:String x:Key="NagiSayWhoIsPlaying">Who&apos;s playing?</sys:String>
+    <sys:String x:Key="NagiSayYouPlayed">YOU PLAYED</sys:String>
 </ResourceDictionary>

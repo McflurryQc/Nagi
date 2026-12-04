@@ -120,8 +120,8 @@
                                 <TextBlock Text="{Binding Status}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"
                                            Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,24,0,0" />
                                 <StackPanel x:Name="Actions" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,40,0,0">
-                                    <Button x:Name="NagiRunningMain" Style="{DynamicResource NagiMainActionStyle}" Content="{Binding MainLabel}" />
-                                    <Button x:Name="NagiRunningBack" Style="{DynamicResource NagiGlassButtonStyle}" Content="Back" Margin="16,0,0,0" />
+                                    <Button x:Name="NagiRunningMain" Style="{DynamicResource NagiMainActionStyle}" Content="{Binding MainText}" />
+                                    <Button x:Name="NagiRunningBack" Style="{DynamicResource NagiGlassButtonStyle}" Content="{DynamicResource NagiSayBack}" Margin="16,0,0,0" />
                                 </StackPanel>
                             </StackPanel>
 

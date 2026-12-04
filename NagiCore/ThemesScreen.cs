@@ -229,7 +229,7 @@ namespace Nagi.Core
             }
 
             var rows = SettingsCatalog.Build(paletteList).SelectMany(g => g.Rows).ToList();
-            tiles = TileRows.Select(label => rows.FirstOrDefault(r => r.Label == label)).Where(r => r != null).Select(r => new ThemeTile(r)).ToList();
+            tiles = TileRows.Select(label => rows.FirstOrDefault(r => r.Key == label)).Where(r => r != null).Select(r => new ThemeTile(r)).ToList();
             for (var i = 0; i < tiles.Count; i++)
             {
                 var at = i;
@@ -277,7 +277,7 @@ namespace Nagi.Core
             trial = store.Current.Clone();
             focus = new ThemesFocus(ThemesMode.List, Math.Max(0, palettes.FindIndex(p => p.Id == store.Current.Palette)), 0);
             var name = profileName?.Invoke();
-            model.Heading = string.IsNullOrWhiteSpace(name) ? "Look" : "Look · " + name;
+            model.Heading = string.IsNullOrWhiteSpace(name) ? Words.Say("Look") : Words.Say("Look · {0}", name);
             model.Preview = homePreview?.Invoke() ?? ThemePreview.Empty;
             Refresh();
             ShowFocus();
