@@ -76,7 +76,10 @@ namespace Nagi.Core.Tests
             Assert.Equal(PadConnection.Adapter, charging.Connection);
             Assert.False(charging.Exact);
             Assert.Null(PadChoice.GamingInput("Xbox Wireless Controller", true, 0, 0, 0));
-            Assert.Equal(PadConnection.Usb, PadChoice.GamingInput("Xbox Controller", false, 2, 1000, 1000).Connection);
+            Assert.Null(PadChoice.GamingInput("Xbox 360 Controller for Windows", false, 2, 1000, 1000));
+            var cable = PadChoice.GamingInput("Xbox Wireless Controller", false, 3, 500, 1000);
+            Assert.Equal(PadConnection.Usb, cable.Connection);
+            Assert.True(cable.Charging);
         }
 
         [Fact]
