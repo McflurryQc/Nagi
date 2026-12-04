@@ -31,6 +31,7 @@ namespace Nagi.Core
         private ProfilesScreen profilesScreen;
         private SquareKeys keys;
         private SquareArt squares;
+        private StartupIntro intro;
         private readonly RunningGames running = new RunningGames();
 
         public override Guid Id => PluginId;
@@ -76,6 +77,7 @@ namespace Nagi.Core
             {
                 var appearance = new AppearancePublisher(app.Resources, palettes);
                 motion = new MotionPublisher(app.Resources);
+                intro = new StartupIntro(app.Resources, motion, Settings.Current.StartupLogo);
                 glass = new GlassSurfaces(app.Dispatcher, motion, path => api.Database.GetFullFilePath(path));
                 Input = new InputRouter(app.Dispatcher);
                 topBar = new TopBar(app.Resources, app.Dispatcher);
@@ -113,6 +115,7 @@ namespace Nagi.Core
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
                 Input.Listen(themesScreen.Handle, themesScreen.Owns);
                 Input.Listen(profilesScreen.Handle, profilesScreen.Owns);
+                intro.Listen(Input);
                 sounds = new SoundBoard(Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId, "Audio"), api.Paths.ConfigurationPath);
                 sounds.Apply(Settings.Current);
                 Input.Delivering += sounds.Delivering;
@@ -168,6 +171,7 @@ namespace Nagi.Core
                 sounds.Apply(Settings.Current);
                 shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi));
                 if (profiles.AskAtStart) profilesScreen.Open(true);
+                intro.Play(Application.Current.MainWindow);
                 sounds.PlayStartup(Settings.Current.StartupSound);
                 ApplySquares();
             }), DispatcherPriority.Loaded);
