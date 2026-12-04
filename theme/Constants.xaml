@@ -410,7 +410,7 @@
             <Grid Width="100" Height="100">
                 <Ellipse x:Name="Ring" StrokeThickness="9" Stroke="{DynamicResource NagiSuccessBrush}" />
                 <Grid x:Name="Face" Margin="14">
-                    <Ellipse Fill="{DynamicResource NagiSurfaceBrush}" />
+                    <Ellipse Fill="{DynamicResource NagiInkBrush}" Opacity="0.12" />
                     <TextBlock Text="{Binding Letter}" Visibility="{Binding LetterVisibility}" FontFamily="{DynamicResource NagiFont}" FontSize="38"
                                FontWeight="ExtraBold" Foreground="{DynamicResource NagiInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     <Ellipse Visibility="{Binding PictureVisibility}">
