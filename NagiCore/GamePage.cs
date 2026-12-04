@@ -154,6 +154,7 @@ namespace Nagi.Core
         private GamePageModel model;
         private int actionIndex;
         private ScrollGlide glide;
+        private DispatcherTimer countRefresh;
 
         public GamePage(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings)
         {
@@ -263,11 +264,15 @@ namespace Nagi.Core
             FocusAction(0);
         }
 
+        public PlayerCounts Counts { get; set; }
+
         private void Closed()
         {
             glide?.Stop();
             glide = null;
             model = null;
+            countRefresh?.Stop();
+            Counts?.Leave(PlayerCounts.Page);
         }
 
         private bool Build(Guid id)
@@ -293,6 +298,15 @@ namespace Nagi.Core
             var scroller = VisualTree.Named<ScrollViewer>(details, ScrollName);
             if (glide == null && scroller != null) glide = new ScrollGlide(scroller, motion);
             ReadAddons(model);
+            Counts?.Show(PlayerCounts.Page, info);
+            if (countRefresh == null)
+            {
+                countRefresh = new DispatcherTimer(DispatcherPriority.Background, details.Dispatcher) { Interval = TimeSpan.FromSeconds(60) };
+                countRefresh.Tick += (s, e) => Counts?.Refresh(PlayerCounts.Page);
+            }
+
+            countRefresh.Stop();
+            countRefresh.Start();
             NagiLog.Info($"Game page: {game.Name}, {model.InstallText}, from {model.BackLabel}, facts {model.Facts.Count}, about {model.AllFacts.Count}");
             return true;
         }

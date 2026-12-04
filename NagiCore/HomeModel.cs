@@ -37,6 +37,7 @@ namespace Nagi.Core
         private TrophyCount trophies;
         private string mainAction;
         private HltbShown hltb;
+        private PlayingNowShown playingNow;
         private IList<string> facts = new string[0];
         private DateTime factsAt = DateTime.Now;
 
@@ -120,7 +121,18 @@ namespace Nagi.Core
             }
         }
 
-        public bool HasGlance => trophies != null || hltb != null;
+        public bool HasGlance => trophies != null || hltb != null || playingNow != null;
+
+        // Null when the game has no Steam app id: no space for it; otherwise the count, once it arrives (live-player-count).
+        public PlayingNowShown PlayingNow
+        {
+            get => playingNow;
+            set
+            {
+                Set(ref playingNow, value);
+                Notify(nameof(HasGlance));
+            }
+        }
 
         // HowLongToBeat's times, read in the background after the shelf loads; what shows of them follows the setting.
         public BeatTimes Beat { get; set; }

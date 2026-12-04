@@ -335,6 +335,7 @@ namespace Nagi.Core
                 new SettingsGroup("Games",
                     SettingRow.Choice("HowLongToBeat times", "Which times show on covers and on Home.", s => s.HltbTimes, (s, v) => s.HltbTimes = v,
                         Options<HltbTimes>("Main story", "Main + extras", "Main · extras · 100%", "Completionist", "Off")),
+                    SettingRow.Switch("Players online", "How many people play a Steam game right now.", s => s.PlayersOnline, (s, v) => s.PlayersOnline = v),
                     SettingRow.Entry("SteamGridDB key", "Your free API key from steamgriddb.com, for square tiles.",
                         s => KeyStatus(keySource(s)), s => SquareKeys.OwnKey(s) != null, s => s.SteamGridDbKey = "")),
                 new SettingsGroup("Controls",

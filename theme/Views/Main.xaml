@@ -1233,6 +1233,10 @@
                         </Grid>
                         <TextBlock Text="{Binding Trophies.Text}" Margin="10,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
+                    <Border x:Name="NagiGlancePlayingDivider" Width="1" Height="32" Margin="24,0" VerticalAlignment="Center"
+                            Background="{DynamicResource NagiInkBrush}" Opacity="0.2" />
+                    <ContentControl x:Name="NagiGlancePlaying" Content="{Binding PlayingNow}" ContentTemplate="{DynamicResource NagiPlayingNowTemplate}"
+                                    Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
                 </WrapPanel>
                 <!-- Nagi Core finds these by name, moves focus between them and runs them. -->
                 <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
@@ -1267,6 +1271,20 @@
                 <Setter TargetName="NagiGlanceTrophies" Property="Visibility" Value="Collapsed" />
                 <Setter TargetName="NagiGlanceDivider" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
+            <DataTrigger Binding="{Binding PlayingNow}" Value="{x:Null}">
+                <Setter TargetName="NagiGlancePlaying" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="NagiGlancePlayingDivider" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding PlayingNow.HasCount}" Value="False">
+                <Setter TargetName="NagiGlancePlayingDivider" Property="Opacity" Value="0" />
+            </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Hltb}" Value="{x:Null}" />
+                    <Condition Binding="{Binding Trophies}" Value="{x:Null}" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="NagiGlancePlayingDivider" Property="Visibility" Value="Collapsed" />
+            </MultiDataTrigger>
             <DataTrigger Binding="{Binding HasLogo}" Value="True">
                 <Setter TargetName="NagiHomeTitle" Property="Visibility" Value="Collapsed" />
                 <Setter TargetName="NagiHomeLogo" Property="Visibility" Value="Visible" />
@@ -1497,7 +1515,8 @@
                             </TextBlock.Effect>
                         </TextBlock>
                     </Grid>
-                    <ItemsControl x:Name="NagiInfoFacts" ItemsSource="{Binding Info.Facts}" Focusable="False" Margin="0,14,0,0">
+                    <StackPanel x:Name="NagiInfoFacts" Orientation="Horizontal" Margin="0,14,0,0">
+                    <ItemsControl ItemsSource="{Binding Info.Facts}" Focusable="False" VerticalAlignment="Center">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Orientation="Horizontal" />
@@ -1519,6 +1538,33 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Info.PlayingNow}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <Ellipse Width="4" Height="4" Margin="14,0" VerticalAlignment="Center" Fill="{DynamicResource NagiMutedInkBrush}">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Info.PlayingNow.HasCount}" Value="False">
+                                            <Setter Property="Opacity" Value="0" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <ContentControl Content="{Binding Info.PlayingNow}" ContentTemplate="{DynamicResource NagiPlayingNowTemplate}"
+                                        Focusable="False" IsTabStop="False" VerticalAlignment="Center"
+                                        TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontWeight="SemiBold" TextElement.FontSize="20"
+                                        TextElement.Foreground="{DynamicResource NagiMutedInkBrush}" />
+                    </StackPanel>
+                    </StackPanel>
                 </StackPanel>
                 <StackPanel x:Name="NagiInfoAside" Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,2">
                     <TextBlock Text="{Binding Info.Genres}" TextAlignment="Right" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold"

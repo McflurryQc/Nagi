@@ -228,6 +228,26 @@
                                                 <TextBlock Text="{Binding Info.Players}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </Border>
+                                        <Border x:Name="PlayingNow" Padding="0" Background="Transparent">
+                                            <Border.Style>
+                                                <Style TargetType="Border" BasedOn="{StaticResource NagiGamePageChipStyle}">
+                                                    <Setter Property="TextElement.Foreground" Value="{DynamicResource NagiSuccessBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Info.PlayingNow}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Info.PlayingNow.HasCount}" Value="False">
+                                                            <Setter Property="Opacity" Value="0" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <Grid>
+                                                <Border CornerRadius="19" Background="{DynamicResource NagiSuccessBrush}" Opacity="0.18" />
+                                                <ContentControl Content="{Binding Info.PlayingNow}" ContentTemplate="{DynamicResource NagiPlayingNowTemplate}"
+                                                                Focusable="False" IsTabStop="False" VerticalAlignment="Center" Margin="14,0" />
+                                            </Grid>
+                                        </Border>
                                     </StackPanel>
                                     <TextBlock x:Name="Name" Text="{Binding Info.Name}" FontWeight="ExtraBold" FontSize="{DynamicResource NagiTextDisplay}"
                                                TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="90"

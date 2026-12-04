@@ -97,6 +97,11 @@ namespace Nagi.Core
                 sessionCard = new SessionCard(api, app.Resources, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
                     library = new LibraryScreen(api, app.Resources, motion, () => Settings.Current), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen);
+                var counts = new PlayerCounts(new PlayerCountClient(version), new SteamSearchMemory(Path.Combine(DataDir, "steam-app-ids.json")),
+                    app.Dispatcher, () => Settings.Current);
+                home.Counts = counts;
+                library.Counts = counts;
+                page.Counts = counts;
                 Input.Listen(page.Handle, page.Owns);
                 Input.Listen(runningView.Handle, runningView.Owns);
                 Input.PadBackPressed += runningView.PadBack;
@@ -118,6 +123,7 @@ namespace Nagi.Core
                     home.ShowTimes(Settings.Current.HltbTimes);
                     library.Apply(Settings.Current);
                     sounds.Apply(Settings.Current);
+                    counts.Apply(Settings.Current);
                     ApplySquares();
                 };
                 settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);

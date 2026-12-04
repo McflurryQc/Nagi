@@ -427,7 +427,27 @@ namespace Nagi.Core
             info.LogoTried = true;
             info.Logo = ArtLoader.Decode(info.LogoPath, LogoDecodeWidth);
             ReadAddons(info);
+            ShowCount(info);
             ShowText(info);
+        }
+
+        public PlayerCounts Counts { get; set; }
+
+        // The neighbours that may be fetched ahead are a few covers either way of the shown one.
+        private void ShowCount(HomeGame info)
+        {
+            if (Counts == null) return;
+            var entries = list.Items.Cast<object>().ToList();
+            var at = entries.FindIndex(e => LibraryFocus.IdOf(e) as Guid? == info.Game.Id);
+            if (at < 0)
+            {
+                Counts.Show(PlayerCounts.Library, info);
+                return;
+            }
+
+            var from = Math.Max(0, at - 10);
+            var around = entries.Skip(from).Take(21).Select(e => LibraryFocus.IdOf(e) is Guid id ? api.Database.Games.Get(id) : null).ToList();
+            Counts.Show(PlayerCounts.Library, info, around, at - from);
         }
 
         private void ReadAddons(HomeGame info)
