@@ -234,8 +234,8 @@ namespace Nagi.Core
         public ShelfTab(string key, string label, string emptyMessage, Func<IEnumerable<Game>, List<Game>> games, Action<ShelfTab> pick)
         {
             Key = key;
-            Label = label;
-            EmptyMessage = emptyMessage;
+            Label = Words.Say(label);
+            EmptyMessage = Words.Say(emptyMessage);
             Games = games;
             Pick = new ActionCommand(() => pick(this));
         }
@@ -263,7 +263,7 @@ namespace Nagi.Core
     {
         public static readonly HomeAction[] Order = { HomeAction.Main, HomeAction.Details, HomeAction.GameMenu };
 
-        public static string MainLabel(bool running, bool installed) => running ? "Resume" : installed ? "Play" : "Install";
+        public static string MainLabel(bool running, bool installed) => Words.Say(running ? "Resume" : installed ? "Play" : "Install");
     }
 
     public static class HomeShelves

@@ -19,8 +19,8 @@ namespace Nagi.Core
     {
         public static string Status(bool starting, string source)
         {
-            if (!starting) return "Running";
-            return string.IsNullOrWhiteSpace(source) ? "Starting…" : "Starting through " + source + "…";
+            if (!starting) return Words.Say("Running");
+            return string.IsNullOrWhiteSpace(source) ? Words.Say("Starting…") : Words.Say("Starting through {0}…", source);
         }
 
         // What a start goes through: the emulator of an emulator action, else the library the game comes from.

@@ -23,16 +23,16 @@ namespace Nagi.Core
         {
             if (before == null || after == null) return null;
             var gained = after.Value - before.Value;
-            return gained > 0 ? "+" + gained : "None";
+            return gained > 0 ? "+" + gained : Words.Say("None");
         }
 
         public static string MainLabel(SessionOrigin origin)
         {
             switch (origin)
             {
-                case SessionOrigin.Library: return "Back to Library";
-                case SessionOrigin.GamePage: return "Back to the game page";
-                default: return "Back to Home";
+                case SessionOrigin.Library: return Words.Say("Back to Library");
+                case SessionOrigin.GamePage: return Words.Say("Back to the game page");
+                default: return Words.Say("Back to Home");
             }
         }
     }

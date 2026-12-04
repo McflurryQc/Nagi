@@ -69,10 +69,10 @@ namespace Nagi.Core
         public static string NameProblem(string typed, IEnumerable<string> otherNames)
         {
             var name = Clean(typed);
-            if (name.Length == 0) return "Type a name";
-            if (name.Length > MaxName) return "Up to " + MaxName + " characters";
+            if (name.Length == 0) return Words.Say("Type a name");
+            if (name.Length > MaxName) return Words.Say("Up to {0} characters", MaxName);
             var same = otherNames.FirstOrDefault(n => string.Equals(Clean(n), name, StringComparison.CurrentCultureIgnoreCase));
-            return same == null ? null : Clean(same) + " is already a profile";
+            return same == null ? null : Words.Say("{0} is already a profile", Clean(same));
         }
 
         public static bool CanAdd(int count) => count < MaxProfiles;
@@ -84,7 +84,7 @@ namespace Nagi.Core
         public static string FirstName(string playerName)
         {
             var name = Clean(playerName);
-            if (name.Length == 0) name = "Player";
+            if (name.Length == 0) name = Words.Say("Player");
             return name.Length > MaxName ? name.Substring(0, MaxName).TrimEnd() : name;
         }
     }
@@ -105,7 +105,7 @@ namespace Nagi.Core
 
         public static string LastPlayed(string gameName, DateTime? at, DateTime now)
         {
-            if (string.IsNullOrWhiteSpace(gameName) || at == null) return NotPlayed;
+            if (string.IsNullOrWhiteSpace(gameName) || at == null) return Words.Say(NotPlayed);
             return gameName.Trim() + " · " + MetaText.Ago(at.Value, now);
         }
     }

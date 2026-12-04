@@ -591,7 +591,7 @@
             </Grid.RowDefinitions>
 
             <StackPanel Margin="72,64,40,28">
-                <TextBlock Text="SETTINGS" FontFamily="{DynamicResource NagiFont}" FontSize="18" FontWeight="ExtraBold"
+                <TextBlock Text="{DynamicResource NagiSaySettingsTitle}" FontFamily="{DynamicResource NagiFont}" FontSize="18" FontWeight="ExtraBold"
                            Foreground="{DynamicResource NagiAccentBrush}" />
                 <TextBlock Text="{Binding Group.Name}" FontFamily="{DynamicResource NagiFont}" FontSize="56" FontWeight="ExtraBold"
                            Foreground="{DynamicResource NagiInkBrush}" Margin="0,12,0,0" />
@@ -633,7 +633,7 @@
                     <ContentControl.ContentTemplate>
                         <DataTemplate>
                             <StackPanel Margin="28,24,0,0" MaxWidth="900" HorizontalAlignment="Left">
-                                <TextBlock Text="Thanks" FontFamily="{DynamicResource NagiFont}" FontSize="22" FontWeight="Bold"
+                                <TextBlock Text="{DynamicResource NagiSayThanks}" FontFamily="{DynamicResource NagiFont}" FontSize="22" FontWeight="Bold"
                                            Foreground="{DynamicResource NagiInkBrush}" />
                                 <TextBlock Text="{Binding Thanks}" FontFamily="{DynamicResource NagiFont}" FontSize="18"
                                            FontWeight="Medium" Foreground="{DynamicResource NagiMutedInkBrush}"
@@ -748,7 +748,7 @@
 
             <StackPanel Margin="72,64,30,0">
                 <TextBlock Text="{Binding Heading}" FontSize="18" FontWeight="ExtraBold" Foreground="{DynamicResource NagiAccentBrush}" />
-                <TextBlock Text="Theme" FontSize="56" FontWeight="ExtraBold" Margin="0,8,0,28" />
+                <TextBlock Text="{DynamicResource NagiSayTheme}" FontSize="56" FontWeight="ExtraBold" Margin="0,8,0,28" />
                 <ItemsControl ItemsSource="{Binding Palettes}" Focusable="False">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -792,9 +792,9 @@
                         <TextBlock DockPanel.Dock="Right" Text="{DynamicResource NagiClockText}" VerticalAlignment="Center" />
                         <StackPanel Orientation="Horizontal">
                             <Border CornerRadius="16" Padding="14,7" Background="{DynamicResource NagiInkBrush}">
-                                <TextBlock Text="Home" Foreground="{DynamicResource NagiBackgroundBrush}" />
+                                <TextBlock Text="{DynamicResource NagiSayHome}" Foreground="{DynamicResource NagiBackgroundBrush}" />
                             </Border>
-                            <TextBlock Text="Library" Opacity="0.65" Margin="14,7" />
+                            <TextBlock Text="{DynamicResource NagiSayLibrary}" Opacity="0.65" Margin="14,7" />
                         </StackPanel>
                     </DockPanel>
 
@@ -802,10 +802,10 @@
                         <TextBlock Text="{Binding Preview.GameName}" FontSize="64" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" MaxWidth="900" />
                         <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
                             <Border CornerRadius="26" Padding="28,14" Background="{DynamicResource NagiInkBrush}">
-                                <TextBlock Text="Play" FontSize="18" FontWeight="ExtraBold" Foreground="{DynamicResource NagiBackgroundBrush}" />
+                                <TextBlock Text="{DynamicResource NagiSayPlay}" FontSize="18" FontWeight="ExtraBold" Foreground="{DynamicResource NagiBackgroundBrush}" />
                             </Border>
                             <Border CornerRadius="26" Padding="24,14" Margin="10,0,0,0" Background="{DynamicResource NagiSurfaceBrush}">
-                                <TextBlock Text="Details" FontSize="18" FontWeight="Bold" />
+                                <TextBlock Text="{DynamicResource NagiSayDetails}" FontSize="18" FontWeight="Bold" />
                             </Border>
                         </StackPanel>
                     </StackPanel>
@@ -905,6 +905,10 @@
         <TextBlock Text="{Binding Label}" FontSize="17" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" />
     </DataTemplate>
 
+    <DataTemplate x:Key="NagiQuickPowerLabelTemplate">
+        <TextBlock Text="{Binding Label}" FontSize="15" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" />
+    </DataTemplate>
+
     <Style x:Key="NagiSessionButtonStyle" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Focusable" Value="False" />
@@ -969,7 +973,7 @@
                     <DropShadowEffect Color="Black" BlurRadius="100" ShadowDepth="40" Direction="270" Opacity="0.5" />
                 </Border.Effect>
                 <StackPanel>
-                    <TextBlock Text="YOU PLAYED" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                    <TextBlock Text="{DynamicResource NagiSayYouPlayed}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource NagiMutedInkBrush}" />
                     <DockPanel Margin="0,6,0,0">
                         <TextBlock Text="{Binding Length}" FontSize="88" FontWeight="ExtraBold" VerticalAlignment="Bottom" />
                         <TextBlock Text="{Binding Name}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource NagiMutedInkBrush}"
@@ -978,29 +982,29 @@
                     <UniformGrid Rows="1" Margin="-7,32,-7,0">
                         <Border Style="{StaticResource NagiSessionTileStyle}">
                             <StackPanel>
-                                <TextBlock Text="Total" FontSize="15" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                <TextBlock Text="{DynamicResource NagiSayTotal}" FontSize="15" Foreground="{DynamicResource NagiMutedInkBrush}" />
                                 <TextBlock Text="{Binding Total}" FontSize="28" FontWeight="ExtraBold" Margin="0,4,0,0" />
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource NagiSessionTileStyle}" Visibility="{Binding TrophiesVisibility}">
                             <StackPanel>
-                                <TextBlock Text="New trophies" FontSize="15" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                <TextBlock Text="{DynamicResource NagiSayNewTrophies}" FontSize="15" Foreground="{DynamicResource NagiMutedInkBrush}" />
                                 <TextBlock x:Name="Trophies" Text="{Binding Trophies}" FontSize="28" FontWeight="ExtraBold" Margin="0,4,0,0" />
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource NagiSessionTileStyle}" Opacity="0.45">
                             <StackPanel>
-                                <TextBlock Text="Saves" FontSize="15" Foreground="{DynamicResource NagiMutedInkBrush}" />
-                                <TextBlock Text="Not set up" FontSize="28" FontWeight="ExtraBold" Margin="0,4,0,0" />
+                                <TextBlock Text="{DynamicResource NagiSaySaves}" FontSize="15" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                <TextBlock Text="{DynamicResource NagiSayNotSetUp}" FontSize="28" FontWeight="ExtraBold" Margin="0,4,0,0" />
                             </StackPanel>
                         </Border>
                     </UniformGrid>
                     <StackPanel Orientation="Horizontal" Margin="0,32,0,0">
                         <Button x:Name="NagiSessionMain" Style="{StaticResource NagiSessionButtonStyle}" Content="{Binding MainLabel}"
                                 Tag="{Binding MainFocused}" />
-                        <Button x:Name="NagiSessionCaptures" Style="{StaticResource NagiSessionButtonStyle}" Content="View captures"
+                        <Button x:Name="NagiSessionCaptures" Style="{StaticResource NagiSessionButtonStyle}" Content="{DynamicResource NagiSayViewCaptures}"
                                 IsEnabled="False" Opacity="0.45" Margin="12,0,0,0" />
-                        <Button x:Name="NagiSessionPlayAgain" Style="{StaticResource NagiSessionButtonStyle}" Content="Play again"
+                        <Button x:Name="NagiSessionPlayAgain" Style="{StaticResource NagiSessionButtonStyle}" Content="{DynamicResource NagiSayPlayAgain}"
                                 Tag="{Binding AgainFocused}" Margin="12,0,0,0" />
                     </StackPanel>
                 </StackPanel>
@@ -1053,7 +1057,7 @@
             </Border>
 
             <StackPanel Visibility="{Binding PickerVisibility}" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="Who's playing?" FontSize="64" FontWeight="ExtraBold" HorizontalAlignment="Center" />
+                <TextBlock Text="{DynamicResource NagiSayWhoIsPlaying}" FontSize="64" FontWeight="ExtraBold" HorizontalAlignment="Center" />
                 <ItemsControl ItemsSource="{Binding Tiles}" Focusable="False" Margin="0,90,0,0" HorizontalAlignment="Center">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -1098,14 +1102,14 @@
                 </ItemsControl>
             </StackPanel>
 
-            <TextBlock Visibility="{Binding PickerVisibility}" Text="Each profile keeps its own look and Favorites" FontSize="19" FontWeight="SemiBold"
+            <TextBlock Visibility="{Binding PickerVisibility}" Text="{DynamicResource NagiSayProfileKeeps}" FontSize="19" FontWeight="SemiBold"
                        Opacity="0.62" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="72,0,0,30" />
 
             <Border Visibility="{Binding NameVisibility}" Background="{DynamicResource NagiSurfaceBrush}" CornerRadius="28" Padding="44"
                     Width="820" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel>
                     <TextBlock Text="{Binding StepTitle}" FontSize="40" FontWeight="ExtraBold" />
-                    <TextBlock Text="Name" FontSize="18" Opacity="0.6" Margin="0,30,0,10" />
+                    <TextBlock Text="{DynamicResource NagiSayName}" FontSize="18" Opacity="0.6" Margin="0,30,0,10" />
                     <ContentControl Content="{Binding NameField}" ContentTemplate="{StaticResource NagiProfileNameFieldTemplate}" Focusable="False" />
                     <TextBlock Text="{Binding Problem}" Visibility="{Binding ProblemVisibility}" FontSize="18" FontWeight="SemiBold"
                                Foreground="{DynamicResource NagiWarningBrush}" Margin="4,12,0,0" />
@@ -1119,7 +1123,7 @@
             <Border Visibility="{Binding AvatarStepVisibility}" Background="{DynamicResource NagiSurfaceBrush}" CornerRadius="28" Padding="44"
                     Width="1100" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel>
-                    <TextBlock Text="Choose an avatar" FontSize="40" FontWeight="ExtraBold" />
+                    <TextBlock Text="{DynamicResource NagiSayChooseAvatar}" FontSize="40" FontWeight="ExtraBold" />
                     <ItemsControl ItemsSource="{Binding Avatars}" Focusable="False" Margin="0,30,0,0">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -1149,7 +1153,7 @@
                         HorizontalAlignment="Center" VerticalAlignment="Center">
                     <StackPanel>
                         <TextBlock Text="{Binding ConfirmTitle}" FontSize="36" FontWeight="ExtraBold" TextWrapping="Wrap" />
-                        <TextBlock Text="Its look and Favorites are deleted. Playtime stays with the games." FontSize="20" Opacity="0.7"
+                        <TextBlock Text="{DynamicResource NagiSayRemoveProfileNote}" FontSize="20" Opacity="0.7"
                                    TextWrapping="Wrap" Margin="0,14,0,0" />
                         <StackPanel Orientation="Horizontal" Margin="0,32,0,0">
                             <ContentControl Content="{Binding Cancel}" ContentTemplate="{StaticResource NagiProfileStepButtonTemplate}" Focusable="False" />
@@ -1223,7 +1227,7 @@
                             <Button DataContext="{Binding ReturnItem}" Style="{StaticResource NagiQuickItemStyle}" Height="96"
                                     HorizontalContentAlignment="Left">
                                 <StackPanel>
-                                    <TextBlock Text="RUNNING" FontSize="14" FontWeight="ExtraBold" Opacity="0.6" />
+                                    <TextBlock Text="{DynamicResource NagiSayRunningTitle}" FontSize="14" FontWeight="ExtraBold" Opacity="0.6" />
                                     <TextBlock Text="{Binding DataContext.RunningName, ElementName=RunningCard, StringFormat='Return to {0}'}"
                                                FontSize="24" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                                 </StackPanel>
@@ -1238,7 +1242,7 @@
                                     Height="92" HorizontalContentAlignment="Stretch">
                                 <StackPanel>
                                     <DockPanel>
-                                        <TextBlock Text="Volume" FontSize="19" FontWeight="Bold" />
+                                        <TextBlock Text="{DynamicResource NagiSayVolume}" FontSize="19" FontWeight="Bold" />
                                         <TextBlock Text="{Binding DataContext.Sound.VolumeText, ElementName=Main}" FontSize="17" FontWeight="SemiBold"
                                                    Opacity="0.65" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="16,0,0,0" />
                                     </DockPanel>
@@ -1259,7 +1263,7 @@
                             <Button DataContext="{Binding DataContext.OutputItem, ElementName=Main}" Style="{StaticResource NagiQuickItemStyle}"
                                     Height="72" Margin="0,12,0,0" HorizontalContentAlignment="Stretch">
                                 <DockPanel>
-                                    <TextBlock Text="Output" FontSize="19" FontWeight="Bold" />
+                                    <TextBlock Text="{DynamicResource NagiSayOutput}" FontSize="19" FontWeight="Bold" />
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding DataContext.Sound.OutputPlace, ElementName=Main}" FontSize="17"
                                                FontWeight="SemiBold" Opacity="0.65" Margin="6,0,0,0" />
                                     <TextBlock Text="{Binding DataContext.Sound.OutputName, ElementName=Main}" FontSize="17" FontWeight="SemiBold"
@@ -1295,8 +1299,8 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Button Style="{StaticResource NagiQuickItemStyle}" Height="72" Margin="5" Padding="6,0"
-                                            Content="{Binding}" ContentTemplate="{StaticResource NagiQuickLabelTemplate}" />
+                                    <Button Style="{StaticResource NagiQuickItemStyle}" Height="72" Margin="5" Padding="2,0"
+                                            Content="{Binding}" ContentTemplate="{StaticResource NagiQuickPowerLabelTemplate}" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -1434,9 +1438,9 @@
                 <!-- Nagi Core finds these by name, moves focus between them and runs them. -->
                 <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
                     <Button x:Name="NagiHomeMainAction" Style="{StaticResource NagiMainActionStyle}" Content="{Binding MainAction}" />
-                    <Button x:Name="NagiHomeDetails" Style="{StaticResource NagiGlassButtonStyle}" Content="Details" Margin="12,0,0,0" />
+                    <Button x:Name="NagiHomeDetails" Style="{StaticResource NagiGlassButtonStyle}" Content="{DynamicResource NagiSayDetails}" Margin="12,0,0,0" />
                     <Button x:Name="NagiHomeGameMenu" Style="{StaticResource NagiGlassButtonStyle}" Padding="0" Margin="12,0,0,0"
-                            AutomationProperties.Name="Game settings">
+                            AutomationProperties.Name="{DynamicResource NagiSayGameSettings}">
                         <Path Data="{DynamicResource NagiIconSettings}" Style="{DynamicResource NagiIconStyle}" />
                     </Button>
                 </StackPanel>
@@ -1806,7 +1810,7 @@
             <Border x:Name="NagiLibrarySort" Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="10"
                     Width="340" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,316,96,0" Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Text="SORT BY" Margin="22,10,0,10" FontFamily="{DynamicResource NagiFont}" FontSize="13" FontWeight="Bold"
+                    <TextBlock Text="{DynamicResource NagiSaySortBy}" Margin="22,10,0,10" FontFamily="{DynamicResource NagiFont}" FontSize="13" FontWeight="Bold"
                                Foreground="{DynamicResource NagiMutedInkBrush}" />
                     <ItemsControl ItemsSource="{Binding SortOptions}" Focusable="False">
                         <ItemsControl.ItemTemplate>
@@ -2140,7 +2144,7 @@
                             <StackPanel x:Name="NagiIntroLockup" Orientation="Horizontal" Opacity="0"
                                         HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Control Style="{DynamicResource NagiMarkStyle}" Width="120" Height="120" VerticalAlignment="Center" />
-                                <ContentControl Style="{DynamicResource NagiWordmarkStyle}" Content="FULLSCREEN FOR PLAYNITE"
+                                <ContentControl Style="{DynamicResource NagiWordmarkStyle}" Content="{DynamicResource NagiSayTagline}"
                                                 Margin="28,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
                         </Grid>

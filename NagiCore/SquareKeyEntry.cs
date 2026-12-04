@@ -24,8 +24,8 @@ namespace Nagi.Core
 
         public void Ask(SettingRow row)
         {
-            var typed = api.Dialogs.SelectString("Your free API key from steamgriddb.com (Preferences > API). It stays on this PC, sealed for your Windows account.",
-                "SteamGridDB key", "");
+            var typed = api.Dialogs.SelectString(Words.Say("Your free API key from steamgriddb.com (Preferences > API). It stays on this PC, sealed for your Windows account."),
+                Words.Say("SteamGridDB key"), "");
             var key = typed != null && typed.Result ? typed.SelectedString?.Trim() : null;
             if (string.IsNullOrEmpty(key)) return;
             if (!SquareKeys.LooksLikeKey(key))

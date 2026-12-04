@@ -11,11 +11,11 @@ namespace Nagi.Core
         {
             if (lastPlayed == null && playtimeSeconds == 0)
             {
-                return added == null ? "Never played" : "Never played · Added " + DaysAgo(added.Value, now);
+                return added == null ? Words.Say("Never played") : Words.Say("Never played · Added {0}", DaysAgo(added.Value, now));
             }
 
             var time = PlayedTime(playtimeSeconds);
-            var last = lastPlayed == null ? null : "Last played " + Ago(lastPlayed.Value, now);
+            var last = lastPlayed == null ? null : Words.Say("Last played {0}", Ago(lastPlayed.Value, now));
             if (time == null) return last;
             return last == null ? time : time + " · " + last;
         }
@@ -23,16 +23,16 @@ namespace Nagi.Core
         public static string PlayedTime(ulong seconds)
         {
             if (seconds < 60) return null;
-            if (seconds < 3600) return seconds / 60 + " min played";
-            return seconds / 3600 + " h played";
+            if (seconds < 3600) return Words.Say("{0} min played", seconds / 60);
+            return Words.Say("{0} h played", seconds / 3600);
         }
 
         public static string Ago(DateTime then, DateTime now)
         {
             var elapsed = now - then;
-            if (elapsed < TimeSpan.FromMinutes(1)) return "just now";
-            if (elapsed < TimeSpan.FromHours(1)) return (int)elapsed.TotalMinutes + " min ago";
-            if (elapsed < TimeSpan.FromHours(24) && then.Date == now.Date) return (int)elapsed.TotalHours + " h ago";
+            if (elapsed < TimeSpan.FromMinutes(1)) return Words.Say("just now");
+            if (elapsed < TimeSpan.FromHours(1)) return Words.Say("{0} min ago", (int)elapsed.TotalMinutes);
+            if (elapsed < TimeSpan.FromHours(24) && then.Date == now.Date) return Words.Say("{0} h ago", (int)elapsed.TotalHours);
             return DaysAgo(then, now);
         }
 
@@ -42,37 +42,37 @@ namespace Nagi.Core
             HltbShown hltb, TrophyCount trophies, DateTime now)
         {
             var facts = new List<string>();
-            if (lastPlayed == null && playtimeSeconds == 0) facts.Add("Never played");
+            if (lastPlayed == null && playtimeSeconds == 0) facts.Add(Words.Say("Never played"));
             else
             {
                 var time = PlayedTime(playtimeSeconds);
                 if (time != null) facts.Add(time);
-                if (lastPlayed != null) facts.Add("Last played " + Ago(lastPlayed.Value, now));
+                if (lastPlayed != null) facts.Add(Words.Say("Last played {0}", Ago(lastPlayed.Value, now)));
             }
 
             if (!string.IsNullOrWhiteSpace(platform)) facts.Add(platform.Trim());
             if (releaseYear > 0) facts.Add(releaseYear.Value.ToString(CultureInfo.InvariantCulture));
             if (hltb != null) facts.Add(hltb.Value + " " + hltb.Label);
-            if (trophies != null && trophies.Total > 0) facts.Add(trophies.Text + " trophies");
+            if (trophies != null && trophies.Total > 0) facts.Add(Words.Say("{0} trophies", trophies.Text));
             return facts;
         }
 
         public static string GameCount(int count) =>
-            count.ToString("N0", CultureInfo.GetCultureInfo("en-US")) + (count == 1 ? " game" : " games");
+            Words.Count(count, "{0} game", "{0} games");
 
         // By calendar day, so a game added last night reads "yesterday" this morning.
         public static string DaysAgo(DateTime then, DateTime now)
         {
             var days = (now.Date - then.Date).Days;
-            if (days <= 0) return "today";
-            if (days == 1) return "yesterday";
-            if (days < 7) return days + " days ago";
-            if (days < 14) return "last week";
-            if (days < 30) return days / 7 + " weeks ago";
-            if (days < 60) return "last month";
-            if (days < 365) return days / 30 + " months ago";
-            if (days < 730) return "last year";
-            return days / 365 + " years ago";
+            if (days <= 0) return Words.Say("today");
+            if (days == 1) return Words.Say("yesterday");
+            if (days < 7) return Words.Say("{0} days ago", days);
+            if (days < 14) return Words.Say("last week");
+            if (days < 30) return Words.Say("{0} weeks ago", days / 7);
+            if (days < 60) return Words.Say("last month");
+            if (days < 365) return Words.Say("{0} months ago", days / 30);
+            if (days < 730) return Words.Say("last year");
+            return Words.Say("{0} years ago", days / 365);
         }
     }
 }

@@ -52,6 +52,8 @@ namespace Nagi.Core
         private void Start(IPlayniteAPI api)
         {
             NagiLog.StartSession(GetType().Assembly.GetName().Version.ToString(3));
+            Words.Use(Words.LanguageFor(api.ApplicationSettings.Language));
+            NagiLog.Info($"Language: {Words.Language} (Playnite: {api.ApplicationSettings.Language})");
             DataDir = GetPluginUserDataPath();
             Directory.CreateDirectory(DataDir);
             NagiLog.Info("Data folder: " + DataDir);
@@ -75,6 +77,7 @@ namespace Nagi.Core
 
             app.Dispatcher.Invoke(() =>
             {
+                TranslateTheme(app);
                 var appearance = new AppearancePublisher(app.Resources, palettes);
                 motion = new MotionPublisher(app.Resources);
                 intro = new StartupIntro(app.Resources, motion, Settings.Current.StartupLogo);
@@ -157,12 +160,20 @@ namespace Nagi.Core
             hints.Apply(settings);
         }
 
+        private static void TranslateTheme(Application app)
+        {
+            if (Words.Language == "en") return;
+            var said = Words.TranslateTheme(app.Resources);
+            if (said > 0) NagiLog.Info($"Language: {said} theme words translated");
+        }
+
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
         {
             if (glass == null) return;
             Application.Current.Dispatcher.BeginInvoke(new Action(() =>
             {
                 glass.AdoptExisting();
+                TranslateTheme(Application.Current);
                 motion.AdoptExisting();
                 motion.UseDisplay(Application.Current.MainWindow);
                 hints.ClaimPlaynitePrompts();

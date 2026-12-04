@@ -26,8 +26,8 @@ namespace Nagi.Core
         public QuickItem(QuickAction action, string label, string detail, Action<QuickItem> pick)
         {
             Action = action;
-            Label = label;
-            Detail = detail;
+            Label = Words.Say(label);
+            Detail = Words.Say(detail);
             Pick = new ActionCommand(() => pick(this));
         }
 
@@ -134,11 +134,9 @@ namespace Nagi.Core
 
     public static class QuickMenuText
     {
-        // Nagi's own language until it has translations; Playnite's language and Windows' only set the clock's format.
-        private static readonly CultureInfo Language = CultureInfo.GetCultureInfo("en-US");
-
+        // In Nagi's language; Windows only sets the clock's format.
         public static string DateText(DateTime now) =>
-            now.ToString("ddd", Language) + " " + now.ToString(Language.DateTimeFormat.MonthDayPattern, Language);
+            now.ToString("ddd", Words.Culture) + " " + now.ToString(Words.Culture.DateTimeFormat.MonthDayPattern, Words.Culture);
 
         public static string PlayerName(string displayName, string userName)
         {
@@ -533,20 +531,20 @@ namespace Nagi.Core
             switch (item.Action)
             {
                 case QuickAction.CloseGame:
-                    title = "Close " + model.RunningName + "?";
-                    message = "Progress since the game last saved will be lost.";
+                    title = Words.Say("Close {0}?", model.RunningName);
+                    message = Words.Say("Progress since the game last saved will be lost.");
                     break;
                 case QuickAction.Sleep:
-                    title = "Put the PC to sleep?";
-                    message = "Running games stay open.";
+                    title = Words.Say("Put the PC to sleep?");
+                    message = Words.Say("Running games stay open.");
                     break;
                 case QuickAction.Restart:
-                    title = "Restart the PC?";
-                    message = "Running games and apps close without saving.";
+                    title = Words.Say("Restart the PC?");
+                    message = Words.Say("Running games and apps close without saving.");
                     break;
                 default:
-                    title = "Shut down the PC?";
-                    message = "Running games and apps close without saving.";
+                    title = Words.Say("Shut down the PC?");
+                    message = Words.Say("Running games and apps close without saving.");
                     break;
             }
 

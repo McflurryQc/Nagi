@@ -88,9 +88,9 @@ namespace Nagi.Core
             Cells = reading.Cells;
             Charging = reading.Charging;
             Low = reading.Low && !reading.Charging;
-            Name = reading.Name ?? "Controller";
+            Name = reading.Name ?? Words.Say("Controller");
             ConnectionText = reading.ConnectionText;
-            ChargeText = reading.Charging ? reading.ChargeText + " · Charging" : reading.ChargeText;
+            ChargeText = reading.Charging ? Words.Say("{0} · Charging", reading.ChargeText) : reading.ChargeText;
             Visible = true;
         }
 

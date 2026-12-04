@@ -9,7 +9,7 @@ namespace Nagi.Core
         public Hint(string key, string label, string secondKey = null)
         {
             Key = key;
-            Label = label;
+            English = label;
             SecondKey = secondKey;
         }
 
@@ -18,7 +18,9 @@ namespace Nagi.Core
         // A pair such as LB and RB, shown as two caps before one label.
         public string SecondKey { get; }
 
-        public string Label { get; }
+        public string English { get; }
+
+        public string Label => Words.Say(English);
     }
 
     public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, ProfileName, ProfileAvatar, QuickMenuProfile, ThemesList, ThemesTile, ThemesEditing }
@@ -124,7 +126,7 @@ namespace Nagi.Core
                 case HintPlace.RunningGame:
                     if (action == RunningViewModel.CancelLabel) return new List<Hint> { On(PadButton.B, RunningViewModel.CancelLabel) };
                     hints = new List<Hint> { On(PadButton.A, action ?? RunningViewModel.BackLabel) };
-                    if (hints[0].Label != RunningViewModel.BackLabel) hints.Add(On(PadButton.B, RunningViewModel.BackLabel));
+                    if (hints[0].English != RunningViewModel.BackLabel) hints.Add(On(PadButton.B, RunningViewModel.BackLabel));
                     return hints;
                 case HintPlace.SessionCard: return new List<Hint> { On(PadButton.A, action ?? "Select"), On(PadButton.B, SessionText.CloseLabel) };
                 case HintPlace.WhoIsPlaying: return new List<Hint> { On(PadButton.A, "Sign in"), On(PadButton.X, "Edit") };

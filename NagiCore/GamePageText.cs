@@ -13,19 +13,18 @@ namespace Nagi.Core
 
         public static string For(bool installed, ulong? sizeBytes)
         {
-            if (!installed) return "Not installed";
+            if (!installed) return Words.Say("Not installed");
             var size = Size(sizeBytes);
-            return size == null ? "Installed" : "Installed · " + size;
+            return size == null ? Words.Mean("Installed", "game") : Words.Say("Installed · {0}", size);
         }
 
         public static string Size(ulong? bytes)
         {
             if (!(bytes > 0)) return null;
             var gigabytes = bytes.Value / Gigabyte;
-            var invariant = CultureInfo.InvariantCulture;
-            if (gigabytes < 1) return Math.Max(1, Math.Round(bytes.Value / Megabyte, MidpointRounding.AwayFromZero)).ToString("0", invariant) + " MB";
-            if (gigabytes < 10) return Math.Round(gigabytes, 1, MidpointRounding.AwayFromZero).ToString("0.#", invariant) + " GB";
-            return Math.Round(gigabytes, MidpointRounding.AwayFromZero).ToString("0", invariant) + " GB";
+            if (gigabytes < 1) return Words.Say("{0} MB", Words.Number(Math.Max(1, Math.Round(bytes.Value / Megabyte, MidpointRounding.AwayFromZero)), "0"));
+            if (gigabytes < 10) return Words.Say("{0} GB", Words.Number(Math.Round(gigabytes, 1, MidpointRounding.AwayFromZero), "0.#"));
+            return Words.Say("{0} GB", Words.Number(Math.Round(gigabytes, MidpointRounding.AwayFromZero), "0"));
         }
     }
 
@@ -69,7 +68,6 @@ namespace Nagi.Core
 
     public static class GameFacts
     {
-        private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
 
         // Overview's card: the essentials, short.
         public static List<GameFact> Card(GameFactSource source)
@@ -103,8 +101,8 @@ namespace Nagi.Core
             {
                 var first = new DateTime(known.Year, month, 1);
                 if (known.Day is int day && day >= 1 && day <= DateTime.DaysInMonth(known.Year, month))
-                    return new DateTime(known.Year, month, day).ToString("MMMM d, yyyy", English);
-                return first.ToString("MMMM yyyy", English);
+                    return new DateTime(known.Year, month, day).ToString(Words.Say("MMMM d, yyyy"), Words.Culture);
+                return first.ToString("MMMM yyyy", Words.Culture);
             }
 
             return known.Year.ToString(CultureInfo.InvariantCulture);
@@ -115,7 +113,7 @@ namespace Nagi.Core
 
         private static void Add(List<GameFact> facts, string label, string value)
         {
-            if (!string.IsNullOrWhiteSpace(value)) facts.Add(new GameFact(label, value));
+            if (!string.IsNullOrWhiteSpace(value)) facts.Add(new GameFact(Words.Say(label), value));
         }
     }
 }
@@ -170,14 +168,14 @@ namespace Nagi.Core
             if (parts.Count == 0) return null;
 
             double largest = parts[parts.Count - 1].Seconds;
-            var shown = parts.Select(p => new BeatTime(HltbText.Number(p.Seconds) + " h", p.Label, p.Seconds / largest)).ToList();
+            var shown = parts.Select(p => new BeatTime(Words.Say("{0} h", HltbText.Number(p.Seconds)), Words.Say(p.Label), p.Seconds / largest)).ToList();
             if (playedSeconds == 0) return new BeatCard(shown, 0, null, null);
 
             var passed = parts.LastOrDefault(p => (ulong)p.Seconds <= playedSeconds);
-            var played = HltbText.Number((long)playedSeconds) + " h";
-            var you = "You: " + played + (passed == null ? "" : " · past " + passed.Passed);
+            var played = HltbText.Number((long)playedSeconds);
+            var you = passed == null ? Words.Say("You: {0} h", played) : Words.Say("You: {0} h · past {1}", played, Words.Say(passed.Passed));
             var ahead = parts.FirstOrDefault(p => (ulong)p.Seconds > playedSeconds);
-            var next = ahead == null ? "Past every time" : "≈ " + HltbText.Number(ahead.Seconds - (long)playedSeconds) + " h to " + ahead.Goal;
+            var next = ahead == null ? Words.Say("Past every time") : Words.Say("≈ {0} h to {1}", HltbText.Number(ahead.Seconds - (long)playedSeconds), Words.Say(ahead.Goal));
             return new BeatCard(shown, Math.Min(1.0, playedSeconds / largest), you, next);
         }
     }

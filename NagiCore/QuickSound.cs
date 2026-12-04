@@ -42,7 +42,7 @@ namespace Nagi.Core
 
         public double Level => muted ? 0 : volume / 100.0;
 
-        public string VolumeText => (muted ? "Muted" : volume.ToString()) + " · " + outputName;
+        public string VolumeText => (muted ? Words.Say("Muted") : volume.ToString(Words.Culture)) + " · " + outputName;
 
         public string OutputName
         {
@@ -74,7 +74,7 @@ namespace Nagi.Core
             }
 
             CurrentId = state.Id;
-            OutputName = state.Name ?? "Speakers";
+            OutputName = state.Name ?? Words.Say("Speakers");
             Volume = state.Volume;
             Muted = state.Muted;
             OutputPlace = QuickVolume.Place(Outputs.Select(o => o.Id).ToList(), state.Id);
@@ -101,7 +101,7 @@ namespace Nagi.Core
         public static string Place(IList<string> ids, string current)
         {
             var at = ids?.IndexOf(current) ?? -1;
-            return ids == null || ids.Count < 2 || at < 0 ? "" : "· " + (at + 1) + " of " + ids.Count;
+            return ids == null || ids.Count < 2 || at < 0 ? "" : Words.Say("· {0} of {1}", at + 1, ids.Count);
         }
     }
 }

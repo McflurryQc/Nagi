@@ -33,7 +33,7 @@ namespace Nagi.Core
         public PageTabItem(GamePageTab tab, Action<GamePageTab> pick)
         {
             Tab = tab;
-            Label = tab.ToString();
+            Label = Words.Say(tab.ToString());
             Pick = new ActionCommand(() => pick(tab));
         }
 
@@ -107,7 +107,7 @@ namespace Nagi.Core
             {
                 var trophies = Info.Trophies;
                 if (trophies == null) return null;
-                return trophies.IsComplete ? "All unlocked" : Math.Round(trophies.Fraction * 100, MidpointRounding.AwayFromZero) + "% unlocked";
+                return trophies.IsComplete ? Words.Say("All unlocked") : Words.Say("{0}% unlocked", Math.Round(trophies.Fraction * 100, MidpointRounding.AwayFromZero));
             }
         }
 

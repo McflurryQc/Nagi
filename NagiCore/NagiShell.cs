@@ -142,7 +142,7 @@ namespace Nagi.Core
             settings.Attach(window);
             themes.Attach(window);
             quickMenu.Attach(window, playnite);
-            page.Attach(window, playnite, addons, () => Current == NagiScreen.Home ? "Home" : "Library");
+            page.Attach(window, playnite, addons, () => Words.Say(Current == NagiScreen.Home ? "Home" : "Library"));
             runningView.Attach(window, playnite);
             sessionCard.Attach(window, addons);
             profiles.Attach(window);

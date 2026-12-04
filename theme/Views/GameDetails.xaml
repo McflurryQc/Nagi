@@ -270,7 +270,7 @@
                                     <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
                                         <Button x:Name="NagiGamePageMain" Style="{DynamicResource NagiMainActionStyle}" Content="{Binding Info.MainAction}" />
                                         <Button x:Name="NagiGamePageGameMenu" Style="{StaticResource NagiGamePageRoundStyle}" Margin="12,0,0,0"
-                                                AutomationProperties.Name="Game settings">
+                                                AutomationProperties.Name="{DynamicResource NagiSayGameSettings}">
                                             <Path Data="{DynamicResource NagiIconSettings}" Style="{DynamicResource NagiIconStyle}" />
                                         </Button>
                                     </StackPanel>
@@ -284,7 +284,7 @@
                                             <DockPanel>
                                                 <TextBlock DockPanel.Dock="Right" Text="{Binding Beat.You}" FontSize="14" FontWeight="ExtraBold"
                                                            Foreground="{DynamicResource NagiAccentBrush}" />
-                                                <TextBlock Text="HOW LONG TO BEAT" Style="{StaticResource NagiGamePageCardTitleStyle}" />
+                                                <TextBlock Text="{DynamicResource NagiSayHowLongToBeat}" Style="{StaticResource NagiGamePageCardTitleStyle}" />
                                             </DockPanel>
                                             <ItemsControl ItemsSource="{Binding Beat.Times}" Focusable="False" Margin="0,12,0,0">
                                                 <ItemsControl.ItemsPanel>
@@ -335,7 +335,7 @@
                                     </Border>
                                     <Border x:Name="FactsCard" Style="{StaticResource NagiGamePageCardStyle}" Width="520">
                                         <StackPanel>
-                                            <TextBlock Text="ABOUT THE GAME" Style="{StaticResource NagiGamePageCardTitleStyle}" Margin="0,0,0,16" />
+                                            <TextBlock Text="{DynamicResource NagiSayAboutTheGame}" Style="{StaticResource NagiGamePageCardTitleStyle}" Margin="0,0,0,16" />
                                             <ItemsControl ItemsSource="{Binding Facts}" Focusable="False"
                                                           ItemTemplate="{StaticResource NagiGamePageFactTemplate}" />
                                         </StackPanel>
@@ -353,7 +353,7 @@
                                                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                                     <TextBlock Text="{Binding Info.Trophies.Text}" FontSize="24" FontWeight="ExtraBold"
                                                                HorizontalAlignment="Center" />
-                                                    <TextBlock Text="TROPHIES" FontSize="12" FontWeight="ExtraBold" HorizontalAlignment="Center"
+                                                    <TextBlock Text="{DynamicResource NagiSayTrophies}" FontSize="12" FontWeight="ExtraBold" HorizontalAlignment="Center"
                                                                Foreground="{DynamicResource NagiMutedInkBrush}" />
                                                 </StackPanel>
                                             </Grid>
@@ -365,7 +365,7 @@
 
                                 <!-- About: the description (Playnite's, laid over this column) at the left, the facts at the right. -->
                                 <Grid x:Name="About" Visibility="Collapsed">
-                                    <TextBlock x:Name="NoDescription" Text="No description" FontSize="20" FontWeight="SemiBold"
+                                    <TextBlock x:Name="NoDescription" Text="{DynamicResource NagiSayNoDescription}" FontSize="20" FontWeight="SemiBold"
                                                Foreground="{DynamicResource NagiMutedInkBrush}" Visibility="Collapsed" />
                                     <ScrollViewer Width="560" HorizontalAlignment="Right" VerticalScrollBarVisibility="Hidden" Focusable="False">
                                         <ItemsControl ItemsSource="{Binding AllFacts}" Focusable="False"

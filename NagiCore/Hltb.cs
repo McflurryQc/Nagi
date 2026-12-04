@@ -147,7 +147,7 @@ namespace Nagi.Core
             if (times == null || mode == HltbTimes.Off) return null;
             var parts = Parts(times, mode).Where(p => p.Key > 0).ToList();
             if (parts.Count == 0) return null;
-            var label = parts.Count == 1 && mode != HltbTimes.Completionist && parts[0].Value == "main" ? "main story" : string.Join(" · ", parts.Select(p => p.Value));
+            var label = parts.Count == 1 && mode != HltbTimes.Completionist && parts[0].Value == "main" ? Words.Say("main story") : string.Join(" · ", parts.Select(p => Words.Say(p.Value)));
             var largest = parts.Max(p => p.Key);
             return new HltbShown(string.Join(" · ", parts.Select(p => Number(p.Key))) + " h", label, Math.Min(1.0, (double)playedSeconds / largest));
         }

@@ -92,7 +92,7 @@ namespace Nagi.Core
 
         public bool IsOpen { get; private set; }
 
-        public SettingRow Row(string label) => groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.Label == label);
+        public SettingRow Row(string label) => groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.Key == label);
 
         // After an entry row's outcome, so its hints and value show the new state.
         public void Refresh(SettingRow row)

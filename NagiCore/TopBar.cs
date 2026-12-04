@@ -32,7 +32,7 @@ namespace Nagi.Core
         public SectionItem(NagiScreen screen, string label, Action<NagiScreen> pick)
         {
             Screen = screen;
-            Label = label;
+            Label = Words.Say(label);
             Pick = new ActionCommand(() => pick(screen));
         }
 

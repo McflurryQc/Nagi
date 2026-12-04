@@ -10,6 +10,8 @@ namespace Nagi.Core
     // so a count shows only when a feature states one ("up to 4 players", "2-8 players").
     public static class PlayersText
     {
+        public static IEnumerable<string> ModeLabels => Modes.Select(m => m.Key);
+
         private static readonly KeyValuePair<string, string[]>[] Modes =
         {
             Mode("Online co-op", "onlinecoop"),
@@ -35,9 +37,9 @@ namespace Nagi.Core
             var keys = new HashSet<string>(names.SelectMany(KeysOf));
             var mode = Modes.FirstOrDefault(m => m.Value.Any(keys.Contains)).Key;
             if (mode == null) return null;
-            if (mode == "Single-player") return mode;
+            if (mode == "Single-player") return Words.Say(mode);
             var count = CountIn(names);
-            return count == null ? mode : count + " · " + mode;
+            return count == null ? Words.Say(mode) : count + " · " + Words.Say(mode);
         }
 
         private static KeyValuePair<string, string[]> Mode(string label, params string[] features) =>

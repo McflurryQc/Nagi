@@ -1,0 +1,817 @@
+# Nagi in French. Pairs of lines: the English phrase as Nagi Core writes it, then its French. A blank line between pairs.
+# {0}, {1} are filled in by Nagi; keep them. A phrase missing here shows in English.
+# Québec typography: no space before ? and !, a non-breaking space before % and : and the k/M of counts.
+
+Look
+Apparence
+
+Home
+Accueil
+
+Library
+Bibliothèque
+
+Games
+Jeux
+
+Controls
+Commandes
+
+Sound
+Son
+
+About
+À propos
+
+Palette
+Palette
+
+The colours of every screen. A opens Themes.
+Les couleurs de chaque écran. A ouvre les thèmes.
+
+Accent
+Accent
+
+The colour of focus rings and highlights.
+La couleur des contours de focus et des surlignages.
+
+From palette
+De la palette
+
+Sky
+Ciel
+
+Jade
+Jade
+
+Amber
+Ambre
+
+Coral
+Corail
+
+Lilac
+Lilas
+
+Corners
+Coins
+
+How round covers, panels and buttons are.
+L'arrondi des jaquettes, des panneaux et des boutons.
+
+Motion
+Mouvement
+
+How things move: Calm is slower, Reduced only fades.
+Comment les choses bougent : Calme est plus lent, Réduit ne fait que des fondus.
+
+Fluid
+Fluide
+
+Calm
+Calme
+
+Snappy
+Vif
+
+Reduced
+Réduit
+
+Performance mode
+Mode performance
+
+Solid panels instead of blurred glass, for streaming or older PCs.
+Des panneaux pleins au lieu du verre flouté, pour le streaming ou les PC plus anciens.
+
+Clock
+Horloge
+
+Show the time in the top bar.
+Afficher l'heure dans la barre du haut.
+
+Controller battery
+Batterie de la manette
+
+Show the controller's charge in the top bar.
+Afficher la charge de la manette dans la barre du haut.
+
+Start-up logo
+Logo au démarrage
+
+Show the Nagi logo for a moment when Playnite starts.
+Afficher le logo Nagi un instant au démarrage de Playnite.
+
+Default shelf
+Étagère par défaut
+
+The shelf Home opens on.
+L'étagère sur laquelle l'accueil s'ouvre.
+
+Jump back in
+Continuer
+
+Installed
+Installés
+
+Installed [game]
+Installé
+
+Installed · {0}
+Installé · {0}
+
+Not installed
+Non installé
+
+Favorites
+Favoris
+
+Never played
+Jamais joué
+
+Square tiles
+Tuiles carrées
+
+Square art on Home's shelf, from SteamGridDB. Library keeps its covers.
+Des images carrées sur l'étagère de l'accueil, depuis SteamGridDB. La bibliothèque garde ses jaquettes.
+
+Needs a SteamGridDB key (Games) for square art; until then tiles show the top of each cover.
+Nécessite une clé SteamGridDB (Jeux) pour les images carrées; d'ici là, les tuiles montrent le haut de chaque jaquette.
+
+Cover size
+Taille des jaquettes
+
+How many covers fit on a row.
+Combien de jaquettes tiennent sur une rangée.
+
+Small
+Petite
+
+Medium
+Moyenne
+
+Large
+Grande
+
+Default sort
+Tri par défaut
+
+The order Library opens in.
+L'ordre dans lequel la bibliothèque s'ouvre.
+
+Last played
+Dernière partie
+
+Name A–Z
+Nom A–Z
+
+Name Z–A
+Nom Z–A
+
+Recently added
+Ajoutés récemment
+
+Most played
+Les plus joués
+
+HowLongToBeat
+HowLongToBeat
+
+HowLongToBeat times
+Temps HowLongToBeat
+
+Which times show on covers and on Home.
+Quels temps s'affichent sur les jaquettes et sur l'accueil.
+
+Main story
+Histoire principale
+
+Main + extras
+Histoire + extras
+
+Main · extras · 100%
+Histoire · extras · 100 %
+
+Completionist
+Complétionniste
+
+Off
+Désactivé
+
+On
+Activé
+
+Players online
+Joueurs en ligne
+
+How many people play a Steam game right now.
+Combien de personnes jouent à un jeu Steam en ce moment.
+
+SteamGridDB key
+Clé SteamGridDB
+
+Your free API key from steamgriddb.com, for square tiles.
+Votre clé API gratuite de steamgriddb.com, pour les tuiles carrées.
+
+Your free API key from steamgriddb.com (Preferences > API). It stays on this PC, sealed for your Windows account.
+Votre clé API gratuite de steamgriddb.com (Preferences > API). Elle reste sur ce PC, scellée pour votre compte Windows.
+
+Key added
+Clé ajoutée
+
+Using the SteamGridDB add-on's key
+Utilise la clé de l'extension SteamGridDB
+
+No key
+Aucune clé
+
+Not a SteamGridDB key
+Ce n'est pas une clé SteamGridDB
+
+Checking…
+Vérification…
+
+Key not accepted
+Clé refusée
+
+SteamGridDB could not be reached
+SteamGridDB est injoignable
+
+Button style
+Style des boutons
+
+The button names in hints.
+Le nom des boutons dans les indications.
+
+Xbox
+Xbox
+
+PlayStation
+PlayStation
+
+Nintendo
+Nintendo
+
+Interface sounds
+Sons de l'interface
+
+A soft sound for every move, A and B.
+Un son doux à chaque déplacement, A et B.
+
+Start-up sound
+Son au démarrage
+
+A short chime when Playnite starts.
+Un court carillon au démarrage de Playnite.
+
+Repository
+Dépôt
+
+Source code, issues and releases, in your browser.
+Code source, problèmes et versions, dans votre navigateur.
+
+Version {0}
+Version {0}
+
+Playnite by Josef Nemec, which Nagi lives in. Selene by Matthew Silva, which showed the way. Manrope and Zen Kaku Gothic New for the letters and the mark, Lucide and Simple Icons for the icons, and the people behind Catppuccin, Tokyo Night, Nord, Gruvbox, Rosé Pine, Kanagawa and Everforest for the palettes.
+Playnite de Josef Nemec, où vit Nagi. Selene de Matthew Silva, qui a montré la voie. Manrope et Zen Kaku Gothic New pour les lettres et la marque, Lucide et Simple Icons pour les icônes, et les personnes derrière Catppuccin, Tokyo Night, Nord, Gruvbox, Rosé Pine, Kanagawa et Everforest pour les palettes.
+
+# Hints
+
+Details
+Détails
+
+Game settings
+Paramètres du jeu
+
+Search
+Rechercher
+
+Filter
+Filtrer
+
+Sort
+Trier
+
+Letters
+Lettres
+
+Shelf
+Étagère
+
+Jump
+Aller
+
+Select
+Choisir
+
+Back
+Retour
+
+Close
+Fermer
+
+Cancel
+Annuler
+
+Tabs
+Onglets
+
+Scroll
+Défiler
+
+Sign in
+Se connecter
+
+Edit
+Modifier
+
+Add
+Ajouter
+
+Add profile
+Ajouter un profil
+
+Switch profile
+Changer de profil
+
+Open
+Ouvrir
+
+Open in browser
+Ouvrir dans le navigateur
+
+Apply
+Appliquer
+
+Change
+Changer
+
+Keep
+Garder
+
+Switch
+Basculer
+
+Remove
+Supprimer
+
+Reset
+Réinitialiser
+
+Volume
+Volume
+
+Output
+Sortie
+
+Mute
+Couper le son
+
+Unmute
+Rétablir le son
+
+Muted
+Muet
+
+Speakers
+Haut-parleurs
+
+· {0} of {1}
+· {0} sur {1}
+
+# Home, Library and facts
+
+Play
+Jouer
+
+Install
+Installer
+
+Resume
+Reprendre
+
+All
+Tous
+
+Your library is empty.
+Votre bibliothèque est vide.
+
+Your library is empty
+Votre bibliothèque est vide
+
+No games are installed.
+Aucun jeu n'est installé.
+
+Nothing installed
+Rien d'installé
+
+No favorites yet. Mark a game as a favorite in its game menu.
+Pas encore de favoris. Ajoutez un jeu aux favoris depuis son menu.
+
+No favorites yet
+Pas encore de favoris
+
+You have played every game.
+Vous avez joué à tous les jeux.
+
+You have played every game
+Vous avez joué à tous les jeux
+
+No games match this filter.
+Aucun jeu ne correspond à ce filtre.
+
+Nothing matches this filter
+Rien ne correspond à ce filtre
+
+{0} game
+{0} jeu
+
+{0} games
+{0} jeux
+
+{0} min played
+{0} min de jeu
+
+{0} h played
+{0} h de jeu
+
+Last played {0}
+Dernière partie {0}
+
+Never played · Added {0}
+Jamais joué · Ajouté {0}
+
+just now
+à l'instant
+
+{0} min ago
+il y a {0} min
+
+{0} h ago
+il y a {0} h
+
+today
+aujourd'hui
+
+yesterday
+hier
+
+{0} days ago
+il y a {0} jours
+
+last week
+la semaine dernière
+
+{0} weeks ago
+il y a {0} semaines
+
+last month
+le mois dernier
+
+{0} months ago
+il y a {0} mois
+
+last year
+l'an dernier
+
+{0} years ago
+il y a {0} ans
+
+{0} trophies
+{0} trophées
+
+{0}K
+{0} k
+
+{0}M
+{0} M
+
+main story
+histoire principale
+
+main
+histoire
+
+extras
+extras
+
+completionist
+100 %
+
+Online co-op
+Coop en ligne
+
+Local co-op
+Coop locale
+
+LAN co-op
+Coop LAN
+
+Co-op
+Coop
+
+Split screen
+Écran partagé
+
+Local multiplayer
+Multijoueur local
+
+Online
+En ligne
+
+MMO
+MMO
+
+Multiplayer
+Multijoueur
+
+Single-player
+Solo
+
+# Game page
+
+Overview
+Aperçu
+
+Developer
+Développeur
+
+Developers
+Développeurs
+
+Publisher
+Éditeur
+
+Publishers
+Éditeurs
+
+Released
+Sortie
+
+Genres
+Genres
+
+Features
+Fonctionnalités
+
+Platforms
+Plateformes
+
+MMMM d, yyyy
+d MMMM yyyy
+
+{0} MB
+{0} Mo
+
+{0} GB
+{0} Go
+
+{0} h
+{0} h
+
++ Extras
++ Extras
+
+You: {0} h
+Vous : {0} h
+
+You: {0} h · past {1}
+Vous : {0} h · temps {1} dépassé
+
+Past every time
+Tous les temps dépassés
+
+≈ {0} h to {1}
+≈ {0} h pour {1}
+
+finish the main story
+finir l'histoire principale
+
+finish Extras
+finir les extras
+
+All unlocked
+Tout débloqué
+
+{0}% unlocked
+{0} % débloqués
+
+# Running, launch and session card
+
+Running
+En cours
+
+Starting…
+Démarrage…
+
+Starting through {0}…
+Démarrage via {0}…
+
+Return to game
+Retourner au jeu
+
+Close game
+Fermer le jeu
+
+Back to Home
+Retour à l'accueil
+
+Back to Library
+Retour à la bibliothèque
+
+Back to the game page
+Retour à la page du jeu
+
+Play again
+Rejouer
+
+playing now
+en jeu
+
+None
+Aucun
+
+Not set up
+Non configuré
+
+# Quick menu
+
+Nagi settings
+Paramètres Nagi
+
+Look, screens, controls
+Apparence, écrans, commandes
+
+Playnite settings
+Paramètres Playnite
+
+Libraries, add-ons
+Bibliothèques, extensions
+
+Sleep
+Veille
+
+Restart
+Redémarrer
+
+Shut down
+Éteindre
+
+Desktop mode
+Mode bureau
+
+Exit Playnite
+Quitter Playnite
+
+Close {0}?
+Fermer {0}?
+
+Progress since the game last saved will be lost.
+La progression depuis la dernière sauvegarde du jeu sera perdue.
+
+Put the PC to sleep?
+Mettre le PC en veille?
+
+Running games stay open.
+Les jeux en cours restent ouverts.
+
+Restart the PC?
+Redémarrer le PC?
+
+Shut down the PC?
+Éteindre le PC?
+
+Running games and apps close without saving.
+Les jeux et applications en cours se ferment sans sauvegarder.
+
+# Profiles
+
+Player
+Joueur
+
+Not played yet
+Pas encore joué
+
+Type a name
+Entrez un nom
+
+Up to {0} characters
+Jusqu'à {0} caractères
+
+Up to {0} characters.
+Jusqu'à {0} caractères.
+
+{0} is already a profile
+{0} est déjà un profil
+
+Next
+Suivant
+
+Remove profile
+Supprimer le profil
+
+Remove {0}?
+Supprimer {0}?
+
+Edit profile
+Modifier le profil
+
+New profile
+Nouveau profil
+
+Profile name
+Nom du profil
+
+Pictures (PNG or JPG) in {0} show here too.
+Les images (PNG ou JPG) dans {0} s'affichent ici aussi.
+
+# Controller battery
+
+Controller
+Manette
+
+High
+Élevée
+
+Low
+Faible
+
+Almost empty
+Presque vide
+
+Wireless adapter
+Adaptateur sans fil
+
+Connected
+Connectée
+
+{0}%
+{0} %
+
+{0} · Charging
+{0} · En charge
+
+Look · {0}
+Apparence · {0}
+
+# Theme words
+
+SETTINGS
+PARAMÈTRES
+
+Thanks
+Merci
+
+Theme
+Thème
+
+YOU PLAYED
+VOUS AVEZ JOUÉ
+
+Total
+Total
+
+New trophies
+Nouveaux trophées
+
+Saves
+Sauvegardes
+
+View captures
+Voir les captures
+
+Who's playing?
+Qui joue?
+
+Each profile keeps its own look and Favorites
+Chaque profil garde son apparence et ses favoris
+
+Name
+Nom
+
+Choose an avatar
+Choisir un avatar
+
+Its look and Favorites are deleted. Playtime stays with the games.
+Son apparence et ses favoris sont supprimés. Le temps de jeu reste avec les jeux.
+
+RUNNING
+EN COURS
+
+SORT BY
+TRIER PAR
+
+FULLSCREEN FOR PLAYNITE
+PLEIN ÉCRAN POUR PLAYNITE
+
+HOW LONG TO BEAT
+HOW LONG TO BEAT
+
+ABOUT THE GAME
+À PROPOS DU JEU
+
+TROPHIES
+TROPHÉES
+
+No description
+Aucune description
