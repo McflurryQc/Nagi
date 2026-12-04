@@ -14,10 +14,12 @@ Assets that came with the template, as Playnite ships them:
 
 - `theme\Fonts\TitilliumWeb-*.ttf`: Titillium Web, SIL Open Font License 1.1.
 - `theme\Fonts\icofont.ttf`: IcoFont.
-- `theme\Audio\navigation.wav`, `theme\Audio\activation.wav`: Kenney, https://www.kenney.nl, CC0.
-- `theme\Audio\background.mp3`: "Shades of Orange" from ZapSplat, https://www.zapsplat.com, attribution licence.
 - `theme\Images\applogo*`, `theme\Images\custom_cover_background.png`, `theme\Images\ButtonPrompts\`: Playnite's own,
   under its MIT License above.
+
+## Sounds
+
+The sounds in `theme\Audio` are Nagi's own, synthesized by `tools\sounds.ps1`, and under Nagi's MIT License.
 
 ## Fonts
 

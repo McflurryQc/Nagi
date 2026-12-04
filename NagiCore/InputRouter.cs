@@ -45,6 +45,14 @@ namespace Nagi.Core
         // comes twice. Only for screens that act on it while Playnite's window is not active.
         public event Action PadBackPressed;
 
+        // Around every input offered to the screens; Delivered says whether one took it, after it acted on it.
+        public event Action<NagiInput> Delivering;
+
+        public event Action<NagiInput, bool> Delivered;
+
+        // A key or controller event left for Playnite: in its own windows, or one no Nagi screen took.
+        public event Action PassedToPlaynite;
+
         private void FromWatch(PadButton button, bool down)
         {
             if (button == PadButton.Guide) Route(PadButton.Guide, down, InputSource.Controller);
@@ -78,7 +86,14 @@ namespace Nagi.Core
                 return;
             }
 
-            if (!(input is KeyEventArgs key) || InOtherWindow()) return;
+            if (!(input is KeyEventArgs key)) return;
+            if (Take(key)) e.Cancel();
+            else PassedToPlaynite?.Invoke();
+        }
+
+        private bool Take(KeyEventArgs key)
+        {
+            if (InOtherWindow()) return false;
             if (ControllerButton(key, out var button, out var down))
             {
                 if (!ReferenceEquals(key, lastControllerArgs))
@@ -88,17 +103,15 @@ namespace Nagi.Core
                     lastControllerTaken = Route(button, down, InputSource.Controller);
                 }
 
-                if (lastControllerTaken) e.Cancel();
-                return;
+                return lastControllerTaken;
             }
 
             var preview = key.RoutedEvent == Keyboard.PreviewKeyDownEvent || key.RoutedEvent == Keyboard.PreviewKeyUpEvent;
-            if (!preview) return;
+            if (!preview) return false;
             var pressed = key.Key == Key.System ? key.SystemKey : key.Key;
-            if (Typing() && pressed != Key.Escape) return;
+            if (Typing() && pressed != Key.Escape) return false;
             var keyButton = ButtonGrammar.FromKey(pressed, Keyboard.Modifiers);
-            if (keyButton == PadButton.None) return;
-            if (Route(keyButton, key.RoutedEvent == Keyboard.PreviewKeyDownEvent, InputSource.Keyboard)) e.Cancel();
+            return keyButton != PadButton.None && Route(keyButton, key.RoutedEvent == Keyboard.PreviewKeyDownEvent, InputSource.Keyboard);
         }
 
         private static PropertyInfo buttonProperty;
@@ -152,12 +165,11 @@ namespace Nagi.Core
         {
             if ((input.Kind == InputKind.Press || input.Kind == InputKind.Hold) && logged.Add(input.Button + " " + input.Kind))
                 NagiLog.Info("Input: first " + input);
-            for (var i = listeners.Count - 1; i >= 0; i--)
-            {
-                if (listeners[i].Handle(input)) return true;
-            }
-
-            return false;
+            Delivering?.Invoke(input);
+            var taken = false;
+            for (var i = listeners.Count - 1; i >= 0 && !taken; i--) taken = listeners[i].Handle(input);
+            Delivered?.Invoke(input, taken);
+            return taken;
         }
 
         private void HidePointer()
