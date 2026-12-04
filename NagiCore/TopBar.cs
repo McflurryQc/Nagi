@@ -50,7 +50,7 @@ namespace Nagi.Core
     }
 
     // Publishes what the theme's top bar shows: the sections (NagiSections), the clock (NagiClockText,
-    // NagiClockVisibility) and the user's initial for the avatar (NagiUserInitial).
+    // NagiClockVisibility), whether the status pill shows (NagiStatusVisibility) and the user's initial (NagiUserInitial).
     public sealed class TopBar
     {
         public const string ElementName = "NagiTopBar";
@@ -58,6 +58,7 @@ namespace Nagi.Core
         private readonly ResourceDictionary resources;
         private readonly DispatcherTimer clock;
         private bool clockOn = true;
+        private bool batteryShown;
 
         public TopBar(ResourceDictionary resources, Dispatcher dispatcher)
         {
@@ -98,8 +99,17 @@ namespace Nagi.Core
         {
             clockOn = settings.Clock;
             resources["NagiClockVisibility"] = clockOn ? Visibility.Visible : Visibility.Collapsed;
+            PublishStatus();
             Tick();
         }
+
+        public void ShowBattery(bool shown)
+        {
+            batteryShown = shown;
+            PublishStatus();
+        }
+
+        private void PublishStatus() => resources["NagiStatusVisibility"] = clockOn || batteryShown ? Visibility.Visible : Visibility.Collapsed;
 
         public static string InitialOf(string userName) =>
             string.IsNullOrWhiteSpace(userName) ? "?" : userName.Trim().Substring(0, 1).ToUpper(CultureInfo.CurrentCulture);

@@ -99,6 +99,9 @@ namespace Nagi.Core
                     library = new LibraryScreen(api, app.Resources, motion, () => Settings.Current), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen);
                 var counts = new PlayerCounts(new PlayerCountClient(version), new SteamSearchMemory(Path.Combine(DataDir, "steam-app-ids.json")),
                     app.Dispatcher, () => Settings.Current);
+                var battery = new ControllerBattery(app.Resources, app.Dispatcher, Settings.Current);
+                shell.Battery = battery;
+                battery.Changed += () => topBar.ShowBattery(battery.Shown.Visible);
                 home.Counts = counts;
                 library.Counts = counts;
                 page.Counts = counts;
@@ -124,6 +127,7 @@ namespace Nagi.Core
                     library.Apply(Settings.Current);
                     sounds.Apply(Settings.Current);
                     counts.Apply(Settings.Current);
+                    battery.Apply(Settings.Current);
                     ApplySquares();
                 };
                 settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
