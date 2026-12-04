@@ -1,0 +1,534 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media.Animation;
+using Playnite.SDK;
+
+namespace Nagi.Core
+{
+    public sealed class ProfileTile : Observable
+    {
+        private bool isFocused;
+
+        public ProfileTile(ProfileRecord profile, AvatarView avatar, string line)
+        {
+            Profile = profile;
+            Name = profile?.Name ?? "Add profile";
+            Avatar = avatar;
+            Line = line;
+        }
+
+        public ProfileRecord Profile { get; }
+        public bool IsAdd => Profile == null;
+        public string Name { get; }
+        public AvatarView Avatar { get; }
+        public string Line { get; }
+        public Visibility AvatarVisibility => IsAdd ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility AddVisibility => IsAdd ? Visibility.Visible : Visibility.Collapsed;
+
+        public bool IsFocused
+        {
+            get => isFocused;
+            set => Set(ref isFocused, value);
+        }
+    }
+
+    public sealed class ProfileChoice : Observable
+    {
+        private bool isFocused;
+        private string label;
+
+        public ProfileChoice(string label, AvatarView avatar = null, AvatarChoice avatarChoice = default(AvatarChoice))
+        {
+            this.label = label;
+            Avatar = avatar;
+            Choice = avatarChoice;
+        }
+
+        public AvatarView Avatar { get; }
+        public AvatarChoice Choice { get; }
+
+        public string Label
+        {
+            get => label;
+            set => Set(ref label, value);
+        }
+
+        public bool IsFocused
+        {
+            get => isFocused;
+            set => Set(ref isFocused, value);
+        }
+    }
+
+    public enum ProfileStep { Picker, Name, Avatar }
+
+    public sealed class ProfilesModel : Observable
+    {
+        private ProfileStep step;
+        private IReadOnlyList<ProfileTile> tiles = new ProfileTile[0];
+        private IReadOnlyList<ProfileChoice> avatars = new ProfileChoice[0];
+        private string stepTitle;
+        private string problem;
+        private bool canRemove;
+        private bool confirming;
+        private string confirmTitle;
+
+        public ProfileStep Step
+        {
+            get => step;
+            set
+            {
+                Set(ref step, value);
+                Notify(nameof(PickerVisibility));
+                Notify(nameof(NameVisibility));
+                Notify(nameof(AvatarStepVisibility));
+            }
+        }
+
+        public Visibility PickerVisibility => step == ProfileStep.Picker ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility NameVisibility => step == ProfileStep.Name ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility AvatarStepVisibility => step == ProfileStep.Avatar ? Visibility.Visible : Visibility.Collapsed;
+
+        public IReadOnlyList<ProfileTile> Tiles
+        {
+            get => tiles;
+            set => Set(ref tiles, value);
+        }
+
+        public string StepTitle
+        {
+            get => stepTitle;
+            set => Set(ref stepTitle, value);
+        }
+
+        public ProfileChoice NameField { get; } = new ProfileChoice("");
+        public ProfileChoice Next { get; } = new ProfileChoice("Next");
+        public ProfileChoice Remove { get; } = new ProfileChoice("Remove profile");
+        public ProfileChoice Cancel { get; } = new ProfileChoice("Cancel");
+        public ProfileChoice ConfirmRemove { get; } = new ProfileChoice("Remove");
+
+        public string Problem
+        {
+            get => problem;
+            set
+            {
+                Set(ref problem, value);
+                Notify(nameof(ProblemVisibility));
+            }
+        }
+
+        public Visibility ProblemVisibility => string.IsNullOrEmpty(problem) ? Visibility.Collapsed : Visibility.Visible;
+
+        public bool CanRemove
+        {
+            get => canRemove;
+            set
+            {
+                Set(ref canRemove, value);
+                Notify(nameof(RemoveVisibility));
+            }
+        }
+
+        public Visibility RemoveVisibility => canRemove ? Visibility.Visible : Visibility.Collapsed;
+
+        public IReadOnlyList<ProfileChoice> Avatars
+        {
+            get => avatars;
+            set => Set(ref avatars, value);
+        }
+
+        private string avatarsFolder;
+
+        public string AvatarsFolder
+        {
+            get => avatarsFolder;
+            set => Set(ref avatarsFolder, value);
+        }
+
+        public bool Confirming
+        {
+            get => confirming;
+            set
+            {
+                Set(ref confirming, value);
+                Notify(nameof(ConfirmVisibility));
+            }
+        }
+
+        public Visibility ConfirmVisibility => confirming ? Visibility.Visible : Visibility.Collapsed;
+
+        public string ConfirmTitle
+        {
+            get => confirmTitle;
+            set => Set(ref confirmTitle, value);
+        }
+    }
+
+    // "Who's playing?" (NagiProfilesHost, shown through NagiProfilesVisibility) with the steps that add or edit a
+    // profile. While it is up it takes every button; focus is drawn from IsFocused.
+    public sealed class ProfilesScreen
+    {
+        public const string HostName = "NagiProfilesHost";
+        public const int AvatarColumns = 6;
+
+        private readonly IPlayniteAPI api;
+        private readonly ResourceDictionary resources;
+        private readonly MotionPublisher motion;
+        private readonly ProfileKeeper keeper;
+        private readonly ProfilesModel model = new ProfilesModel();
+        private ContentControl host;
+        private bool atStart;
+        private int tileIndex;
+        private int nameIndex;
+        private int avatarIndex;
+        private int confirmIndex;
+        private ProfileRecord editing;
+        private bool adding;
+        private string name;
+
+        public ProfilesScreen(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, ProfileKeeper keeper)
+        {
+            this.api = api;
+            this.resources = resources;
+            this.motion = motion;
+            this.keeper = keeper;
+            resources["NagiProfilesVisibility"] = Visibility.Collapsed;
+        }
+
+        public event Action Closed;
+
+        public event Action FocusMoved;
+
+        public bool IsOpen { get; private set; }
+
+        public HintPlace HintPlace
+        {
+            get
+            {
+                if (model.Confirming) return HintPlace.QuickConfirm;
+                switch (model.Step)
+                {
+                    case ProfileStep.Name: return HintPlace.ProfileName;
+                    case ProfileStep.Avatar: return HintPlace.ProfileAvatar;
+                    default: return FocusedTile?.IsAdd == true ? HintPlace.WhoIsPlayingAdd : HintPlace.WhoIsPlaying;
+                }
+            }
+        }
+
+        private ProfileTile FocusedTile => tileIndex < model.Tiles.Count ? model.Tiles[tileIndex] : null;
+
+        public bool Attach(Window window)
+        {
+            host = VisualTree.Named<ContentControl>(window, HostName);
+            if (host == null)
+            {
+                NagiLog.Info($"Profiles: the theme has no {HostName}; the last profile signs in by itself");
+                return false;
+            }
+
+            host.Content = model;
+            return true;
+        }
+
+        public bool Owns(PadButton button) => IsOpen;
+
+        public void Open(bool start)
+        {
+            if (host == null || !keeper.Enabled) return;
+            atStart = start;
+            model.Confirming = false;
+            model.Step = ProfileStep.Picker;
+            BuildTiles(keeper.Store.SignedInId);
+            IsOpen = true;
+            resources["NagiProfilesVisibility"] = Visibility.Visible;
+            Animate(true, start);
+            ShowFocus();
+            NagiLog.Info("Profiles: Who's playing? " + (start ? "at start" : "from the Quick menu"));
+        }
+
+        public bool Handle(NagiInput input)
+        {
+            if (!IsOpen) return false;
+            var press = input.Kind == InputKind.Press;
+            if (!press && input.Kind != InputKind.Repeat) return true;
+            if (model.Confirming) HandleConfirm(input.Action, press);
+            else if (model.Step == ProfileStep.Picker) HandlePicker(input.Action, press);
+            else if (model.Step == ProfileStep.Name) HandleName(input.Action, press);
+            else HandleAvatars(input.Action, press);
+            return true;
+        }
+
+        private void HandlePicker(NagiAction action, bool press)
+        {
+            switch (action)
+            {
+                case NagiAction.MoveLeft:
+                case NagiAction.MoveRight:
+                    tileIndex = Math.Max(0, Math.Min(model.Tiles.Count - 1, tileIndex + (action == NagiAction.MoveRight ? 1 : -1)));
+                    ShowFocus();
+                    break;
+                case NagiAction.Confirm:
+                    if (!press) break;
+                    if (FocusedTile.IsAdd) StartSteps(null);
+                    else SignIn(FocusedTile.Profile);
+                    break;
+                case NagiAction.GameMenu:
+                    if (press && !FocusedTile.IsAdd) StartSteps(FocusedTile.Profile);
+                    break;
+                case NagiAction.Back:
+                    if (press && !atStart) Close();
+                    break;
+            }
+        }
+
+        private void HandleName(NagiAction action, bool press)
+        {
+            var items = NameItems();
+            switch (action)
+            {
+                case NagiAction.MoveUp:
+                case NagiAction.MoveDown:
+                    nameIndex = Math.Max(0, Math.Min(items.Count - 1, nameIndex + (action == NagiAction.MoveDown ? 1 : -1)));
+                    ShowFocus();
+                    break;
+                case NagiAction.Confirm:
+                    if (!press) break;
+                    var item = items[nameIndex];
+                    if (item == model.NameField) host.Dispatcher.BeginInvoke(new Action(AskName));
+                    else if (item == model.Next) NameDone();
+                    else Ask();
+                    break;
+                case NagiAction.Back:
+                    if (press) BackToPicker(editing?.Id);
+                    break;
+            }
+        }
+
+        private void HandleAvatars(NagiAction action, bool press)
+        {
+            switch (action)
+            {
+                case NagiAction.MoveUp:
+                case NagiAction.MoveDown:
+                case NagiAction.MoveLeft:
+                case NagiAction.MoveRight:
+                    var count = model.Avatars.Count;
+                    var rows = Enumerable.Range(0, (count + AvatarColumns - 1) / AvatarColumns)
+                        .Select(r => Math.Min(AvatarColumns, count - r * AvatarColumns)).ToList();
+                    var row = avatarIndex / AvatarColumns;
+                    var column = avatarIndex % AvatarColumns;
+                    var dRow = action == NagiAction.MoveDown ? 1 : action == NagiAction.MoveUp ? -1 : 0;
+                    var dColumn = action == NagiAction.MoveRight ? 1 : action == NagiAction.MoveLeft ? -1 : 0;
+                    QuickGrid.Step(rows, ref row, ref column, dRow, dColumn);
+                    avatarIndex = row * AvatarColumns + column;
+                    ShowFocus();
+                    break;
+                case NagiAction.Confirm:
+                    if (press) Finish(model.Avatars[avatarIndex].Choice);
+                    break;
+                case NagiAction.Back:
+                    if (!press) break;
+                    model.Step = ProfileStep.Name;
+                    nameIndex = 1;
+                    ShowFocus();
+                    break;
+            }
+        }
+
+        private void HandleConfirm(NagiAction action, bool press)
+        {
+            switch (action)
+            {
+                case NagiAction.MoveLeft:
+                case NagiAction.MoveRight:
+                    confirmIndex = action == NagiAction.MoveRight ? 1 : 0;
+                    ShowFocus();
+                    break;
+                case NagiAction.Confirm:
+                    if (!press) break;
+                    if (confirmIndex == 1) RemoveEditing();
+                    else CancelAsk();
+                    break;
+                case NagiAction.Back:
+                    if (press) CancelAsk();
+                    break;
+            }
+        }
+
+        private void BuildTiles(Guid? focus)
+        {
+            var now = DateTime.Now;
+            var tiles = keeper.Store.Profiles.Select(p => new ProfileTile(p, keeper.ViewOf(p), keeper.LastPlayed(p, now))).ToList();
+            if (ProfileRules.CanAdd(tiles.Count)) tiles.Add(new ProfileTile(null, null, null));
+            model.Tiles = tiles;
+            tileIndex = Math.Max(0, tiles.FindIndex(t => t.Profile != null && t.Profile.Id == focus));
+        }
+
+        private void SignIn(ProfileRecord profile)
+        {
+            keeper.SignIn(profile.Id);
+            Close();
+        }
+
+        private void StartSteps(ProfileRecord profile)
+        {
+            editing = profile;
+            adding = profile == null;
+            name = profile?.Name ?? "";
+            model.StepTitle = adding ? "Add profile" : "Edit profile";
+            model.Problem = null;
+            model.CanRemove = !adding && ProfileRules.CanRemove(profile.Id, keeper.Store.SignedInId, keeper.Store.Profiles.Count);
+            ShowName();
+            model.Step = ProfileStep.Name;
+            nameIndex = adding ? 0 : 1;
+            ShowFocus();
+            if (adding) host.Dispatcher.BeginInvoke(new Action(AskName));
+        }
+
+        private void ShowName() => model.NameField.Label = name.Length > 0 ? name : "Type a name";
+
+        // Playnite's text entry is a modal window of its own; it runs after the press that opened it is handled.
+        private void AskName()
+        {
+            if (!IsOpen || model.Step != ProfileStep.Name) return;
+            var typed = api.Dialogs.SelectString("Up to " + ProfileRules.MaxName + " characters.", adding ? "New profile" : "Profile name", name);
+            if (typed == null || !typed.Result)
+            {
+                if (adding && name.Length == 0) BackToPicker(null);
+                return;
+            }
+
+            name = ProfileRules.Clean(typed.SelectedString);
+            ShowName();
+            model.Problem = Problem();
+            if (model.Problem == null && adding) ShowAvatars();
+            else
+            {
+                nameIndex = model.Problem == null ? 1 : 0;
+                ShowFocus();
+            }
+        }
+
+        private string Problem() =>
+            ProfileRules.NameProblem(name, keeper.Store.Profiles.Where(p => p != editing).Select(p => p.Name));
+
+        private void NameDone()
+        {
+            model.Problem = Problem();
+            if (model.Problem == null) ShowAvatars();
+            else
+            {
+                nameIndex = 0;
+                ShowFocus();
+            }
+        }
+
+        private void ShowAvatars()
+        {
+            var current = editing == null ? AvatarChoice.Color(keeper.Store.Profiles.Count % AvatarChoice.Colors) : AvatarChoice.Parse(editing.Avatar);
+            var choices = Enumerable.Range(0, AvatarChoice.Colors).Select(i => AvatarChoice.Color(i))
+                .Concat(keeper.Pictures().Select(AvatarChoice.OfPicture)).ToList();
+            model.Avatars = choices.Select(c => new ProfileChoice(null, keeper.ViewOf(name, c), c)).ToList();
+            model.AvatarsFolder = "Pictures (PNG or JPG) in " + keeper.Store.AvatarsFolder + " show here too.";
+            avatarIndex = Math.Max(0, choices.FindIndex(c => c.ToString() == current.ToString()));
+            model.Step = ProfileStep.Avatar;
+            ShowFocus();
+        }
+
+        private void Finish(AvatarChoice avatar)
+        {
+            ProfileRecord profile;
+            if (editing == null) profile = keeper.Add(name, avatar);
+            else
+            {
+                profile = editing;
+                keeper.Edit(profile, name, avatar);
+            }
+
+            BackToPicker(profile.Id);
+        }
+
+        private void Ask()
+        {
+            model.ConfirmTitle = "Remove " + editing.Name + "?";
+            model.Confirming = true;
+            confirmIndex = 0;
+            ShowFocus();
+            NagiLog.Info("Profiles: asking to confirm removing " + editing.Name);
+        }
+
+        private void CancelAsk()
+        {
+            model.Confirming = false;
+            ShowFocus();
+        }
+
+        private void RemoveEditing()
+        {
+            keeper.Remove(editing);
+            model.Confirming = false;
+            BackToPicker(keeper.Store.SignedInId);
+        }
+
+        private void BackToPicker(Guid? focus)
+        {
+            editing = null;
+            model.Confirming = false;
+            model.Step = ProfileStep.Picker;
+            BuildTiles(focus ?? keeper.Store.SignedInId);
+            ShowFocus();
+        }
+
+        private List<ProfileChoice> NameItems()
+        {
+            var items = new List<ProfileChoice> { model.NameField, model.Next };
+            if (model.CanRemove) items.Add(model.Remove);
+            return items;
+        }
+
+        private void ShowFocus()
+        {
+            for (var i = 0; i < model.Tiles.Count; i++) model.Tiles[i].IsFocused = model.Step == ProfileStep.Picker && i == tileIndex;
+            var names = NameItems();
+            foreach (var item in new[] { model.NameField, model.Next, model.Remove })
+                item.IsFocused = !model.Confirming && model.Step == ProfileStep.Name && names.IndexOf(item) == nameIndex;
+            for (var i = 0; i < model.Avatars.Count; i++) model.Avatars[i].IsFocused = model.Step == ProfileStep.Avatar && i == avatarIndex;
+            model.Cancel.IsFocused = model.Confirming && confirmIndex == 0;
+            model.ConfirmRemove.IsFocused = model.Confirming && confirmIndex == 1;
+            if (IsOpen) FocusMoved?.Invoke();
+        }
+
+        private void Close()
+        {
+            if (!IsOpen) return;
+            IsOpen = false;
+            Animate(false, false);
+            Closed?.Invoke();
+        }
+
+        private void Animate(bool opening, bool instant)
+        {
+            if (instant)
+            {
+                host.BeginAnimation(UIElement.OpacityProperty, null);
+                host.Opacity = 1;
+                return;
+            }
+
+            var profile = motion.Profile;
+            var fade = motion.Paced(new DoubleAnimation(opening ? 0 : 1, opening ? 1 : 0, profile.Scene) { EasingFunction = motion.MoveEase });
+            if (!opening)
+            {
+                fade.Completed += (s, e) =>
+                {
+                    if (!IsOpen) resources["NagiProfilesVisibility"] = Visibility.Collapsed;
+                };
+            }
+
+            host.BeginAnimation(UIElement.OpacityProperty, fade);
+        }
+    }
+}

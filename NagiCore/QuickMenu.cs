@@ -16,7 +16,7 @@ namespace Nagi.Core
 {
     public enum QuickAction
     {
-        ReturnToGame, CloseGame, NagiSettings, PlayniteSettings, Sleep, Restart, ShutDown, DesktopMode, ExitPlaynite, Cancel, Confirm
+        SwitchProfile, ReturnToGame, CloseGame, NagiSettings, PlayniteSettings, Sleep, Restart, ShutDown, DesktopMode, ExitPlaynite, Cancel, Confirm
     }
 
     public sealed class QuickItem : Observable
@@ -102,6 +102,8 @@ namespace Nagi.Core
         }
 
         public bool HasRunning => runningName != null;
+
+        public QuickItem ProfileItem { get; set; }
 
         public QuickItem ReturnItem { get; set; }
 
@@ -195,6 +197,8 @@ namespace Nagi.Core
         private readonly RunningGames running;
         private readonly SettingsScreen settings;
         private readonly Func<bool> available;
+        private readonly Func<string> profileName;
+        private readonly Action switchProfile;
         private readonly QuickMenuModel model = new QuickMenuModel();
         private readonly List<List<QuickItem>> rows = new List<List<QuickItem>>();
         private readonly DispatcherTimer clock;
@@ -206,14 +210,17 @@ namespace Nagi.Core
         private int confirmIndex;
 
         public QuickMenu(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, RunningGames running, SettingsScreen settings,
-            Func<bool> available)
+            Func<bool> available, Func<string> profileName = null, Action switchProfile = null)
         {
+            this.profileName = profileName;
+            this.switchProfile = switchProfile;
             this.api = api;
             this.resources = resources;
             this.motion = motion;
             this.running = running;
             this.settings = settings;
             this.available = available;
+            model.ProfileItem = new QuickItem(QuickAction.SwitchProfile, "Switch profile", null, Activate);
             model.ReturnItem = new QuickItem(QuickAction.ReturnToGame, "Return to game", null, Activate);
             model.CloseItem = new QuickItem(QuickAction.CloseGame, "Close game", null, Activate);
             model.Tiles = new[]
@@ -251,7 +258,7 @@ namespace Nagi.Core
 
         public bool IsOpen { get; private set; }
 
-        public HintPlace HintPlace => model.Confirming ? HintPlace.QuickConfirm : HintPlace.QuickMenu;
+        public HintPlace HintPlace => model.Confirming ? HintPlace.QuickConfirm : model.ProfileItem.IsFocused ? HintPlace.QuickMenuProfile : HintPlace.QuickMenu;
 
         public bool Attach(Window window, PlayniteMain playniteMain)
         {
@@ -344,10 +351,17 @@ namespace Nagi.Core
             model.RunningName = game?.Name;
             model.Confirm = null;
             rows.Clear();
+            var profile = profileName?.Invoke();
+            if (profile != null)
+            {
+                model.UserName = profile;
+                rows.Add(new List<QuickItem> { model.ProfileItem });
+            }
+
             if (game != null) rows.Add(new List<QuickItem> { model.ReturnItem, model.CloseItem });
             rows.Add(model.Tiles.ToList());
             rows.Add(model.Power.ToList());
-            row = 0;
+            row = profile != null ? 1 : 0;
             column = 0;
             ShowTime();
             clock.Start();
@@ -405,7 +419,7 @@ namespace Nagi.Core
 
         private IEnumerable<QuickItem> AllItems()
         {
-            var items = new[] { model.ReturnItem, model.CloseItem }.Concat(model.Tiles).Concat(model.Power);
+            var items = new[] { model.ProfileItem, model.ReturnItem, model.CloseItem }.Concat(model.Tiles).Concat(model.Power);
             return model.Confirming ? items.Concat(model.Confirm.Buttons) : items;
         }
 
@@ -491,6 +505,9 @@ namespace Nagi.Core
                     break;
                 case QuickAction.CloseGame:
                     running.Close(runningId);
+                    break;
+                case QuickAction.SwitchProfile:
+                    switchProfile?.Invoke();
                     break;
                 case QuickAction.NagiSettings:
                     settings.Open();

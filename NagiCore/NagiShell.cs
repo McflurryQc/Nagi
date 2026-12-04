@@ -36,6 +36,7 @@ namespace Nagi.Core
         private readonly GamePage page;
         private readonly RunningView runningView;
         private readonly SessionCard sessionCard;
+        private readonly ProfilesScreen profiles;
         private readonly InputRouter input;
         private Window window;
         private FrameworkElement topBarElement;
@@ -45,7 +46,7 @@ namespace Nagi.Core
         private PlayniteMain playnite;
 
         public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, LibraryScreen library, TopBar topBar, HintBar hints,
-            SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion, GamePage page, RunningView runningView, SessionCard sessionCard)
+            SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion, GamePage page, RunningView runningView, SessionCard sessionCard, ProfilesScreen profiles)
         {
             this.resources = resources;
             this.home = home;
@@ -58,6 +59,7 @@ namespace Nagi.Core
             this.page = page;
             this.runningView = runningView;
             this.sessionCard = sessionCard;
+            this.profiles = profiles;
             this.input = input;
             topBar.Picked += Switch;
             settings.FocusMoved += ShowHints;
@@ -73,6 +75,12 @@ namespace Nagi.Core
             runningView.FocusMoved += ShowHints;
             runningView.Left += AfterRunningView;
             sessionCard.FocusMoved += ShowHints;
+            profiles.FocusMoved += ShowHints;
+            profiles.Closed += () =>
+            {
+                FocusContent();
+                ShowHints();
+            };
             sessionCard.Closed += () =>
             {
                 FocusContent();
@@ -87,7 +95,7 @@ namespace Nagi.Core
         public SessionOrigin Origin => page.IsOpen ? SessionOrigin.GamePage : Current == NagiScreen.Home ? SessionOrigin.Home : SessionOrigin.Library;
 
         // The card after a game waits for Playnite in front with the running view gone and no Playnite window over it.
-        public bool CanShowSessionCard => window != null && window.IsActive && !RunningViewOpen && !PlayniteInFront();
+        public bool CanShowSessionCard => window != null && window.IsActive && !RunningViewOpen && !PlayniteInFront() && !profiles.IsOpen;
 
         public void Start(Window mainWindow, AddonData addons)
         {
@@ -125,6 +133,7 @@ namespace Nagi.Core
             page.Attach(window, playnite, addons, () => Current == NagiScreen.Home ? "Home" : "Library");
             runningView.Attach(window, playnite);
             sessionCard.Attach(window, addons);
+            profiles.Attach(window);
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0);
         }
 
@@ -138,6 +147,12 @@ namespace Nagi.Core
                 if (window.IsActive) FocusContent();
                 else restoreOnActivate = true;
             }), DispatcherPriority.ApplicationIdle);
+        }
+
+        // Another profile signed in: its favorites change Home's shelves.
+        public void ReloadHome()
+        {
+            if (homeReady) home.Reload();
         }
 
         public void Switch(NagiScreen screen)
@@ -158,7 +173,8 @@ namespace Nagi.Core
 
         private void ShowHints()
         {
-            if (settings.IsOpen) hints.Show(settings.HintPlace, settings.CanReset);
+            if (profiles.IsOpen) hints.Show(profiles.HintPlace);
+            else if (settings.IsOpen) hints.Show(settings.HintPlace, settings.CanReset);
             else if (quickMenu.IsOpen) hints.Show(quickMenu.HintPlace);
             else if (sessionCard.IsOpen) hints.Show(HintPlace.SessionCard, false, sessionCard.ActionLabel);
             else if (runningView.IsOpen) hints.Show(HintPlace.RunningGame, false, runningView.ActionLabel);

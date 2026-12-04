@@ -267,6 +267,40 @@
     <Visibility x:Key="NagiSettingsVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiQuickMenuVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiSessionCardVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiProfilesVisibility">Collapsed</Visibility>
+    <!-- Profile avatars: a letter on one of eight colors (Nagi Core picks the index). -->
+    <LinearGradientBrush x:Key="NagiAvatarColor0" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FF9CCBFF" Offset="0" />
+        <GradientStop Color="#FF2B3F66" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="NagiAvatarColor1" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFF06FA0" Offset="0" />
+        <GradientStop Color="#FF4A1B3A" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="NagiAvatarColor2" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FF6FBF98" Offset="0" />
+        <GradientStop Color="#FF163A2B" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="NagiAvatarColor3" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFF2C66D" Offset="0" />
+        <GradientStop Color="#FF5A3F12" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="NagiAvatarColor4" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFB79CFF" Offset="0" />
+        <GradientStop Color="#FF35265E" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="NagiAvatarColor5" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFFF9F7A" Offset="0" />
+        <GradientStop Color="#FF5C2618" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="NagiAvatarColor6" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FF6FD6D9" Offset="0" />
+        <GradientStop Color="#FF14474A" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="NagiAvatarColor7" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFC3CAD6" Offset="0" />
+        <GradientStop Color="#FF3A4150" Offset="1" />
+    </LinearGradientBrush>
     <!-- Without Nagi Core the game page is Playnite's details in a plain layout; Nagi Core shows its own layer. -->
     <Visibility x:Key="NagiGamePageVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiGamePagePlayniteVisibility">Visible</Visibility>

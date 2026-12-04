@@ -161,5 +161,48 @@ namespace Nagi.Core.Tests
             Assert.Equal(10, store.Current.Corners);
             Assert.Equal(1, changed);
         }
+
+        [Fact]
+        public void EachProfileKeepsItsSettingsButSharesTheKey()
+        {
+            var shared = Path.Combine(folder, "settings.json");
+            var keven = Path.Combine(folder, "profiles", "keven", "settings.json");
+            var mia = Path.Combine(folder, "profiles", "mia", "settings.json");
+            var store = new SettingsStore(keven, (message, error) => errors.Add(message), shared);
+            store.Load();
+            store.Update(s =>
+            {
+                s.Corners = 0;
+                s.SteamGridDbKey = "sealed-key";
+            });
+            var changed = 0;
+            store.Changed += (s, e) => changed++;
+
+            store.SwitchTo(mia);
+
+            Assert.Equal(18, store.Current.Corners);
+            Assert.Equal("sealed-key", store.Current.SteamGridDbKey);
+            Assert.Equal(1, changed);
+            Assert.DoesNotContain("SteamGridDbKey", File.ReadAllText(keven));
+            Assert.DoesNotContain("Corners", File.ReadAllText(shared));
+
+            store.SwitchTo(keven);
+
+            Assert.Equal(0, store.Current.Corners);
+            Assert.Equal("sealed-key", store.Current.SteamGridDbKey);
+            Assert.Empty(errors);
+        }
+
+        [Fact]
+        public void TheSharedFileKeepsAKeyFromBeforeProfiles()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{ \"Corners\": 4, \"SteamGridDbKey\": \"old\" }");
+            var store = new SettingsStore(Path.Combine(folder, "profiles", "keven", "settings.json"), null, FilePath);
+            store.Load();
+
+            Assert.Equal("old", store.Current.SteamGridDbKey);
+            Assert.Equal(18, store.Current.Corners);
+        }
     }
 }

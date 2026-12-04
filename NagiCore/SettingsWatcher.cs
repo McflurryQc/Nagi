@@ -20,6 +20,7 @@ namespace Nagi.Core
             }, dispatcher);
             settle.Stop();
 
+            Directory.CreateDirectory(Path.GetDirectoryName(filePath));
             watcher = new FileSystemWatcher(Path.GetDirectoryName(filePath), Path.GetFileName(filePath))
             {
                 NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size

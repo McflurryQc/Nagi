@@ -9,6 +9,8 @@ using System.Web.Script.Serialization;
 
 namespace Nagi.Core
 {
+    // The signed-in profile's settings file, plus the PC's file for what every profile shares (the SteamGridDB key).
+    // Without a shared file, everything is kept in the one file.
     public class SettingsStore
     {
         private static readonly PropertyInfo[] Properties = typeof(NagiSettings)
@@ -16,34 +18,53 @@ namespace Nagi.Core
             .Where(p => p.CanRead && p.CanWrite)
             .ToArray();
 
-        private readonly string filePath;
+        private static readonly PropertyInfo[] SharedProperties = Properties.Where(p => p.Name == nameof(NagiSettings.SteamGridDbKey)).ToArray();
+
+        private readonly string sharedPath;
         private readonly Action<string, Exception> onError;
+        private string filePath;
         private string savedText;
+        private string savedSharedText;
 
         public NagiSettings Current { get; private set; } = new NagiSettings();
 
         public event EventHandler Changed;
 
-        public SettingsStore(string filePath, Action<string, Exception> onError = null)
+        public SettingsStore(string filePath, Action<string, Exception> onError = null, string sharedPath = null)
         {
             this.filePath = filePath;
+            this.sharedPath = sharedPath;
             this.onError = onError ?? NagiLog.Error;
         }
+
+        public string FilePath => filePath;
+
+        private PropertyInfo[] OwnProperties => sharedPath == null ? Properties : Properties.Except(SharedProperties).ToArray();
 
         public void Load()
         {
             Current = Read();
-            savedText = Serialize(Current);
+            savedText = Serialize(Current, OwnProperties);
+            savedSharedText = sharedPath == null ? null : Serialize(Current, SharedProperties);
+        }
+
+        // Another profile signed in: its file from now on, applied at once.
+        public void SwitchTo(string profilePath)
+        {
+            filePath = profilePath;
+            var before = Serialize(Current, Properties);
+            Load();
+            if (Serialize(Current, Properties) != before) Changed?.Invoke(this, EventArgs.Empty);
         }
 
         public bool Reload()
         {
             var settings = Read();
-            var text = Serialize(settings);
-            if (text == Serialize(Current)) return false;
+            if (Serialize(settings, Properties) == Serialize(Current, Properties)) return false;
 
             Current = settings;
-            savedText = text;
+            savedText = Serialize(settings, OwnProperties);
+            savedSharedText = sharedPath == null ? null : Serialize(settings, SharedProperties);
             Changed?.Invoke(this, EventArgs.Empty);
             return true;
         }
@@ -53,32 +74,40 @@ namespace Nagi.Core
             var settings = Current.Clone();
             change(settings);
             Normalize(settings);
-            var text = Serialize(settings);
-            if (text == Serialize(Current)) return;
+            if (Serialize(settings, Properties) == Serialize(Current, Properties)) return;
 
             Current = settings;
-            Save(text);
+            savedText = Save(filePath, Serialize(settings, OwnProperties), savedText);
+            if (sharedPath != null) savedSharedText = Save(sharedPath, Serialize(settings, SharedProperties), savedSharedText);
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
         private NagiSettings Read()
         {
             var settings = new NagiSettings();
-            if (!File.Exists(filePath)) return settings;
+            ReadInto(settings, filePath, OwnProperties);
+            if (sharedPath != null) ReadInto(settings, sharedPath, SharedProperties);
+            Normalize(settings);
+            return settings;
+        }
+
+        private void ReadInto(NagiSettings settings, string path, PropertyInfo[] properties)
+        {
+            if (!File.Exists(path)) return;
 
             Dictionary<string, object> values;
             try
             {
-                values = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(filePath));
+                values = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(path));
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is InvalidOperationException)
             {
                 onError("Settings could not be read, using defaults", e);
-                return settings;
+                return;
             }
 
-            if (values == null) return settings;
-            foreach (var property in Properties)
+            if (values == null) return;
+            foreach (var property in properties)
             {
                 if (!values.TryGetValue(property.Name, out var raw)) continue;
                 if (TryConvert(raw, property.PropertyType, out var value))
@@ -90,26 +119,24 @@ namespace Nagi.Core
                     onError($"Setting {property.Name} has an invalid value \"{raw}\", using the default", null);
                 }
             }
-
-            Normalize(settings);
-            return settings;
         }
 
-        private void Save(string text)
+        private string Save(string path, string text, string saved)
         {
-            if (text == savedText) return;
+            if (text == saved) return saved;
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(filePath));
-                var temp = filePath + ".tmp";
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                var temp = path + ".tmp";
                 File.WriteAllText(temp, text, new UTF8Encoding(false));
-                if (File.Exists(filePath)) File.Replace(temp, filePath, null);
-                else File.Move(temp, filePath);
-                savedText = text;
+                if (File.Exists(path)) File.Replace(temp, path, null);
+                else File.Move(temp, path);
+                return text;
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 onError("Settings could not be saved", e);
+                return saved;
             }
         }
 
@@ -160,10 +187,10 @@ namespace Nagi.Core
             return false;
         }
 
-        private static string Serialize(NagiSettings settings)
+        private static string Serialize(NagiSettings settings, PropertyInfo[] properties)
         {
             var serializer = new JavaScriptSerializer();
-            var lines = Properties.Select(p =>
+            var lines = properties.Select(p =>
             {
                 var value = p.GetValue(settings);
                 var json = p.PropertyType.IsEnum ? serializer.Serialize(value.ToString()) : serializer.Serialize(value);

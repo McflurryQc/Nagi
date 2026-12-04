@@ -21,7 +21,7 @@ namespace Nagi.Core
         public string Label { get; }
     }
 
-    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, SettingsPalettes, QuickMenu, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard }
+    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, SettingsPalettes, QuickMenu, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, ProfileName, ProfileAvatar, QuickMenuProfile }
 
     public static class ButtonLabels
     {
@@ -126,6 +126,11 @@ namespace Nagi.Core
                     if (hints[0].Label != RunningViewModel.BackLabel) hints.Add(On(PadButton.B, RunningViewModel.BackLabel));
                     return hints;
                 case HintPlace.SessionCard: return new List<Hint> { On(PadButton.A, action ?? "Select"), On(PadButton.B, SessionText.CloseLabel) };
+                case HintPlace.WhoIsPlaying: return new List<Hint> { On(PadButton.A, "Sign in"), On(PadButton.X, "Edit") };
+                case HintPlace.WhoIsPlayingAdd: return new List<Hint> { On(PadButton.A, "Add profile") };
+                case HintPlace.ProfileName:
+                case HintPlace.ProfileAvatar: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
+                case HintPlace.QuickMenuProfile: return new List<Hint> { On(PadButton.A, "Switch profile"), On(PadButton.B, "Close") };
                 case HintPlace.SettingsGroups: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.B, "Close") };
                 case HintPlace.QuickMenu: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Close") };
                 case HintPlace.QuickConfirm: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Cancel") };

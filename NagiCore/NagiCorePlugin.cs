@@ -26,6 +26,8 @@ namespace Nagi.Core
         private RunningView runningView;
         private LaunchWatch launch;
         private SessionCard sessionCard;
+        private ProfileKeeper profiles;
+        private ProfilesScreen profilesScreen;
         private SquareKeys keys;
         private SquareArt squares;
         private readonly RunningGames running = new RunningGames();
@@ -53,7 +55,8 @@ namespace Nagi.Core
             NagiLog.Info("Data folder: " + DataDir);
 
             var settingsFile = Path.Combine(DataDir, "settings.json");
-            Settings = new SettingsStore(settingsFile);
+            profiles = new ProfileKeeper(api, DataDir, settingsFile);
+            Settings = new SettingsStore(profiles.Begin(), null, profiles.SharedSettings);
             Settings.Load();
 
             var app = Application.Current;
@@ -82,18 +85,21 @@ namespace Nagi.Core
                 var keyRow = settingsScreen.Row("SteamGridDB key");
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
                 page = new GamePage(api, app.Resources, motion, running, () => Settings.Current);
-                var quickMenu = new QuickMenu(api, app.Resources, motion, running, settingsScreen, () => shell != null && shell.NagiInFront);
+                profilesScreen = new ProfilesScreen(api, app.Resources, motion, profiles);
+                var quickMenu = new QuickMenu(api, app.Resources, motion, running, settingsScreen, () => shell != null && shell.NagiInFront,
+                    () => profiles.SignedIn?.Name, () => profilesScreen.Open(false));
                 launch = new LaunchWatch(api, app.Dispatcher);
                 runningView = new RunningView(api, app.Resources, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 sessionCard = new SessionCard(api, app.Resources, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
-                    library = new LibraryScreen(api, app.Resources, motion, () => Settings.Current), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard);
+                    library = new LibraryScreen(api, app.Resources, motion, () => Settings.Current), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen);
                 Input.Listen(page.Handle, page.Owns);
                 Input.Listen(runningView.Handle, runningView.Owns);
                 Input.PadBackPressed += runningView.PadBack;
                 Input.Listen(sessionCard.Handle, sessionCard.Owns);
                 Input.Listen(quickMenu.Handle, quickMenu.Owns);
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
+                Input.Listen(profilesScreen.Handle, profilesScreen.Owns);
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
                 Publish(appearance, glass, motion, topBar, hints, Settings.Current);
                 Settings.Changed += (s, e) =>
@@ -103,7 +109,13 @@ namespace Nagi.Core
                     library.Apply(Settings.Current);
                     ApplySquares();
                 };
-                settingsWatcher = new SettingsWatcher(settingsFile, Settings, app.Dispatcher);
+                settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
+                profiles.SignedInChanged += () =>
+                {
+                    settingsWatcher.Dispose();
+                    settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
+                    shell.ReloadHome();
+                };
             });
         }
 
@@ -130,7 +142,9 @@ namespace Nagi.Core
                 motion.AdoptExisting();
                 motion.UseDisplay(Application.Current.MainWindow);
                 hints.ClaimPlaynitePrompts();
+                profiles.Attach(Settings, Application.Current.Resources, Application.Current.Dispatcher);
                 shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi));
+                if (profiles.AskAtStart) profilesScreen.Open(true);
                 ApplySquares();
             }), DispatcherPriority.Loaded);
         }
@@ -163,6 +177,7 @@ namespace Nagi.Core
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
                 sessionCard?.Started(args.Game.Id);
+                profiles?.GameStarted(args.Game.Id);
                 home?.RefreshActions();
                 page?.RefreshAction();
                 runningView?.Refresh();
