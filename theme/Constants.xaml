@@ -371,6 +371,9 @@
     <x:Array x:Key="NagiSections" Type="sys:Object" />
     <sys:String x:Key="NagiClockText"></sys:String>
     <Visibility x:Key="NagiClockVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiStatusVisibility">Collapsed</Visibility>
+    <x:Null x:Key="NagiControllerBattery" />
+    <x:Null x:Key="NagiControllerBatteryOpen" />
     <sys:String x:Key="NagiUserInitial"></sys:String>
     <!-- Button labels in the Button style chosen in Nagi settings, and the hints for what has focus. -->
     <sys:String x:Key="NagiKeyA">A</sys:String>

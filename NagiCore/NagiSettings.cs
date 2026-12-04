@@ -24,6 +24,7 @@ namespace Nagi.Core
         public MotionStyle Motion { get; set; } = MotionStyle.Fluid;
         public bool PerformanceMode { get; set; }
         public bool Clock { get; set; } = true;
+        public bool ControllerBattery { get; set; } = true;
         public string DefaultShelf { get; set; } = "JumpBackIn";
         public bool SquareTiles { get; set; }
 

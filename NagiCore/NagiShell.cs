@@ -95,6 +95,8 @@ namespace Nagi.Core
             Publish();
         }
 
+        public ControllerBattery Battery { get; set; }
+
         public NagiScreen Current { get; private set; } = NagiScreen.Library;
 
         public SessionOrigin Origin => page.IsOpen ? SessionOrigin.GamePage : Current == NagiScreen.Home ? SessionOrigin.Home : SessionOrigin.Library;
@@ -114,7 +116,11 @@ namespace Nagi.Core
                 restoreOnActivate = false;
                 FocusContent();
             };
-            window.AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((s, e) => ShowHints()), true);
+            window.AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((s, e) =>
+            {
+                if (!InTopBar()) Battery?.Close();
+                ShowHints();
+            }), true);
             playnite = PlayniteMain.For(window);
             if (playnite != null)
             {
@@ -140,6 +146,12 @@ namespace Nagi.Core
             runningView.Attach(window, playnite);
             sessionCard.Attach(window, addons);
             profiles.Attach(window);
+            if (Battery != null)
+            {
+                Battery.Changed += BatteryChanged;
+                Battery.Start(window, () => window.IsActive && ScreenInFront());
+            }
+
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0);
         }
 
@@ -186,7 +198,7 @@ namespace Nagi.Core
             else if (sessionCard.IsOpen) hints.Show(HintPlace.SessionCard, false, sessionCard.ActionLabel);
             else if (runningView.IsOpen) hints.Show(HintPlace.RunningGame, false, runningView.ActionLabel);
             else if (page.IsOpen) hints.Show(page.HintPlace, false, page.ActionLabel);
-            else if (InTopBar()) hints.Show(HintPlace.TopBar);
+            else if (InTopBar()) hints.Show(Battery != null && Battery.IsOpen ? HintPlace.TopBarCard : HintPlace.TopBar);
             else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf);
             else hints.Show(library.HintPlace);
         }
@@ -257,6 +269,7 @@ namespace Nagi.Core
         private bool HandleTopBar(NagiInput input, bool acts)
         {
             if (!acts) return true;
+            if (Battery != null && Battery.IsOpen) return HandleBatteryCard(input);
             switch (input.Action)
             {
                 case NagiAction.MoveLeft:
@@ -275,6 +288,36 @@ namespace Nagi.Core
             }
 
             return true;
+        }
+
+        // While the battery card is open A and B close it and leave the status pill focused.
+        private bool HandleBatteryCard(NagiInput input)
+        {
+            switch (input.Action)
+            {
+                case NagiAction.Confirm:
+                case NagiAction.Back:
+                    if (input.Kind == InputKind.Press) Battery.Close();
+                    break;
+                case NagiAction.MoveDown:
+                    Battery.Close();
+                    ReturnToContent();
+                    break;
+                case NagiAction.MoveLeft:
+                case NagiAction.MoveRight:
+                    Battery.Close();
+                    MoveInTopBar(input.Action == NagiAction.MoveLeft ? -1 : 1);
+                    break;
+            }
+
+            return true;
+        }
+
+        // A pill that loses its battery takes no focus any more, so the focus moves on to the next button.
+        private void BatteryChanged()
+        {
+            if (!Battery.Shown.Visible && Keyboard.FocusedElement is FrameworkElement focused && focused.Name == ControllerBattery.PillName) FocusTopBar();
+            ShowHints();
         }
 
         private bool InTopBar() =>
