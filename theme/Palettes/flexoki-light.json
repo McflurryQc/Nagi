@@ -1,0 +1,19 @@
+{
+  "Name": "Flexoki Light",
+  "Light": true,
+  "Colors": {
+    "Background": "#FFFFFCF0",
+    "Surface": "#FFE6E4D9",
+    "Ink": "#FF100F0F",
+    "MutedInk": "#FF585652",
+    "Accent": "#FF205EA6",
+    "Focus": "#FF100F0F",
+    "OnFocus": "#FFFFFCF0",
+    "Scrim": "#F5FFFCF0",
+    "ScrimSoft": "#8CFFFCF0",
+    "Glass": "#B3FFFEF8",
+    "GlassBorder": "#1A000000",
+    "Success": "#FF40A02B",
+    "Warning": "#FFDF8E1D"
+  }
+}

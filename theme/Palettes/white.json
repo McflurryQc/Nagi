@@ -1,0 +1,19 @@
+{
+  "Name": "White",
+  "Light": true,
+  "Colors": {
+    "Background": "#FFFFFFFF",
+    "Surface": "#FFECECEC",
+    "Ink": "#FF000000",
+    "MutedInk": "#FF4C4C4C",
+    "Accent": "#FF6E6E6E",
+    "Focus": "#FF000000",
+    "OnFocus": "#FFFFFFFF",
+    "Scrim": "#F5FFFFFF",
+    "ScrimSoft": "#8CFFFFFF",
+    "Glass": "#B3FFFFFF",
+    "GlassBorder": "#1A000000",
+    "Success": "#FF40A02B",
+    "Warning": "#FFDF8E1D"
+  }
+}

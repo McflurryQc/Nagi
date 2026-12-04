@@ -1,0 +1,19 @@
+{
+  "Name": "Frost",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF16242D",
+    "Surface": "#FF1B2D40",
+    "Ink": "#FFD6E2EE",
+    "MutedInk": "#FF9CA9B4",
+    "Accent": "#FF8BC9EB",
+    "Focus": "#FFD6E2EE",
+    "OnFocus": "#FF16242D",
+    "Scrim": "#F516242D",
+    "ScrimSoft": "#8C16242D",
+    "Glass": "#85101B21",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FF5E95BC",
+    "Warning": "#FF6FA4C9"
+  }
+}

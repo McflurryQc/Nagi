@@ -1,0 +1,19 @@
+{
+  "Name": "Miasma",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF222222",
+    "Surface": "#FF2C2C2C",
+    "Ink": "#FFC2C2B0",
+    "MutedInk": "#FF98988B",
+    "Accent": "#FF78824B",
+    "Focus": "#FFC2C2B0",
+    "OnFocus": "#FF222222",
+    "Scrim": "#F5222222",
+    "ScrimSoft": "#8C222222",
+    "Glass": "#85191919",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FF5F875F",
+    "Warning": "#FFB36D43"
+  }
+}

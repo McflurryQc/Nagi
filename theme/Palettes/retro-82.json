@@ -1,0 +1,19 @@
+{
+  "Name": "Retro 82",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF05182E",
+    "Surface": "#FF0A2540",
+    "Ink": "#FFF6DCAC",
+    "MutedInk": "#FFAEA186",
+    "Accent": "#FFFAA968",
+    "Focus": "#FFF6DCAC",
+    "OnFocus": "#FF05182E",
+    "Scrim": "#F505182E",
+    "ScrimSoft": "#8C05182E",
+    "Glass": "#85031222",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FF028391",
+    "Warning": "#FFE97B3C"
+  }
+}

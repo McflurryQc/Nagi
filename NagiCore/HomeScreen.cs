@@ -35,6 +35,7 @@ namespace Nagi.Core
         private const int CoverDecodeWidth = 400;
         private const int SquareDecodeWidth = 560;
         private const int LogoDecodeWidth = 800;
+        private const int ThemePreviewArtWidth = 1280;
         private const double ZoomedScale = 1.06;
         private static readonly Duration ZoomDuration = new Duration(TimeSpan.FromSeconds(9));
         private static readonly TimeSpan ArtLoadLimit = TimeSpan.FromSeconds(1);
@@ -377,6 +378,13 @@ namespace Nagi.Core
         }
 
         public IList<Game> ShelfGames => model.Games.Select(g => g.Game).ToList();
+
+        public ThemePreview ThemePreview()
+        {
+            if (host == null || model.Selected == null) return Nagi.Core.ThemePreview.Empty;
+            var art = ArtLoader.Decode(wantedArt ?? model.Art, ThemePreviewArtWidth);
+            return new ThemePreview(model.Selected.Name, art, model.Games.Take(Nagi.Core.ThemePreview.CoverCount).Select(g => g.Cover));
+        }
 
         // Turning Square tiles off brings the covers back at once: they stay loaded and only the tile's width changes.
         public void ApplyTiles(NagiSettings current)

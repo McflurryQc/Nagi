@@ -1,0 +1,19 @@
+{
+  "Name": "Matte Black",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF121212",
+    "Surface": "#FF1E1E1E",
+    "Ink": "#FFBEBEBE",
+    "MutedInk": "#FF8A8A8A",
+    "Accent": "#FFE68E0D",
+    "Focus": "#FFBEBEBE",
+    "OnFocus": "#FF121212",
+    "Scrim": "#F5121212",
+    "ScrimSoft": "#8C121212",
+    "Glass": "#850D0D0D",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FFFFC107",
+    "Warning": "#FFF2B134"
+  }
+}
