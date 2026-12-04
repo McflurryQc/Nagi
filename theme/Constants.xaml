@@ -38,7 +38,7 @@
     
     <Style x:Key="TextBlockBaseStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="{DynamicResource FontSize}" />
-        <Setter Property="FontFamily" Value="{DynamicResource FontTitilliumWebLight}" />
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
         <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
     </Style>
 
@@ -124,6 +124,12 @@
         <Setter Property="StrokeStartLineCap" Value="Round" />
         <Setter Property="StrokeEndLineCap" Value="Round" />
         <Setter Property="StrokeLineJoin" Value="Round" />
+    </Style>
+
+    <!-- Takes the color the row gives its label, so it changes with the label on focus. -->
+    <Style x:Key="NagiInlineIconStyle" TargetType="Path" BasedOn="{StaticResource NagiIconStyle}">
+        <Setter Property="Stroke" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <!-- Nagi Core finds borders tagged NagiGlass and paints the blurred art behind them under the glass tint.

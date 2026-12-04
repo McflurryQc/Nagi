@@ -49,7 +49,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Style="{DynamicResource TextBlockBaseStyle}"
-                                        FontFamily="{DynamicResource FontTitilliumWeb}"
+                                        FontFamily="{DynamicResource NagiFont}"
                                         Foreground="{TemplateBinding Foreground}"
                                         HorizontalAlignment="Left"
                                         VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
@@ -104,7 +104,7 @@
 
     <DataTemplate x:Key="SettingsMenuGeneralButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xefb0;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconSlidersHorizontal}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCSettingsFSSectionGeneral}" VerticalAlignment="Center" />
         </StackPanel>
@@ -112,7 +112,7 @@
 
     <DataTemplate x:Key="SettingsMenuVisualsButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xeef2;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconPalette}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCSettingsFSSectionVisuals}" VerticalAlignment="Center" />
         </StackPanel>
@@ -120,7 +120,7 @@
 
     <DataTemplate x:Key="SettingsMenuAudioButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xeea8;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconVolume2}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCSettingsFSSectionAudio}" VerticalAlignment="Center" />
         </StackPanel>
@@ -128,7 +128,7 @@
 
     <DataTemplate x:Key="SettingsMenuLayoutButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xef5d;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconLayoutGrid}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCSettingsFSSectionLayout}" VerticalAlignment="Center" />
         </StackPanel>
@@ -136,7 +136,7 @@
 
     <DataTemplate x:Key="SettingsMenuMenusButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xefa2;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconMenu}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCSettingsFSSectionMenus}" VerticalAlignment="Center" />
         </StackPanel>
@@ -144,7 +144,7 @@
 
     <DataTemplate x:Key="SettingsMenuInputButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="&#xea30;" FontFamily="{DynamicResource FontIcoFont}" FontSize="24"
+            <Path Data="{DynamicResource NagiIconGamepad2}" Style="{DynamicResource NagiInlineIconStyle}"
                        VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
             <TextBlock Text="{DynamicResource LOCSettingsFSSection}" VerticalAlignment="Center" />
         </StackPanel>

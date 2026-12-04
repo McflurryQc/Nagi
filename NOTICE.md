@@ -12,8 +12,6 @@ Playnite, https://github.com/JosefNemec/Playnite, MIT License, Copyright (c) 202
 
 Assets that came with the template, as Playnite ships them:
 
-- `theme\Fonts\TitilliumWeb-*.ttf`: Titillium Web, SIL Open Font License 1.1.
-- `theme\Fonts\icofont.ttf`: IcoFont.
 - `theme\Images\applogo*`, `theme\Images\custom_cover_background.png`, `theme\Images\ButtonPrompts\`: Playnite's own,
   under its MIT License above.
 

@@ -17,11 +17,10 @@
                 <ControlTemplate TargetType="Button">
                     <Grid Background="{TemplateBinding Background}">
                         <DockPanel Margin="{TemplateBinding Padding}">
-                            <TextBlock Text="&#xeab8;" FontFamily="{StaticResource FontIcoFont}"
-                                       DockPanel.Dock="Right"
-                                       Foreground="{TemplateBinding Foreground}"
-                                       FontSize="20"
-                                       VerticalAlignment="Center"/>
+                            <Viewbox Width="20" Height="20" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                <Path Data="{DynamicResource NagiIconChevronRight}" Style="{DynamicResource NagiInlineIconStyle}"
+                                      Stroke="{TemplateBinding Foreground}" />
+                            </Viewbox>
                             <TextBlock Style="{DynamicResource TextBlockBaseStyle}"
                                        DockPanel.Dock="Left"
                                        Foreground="{TemplateBinding Foreground}"
@@ -94,24 +93,21 @@
     </Style>
 
     <DataTemplate x:Key="FilterPanelAddPresetTemplate">
-        <TextBlock Text="&#xee00;" TextAlignment="Center"
-                   FontFamily="{DynamicResource FontIcoFont}"
-                   FontSize="20" Foreground="{DynamicResource NagiInkBrush}"
-                   VerticalAlignment="Center" HorizontalAlignment="Center"/>
+        <Viewbox Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <Path Data="{DynamicResource NagiIconPlus}" Style="{DynamicResource NagiIconStyle}" />
+        </Viewbox>
     </DataTemplate>
 
     <DataTemplate x:Key="FilterPanelRenamePresetTemplate">
-        <TextBlock Text="&#xec55;" TextAlignment="Center"
-                   FontFamily="{DynamicResource FontIcoFont}"
-                   FontSize="20" Foreground="{DynamicResource NagiInkBrush}"
-                   VerticalAlignment="Center" HorizontalAlignment="Center"/>
+        <Viewbox Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <Path Data="{DynamicResource NagiIconPencil}" Style="{DynamicResource NagiIconStyle}" />
+        </Viewbox>
     </DataTemplate>
 
     <DataTemplate x:Key="FilterPanelRemovePresetTemplate">
-        <TextBlock Text="&#xec53;" TextAlignment="Center"
-                   FontFamily="{DynamicResource FontIcoFont}"
-                   FontSize="20" Foreground="{DynamicResource NagiInkBrush}"
-                   VerticalAlignment="Center" HorizontalAlignment="Center"/>
+        <Viewbox Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <Path Data="{DynamicResource NagiIconTrash2}" Style="{DynamicResource NagiIconStyle}" />
+        </Viewbox>
     </DataTemplate>
 
     <Style TargetType="{x:Type Filters}">
