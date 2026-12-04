@@ -326,6 +326,7 @@
     <Visibility x:Key="NagiThemesVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiQuickMenuVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiSessionCardVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiIntroVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiProfilesVisibility">Collapsed</Visibility>
     <!-- Profile avatars: a letter on one of eight colors (Nagi Core picks the index). -->
     <LinearGradientBrush x:Key="NagiAvatarColor0" StartPoint="0,0" EndPoint="1,1">
