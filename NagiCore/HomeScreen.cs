@@ -161,6 +161,12 @@ namespace Nagi.Core
                 return true;
             }
 
+            if (input.Action == NagiAction.JumpToFirst)
+            {
+                if (input.Kind == InputKind.Press) Select(0, true);
+                return true;
+            }
+
             if (onActions) return HandleActions(input);
             if (input.Action == NagiAction.MoveUp)
             {
