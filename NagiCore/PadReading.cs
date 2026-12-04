@@ -158,10 +158,12 @@ namespace Nagi.Core
             new PadReading { Name = "Controller", Level = Math.Min(3, (int)level), Source = "XInput" };
 
         // Windows.Gaming.Input's capacities are steps (a full pad on the adapter reads 1000 of 1000), so they give a
-        // level and cells, never a percentage. Status: 0 not present, 1 discharging, 2 idle, 3 charging.
+        // level and cells, never a percentage. Status: 0 not present, 1 discharging, 2 idle, 3 charging. A pad on a cable counts
+        // only while it charges: virtual pads report a full wired battery.
         public static PadReading GamingInput(string name, bool wireless, int status, int remaining, int full)
         {
             if (status == 0 || full <= 0 || remaining < 0) return null;
+            if (!wireless && status != 3) return null;
             var fraction = Math.Max(0, Math.Min(1, (double)remaining / full));
             return new PadReading
             {
