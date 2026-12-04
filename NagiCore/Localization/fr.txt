@@ -986,3 +986,84 @@ Le code a été refusé ou a expiré
 
 Steam can't be reached right now
 Steam est injoignable pour l'instant
+
+Space
+Espace
+
+Send
+Envoyer
+
+Write a message
+Écrire un message
+
+Yesterday {0}
+Hier {0}
+
+MMM d
+d MMM
+
+Sending…
+Envoi…
+
+Not sent
+Non envoyé
+
+Loading messages…
+Chargement des messages…
+
+Messages couldn't be loaded
+Les messages n'ont pas pu être chargés
+
+No recent messages
+Aucun message récent
+
+Steam user
+Utilisateur Steam
+
+Friend sends a message
+Un ami envoie un message
+
+A pop-up with the start of a Steam friend's message; L3 replies.
+Une notification avec le début du message d'un ami Steam; L3 pour répondre.
+
+Message
+Message
+
+Open in Steam
+Ouvrir dans Steam
+
+Older
+Plus anciens
+
+Newer
+Plus récents
+
+Send again
+Renvoyer
+
+QUICK REPLIES
+RÉPONSES RAPIDES
+
+New message below
+Nouveau message plus bas
+
+Reply
+Répondre
+
+On my way!
+J'arrive!
+
+Give me 5 minutes
+Donne-moi 5 minutes
+
+Sounds good!
+Ça marche!
+
+Can't right now, later?
+Pas maintenant, plus tard?
+
+GG!
+GG!
+
+brb
+Je reviens

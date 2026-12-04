@@ -165,10 +165,15 @@ namespace Nagi.Core
             onGames.Watch(() => page.ShownGames);
             var friendsScreen = new FriendsScreen(app.Resources, steam, onGames);
             var signInScreen = new SteamSignInScreen(app.Resources, steam);
-            shell.UseFriends(friendsScreen, signInScreen);
+            var chat = new ChatScreen(app.Resources, steam, onGames, Input, () => shell.ChatInFront);
+            shell.UseFriends(friendsScreen, signInScreen, chat);
             Input.Listen(signInScreen.Handle, signInScreen.Owns);
+            Input.Listen(chat.Handle, chat.Owns);
+            friendsScreen.ChatRequested += chat.Open;
             popUps = new PopUps(app.Dispatcher, motion, () => shell.NagiInFront && playing.Count == 0 && !signInScreen.IsOpen);
-            new FriendActivity(steam, onGames, popUps, () => Settings.Current, app.Dispatcher);
+            new FriendActivity(steam, onGames, popUps, () => Settings.Current, app.Dispatcher) { OpenChat = chat.Open };
+            Input.Listen(popUps.Handle, popUps.Owns);
+            steam.Chat.Changed += () => topBar.ShowUnread(steam.SignedIn ? steam.Chat.UnreadFriends : 0);
 
             var accountRow = settingsScreen.Row("Steam account");
             if (accountRow != null)

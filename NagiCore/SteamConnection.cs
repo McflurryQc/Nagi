@@ -19,7 +19,7 @@ namespace Nagi.Core
     // fork (see NOTICE.md). Open while signed in, with no game running and Playnite not closing (Nagi Core only runs in
     // fullscreen with Nagi active). Leaving only closes the socket: Steam's log-off message revokes a client login, so
     // it is sent by Sign out alone. It never sets Invisible or Offline (SteamRules.ForSession).
-    public sealed class SteamConnection
+    public sealed class SteamConnection : ISteamChatLink
     {
         private const uint ClientHeartBeat = 703, ClientLogOff = 706, ClientChangeStatus = 716, ClientLogOnResponse = 751,
             ClientLoggedOff = 757, ClientLogon = 5514, ClientHello = 9805, ServiceMethod = 146;
@@ -63,6 +63,8 @@ namespace Nagi.Core
         }
 
         public SteamState State { get; private set; }
+
+        public bool IsOnline => State == SteamState.Online;
 
         public SteamLogin Login => login;
 
@@ -510,6 +512,38 @@ namespace Nagi.Core
             }
         }
 
+        // A service method call over the live session; null when there is none, it fails or Steam doesn't answer in time.
+        public async Task<SteamPacket> CallAsync(string method, byte[] body, int timeoutMs)
+        {
+            var socket = live;
+            if (socket == null) return null;
+            try
+            {
+                return await socket.CallAsync(method, body, timeoutMs).ConfigureAwait(false);
+            }
+            catch (Exception e)
+            {
+                NagiLog.Info("Steam: " + method + " failed (" + e.GetType().Name + ")");
+                return null;
+            }
+        }
+
+        public async Task<bool> NotifyAsync(string method, byte[] body)
+        {
+            var socket = live;
+            if (socket == null) return false;
+            try
+            {
+                await socket.NotifyAsync(method, body).ConfigureAwait(false);
+                return true;
+            }
+            catch (Exception e)
+            {
+                NagiLog.Info("Steam: " + method + " could not be sent (" + e.GetType().Name + ")");
+                return false;
+            }
+        }
+
         // A current access token for the web API, renewed over the connection when missing, close to its end, or refused.
         public Task<string> AccessTokenAsync(string refused = null) => RenewAsync(TimeSpan.FromMinutes(2), refused);
 
@@ -572,11 +606,27 @@ namespace Nagi.Core
             return await DownloadAsync(urlFor(token), what).ConfigureAwait(false);
         }
 
-        private static async Task<SteamWebAnswer> DownloadAsync(string url, string what)
+        // A web API POST, the token in the form body only (never in the address), retried once with a renewed token.
+        public async Task<SteamWebAnswer> WebPostAsync(string url, IDictionary<string, string> fields, string what)
+        {
+            var token = await AccessTokenAsync().ConfigureAwait(false);
+            if (token == null) return SteamWebAnswer.Failed(0);
+            var first = await DownloadAsync(url, what, PostForm(token, fields)).ConfigureAwait(false);
+            if (first.Status != 401) return first;
+            token = await AccessTokenAsync(token).ConfigureAwait(false);
+            if (token == null) return SteamWebAnswer.Failed(401);
+            return await DownloadAsync(url, what, PostForm(token, fields)).ConfigureAwait(false);
+        }
+
+        public static string PostForm(string token, IDictionary<string, string> fields) =>
+            string.Join("&", new[] { "access_token=" + Uri.EscapeDataString(token) }
+                .Concat(fields.Select(f => Uri.EscapeDataString(f.Key) + "=" + Uri.EscapeDataString(f.Value ?? ""))));
+
+        private static async Task<SteamWebAnswer> DownloadAsync(string url, string what, string form = null)
         {
             try
             {
-                return SteamWebAnswer.Ok(await Task.Run(() => Download(url)).ConfigureAwait(false));
+                return SteamWebAnswer.Ok(await Task.Run(() => Download(url, form)).ConfigureAwait(false));
             }
             catch (WebException e)
             {
@@ -591,7 +641,7 @@ namespace Nagi.Core
             }
         }
 
-        private static string Download(string url)
+        private static string Download(string url, string form)
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             var request = (HttpWebRequest)WebRequest.Create(url);
@@ -599,6 +649,15 @@ namespace Nagi.Core
             request.ReadWriteTimeout = 15000;
             request.UserAgent = "Nagi";
             request.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+            if (form != null)
+            {
+                request.Method = "POST";
+                request.ContentType = "application/x-www-form-urlencoded";
+                var bytes = System.Text.Encoding.UTF8.GetBytes(form);
+                request.ContentLength = bytes.Length;
+                using (var body = request.GetRequestStream()) body.Write(bytes, 0, bytes.Length);
+            }
+
             using (var response = (HttpWebResponse)request.GetResponse())
             using (var reader = new StreamReader(response.GetResponseStream())) return reader.ReadToEnd();
         }

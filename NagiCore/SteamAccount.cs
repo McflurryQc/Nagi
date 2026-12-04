@@ -25,6 +25,7 @@ namespace Nagi.Core
             Headers = new SteamPictures(Path.Combine(dataFolder, "steam-headers"), ui, 300, SteamPictures.HeaderFileName, "a game picture");
             AppDetails = new SteamAppDetails(Path.Combine(dataFolder, SteamAppDetails.FileName));
             AppDetails.Changed += Connection.RaiseChanged;
+            Chat = new ChatStore(Connection, action => { if (ui == null) action(); else ui.BeginInvoke(action); });
         }
 
         public SteamConnection Connection { get; }
@@ -34,6 +35,7 @@ namespace Nagi.Core
         public SteamPictures Avatars { get; }
         public SteamPictures Headers { get; }
         public SteamAppDetails AppDetails { get; }
+        public ChatStore Chat { get; }
 
         public bool SignedIn => Connection.SignedIn;
 

@@ -83,6 +83,26 @@ namespace Nagi.Core
             }
         }
 
+        // While text is being written, keys that type stay text; only these still act as buttons.
+        public static PadButton FromKeyWhileTyping(Key key, ModifierKeys modifiers)
+        {
+            switch (key)
+            {
+                case Key.Escape:
+                case Key.Up:
+                case Key.Down:
+                case Key.Left:
+                case Key.Right:
+                case Key.PageUp:
+                case Key.PageDown:
+                case Key.Tab:
+                case Key.Home:
+                    return FromKey(key, modifiers);
+                default:
+                    return PadButton.None;
+            }
+        }
+
         // Keyboard keys reach every button; Ctrl and Alt combinations stay Windows' and Playnite's.
         public static PadButton FromKey(Key key, ModifierKeys modifiers)
         {

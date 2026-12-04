@@ -10,6 +10,8 @@ namespace Nagi.Core
 
         public static string FilePath { get; } = Path.Combine(Path.GetTempPath(), "nagi.log");
 
+        public static event Action<string> Written;
+
         public static void StartSession(string version)
         {
             lock (Gate)
@@ -38,6 +40,7 @@ namespace Nagi.Core
         private static void Write(string level, string message)
         {
             var line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " " + level + " " + message + Environment.NewLine;
+            Written?.Invoke(line);
             lock (Gate)
             {
                 try { File.AppendAllText(FilePath, line); }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -12,6 +13,17 @@ using Playnite.SDK.Events;
 
 namespace Nagi.Core
 {
+    public interface ITextEntry
+    {
+        bool Active { get; }
+
+        void Type(string text);
+
+        void Erase();
+
+        void Submit();
+    }
+
     // One entry point for buttons. Playnite's controller presses (GameControllerInputEventArgs, a KeyEventArgs sent through
     // WPF's InputManager), keyboard keys and the XInput Guide button become NagiInputs for the screens listening, newest
     // first. A press a screen takes is kept from Playnite; with no Nagi screen listening, Playnite handles everything.
@@ -67,6 +79,10 @@ namespace Nagi.Core
             return new Subscription(() => listeners.Remove(listener));
         }
 
+        // While set and active, a physical keyboard writes into it: typed characters go to Type, Backspace and Enter to Erase and
+        // Submit, and only Escape, the arrows, PageUp/PageDown, Tab and Home still act as buttons.
+        public ITextEntry TextEntry { get; set; }
+
         // A modal window of Playnite's takes the releases of the buttons that opened it; they are no longer held.
         public void Forget() => tracker.Forget();
 
@@ -83,6 +99,12 @@ namespace Nagi.Core
             if (input is MouseEventArgs mouse)
             {
                 ShowPointerIfMoved(mouse);
+                return;
+            }
+
+            if (input is TextCompositionEventArgs text)
+            {
+                if (TakeText(text)) e.Cancel();
                 return;
             }
 
@@ -110,8 +132,31 @@ namespace Nagi.Core
             if (!preview) return false;
             var pressed = key.Key == Key.System ? key.SystemKey : key.Key;
             if (Typing() && pressed != Key.Escape) return false;
+            var keyDown = key.RoutedEvent == Keyboard.PreviewKeyDownEvent;
+            var entry = TextEntry;
+            if (entry != null && entry.Active) return TakeTyping(entry, pressed, keyDown);
             var keyButton = ButtonGrammar.FromKey(pressed, Keyboard.Modifiers);
-            return keyButton != PadButton.None && Route(keyButton, key.RoutedEvent == Keyboard.PreviewKeyDownEvent, InputSource.Keyboard);
+            return keyButton != PadButton.None && Route(keyButton, keyDown, InputSource.Keyboard);
+        }
+
+        // Keys that type are kept from Playnite; their characters still arrive as text input (WM_CHAR), dead keys included.
+        private bool TakeTyping(ITextEntry entry, Key pressed, bool keyDown)
+        {
+            var button = ButtonGrammar.FromKeyWhileTyping(pressed, Keyboard.Modifiers);
+            if (button != PadButton.None) return Route(button, keyDown, InputSource.Keyboard);
+            if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Windows)) != 0) return false;
+            if (keyDown && pressed == Key.Back) entry.Erase();
+            else if (keyDown && pressed == Key.Enter) entry.Submit();
+            return true;
+        }
+
+        private bool TakeText(TextCompositionEventArgs text)
+        {
+            var entry = TextEntry;
+            if (entry == null || !entry.Active || text.RoutedEvent != TextCompositionManager.PreviewTextInputEvent || InOtherWindow()) return false;
+            var typed = new string((text.Text ?? "").Where(c => !char.IsControl(c)).ToArray());
+            if (typed.Length > 0) entry.Type(typed);
+            return true;
         }
 
         private static PropertyInfo buttonProperty;
