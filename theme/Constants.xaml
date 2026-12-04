@@ -328,6 +328,11 @@
     <Visibility x:Key="NagiSessionCardVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiIntroVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiProfilesVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiFriendsVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiSignInVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiFriendsPillVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiFriendsOnlineDot">Collapsed</Visibility>
+    <sys:String x:Key="NagiFriendsOnlineText">0</sys:String>
     <!-- Profile avatars: a letter on one of eight colors (Nagi Core picks the index). -->
     <LinearGradientBrush x:Key="NagiAvatarColor0" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#FF9CCBFF" Offset="0" />
@@ -397,6 +402,56 @@
     <sys:String x:Key="NagiKeyR3">RS</sys:String>
     <x:Array x:Key="NagiHints" Type="sys:Object" />
     <Visibility x:Key="NagiPlayniteHintsVisibility">Visible</Visibility>
+    <!-- Nagi Core's FriendFace: a Steam friend's picture, else the first letter of their name, inside a ring for their
+         state (green in a game, accent online, yellow away or busy, muted invisible); offline has no ring.
+         Sized by its container. -->
+    <DataTemplate x:Key="NagiFriendFaceTemplate">
+        <Viewbox>
+            <Grid Width="100" Height="100">
+                <Ellipse x:Name="Ring" StrokeThickness="9" Stroke="{DynamicResource NagiSuccessBrush}" />
+                <Grid x:Name="Face" Margin="14">
+                    <Ellipse Fill="{DynamicResource NagiSurfaceBrush}" />
+                    <TextBlock Text="{Binding Letter}" Visibility="{Binding LetterVisibility}" FontFamily="{DynamicResource NagiFont}" FontSize="38"
+                               FontWeight="ExtraBold" Foreground="{DynamicResource NagiInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Ellipse Visibility="{Binding PictureVisibility}">
+                        <Ellipse.Fill>
+                            <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
+                        </Ellipse.Fill>
+                    </Ellipse>
+                </Grid>
+            </Grid>
+        </Viewbox>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Ring}" Value="Online">
+                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource NagiAccentBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Ring}" Value="Away">
+                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource NagiWarningBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Ring}" Value="Hidden">
+                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource NagiMutedInkBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Ring}" Value="None">
+                <Setter TargetName="Ring" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Face" Property="Margin" Value="0" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- Nagi Core's FriendsGlance on Home's glance row: an avatar and a line, green while the friend plays it now. -->
+    <DataTemplate x:Key="NagiFriendsGlanceTemplate">
+        <StackPanel Orientation="Horizontal">
+            <ContentControl Content="{Binding Face}" ContentTemplate="{StaticResource NagiFriendFaceTemplate}" Width="32" Height="32"
+                            Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
+            <TextBlock x:Name="Line" Text="{Binding Text}" Margin="10,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding InGame}" Value="True">
+                <Setter TargetName="Line" Property="Foreground" Value="{DynamicResource NagiSuccessBrush}" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
     <Style x:Key="NagiKeyCapStyle" TargetType="ContentControl">
         <Setter Property="Focusable" Value="False" />
         <Setter Property="IsTabStop" Value="False" />
@@ -433,10 +488,16 @@
     <sys:String x:Key="NagiSayPlay">Play</sys:String>
     <sys:String x:Key="NagiSayPlayAgain">Play again</sys:String>
     <sys:String x:Key="NagiSayPlayingNow">playing now</sys:String>
+    <sys:String x:Key="NagiSayProfileFailed">The profile could not be loaded.</sys:String>
+    <sys:String x:Key="NagiSayProfilePrivate">This profile is private</sys:String>
+    <sys:String x:Key="NagiSayLoading">Loading…</sys:String>
     <sys:String x:Key="NagiSayProfileKeeps">Each profile keeps its own look and Favorites</sys:String>
     <sys:String x:Key="NagiSayRemoveProfileNote">Its look and Favorites are deleted. Playtime stays with the games.</sys:String>
     <sys:String x:Key="NagiSayRunningTitle">RUNNING</sys:String>
+    <sys:String x:Key="NagiSayRecentGames">LAST TWO WEEKS</sys:String>
     <sys:String x:Key="NagiSaySaves">Saves</sys:String>
+    <sys:String x:Key="NagiSaySignInNote">Steam may email you about a sign-in from a new device. That is this one.</sys:String>
+    <sys:String x:Key="NagiSaySignInTitle">Sign in to Steam</sys:String>
     <sys:String x:Key="NagiSaySettingsTitle">SETTINGS</sys:String>
     <sys:String x:Key="NagiSaySortBy">SORT BY</sys:String>
     <sys:String x:Key="NagiSayTagline">FULLSCREEN FOR PLAYNITE</sys:String>

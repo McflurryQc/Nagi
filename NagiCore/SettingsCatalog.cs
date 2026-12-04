@@ -97,6 +97,9 @@ namespace Nagi.Core
 
         public Action Open { get; set; }
 
+        // What A does on an entry row, when it is not Add or Change.
+        public Func<string> ActionLabel { get; set; }
+
         public RowKind Kind { get; }
 
         public string Url { get; private set; }
@@ -313,7 +316,8 @@ namespace Nagi.Core
 
         public const string SquareTilesNeedAKey = "Needs a SteamGridDB key (Games) for square art; until then tiles show the top of each cover.";
 
-        public static List<SettingsGroup> Build(IEnumerable<Palette> palettes, string version = "", Func<NagiSettings, KeySource> keys = null)
+        public static List<SettingsGroup> Build(IEnumerable<Palette> palettes, string version = "", Func<NagiSettings, KeySource> keys = null,
+            Func<string> steamAccount = null)
         {
             var keySource = keys ?? (s => SquareKeys.OwnKey(s) != null ? KeySource.Own : KeySource.None);
             var squareTiles = SettingRow.Switch("Square tiles", "Square art on Home's shelf, from SteamGridDB. Library keeps its covers.",
@@ -351,6 +355,13 @@ namespace Nagi.Core
                     SettingRow.Switch("Players online", "How many people play a Steam game right now.", s => s.PlayersOnline, (s, v) => s.PlayersOnline = v),
                     SettingRow.Entry("SteamGridDB key", "Your free API key from steamgriddb.com, for square tiles.",
                         s => KeyStatus(keySource(s)), s => SquareKeys.OwnKey(s) != null, s => s.SteamGridDbKey = "")),
+                new SettingsGroup("Friends",
+                    SettingRow.Entry("Steam account", "Sign in with the Steam app on your phone to see your friends in Nagi.",
+                        s => steamAccount?.Invoke() ?? "Not signed in", s => false, s => { }),
+                    SettingRow.Switch("Friend comes online", "A pop-up when a Steam friend comes online.", s => s.FriendOnlinePopUps,
+                        (s, v) => s.FriendOnlinePopUps = v),
+                    SettingRow.Switch("Friend starts a game", "A pop-up when a Steam friend starts playing.", s => s.FriendGamePopUps,
+                        (s, v) => s.FriendGamePopUps = v)),
                 new SettingsGroup("Controls",
                     SettingRow.Choice("Button style", "The button names in hints.", s => s.ButtonStyle, (s, v) => s.ButtonStyle = v,
                         Options<ButtonStyle>("Xbox", "PlayStation", "Nintendo"))),

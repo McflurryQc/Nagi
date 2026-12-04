@@ -15,6 +15,45 @@ Assets that came with the template, as Playnite ships them:
 - `theme\Images\applogo*`, `theme\Images\custom_cover_background.png`, `theme\Images\ButtonPrompts\`: Playnite's own,
   under its MIT License above.
 
+## Code from Selene
+
+Nagi is written fresh, with Selene and Keven Gauthier's fork of it as reading material. These files are ported on
+purpose and keep their origin in a comment at the top.
+
+- `NagiCore\SteamProtocol.cs`, `NagiCore\SteamRules.cs`, `NagiCore\SteamLogin.cs`: Steam's client protocol over a
+  WebSocket, the rules of Nagi's Steam login and the QR sign-in, ported from Keven Gauthier's own commits in his fork
+  of Selene. `NagiCore\SteamConnection.cs` follows the same fork's connection
+  for its protocol details (message numbers, logon fields, token renewal, server list). Keven's code, reused by him
+  in Nagi under Nagi's MIT License.
+- `NagiCore\QrCode.cs`: the QR code encoder from Selene, https://github.com/mattxslv/Selene, MIT License, Copyright (c)
+  2026 Matthew Silva. Its notice follows.
+
+### Selene licence
+
+```
+MIT License
+
+Copyright (c) 2026 Matthew Silva
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Sounds
 
 The sounds in `theme\Audio` are Nagi's own, synthesized by `tools\sounds.ps1`, and under Nagi's MIT License.

@@ -12,11 +12,11 @@ using System.Windows.Threading;
 
 namespace Nagi.Core
 {
-    public enum NagiScreen { Home, Library }
+    public enum NagiScreen { Home, Library, Friends }
 
     // Which screen shows, and the top bar above it. Library is Playnite's own list: there Nagi claims View, LT, RT, LB, RB,
     // Up from the first row and the top bar's buttons, and Playnite keeps the rest. The theme shows each screen through
-    // NagiHomeVisibility and NagiLibraryVisibility.
+    // NagiHomeVisibility, NagiLibraryVisibility and NagiFriendsVisibility.
     public sealed class NagiShell
     {
         public const string LibraryListName = "PART_ListGameItems";
@@ -24,6 +24,7 @@ namespace Nagi.Core
         private const double SlideDistance = 160;
         private static readonly string[] HomeParts = { HomeScreen.HostName };
         private static readonly string[] LibraryParts = { "NagiLibraryView", "NagiLibraryFooter" };
+        private static readonly string[] FriendsParts = { FriendsScreen.HostName };
 
         private readonly ResourceDictionary resources;
         private readonly HomeScreen home;
@@ -45,6 +46,8 @@ namespace Nagi.Core
         private bool homeReady;
         private bool restoreOnActivate;
         private PlayniteMain playnite;
+        private FriendsScreen friends;
+        private SteamSignInScreen signIn;
 
         public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, LibraryScreen library, TopBar topBar, HintBar hints,
             SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion, GamePage page, RunningView runningView, SessionCard sessionCard, ProfilesScreen profiles,
@@ -91,11 +94,25 @@ namespace Nagi.Core
                 FocusContent();
                 ShowHints();
             };
-            input.Listen(Handle, button => ScreenInFront() && (Current == NagiScreen.Home || button == PadButton.View || button == PadButton.Start));
+            input.Listen(Handle, button => ScreenInFront() && (Current != NagiScreen.Library || button == PadButton.View || button == PadButton.Start));
             Publish();
         }
 
         public ControllerBattery Battery { get; set; }
+
+        public void UseFriends(FriendsScreen friendsScreen, SteamSignInScreen signInScreen)
+        {
+            friends = friendsScreen;
+            signIn = signInScreen;
+            friends.FocusMoved += ShowHints;
+            friends.SignInRequested += signIn.Open;
+            signIn.FocusMoved += ShowHints;
+            signIn.Closed += approved =>
+            {
+                if (!settings.IsOpen) FocusContent();
+                ShowHints();
+            };
+        }
 
         public NagiScreen Current { get; private set; } = NagiScreen.Library;
 
@@ -146,6 +163,8 @@ namespace Nagi.Core
             runningView.Attach(window, playnite);
             sessionCard.Attach(window, addons);
             profiles.Attach(window);
+            friends?.Attach(window);
+            signIn?.Attach(window);
             if (Battery != null)
             {
                 Battery.Changed += BatteryChanged;
@@ -191,15 +210,17 @@ namespace Nagi.Core
 
         private void ShowHints()
         {
-            if (profiles.IsOpen) hints.Show(profiles.HintPlace);
+            if (signIn != null && signIn.IsOpen) hints.Show(signIn.HintPlace);
+            else if (profiles.IsOpen) hints.Show(profiles.HintPlace);
             else if (themes.IsOpen) hints.Show(themes.HintPlace);
-            else if (settings.IsOpen) hints.Show(settings.HintPlace, settings.CanReset);
+            else if (settings.IsOpen) hints.Show(settings.HintPlace, settings.CanReset, settings.HintAction);
             else if (quickMenu.IsOpen) hints.Show(quickMenu.HintPlace, false, quickMenu.HintAction);
             else if (sessionCard.IsOpen) hints.Show(HintPlace.SessionCard, false, sessionCard.ActionLabel);
             else if (runningView.IsOpen) hints.Show(HintPlace.RunningGame, false, runningView.ActionLabel);
             else if (page.IsOpen) hints.Show(page.HintPlace, false, page.ActionLabel);
             else if (InTopBar()) hints.Show(Battery != null && Battery.IsOpen ? HintPlace.TopBarCard : HintPlace.TopBar);
             else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf);
+            else if (Current == NagiScreen.Friends && friends != null) hints.Show(friends.HintPlace);
             else hints.Show(library.HintPlace);
         }
 
@@ -237,6 +258,7 @@ namespace Nagi.Core
         private void FocusScreen()
         {
             if (Current == NagiScreen.Home) home.Focus();
+            else if (Current == NagiScreen.Friends) friends?.Focus();
             else FocusLibrary();
         }
 
@@ -262,6 +284,7 @@ namespace Nagi.Core
                 return true;
             }
 
+            if (Current == NagiScreen.Friends) return friends == null || friends.Handle(input);
             return Current == NagiScreen.Home ? home.Handle(input) : library.Handle(input);
         }
 
@@ -323,7 +346,7 @@ namespace Nagi.Core
         private bool InTopBar() =>
             topBarElement != null && Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(topBarElement, focused);
 
-        private bool AtTopOfContent() => Current == NagiScreen.Home ? home.AtTop : library.AtTop;
+        private bool AtTopOfContent() => Current == NagiScreen.Home ? home.AtTop : Current == NagiScreen.Friends ? friends == null || friends.AtTop : library.AtTop;
 
         private Control[] TopBarButtons() =>
             VisualTree.Descendants(topBarElement).OfType<ButtonBase>()
@@ -354,7 +377,7 @@ namespace Nagi.Core
         {
             if (window == null) return;
             var profile = motion.Profile;
-            foreach (var name in screen == NagiScreen.Home ? HomeParts : LibraryParts)
+            foreach (var name in screen == NagiScreen.Home ? HomeParts : screen == NagiScreen.Friends ? FriendsParts : LibraryParts)
             {
                 var part = VisualTree.Named<FrameworkElement>(window, name);
                 if (part == null) continue;
@@ -371,6 +394,7 @@ namespace Nagi.Core
         {
             resources["NagiHomeVisibility"] = Current == NagiScreen.Home ? Visibility.Visible : Visibility.Collapsed;
             resources["NagiLibraryVisibility"] = Current == NagiScreen.Library ? Visibility.Visible : Visibility.Collapsed;
+            friends?.Show(Current == NagiScreen.Friends);
             topBar.SetCurrent(Current);
         }
 

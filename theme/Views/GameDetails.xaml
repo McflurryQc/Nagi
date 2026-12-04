@@ -361,6 +361,32 @@
                                                        Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,14,0,0" />
                                         </StackPanel>
                                     </Border>
+                                    <!-- Up to three friends who play the game, those in it now first (Nagi Core's Info.FriendRows). -->
+                                    <Border x:Name="FriendsCard" Style="{StaticResource NagiGamePageCardStyle}" Width="400">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Info.FriendsTitle}" Style="{StaticResource NagiGamePageCardTitleStyle}" />
+                                            <ItemsControl ItemsSource="{Binding Info.FriendRows}" Focusable="False">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <DockPanel Margin="0,14,0,0">
+                                                            <ContentControl DockPanel.Dock="Left" Content="{Binding Face}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}"
+                                                                            Width="52" Height="52" Focusable="False" IsTabStop="False" />
+                                                            <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}" FontSize="20" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock x:Name="Line" Text="{Binding Line}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis"
+                                                                           Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                        <DataTemplate.Triggers>
+                                                            <DataTrigger Binding="{Binding InGame}" Value="True">
+                                                                <Setter TargetName="Line" Property="Foreground" Value="{DynamicResource NagiSuccessBrush}" />
+                                                            </DataTrigger>
+                                                        </DataTemplate.Triggers>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
 
                                 <!-- About: the description (Playnite's, laid over this column) at the left, the facts at the right. -->
@@ -448,6 +474,13 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.Info.Trophies, ElementName=NagiGamePage}" Value="{x:Null}">
                             <Setter TargetName="TrophyCard" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.Info.HasFriendRows, ElementName=NagiGamePage}" Value="False">
+                            <Setter TargetName="FriendsCard" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.Info.HasFriendRows, ElementName=NagiGamePage}" Value="True">
+                            <Setter TargetName="BeatCard" Property="Width" Value="560" />
+                            <Setter TargetName="FactsCard" Property="Width" Value="420" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.IsAbout, ElementName=NagiGamePage}" Value="True">
                             <Setter TargetName="Overview" Property="Visibility" Value="Collapsed" />

@@ -1,0 +1,308 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Xunit;
+
+namespace Nagi.Core.Tests
+{
+    public class FriendsTests
+    {
+        private static SteamFriend Friend(ulong id, string name, FriendState state, uint appId = 0, bool known = true) =>
+            new SteamFriend { SteamId = id, Name = name, State = state, AppId = appId, StateKnown = known };
+
+        [Fact]
+        public void FriendsInAGameComeFirstThenOnlineThenAwayThenOfflineEachByName()
+        {
+            var sorted = FriendOrder.Sort(new[]
+            {
+                Friend(1, "zed", FriendState.Offline),
+                Friend(2, "Bea", FriendState.Away),
+                Friend(3, "amy", FriendState.Online),
+                Friend(4, "Cal", FriendState.Online, 570),
+                Friend(5, "Ann", FriendState.Busy),
+                Friend(6, "Abe", FriendState.Online),
+                Friend(7, "Ada", FriendState.Online, 0, known: false),
+            });
+
+            Assert.Equal(new[] { "Cal", "Abe", "amy", "Ann", "Bea", "Ada", "zed" }, sorted.Select(f => f.Name));
+        }
+
+        [Fact]
+        public void ComingOnlineInAGameCountsAsStartingAGame()
+        {
+            var offline = Friend(1, "a", FriendState.Offline);
+            var online = Friend(1, "a", FriendState.Online);
+            var playing = Friend(1, "a", FriendState.Online, 440);
+
+            Assert.Equal(FriendActivityKind.Online, FriendOrder.Activity(offline, online));
+            Assert.Equal(FriendActivityKind.Game, FriendOrder.Activity(offline, playing));
+            Assert.Equal(FriendActivityKind.Game, FriendOrder.Activity(online, playing));
+            Assert.Null(FriendOrder.Activity(playing, online));
+            Assert.Null(FriendOrder.Activity(online, online));
+        }
+
+        [Fact]
+        public void AnUnknownStateIsNeverOnline()
+        {
+            var hidden = Friend(1, "a", FriendState.Online, 440, known: false);
+
+            Assert.False(hidden.IsOnline);
+            Assert.False(hidden.InGame);
+            Assert.Null(FriendsText.StateLine(hidden, DateTime.Now));
+        }
+
+        [Fact]
+        public void TheGameNameComesFromSteamThenEachSourceInTurn()
+        {
+            var asked = new List<string>();
+            Func<uint, string> library = id => { asked.Add("library"); return id == 570 ? "Dota 2" : null; };
+            Func<uint, string> recent = id => { asked.Add("recent"); return id == 2436940 ? "Sephiria" : null; };
+            Func<uint, string> store = id => { asked.Add("store"); return id == 10 ? "Counter-Strike" : null; };
+
+            Assert.Equal("Steam says", FriendsText.GameName(new SteamFriend { AppId = 570, GameName = "Steam says" }, library, recent, store));
+            Assert.Empty(asked);
+            Assert.Equal("Dota 2", FriendsText.GameName(new SteamFriend { AppId = 570 }, library, recent, store));
+            Assert.Equal(new[] { "library" }, asked);
+            Assert.Equal("Sephiria", FriendsText.GameName(new SteamFriend { AppId = 2436940 }, library, recent, store));
+            Assert.Equal("Counter-Strike", FriendsText.GameName(new SteamFriend { AppId = 10 }, library, recent, store));
+            Assert.Null(FriendsText.GameName(new SteamFriend { AppId = 20 }, library, recent, store));
+            Assert.Null(FriendsText.GameName(new SteamFriend(), library, recent, store));
+        }
+
+        [Fact]
+        public void AnyFriendsRecentGamesCanNameAnApp()
+        {
+            var recent = new Dictionary<ulong, FriendRecent>
+            {
+                [1] = new FriendRecent { Games = { new RecentGame { AppId = 440, Name = "TF2" } } },
+                [2] = new FriendRecent { Games = { new RecentGame { AppId = 2436940, Name = " " }, new RecentGame { AppId = 2436940, Name = "Sephiria" } } },
+            };
+
+            Assert.Equal("Sephiria", SteamWeb.NameIn(recent, 2436940));
+            Assert.Null(SteamWeb.NameIn(recent, 570));
+            Assert.Null(SteamWeb.NameIn(recent, 0));
+            Assert.Null(SteamWeb.NameIn(null, 440));
+        }
+
+        [Fact]
+        public void TheStoresAnswerGivesTheNameAndAHeaderOnSteamsCdn()
+        {
+            const string Header = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2436940/cb7dc6f4ed2f0012eb557365966be9b69815f7ae/header.jpg?t=1795155791";
+            var detail = SteamAppDetails.ParseStore("{\"2436940\":{\"success\":true,\"data\":{\"type\":\"game\",\"name\":\"Sephiria\",\"header_image\":\"" + Header + "\"}}}", 2436940);
+            Assert.Equal("Sephiria", detail.Name);
+            Assert.Equal(Header, detail.Header);
+            Assert.Null(SteamAppDetails.ParseStore("{\"2436940\":{\"success\":true,\"data\":{\"name\":\"Sephiria\",\"header_image\":\"https://example.com/header.jpg\"}}}", 2436940).Header);
+            Assert.Null(SteamAppDetails.ParseStore("{\"2436940\":{\"success\":false}}", 2436940));
+            Assert.Null(SteamAppDetails.ParseStore("not json", 2436940));
+        }
+
+        [Fact]
+        public void OnlySteamsHeaderAddressesAreFetchedAndTheyAreKeptByAppId()
+        {
+            Assert.Equal("2436940.jpg", SteamPictures.HeaderFileName("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2436940/cb7dc6f4ed2f0012eb557365966be9b69815f7ae/header.jpg?t=1795155791"));
+            Assert.Equal("3164500.jpg", SteamPictures.HeaderFileName("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3164500/header.jpg?t=1785744977"));
+            Assert.Equal("440.jpg", SteamPictures.HeaderFileName("https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/440/header.jpg"));
+            Assert.Null(SteamPictures.HeaderFileName("http://shared.akamai.steamstatic.com/store_item_assets/steam/apps/440/header.jpg"));
+            Assert.Null(SteamPictures.HeaderFileName("https://example.com/store_item_assets/steam/apps/440/header.jpg"));
+            Assert.Null(SteamPictures.HeaderFileName("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/../header.jpg"));
+            Assert.Null(SteamPictures.HeaderFileName(null));
+            Assert.Equal("0123456789abcdef0123456789abcdef01234567.jpg", SteamPictures.AvatarFileName("https://avatars.steamstatic.com/0123456789abcdef0123456789abcdef01234567_full.jpg"));
+        }
+
+        [Fact]
+        public void StoreDetailsAreAskedOnceKeptOnDiskAndAMissIsAskedAgainAfterAnHour()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "nagi-app-details-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                var file = Path.Combine(folder, SteamAppDetails.FileName);
+                var at = new DateTime(2026, 12, 4, 12, 0, 0, DateTimeKind.Utc);
+                var asks = new List<uint>();
+                var store = new Dictionary<uint, string> { [2436940] = "Sephiria" };
+                var names = new SteamAppDetails(file, id => { asks.Add(id); return Task.FromResult(store.TryGetValue(id, out var n) ? new SteamAppDetail { Name = n } : null); }, () => at);
+                var changes = 0;
+                names.Changed += () => changes++;
+
+                Assert.Equal("Sephiria", names.Name(2436940));
+                Assert.Equal("Sephiria", names.Name(2436940));
+                Assert.Null(names.Name(5));
+                Assert.Null(names.Name(5));
+                Assert.Null(names.Name(0));
+                Assert.Equal(new uint[] { 2436940, 5 }, asks);
+                Assert.Equal(1, changes);
+
+                at = at.AddHours(1);
+                store[5] = "Found later";
+                Assert.Equal("Found later", names.Name(5));
+
+                var reloaded = new SteamAppDetails(file, id => throw new InvalidOperationException("asked again"), () => at);
+                Assert.Equal("Sephiria", reloaded.Name(2436940));
+                Assert.Equal("Found later", reloaded.Name(5));
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [Fact]
+        public async Task StoreAnswersArrivingTogetherAreAllSaved()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "nagi-app-details-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                var file = Path.Combine(folder, SteamAppDetails.FileName);
+                var go = new TaskCompletionSource<bool>();
+                var details = new SteamAppDetails(file, async id =>
+                {
+                    await go.Task.ConfigureAwait(false);
+                    return new SteamAppDetail { Name = "Game " + id };
+                });
+                var ids = Enumerable.Range(1, 30).Select(i => (uint)i).ToList();
+                var asked = ids.Select(details.DetailAsync).ToList();
+                go.SetResult(true);
+                await Task.WhenAll(asked);
+
+                var reloaded = new SteamAppDetails(file, id => throw new InvalidOperationException("asked again"));
+                Assert.All(ids, id => Assert.Equal("Game " + id, reloaded.Name(id)));
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [Fact]
+        public void RecentGamesAreDueWhenMissingOrStaleAndRetryWithAGrowingWait()
+        {
+            var at = new DateTime(2026, 12, 4, 12, 0, 0, DateTimeKind.Utc);
+
+            Assert.True(FriendGames.Due(null, at));
+            Assert.False(FriendGames.Due(new FriendRecent { At = at.AddHours(-5) }, at));
+            Assert.True(FriendGames.Due(new FriendRecent { At = at.AddHours(-6) }, at));
+            Assert.False(FriendGames.Due(new FriendRecent { At = at, Failures = 1, RetryAt = at.AddSeconds(1) }, at));
+            Assert.True(FriendGames.Due(new FriendRecent { At = at.AddDays(-1), Failures = 1, RetryAt = at }, at));
+
+            Assert.Equal(TimeSpan.FromSeconds(15), FriendGames.WaitAfter(1));
+            Assert.Equal(TimeSpan.FromSeconds(30), FriendGames.WaitAfter(2));
+            Assert.Equal(TimeSpan.FromSeconds(60), FriendGames.WaitAfter(3));
+            Assert.Equal(FriendGames.MaxWait, FriendGames.WaitAfter(20));
+        }
+
+        [Fact]
+        public void RecentGamesAreReadFromSteamsAnswer()
+        {
+            var answer = SteamWeb.Parse("{\"response\":{\"total_count\":2,\"games\":[" +
+                "{\"appid\":570,\"name\":\"Dota 2\",\"playtime_2weeks\":95,\"playtime_forever\":12000}," +
+                "{\"appid\":440,\"name\":\"TF2\",\"playtime_forever\":30}]}}");
+
+            var games = SteamWeb.RecentGames(answer);
+
+            Assert.Equal(2, games.Count);
+            Assert.Equal(570, games[0].AppId);
+            Assert.Equal("Dota 2", games[0].Name);
+            Assert.Equal(95, games[0].TwoWeeksMinutes);
+            Assert.Equal(12000, games[0].TotalMinutes);
+            Assert.Equal(0, games[1].TwoWeeksMinutes);
+        }
+
+        [Fact]
+        public void FriendsOfAGameArePlayersNowThenRecentPlayersEachByName()
+        {
+            var friends = new[]
+            {
+                Friend(1, "Zoe", FriendState.Online, 570),
+                Friend(2, "Bob", FriendState.Offline),
+                Friend(3, "Amy", FriendState.Online, 570),
+                Friend(4, "Cid", FriendState.Online),
+                Friend(5, "Dan", FriendState.Online, 440),
+                Friend(6, "Eve", FriendState.Offline),
+            };
+            var recent = new Dictionary<ulong, FriendRecent>
+            {
+                [2] = new FriendRecent { Games = { new RecentGame { AppId = 570, TwoWeeksMinutes = 60, TotalMinutes = 600 } } },
+                [3] = new FriendRecent { Games = { new RecentGame { AppId = 570, TwoWeeksMinutes = 10, TotalMinutes = 1200 } } },
+                [4] = new FriendRecent { Games = { new RecentGame { AppId = 570, TwoWeeksMinutes = 0, TotalMinutes = 50 } } },
+                [6] = new FriendRecent { Games = { new RecentGame { AppId = 440, TwoWeeksMinutes = 30, TotalMinutes = 30 } } },
+            };
+
+            var of = GameFriends.For(570, friends, recent);
+
+            Assert.Equal(new[] { "Amy", "Zoe", "Bob" }, of.Select(f => f.Friend.Name));
+            Assert.Equal(new[] { true, true, false }, of.Select(f => f.PlayingNow));
+            Assert.Equal(new[] { 1200, 0, 600 }, of.Select(f => f.TotalMinutes));
+            Assert.Empty(GameFriends.For(0, friends, recent));
+        }
+
+        [Fact]
+        public void TheGlanceNamesTheFirstPlayerOrCountsTheRest()
+        {
+            var amy = Friend(1, "Amy", FriendState.Online, 570);
+            var bob = Friend(2, "Bob", FriendState.Online, 570);
+            var cid = Friend(3, "Cid", FriendState.Offline);
+
+            Assert.Null(FriendsText.Glance(new List<FriendOfGame>()));
+            Assert.Equal("Amy is in-game now", FriendsText.Glance(new List<FriendOfGame> { new FriendOfGame { Friend = amy, PlayingNow = true }, new FriendOfGame { Friend = cid } }));
+            Assert.Equal("Amy and 1 more are in-game now", FriendsText.Glance(new List<FriendOfGame> { new FriendOfGame { Friend = amy, PlayingNow = true }, new FriendOfGame { Friend = bob, PlayingNow = true } }));
+            Assert.Equal("Cid plays this", FriendsText.Glance(new List<FriendOfGame> { new FriendOfGame { Friend = cid } }));
+            Assert.Equal("2 friends play this", FriendsText.Glance(new List<FriendOfGame> { new FriendOfGame { Friend = cid }, new FriendOfGame { Friend = cid } }));
+        }
+
+        [Fact]
+        public void TheFriendsGridStopsAtItsEdges()
+        {
+            Assert.Equal(0, FriendsGrid.Step(0, 7, NagiAction.MoveLeft));
+            Assert.Equal(4, FriendsGrid.Step(4, 7, NagiAction.MoveRight));
+            Assert.Equal(6, FriendsGrid.Step(6, 7, NagiAction.MoveRight));
+            Assert.Equal(-4, FriendsGrid.Step(1, 7, NagiAction.MoveUp));
+            Assert.Equal(6, FriendsGrid.Step(3, 7, NagiAction.MoveDown));
+            Assert.Equal(6, FriendsGrid.Step(1, 7, NagiAction.MoveDown));
+            Assert.Equal(5, FriendsGrid.Step(5, 7, NagiAction.MoveDown));
+        }
+
+        [Fact]
+        public void APopUpWaitingWithTheSameKeyGivesWayToTheNewerOne()
+        {
+            var queue = new PopUpQueue();
+            queue.Add(new PopUp("1:Online", null, "Amy", "first"));
+            queue.Add(new PopUp("2:Game", null, "Bob", "second"));
+            queue.Add(new PopUp("1:Online", null, "Amy", "newer"));
+
+            Assert.Equal(2, queue.Count);
+            Assert.Equal("newer", queue.Next().Line);
+            Assert.Equal("second", queue.Next().Line);
+            Assert.Null(queue.Next());
+        }
+
+        [Fact]
+        public void OnlyTheGamePopUpIsOnByDefault()
+        {
+            var settings = new NagiSettings();
+
+            Assert.False(FriendActivity.Wanted(FriendActivityKind.Online, settings));
+            Assert.True(FriendActivity.Wanted(FriendActivityKind.Game, settings));
+        }
+
+        [Fact]
+        public void YourRingFollowsTheStatusYouChose()
+        {
+            Assert.Equal(FriendRing.Online, FriendFace.RingOfStatus(SteamRules.Online));
+            Assert.Equal(FriendRing.Away, FriendFace.RingOfStatus(SteamRules.Away));
+            Assert.Equal(FriendRing.Away, FriendFace.RingOfStatus(SteamRules.Busy));
+            Assert.Equal(FriendRing.Hidden, FriendFace.RingOfStatus(SteamRules.Invisible));
+            Assert.Equal(FriendRing.None, FriendFace.RingOfStatus(SteamRules.Offline));
+        }
+
+        [Fact]
+        public void BusyIsNotOfferedAndASavedBusyComesBackOnline()
+        {
+            Assert.DoesNotContain(SteamRules.Busy, FriendsScreen.StatusOrder);
+            Assert.Equal(SteamRules.Online, SteamRules.SavedStatus(SteamRules.SaveStatus(SteamRules.Busy, DateTime.UtcNow), out _));
+            Assert.Equal(SteamRules.Away, SteamRules.SavedStatus(SteamRules.SaveStatus(SteamRules.Away, DateTime.UtcNow), out _));
+        }
+    }
+}

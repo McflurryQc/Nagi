@@ -23,7 +23,7 @@ namespace Nagi.Core
         public string Label => Words.Say(English);
     }
 
-    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, ProfileName, ProfileAvatar, QuickMenuProfile, ThemesList, ThemesTile, ThemesEditing }
+    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, ProfileName, ProfileAvatar, QuickMenuProfile, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileFailed, SteamSignIn, SteamSignInFailed }
 
     public static class ButtonLabels
     {
@@ -143,6 +143,14 @@ namespace Nagi.Core
                 case HintPlace.ThemesList: return new List<Hint> { On(PadButton.A, "Apply"), On(PadButton.B, "Back") };
                 case HintPlace.ThemesTile: return new List<Hint> { On(PadButton.A, "Change"), On(PadButton.B, "Back") };
                 case HintPlace.ThemesEditing: return new List<Hint> { On(PadButton.A, "Keep"), On(PadButton.B, "Cancel") };
+                case HintPlace.Friends: return new List<Hint> { On(PadButton.A, "Profile"), On(PadButton.View, "Home") };
+                case HintPlace.FriendsMe: return new List<Hint> { On(PadButton.A, "Status") };
+                case HintPlace.FriendsSignIn: return new List<Hint> { On(PadButton.A, "Sign in") };
+                case HintPlace.FriendStatus: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
+                case HintPlace.FriendProfile: return new List<Hint> { On(PadButton.B, "Back") };
+                case HintPlace.FriendProfileFailed: return new List<Hint> { On(PadButton.A, "Try again"), On(PadButton.B, "Back") };
+                case HintPlace.SteamSignIn: return new List<Hint> { On(PadButton.B, "Cancel") };
+                case HintPlace.SteamSignInFailed: return new List<Hint> { On(PadButton.A, "Try again"), On(PadButton.B, "Cancel") };
                 case HintPlace.SettingsSwitch:
                     hints = new List<Hint> { On(PadButton.A, "Switch"), On(PadButton.B, "Back") };
                     break;
@@ -150,7 +158,7 @@ namespace Nagi.Core
                     hints = new List<Hint> { new Hint(LeftRight, "Change"), On(PadButton.B, "Back") };
                     break;
                 case HintPlace.SettingsEntry:
-                    hints = new List<Hint> { On(PadButton.A, canReset ? "Change" : "Add"), On(PadButton.B, "Back") };
+                    hints = new List<Hint> { On(PadButton.A, action ?? (canReset ? "Change" : "Add")), On(PadButton.B, "Back") };
                     break;
                 default: return new List<Hint>();
             }

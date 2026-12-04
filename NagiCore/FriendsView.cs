@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Windows.Media;
+
+namespace Nagi.Core
+{
+    public enum FriendRing { None, Game, Online, Away, Hidden }
+
+    // A friend's avatar as the theme draws it: the picture once it arrives, else the first letter, with a ring for the state.
+    public sealed class FriendFace : Observable
+    {
+        private ImageSource picture;
+
+        public FriendFace(SteamFriend friend, SteamPictures avatars, FriendRing? ring = null)
+        {
+            SteamId = friend.SteamId;
+            Name = friend.Name ?? Words.Say("Steam friend");
+            Letter = TopBar.InitialOf(Name);
+            Ring = ring ?? RingOf(friend);
+            picture = avatars?.Get(friend.AvatarUrl, image => Picture = image);
+        }
+
+        public ulong SteamId { get; }
+        public string Name { get; }
+        public string Letter { get; }
+        public FriendRing Ring { get; }
+
+        public ImageSource Picture
+        {
+            get => picture;
+            private set
+            {
+                Set(ref picture, value);
+                Notify(nameof(PictureVisibility));
+                Notify(nameof(LetterVisibility));
+            }
+        }
+
+        public Visibility PictureVisibility => picture == null ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility LetterVisibility => picture == null ? Visibility.Visible : Visibility.Collapsed;
+
+        public static FriendRing RingOf(SteamFriend friend)
+        {
+            if (friend.InGame) return FriendRing.Game;
+            if (!friend.IsOnline) return FriendRing.None;
+            return friend.State == FriendState.Online ? FriendRing.Online : FriendRing.Away;
+        }
+
+        // The player's own ring follows the status they chose, not what Steam reports for them.
+        public static FriendRing RingOfStatus(int status)
+        {
+            switch (status)
+            {
+                case SteamRules.Online: return FriendRing.Online;
+                case SteamRules.Away:
+                case SteamRules.Busy:
+                case SteamRules.Snooze: return FriendRing.Away;
+                case SteamRules.Invisible: return FriendRing.Hidden;
+                default: return FriendRing.None;
+            }
+        }
+    }
+
+    public sealed class FriendsGlance
+    {
+        public FriendsGlance(FriendFace face, string text, bool inGame)
+        {
+            Face = face;
+            Text = text;
+            InGame = inGame;
+        }
+
+        public FriendFace Face { get; }
+        public string Text { get; }
+        public bool InGame { get; }
+    }
+
+    public sealed class FriendRow
+    {
+        public FriendRow(FriendFace face, string line, bool inGame)
+        {
+            Face = face;
+            Line = line;
+            InGame = inGame;
+        }
+
+        public FriendFace Face { get; }
+        public string Name => Face.Name;
+        public string Line { get; }
+        public bool InGame { get; }
+    }
+
+    public static class FriendsText
+    {
+        public static string Glance(IList<FriendOfGame> friends)
+        {
+            if (friends == null || friends.Count == 0) return null;
+            var now = friends.Where(f => f.PlayingNow).ToList();
+            var first = friends[0].Friend.Name ?? Words.Say("Steam friend");
+            if (now.Count == 1) return Words.Say("{0} is in-game now", first);
+            if (now.Count > 1) return Words.Say("{0} and {1} more are in-game now", first, now.Count - 1);
+            return friends.Count == 1 ? Words.Say("{0} plays this", first) : Words.Say("{0} friends play this", friends.Count);
+        }
+
+        public static string CardLine(FriendOfGame friend)
+        {
+            var total = Hours(friend.TotalMinutes);
+            if (friend.PlayingNow) return total == null ? Words.Say("In-game now") : Words.Say("In-game now · {0} total", total);
+            return total == null ? Words.Say("Played lately") : Words.Say("Played lately · {0} total", total);
+        }
+
+        // The name Steam sent, else the first of the given sources that knows the app.
+        public static string GameName(SteamFriend friend, params Func<uint, string>[] sources) =>
+            friend.GameName ?? (friend.AppId == 0 ? null : sources.Select(source => source(friend.AppId)).FirstOrDefault(name => name != null));
+
+        public static string CardTitle(int count) => Words.Say("FRIENDS WHO PLAY IT · {0}", count);
+
+        public static string Hours(int minutes)
+        {
+            if (minutes <= 0) return null;
+            if (minutes < 60) return Words.Say("{0} min", minutes);
+            var hours = minutes / 60.0;
+            return Words.Say("{0} h", hours < 10 ? Math.Round(hours, 1).ToString("0.#", Words.Culture) : Math.Round(hours).ToString("0", Words.Culture));
+        }
+
+        public static string StateLine(SteamFriend friend, DateTime now)
+        {
+            if (!friend.StateKnown) return null;
+            if (friend.InGame) return friend.GameName ?? Words.Say("In a game");
+            switch (friend.State)
+            {
+                case FriendState.Online: return Words.Say("Online");
+                case FriendState.Away: return Words.Say("Away");
+                case FriendState.Busy: return Words.Say("Busy");
+            }
+
+            return friend.LastOnline == null ? Words.Say("Offline") : Words.Say("Last online {0}", MetaText.Ago(friend.LastOnline.Value.ToLocalTime(), now));
+        }
+
+        public static string Summary(IList<SteamFriend> friends)
+        {
+            var online = friends.Count(f => f.IsOnline);
+            var inGame = friends.Count(f => f.InGame);
+            return inGame == 0 ? Words.Say("{0} online", online) : Words.Say("{0} online · {1} in game", online, inGame);
+        }
+    }
+
+    // Puts friends on the games Home and the game page show: the glance item, the cover avatar and the page's card.
+    public sealed class FriendsOnGames
+    {
+        private readonly SteamAccount steam;
+        private readonly Func<uint, string> libraryName;
+        private readonly List<Func<IEnumerable<HomeGame>>> shown = new List<Func<IEnumerable<HomeGame>>>();
+
+        public FriendsOnGames(SteamAccount steam, Func<uint, string> libraryName)
+        {
+            this.steam = steam;
+            this.libraryName = libraryName;
+            steam.Connection.Changed += RefreshShown;
+            steam.Connection.LoginChanged += RefreshShown;
+        }
+
+        public void Watch(Func<IEnumerable<HomeGame>> games) => shown.Add(games);
+
+        public void Apply(HomeGame game)
+        {
+            if (game == null) return;
+            var friends = Named(steam.FriendsOf(SteamAppIds.Known(game.Game)));
+            if (friends.Count == 0)
+            {
+                game.FriendsGlance = null;
+                game.FriendRows = null;
+                return;
+            }
+
+            var first = friends[0];
+            if (game.FriendsGlance == null || game.FriendsGlance.Face.SteamId != first.Friend.SteamId || game.FriendsGlance.InGame != first.PlayingNow
+                || game.FriendsGlance.Text != FriendsText.Glance(friends))
+                game.FriendsGlance = new FriendsGlance(new FriendFace(first.Friend, steam.Avatars), FriendsText.Glance(friends), first.PlayingNow);
+            game.FriendsTitle = FriendsText.CardTitle(friends.Count);
+            game.FriendRows = friends.Take(3).Select(f => new FriendRow(new FriendFace(f.Friend, steam.Avatars), FriendsText.CardLine(f), f.PlayingNow)).ToList();
+        }
+
+        public void ApplyCovers(IEnumerable<HomeGame> games)
+        {
+            var list = steam.SignedIn ? steam.Friends.List().Where(f => f.InGame && f.AppId != 0).ToList() : new List<SteamFriend>();
+            foreach (var game in games)
+            {
+                var appId = SteamAppIds.Known(game.Game);
+                var friend = appId == null ? null : list.FirstOrDefault(f => f.AppId == appId.Value);
+                if (friend == null) game.FriendOnCover = null;
+                else if (game.FriendOnCover?.SteamId != friend.SteamId) game.FriendOnCover = new FriendFace(friend, steam.Avatars);
+            }
+        }
+
+        public string GameNameOf(SteamFriend friend) => FriendsText.GameName(friend, libraryName, RecentName, steam.AppDetails.Name);
+
+        private string RecentName(uint appId) => SteamWeb.NameIn(steam.Games.Snapshot(), appId);
+
+        private List<FriendOfGame> Named(List<FriendOfGame> friends)
+        {
+            foreach (var f in friends) f.Friend.GameName = GameNameOf(f.Friend);
+            return friends;
+        }
+
+        private void RefreshShown()
+        {
+            foreach (var source in shown)
+            {
+                var games = source().Where(g => g != null).ToList();
+                ApplyCovers(games);
+                foreach (var game in games.Where(g => g.FriendsGlance != null || g.WantsFriends)) Apply(game);
+            }
+        }
+    }
+}

@@ -14,7 +14,7 @@ namespace Nagi.Core.Tests
         {
             var names = SettingsCatalog.Build(new Palette[0]).Select(g => g.Name);
 
-            Assert.Equal(new[] { "Look", "Home", "Library", "Games", "Controls", "Sound", "About" }, names);
+            Assert.Equal(new[] { "Look", "Home", "Library", "Games", "Friends", "Controls", "Sound", "About" }, names);
         }
 
         [Fact]
