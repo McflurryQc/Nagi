@@ -1,0 +1,19 @@
+{
+  "Name": "Lupine",
+  "Light": true,
+  "Colors": {
+    "Background": "#FFFAFAFA",
+    "Surface": "#FFECECEC",
+    "Ink": "#FF212121",
+    "MutedInk": "#FF626262",
+    "Accent": "#FF3264EB",
+    "Focus": "#FF212121",
+    "OnFocus": "#FFFAFAFA",
+    "Scrim": "#F5FAFAFA",
+    "ScrimSoft": "#8CFAFAFA",
+    "Glass": "#B3FCFCFC",
+    "GlassBorder": "#1A000000",
+    "Success": "#FF4A2FD0",
+    "Warning": "#FF026FDE"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "Name": "Ethereal",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF060B1E",
+    "Surface": "#FF131A3A",
+    "Ink": "#FFFFCEAD",
+    "MutedInk": "#FFB49482",
+    "Accent": "#FF7D82D9",
+    "Focus": "#FFFFCEAD",
+    "OnFocus": "#FF060B1E",
+    "Scrim": "#F5060B1E",
+    "ScrimSoft": "#8C060B1E",
+    "Glass": "#85040816",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FF3DDC84",
+    "Warning": "#FFE9BB4F"
+  }
+}

@@ -101,13 +101,11 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void OnlyThePaletteRowOpensThePaletteList()
+        public void OnlyThePaletteRowOpensThemes()
         {
-            var rows = SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows).Where(r => r.OpensPaletteList);
+            var rows = SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows).Where(r => r.OpensThemes);
 
             Assert.Equal(new[] { "Palette" }, rows.Select(r => r.Label));
-            Assert.Equal(new[] { "A Apply", "B Cancel" },
-                HintSets.For(HintPlace.SettingsPalettes, ButtonStyle.Xbox, true).Select(h => h.Key + " " + h.Label));
         }
 
         [Theory]

@@ -265,6 +265,7 @@
     <Visibility x:Key="NagiHomeVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiLibraryVisibility">Visible</Visibility>
     <Visibility x:Key="NagiSettingsVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiThemesVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiQuickMenuVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiSessionCardVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiProfilesVisibility">Collapsed</Visibility>

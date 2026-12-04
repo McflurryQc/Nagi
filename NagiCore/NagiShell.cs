@@ -31,6 +31,7 @@ namespace Nagi.Core
         private readonly TopBar topBar;
         private readonly HintBar hints;
         private readonly SettingsScreen settings;
+        private readonly ThemesScreen themes;
         private readonly QuickMenu quickMenu;
         private readonly MotionPublisher motion;
         private readonly GamePage page;
@@ -46,7 +47,8 @@ namespace Nagi.Core
         private PlayniteMain playnite;
 
         public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, LibraryScreen library, TopBar topBar, HintBar hints,
-            SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion, GamePage page, RunningView runningView, SessionCard sessionCard, ProfilesScreen profiles)
+            SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion, GamePage page, RunningView runningView, SessionCard sessionCard, ProfilesScreen profiles,
+            ThemesScreen themes)
         {
             this.resources = resources;
             this.home = home;
@@ -60,9 +62,12 @@ namespace Nagi.Core
             this.runningView = runningView;
             this.sessionCard = sessionCard;
             this.profiles = profiles;
+            this.themes = themes;
             this.input = input;
             topBar.Picked += Switch;
             settings.FocusMoved += ShowHints;
+            themes.FocusMoved += ShowHints;
+            themes.Closed += ShowHints;
             quickMenu.FocusMoved += ShowHints;
             quickMenu.Closed += ShowHints;
             settings.Closed += () =>
@@ -129,6 +134,7 @@ namespace Nagi.Core
             homeReady = home.Attach(window, playnite, addons);
             library.Attach(window, playnite, addons);
             settings.Attach(window);
+            themes.Attach(window);
             quickMenu.Attach(window, playnite);
             page.Attach(window, playnite, addons, () => Current == NagiScreen.Home ? "Home" : "Library");
             runningView.Attach(window, playnite);
@@ -174,6 +180,7 @@ namespace Nagi.Core
         private void ShowHints()
         {
             if (profiles.IsOpen) hints.Show(profiles.HintPlace);
+            else if (themes.IsOpen) hints.Show(themes.HintPlace);
             else if (settings.IsOpen) hints.Show(settings.HintPlace, settings.CanReset);
             else if (quickMenu.IsOpen) hints.Show(quickMenu.HintPlace);
             else if (sessionCard.IsOpen) hints.Show(HintPlace.SessionCard, false, sessionCard.ActionLabel);

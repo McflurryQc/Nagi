@@ -79,8 +79,11 @@ namespace Nagi.Core
                 Input = new InputRouter(app.Dispatcher);
                 topBar = new TopBar(app.Resources, app.Dispatcher);
                 hints = new HintBar(app.Resources);
-                var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, version,
-                    preview => Publish(appearance, glass, motion, topBar, hints, preview), keys.SourceFor);
+                var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, version, keys.SourceFor);
+                var themesScreen = new ThemesScreen(app.Resources, Settings, motion, palettes, preview => Publish(appearance, glass, motion, topBar, hints, preview),
+                    () => profiles.SignedIn?.Name, () => home?.ThemePreview());
+                settingsScreen.ThemesRequested += themesScreen.Open;
+                themesScreen.LeftSettings += settingsScreen.Close;
                 var keyEntry = new SquareKeyEntry(api, Settings, steamGridDb, settingsScreen);
                 var keyRow = settingsScreen.Row("SteamGridDB key");
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
@@ -92,13 +95,14 @@ namespace Nagi.Core
                 runningView = new RunningView(api, app.Resources, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 sessionCard = new SessionCard(api, app.Resources, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
-                    library = new LibraryScreen(api, app.Resources, motion, () => Settings.Current), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen);
+                    library = new LibraryScreen(api, app.Resources, motion, () => Settings.Current), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen);
                 Input.Listen(page.Handle, page.Owns);
                 Input.Listen(runningView.Handle, runningView.Owns);
                 Input.PadBackPressed += runningView.PadBack;
                 Input.Listen(sessionCard.Handle, sessionCard.Owns);
                 Input.Listen(quickMenu.Handle, quickMenu.Owns);
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
+                Input.Listen(themesScreen.Handle, themesScreen.Owns);
                 Input.Listen(profilesScreen.Handle, profilesScreen.Owns);
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
                 Publish(appearance, glass, motion, topBar, hints, Settings.Current);
@@ -119,7 +123,7 @@ namespace Nagi.Core
             });
         }
 
-        // Applies settings everywhere; the settings screen also passes unsaved ones to preview a palette.
+        // Applies settings everywhere; the Themes screen also passes unsaved ones to preview them.
         private static void Publish(AppearancePublisher appearance, GlassSurfaces glass, MotionPublisher motion, TopBar topBar, HintBar hints,
             NagiSettings settings)
         {

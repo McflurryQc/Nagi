@@ -6,54 +6,10 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Media.Animation;
 
 namespace Nagi.Core
 {
-    public sealed class PaletteItem : Observable
-    {
-        private bool isFocused;
-        private bool isCurrent;
-
-        public PaletteItem(Palette palette)
-        {
-            Id = palette.Id;
-            Name = palette.Name;
-            Background = BrushOf(palette, "Background");
-            Accent = BrushOf(palette, "Accent");
-        }
-
-        public string Id { get; }
-
-        public string Name { get; }
-
-        public Brush Background { get; }
-
-        public Brush Accent { get; }
-
-        public ICommand Pick { get; set; }
-
-        public bool IsFocused
-        {
-            get => isFocused;
-            set => Set(ref isFocused, value);
-        }
-
-        public bool IsCurrent
-        {
-            get => isCurrent;
-            set => Set(ref isCurrent, value);
-        }
-
-        private static Brush BrushOf(Palette palette, string role)
-        {
-            var brush = new SolidColorBrush(palette.Colors.TryGetValue(role, out var color) ? color : Colors.Gray);
-            brush.Freeze();
-            return brush;
-        }
-    }
-
     public static class GridMoves
     {
         // Left and Right move along the row and Up and Down by a whole row; all stop at the edges of the list.
@@ -70,17 +26,13 @@ namespace Nagi.Core
     public sealed class SettingsModel : Observable
     {
         private SettingsGroup group;
-        private bool showingPalettes;
 
-        public SettingsModel(IReadOnlyList<SettingsGroup> groups, IReadOnlyList<PaletteItem> palettes)
+        public SettingsModel(IReadOnlyList<SettingsGroup> groups)
         {
             Groups = groups;
-            Palettes = palettes;
         }
 
         public IReadOnlyList<SettingsGroup> Groups { get; }
-
-        public IReadOnlyList<PaletteItem> Palettes { get; }
 
         public SettingsGroup Group
         {
@@ -88,11 +40,6 @@ namespace Nagi.Core
             set => Set(ref group, value);
         }
 
-        public bool ShowingPalettes
-        {
-            get => showingPalettes;
-            set => Set(ref showingPalettes, value);
-        }
     }
 
     // Nagi settings over the whole screen (NagiSettingsHost, shown through NagiSettingsVisibility): groups on the left,
@@ -106,32 +53,18 @@ namespace Nagi.Core
         private readonly MotionPublisher motion;
         private readonly List<SettingsGroup> groups;
         private readonly SettingsModel model;
-        private readonly Action<NagiSettings> preview;
-        private readonly List<PaletteItem> paletteItems;
         private ContentControl host;
         private int groupIndex;
         private int rowIndex;
         private bool inRows;
-        private int paletteIndex;
-
-        public const int PaletteColumns = 3;
 
         public SettingsScreen(ResourceDictionary resources, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version,
-            Action<NagiSettings> preview, Func<NagiSettings, KeySource> keys = null)
+            Func<NagiSettings, KeySource> keys = null)
         {
             this.resources = resources;
             this.store = store;
             this.motion = motion;
-            this.preview = preview;
-            var paletteList = palettes.ToList();
-            paletteItems = paletteList.Select(p => new PaletteItem(p)).ToList();
-            for (var i = 0; i < paletteItems.Count; i++)
-            {
-                var at = i;
-                paletteItems[i].Pick = new ActionCommand(() => PickPalette(at));
-            }
-
-            groups = SettingsCatalog.Build(paletteList, version, keys);
+            groups = SettingsCatalog.Build(palettes, version, keys);
             for (var g = 0; g < groups.Count; g++)
             {
                 var groupAt = g;
@@ -143,7 +76,7 @@ namespace Nagi.Core
                 }
             }
 
-            model = new SettingsModel(groups, paletteItems);
+            model = new SettingsModel(groups);
             store.Changed += (s, e) => Refresh();
             Refresh();
             ShowFocus();
@@ -153,6 +86,9 @@ namespace Nagi.Core
         public event Action Closed;
 
         public event Action FocusMoved;
+
+        // A on Palette: the Themes screen opens over this one.
+        public event Action ThemesRequested;
 
         public bool IsOpen { get; private set; }
 
@@ -169,7 +105,6 @@ namespace Nagi.Core
         {
             get
             {
-                if (model.ShowingPalettes) return HintPlace.SettingsPalettes;
                 if (!inRows) return HintPlace.SettingsGroups;
                 if (CurrentRow.IsLink) return HintPlace.SettingsLink;
                 if (CurrentRow.IsEntry) return HintPlace.SettingsEntry;
@@ -177,7 +112,7 @@ namespace Nagi.Core
             }
         }
 
-        public bool CanReset => inRows && !model.ShowingPalettes && CurrentRow.IsChanged;
+        public bool CanReset => inRows && CurrentRow.IsChanged;
 
         private SettingsGroup CurrentGroup => groups[groupIndex];
 
@@ -204,12 +139,6 @@ namespace Nagi.Core
 
             var press = input.Kind == InputKind.Press;
             if (!press && input.Kind != InputKind.Repeat) return true;
-            if (model.ShowingPalettes)
-            {
-                HandlePalettes(input.Action, press);
-                return true;
-            }
-
             switch (input.Action)
             {
                 case NagiAction.QuickMenu:
@@ -238,7 +167,7 @@ namespace Nagi.Core
                 case NagiAction.Confirm:
                     if (!press) return true;
                     if (!inRows) EnterRows();
-                    else if (CurrentRow.OpensPaletteList) OpenPalettes();
+                    else if (CurrentRow.OpensThemes) ThemesRequested?.Invoke();
                     else if (CurrentRow.IsLink) OpenLink(CurrentRow);
                     else if (CurrentRow.IsEntry) CurrentRow.Open?.Invoke();
                     else Change(CurrentRow.Activated());
@@ -275,82 +204,9 @@ namespace Nagi.Core
             NagiLog.Info("Settings: opened");
         }
 
-        private void HandlePalettes(NagiAction action, bool press)
+        public void Close()
         {
-            switch (action)
-            {
-                case NagiAction.QuickMenu:
-                    if (press) Close();
-                    return;
-                case NagiAction.Back:
-                    if (press) ClosePalettes(false);
-                    break;
-                case NagiAction.Confirm:
-                    if (press) ClosePalettes(true);
-                    break;
-                case NagiAction.MoveUp:
-                case NagiAction.MoveDown:
-                case NagiAction.MoveLeft:
-                case NagiAction.MoveRight:
-                    var dx = action == NagiAction.MoveRight ? 1 : action == NagiAction.MoveLeft ? -1 : 0;
-                    var dy = action == NagiAction.MoveDown ? 1 : action == NagiAction.MoveUp ? -1 : 0;
-                    var next = GridMoves.Step(paletteIndex, paletteItems.Count, PaletteColumns, dx, dy);
-                    if (next == paletteIndex) return;
-                    paletteIndex = next;
-                    PreviewPalette();
-                    break;
-                default:
-                    return;
-            }
-
-            ShowFocus();
-        }
-
-        private void OpenPalettes()
-        {
-            if (paletteItems.Count == 0) return;
-            var current = paletteItems.FindIndex(p => p.Id == store.Current.Palette);
-            paletteIndex = Math.Max(0, current);
-            foreach (var item in paletteItems) item.IsCurrent = item.Id == store.Current.Palette;
-            model.ShowingPalettes = true;
-            NagiLog.Info("Settings: palette list opened on " + paletteItems[paletteIndex].Id);
-        }
-
-        private void PreviewPalette()
-        {
-            var trial = store.Current.Clone();
-            trial.Palette = paletteItems[paletteIndex].Id;
-            preview(trial);
-        }
-
-        // Moving through the list only previews; A saves the focused palette and B puts back the saved one.
-        private void ClosePalettes(bool apply)
-        {
-            model.ShowingPalettes = false;
-            var chosen = paletteItems[paletteIndex].Id;
-            if (apply && chosen != store.Current.Palette)
-            {
-                store.Update(s => s.Palette = chosen);
-                NagiLog.Info("Settings: Palette is now " + chosen);
-            }
-            else
-            {
-                preview(store.Current);
-                if (!apply) NagiLog.Info("Settings: palette list cancelled, " + store.Current.Palette + " kept");
-            }
-        }
-
-        private void PickPalette(int at)
-        {
-            if (!model.ShowingPalettes) return;
-            paletteIndex = at;
-            ClosePalettes(true);
-            ShowFocus();
-        }
-
-        private void Close()
-        {
-            if (model.ShowingPalettes) ClosePalettes(false);
+            if (!IsOpen) return;
             IsOpen = false;
             resources["NagiSettingsVisibility"] = Visibility.Collapsed;
             Closed?.Invoke();
@@ -401,7 +257,7 @@ namespace Nagi.Core
             groupIndex = groupAt;
             rowIndex = rowAt;
             inRows = true;
-            if (CurrentRow.OpensPaletteList) OpenPalettes();
+            if (CurrentRow.OpensThemes) ThemesRequested?.Invoke();
             else if (CurrentRow.IsLink) OpenLink(CurrentRow);
             else if (CurrentRow.IsEntry) CurrentRow.Open?.Invoke();
             else Change(CurrentRow.Activated());
@@ -445,8 +301,6 @@ namespace Nagi.Core
                 groups[g].IsFocused = !inRows && g == groupIndex;
                 for (var r = 0; r < groups[g].Rows.Count; r++) groups[g].Rows[r].IsFocused = inRows && g == groupIndex && r == rowIndex;
             }
-
-            for (var i = 0; i < paletteItems.Count; i++) paletteItems[i].IsFocused = model.ShowingPalettes && i == paletteIndex;
 
             model.Group = CurrentGroup;
             if (IsOpen) FocusMoved?.Invoke();

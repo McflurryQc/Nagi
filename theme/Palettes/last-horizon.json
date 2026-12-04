@@ -1,0 +1,19 @@
+{
+  "Name": "Last Horizon",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF0C0B0C",
+    "Surface": "#FF1C1A1C",
+    "Ink": "#FFFAFCFB",
+    "MutedInk": "#FFB3B4B3",
+    "Accent": "#FFB59790",
+    "Focus": "#FFFAFCFB",
+    "OnFocus": "#FF0C0B0C",
+    "Scrim": "#F50C0B0C",
+    "ScrimSoft": "#8C0C0B0C",
+    "Glass": "#85090809",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FF3DDC84",
+    "Warning": "#FFF2B134"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "Name": "Vantablack",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF000000",
+    "Surface": "#FF1A1A1A",
+    "Ink": "#FFFFFFFF",
+    "MutedInk": "#FFB2B2B2",
+    "Accent": "#FF8D8D8D",
+    "Focus": "#FFFFFFFF",
+    "OnFocus": "#FF000000",
+    "Scrim": "#F5000000",
+    "ScrimSoft": "#8C000000",
+    "Glass": "#85090909",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FF3DDC84",
+    "Warning": "#FFF2B134"
+  }
+}

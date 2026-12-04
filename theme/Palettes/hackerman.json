@@ -1,0 +1,19 @@
+{
+  "Name": "Hackerman",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF0B0C16",
+    "Surface": "#FF151828",
+    "Ink": "#FFDDF7FF",
+    "MutedInk": "#FF9EB0B9",
+    "Accent": "#FF82FB9C",
+    "Focus": "#FFDDF7FF",
+    "OnFocus": "#FF0B0C16",
+    "Scrim": "#F50B0C16",
+    "ScrimSoft": "#8C0B0C16",
+    "Glass": "#85080910",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FF4FE88F",
+    "Warning": "#FF50F7D4"
+  }
+}

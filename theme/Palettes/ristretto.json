@@ -1,0 +1,19 @@
+{
+  "Name": "Ristretto",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF2C2525",
+    "Surface": "#FF3D2F2A",
+    "Ink": "#FFE6D9DB",
+    "MutedInk": "#FFAEA3A4",
+    "Accent": "#FFF38D70",
+    "Focus": "#FFE6D9DB",
+    "OnFocus": "#FF2C2525",
+    "Scrim": "#F52C2525",
+    "ScrimSoft": "#8C2C2525",
+    "Glass": "#85211B1B",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FFADDA78",
+    "Warning": "#FFF9CC6C"
+  }
+}

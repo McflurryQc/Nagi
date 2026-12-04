@@ -97,3 +97,40 @@ muted ink of Everforest and Rosé Pine Dawn is a shade between two of the scheme
   contributors.
 - `kanagawa.json`: Kanagawa, https://github.com/rebelot/kanagawa.nvim, MIT License, by Tommaso Laurenzi (rebelot).
 - `everforest.json`: Everforest, https://github.com/sainnhe/everforest, MIT License, by sainnhe.
+
+### Palettes from Omarchy
+
+These files take their colors from the themes of Omarchy, https://github.com/basecamp/omarchy, read from its
+`themes\<name>\colors.toml` at commit c82aef5e (Osaka Jade at 32481c89, before Omarchy replaced it). Background, surface,
+ink, accent, green and yellow are the theme's own; Nagi derives the rest as above, takes the muted ink as a shade between
+the theme's ink and background for 4.5:1 text, and uses Nagi's or Catppuccin Latte's green and yellow where the theme's
+are grey or too faint to read. Frost is Omarchy's Lumon theme. Flexoki Light is based on Flexoki,
+https://github.com/kepano/flexoki, MIT License, Copyright (c) 2023 Steph Ango.
+
+- `ethereal.json`, `flexoki-light.json`, `hackerman.json`, `last-horizon.json`, `frost.json`, `lupine.json`,
+  `matte-black.json`, `miasma.json`, `osaka-jade.json`, `retro-82.json`, `ristretto.json`, `vantablack.json`,
+  `white.json`
+
+```
+MIT License
+
+Copyright (c) David Heinemeier Hansson
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

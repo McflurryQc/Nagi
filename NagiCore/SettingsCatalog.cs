@@ -62,8 +62,8 @@ namespace Nagi.Core
         public static SettingRow PaletteChoice(IEnumerable<Palette> palettes)
         {
             var options = palettes.Select(p => new SettingOption(p.Id, p.Name)).ToArray();
-            var row = Choice("Palette", "The colours of every screen. A shows them all.", s => s.Palette, (s, v) => s.Palette = v, options);
-            row.OpensPaletteList = true;
+            var row = Choice("Palette", "The colours of every screen. A opens Themes.", s => s.Palette, (s, v) => s.Palette = v, options);
+            row.OpensThemes = true;
             return row;
         }
 
@@ -118,8 +118,8 @@ namespace Nagi.Core
 
         public ICommand Pick { get; set; }
 
-        // A opens the palette list instead of moving to the next palette.
-        public bool OpensPaletteList { get; private set; }
+        // A opens the Themes screen instead of moving to the next palette.
+        public bool OpensThemes { get; private set; }
 
         public object Value => value;
 
@@ -200,6 +200,8 @@ namespace Nagi.Core
         }
 
         public object DefaultValue => get(Defaults);
+
+        public object ValueIn(NagiSettings settings) => get(settings);
 
         public void Write(NagiSettings settings, object newValue) => set(settings, newValue);
 

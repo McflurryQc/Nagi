@@ -1,0 +1,19 @@
+{
+  "Name": "Osaka Jade",
+  "Light": false,
+  "Colors": {
+    "Background": "#FF111C18",
+    "Surface": "#FF23372B",
+    "Ink": "#FFC1C497",
+    "MutedInk": "#FF9A9F7B",
+    "Accent": "#FF509475",
+    "Focus": "#FFC1C497",
+    "OnFocus": "#FF111C18",
+    "Scrim": "#F5111C18",
+    "ScrimSoft": "#8C111C18",
+    "Glass": "#850C1512",
+    "GlassBorder": "#17FFFFFF",
+    "Success": "#FF549E6A",
+    "Warning": "#FF459451"
+  }
+}
