@@ -23,7 +23,7 @@ namespace Nagi.Core
         public string Label => Words.Say(English);
     }
 
-    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, ProfileName, ProfileAvatar, QuickMenuProfile, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain }
+    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, ProfileName, ProfileAvatar, QuickMenuProfile, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, TrophyDetail, TrophyDetailHidden }
 
     public static class ButtonLabels
     {
@@ -144,6 +144,16 @@ namespace Nagi.Core
                 case HintPlace.ThemesTile: return new List<Hint> { On(PadButton.A, "Change"), On(PadButton.B, "Back") };
                 case HintPlace.ThemesEditing: return new List<Hint> { On(PadButton.A, "Keep"), On(PadButton.B, "Cancel") };
                 case HintPlace.Friends: return new List<Hint> { On(PadButton.A, "Profile"), On(PadButton.X, "Message"), On(PadButton.View, "Home") };
+                case HintPlace.Trophies: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.Start, "Order"), On(PadButton.View, "Home") };
+                case HintPlace.TrophiesEmpty: return new List<Hint> { On(PadButton.View, "Home") };
+                case HintPlace.TrophiesOrder: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
+                case HintPlace.GamePageTrophies:
+                case HintPlace.GamePageTrophiesHidden:
+                    hints = new List<Hint> { On(PadButton.A, "Details"), On(PadButton.Start, "Show"), Tabs("Tabs"), On(PadButton.B, "Back") };
+                    if (place == HintPlace.GamePageTrophiesHidden) hints.Insert(1, On(PadButton.Y, "Reveal"));
+                    return hints;
+                case HintPlace.TrophyDetail: return new List<Hint> { On(PadButton.B, "Back") };
+                case HintPlace.TrophyDetailHidden: return new List<Hint> { On(PadButton.Y, "Reveal"), On(PadButton.B, "Back") };
                 case HintPlace.FriendsMe: return new List<Hint> { On(PadButton.A, "Status") };
                 case HintPlace.FriendsSignIn: return new List<Hint> { On(PadButton.A, "Sign in") };
                 case HintPlace.FriendStatus: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };

@@ -149,7 +149,8 @@ namespace Nagi.Core.Tests
         public void TabsStepWithoutWrapping()
         {
             Assert.Equal(GamePageTab.About, PageTabs.Step(GamePageTab.Overview, 1));
-            Assert.Equal(GamePageTab.About, PageTabs.Step(GamePageTab.About, 1));
+            Assert.Equal(GamePageTab.Trophies, PageTabs.Step(GamePageTab.About, 1));
+            Assert.Equal(GamePageTab.Trophies, PageTabs.Step(GamePageTab.Trophies, 1));
             Assert.Equal(GamePageTab.Overview, PageTabs.Step(GamePageTab.Overview, -1));
             Assert.Equal(GamePageTab.Overview, PageTabs.Step(GamePageTab.About, -1));
         }

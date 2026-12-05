@@ -34,6 +34,8 @@ namespace Nagi.Core
         private SquareArt squares;
         private StartupIntro intro;
         private SteamAccount steam;
+        private TrophyStore trophies;
+        private TrophySetup trophySetup;
         private PopUps popUps;
         private readonly RunningGames running = new RunningGames();
         private readonly HashSet<Guid> playing = new HashSet<Guid>();
@@ -90,6 +92,10 @@ namespace Nagi.Core
                 topBar = new TopBar(app.Resources, app.Dispatcher);
                 hints = new HintBar(app.Resources);
                 steam = new SteamAccount(app.Dispatcher, DataDir);
+                trophies = new TrophyStore(() => TrophySource.Find(api), action => app.Dispatcher.BeginInvoke(action));
+                trophySetup = new TrophySetup(api, trophies, Path.Combine(DataDir, "trophy-setup.txt"),
+                    () => shell != null && shell.NagiInFront && !api.Database.Games.Any(g => g.IsRunning || g.IsLaunching),
+                    () => steam.SignedIn && steam.Connection.SteamId != 0 ? steam.Connection.SteamId.ToString() : null, app.Dispatcher);
                 steam.UseProfileFolder(Path.GetDirectoryName(Settings.FilePath));
                 var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, version, keys.SourceFor,
                     () => steam.SignedIn ? Words.Say("Signed in as {0}", steam.Connection.Login.AccountName) : null);
@@ -127,6 +133,7 @@ namespace Nagi.Core
                 Input.Listen(profilesScreen.Handle, profilesScreen.Owns);
                 intro.Listen(Input);
                 StartFriends(api, app, settingsScreen);
+                shell.UseTrophies(new TrophiesScreen(api, app.Resources, trophies, motion));
                 sounds = new SoundBoard(Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId, "Audio"), api.Paths.ConfigurationPath);
                 sounds.Apply(Settings.Current);
                 Input.Delivering += sounds.Delivering;
@@ -261,7 +268,9 @@ namespace Nagi.Core
                 profiles.Attach(Settings, Application.Current.Resources, Application.Current.Dispatcher);
                 sounds.Preload();
                 sounds.Apply(Settings.Current);
-                shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi));
+                shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi, trophies));
+                trophies?.Refresh();
+                trophySetup?.StartLater();
                 popUps?.Attach(Application.Current.MainWindow);
                 steam?.Connection.Start();
                 if (profiles.AskAtStart) profilesScreen.Open(true);
@@ -312,6 +321,7 @@ namespace Nagi.Core
             if (!active) return;
             running.Stopped(args.Game.Id);
             if (playing.Remove(args.Game.Id) && playing.Count == 0) steam?.Connection.GameStopped();
+            trophies?.Refresh();
             var cancelled = launch != null && launch.WasCancelled(args.Game.Id);
             launch?.Stopped(args.Game.Id);
             shell?.AfterGame();

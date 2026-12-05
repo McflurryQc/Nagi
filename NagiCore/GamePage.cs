@@ -58,9 +58,10 @@ namespace Nagi.Core
         private GamePageTab tab;
 
         public GamePageModel(HomeGame info, string backLabel, IList<GameFact> facts, IList<GameFact> allFacts, bool hasDescription,
-            Action<GamePageTab> pickTab)
+            Action<GamePageTab> pickTab, TrophyTabModel trophies = null)
         {
             Info = info;
+            Trophies = trophies ?? new TrophyTabModel();
             BackLabel = backLabel;
             InstallText = Core.InstallText.For(info.Game.IsInstalled, info.Game.InstallSize);
             Facts = facts;
@@ -86,6 +87,7 @@ namespace Nagi.Core
         public bool HasFacts => Facts.Count > 0;
         public bool HasDescription { get; }
         public IList<PageTabItem> Tabs { get; }
+        public TrophyTabModel Trophies { get; }
 
         public BeatCard Beat
         {
@@ -108,7 +110,7 @@ namespace Nagi.Core
             {
                 var trophies = Info.Trophies;
                 if (trophies == null) return null;
-                return trophies.IsComplete ? Words.Say("All unlocked") : Words.Say("{0}% unlocked", Math.Round(trophies.Fraction * 100, MidpointRounding.AwayFromZero));
+                return trophies.IsComplete ? Words.Say("All unlocked") : Words.Say("{0}% unlocked", Math.Floor(trophies.Fraction * 100));
             }
         }
 
@@ -122,10 +124,12 @@ namespace Nagi.Core
                 Set(ref tab, value);
                 foreach (var item in Tabs) item.IsCurrent = item.Tab == value;
                 Notify(nameof(IsAbout));
+                Notify(nameof(IsTrophies));
             }
         }
 
         public bool IsAbout => tab == GamePageTab.About;
+        public bool IsTrophies => tab == GamePageTab.Trophies;
     }
 
     // Nagi's game page: Playnite's details view (PART_ElemGameDetails) with the theme's NagiGamePage layer, which Nagi Core
@@ -156,6 +160,9 @@ namespace Nagi.Core
         private int actionIndex;
         private ScrollGlide glide;
         private DispatcherTimer countRefresh;
+        private GamePageTab nextTab = GamePageTab.Overview;
+        private Trophy nextTrophy;
+        private readonly TrophyTab trophyTab = new TrophyTab();
 
         public GamePage(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings)
         {
@@ -165,13 +172,18 @@ namespace Nagi.Core
             this.running = running;
             this.settings = settings;
             entrance = new TextEntrance(motion);
+            trophyTab.FocusMoved += () => FocusMoved?.Invoke();
+            trophyTab.LeftList += () => FocusAction(actionIndex);
         }
 
         public event Action FocusMoved;
 
         public bool IsOpen => details != null && details.IsVisible && model != null;
 
-        public HintPlace HintPlace => model?.Tab == GamePageTab.About ? HintPlace.GamePageAbout : HintPlace.GamePage;
+        public HintPlace HintPlace =>
+            model?.Tab == GamePageTab.About ? HintPlace.GamePageAbout
+            : model?.Tab == GamePageTab.Trophies && trophyTab.HintPlace != HintPlace.None ? trophyTab.HintPlace
+            : HintPlace.GamePage;
 
         public string ActionLabel => actionIndex == 0 ? model?.Info.MainAction : HintSets.GameSettings;
 
@@ -196,7 +208,9 @@ namespace Nagi.Core
                 if ((bool)e.NewValue) details.Dispatcher.BeginInvoke(new Action(Opened), DispatcherPriority.Loaded);
                 else Closed();
             };
-            details.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));            api.Database.Games.ItemUpdated += (s, e) =>
+            details.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
+            trophyTab.Attach(details);
+            api.Database.Games.ItemUpdated += (s, e) =>
             {
                 var shown = model?.Info.Game.Id;
                 if (shown == null || e.UpdatedItems?.Any(u => u.NewData?.Id == shown) != true) return;
@@ -209,12 +223,14 @@ namespace Nagi.Core
 
         public bool Owns(PadButton button) => InFront && button != PadButton.B && button != PadButton.Guide;
 
-        // The page takes every button but B (Playnite closes the view) and Guide (the Quick menu opens over the page).
+        // The page takes every button but B (Playnite closes the view, unless a trophy or the show list is open over it) and
+        // Guide (the Quick menu opens over the page).
         public bool Handle(NagiInput input)
         {
             if (!InFront) return false;
             var press = input.Kind == InputKind.Press;
             var acts = press || input.Kind == InputKind.Repeat;
+            if (model.Tab == GamePageTab.Trophies && trophyTab.Handle(input)) return true;
             switch (input.Action)
             {
                 case NagiAction.Back:
@@ -243,7 +259,11 @@ namespace Nagi.Core
             return true;
         }
 
-        public void Focus() => details?.Dispatcher.BeginInvoke(new Action(() => FocusAction(actionIndex)), DispatcherPriority.ContextIdle);
+        public void Focus() => details?.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (model?.Tab == GamePageTab.Trophies && trophyTab.InList) VisualTree.Named<FrameworkElement>(details, TrophyTab.FocusName)?.Focus();
+            else FocusAction(actionIndex);
+        }), DispatcherPriority.ContextIdle);
 
         public void RefreshAction()
         {
@@ -255,7 +275,11 @@ namespace Nagi.Core
         private void Opened()
         {
             if (!details.IsVisible || !(playnite.SelectedGameId is Guid id)) return;
-            if (!Build(id)) return;
+            trophyTab.Start(nextTrophy);
+            var built = Build(id);
+            nextTab = GamePageTab.Overview;
+            nextTrophy = null;
+            if (!built) return;
             actionIndex = 0;
             details.Opacity = 0;
             var fade = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Move) { EasingFunction = motion.MoveEase });
@@ -263,6 +287,13 @@ namespace Nagi.Core
             var page = VisualTree.Named<FrameworkElement>(details, PageName);
             if (page != null) entrance.Play(page);
             FocusAction(0);
+        }
+
+        // The tab the page opens on next, and the trophy focused there; Overview otherwise.
+        public void OpenNextOn(GamePageTab tab, Trophy trophy)
+        {
+            nextTab = tab;
+            nextTrophy = trophy;
         }
 
         public PlayerCounts Counts { get; set; }
@@ -290,7 +321,7 @@ namespace Nagi.Core
                 return false;
             }
 
-            var tab = model?.Tab ?? GamePageTab.Overview;
+            var tab = model?.Tab ?? nextTab;
             var info = new HomeGame(game, key => details.TryFindResource(key) as Geometry) { LogoPath = HomeGame.LogoPathFor(api, game) };
             info.RefreshMeta(DateTime.Now);
             info.RefreshAction();
@@ -298,7 +329,7 @@ namespace Nagi.Core
             info.Logo = ArtLoader.Decode(info.LogoPath, LogoDecodeWidth);
             var source = GameFactSource.From(game);
             model = new GamePageModel(info, backLabel(), GameFacts.Card(source), GameFacts.About(source),
-                !string.IsNullOrWhiteSpace(game.Description), ShowTab) { Tab = tab };
+                !string.IsNullOrWhiteSpace(game.Description), ShowTab, trophyTab.Model) { Tab = tab };
             page.DataContext = model;
             var scroller = VisualTree.Named<ScrollViewer>(details, ScrollName);
             if (glide == null && scroller != null) glide = new ScrollGlide(scroller, motion);
@@ -332,17 +363,20 @@ namespace Nagi.Core
             if (achievements == null && hltb == null)
             {
                 NagiLog.Info("Game page: no HowLongToBeat or Playnite Achievements data");
+                trophyTab.Use(null);
                 return;
             }
 
             var game = shown.Info.Game;
             Task.Run(() =>
             {
-                var trophies = achievements?.Read(game.Id);
+                var set = achievements?.For(game.Id);
+                var trophies = set?.Count;
                 var times = hltb?.Read(game.Id);
                 details.Dispatcher.BeginInvoke(new Action(() =>
                 {
                     shown.Info.Trophies = trophies;
+                    if (shown == model) trophyTab.Use(set);
                     shown.Beat = BeatCard.For(times, settings().HltbTimes, game.Playtime);
                     NagiLog.Info($"Game page: {game.Name} cards: times {(shown.Beat != null ? "yes" : "no")}, facts {(shown.HasFacts ? "yes" : "no")}, trophies {(trophies != null ? trophies.Text : "no")}");
                 }));
@@ -352,6 +386,7 @@ namespace Nagi.Core
         private void ShowTab(GamePageTab tab)
         {
             if (model == null || model.Tab == tab) return;
+            if (model.Tab == GamePageTab.Trophies) trophyTab.TabLeft();
             model.Tab = tab;
             glide?.Reset();
             FocusMoved?.Invoke();

@@ -106,6 +106,17 @@
     <SolidColorBrush x:Key="NagiSuccessBrush" Color="{DynamicResource NagiSuccessColor}" />
     <SolidColorBrush x:Key="NagiWarningBrush" Color="{DynamicResource NagiWarningColor}" />
 
+    <!-- Trophy grades keep their metal in every palette. -->
+    <LinearGradientBrush x:Key="NagiGradePlatinumBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFFFFFFF" Offset="0" />
+        <GradientStop Color="#FFD8EAFF" Offset="0.35" />
+        <GradientStop Color="#FFC4B8F4" Offset="0.62" />
+        <GradientStop Color="#FF8CA8E0" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="NagiGradeGoldBrush" Color="#FFE8C46A" />
+    <SolidColorBrush x:Key="NagiGradeSilverBrush" Color="#FFB8BBC0" />
+    <SolidColorBrush x:Key="NagiGradeBronzeBrush" Color="#FFCD8E5E" />
+
     <!-- Text over art sits on the full scrim, glass, surface or background: those keep 4.5:1 on any art. The soft
          scrim only dims art. A scrim edge fades in under this mask so the full strength starts where the text does. -->
     <LinearGradientBrush x:Key="NagiFadeInMask" StartPoint="0,0" EndPoint="0,1">
@@ -329,6 +340,9 @@
     <Visibility x:Key="NagiIntroVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiProfilesVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiFriendsVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiTrophiesVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiChatVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiFriendsUnreadVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiSignInVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiFriendsPillVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiFriendsOnlineDot">Collapsed</Visibility>
