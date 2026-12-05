@@ -180,16 +180,19 @@ namespace Nagi.Core
         }
     }
 
-    public enum GamePageTab { Overview, About, Trophies }
+    public enum GamePageTab { Overview, About, Trophies, Timeline }
 
     public static class PageTabs
     {
-        public static readonly GamePageTab[] Order = { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies };
+        public static IReadOnlyList<GamePageTab> For(bool timeline) =>
+            timeline
+                ? new[] { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies, GamePageTab.Timeline }
+                : new[] { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies };
 
-        public static GamePageTab Step(GamePageTab current, int by)
+        public static GamePageTab Step(IReadOnlyList<GamePageTab> tabs, GamePageTab current, int by)
         {
-            var at = Array.IndexOf(Order, current) + by;
-            return Order[Math.Max(0, Math.Min(Order.Length - 1, at))];
+            var at = Math.Max(0, tabs.ToList().IndexOf(current)) + by;
+            return tabs[Math.Max(0, Math.Min(tabs.Count - 1, at))];
         }
     }
 }

@@ -134,10 +134,9 @@ namespace Nagi.Core
         public const string FocusName = "NagiGamePageTrophiesFocus";
         public const string ListName = "NagiGamePageTrophyList";
         private const int PageSize = 24;
-        private const int IconDecodeWidth = 128;
         private const double RowRoom = 8;
 
-        private readonly Dictionary<string, ImageSource> pictures = new Dictionary<string, ImageSource>();
+        private readonly TrophyPictures icons;
         private readonly HashSet<string> revealed = new HashSet<string>();
         private FrameworkElement details;
         private TrophySet set;
@@ -147,6 +146,11 @@ namespace Nagi.Core
         private int row;
         private int choice;
         private Trophy wanted;
+
+        public TrophyTab(TrophyPictures icons = null)
+        {
+            this.icons = icons ?? new TrophyPictures();
+        }
 
         public TrophyTabModel Model { get; } = new TrophyTabModel();
 
@@ -383,7 +387,7 @@ namespace Nagi.Core
                 added.Add(item);
             }
 
-            LoadIcons(added);
+            icons.Load(added, details?.Dispatcher);
         }
 
         private void MoveTo(int index)
@@ -445,26 +449,5 @@ namespace Nagi.Core
             var list = VisualTree.Named<ItemsControl>(details, ListName);
             (list?.Parent as ScrollViewer)?.ScrollToTop();
         }), DispatcherPriority.Loaded);
-
-        // Icons are decoded off the UI thread and kept while Playnite runs.
-        private void LoadIcons(IList<TrophyRow> rows)
-        {
-            foreach (var item in rows) item.Icon = item.Trophy.Icon != null && pictures.TryGetValue(item.Trophy.Icon, out var known) ? known : null;
-            var paths = rows.Where(r => r.Icon == null && r.Trophy.Icon != null).Select(r => r.Trophy.Icon).Distinct().ToList();
-            if (paths.Count == 0 || details == null) return;
-            var dispatcher = details.Dispatcher;
-            Task.Run(() =>
-            {
-                foreach (var path in paths)
-                {
-                    var picture = ArtLoader.Decode(path, IconDecodeWidth);
-                    dispatcher.BeginInvoke(new Action(() =>
-                    {
-                        pictures[path] = picture;
-                        foreach (var item in rows.Where(r => r.Trophy.Icon == path)) item.Icon = picture;
-                    }));
-                }
-            }).ContinueWith(t => NagiLog.Error("Trophies: icons failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
-        }
     }
 }

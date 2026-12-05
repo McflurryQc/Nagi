@@ -18,6 +18,14 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void TheGamesGroupListsTimelineAfterPlayersOnline()
+        {
+            var games = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Games");
+
+            Assert.Equal(new[] { "HowLongToBeat times", "Players online", "Timeline", "SteamGridDB key" }, games.Rows.Select(r => r.Label));
+        }
+
+        [Fact]
         public void TheStoreGroupHoldsCurrencyBothKeysAndKeyshopPrices()
         {
             var store = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Store");

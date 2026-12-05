@@ -36,6 +36,11 @@ purpose and keep their origin in a comment at the top.
   Steam's `webhelper.txt`, Steam's windows found by their SDL class, Nagi brought back when Big Picture closes), ported
   from `SteamShop.cs` in the same fork (Keven's commit f0a3a55). Keven's code, reused by him in Nagi under Nagi's MIT
   License.
+- `NagiCore\GameTimeline.cs`: the rules of a game's timeline (sessions under a minute left out, a session counted on the
+  day it started, play-only days under 30 minutes dropped, "First played" only when the sessions add up to Playnite's
+  play time within 10 minutes or 10 %, the library date ending the list only when it is no later than the oldest day),
+  after `GameTimeline.cs` in the same fork (Keven's commit 90edc7f). Rewritten for Nagi's types; Keven's design, reused
+  by him in Nagi under Nagi's MIT License.
 - `NagiCore\QrCode.cs`: the QR code encoder from Selene, https://github.com/mattxslv/Selene, MIT License, Copyright (c)
   2026 Matthew Silva. Its notice follows.
 - `NagiCore\TrophySetup.cs`: setting Playnite Achievements up from the couch (its first-time page marked done, the Steam

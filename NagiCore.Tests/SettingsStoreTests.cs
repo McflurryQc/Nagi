@@ -43,6 +43,19 @@ namespace Nagi.Core.Tests
             Assert.Equal(ButtonStyle.Xbox, settings.ButtonStyle);
             Assert.True(settings.InterfaceSounds);
             Assert.True(settings.StartupSound);
+            Assert.True(settings.Timeline);
+        }
+
+        [Fact]
+        public void ASavedFileFromBeforeTheTimelineReadsItAsOn()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+            File.WriteAllText(FilePath, "{\"Corners\":12,\"PlayersOnline\":false}");
+
+            var current = NewStore().Current;
+
+            Assert.Equal(12, current.Corners);
+            Assert.True(current.Timeline);
         }
 
         [Fact]
