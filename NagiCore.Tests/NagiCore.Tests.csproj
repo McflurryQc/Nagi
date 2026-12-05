@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NagiCore\NagiCore.csproj" />
+    <Reference Include="System.Security" />
   </ItemGroup>
 
   <ItemGroup>

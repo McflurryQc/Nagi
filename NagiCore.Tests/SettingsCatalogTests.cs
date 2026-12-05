@@ -18,6 +18,49 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void TheStoreGroupHoldsCurrencyBothKeysAndKeyshopPrices()
+        {
+            var store = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Store");
+            var settings = new NagiSettings();
+            foreach (var row in store.Rows) row.Refresh(settings);
+
+            Assert.Equal(new[] { "Currency", "GG.deals key", "IsThereAnyDeal key", "Keyshop prices" }, store.Rows.Select(r => r.Label));
+            Assert.Equal("No key", store.Rows[1].ValueText);
+            Assert.Equal("No key", store.Rows[2].ValueText);
+            Assert.True(settings.KeyshopPrices);
+        }
+
+        [Fact]
+        public void AKeyRowShowsTheLastFourCharactersOrTheRefusal()
+        {
+            var refused = false;
+            var gg = SettingsCatalog.Build(new Palette[0], keyRefused: p => p == SecretPurpose.GgDeals && refused)
+                .SelectMany(g => g.Rows).Single(r => r.Label == "GG.deals key");
+            var settings = new NagiSettings { GgDealsKey = Secret.Protect("0123456789AB12", SecretPurpose.GgDeals) };
+
+            gg.Refresh(settings);
+            Assert.Equal("Key added (…AB12)", gg.ValueText);
+            Assert.DoesNotContain("0123456789", gg.ValueText);
+
+            refused = true;
+            gg.Refresh(settings);
+            Assert.Equal("GG.deals didn't accept the key", gg.ValueText);
+
+            gg.Write(settings, null);
+            Assert.Equal("", settings.GgDealsKey);
+            gg.Refresh(settings);
+            Assert.Equal("No key", gg.ValueText);
+        }
+
+        [Fact]
+        public void AKeySealedForAnotherServiceCountsAsNone()
+        {
+            var itad = Row("IsThereAnyDeal key");
+            itad.Refresh(new NagiSettings { IsThereAnyDealKey = Secret.Protect("abcd1234", SecretPurpose.GgDeals) });
+            Assert.Equal("No key", itad.ValueText);
+        }
+
+        [Fact]
         public void CurrencyFollowsWindowsRegionUntilAnotherCountryIsChosen()
         {
             var currency = Row("Currency");

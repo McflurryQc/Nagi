@@ -28,7 +28,7 @@ namespace Nagi.Core.Tests
             "Home", "Not a SteamGridDB key", "Checking…", "Key not accepted", "SteamGridDB could not be reached",
             "Switch profile", "Return to game", "Close game", "Volume", "Output", "Nagi settings", "Look, screens, controls",
             "Playnite settings", "Libraries, add-ons", "Sleep", "Restart", "Shut down", "Desktop mode", "Exit Playnite", "Cancel",
-            "Installed [game]", "Mute", "Unmute", "Invisible", "Not signed in", "Sign out", "Reply"
+            "Installed [game]", "Mute", "Unmute", "Invisible", "Not signed in", "Sign out", "Reply", "Other shops", "Keyshops", "Lowest ever"
         };
 
         public void Dispose() => Words.Use("en");
@@ -129,6 +129,7 @@ namespace Nagi.Core.Tests
             foreach (StoreMainButton button in Enum.GetValues(typeof(StoreMainButton))) phrases.Add(StorePageText.English(button));
             phrases.UnionWith(StorePageText.ReviewLabels);
             phrases.Add("View");
+            foreach (PriceVerdict verdict in Enum.GetValues(typeof(PriceVerdict))) phrases.Add(PriceVerdicts.English(verdict));
             var constants = File.ReadAllText(Path.Combine(RepoFolder(), "theme", "Constants.xaml"));
             foreach (Match match in Regex.Matches(constants, "x:Key=\"NagiSay\\w+\">([^<]*)<"))
             {

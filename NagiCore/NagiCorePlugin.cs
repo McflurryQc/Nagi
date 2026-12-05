@@ -38,6 +38,8 @@ namespace Nagi.Core
         private TrophyStore trophies;
         private TrophySetup trophySetup;
         private StoreScreen store;
+        private StorePrices prices;
+        private StoreShops shops;
         private PopUps popUps;
         private readonly RunningGames running = new RunningGames();
         private readonly HashSet<Guid> playing = new HashSet<Guid>();
@@ -82,6 +84,9 @@ namespace Nagi.Core
             keys = new SquareKeys(api.Paths.ExtensionsDataPath);
             var steamGridDb = new SteamGridDb(version);
             squares = new SquareArt(Path.Combine(DataDir, "Square"), steamGridDb, () => api.Database.Games.Where(g => !g.Hidden));
+            var priceWeb = PriceWeb.Http(version);
+            prices = new StorePrices(priceWeb, () => Secret.Unprotect(Settings.Current.GgDealsKey, SecretPurpose.GgDeals));
+            shops = new StoreShops(priceWeb, () => Secret.Unprotect(Settings.Current.IsThereAnyDealKey, SecretPurpose.IsThereAnyDeal));
 
             app.Dispatcher.Invoke(() =>
             {
@@ -100,7 +105,8 @@ namespace Nagi.Core
                     () => steam.SignedIn && steam.Connection.SteamId != 0 ? steam.Connection.SteamId.ToString() : null, app.Dispatcher);
                 steam.UseProfileFolder(Path.GetDirectoryName(Settings.FilePath));
                 var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, version, keys.SourceFor,
-                    () => steam.SignedIn ? Words.Say("Signed in as {0}", steam.Connection.Login.AccountName) : null);
+                    () => steam.SignedIn ? Words.Say("Signed in as {0}", steam.Connection.Login.AccountName) : null,
+                    purpose => purpose == SecretPurpose.GgDeals ? prices.KeyRefused : purpose == SecretPurpose.IsThereAnyDeal && shops.KeyRefused);
                 var themesScreen = new ThemesScreen(app.Resources, Settings, motion, palettes, preview => Publish(appearance, glass, motion, topBar, hints, preview),
                     () => profiles.SignedIn?.Name, () => home?.ThemePreview());
                 settingsScreen.ThemesRequested += themesScreen.Open;
@@ -108,6 +114,7 @@ namespace Nagi.Core
                 var keyEntry = new SquareKeyEntry(api, Settings, steamGridDb, settingsScreen);
                 var keyRow = settingsScreen.Row("SteamGridDB key");
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
+                UseStoreKeys(api, app, settingsScreen);
                 page = new GamePage(api, app.Resources, motion, running, () => Settings.Current);
                 profilesScreen = new ProfilesScreen(api, app.Resources, motion, profiles);
                 var quickMenu = new QuickMenu(api, app.Resources, motion, running, settingsScreen, () => shell != null && shell.NagiInFront,
@@ -225,7 +232,8 @@ namespace Nagi.Core
             var players = new PlayerCountClient(version);
             store = new StoreScreen(api, app.Resources, motion, StoreClient.Web(version), new StoreLists(DataDir),
                 StorePictures.Web(Path.Combine(DataDir, "Store", "Pictures"), version), () => Settings.Current.StoreCountry, () => steam != null && steam.SignedIn,
-                new StoreWishlist(steam.Connection), id => players.Fetch(id), () => Settings.Current.PlayersOnline, Input);
+                new StoreWishlist(steam.Connection), id => players.Fetch(id), () => Settings.Current.PlayersOnline, Input,
+                prices, shops, () => Settings.Current.KeyshopPrices);
             store.Page.WishlistRefused += () => popUps?.Show(new PopUp("store:wishlist", null, Words.Say("Wishlist"), Words.Say("Steam didn't change your wishlist")));
             steam.Connection.LoginChanged += () => app.Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -236,6 +244,29 @@ namespace Nagi.Core
             store.Page.SteamRequested += (game, button) => bigPicture.OpenStore(game.AppId);
             store.SteamStoreRequested += () => bigPicture.OpenStore(null);
             shell.UseStore(store);
+        }
+
+        private void UseStoreKeys(IPlayniteAPI api, Application app, SettingsScreen settingsScreen)
+        {
+            var entry = new StoreKeyEntry(api, Settings, settingsScreen);
+            var ggRow = settingsScreen.Row("GG.deals key");
+            var itadRow = settingsScreen.Row("IsThereAnyDeal key");
+            var gg = new StoreKeyService("GG.deals",
+                Words.Say("Your free API key from gg.deals (Settings > API). It stays on this PC, sealed for your Windows account."), SecretPurpose.GgDeals,
+                key => prices.CheckKey(key, StoreCurrencies.For(Settings.Current.StoreCountry, StoreCurrencies.WindowsRegion()).Country), (s, v) => s.GgDealsKey = v);
+            var itad = new StoreKeyService("IsThereAnyDeal",
+                Words.Say("Your free API key from isthereanydeal.com (Settings > API). It stays on this PC, sealed for your Windows account."),
+                SecretPurpose.IsThereAnyDeal, key => shops.CheckKey(key), (s, v) => s.IsThereAnyDealKey = v);
+            if (ggRow != null) ggRow.Open = () => entry.Ask(ggRow, gg);
+            if (itadRow != null) itadRow.Open = () => entry.Ask(itadRow, itad);
+            prices.KeyRefusedChanged += () => app.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (ggRow != null) settingsScreen.Refresh(ggRow);
+            }));
+            shops.KeyRefusedChanged += () => app.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (itadRow != null) settingsScreen.Refresh(itadRow);
+            }));
         }
 
         // Steam app ids of Playnite's Steam games, for the names of the games friends play; built again every 5 minutes.

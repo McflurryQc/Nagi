@@ -1637,3 +1637,105 @@ Peso colombien
 
 Peruvian sol
 Sol péruvien
+
+Other shops
+Autres boutiques
+
+Keyshops
+Revendeurs de clés
+
+Lowest ever
+Plus bas historique
+
+Your free API key from gg.deals (Settings > API). It stays on this PC, sealed for your Windows account.
+Votre clé API gratuite de gg.deals (Settings > API). Elle reste sur ce PC, scellée pour votre compte Windows.
+
+Your free API key from isthereanydeal.com (Settings > API). It stays on this PC, sealed for your Windows account.
+Votre clé API gratuite de isthereanydeal.com (Settings > API). Elle reste sur ce PC, scellée pour votre compte Windows.
+
+{0} didn't accept the key
+{0} a refusé la clé
+
+Key added ({0})
+Clé ajoutée ({0})
+
+DRM: {0}
+DRM : {0}
+
+Code {0}
+Code {0}
+
+Ends {0}
+Jusqu'au {0}
+
+Historical low
+Plus bas historique
+
+Shop low
+Plus bas de la boutique
+
+All prices
+Tous les prix
+
+The shop list can't be reached right now
+La liste des boutiques est injoignable pour le moment
+
+Prices in US dollars. An IsThereAnyDeal key (Nagi settings > Store) gives every shop's price in your currency.
+Prix en dollars américains. Une clé IsThereAnyDeal (Paramètres Nagi > Boutique) donne le prix de chaque boutique dans votre devise.
+
+Shops from IsThereAnyDeal
+Boutiques selon IsThereAnyDeal
+
+Shops from CheapShark
+Boutiques selon CheapShark
+
+{0} could not be reached
+{0} est injoignable
+
+Prices from GG.deals
+Prix selon GG.deals
+
+Prices from CheapShark
+Prix selon CheapShark
+
+Lowest {0}
+Plus bas{N}: {0}
+
+Keyshops {0}
+Revendeurs{N}: {0}
+
+GG.deals key
+Clé GG.deals
+
+Your free API key from gg.deals (Settings > API), for keyshop prices and prices in your currency.
+Votre clé API gratuite de gg.deals (Settings > API), pour les prix des revendeurs de clés et les prix dans votre devise.
+
+IsThereAnyDeal key
+Clé IsThereAnyDeal
+
+Your free API key from isthereanydeal.com (Settings > API), for every shop's price in your currency.
+Votre clé API gratuite de isthereanydeal.com (Settings > API), pour le prix de chaque boutique dans votre devise.
+
+Keyshop prices
+Prix des revendeurs de clés
+
+Prices from key resellers in the price check, always marked as keyshops.
+Les prix des revendeurs de clés dans la vérification des prix, toujours signalés comme tels.
+
+Shops
+Boutiques
+
+Open shop
+Ouvrir la boutique
+
+GG.deals
+GG.deals
+
+Cheaper elsewhere
+Moins cher ailleurs
+
+Good price
+Bon prix
+
+Wait for a sale
+Attendre une promo

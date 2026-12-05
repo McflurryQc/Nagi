@@ -18,7 +18,9 @@ namespace Nagi.Core
             .Where(p => p.CanRead && p.CanWrite)
             .ToArray();
 
-        private static readonly PropertyInfo[] SharedProperties = Properties.Where(p => p.Name == nameof(NagiSettings.SteamGridDbKey)).ToArray();
+        private static readonly PropertyInfo[] SharedProperties = Properties
+            .Where(p => p.Name == nameof(NagiSettings.SteamGridDbKey) || p.Name == nameof(NagiSettings.GgDealsKey) || p.Name == nameof(NagiSettings.IsThereAnyDealKey))
+            .ToArray();
 
         private readonly string sharedPath;
         private readonly Action<string, Exception> onError;
@@ -146,6 +148,8 @@ namespace Nagi.Core
             settings.Palette = string.IsNullOrWhiteSpace(settings.Palette) ? Palette.DefaultId : settings.Palette.Trim();
             settings.Accent = settings.Accent?.Trim() ?? "";
             settings.SteamGridDbKey = settings.SteamGridDbKey?.Trim() ?? "";
+            settings.GgDealsKey = settings.GgDealsKey?.Trim() ?? "";
+            settings.IsThereAnyDealKey = settings.IsThereAnyDealKey?.Trim() ?? "";
             settings.DefaultShelf = string.IsNullOrWhiteSpace(settings.DefaultShelf) ? new NagiSettings().DefaultShelf : settings.DefaultShelf.Trim();
         }
 

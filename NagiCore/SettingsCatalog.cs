@@ -320,7 +320,7 @@ namespace Nagi.Core
         public const string SquareTilesNeedAKey = "Needs a SteamGridDB key (Games) for square art; until then tiles show the top of each cover.";
 
         public static List<SettingsGroup> Build(IEnumerable<Palette> palettes, string version = "", Func<NagiSettings, KeySource> keys = null,
-            Func<string> steamAccount = null)
+            Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null)
         {
             var keySource = keys ?? (s => SquareKeys.OwnKey(s) != null ? KeySource.Own : KeySource.None);
             var squareTiles = SettingRow.Switch("Square tiles", "Square art on Home's shelf, from SteamGridDB. Library keeps its covers.",
@@ -369,7 +369,14 @@ namespace Nagi.Core
                         s => s.FriendMessagePopUps, (s, v) => s.FriendMessagePopUps = v)),
                 new SettingsGroup("Store",
                     SettingRow.Choice("Currency", "The country whose Steam prices the Store shows.",
-                        s => StoreCurrencies.For(s.StoreCountry, StoreCurrencies.WindowsRegion()).Country, (s, v) => s.StoreCountry = (string)v == RegionCountry() ? "" : (string)v, CurrencyOptions)),
+                        s => StoreCurrencies.For(s.StoreCountry, StoreCurrencies.WindowsRegion()).Country, (s, v) => s.StoreCountry = (string)v == RegionCountry() ? "" : (string)v, CurrencyOptions),
+                    SettingRow.Entry("GG.deals key", "Your free API key from gg.deals (Settings > API), for keyshop prices and prices in your currency.",
+                        s => StoreKeyStatus(s.GgDealsKey, SecretPurpose.GgDeals, "GG.deals", keyRefused), s => s.GgDealsKey.Length > 0, s => s.GgDealsKey = ""),
+                    SettingRow.Entry("IsThereAnyDeal key", "Your free API key from isthereanydeal.com (Settings > API), for every shop's price in your currency.",
+                        s => StoreKeyStatus(s.IsThereAnyDealKey, SecretPurpose.IsThereAnyDeal, "IsThereAnyDeal", keyRefused), s => s.IsThereAnyDealKey.Length > 0,
+                        s => s.IsThereAnyDealKey = ""),
+                    SettingRow.Switch("Keyshop prices", "Prices from key resellers in the price check, always marked as keyshops.", s => s.KeyshopPrices,
+                        (s, v) => s.KeyshopPrices = v)),
                 new SettingsGroup("Controls",
                     SettingRow.Choice("Button style", "The button names in hints.", s => s.ButtonStyle, (s, v) => s.ButtonStyle = v,
                         Options<ButtonStyle>("Xbox", "PlayStation", "Nintendo"))),
@@ -392,6 +399,14 @@ namespace Nagi.Core
                 case KeySource.Addon: return "Using the SteamGridDB add-on's key";
                 default: return "No key";
             }
+        }
+
+        public static string StoreKeyStatus(string sealedKey, SecretPurpose purpose, string service, Func<SecretPurpose, bool> refused)
+        {
+            var key = Secret.Unprotect(sealedKey, purpose);
+            if (string.IsNullOrEmpty(key)) return "No key";
+            if (refused != null && refused(purpose)) return Words.Say("{0} didn't accept the key", service);
+            return Words.Say("Key added ({0})", Secret.LastFour(key));
         }
 
         // The region's own country is saved empty, so the Store keeps following Windows' region if it changes.
