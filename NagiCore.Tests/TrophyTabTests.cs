@@ -1,0 +1,96 @@
+using System;
+using System.Linq;
+using Xunit;
+
+namespace Nagi.Core.Tests
+{
+    public class TrophyTabTests : IDisposable
+    {
+        public void Dispose() => Words.Use("en");
+
+        private static Trophy[] Trophies() => new[]
+        {
+            new Trophy { Name = "First", Order = 0, Unlocked = true, Rarity = 60, UnlockedAt = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc) },
+            new Trophy { Name = "Second", Order = 1, Rarity = 2.5 },
+            new Trophy { Name = "Third", Order = 2, Unlocked = true, Rarity = 10, UnlockedAt = new DateTime(2026, 5, 1, 12, 0, 0, DateTimeKind.Utc) },
+            new Trophy { Name = "Fourth", Order = 3 },
+            new Trophy { Name = "Fifth", Order = 4, Rarity = 0.4 },
+        };
+
+        private static string Names(TrophyShow show, TrophyListOrder order) =>
+            string.Join(",", TrophyListing.Of(Trophies(), show, order).Select(t => t.Name));
+
+        [Fact]
+        public void ShowsAllUnlockedOrLocked()
+        {
+            Assert.Equal("First,Second,Third,Fourth,Fifth", Names(TrophyShow.All, TrophyListOrder.Default));
+            Assert.Equal("First,Third", Names(TrophyShow.Unlocked, TrophyListOrder.Default));
+            Assert.Equal("Second,Fourth,Fifth", Names(TrophyShow.Locked, TrophyListOrder.Default));
+        }
+
+        [Fact]
+        public void NewestUnlockedComesFirstThenTheLockedInOrder()
+        {
+            Assert.Equal("Third,First,Second,Fourth,Fifth", Names(TrophyShow.All, TrophyListOrder.NewestUnlocked));
+        }
+
+        [Fact]
+        public void RarestFirstPutsTrophiesWithoutRarityLast()
+        {
+            Assert.Equal("Fifth,Second,Third,First,Fourth", Names(TrophyShow.All, TrophyListOrder.RarestFirst));
+            Assert.Equal("Fifth,Second,Fourth", Names(TrophyShow.Locked, TrophyListOrder.RarestFirst));
+        }
+
+        [Fact]
+        public void TheLabelNamesTheShowAndTheOrder()
+        {
+            Assert.Equal("Locked · Default order", TrophyListing.Label(TrophyShow.Locked, TrophyListOrder.Default));
+        }
+
+        [Fact]
+        public void AHiddenLockedTrophyShowsOnlyOnceRevealed()
+        {
+            var row = new TrophyRow(new Trophy { Name = "Secret ending", Description = "See it all", Hidden = true, Rarity = 3.2 }, false);
+
+            Assert.True(row.Concealed);
+            Assert.Equal("Hidden trophy", row.Name);
+            Assert.Null(row.Description);
+            Assert.Equal("3.2%", row.RarityLine);
+
+            row.Reveal();
+
+            Assert.False(row.Concealed);
+            Assert.Equal("Secret ending", row.Name);
+            Assert.Equal("See it all", row.Description);
+        }
+
+        [Fact]
+        public void AnUnlockedHiddenTrophyShowsLikeAnyOther()
+        {
+            var row = new TrophyRow(new Trophy { Name = "Secret ending", Hidden = true, Unlocked = true }, false);
+
+            Assert.False(row.Concealed);
+            Assert.Equal("Secret ending", row.Name);
+        }
+
+        [Fact]
+        public void WhenSaysTheDateTheProgressOrLocked()
+        {
+            var unlocked = new TrophyRow(new Trophy { Unlocked = true, UnlockedAt = new DateTime(2026, 5, 12, 12, 0, 0, DateTimeKind.Utc) }, false);
+            var counting = new TrophyRow(new Trophy { Progress = 12, ProgressOf = 50 }, false);
+            var locked = new TrophyRow(new Trophy(), false);
+
+            Assert.Equal("May 12, 2026", unlocked.When);
+            Assert.Equal("12 / 50", counting.When);
+            Assert.Null(locked.When);
+            Assert.Equal("Still locked", locked.Status);
+        }
+
+        [Fact]
+        public void GradesHaveNames()
+        {
+            Assert.Equal("Gold", TrophyListing.GradeName(TrophyGrade.Gold));
+            Assert.Equal(Enum.GetValues(typeof(TrophyGrade)).Length, TrophyListing.GradeNames.Length);
+        }
+    }
+}

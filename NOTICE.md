@@ -29,8 +29,16 @@ purpose and keep their origin in a comment at the top.
   in the same fork (Keven's commits f8adf40 and 9864783), with the chat text rules `PlainText`, `Preview` and
   `Sendable` added to `SteamRules.cs` from that fork's version. Keven's code, reused by him in Nagi under Nagi's MIT
   License.
+- `NagiCore\Achievements.cs`: the read of every game for Playnite Achievements 4.3 (`GetCachedGameIds`, then each game
+  as its own screen reads it), ported from `AchievementsData.cs` in the same fork (Keven's commit 8b96a53). Keven's
+  code, reused by him in Nagi under Nagi's MIT License.
 - `NagiCore\QrCode.cs`: the QR code encoder from Selene, https://github.com/mattxslv/Selene, MIT License, Copyright (c)
   2026 Matthew Silva. Its notice follows.
+- `NagiCore\TrophySetup.cs`: setting Playnite Achievements up from the couch (its first-time page marked done, the Steam
+  account given, the quiet check through its refresh entry, the note that resumes a check cut short, the recheck after
+  an update) and Steam desktop's most recent user, from Selene's `SeleneCore\src\AchievementsData.cs` and
+  `SeleneCore\SelenePaths.cs`, https://github.com/mattxslv/Selene, MIT License, Copyright (c) 2026 Matthew Silva. Its
+  notice follows.
 
 ### Selene licence
 

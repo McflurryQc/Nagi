@@ -1067,3 +1067,105 @@ GG!
 
 brb
 Je reviens
+
+Ultra rare
+Ultra rare
+
+Rare
+Rare
+
+Uncommon
+Peu commun
+
+Common
+Commun
+
+Trophies
+Trophées
+
+No unlocks yet
+Aucun trophée débloqué
+
+Latest unlocks
+Derniers trophées
+
+Today
+Aujourd'hui
+
+Yesterday
+Hier
+
+Checking games for trophies… {0} of {1}
+Recherche des trophées… {0} sur {1}
+
+Checking games for trophies…
+Recherche des trophées…
+
+Trophies come from the Playnite Achievements add-on. Install it from Playnite's add-ons to see yours here.
+Les trophées viennent de l'extension Playnite Achievements. Installez-la depuis les extensions de Playnite pour voir les vôtres ici.
+
+This version of Playnite Achievements isn't supported yet
+Cette version de Playnite Achievements n'est pas encore prise en charge
+
+Reading trophies…
+Lecture des trophées…
+
+No trophies yet: play a game with achievements, or wait for the check to finish
+Aucun trophée pour l'instant : jouez à un jeu qui en a, ou attendez la fin de la recherche
+
+Order
+Ordre
+
+Last unlocked
+Dernier trophée
+
+Most complete
+Plus avancés
+
+Least complete
+Moins avancés
+
+Most trophies
+Plus de trophées
+
+Unlocked
+Débloqués
+
+Locked
+Verrouillés
+
+Default order
+Ordre par défaut
+
+Newest unlocked
+Derniers débloqués
+
+Rarest first
+Plus rares d'abord
+
+Bronze
+Bronze
+
+Silver
+Argent
+
+Gold
+Or
+
+Platinum
+Platine
+
+Hidden trophy
+Trophée caché
+
+No trophies for this game
+Aucun trophée pour ce jeu
+
+Show
+Afficher
+
+Reveal
+Révéler
+
+Still locked
+Toujours verrouillé

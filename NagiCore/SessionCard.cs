@@ -83,7 +83,7 @@ namespace Nagi.Core
         private readonly DispatcherTimer trophyCheck;
         private Window window;
         private ContentControl host;
-        private AchievementsReader achievements;
+        private TrophyStore achievements;
         private GameSession waiting;
         private DateTime waitingSince;
         private GameSession shown;

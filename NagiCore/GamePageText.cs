@@ -180,11 +180,11 @@ namespace Nagi.Core
         }
     }
 
-    public enum GamePageTab { Overview, About }
+    public enum GamePageTab { Overview, About, Trophies }
 
     public static class PageTabs
     {
-        public static readonly GamePageTab[] Order = { GamePageTab.Overview, GamePageTab.About };
+        public static readonly GamePageTab[] Order = { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies };
 
         public static GamePageTab Step(GamePageTab current, int by)
         {

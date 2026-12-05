@@ -86,7 +86,7 @@ namespace Nagi.Core.Tests
 
         private static HashSet<string> Phrases()
         {
-            var phrases = new HashSet<string>(Indirect.Concat(ChatText.Replies));
+            var phrases = new HashSet<string>(Indirect.Concat(ChatText.Replies).Concat(TrophyOrders.Labels).Concat(TrophyListing.Shows).Concat(TrophyListing.Orders).Concat(TrophyListing.GradeNames));
             foreach (var file in Directory.GetFiles(Path.Combine(RepoFolder(), "NagiCore"), "*.cs"))
             {
                 foreach (var literal in LiteralsInCalls(File.ReadAllText(file), "Words.Say(", "Words.Count("))

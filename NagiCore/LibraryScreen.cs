@@ -460,7 +460,7 @@ namespace Nagi.Core
             if (achievements == null && hltb == null) return;
             Task.Run(() =>
             {
-                var trophies = achievements?.Read(info.Game.Id);
+                var trophies = achievements?.For(info.Game.Id)?.Count;
                 var times = hltb?.Read(info.Game.Id);
                 host.Dispatcher.BeginInvoke(new Action(() =>
                 {

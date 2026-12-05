@@ -70,7 +70,7 @@ namespace Nagi.Core
         private string wantedArt;
         private bool wantedArtIsCover;
         private bool artLoading;
-        private AchievementsReader achievements;
+        private TrophyStore achievements;
         private readonly RunningGames running;
         private PlayniteMain playnite;
         private bool onActions;
@@ -459,7 +459,7 @@ namespace Nagi.Core
             {
                 foreach (var game in games)
                 {
-                    var count = reader.Read(game.Game.Id);
+                    var count = reader.For(game.Game.Id)?.Count;
                     if (count != null) host.Dispatcher.BeginInvoke(new Action(() => game.Trophies = count));
                 }
             }).ContinueWith(t => NagiLog.Error("Home: trophies failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);

@@ -67,7 +67,8 @@ namespace Nagi.Core
             {
                 new SectionItem(NagiScreen.Home, "Home", screen => Picked?.Invoke(screen)),
                 new SectionItem(NagiScreen.Library, "Library", screen => Picked?.Invoke(screen)),
-                new SectionItem(NagiScreen.Friends, "Friends", screen => Picked?.Invoke(screen))
+                new SectionItem(NagiScreen.Friends, "Friends", screen => Picked?.Invoke(screen)),
+                new SectionItem(NagiScreen.Trophies, "Trophies", screen => Picked?.Invoke(screen))
             };
             resources["NagiSections"] = Sections;
             resources["NagiUserInitial"] = InitialOf(Environment.UserName);
