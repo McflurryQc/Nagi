@@ -1,0 +1,224 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Threading;
+
+namespace Nagi.Core
+{
+    public sealed class ShopOfferView : Observable
+    {
+        private bool isFocused;
+
+        public ShopOfferView(ShopOffer offer, string steamPrice, string storeCurrency)
+        {
+            Offer = offer;
+            var same = string.Equals(offer.Currency, storeCurrency, StringComparison.OrdinalIgnoreCase);
+            Price = StorePriceView.Format(offer.Price, offer.Currency, steamPrice, same);
+            Regular = offer.Regular > offer.Price ? StorePriceView.Format(offer.Regular.Value, offer.Currency, steamPrice, same) : null;
+            Cut = offer.Cut > 0 ? "-" + offer.Cut + "%" : null;
+            var details = new List<string>();
+            if (offer.Drm.Count > 0)
+            {
+                var drm = string.Join(", ", offer.Drm);
+                details.Add(Words.Say("DRM: {0}", drm));
+            }
+
+            if (offer.Platforms.Count > 0) details.Add(string.Join(", ", offer.Platforms));
+            if (offer.Voucher != null) details.Add(Words.Say("Code {0}", offer.Voucher));
+            if (offer.Ends != null) details.Add(Words.Say("Ends {0}", offer.Ends.Value.ToLocalTime().ToString(Words.Say("MMMM d"), Words.Culture)));
+            Details = details.Count == 0 ? null : string.Join("  ·  ", details);
+            Low = offer.HistoricalLow ? Words.Say("Historical low") : offer.ShopLow ? Words.Say("Shop low") : null;
+        }
+
+        public ShopOffer Offer { get; }
+        public string Shop => Offer.Shop;
+        public string Price { get; }
+        public string Regular { get; }
+        public string Cut { get; }
+        public string Details { get; }
+        public string Low { get; }
+        public bool IsFocused { get => isFocused; set => Set(ref isFocused, value); }
+    }
+
+    public sealed class StoreAllPricesModel : Observable
+    {
+        private string note;
+        private string credit;
+        private bool loading = true;
+
+        public StoreAllPricesModel(StorePageModel page)
+        {
+            Page = page;
+        }
+
+        public StorePageModel Page { get; }
+        public string Title => Words.Say("All prices");
+        public string Name => Page.Name;
+        public string SteamPrice => Page.Price;
+        public StorePriceView Prices => Page.Prices;
+        public ObservableCollection<ShopOfferView> Offers { get; } = new ObservableCollection<ShopOfferView>();
+        public string Note { get => note; set => Set(ref note, value); }
+        public string Credit { get => credit; set => Set(ref credit, value); }
+        public bool Loading { get => loading; set => Set(ref loading, value); }
+    }
+
+    // All prices over the store page (NagiStorePricesVisibility): the page's check, then every official shop's price.
+    // Up/Down go through the shops, A opens the focused shop's page, Y the game's GG.deals page, B closes.
+    public sealed class StoreAllPrices
+    {
+        private readonly ResourceDictionary resources;
+        private readonly StoreShops shops;
+        private readonly Func<string, bool> openUrl;
+        private readonly Dispatcher dispatcher;
+        private int opened;
+        private int focus;
+
+        public StoreAllPrices(ResourceDictionary resources, StoreShops shops, Dispatcher dispatcher, Func<string, bool> openUrl = null)
+        {
+            this.resources = resources;
+            this.shops = shops;
+            this.dispatcher = dispatcher;
+            this.openUrl = openUrl ?? OpenInBrowser;
+            resources["NagiStorePricesVisibility"] = Visibility.Collapsed;
+        }
+
+        public event Action Changed;
+
+        public event Action Closed;
+
+        public StoreAllPricesModel Model { get; private set; }
+
+        public bool IsOpen => Model != null;
+
+        public int Focus => Model == null || Model.Offers.Count == 0 ? -1 : focus;
+
+        public HintPlace HintPlace => Model?.Prices?.GgDealsUrl != null ? HintPlace.StorePricesGgDeals : HintPlace.StorePrices;
+
+        public void Open(StorePageModel page, string country)
+        {
+            var model = new StoreAllPricesModel(page);
+            Model = model;
+            focus = 0;
+            var openedAs = ++opened;
+            resources["NagiStorePricesVisibility"] = Visibility.Visible;
+            NagiLog.Info($"Store: all prices for {page.Game.AppId}");
+            Changed?.Invoke();
+            if (shops == null)
+            {
+                Show(model, null);
+                return;
+            }
+
+            shops.Shops(page.Game.AppId, country).ContinueWith(task =>
+            {
+                var list = task.Status == TaskStatus.RanToCompletion ? task.Result : null;
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (opened == openedAs && Model == model) Show(model, list);
+                }));
+            });
+        }
+
+        public void Close()
+        {
+            if (Model == null) return;
+            Model = null;
+            opened++;
+            resources["NagiStorePricesVisibility"] = Visibility.Collapsed;
+            Closed?.Invoke();
+        }
+
+        public void Handle(NagiInput input)
+        {
+            var model = Model;
+            if (model == null) return;
+            var press = input.Kind == InputKind.Press;
+            switch (input.Action)
+            {
+                case NagiAction.Back:
+                    if (press) Close();
+                    return;
+                case NagiAction.MoveUp:
+                    Move(-1);
+                    break;
+                case NagiAction.MoveDown:
+                    Move(1);
+                    break;
+                case NagiAction.Confirm:
+                    if (press && focus < model.Offers.Count) Open(model.Offers[focus].Offer.Url, "shop");
+                    return;
+                case NagiAction.Search:
+                    if (press && model.Prices?.GgDealsUrl != null) Open(model.Prices.GgDealsUrl, "GG.deals");
+                    return;
+                default:
+                    return;
+            }
+
+            Changed?.Invoke();
+        }
+
+        public static bool IsWebAddress(string url) =>
+            Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
+
+        private void Show(StoreAllPricesModel model, ShopList list)
+        {
+            model.Loading = false;
+            model.Offers.Clear();
+            foreach (var offer in list?.Offers ?? new List<ShopOffer>())
+            {
+                model.Offers.Add(new ShopOfferView(offer, model.Page.Game.Price, model.Page.StoreCurrency));
+            }
+
+            if (list == null) model.Note = Words.Say("The shop list can't be reached right now");
+            else if (list.Source == ShopSource.CheapShark && !(shops?.HasKey == true && !shops.KeyRefused))
+                model.Note = Words.Say("Prices in US dollars. An IsThereAnyDeal key (Nagi settings > Store) gives every shop's price in your currency.");
+            model.Credit = list == null ? null : Words.Say(list.Source == ShopSource.IsThereAnyDeal ? "Shops from IsThereAnyDeal" : "Shops from CheapShark");
+            focus = 0;
+            ShowFocus();
+            NagiLog.Info("Store: all prices answered, " + (list == null ? "unreachable" : list.Source + " " + list.Offers.Count + " shops"));
+            Changed?.Invoke();
+        }
+
+        private void Move(int step)
+        {
+            if (Model == null || Model.Offers.Count == 0) return;
+            focus = Math.Max(0, Math.Min(Model.Offers.Count - 1, focus + step));
+            ShowFocus();
+        }
+
+        private void ShowFocus()
+        {
+            if (Model == null) return;
+            for (var i = 0; i < Model.Offers.Count; i++) Model.Offers[i].IsFocused = i == focus;
+        }
+
+        private void Open(string url, string what)
+        {
+            if (!IsWebAddress(url))
+            {
+                NagiLog.Info("Store: all prices: the " + what + " link is not a web address; not opened");
+                return;
+            }
+
+            NagiLog.Info("Store: all prices: opening the " + what + " page");
+            openUrl(url);
+        }
+
+        private static bool OpenInBrowser(string url)
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+                return true;
+            }
+            catch (Exception error)
+            {
+                NagiLog.Info("Store: all prices: the browser could not be opened (" + error.GetType().Name + ")");
+                return false;
+            }
+        }
+    }
+}

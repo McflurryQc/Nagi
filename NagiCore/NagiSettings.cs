@@ -42,6 +42,12 @@ namespace Nagi.Core
 
         // A Steam price region; empty means Windows' region.
         public string StoreCountry { get; set; } = "";
+
+        public bool KeyshopPrices { get; set; } = true;
+
+        // Sealed with Secret for the Windows user, shared by every profile; empty when no key was added.
+        public string GgDealsKey { get; set; } = "";
+        public string IsThereAnyDealKey { get; set; } = "";
         public ButtonStyle ButtonStyle { get; set; } = ButtonStyle.Xbox;
         public bool InterfaceSounds { get; set; } = true;
         public bool StartupSound { get; set; } = true;

@@ -180,6 +180,9 @@ namespace Nagi.Core.Tests
             {
                 s.Corners = 0;
                 s.SteamGridDbKey = "sealed-key";
+                s.GgDealsKey = "sealed-gg";
+                s.IsThereAnyDealKey = "sealed-itad";
+                s.KeyshopPrices = false;
             });
             var changed = 0;
             store.Changed += (s, e) => changed++;
@@ -190,6 +193,12 @@ namespace Nagi.Core.Tests
             Assert.Equal("sealed-key", store.Current.SteamGridDbKey);
             Assert.Equal(1, changed);
             Assert.DoesNotContain("SteamGridDbKey", File.ReadAllText(keven));
+            Assert.Equal("sealed-gg", store.Current.GgDealsKey);
+            Assert.Equal("sealed-itad", store.Current.IsThereAnyDealKey);
+            Assert.True(store.Current.KeyshopPrices);
+            Assert.DoesNotContain("GgDealsKey", File.ReadAllText(keven));
+            Assert.DoesNotContain("IsThereAnyDealKey", File.ReadAllText(keven));
+            Assert.DoesNotContain("KeyshopPrices", File.ReadAllText(shared));
             Assert.DoesNotContain("Corners", File.ReadAllText(shared));
 
             store.SwitchTo(keven);

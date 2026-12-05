@@ -13,6 +13,8 @@ namespace Nagi.Core
 
     public enum StorePageZone { Buttons, Shots, Viewer }
 
+    public enum StorePageButton { Main, Wishlist, AllPrices }
+
     public static class StorePageText
     {
         public static StoreMainButton Main(StoreGame game, bool owned) =>
@@ -94,6 +96,8 @@ namespace Nagi.Core
         private int buttonIndex;
         private ImageSource viewed;
         private string viewedCount;
+        private StorePriceView prices;
+        private bool showAllPrices;
 
         public StorePageModel(StoreTile tile)
         {
@@ -122,6 +126,45 @@ namespace Nagi.Core
         public bool ShowWishlist { get => showWishlist; set => Set(ref showWishlist, value); }
         public string WishlistLabel { get => wishlistLabel; set => Set(ref wishlistLabel, value); }
         public bool OnWishlist { get => onWishlist; set => Set(ref onWishlist, value); }
+        public PriceCheck Check { get; set; }
+
+        // The code of the Store's currency, which Steam's price is in.
+        public string StoreCurrency { get; set; }
+
+        public StorePriceView Prices
+        {
+            get => prices;
+            set
+            {
+                Set(ref prices, value);
+                Notify(nameof(HasPrices));
+            }
+        }
+
+        public bool HasPrices => prices != null;
+
+        public bool ShowAllPrices
+        {
+            get => showAllPrices;
+            set
+            {
+                Set(ref showAllPrices, value);
+                NotifyFocus();
+            }
+        }
+
+        public IReadOnlyList<StorePageButton> Buttons
+        {
+            get
+            {
+                var buttons = new List<StorePageButton> { StorePageButton.Main };
+                if (showWishlist) buttons.Add(StorePageButton.Wishlist);
+                if (showAllPrices) buttons.Add(StorePageButton.AllPrices);
+                return buttons;
+            }
+        }
+
+        public StorePageButton? FocusedButton => zone == StorePageZone.Buttons && buttonIndex < Buttons.Count ? Buttons[buttonIndex] : (StorePageButton?)null;
 
         public StorePageZone Zone
         {
@@ -129,8 +172,7 @@ namespace Nagi.Core
             set
             {
                 Set(ref zone, value);
-                Notify(nameof(MainFocused));
-                Notify(nameof(WishlistFocused));
+                NotifyFocus();
             }
         }
 
@@ -140,15 +182,23 @@ namespace Nagi.Core
             set
             {
                 Set(ref buttonIndex, value);
-                Notify(nameof(MainFocused));
-                Notify(nameof(WishlistFocused));
+                NotifyFocus();
             }
         }
 
-        public bool MainFocused => zone == StorePageZone.Buttons && buttonIndex == 0;
-        public bool WishlistFocused => zone == StorePageZone.Buttons && buttonIndex == 1;
+        public bool MainFocused => FocusedButton == StorePageButton.Main;
+        public bool WishlistFocused => FocusedButton == StorePageButton.Wishlist;
+        public bool AllPricesFocused => FocusedButton == StorePageButton.AllPrices;
+        public string AllPricesLabel => Words.Say("All prices");
         public ImageSource Viewed { get => viewed; set => Set(ref viewed, value); }
         public string ViewedCount { get => viewedCount; set => Set(ref viewedCount, value); }
+
+        private void NotifyFocus()
+        {
+            Notify(nameof(MainFocused));
+            Notify(nameof(WishlistFocused));
+            Notify(nameof(AllPricesFocused));
+        }
     }
 
     // A game's store page over the Store section (NagiStorePageVisibility): the tile's name, picture and price at once,
@@ -167,13 +217,18 @@ namespace Nagi.Core
         private readonly Dispatcher dispatcher;
         private readonly StoreWishlist wishlist;
         private readonly Func<bool> signedIn;
+        private readonly StorePrices prices;
+        private readonly Func<bool> keyshops;
+        private StoreCurrency currency;
         private int shotIndex;
         private int opened;
         private bool changing;
 
         public StorePage(ResourceDictionary resources, StoreClient client, StorePictures pictures, Func<int, Task<int?>> playersOnline, Func<bool> showPlayers,
-            Func<StoreGame, Guid?> ownedGame, Dispatcher dispatcher, StoreWishlist wishlist, Func<bool> signedIn)
+            Func<StoreGame, Guid?> ownedGame, Dispatcher dispatcher, StoreWishlist wishlist, Func<bool> signedIn, StorePrices prices = null, Func<bool> keyshops = null)
         {
+            this.prices = prices;
+            this.keyshops = keyshops ?? (() => true);
             this.wishlist = wishlist;
             this.signedIn = signedIn;
             this.resources = resources;
@@ -199,6 +254,8 @@ namespace Nagi.Core
 
         public event Action WishlistRefused;
 
+        public event Action<StorePageModel> AllPricesRequested;
+
         public StorePageModel Model { get; private set; }
 
         public bool IsOpen => Model != null;
@@ -207,15 +264,31 @@ namespace Nagi.Core
 
         public int ShotIndex => Model?.Zone == StorePageZone.Buttons ? -1 : shotIndex;
 
-        public HintPlace HintPlace => Model?.Zone == StorePageZone.Viewer ? HintPlace.StoreShot : Model?.ShowWishlist == true && Model.ButtonIndex == 0 ? HintPlace.StorePageWishlist : HintPlace.StorePage;
+        public HintPlace HintPlace => Model?.Zone == StorePageZone.Viewer ? HintPlace.StoreShot
+            : Model?.ShowWishlist == true && Model.FocusedButton != StorePageButton.Wishlist ? HintPlace.StorePageWishlist : HintPlace.StorePage;
 
-        public string HintAction => Model == null ? null : Model.Zone != StorePageZone.Buttons ? "View" : Model.ButtonIndex == 1 ? "Wishlist" : StorePageText.English(Main);
+        public string HintAction
+        {
+            get
+            {
+                if (Model == null) return null;
+                switch (Model.FocusedButton)
+                {
+                    case null: return "View";
+                    case StorePageButton.Wishlist: return "Wishlist";
+                    case StorePageButton.AllPrices: return "All prices";
+                    default: return StorePageText.English(Main);
+                }
+            }
+        }
 
         public void Open(StoreTile tile, string country)
         {
             var model = new StorePageModel(tile) { Picture = tile.Picture, Background = tile.Picture, Facts = tile.Game.Release };
             Model = model;
             opened++;
+            currency = StoreCurrencies.For(country, null);
+            model.StoreCurrency = currency.Code;
             Main = StorePageText.Main(tile.Game, ownedGame(tile.Game) != null);
             model.MainLabel = StorePageText.Label(Main);
             model.SaleEnds = StorePageText.SaleEnds(tile.Game.SaleEnds);
@@ -227,6 +300,7 @@ namespace Nagi.Core
             NagiLog.Info($"Store page: {tile.Game.AppId}, {Main}");
             Changed?.Invoke();
             LoadDetails(model, country, opened);
+            LoadCheck(model, opened);
         }
 
         public void Close()
@@ -254,8 +328,9 @@ namespace Nagi.Core
                 case NagiAction.Confirm:
                     if (!press) return;
                     if (model.Zone == StorePageZone.Shots) OpenViewer();
-                    else if (model.Zone == StorePageZone.Buttons && model.ButtonIndex == 0) RunMain();
-                    else if (model.Zone == StorePageZone.Buttons) ToggleWishlist();
+                    else if (model.FocusedButton == StorePageButton.Main) RunMain();
+                    else if (model.FocusedButton == StorePageButton.Wishlist) ToggleWishlist();
+                    else if (model.FocusedButton == StorePageButton.AllPrices) AllPricesRequested?.Invoke(model);
                     break;
                 case NagiAction.Search:
                     if (press && model.Zone != StorePageZone.Viewer) ToggleWishlist();
@@ -263,7 +338,7 @@ namespace Nagi.Core
                 case NagiAction.MoveLeft:
                 case NagiAction.MoveRight:
                     var step = input.Action == NagiAction.MoveRight ? 1 : -1;
-                    if (model.Zone == StorePageZone.Buttons) model.ButtonIndex = Math.Max(0, Math.Min(model.ShowWishlist ? 1 : 0, model.ButtonIndex + step));
+                    if (model.Zone == StorePageZone.Buttons) model.ButtonIndex = Math.Max(0, Math.Min(model.Buttons.Count - 1, model.ButtonIndex + step));
                     else FocusShot(shotIndex + step);
                     break;
                 case NagiAction.MoveDown:
@@ -432,6 +507,39 @@ namespace Nagi.Core
                 dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (opened == openedAs) model.Players = Words.Say("{0} playing now", PlayerCountText.Compact(count.Value));
+                }));
+            });
+        }
+
+        public static bool NeedsCheck(StoreGame game, StoreMainButton main) =>
+            main == StoreMainButton.BuyInSteam && !game.IsFree && game.Price != null && game.PriceCents > 0;
+
+        // Keyshop prices was switched, or the check arrived: the view is built again from the kept check.
+        public void ShowPrices()
+        {
+            var model = Model;
+            if (model == null) return;
+            model.Prices = StorePriceView.Build(model.Check, model.Game, currency, keyshops());
+            var focused = model.FocusedButton;
+            model.ShowAllPrices = model.Prices != null;
+            if (focused == StorePageButton.AllPrices && !model.ShowAllPrices) model.ButtonIndex = 0;
+            Changed?.Invoke();
+        }
+
+        private void LoadCheck(StorePageModel model, int openedAs)
+        {
+            if (prices == null || !NeedsCheck(model.Game, Main)) return;
+            var game = model.Game;
+            prices.Check(game.AppId, currency).ContinueWith(task =>
+            {
+                var check = task.Status == TaskStatus.RanToCompletion ? task.Result : null;
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (opened != openedAs) return;
+                    NagiLog.Info($"Store page: price check for {game.AppId}: " + (check == null ? "none" : check.Source + " " + check.Currency));
+                    if (check == null) return;
+                    model.Check = check;
+                    ShowPrices();
                 }));
             });
         }

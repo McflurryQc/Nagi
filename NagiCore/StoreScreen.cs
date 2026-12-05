@@ -18,6 +18,7 @@ namespace Nagi.Core
     {
         private bool isFocused;
         private bool inLibrary;
+        private bool isHistoricalLow;
         private ImageSource picture;
 
         public StoreTile(StoreGame game, bool owned)
@@ -37,6 +38,8 @@ namespace Nagi.Core
         public bool HasDiscount => DiscountText != null;
         public bool InLibrary { get => inLibrary; set => Set(ref inLibrary, value); }
         public string InLibraryText => Words.Say("In library");
+        public bool IsHistoricalLow { get => isHistoricalLow; set => Set(ref isHistoricalLow, value); }
+        public string HistoricalLowText => Words.Say("Historical low");
         public ImageSource Picture { get => picture; set => Set(ref picture, value); }
         public bool IsFocused { get => isFocused; set => Set(ref isFocused, value); }
     }
@@ -77,6 +80,7 @@ namespace Nagi.Core
         private bool active;
         private StorePageModel page;
         private StoreSearchModel search;
+        private StoreAllPricesModel allPrices;
 
         public string Title => Words.Say("Store");
         public IReadOnlyList<StoreTabItem> Tabs { get => tabs; set => Set(ref tabs, value); }
@@ -87,6 +91,7 @@ namespace Nagi.Core
         public bool Active { get => active; set => Set(ref active, value); }
         public StorePageModel Page { get => page; set => Set(ref page, value); }
         public StoreSearchModel Search { get => search; set => Set(ref search, value); }
+        public StoreAllPricesModel AllPrices { get => allPrices; set => Set(ref allPrices, value); }
     }
 
     public static class StoreText
@@ -138,6 +143,7 @@ namespace Nagi.Core
         public const string RowsName = "NagiStoreRows";
         public const string ArtName = "NagiStoreArt";
         public const string ShotsName = "NagiStoreShots";
+        public const string PricesListName = "NagiStorePricesList";
         public const string ResultsName = "NagiStoreResults";
         private const int TileDecodeWidth = 420;
         private const int ArtDecodeWidth = 1280;
@@ -152,6 +158,7 @@ namespace Nagi.Core
         private readonly StorePictures pictures;
         private readonly Func<string> chosenCountry;
         private readonly Func<bool> signedIn;
+        private readonly Func<bool> keyshops;
         private readonly StoreModel model = new StoreModel();
         private readonly DispatcherTimer artLater;
         private readonly SemaphoreSlim steam = new SemaphoreSlim(4);
@@ -179,9 +186,13 @@ namespace Nagi.Core
         private string artShown;
 
         public StoreScreen(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, StoreClient client, StoreLists lists, StorePictures pictures,
-            Func<string> chosenCountry, Func<bool> signedIn, StoreWishlist wishlist, Func<int, Task<int?>> playersOnline, Func<bool> showPlayers, InputRouter input)
+            Func<string> chosenCountry, Func<bool> signedIn, StoreWishlist wishlist, Func<int, Task<int?>> playersOnline, Func<bool> showPlayers, InputRouter input,
+            StorePrices prices = null, StoreShops shops = null, Func<bool> keyshops = null)
         {
             this.api = api;
+            Prices = prices;
+            Shops = shops;
+            this.keyshops = keyshops ?? (() => true);
             this.resources = resources;
             this.motion = motion;
             this.client = client;
@@ -190,7 +201,8 @@ namespace Nagi.Core
             this.chosenCountry = chosenCountry;
             this.signedIn = signedIn;
             Wishlist = wishlist;
-            Page = new StorePage(resources, client, pictures, playersOnline, showPlayers, game => owned.Find(game), Dispatcher.CurrentDispatcher, wishlist, signedIn);
+            Page = new StorePage(resources, client, pictures, playersOnline, showPlayers, game => owned.Find(game), Dispatcher.CurrentDispatcher, wishlist, signedIn,
+                prices, this.keyshops);
             Page.WishlistChanged += ForgetWishlist;
             Search = new StoreSearch(resources, client, () => Country, game => owned.Has(game), LoadPictures, input,
                 () => IsShown && !Page.IsOpen && Application.Current?.MainWindow?.IsActive == true, Dispatcher.CurrentDispatcher);
@@ -205,6 +217,19 @@ namespace Nagi.Core
             {
                 model.Page = Page.Model;
                 BringShotIntoView(Page.ShotIndex);
+                FocusMoved?.Invoke();
+            };
+            AllPrices = new StoreAllPrices(resources, shops, Dispatcher.CurrentDispatcher);
+            Page.AllPricesRequested += page => AllPrices.Open(page, Country);
+            AllPrices.Changed += () =>
+            {
+                model.AllPrices = AllPrices.Model;
+                BringOfferIntoView(AllPrices.Focus);
+                FocusMoved?.Invoke();
+            };
+            AllPrices.Closed += () =>
+            {
+                model.AllPrices = null;
                 FocusMoved?.Invoke();
             };
             Page.Closed += _ =>
@@ -225,7 +250,13 @@ namespace Nagi.Core
 
         public StoreWishlist Wishlist { get; }
 
+        public StorePrices Prices { get; }
+
+        public StoreShops Shops { get; }
+
         public StorePage Page { get; }
+
+        public StoreAllPrices AllPrices { get; }
 
         public StoreSearch Search { get; }
 
@@ -243,11 +274,11 @@ namespace Nagi.Core
 
         public StoreCurrency Currency => StoreCurrencies.For(chosenCountry(), StoreCurrencies.WindowsRegion());
 
-        public bool AtTop => !Page.IsOpen && !Search.IsOpen && (rowIndex == 0 || model.Rows.Count == 0);
+        public bool AtTop => !AllPrices.IsOpen && !Page.IsOpen && !Search.IsOpen && (rowIndex == 0 || model.Rows.Count == 0);
 
-        public HintPlace HintPlace => Page.IsOpen ? Page.HintPlace : Search.IsOpen ? Search.HintPlace : HintPlace.Store;
+        public HintPlace HintPlace => AllPrices.IsOpen ? AllPrices.HintPlace : Page.IsOpen ? Page.HintPlace : Search.IsOpen ? Search.HintPlace : HintPlace.Store;
 
-        public string HintAction => Page.IsOpen ? Page.HintAction : null;
+        public string HintAction => !AllPrices.IsOpen && Page.IsOpen ? Page.HintAction : null;
 
         private string CurrentTab => tabIndex < model.Tabs.Count ? model.Tabs[tabIndex].Name : StoreTabs.Featured;
 
@@ -303,6 +334,7 @@ namespace Nagi.Core
         // Nagi settings changed: a new currency loads every row again in its prices.
         public void Apply()
         {
+            Page.ShowPrices();
             if (catalog == null || Currency.Country == country) return;
             Restart(Currency.Country);
             if (IsShown) OpenTab(tabIndex, false);
@@ -313,6 +345,7 @@ namespace Nagi.Core
         {
             country = newCountry;
             generation++;
+            AllPrices.Close();
             Page.Close();
             Search.Close();
             catalog = new StoreCatalog(client, () => Country, game => owned.Has(game), () => signedIn() && Wishlist != null ? Wishlist.Read() : Task.FromResult<List<int>>(null));
@@ -349,6 +382,12 @@ namespace Nagi.Core
         {
             var press = input.Kind == InputKind.Press;
             if (!press && input.Kind != InputKind.Repeat) return true;
+            if (AllPrices.IsOpen)
+            {
+                AllPrices.Handle(input);
+                return true;
+            }
+
             if (Page.IsOpen)
             {
                 Page.Handle(input);
@@ -536,6 +575,7 @@ namespace Nagi.Core
                 foreach (var game in row.Games) view.Tiles.Add(new StoreTile(game, owned.Has(game)));
                 model.Rows.Add(view);
                 LoadPictures(view.Tiles.ToList());
+                if (row.Kind == StoreRowKind.Wishlist || row.Kind == StoreRowKind.WishlistSale) MarkLows(view.Tiles.ToList());
             }
 
             var allSettled = rows.All(settled.Contains);
@@ -543,6 +583,28 @@ namespace Nagi.Core
             else if (allSettled) model.Note = rows.Any(r => r.Loaded) ? Words.Say("Nothing here right now") : Words.Say("Steam's store can't be reached right now");
             if (rows.Any(r => r.Loaded) && rows.Where(settled.Contains).All(r => r.Loaded)) model.Offline = null;
             ShowFocus();
+        }
+
+        // Wishlist tiles at their historical low, from GG.deals in one request; the tiles never wait for it.
+        private void MarkLows(List<StoreTile> tiles)
+        {
+            var priced = tiles.Where(t => !t.InLibrary && !t.Game.IsFree && t.Game.PriceCents > 0).ToList();
+            if (Prices == null || priced.Count == 0) return;
+            var currency = StoreCurrencies.For(Country, null);
+            var shownGeneration = generation;
+            Prices.Badges(priced.Select(t => t.Game.AppId).ToList(), currency).ContinueWith(task =>
+            {
+                if (task.Status != TaskStatus.RanToCompletion) return;
+                host?.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (shownGeneration != generation) return;
+                    foreach (var tile in priced)
+                    {
+                        task.Result.TryGetValue(tile.Game.AppId, out var check);
+                        tile.IsHistoricalLow = PriceVerdicts.IsHistoricalLow(tile.Game.PriceCents, check, currency);
+                    }
+                }));
+            });
         }
 
         private void Move(NagiAction action)
@@ -666,6 +728,18 @@ namespace Nagi.Core
                 var tiles = row == null ? null : VisualTree.Descendants(row).OfType<ItemsControl>().FirstOrDefault();
                 if (tiles?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement tile)
                     tile.BringIntoView(new Rect(-Room * 4, -Room, tile.ActualWidth + Room * 8, tile.ActualHeight + 2 * Room));
+            }), DispatcherPriority.Loaded);
+        }
+
+        private void BringOfferIntoView(int index)
+        {
+            if (host == null || index < 0) return;
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var list = VisualTree.Named<ScrollViewer>(host, PricesListName);
+                var offers = list == null ? null : VisualTree.Descendants(list).OfType<ItemsControl>().FirstOrDefault();
+                if (offers?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement offer)
+                    offer.BringIntoView(new Rect(0, -Room, offer.ActualWidth, offer.ActualHeight + Room * 2));
             }), DispatcherPriority.Loaded);
         }
 

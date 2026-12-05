@@ -59,12 +59,12 @@ namespace Nagi.Core
         private bool inRows;
 
         public SettingsScreen(ResourceDictionary resources, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version,
-            Func<NagiSettings, KeySource> keys = null, Func<string> steamAccount = null)
+            Func<NagiSettings, KeySource> keys = null, Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null)
         {
             this.resources = resources;
             this.store = store;
             this.motion = motion;
-            groups = SettingsCatalog.Build(palettes, version, keys, steamAccount);
+            groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused);
             for (var g = 0; g < groups.Count; g++)
             {
                 var groupAt = g;

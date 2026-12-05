@@ -116,6 +116,7 @@
     <SolidColorBrush x:Key="NagiGradeGoldBrush" Color="#FFE8C46A" />
     <SolidColorBrush x:Key="NagiGradeSilverBrush" Color="#FFB8BBC0" />
     <SolidColorBrush x:Key="NagiGradeBronzeBrush" Color="#FFCD8E5E" />
+    <SolidColorBrush x:Key="NagiPriceElsewhereBrush" Color="#FFB794F6" />
 
     <!-- Text over art sits on the full scrim, glass, surface or background: those keep 4.5:1 on any art. The soft
          scrim only dims art. A scrim edge fades in under this mask so the full strength starts where the text does. -->
@@ -344,6 +345,7 @@
     <Visibility x:Key="NagiStoreVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiStorePageVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiStoreSearchVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiStorePricesVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiChatVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiFriendsUnreadVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiSignInVisibility">Collapsed</Visibility>

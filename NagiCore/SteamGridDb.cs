@@ -158,19 +158,6 @@ namespace Nagi.Core
         }
     }
 
-    public sealed class WebAnswer
-    {
-        public WebAnswer(int status, string body)
-        {
-            Status = status;
-            Body = body;
-        }
-
-        public int Status { get; }
-
-        public string Body { get; }
-    }
-
     // Requests carry the key and the path only; the picture itself comes from SteamGridDB's CDN without the key.
     public sealed class SteamGridDb
     {
