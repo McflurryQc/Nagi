@@ -32,6 +32,10 @@ purpose and keep their origin in a comment at the top.
 - `NagiCore\Achievements.cs`: the read of every game for Playnite Achievements 4.3 (`GetCachedGameIds`, then each game
   as its own screen reads it), ported from `AchievementsData.cs` in the same fork (Keven's commit 8b96a53). Keven's
   code, reused by him in Nagi under Nagi's MIT License.
+- `NagiCore\BigPicture.cs`: Steam's store opened in Big Picture (the link sent once Big Picture's ready line is in
+  Steam's `webhelper.txt`, Steam's windows found by their SDL class, Nagi brought back when Big Picture closes), ported
+  from `SteamShop.cs` in the same fork (Keven's commit f0a3a55). Keven's code, reused by him in Nagi under Nagi's MIT
+  License.
 - `NagiCore\QrCode.cs`: the QR code encoder from Selene, https://github.com/mattxslv/Selene, MIT License, Copyright (c)
   2026 Matthew Silva. Its notice follows.
 - `NagiCore\TrophySetup.cs`: setting Playnite Achievements up from the couch (its first-time page marked done, the Steam

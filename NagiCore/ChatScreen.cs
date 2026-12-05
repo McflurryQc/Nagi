@@ -48,7 +48,7 @@ namespace Nagi.Core
         public const int LeaveUp = -2;
         private static readonly string[] Rows = { "1234567890", "qwertyuiop", "asdfghjkl'", "zxcvbnm,.?" };
 
-        public static List<ChatKey> Build()
+        public static List<ChatKey> Build(string submit = "Send")
         {
             var keys = new List<ChatKey>();
             for (var row = 0; row < Rows.Length; row++)
@@ -61,7 +61,7 @@ namespace Nagi.Core
             keys.Add(new ChatKey("!", ChatKeyKind.Text, last, 2, 1));
             keys.Add(new ChatKey(Words.Say("Space"), ChatKeyKind.Space, last, 3, 4));
             keys.Add(new ChatKey("⌫", ChatKeyKind.Erase, last, 7, 1));
-            keys.Add(new ChatKey(Words.Say("Send"), ChatKeyKind.Send, last, 8, 2));
+            keys.Add(new ChatKey(Words.Say(submit), ChatKeyKind.Send, last, 8, 2));
             return keys;
         }
 

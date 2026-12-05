@@ -19,7 +19,7 @@ namespace Nagi.Core
     // fork (see NOTICE.md). Open while signed in, with no game running and Playnite not closing (Nagi Core only runs in
     // fullscreen with Nagi active). Leaving only closes the socket: Steam's log-off message revokes a client login, so
     // it is sent by Sign out alone. It never sets Invisible or Offline (SteamRules.ForSession).
-    public sealed class SteamConnection : ISteamChatLink
+    public sealed class SteamConnection : ISteamChatLink, IStoreWishlistLink
     {
         private const uint ClientHeartBeat = 703, ClientLogOff = 706, ClientChangeStatus = 716, ClientLogOnResponse = 751,
             ClientLoggedOff = 757, ClientLogon = 5514, ClientHello = 9805, ServiceMethod = 146;
@@ -626,7 +626,8 @@ namespace Nagi.Core
         {
             try
             {
-                return SteamWebAnswer.Ok(await Task.Run(() => Download(url, form)).ConfigureAwait(false));
+                var answer = await Task.Run(() => Download(url, form)).ConfigureAwait(false);
+                return SteamWebAnswer.Ok(answer.Key, answer.Value);
             }
             catch (WebException e)
             {
@@ -641,7 +642,7 @@ namespace Nagi.Core
             }
         }
 
-        private static string Download(string url, string form)
+        private static KeyValuePair<string, int> Download(string url, string form)
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             var request = (HttpWebRequest)WebRequest.Create(url);
@@ -659,7 +660,11 @@ namespace Nagi.Core
             }
 
             using (var response = (HttpWebResponse)request.GetResponse())
-            using (var reader = new StreamReader(response.GetResponseStream())) return reader.ReadToEnd();
+            using (var reader = new StreamReader(response.GetResponseStream()))
+            {
+                int.TryParse(response.Headers["x-eresult"], out var result);
+                return new KeyValuePair<string, int>(reader.ReadToEnd(), result);
+            }
         }
 
         // Sign out: the log-off message ends the login in Steam, over the session in use or a short logon of its own;
@@ -847,10 +852,11 @@ namespace Nagi.Core
 
     public sealed class SteamWebAnswer
     {
-        private SteamWebAnswer(string text, int status)
+        private SteamWebAnswer(string text, int status, int result)
         {
             Text = text;
             Status = status;
+            Result = result;
         }
 
         public string Text { get; }
@@ -858,10 +864,15 @@ namespace Nagi.Core
         // 200 when answered; 0 without a token; -1 without an answer; else the HTTP status.
         public int Status { get; }
 
+        // Steam's own result code, from the x-eresult header: 1 is done, 0 when Steam gave none.
+        public int Result { get; }
+
+        public bool Done => Answered && (Result == 0 || Result == 1);
+
         public bool Answered => Text != null;
 
-        public static SteamWebAnswer Ok(string text) => new SteamWebAnswer(text, 200);
+        public static SteamWebAnswer Ok(string text, int result = 0) => new SteamWebAnswer(text, 200, result);
 
-        public static SteamWebAnswer Failed(int status) => new SteamWebAnswer(null, status);
+        public static SteamWebAnswer Failed(int status) => new SteamWebAnswer(null, status, 0);
     }
 }

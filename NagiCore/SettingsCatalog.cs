@@ -10,17 +10,20 @@ namespace Nagi.Core
 
     public sealed class SettingOption
     {
-        public SettingOption(object value, string label)
+        private readonly Func<string> shown;
+
+        public SettingOption(object value, string label, Func<string> shown = null)
         {
             Value = value;
             Key = label;
+            this.shown = shown;
         }
 
         public object Value { get; }
 
         public string Key { get; }
 
-        public string Label => Words.Say(Key);
+        public string Label => shown?.Invoke() ?? Words.Say(Key);
     }
 
     // One row of the settings screen. It reads its value from NagiSettings and answers what a button would change it to;
@@ -364,6 +367,9 @@ namespace Nagi.Core
                         (s, v) => s.FriendGamePopUps = v),
                     SettingRow.Switch("Friend sends a message", "A pop-up with the start of a Steam friend's message; L3 replies.",
                         s => s.FriendMessagePopUps, (s, v) => s.FriendMessagePopUps = v)),
+                new SettingsGroup("Store",
+                    SettingRow.Choice("Currency", "The country whose Steam prices the Store shows.",
+                        s => StoreCurrencies.For(s.StoreCountry, StoreCurrencies.WindowsRegion()).Country, (s, v) => s.StoreCountry = (string)v == RegionCountry() ? "" : (string)v, CurrencyOptions)),
                 new SettingsGroup("Controls",
                     SettingRow.Choice("Button style", "The button names in hints.", s => s.ButtonStyle, (s, v) => s.ButtonStyle = v,
                         Options<ButtonStyle>("Xbox", "PlayStation", "Nintendo"))),
@@ -387,6 +393,11 @@ namespace Nagi.Core
                 default: return "No key";
             }
         }
+
+        // The region's own country is saved empty, so the Store keeps following Windows' region if it changes.
+        private static string RegionCountry() => StoreCurrencies.For("", StoreCurrencies.WindowsRegion()).Country;
+
+        public static readonly SettingOption[] CurrencyOptions = StoreCurrencies.All.Select(c => new SettingOption(c.Country, c.CountryName, () => c.Label)).ToArray();
 
         private static SettingOption[] Options<T>(params string[] labels) where T : struct =>
             ((T[])Enum.GetValues(typeof(T))).Select((v, i) => new SettingOption(v, labels[i])).ToArray();

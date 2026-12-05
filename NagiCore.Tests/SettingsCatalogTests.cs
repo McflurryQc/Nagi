@@ -14,7 +14,22 @@ namespace Nagi.Core.Tests
         {
             var names = SettingsCatalog.Build(new Palette[0]).Select(g => g.Name);
 
-            Assert.Equal(new[] { "Look", "Home", "Library", "Games", "Friends", "Controls", "Sound", "About" }, names);
+            Assert.Equal(new[] { "Look", "Home", "Library", "Games", "Friends", "Store", "Controls", "Sound", "About" }, names);
+        }
+
+        [Fact]
+        public void CurrencyFollowsWindowsRegionUntilAnotherCountryIsChosen()
+        {
+            var currency = Row("Currency");
+            var settings = new NagiSettings();
+            Assert.Equal("", settings.StoreCountry);
+            Assert.Equal(StoreCurrencies.For("", StoreCurrencies.WindowsRegion()).Country, currency.ValueIn(settings));
+            settings.StoreCountry = "JP";
+            currency.Refresh(settings);
+            Assert.Equal("Japan · Japanese yen", currency.ValueText);
+            Assert.Equal(StoreCurrencies.All.Length, currency.Options.Count());
+            currency.Write(settings, StoreCurrencies.For("", StoreCurrencies.WindowsRegion()).Country);
+            Assert.Equal("", settings.StoreCountry);
         }
 
         [Fact]

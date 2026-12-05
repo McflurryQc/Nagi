@@ -341,6 +341,9 @@
     <Visibility x:Key="NagiProfilesVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiFriendsVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiTrophiesVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiStoreVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiStorePageVisibility">Collapsed</Visibility>
+    <Visibility x:Key="NagiStoreSearchVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiChatVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiFriendsUnreadVisibility">Collapsed</Visibility>
     <Visibility x:Key="NagiSignInVisibility">Collapsed</Visibility>
