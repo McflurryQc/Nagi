@@ -1739,3 +1739,57 @@ Bon prix
 
 Wait for a sale
 Attendre une promo
+
+{0} h {1} min
+{0} h {1} min
+
+Played {0}
+Joué {0}
+
+Unlocked {0} trophy
+{0} trophée débloqué
+
+Unlocked {0} trophies
+{0} trophées débloqués
+
+{0} week later
+{0} semaine plus tard
+
+{0} weeks later
+{0} semaines plus tard
+
+{0} month later
+{0} mois plus tard
+
+{0} months later
+{0} mois plus tard
+
+{0} year later
+{0} an plus tard
+
+{0} years later
+{0} ans plus tard
+
+Timeline
+Chronologie
+
+The game page's day-by-day history, from GameActivity and Playnite Achievements.
+L'historique jour par jour de la page du jeu, tiré de GameActivity et Playnite Achievements.
+
+Days
+Jours
+
+First played
+Première partie
+
+First trophy
+Premier trophée
+
+Install GameActivity for play sessions and Playnite Achievements for trophies to see this game's days here.
+Installez GameActivity pour les sessions de jeu et Playnite Achievements pour les trophées afin de voir ici les journées de ce jeu.
+
+Nothing here yet: play the game to start its timeline
+Rien pour l'instant : jouez au jeu pour commencer sa chronologie
+
+Added to your library · {0}
+Ajouté à votre bibliothèque · {0}

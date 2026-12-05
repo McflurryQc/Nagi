@@ -48,6 +48,25 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void AShowsATrophyLargeAndYRevealsAHiddenOneThere()
+        {
+            var tab = new TrophyTab();
+            tab.Use(new TrophySet(Guid.NewGuid(), "Game", new[] { new Trophy { Name = "Secret", Hidden = true, Order = 0 }, new Trophy { Name = "Open", Order = 1 } }));
+            NagiInput Press(NagiAction action) => new NagiInput(PadButton.A, action, InputKind.Press, InputSource.Controller);
+
+            tab.Handle(Press(NagiAction.MoveDown));
+            Assert.True(tab.Handle(Press(NagiAction.Confirm)));
+            Assert.Equal("Hidden trophy", tab.Model.Detail.Name);
+            Assert.Equal(HintPlace.TrophyDetailHidden, tab.HintPlace);
+
+            tab.Handle(Press(NagiAction.Search));
+            Assert.Equal("Secret", tab.Model.Detail.Name);
+            tab.Handle(Press(NagiAction.Back));
+            Assert.Null(tab.Model.Detail);
+            Assert.True(tab.InList);
+        }
+
+        [Fact]
         public void AHiddenLockedTrophyShowsOnlyOnceRevealed()
         {
             var row = new TrophyRow(new Trophy { Name = "Secret ending", Description = "See it all", Hidden = true, Rarity = 3.2 }, false);

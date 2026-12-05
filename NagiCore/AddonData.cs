@@ -2,20 +2,22 @@ using Playnite.SDK;
 
 namespace Nagi.Core
 {
-    // The other add-ons Nagi reads, looked up once Playnite has loaded them; either may be missing.
+    // The other add-ons Nagi reads, looked up once Playnite has loaded them; any may be missing.
     public sealed class AddonData
     {
-        private AddonData(TrophyStore achievements, HltbReader hltb)
+        public AddonData(TrophyStore achievements, HltbReader hltb, PlaySessions sessions = null)
         {
             Achievements = achievements;
             Hltb = hltb;
+            Sessions = sessions;
         }
 
         // Null unless Playnite Achievements is there and readable.
         public TrophyStore Achievements { get; }
         public HltbReader Hltb { get; }
+        public PlaySessions Sessions { get; }
 
         public static AddonData Find(IPlayniteAPI api, TrophyStore trophies) =>
-            new AddonData(trophies.Availability == TrophyAvailability.Ready ? trophies : null, HltbReader.Find(api));
+            new AddonData(trophies.Availability == TrophyAvailability.Ready ? trophies : null, HltbReader.Find(api), PlaySessions.Find(api));
     }
 }

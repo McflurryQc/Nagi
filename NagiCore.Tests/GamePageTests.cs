@@ -148,11 +148,31 @@ namespace Nagi.Core.Tests
         [Fact]
         public void TabsStepWithoutWrapping()
         {
-            Assert.Equal(GamePageTab.About, PageTabs.Step(GamePageTab.Overview, 1));
-            Assert.Equal(GamePageTab.Trophies, PageTabs.Step(GamePageTab.About, 1));
-            Assert.Equal(GamePageTab.Trophies, PageTabs.Step(GamePageTab.Trophies, 1));
-            Assert.Equal(GamePageTab.Overview, PageTabs.Step(GamePageTab.Overview, -1));
-            Assert.Equal(GamePageTab.Overview, PageTabs.Step(GamePageTab.About, -1));
+            var tabs = PageTabs.For(false);
+            Assert.Equal(new[] { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies }, tabs);
+            Assert.Equal(GamePageTab.About, PageTabs.Step(tabs, GamePageTab.Overview, 1));
+            Assert.Equal(GamePageTab.Trophies, PageTabs.Step(tabs, GamePageTab.About, 1));
+            Assert.Equal(GamePageTab.Trophies, PageTabs.Step(tabs, GamePageTab.Trophies, 1));
+            Assert.Equal(GamePageTab.Overview, PageTabs.Step(tabs, GamePageTab.Overview, -1));
+            Assert.Equal(GamePageTab.Overview, PageTabs.Step(tabs, GamePageTab.About, -1));
+        }
+
+        [Fact]
+        public void TimelineComesAfterTrophiesWhileItsSwitchIsOn()
+        {
+            var tabs = PageTabs.For(true);
+            Assert.Equal(GamePageTab.Timeline, PageTabs.Step(tabs, GamePageTab.Trophies, 1));
+            Assert.Equal(GamePageTab.Timeline, PageTabs.Step(tabs, GamePageTab.Timeline, 1));
+            Assert.Equal(GamePageTab.Trophies, PageTabs.Step(tabs, GamePageTab.Timeline, -1));
+            Assert.True(new NagiSettings().Timeline);
+        }
+
+        [Fact]
+        public void TimelineHintsFollowTheFocusedDay()
+        {
+            Assert.Equal(new[] { "A Details", "←→ Trophies", "↑↓ Days", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageTimelineTrophies, ButtonStyle.Xbox, null));
+            Assert.Equal(new[] { "A Details", "↑↓ Days", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageTimelineTrophy, ButtonStyle.Xbox, null));
+            Assert.Equal(new[] { "↑↓ Days", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageTimeline, ButtonStyle.Xbox, null));
         }
 
         private static string[] Read(HintPlace place, ButtonStyle style, string action) =>

@@ -27,6 +27,14 @@ namespace Nagi.Core
             return Words.Say("{0} h played", seconds / 3600);
         }
 
+        // "45 min", "4 h", "1 h 20 min"
+        public static string Duration(ulong seconds)
+        {
+            var minutes = Math.Max(1UL, seconds / 60);
+            if (minutes < 60) return Words.Say("{0} min", minutes);
+            return minutes % 60 == 0 ? Words.Say("{0} h", minutes / 60) : Words.Say("{0} h {1} min", minutes / 60, minutes % 60);
+        }
+
         public static string Ago(DateTime then, DateTime now)
         {
             var elapsed = now - then;
