@@ -1,0 +1,449 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace Nagi.Core
+{
+    public enum StoreMainButton { Play, GetItFree, ViewInSteam, BuyInSteam }
+
+    public enum StorePageZone { Buttons, Shots, Viewer }
+
+    public static class StorePageText
+    {
+        public static StoreMainButton Main(StoreGame game, bool owned) =>
+            owned ? StoreMainButton.Play : game.IsFree ? StoreMainButton.GetItFree : game.ComingSoon ? StoreMainButton.ViewInSteam : StoreMainButton.BuyInSteam;
+
+        public static string Label(StoreMainButton button) => Words.Say(English(button));
+
+        public static string English(StoreMainButton button)
+        {
+            switch (button)
+            {
+                case StoreMainButton.Play: return "Play";
+                case StoreMainButton.GetItFree: return "Get it free";
+                case StoreMainButton.ViewInSteam: return "View in Steam";
+                default: return "Buy in Steam";
+            }
+        }
+
+        public static readonly string[] ReviewLabels =
+        {
+            "Overwhelmingly positive", "Very positive", "Positive", "Mostly positive", "Mixed", "Mostly negative", "Overwhelmingly negative",
+            "Very negative", "Negative"
+        };
+
+        // Steam's own review words, from the share of positive reviews and how many there are.
+        public static string ReviewWords(int percent, int count)
+        {
+            if (count < 10) return null;
+            if (percent >= 95 && count >= 500) return ReviewLabels[0];
+            if (percent >= 80) return count >= 50 ? ReviewLabels[1] : ReviewLabels[2];
+            if (percent >= 70) return ReviewLabels[3];
+            if (percent >= 40) return ReviewLabels[4];
+            if (percent >= 20) return ReviewLabels[5];
+            return count >= 500 ? ReviewLabels[6] : count >= 50 ? ReviewLabels[7] : ReviewLabels[8];
+        }
+
+        public static string Reviews(int percent, int count)
+        {
+            var words = ReviewWords(percent, count);
+            return words == null ? null : Words.Say("{0} · {1}%", Words.Say(words), percent);
+        }
+
+        public static string Facts(string released, IEnumerable<string> genres, string developer) =>
+            string.Join("  ·  ", new[] { released, string.Join(", ", genres ?? Enumerable.Empty<string>()), developer }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+        public static string SaleEnds(DateTime? ends) => ends == null ? null : Words.Say("Sale ends {0}", ends.Value.ToString(Words.Say("MMMM d"), Words.Culture));
+    }
+
+    public sealed class StoreShot : Observable
+    {
+        private ImageSource picture;
+        private bool isFocused;
+
+        public StoreShot(string url)
+        {
+            Url = url;
+        }
+
+        public string Url { get; }
+        public ImageSource Picture { get => picture; set => Set(ref picture, value); }
+        public bool IsFocused { get => isFocused; set => Set(ref isFocused, value); }
+    }
+
+    public sealed class StorePageModel : Observable
+    {
+        private ImageSource picture;
+        private ImageSource background;
+        private string facts;
+        private string reviews;
+        private string metacritic;
+        private string players;
+        private string saleEnds;
+        private string description;
+        private string mainLabel;
+        private bool showWishlist;
+        private string wishlistLabel;
+        private bool onWishlist;
+        private StorePageZone zone;
+        private int buttonIndex;
+        private ImageSource viewed;
+        private string viewedCount;
+
+        public StorePageModel(StoreTile tile)
+        {
+            Tile = tile;
+        }
+
+        public StoreTile Tile { get; }
+        public StoreGame Game => Tile.Game;
+        public string Name => Game.Name;
+        public string BackLabel => Words.Say("Store");
+        public string Price => Tile.PriceText;
+        public string OldPrice => Tile.OldPrice;
+        public bool HasOldPrice => Tile.HasOldPrice;
+        public string Discount => Tile.DiscountText;
+        public bool HasDiscount => Tile.HasDiscount;
+        public ObservableCollection<StoreShot> Shots { get; } = new ObservableCollection<StoreShot>();
+        public ImageSource Picture { get => picture; set => Set(ref picture, value); }
+        public ImageSource Background { get => background; set => Set(ref background, value); }
+        public string Facts { get => facts; set => Set(ref facts, value); }
+        public string Reviews { get => reviews; set => Set(ref reviews, value); }
+        public string Metacritic { get => metacritic; set => Set(ref metacritic, value); }
+        public string Players { get => players; set => Set(ref players, value); }
+        public string SaleEnds { get => saleEnds; set => Set(ref saleEnds, value); }
+        public string Description { get => description; set => Set(ref description, value); }
+        public string MainLabel { get => mainLabel; set => Set(ref mainLabel, value); }
+        public bool ShowWishlist { get => showWishlist; set => Set(ref showWishlist, value); }
+        public string WishlistLabel { get => wishlistLabel; set => Set(ref wishlistLabel, value); }
+        public bool OnWishlist { get => onWishlist; set => Set(ref onWishlist, value); }
+
+        public StorePageZone Zone
+        {
+            get => zone;
+            set
+            {
+                Set(ref zone, value);
+                Notify(nameof(MainFocused));
+                Notify(nameof(WishlistFocused));
+            }
+        }
+
+        public int ButtonIndex
+        {
+            get => buttonIndex;
+            set
+            {
+                Set(ref buttonIndex, value);
+                Notify(nameof(MainFocused));
+                Notify(nameof(WishlistFocused));
+            }
+        }
+
+        public bool MainFocused => zone == StorePageZone.Buttons && buttonIndex == 0;
+        public bool WishlistFocused => zone == StorePageZone.Buttons && buttonIndex == 1;
+        public ImageSource Viewed { get => viewed; set => Set(ref viewed, value); }
+        public string ViewedCount { get => viewedCount; set => Set(ref viewedCount, value); }
+    }
+
+    // A game's store page over the Store section (NagiStorePageVisibility): the tile's name, picture and price at once,
+    // then Steam's details, reviews and players online. B returns to the tile it was opened from.
+    public sealed class StorePage
+    {
+        private const int ShotDecodeWidth = 480;
+        private const int BackgroundDecodeWidth = 1920;
+
+        private readonly ResourceDictionary resources;
+        private readonly StoreClient client;
+        private readonly StorePictures pictures;
+        private readonly Func<int, Task<int?>> playersOnline;
+        private readonly Func<bool> showPlayers;
+        private readonly Func<StoreGame, Guid?> ownedGame;
+        private readonly Dispatcher dispatcher;
+        private readonly StoreWishlist wishlist;
+        private readonly Func<bool> signedIn;
+        private int shotIndex;
+        private int opened;
+        private bool changing;
+
+        public StorePage(ResourceDictionary resources, StoreClient client, StorePictures pictures, Func<int, Task<int?>> playersOnline, Func<bool> showPlayers,
+            Func<StoreGame, Guid?> ownedGame, Dispatcher dispatcher, StoreWishlist wishlist, Func<bool> signedIn)
+        {
+            this.wishlist = wishlist;
+            this.signedIn = signedIn;
+            this.resources = resources;
+            this.client = client;
+            this.pictures = pictures;
+            this.playersOnline = playersOnline;
+            this.showPlayers = showPlayers;
+            this.ownedGame = ownedGame;
+            this.dispatcher = dispatcher;
+            resources["NagiStorePageVisibility"] = Visibility.Collapsed;
+        }
+
+        public event Action Changed;
+
+        public event Action<StorePageModel> Closed;
+
+        // The main button: Play opens Nagi's game page for the game in the library, the others Steam.
+        public event Action<Guid> PlayRequested;
+
+        public event Action<StoreGame, StoreMainButton> SteamRequested;
+
+        public event Action WishlistChanged;
+
+        public event Action WishlistRefused;
+
+        public StorePageModel Model { get; private set; }
+
+        public bool IsOpen => Model != null;
+
+        public StoreMainButton Main { get; private set; }
+
+        public int ShotIndex => Model?.Zone == StorePageZone.Buttons ? -1 : shotIndex;
+
+        public HintPlace HintPlace => Model?.Zone == StorePageZone.Viewer ? HintPlace.StoreShot : Model?.ShowWishlist == true && Model.ButtonIndex == 0 ? HintPlace.StorePageWishlist : HintPlace.StorePage;
+
+        public string HintAction => Model == null ? null : Model.Zone != StorePageZone.Buttons ? "View" : Model.ButtonIndex == 1 ? "Wishlist" : StorePageText.English(Main);
+
+        public void Open(StoreTile tile, string country)
+        {
+            var model = new StorePageModel(tile) { Picture = tile.Picture, Background = tile.Picture, Facts = tile.Game.Release };
+            Model = model;
+            opened++;
+            Main = StorePageText.Main(tile.Game, ownedGame(tile.Game) != null);
+            model.MainLabel = StorePageText.Label(Main);
+            model.SaleEnds = StorePageText.SaleEnds(tile.Game.SaleEnds);
+            model.Reviews = StorePageText.Reviews(tile.Game.ReviewPercent, tile.Game.Reviews);
+            model.ShowWishlist = wishlist != null && signedIn() && Main != StoreMainButton.Play;
+            if (model.ShowWishlist) ShowWishlist(model, opened);
+            shotIndex = 0;
+            resources["NagiStorePageVisibility"] = Visibility.Visible;
+            NagiLog.Info($"Store page: {tile.Game.AppId}, {Main}");
+            Changed?.Invoke();
+            LoadDetails(model, country, opened);
+        }
+
+        public void Close()
+        {
+            if (Model == null) return;
+            var model = Model;
+            Model = null;
+            resources["NagiStorePageVisibility"] = Visibility.Collapsed;
+            Closed?.Invoke(model);
+        }
+
+        // The page owns every button but LT/RT and View while it is open.
+        public void Handle(NagiInput input)
+        {
+            var model = Model;
+            if (model == null) return;
+            var press = input.Kind == InputKind.Press;
+            switch (input.Action)
+            {
+                case NagiAction.Back:
+                    if (!press) return;
+                    if (model.Zone == StorePageZone.Viewer) CloseViewer();
+                    else Close();
+                    break;
+                case NagiAction.Confirm:
+                    if (!press) return;
+                    if (model.Zone == StorePageZone.Shots) OpenViewer();
+                    else if (model.Zone == StorePageZone.Buttons && model.ButtonIndex == 0) RunMain();
+                    else if (model.Zone == StorePageZone.Buttons) ToggleWishlist();
+                    break;
+                case NagiAction.Search:
+                    if (press && model.Zone != StorePageZone.Viewer) ToggleWishlist();
+                    break;
+                case NagiAction.MoveLeft:
+                case NagiAction.MoveRight:
+                    var step = input.Action == NagiAction.MoveRight ? 1 : -1;
+                    if (model.Zone == StorePageZone.Buttons) model.ButtonIndex = Math.Max(0, Math.Min(model.ShowWishlist ? 1 : 0, model.ButtonIndex + step));
+                    else FocusShot(shotIndex + step);
+                    break;
+                case NagiAction.MoveDown:
+                    if (model.Zone == StorePageZone.Buttons && model.Shots.Count > 0)
+                    {
+                        model.Zone = StorePageZone.Shots;
+                        FocusShot(shotIndex);
+                    }
+
+                    break;
+                case NagiAction.MoveUp:
+                    if (model.Zone == StorePageZone.Shots)
+                    {
+                        model.Zone = StorePageZone.Buttons;
+                        FocusShot(-1);
+                    }
+
+                    break;
+                default:
+                    return;
+            }
+
+            Changed?.Invoke();
+        }
+
+        public void RunMain()
+        {
+            var model = Model;
+            if (model == null) return;
+            var id = ownedGame(model.Game);
+            NagiLog.Info($"Store page: {Main} {model.Game.AppId}");
+            if (Main == StoreMainButton.Play && id != null) PlayRequested?.Invoke(id.Value);
+            else SteamRequested?.Invoke(model.Game, Main);
+        }
+
+        private void ShowWishlist(StorePageModel model, int openedAs)
+        {
+            void Label(bool on)
+            {
+                model.OnWishlist = on;
+                model.WishlistLabel = Words.Say(on ? "On wishlist" : "Add to wishlist");
+            }
+
+            var known = wishlist.Has(model.Game.AppId);
+            Label(known == true);
+            if (known != null) return;
+            wishlist.Read().ContinueWith(task => dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (opened == openedAs && !changing) Label(wishlist.Has(model.Game.AppId) == true);
+            })));
+        }
+
+        private void ToggleWishlist()
+        {
+            var model = Model;
+            if (model == null || !model.ShowWishlist || changing) return;
+            changing = true;
+            var openedAs = opened;
+            wishlist.Toggle(model.Game.AppId).ContinueWith(task =>
+            {
+                var now = task.Status == TaskStatus.RanToCompletion ? task.Result : null;
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    changing = false;
+                    if (now == null)
+                    {
+                        WishlistRefused?.Invoke();
+                        return;
+                    }
+
+                    if (opened == openedAs)
+                    {
+                        model.OnWishlist = now.Value;
+                        model.WishlistLabel = Words.Say(now.Value ? "On wishlist" : "Add to wishlist");
+                    }
+
+                    WishlistChanged?.Invoke();
+                    Changed?.Invoke();
+                }));
+            });
+        }
+
+        private void FocusShot(int index)
+        {
+            var model = Model;
+            if (model == null) return;
+            if (index >= 0) shotIndex = Math.Max(0, Math.Min(model.Shots.Count - 1, index));
+            for (var i = 0; i < model.Shots.Count; i++) model.Shots[i].IsFocused = index >= 0 && i == shotIndex;
+            if (model.Zone == StorePageZone.Viewer) ShowViewed();
+        }
+
+        private void OpenViewer()
+        {
+            if (Model == null || Model.Shots.Count == 0) return;
+            Model.Zone = StorePageZone.Viewer;
+            ShowViewed();
+        }
+
+        private void CloseViewer()
+        {
+            Model.Zone = StorePageZone.Shots;
+            Model.Viewed = null;
+            FocusShot(shotIndex);
+        }
+
+        private void ShowViewed()
+        {
+            var model = Model;
+            var shot = model.Shots[shotIndex];
+            model.ViewedCount = (shotIndex + 1) + " / " + model.Shots.Count;
+            model.Viewed = shot.Picture;
+            Picture(shot.Url, BackgroundDecodeWidth, picture =>
+            {
+                if (Model == model && model.Zone == StorePageZone.Viewer && model.Shots.IndexOf(shot) == shotIndex) model.Viewed = picture;
+            });
+        }
+
+        private void LoadDetails(StorePageModel model, string country, int openedAs)
+        {
+            var game = model.Game;
+            client.Details(game.AppId, country).ContinueWith(task =>
+            {
+                var details = task.Status == TaskStatus.RanToCompletion ? task.Result : null;
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (opened != openedAs) return;
+                    if (details == null)
+                    {
+                        NagiLog.Info($"Store page: no details for {game.AppId}");
+                        return;
+                    }
+
+                    model.Facts = StorePageText.Facts(details.Released ?? game.Release, details.Genres, details.Developer);
+                    model.Description = details.Description;
+                    model.Metacritic = details.Metacritic == null ? null : Words.Say("Metacritic {0}", details.Metacritic.Value);
+                    foreach (var url in details.Screenshots)
+                    {
+                        var shot = new StoreShot(url);
+                        model.Shots.Add(shot);
+                        Picture(url, ShotDecodeWidth, picture => shot.Picture = picture);
+                    }
+
+                    var behind = details.Screenshots.FirstOrDefault() ?? details.Background;
+                    if (behind != null) Picture(behind, BackgroundDecodeWidth, picture => model.Background = picture);
+                    Changed?.Invoke();
+                }));
+            });
+
+            client.Items(new[] { game.AppId }, country, true).ContinueWith(task =>
+            {
+                var found = task.Status == TaskStatus.RanToCompletion ? task.Result?.FirstOrDefault() : null;
+                if (found == null) return;
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (opened != openedAs) return;
+                    model.Reviews = model.Reviews ?? StorePageText.Reviews(found.ReviewPercent, found.Reviews);
+                    model.SaleEnds = model.SaleEnds ?? StorePageText.SaleEnds(found.SaleEnds);
+                }));
+            });
+
+            if (!showPlayers()) return;
+            playersOnline(game.AppId).ContinueWith(task =>
+            {
+                var count = task.Status == TaskStatus.RanToCompletion ? task.Result : null;
+                if (count == null || count <= 0) return;
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (opened == openedAs) model.Players = Words.Say("{0} playing now", PlayerCountText.Compact(count.Value));
+                }));
+            });
+        }
+
+        private void Picture(string url, int width, Action<ImageSource> shown)
+        {
+            pictures.Get(url).ContinueWith(file =>
+            {
+                if (file.Status != TaskStatus.RanToCompletion || file.Result == null) return;
+                var picture = ArtLoader.Decode(file.Result, width);
+                if (picture != null) dispatcher.BeginInvoke(new Action(() => shown(picture)));
+            });
+        }
+    }
+}

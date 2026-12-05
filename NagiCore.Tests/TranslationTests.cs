@@ -118,6 +118,17 @@ namespace Nagi.Core.Tests
             }
 
             foreach (var mode in PlayersText.ModeLabels) phrases.Add(mode);
+            foreach (var tab in StoreTabs.All)
+            {
+                phrases.Add(tab);
+                foreach (var row in StoreTabs.Rows(tab, null, StoreCurrencies.All[0]).Where(r => r.Key != "cheap" && !r.IsGenre)) phrases.Add(row.Title);
+            }
+
+            foreach (var genre in StoreTabs.Genres) phrases.Add(genre.Name);
+            foreach (var currency in StoreCurrencies.All) phrases.Add(currency.CurrencyName);
+            foreach (StoreMainButton button in Enum.GetValues(typeof(StoreMainButton))) phrases.Add(StorePageText.English(button));
+            phrases.UnionWith(StorePageText.ReviewLabels);
+            phrases.Add("View");
             var constants = File.ReadAllText(Path.Combine(RepoFolder(), "theme", "Constants.xaml"));
             foreach (Match match in Regex.Matches(constants, "x:Key=\"NagiSay\\w+\">([^<]*)<"))
             {

@@ -39,6 +39,9 @@ namespace Nagi.Core
         public bool FriendOnlinePopUps { get; set; }
         public bool FriendGamePopUps { get; set; } = true;
         public bool FriendMessagePopUps { get; set; } = true;
+
+        // A Steam price region; empty means Windows' region.
+        public string StoreCountry { get; set; } = "";
         public ButtonStyle ButtonStyle { get; set; } = ButtonStyle.Xbox;
         public bool InterfaceSounds { get; set; } = true;
         public bool StartupSound { get; set; } = true;

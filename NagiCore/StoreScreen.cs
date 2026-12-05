@@ -1,0 +1,712 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using Playnite.SDK;
+
+namespace Nagi.Core
+{
+    public sealed class StoreTile : Observable
+    {
+        private bool isFocused;
+        private bool inLibrary;
+        private ImageSource picture;
+
+        public StoreTile(StoreGame game, bool owned)
+        {
+            Game = game;
+            inLibrary = owned;
+            PriceText = StoreText.Price(game);
+            DiscountText = game.Discount > 0 && !game.IsFree ? "-" + game.Discount + "%" : game.FreeToKeep ? "-100%" : null;
+        }
+
+        public StoreGame Game { get; }
+        public string Name => Game.Name;
+        public string PriceText { get; }
+        public string OldPrice => Game.OldPrice;
+        public bool HasOldPrice => !string.IsNullOrEmpty(Game.OldPrice);
+        public string DiscountText { get; }
+        public bool HasDiscount => DiscountText != null;
+        public bool InLibrary { get => inLibrary; set => Set(ref inLibrary, value); }
+        public string InLibraryText => Words.Say("In library");
+        public ImageSource Picture { get => picture; set => Set(ref picture, value); }
+        public bool IsFocused { get => isFocused; set => Set(ref isFocused, value); }
+    }
+
+    public sealed class StoreRowView
+    {
+        public StoreRowView(StoreRow row)
+        {
+            Row = row;
+        }
+
+        public StoreRow Row { get; }
+        public string Title => Row.Title;
+        public ObservableCollection<StoreTile> Tiles { get; } = new ObservableCollection<StoreTile>();
+    }
+
+    public sealed class StoreTabItem : Observable
+    {
+        private bool isCurrent;
+
+        public StoreTabItem(string name)
+        {
+            Name = name;
+            Text = Words.Say(name);
+        }
+
+        public string Name { get; }
+        public string Text { get; }
+        public bool IsCurrent { get => isCurrent; set => Set(ref isCurrent, value); }
+    }
+
+    public sealed class StoreModel : Observable
+    {
+        private IReadOnlyList<StoreTabItem> tabs = new StoreTabItem[0];
+        private string note;
+        private string offline;
+        private ImageSource art;
+        private bool active;
+        private StorePageModel page;
+        private StoreSearchModel search;
+
+        public string Title => Words.Say("Store");
+        public IReadOnlyList<StoreTabItem> Tabs { get => tabs; set => Set(ref tabs, value); }
+        public ObservableCollection<StoreRowView> Rows { get; } = new ObservableCollection<StoreRowView>();
+        public string Note { get => note; set => Set(ref note, value); }
+        public string Offline { get => offline; set => Set(ref offline, value); }
+        public ImageSource Art { get => art; set => Set(ref art, value); }
+        public bool Active { get => active; set => Set(ref active, value); }
+        public StorePageModel Page { get => page; set => Set(ref page, value); }
+        public StoreSearchModel Search { get => search; set => Set(ref search, value); }
+    }
+
+    public static class StoreText
+    {
+        public static string Price(StoreGame game)
+        {
+            if (game.IsFree) return Words.Say("Free");
+            if (game.Price != null) return game.Price;
+            return string.IsNullOrWhiteSpace(game.Release) ? Words.Say("Coming soon") : game.Release;
+        }
+
+        public static string Offline(DateTime savedAt) => Words.Say("Offline: prices from {0}", savedAt.ToString(Words.Say("MMMM d, yyyy"), Words.Culture));
+    }
+
+    // The tile a move lands on in the next row: the one nearest the same place on screen.
+    public static class StoreGrid
+    {
+        public static int Nearest(int fromIndex, double fromOffset, int toCount, double toOffset)
+        {
+            if (toCount <= 0) return 0;
+            var target = fromIndex - fromOffset + toOffset;
+            return (int)Math.Max(0, Math.Min(toCount - 1, Math.Round(target)));
+        }
+
+        public static bool WantsMore(int index, int count, int within = 5) => count > 0 && index >= count - within;
+
+        // The rows that may join the shown ones: in the tab's order, each after every row above it has answered, empty
+        // ones left out.
+        public static List<StoreRow> Joinable(IEnumerable<StoreRow> rows, ICollection<StoreRow> settled, ICollection<StoreRow> shown)
+        {
+            var join = new List<StoreRow>();
+            foreach (var row in rows)
+            {
+                if (!settled.Contains(row)) break;
+                if (!shown.Contains(row) && row.Games.Count > 0) join.Add(row);
+            }
+
+            return join;
+        }
+    }
+
+    // The Store section (NagiStoreHost, shown through NagiStoreVisibility): Steam's store in tabs of rows. LB/RB change
+    // tab; A opens a game's store page. Rows load one after another in the tab's order and join the end of the list as
+    // they come; genre rows go one at a time, so a tab of 22 searches doesn't make Steam turn Nagi away.
+    public sealed class StoreScreen
+    {
+        public const string HostName = "NagiStoreHost";
+        public const string FocusName = "NagiStoreFocus";
+        public const string RowsName = "NagiStoreRows";
+        public const string ArtName = "NagiStoreArt";
+        public const string ShotsName = "NagiStoreShots";
+        public const string ResultsName = "NagiStoreResults";
+        private const int TileDecodeWidth = 420;
+        private const int ArtDecodeWidth = 1280;
+        private const double ArtOpacity = 0.9;
+        private const double Room = 10;
+
+        private readonly IPlayniteAPI api;
+        private readonly ResourceDictionary resources;
+        private readonly MotionPublisher motion;
+        private readonly StoreClient client;
+        private readonly StoreLists lists;
+        private readonly StorePictures pictures;
+        private readonly Func<string> chosenCountry;
+        private readonly Func<bool> signedIn;
+        private readonly StoreModel model = new StoreModel();
+        private readonly DispatcherTimer artLater;
+        private readonly SemaphoreSlim steam = new SemaphoreSlim(4);
+        private readonly HashSet<StoreRow> loading = new HashSet<StoreRow>();
+        private Task genreChain = Task.FromResult(0);
+
+        // A tab of genre searches sent back to back gets Nagi turned away (429).
+        private static readonly TimeSpan GenreGap = TimeSpan.FromSeconds(1);
+
+        private readonly Dictionary<string, List<StoreRow>> tabRows = new Dictionary<string, List<StoreRow>>();
+        private readonly Dictionary<string, DateTime> tabLoadedAt = new Dictionary<string, DateTime>();
+        private readonly HashSet<StoreRow> paging = new HashSet<StoreRow>();
+        private readonly HashSet<StoreRow> settled = new HashSet<StoreRow>();
+        private readonly Dictionary<string, ImageSource> decoded = new Dictionary<string, ImageSource>();
+        private ContentControl host;
+        private FrameworkElement focusElement;
+        private StoreCatalog catalog;
+        private StoreOwned owned = new StoreOwned();
+        private List<StoreGenre> forYou;
+        private string country;
+        private int tabIndex;
+        private int rowIndex;
+        private int tileIndex;
+        private int generation;
+        private string artShown;
+
+        public StoreScreen(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, StoreClient client, StoreLists lists, StorePictures pictures,
+            Func<string> chosenCountry, Func<bool> signedIn, StoreWishlist wishlist, Func<int, Task<int?>> playersOnline, Func<bool> showPlayers, InputRouter input)
+        {
+            this.api = api;
+            this.resources = resources;
+            this.motion = motion;
+            this.client = client;
+            this.lists = lists;
+            this.pictures = pictures;
+            this.chosenCountry = chosenCountry;
+            this.signedIn = signedIn;
+            Wishlist = wishlist;
+            Page = new StorePage(resources, client, pictures, playersOnline, showPlayers, game => owned.Find(game), Dispatcher.CurrentDispatcher, wishlist, signedIn);
+            Page.WishlistChanged += ForgetWishlist;
+            Search = new StoreSearch(resources, client, () => Country, game => owned.Has(game), LoadPictures, input,
+                () => IsShown && !Page.IsOpen && Application.Current?.MainWindow?.IsActive == true, Dispatcher.CurrentDispatcher);
+            Search.Changed += () =>
+            {
+                model.Search = Search.IsOpen ? Search.Model : null;
+                BringResultIntoView(Search.ResultIndex);
+                FocusMoved?.Invoke();
+            };
+            Search.ResultRequested += tile => Page.Open(tile, Country);
+            Page.Changed += () =>
+            {
+                model.Page = Page.Model;
+                BringShotIntoView(Page.ShotIndex);
+                FocusMoved?.Invoke();
+            };
+            Page.Closed += _ =>
+            {
+                model.Page = null;
+                Search.Resume();
+                if (CurrentTab == StoreTabs.Wishlist && !tabRows.ContainsKey(StoreTabs.Wishlist)) OpenTab(tabIndex, false);
+                else ShowFocus();
+            };
+            resources["NagiStoreVisibility"] = Visibility.Collapsed;
+            artLater = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
+            artLater.Tick += (s, e) =>
+            {
+                artLater.Stop();
+                ShowArt();
+            };
+        }
+
+        public StoreWishlist Wishlist { get; }
+
+        public StorePage Page { get; }
+
+        public StoreSearch Search { get; }
+
+        public event Action SteamStoreRequested;
+
+        public event Action FocusMoved;
+
+        public bool IsShown { get; private set; }
+
+        public StoreModel Model => model;
+
+        public StoreOwned Owned => owned;
+
+        public string Country => country ?? Currency.Country;
+
+        public StoreCurrency Currency => StoreCurrencies.For(chosenCountry(), StoreCurrencies.WindowsRegion());
+
+        public bool AtTop => !Page.IsOpen && !Search.IsOpen && (rowIndex == 0 || model.Rows.Count == 0);
+
+        public HintPlace HintPlace => Page.IsOpen ? Page.HintPlace : Search.IsOpen ? Search.HintPlace : HintPlace.Store;
+
+        public string HintAction => Page.IsOpen ? Page.HintAction : null;
+
+        private string CurrentTab => tabIndex < model.Tabs.Count ? model.Tabs[tabIndex].Name : StoreTabs.Featured;
+
+        public void Attach(Window window)
+        {
+            host = VisualTree.Named<ContentControl>(window, HostName);
+            if (host == null)
+            {
+                NagiLog.Info($"Store: the theme has no {HostName}");
+                return;
+            }
+
+            host.Content = model;
+            host.Dispatcher.BeginInvoke(new Action(FindFocusElement), DispatcherPriority.Loaded);
+        }
+
+        private void FindFocusElement()
+        {
+            var found = host == null ? null : VisualTree.Named<FrameworkElement>(host, FocusName);
+            if (found == null || found == focusElement) return;
+            focusElement = found;
+            focusElement.IsKeyboardFocusWithinChanged += (s, e) => 
+            {
+                model.Active = focusElement.IsKeyboardFocusWithin;
+                Search.Model.Active = model.Active;
+            };
+        }
+
+        public void Show(bool shown)
+        {
+            IsShown = shown;
+            resources["NagiStoreVisibility"] = shown ? Visibility.Visible : Visibility.Collapsed;
+            if (!shown)
+            {
+                artLater.Stop();
+                return;
+            }
+
+            BuildOwned();
+            var currency = Currency;
+            if (catalog == null || country != currency.Country) Restart(currency.Country);
+            var offered = StoreTabs.Offered(signedIn());
+            if (model.Tabs.Count != offered.Count)
+            {
+                var current = CurrentTab;
+                model.Tabs = offered.Select(t => new StoreTabItem(t)).ToList();
+                tabIndex = Math.Max(0, model.Tabs.ToList().FindIndex(t => t.Name == current));
+            }
+
+            OpenTab(tabIndex, false);
+        }
+
+        // Nagi settings changed: a new currency loads every row again in its prices.
+        public void Apply()
+        {
+            if (catalog == null || Currency.Country == country) return;
+            Restart(Currency.Country);
+            if (IsShown) OpenTab(tabIndex, false);
+        }
+
+        // Currency or Steam sign-in changed: everything is fetched again.
+        public void Restart(string newCountry)
+        {
+            country = newCountry;
+            generation++;
+            Page.Close();
+            Search.Close();
+            catalog = new StoreCatalog(client, () => Country, game => owned.Has(game), () => signedIn() && Wishlist != null ? Wishlist.Read() : Task.FromResult<List<int>>(null));
+            client.Forget();
+            tabRows.Clear();
+            tabLoadedAt.Clear();
+            settled.Clear();
+            loading.Clear();
+            paging.Clear();
+            model.Rows.Clear();
+            model.Offline = null;
+            NagiLog.Info("Store: prices for " + newCountry);
+        }
+
+        public void Focus()
+        {
+            FindFocusElement();
+            if (focusElement == null)
+            {
+                host?.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    FindFocusElement();
+                    if (focusElement != null && IsShown) Focus();
+                }), DispatcherPriority.Loaded);
+                return;
+            }
+
+            focusElement.Focus();
+            Keyboard.Focus(focusElement);
+            ShowFocus();
+        }
+
+        public bool Handle(NagiInput input)
+        {
+            var press = input.Kind == InputKind.Press;
+            if (!press && input.Kind != InputKind.Repeat) return true;
+            if (Page.IsOpen)
+            {
+                Page.Handle(input);
+                return true;
+            }
+
+            if (Search.IsOpen)
+            {
+                Search.Handle(input);
+                return true;
+            }
+
+            switch (input.Action)
+            {
+                case NagiAction.MoveLeft:
+                case NagiAction.MoveRight:
+                case NagiAction.MoveUp:
+                case NagiAction.MoveDown:
+                    Move(input.Action);
+                    break;
+                case NagiAction.PreviousTab:
+                case NagiAction.NextTab:
+                    if (press) OpenTab(tabIndex + (input.Action == NagiAction.NextTab ? 1 : -1), true);
+                    break;
+                case NagiAction.Confirm:
+                    if (press && Focused() is StoreTile tile) Page.Open(tile, Country);
+                    break;
+                case NagiAction.GameMenu:
+                    if (press) Search.Open();
+                    break;
+                case NagiAction.Search:
+                    if (press) SteamStoreRequested?.Invoke();
+                    break;
+            }
+
+            return true;
+        }
+
+        public StoreTile Focused() =>
+            rowIndex < model.Rows.Count && tileIndex < model.Rows[rowIndex].Tiles.Count ? model.Rows[rowIndex].Tiles[tileIndex] : null;
+
+        // A game's page came back with the wishlist or library changed: its marks follow.
+        public void RefreshOwned()
+        {
+            BuildOwned();
+            foreach (var tile in model.Rows.SelectMany(r => r.Tiles)) tile.InLibrary = owned.Has(tile.Game);
+        }
+
+        public void ForgetWishlist()
+        {
+            if (tabRows.ContainsKey(StoreTabs.Wishlist)) tabRows.Remove(StoreTabs.Wishlist);
+        }
+
+        private void OpenTab(int index, bool moved)
+        {
+            if (model.Tabs.Count == 0) return;
+            index = Math.Max(0, Math.Min(model.Tabs.Count - 1, index));
+            if (moved && index == tabIndex) return;
+            var changed = index != tabIndex;
+            tabIndex = index;
+            for (var i = 0; i < model.Tabs.Count; i++) model.Tabs[i].IsCurrent = i == tabIndex;
+            var tab = CurrentTab;
+            var stale = tabLoadedAt.TryGetValue(tab, out var at) && DateTime.UtcNow - at > StoreClient.Fresh;
+            var rebuilt = !tabRows.ContainsKey(tab) || stale;
+            if (rebuilt)
+            {
+                tabRows[tab] = StoreTabs.Rows(tab, ForYou(), Currency);
+                tabLoadedAt[tab] = DateTime.UtcNow;
+                foreach (var row in tabRows[tab]) settled.Remove(row);
+            }
+
+            if (changed || rebuilt || model.Rows.Count == 0)
+            {
+                rowIndex = 0;
+                tileIndex = 0;
+                model.Rows.Clear();
+            }
+
+            Fill(tab);
+        }
+
+        private List<StoreGenre> ForYou()
+        {
+            if (forYou != null) return forYou;
+            try
+            {
+                forYou = StoreForYou.Pick(api.Database.Games.Where(g => !g.Hidden && g.Genres != null)
+                    .Select(g => new KeyValuePair<IEnumerable<string>, ulong>(g.Genres.Select(x => x.Name).ToList(), g.Playtime)).ToList());
+            }
+            catch (Exception error)
+            {
+                NagiLog.Error("Store: For you genres failed", error);
+                forYou = new List<StoreGenre>();
+            }
+
+            NagiLog.Info("Store: For you " + (forYou.Count == 0 ? "none" : string.Join(", ", forYou.Select(g => g.Name))));
+            return forYou;
+        }
+
+        private void BuildOwned()
+        {
+            var index = new StoreOwned();
+            foreach (var game in api.Database.Games)
+            {
+                var steamId = game.PluginId == SteamAppIds.SteamLibrary && int.TryParse(game.GameId, out var id) ? id : 0;
+                index.Add(game.Id, steamId, game.Name);
+            }
+
+            owned = index;
+        }
+
+        private void Fill(string tab)
+        {
+            var rows = tabRows[tab];
+            var shownGeneration = generation;
+            if (rows.All(r => !settled.Contains(r))) model.Note = Words.Say("Loading the store…");
+            Place(tab);
+            foreach (var row in rows.Where(r => !settled.Contains(r) && !r.Loaded && !loading.Contains(r)))
+            {
+                loading.Add(row);
+                Task work;
+                if (row.IsGenre)
+                {
+                    work = genreChain.ContinueWith(_ => LoadRow(row, shownGeneration)).Unwrap();
+                    genreChain = work.ContinueWith(_ => Task.Delay(GenreGap)).Unwrap();
+                }
+                else work = Task.Run(async () =>
+                {
+                    await steam.WaitAsync().ConfigureAwait(false);
+                    try
+                    {
+                        await LoadRow(row, shownGeneration).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        steam.Release();
+                    }
+                });
+                work.ContinueWith(done => host?.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    loading.Remove(row);
+                    if (done.IsFaulted) NagiLog.Error("Store: " + row.Key + " failed", done.Exception);
+                    if (shownGeneration != generation) return;
+                    Settle(row);
+                    if (IsShown && CurrentTab == tab) Place(tab);
+                })));
+            }
+        }
+
+        private Task LoadRow(StoreRow row, int shownGeneration)
+        {
+            if (shownGeneration != generation || row.Loaded) return Task.FromResult(false);
+            return catalog.Load(row);
+        }
+
+        // A row that answered keeps its games for next time; one that didn't shows what was kept.
+        private void Settle(StoreRow row)
+        {
+            settled.Add(row);
+            if (row.Loaded)
+            {
+                NagiLog.Info($"Store: {row.Key} {row.Games.Count} games");
+                if (row.Games.Count > 0) lists.Keep(Country, row.Key, row.Games, DateTime.Now);
+                return;
+            }
+
+            var kept = lists.Read(Country);
+            if (kept != null && kept.Rows.TryGetValue(row.Key, out var games) && games.Count > 0)
+            {
+                row.Games.Clear();
+                row.Games.AddRange(games);
+                model.Offline = StoreText.Offline(kept.SavedAt);
+                NagiLog.Info($"Store: {row.Key} offline, {games.Count} kept games");
+            }
+            else NagiLog.Info($"Store: {row.Key} unavailable");
+        }
+
+        // Rows join in the tab's order: one waits for those above it, and an empty one is left out.
+        private void Place(string tab)
+        {
+            var rows = tabRows[tab];
+            foreach (var row in StoreGrid.Joinable(rows, settled, model.Rows.Select(r => r.Row).ToList()))
+            {
+                var view = new StoreRowView(row);
+                foreach (var game in row.Games) view.Tiles.Add(new StoreTile(game, owned.Has(game)));
+                model.Rows.Add(view);
+                LoadPictures(view.Tiles.ToList());
+            }
+
+            var allSettled = rows.All(settled.Contains);
+            if (model.Rows.Count > 0) model.Note = null;
+            else if (allSettled) model.Note = rows.Any(r => r.Loaded) ? Words.Say("Nothing here right now") : Words.Say("Steam's store can't be reached right now");
+            if (rows.Any(r => r.Loaded) && rows.Where(settled.Contains).All(r => r.Loaded)) model.Offline = null;
+            ShowFocus();
+        }
+
+        private void Move(NagiAction action)
+        {
+            if (model.Rows.Count == 0) return;
+            var row = model.Rows[rowIndex];
+            if (action == NagiAction.MoveLeft) tileIndex = Math.Max(0, tileIndex - 1);
+            else if (action == NagiAction.MoveRight) tileIndex = Math.Min(row.Tiles.Count - 1, tileIndex + 1);
+            else
+            {
+                var to = rowIndex + (action == NagiAction.MoveDown ? 1 : -1);
+                if (to < 0 || to >= model.Rows.Count) return;
+                tileIndex = StoreGrid.Nearest(tileIndex, FirstVisible(rowIndex), model.Rows[to].Tiles.Count, FirstVisible(to));
+                rowIndex = to;
+            }
+
+            ShowFocus();
+            MaybeMore();
+        }
+
+        private void MaybeMore()
+        {
+            if (rowIndex >= model.Rows.Count) return;
+            var view = model.Rows[rowIndex];
+            var row = view.Row;
+            if (!row.Pages || !row.More || !row.Loaded || paging.Contains(row) || !StoreGrid.WantsMore(tileIndex, view.Tiles.Count)) return;
+            paging.Add(row);
+            var shownGeneration = generation;
+            var before = row.Games.Count;
+            Task.Run(() => catalog.More(row)).ContinueWith(done => host?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                paging.Remove(row);
+                if (shownGeneration != generation) return;
+                var fresh = row.Games.Skip(before).Select(g => new StoreTile(g, owned.Has(g))).ToList();
+                foreach (var tile in fresh) view.Tiles.Add(tile);
+                LoadPictures(fresh);
+                if (fresh.Count > 0) NagiLog.Info($"Store: {row.Key} now {row.Games.Count} games");
+            })));
+        }
+
+        private double FirstVisible(int row)
+        {
+            var scroller = TileScroller(row);
+            return scroller == null || scroller.ExtentWidth <= 0 || model.Rows[row].Tiles.Count == 0 ? 0
+                : scroller.HorizontalOffset / (scroller.ExtentWidth / model.Rows[row].Tiles.Count);
+        }
+
+        private ScrollViewer TileScroller(int row)
+        {
+            var rowsControl = host == null ? null : VisualTree.Named<ItemsControl>(host, RowsName);
+            var container = rowsControl?.ItemContainerGenerator.ContainerFromIndex(row) as DependencyObject;
+            return container == null ? null : VisualTree.Descendants(container).OfType<ScrollViewer>().FirstOrDefault();
+        }
+
+        private void LoadPictures(List<StoreTile> tiles)
+        {
+            var dispatcher = host?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+            foreach (var tile in tiles)
+            {
+                var url = tile.Game.Picture;
+                if (url == null) continue;
+                if (decoded.TryGetValue(url, out var known))
+                {
+                    tile.Picture = known;
+                    continue;
+                }
+
+                pictures.Get(url).ContinueWith(file =>
+                {
+                    if (file.Status != TaskStatus.RanToCompletion || file.Result == null) return;
+                    var picture = ArtLoader.Decode(file.Result, TileDecodeWidth);
+                    if (picture == null) return;
+                    dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        decoded[url] = picture;
+                        tile.Picture = picture;
+                    }));
+                });
+            }
+        }
+
+        private void ShowFocus()
+        {
+            if (rowIndex >= model.Rows.Count) rowIndex = Math.Max(0, model.Rows.Count - 1);
+            if (rowIndex < model.Rows.Count) tileIndex = Math.Max(0, Math.Min(model.Rows[rowIndex].Tiles.Count - 1, tileIndex));
+            for (var r = 0; r < model.Rows.Count; r++)
+            {
+                var tiles = model.Rows[r].Tiles;
+                for (var t = 0; t < tiles.Count; t++) tiles[t].IsFocused = r == rowIndex && t == tileIndex;
+            }
+
+            BringIntoView();
+            artLater.Stop();
+            artLater.Start();
+            FocusMoved?.Invoke();
+        }
+
+        private void BringIntoView()
+        {
+            if (host == null || rowIndex >= model.Rows.Count) return;
+            var row = rowIndex;
+            var tile = tileIndex;
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var rowsControl = VisualTree.Named<ItemsControl>(host, RowsName);
+                if (!(rowsControl?.ItemContainerGenerator.ContainerFromIndex(row) is FrameworkElement rowElement)) return;
+                rowElement.BringIntoView(new Rect(0, -Room, rowElement.ActualWidth, rowElement.ActualHeight + 2 * Room));
+                var tiles = VisualTree.Descendants(rowElement).OfType<ItemsControl>().FirstOrDefault();
+                if (tiles?.ItemContainerGenerator.ContainerFromIndex(tile) is FrameworkElement tileElement)
+                    tileElement.BringIntoView(new Rect(-Room * 4, -Room, tileElement.ActualWidth + Room * 8, tileElement.ActualHeight + 2 * Room));
+            }), DispatcherPriority.Loaded);
+        }
+
+        private void BringResultIntoView(int index)
+        {
+            if (host == null || index < 0) return;
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var rows = VisualTree.Named<ItemsControl>(host, ResultsName);
+                var row = rows?.ItemContainerGenerator.ContainerFromIndex(0) as DependencyObject;
+                var tiles = row == null ? null : VisualTree.Descendants(row).OfType<ItemsControl>().FirstOrDefault();
+                if (tiles?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement tile)
+                    tile.BringIntoView(new Rect(-Room * 4, -Room, tile.ActualWidth + Room * 8, tile.ActualHeight + 2 * Room));
+            }), DispatcherPriority.Loaded);
+        }
+
+        private void BringShotIntoView(int index)
+        {
+            if (host == null || index < 0) return;
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var shots = VisualTree.Named<ScrollViewer>(host, ShotsName);
+                var list = shots == null ? null : VisualTree.Descendants(shots).OfType<ItemsControl>().FirstOrDefault();
+                if (list?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement shot)
+                    shot.BringIntoView(new Rect(-Room * 4, 0, shot.ActualWidth + Room * 8, shot.ActualHeight));
+            }), DispatcherPriority.Loaded);
+        }
+
+        // The focused game's picture behind the section, once the focus settles.
+        private void ShowArt()
+        {
+            var url = Focused()?.Game.Picture;
+            if (url == artShown) return;
+            artShown = url;
+            if (url == null)
+            {
+                model.Art = null;
+                return;
+            }
+
+            var dispatcher = host?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+            pictures.Get(url).ContinueWith(file =>
+            {
+                if (file.Status != TaskStatus.RanToCompletion || file.Result == null) return;
+                var picture = ArtLoader.Decode(file.Result, ArtDecodeWidth);
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (artShown != url) return;
+                    model.Art = picture;
+                    var image = host == null ? null : VisualTree.Named<FrameworkElement>(host, ArtName);
+                    image?.BeginAnimation(UIElement.OpacityProperty,
+                        motion.Paced(new DoubleAnimation(0, ArtOpacity, motion.Profile.Move) { EasingFunction = motion.MoveEase }));
+                }));
+            });
+        }
+    }
+}

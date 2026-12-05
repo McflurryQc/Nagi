@@ -23,7 +23,7 @@ namespace Nagi.Core
         public string Label => Words.Say(English);
     }
 
-    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, ProfileName, ProfileAvatar, QuickMenuProfile, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, TrophyDetail, TrophyDetailHidden }
+    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, ProfileName, ProfileAvatar, QuickMenuProfile, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, TrophyDetail, TrophyDetailHidden, Store, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults }
 
     public static class ButtonLabels
     {
@@ -152,6 +152,12 @@ namespace Nagi.Core
                     hints = new List<Hint> { On(PadButton.A, "Details"), On(PadButton.Start, "Show"), Tabs("Tabs"), On(PadButton.B, "Back") };
                     if (place == HintPlace.GamePageTrophiesHidden) hints.Insert(1, On(PadButton.Y, "Reveal"));
                     return hints;
+                case HintPlace.Store: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.X, "Search"), On(PadButton.Y, "Steam store"), Tabs("Tabs"), On(PadButton.View, "Home") };
+                case HintPlace.StorePage: return new List<Hint> { On(PadButton.A, action ?? "Select"), On(PadButton.B, "Back") };
+                case HintPlace.StorePageWishlist: return new List<Hint> { On(PadButton.A, action ?? "Select"), On(PadButton.Y, "Wishlist"), On(PadButton.B, "Back") };
+                case HintPlace.StoreShot: return new List<Hint> { new Hint(LeftRight, "Browse"), On(PadButton.B, "Back") };
+                case HintPlace.StoreSearchKeys: return new List<Hint> { On(PadButton.A, "Type"), On(PadButton.X, "Erase"), On(PadButton.Y, "Space"), On(PadButton.B, "Close") };
+                case HintPlace.StoreSearchResults: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.X, "Erase"), On(PadButton.Y, "Space"), On(PadButton.B, "Close") };
                 case HintPlace.TrophyDetail: return new List<Hint> { On(PadButton.B, "Back") };
                 case HintPlace.TrophyDetailHidden: return new List<Hint> { On(PadButton.Y, "Reveal"), On(PadButton.B, "Back") };
                 case HintPlace.FriendsMe: return new List<Hint> { On(PadButton.A, "Status") };

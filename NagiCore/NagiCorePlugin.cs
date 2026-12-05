@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using Playnite.SDK;
@@ -36,6 +37,7 @@ namespace Nagi.Core
         private SteamAccount steam;
         private TrophyStore trophies;
         private TrophySetup trophySetup;
+        private StoreScreen store;
         private PopUps popUps;
         private readonly RunningGames running = new RunningGames();
         private readonly HashSet<Guid> playing = new HashSet<Guid>();
@@ -134,6 +136,7 @@ namespace Nagi.Core
                 intro.Listen(Input);
                 StartFriends(api, app, settingsScreen);
                 shell.UseTrophies(new TrophiesScreen(api, app.Resources, trophies, motion));
+                StartStore(api, app, version);
                 sounds = new SoundBoard(Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId, "Audio"), api.Paths.ConfigurationPath);
                 sounds.Apply(Settings.Current);
                 Input.Delivering += sounds.Delivering;
@@ -149,6 +152,7 @@ namespace Nagi.Core
                     sounds.Apply(Settings.Current);
                     counts.Apply(Settings.Current);
                     battery.Apply(Settings.Current);
+                    store?.Apply();
                     ApplySquares();
                 };
                 settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
@@ -213,6 +217,25 @@ namespace Nagi.Core
                 if (accountRow != null) settingsScreen.Refresh(accountRow);
             };
             profiles.SignedInChanged += () => steam.UseProfileFolder(Path.GetDirectoryName(Settings.FilePath));
+        }
+
+        // The Store section: Steam's store, its pictures and the last lists kept in the data folder.
+        private void StartStore(IPlayniteAPI api, Application app, string version)
+        {
+            var players = new PlayerCountClient(version);
+            store = new StoreScreen(api, app.Resources, motion, StoreClient.Web(version), new StoreLists(DataDir),
+                StorePictures.Web(Path.Combine(DataDir, "Store", "Pictures"), version), () => Settings.Current.StoreCountry, () => steam != null && steam.SignedIn,
+                new StoreWishlist(steam.Connection), id => players.Fetch(id), () => Settings.Current.PlayersOnline, Input);
+            store.Page.WishlistRefused += () => popUps?.Show(new PopUp("store:wishlist", null, Words.Say("Wishlist"), Words.Say("Steam didn't change your wishlist")));
+            steam.Connection.LoginChanged += () => app.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                store.Wishlist.Forget();
+                store.ForgetWishlist();
+            }));
+            var bigPicture = new BigPicture(() => app.MainWindow == null ? IntPtr.Zero : new System.Windows.Interop.WindowInteropHelper(app.MainWindow).Handle);
+            store.Page.SteamRequested += (game, button) => bigPicture.OpenStore(game.AppId);
+            store.SteamStoreRequested += () => bigPicture.OpenStore(null);
+            shell.UseStore(store);
         }
 
         // Steam app ids of Playnite's Steam games, for the names of the games friends play; built again every 5 minutes.

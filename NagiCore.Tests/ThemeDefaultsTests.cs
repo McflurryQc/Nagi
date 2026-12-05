@@ -20,7 +20,7 @@ namespace Nagi.Core.Tests
                 .Select(m => m.Groups[1].Value).Distinct().ToList();
 
             Assert.NotEmpty(used);
-            Assert.Empty(used.Where(key => !constants.Contains("x:Key=\"" + key + "\"")));
+            Assert.DoesNotContain(used, key => !constants.Contains("x:Key=\"" + key + "\""));
         }
     }
 }

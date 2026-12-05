@@ -1169,3 +1169,471 @@ Révéler
 
 Still locked
 Toujours verrouillé
+
+Store
+Boutique
+
+Featured
+En vedette
+
+Deals
+Aubaines
+
+Top
+Populaires
+
+New & upcoming
+Nouveautés et à venir
+
+Free
+Gratuit
+
+Wishlist
+Liste de souhaits
+
+Daily deal & specials
+Offre du jour et promotions
+
+On sale
+En promotion
+
+Top sellers
+Meilleures ventes
+
+New releases
+Nouvelles sorties
+
+Top rated
+Les mieux notés
+
+Popular upcoming
+À venir populaires
+
+Free to play
+Gratuits
+
+Deep discounts
+Gros rabais
+
+Best reviewed on sale
+Les mieux notés en promotion
+
+Free to keep
+Gratuits à garder
+
+Your wishlist on sale
+Votre liste de souhaits en promotion
+
+Your wishlist
+Votre liste de souhaits
+
+For you: {0}
+Pour vous : {0}
+
+Under {0}
+Moins de {0}
+
+Action
+Action
+
+Adventure
+Aventure
+
+RPG
+Jeux de rôle
+
+Strategy
+Stratégie
+
+Simulation
+Simulation
+
+Shooter
+Tir
+
+Open world
+Monde ouvert
+
+Survival
+Survie
+
+Horror
+Horreur
+
+Story rich
+Riche en histoire
+
+Roguelike
+Roguelike
+
+Souls-like
+Souls-like
+
+Metroidvania
+Metroidvania
+
+Platformer
+Plateformes
+
+Puzzle
+Casse-tête
+
+Racing
+Course
+
+Sports
+Sports
+
+Fighting
+Combat
+
+City builder
+Construction de villes
+
+Cozy
+Douillet
+
+Indie
+Indé
+
+In library
+Dans la bibliothèque
+
+Coming soon
+Bientôt disponible
+
+Offline: prices from {0}
+Hors ligne : prix du {0}
+
+Loading the store…
+Chargement de la boutique…
+
+Nothing here right now
+Rien ici pour le moment
+
+Steam's store can't be reached right now
+La boutique Steam est injoignable pour le moment
+
+{0} · {1}%
+{0} · {1} %
+
+Sale ends {0}
+Promotion jusqu'au {0}
+
+MMMM d
+d MMMM
+
+Get it free
+Obtenir gratuitement
+
+View in Steam
+Voir dans Steam
+
+Buy in Steam
+Acheter dans Steam
+
+View
+Voir
+
+Overwhelmingly positive
+Extrêmement positives
+
+Very positive
+Très positives
+
+Positive
+Positives
+
+Mostly positive
+Plutôt positives
+
+Mixed
+Moyennes
+
+Mostly negative
+Plutôt négatives
+
+Overwhelmingly negative
+Extrêmement négatives
+
+Very negative
+Très négatives
+
+Negative
+Négatives
+
+Metacritic {0}
+Metacritic {0}
+
+{0} playing now
+{0} en train de jouer
+
+On wishlist
+Dans la liste de souhaits
+
+Add to wishlist
+Ajouter à la liste de souhaits
+
+Steam didn't change your wishlist
+Steam n'a pas modifié votre liste de souhaits
+
+Steam store
+Boutique Steam
+
+Browse
+Parcourir
+
+Type
+Écrire
+
+Erase
+Effacer
+
+Results
+Résultats
+
+Search Steam's store
+Chercher dans la boutique Steam
+
+Steam's search can't be reached right now
+La recherche Steam est injoignable pour le moment
+
+No games found
+Aucun jeu trouvé
+
+Currency
+Devise
+
+The country whose Steam prices the Store shows.
+Le pays dont la Boutique affiche les prix Steam.
+
+United States
+États-Unis
+
+Canada
+Canada
+
+United Kingdom
+Royaume-Uni
+
+France
+France
+
+Germany
+Allemagne
+
+Spain
+Espagne
+
+Italy
+Italie
+
+Netherlands
+Pays-Bas
+
+Belgium
+Belgique
+
+Austria
+Autriche
+
+Portugal
+Portugal
+
+Ireland
+Irlande
+
+Finland
+Finlande
+
+Poland
+Pologne
+
+Switzerland
+Suisse
+
+Norway
+Norvège
+
+Ukraine
+Ukraine
+
+Kazakhstan
+Kazakhstan
+
+Australia
+Australie
+
+New Zealand
+Nouvelle-Zélande
+
+Japan
+Japon
+
+South Korea
+Corée du Sud
+
+China
+Chine
+
+Hong Kong
+Hong Kong
+
+Taiwan
+Taïwan
+
+Singapore
+Singapour
+
+Malaysia
+Malaisie
+
+Thailand
+Thaïlande
+
+Indonesia
+Indonésie
+
+Philippines
+Philippines
+
+Vietnam
+Viêt Nam
+
+India
+Inde
+
+Saudi Arabia
+Arabie saoudite
+
+United Arab Emirates
+Émirats arabes unis
+
+Qatar
+Qatar
+
+Kuwait
+Koweït
+
+Israel
+Israël
+
+South Africa
+Afrique du Sud
+
+Brazil
+Brésil
+
+Mexico
+Mexique
+
+Chile
+Chili
+
+Colombia
+Colombie
+
+Peru
+Pérou
+
+US dollar
+Dollar américain
+
+Canadian dollar
+Dollar canadien
+
+British pound
+Livre sterling
+
+Euro
+Euro
+
+Polish złoty
+Złoty polonais
+
+Swiss franc
+Franc suisse
+
+Norwegian krone
+Couronne norvégienne
+
+Ukrainian hryvnia
+Hryvnia ukrainienne
+
+Kazakhstani tenge
+Tenge kazakh
+
+Australian dollar
+Dollar australien
+
+New Zealand dollar
+Dollar néo-zélandais
+
+Japanese yen
+Yen japonais
+
+South Korean won
+Won sud-coréen
+
+Chinese yuan
+Yuan chinois
+
+Hong Kong dollar
+Dollar de Hong Kong
+
+New Taiwan dollar
+Nouveau dollar de Taïwan
+
+Singapore dollar
+Dollar de Singapour
+
+Malaysian ringgit
+Ringgit malaisien
+
+Thai baht
+Baht thaïlandais
+
+Indonesian rupiah
+Roupie indonésienne
+
+Philippine peso
+Peso philippin
+
+Vietnamese dong
+Dông vietnamien
+
+Indian rupee
+Roupie indienne
+
+Saudi riyal
+Riyal saoudien
+
+UAE dirham
+Dirham des Émirats
+
+Qatari riyal
+Riyal qatari
+
+Kuwaiti dinar
+Dinar koweïtien
+
+Israeli shekel
+Shekel israélien
+
+South African rand
+Rand sud-africain
+
+Brazilian real
+Réal brésilien
+
+Mexican peso
+Peso mexicain
+
+Chilean peso
+Peso chilien
+
+Colombian peso
+Peso colombien
+
+Peruvian sol
+Sol péruvien
