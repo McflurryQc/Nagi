@@ -1753,7 +1753,7 @@
 
     <DataTemplate x:Key="NagiHomeTemplate">
         <Grid>
-            <StackPanel HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="72,0,0,140">
+            <StackPanel HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="72,0,0,112">
                 <ContentControl x:Name="NagiHomeInfo" Content="{Binding Info}" ContentTemplate="{StaticResource NagiInfoTemplate}"
                                 Focusable="False" IsTabStop="False" HorizontalAlignment="Left" Margin="0,0,0,40" />
                 <ItemsControl ItemsSource="{Binding Tabs}" Focusable="False" HorizontalAlignment="Left" Margin="0,0,0,32">
