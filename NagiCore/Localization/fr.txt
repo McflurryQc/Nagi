@@ -1788,6 +1788,18 @@ Activité
 Recorded by GameActivity
 Enregistré par GameActivity
 
+Most played · Last 30 days
+Les plus joués · 30 derniers jours
+
+Most played · All time
+Les plus joués · Depuis toujours
+
+Your top game · {0} played
+Votre jeu le plus joué · {0} de jeu
+
+Rank {0} all time · {1} played
+Nº {0} depuis toujours · {1} de jeu
+
 Last 7 days
 7 derniers jours
 

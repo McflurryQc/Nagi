@@ -171,7 +171,7 @@ namespace Nagi.Core
                 StartFriends(api, app, settingsScreen);
                 shell.UseTrophies(new TrophiesScreen(api, app.Resources, trophies, motion));
                 StartStore(api, app, version);
-                shell.UseActivity(new ActivityScreen(api, app.Resources));
+                shell.UseActivity(new ActivityScreen(api, app.Resources, motion));
                 sounds = new SoundBoard(Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId, "Audio"), api.Paths.ConfigurationPath);
                 sounds.Apply(Settings.Current);
                 Input.Delivering += sounds.Delivering;

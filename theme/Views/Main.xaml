@@ -10,12 +10,13 @@
         <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
         <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
         <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+        <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBox">
                     <ScrollViewer x:Name="NagiActivityScroll" CanContentScroll="True" HorizontalScrollBarVisibility="Hidden"
                                   VerticalScrollBarVisibility="Disabled" Focusable="False">
-                        <ItemsPresenter />
+                        <ItemsPresenter x:Name="NagiActivityTrack" />
                     </ScrollViewer>
                 </ControlTemplate>
             </Setter.Value>
@@ -30,13 +31,14 @@
                 <Style TargetType="ListBoxItem">
                     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                     <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-                    <Setter Property="Margin" Value="4,4,13,4" />
+                    <Setter Property="Margin" Value="5,34,22,4" />
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
-                                <Grid>
+                                <Grid x:Name="NagiFocusLift" RenderTransformOrigin="0,1" VerticalAlignment="Top">
+                                    <Grid.RenderTransform><ScaleTransform /></Grid.RenderTransform>
                                     <ContentPresenter />
-                                    <Border x:Name="Ring" VerticalAlignment="Top" Height="199" CornerRadius="16" Margin="-4,-4,-4,0"
+                                    <Border x:Name="Ring" VerticalAlignment="Top" Height="212" CornerRadius="16" Margin="-4,-4,-4,0"
                                             BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}"
                                             Visibility="Collapsed" IsHitTestVisible="False" />
                                 </Grid>
@@ -48,27 +50,32 @@
                             </ControlTemplate>
                         </Setter.Value>
                     </Setter>
+                    <Style.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter Property="Panel.ZIndex" Value="1" />
+                        </Trigger>
+                    </Style.Triggers>
                 </Style>
             </Setter.Value>
         </Setter>
         <Setter Property="ItemTemplate">
             <Setter.Value>
                 <DataTemplate>
-                    <StackPanel Width="150">
-                        <Border x:Name="Placeholder" Background="{DynamicResource NagiGlassBrush}" CornerRadius="12" Height="191" Padding="12" Visibility="Collapsed">
+                    <StackPanel Width="136" x:Name="ActivityTile" Tag="{Binding Cover, IsAsync=True}">
+                        <Border x:Name="Placeholder" Background="{DynamicResource NagiGlassBrush}" CornerRadius="12" Height="204" Padding="12" Visibility="Collapsed">
                             <TextBlock Text="{Binding Name}" FontSize="19" FontWeight="Bold" TextWrapping="Wrap"
                                        TextAlignment="Center" VerticalAlignment="Center" />
                         </Border>
-                        <Border x:Name="Cover" CornerRadius="12" Height="191">
+                        <Border x:Name="Cover" CornerRadius="12" Height="204">
                             <Border.Background>
-                                <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill" />
+                                <ImageBrush ImageSource="{Binding Tag, ElementName=ActivityTile}" Stretch="UniformToFill" />
                             </Border.Background>
                         </Border>
                         <TextBlock Text="{Binding Caption}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                    Margin="1,9,1,0" />
                     </StackPanel>
                     <DataTemplate.Triggers>
-                        <DataTrigger Binding="{Binding Cover}" Value="{x:Null}">
+                        <DataTrigger Binding="{Binding Tag, ElementName=ActivityTile}" Value="{x:Null}">
                             <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
                             <Setter TargetName="Cover" Property="Visibility" Value="Collapsed" />
                         </DataTrigger>
@@ -90,15 +97,17 @@
                 </Border.Background>
             </Border>
             <Grid IsHitTestVisible="False">
-                <Image Source="{Binding Art}" Stretch="UniformToFill" Opacity="0.76">
-                    <Image.OpacityMask>
+                <Grid Opacity="0.76">
+                    <Grid.OpacityMask>
                         <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
                             <GradientStop Color="Transparent" Offset="0" />
                             <GradientStop Color="#44000000" Offset="0.24" />
                             <GradientStop Color="Black" Offset="0.85" />
                         </LinearGradientBrush>
-                    </Image.OpacityMask>
-                </Image>
+                    </Grid.OpacityMask>
+                    <Image x:Name="NagiActivityArt" Stretch="UniformToFill" />
+                    <Image x:Name="NagiActivityPreviousArt" Stretch="UniformToFill" />
+                </Grid>
                 <Border Background="{DynamicResource NagiScrimBrush}">
                     <Border.OpacityMask>
                         <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
@@ -134,32 +143,42 @@
                         <TextBlock Text="{Binding Note}" Visibility="{Binding NoteVisibility}" TextWrapping="Wrap" FontSize="17"
                                    Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,12,0,0" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Visibility="{Binding SessionsVisibility}" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Focused.Name}" FontSize="31" FontWeight="ExtraBold" TextAlignment="Right"
+                    <StackPanel x:Name="NagiActivityPreview" Grid.Column="1" Visibility="{Binding SessionsVisibility}" VerticalAlignment="Center">
+                        <TextBlock x:Name="NagiInfoTitle" Text="{Binding Focused.Name}" FontSize="31" FontWeight="ExtraBold" TextAlignment="Right"
                                    TextWrapping="Wrap" MaxHeight="78" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding Focused.Detail}" FontSize="18" FontWeight="SemiBold" TextAlignment="Right"
+                        <TextBlock x:Name="NagiInfoFacts" Text="{Binding Focused.Detail}" FontSize="18" FontWeight="SemiBold" TextAlignment="Right"
                                    Foreground="{DynamicResource NagiMutedInkBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
                     </StackPanel>
                 </Grid>
 
-                <ItemsControl x:Name="NagiActivityShelves" ItemsSource="{Binding Shelves}" Visibility="{Binding SessionsVisibility}" Focusable="False">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><UniformGrid Rows="2" Columns="1" /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemContainerStyle>
-                        <Style TargetType="ContentPresenter">
-                            <Setter Property="Visibility" Value="{Binding Visibility}" />
-                        </Style>
-                    </ItemsControl.ItemContainerStyle>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <DockPanel Margin="0,0,0,7">
-                                <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontSize="24" FontWeight="Bold" Margin="0,0,0,7" />
-                                <ListBox x:Name="NagiActivityShelf" ItemsSource="{Binding Tiles}" Style="{StaticResource NagiActivityShelfStyle}" />
-                            </DockPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <Grid ClipToBounds="True" Visibility="{Binding SessionsVisibility}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Canvas x:Name="NagiActivityRowSlot">
+                        <ItemsControl x:Name="NagiActivityShelves" ItemsSource="{Binding Shelves}" Focusable="False"
+                                      Width="{Binding ActualWidth, ElementName=NagiActivityRowSlot}" Tag="{Binding ActualHeight, ElementName=NagiActivityRowSlot}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemContainerStyle>
+                                <Style TargetType="ContentPresenter">
+                                    <Setter Property="Visibility" Value="{Binding Visibility}" />
+                                    <Setter Property="Height" Value="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                </Style>
+                            </ItemsControl.ItemContainerStyle>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,0,0,7">
+                                        <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontSize="24" FontWeight="Bold" Margin="0,0,0,7" />
+                                        <ListBox x:Name="NagiActivityShelf" ItemsSource="{Binding Tiles}" Style="{StaticResource NagiActivityShelfStyle}" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Canvas>
+                </Grid>
             </DockPanel>
 
             <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Bottom"
