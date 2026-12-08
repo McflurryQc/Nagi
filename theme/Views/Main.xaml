@@ -1589,10 +1589,6 @@
                             </Grid>
                         </StackPanel>
                     </StackPanel>
-                    <Border x:Name="NagiGlanceFriendsDivider" Width="1" Height="32" Margin="24,0" VerticalAlignment="Center"
-                            Background="{DynamicResource NagiInkBrush}" Opacity="0.2" Visibility="Collapsed" />
-                    <ContentControl x:Name="NagiGlanceFriends" Content="{Binding FriendsGlance}" ContentTemplate="{DynamicResource NagiFriendsGlanceTemplate}"
-                                    Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
                     <Border x:Name="NagiGlanceDivider" Width="1" Height="32" Margin="24,0" VerticalAlignment="Center"
                             Background="{DynamicResource NagiInkBrush}" Opacity="0.2" />
                     <StackPanel x:Name="NagiGlanceTrophies" Orientation="Horizontal">
@@ -1606,6 +1602,13 @@
                             </Ellipse>
                         </Grid>
                         <TextBlock Text="{Binding Trophies.Text}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Border x:Name="NagiGlanceFriendsDivider" Width="1" Height="32" Margin="24,0" VerticalAlignment="Center"
+                            Background="{DynamicResource NagiInkBrush}" Opacity="0.2" Visibility="Collapsed" />
+                    <StackPanel x:Name="NagiGlanceFriends" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ContentControl Content="{Binding FriendsGlance}" ContentTemplate="{DynamicResource NagiFriendsGlanceTemplate}"
+                                        Focusable="False" IsTabStop="False" />
+                        <TextBlock x:Name="NagiGlanceFriendsMore" Text="{Binding FriendsGlance.More}" Margin="7,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                     <Border x:Name="NagiGlancePlayingDivider" Width="1" Height="32" Margin="24,0" VerticalAlignment="Center"
                             Background="{DynamicResource NagiInkBrush}" Opacity="0.2" />
@@ -1646,13 +1649,12 @@
             <DataTrigger Binding="{Binding HasFriendsBefore}" Value="True">
                 <Setter TargetName="NagiGlanceFriendsDivider" Property="Visibility" Value="Visible" />
             </DataTrigger>
-            <MultiDataTrigger>
-                <MultiDataTrigger.Conditions>
-                    <Condition Binding="{Binding Hltb}" Value="{x:Null}" />
-                    <Condition Binding="{Binding FriendsGlance}" Value="{x:Null}" />
-                </MultiDataTrigger.Conditions>
+            <DataTrigger Binding="{Binding FriendsGlance.MoreCount}" Value="0">
+                <Setter TargetName="NagiGlanceFriendsMore" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Hltb}" Value="{x:Null}">
                 <Setter TargetName="NagiGlanceDivider" Property="Visibility" Value="Collapsed" />
-            </MultiDataTrigger>
+            </DataTrigger>
             <DataTrigger Binding="{Binding Trophies}" Value="{x:Null}">
                 <Setter TargetName="NagiGlanceTrophies" Property="Visibility" Value="Collapsed" />
                 <Setter TargetName="NagiGlanceDivider" Property="Visibility" Value="Collapsed" />
@@ -1925,6 +1927,20 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Info.FriendsGlance}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <Ellipse Width="4" Height="4" Margin="14,0" VerticalAlignment="Center" Fill="{DynamicResource NagiMutedInkBrush}" />
+                        <ContentControl Content="{Binding Info.FriendsGlance}" ContentTemplate="{DynamicResource NagiFriendsGlanceTemplate}"
+                                        Focusable="False" IsTabStop="False" />
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <StackPanel.Style>
                             <Style TargetType="StackPanel">
