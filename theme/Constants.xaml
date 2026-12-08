@@ -458,18 +458,19 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
-    <!-- Nagi Core's FriendsGlance on Home's glance row: an avatar and a line, green while the friend plays it now. -->
     <DataTemplate x:Key="NagiFriendsGlanceTemplate">
-        <StackPanel Orientation="Horizontal">
-            <ContentControl Content="{Binding Face}" ContentTemplate="{StaticResource NagiFriendFaceTemplate}" Width="32" Height="32"
-                            Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
-            <TextBlock x:Name="Line" Text="{Binding Text}" Margin="10,0,0,0" VerticalAlignment="Center" />
-        </StackPanel>
-        <DataTemplate.Triggers>
-            <DataTrigger Binding="{Binding InGame}" Value="True">
-                <Setter TargetName="Line" Property="Foreground" Value="{DynamicResource NagiSuccessBrush}" />
-            </DataTrigger>
-        </DataTemplate.Triggers>
+        <ItemsControl ItemsSource="{Binding Faces}" Focusable="False" Margin="4,0,0,0">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NagiFriendFaceTemplate}" Width="30" Height="30"
+                                    Margin="-4,0,0,0" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                                    Focusable="False" IsTabStop="False" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
     </DataTemplate>
 
     <Style x:Key="NagiKeyCapStyle" TargetType="ContentControl">

@@ -117,6 +117,7 @@ namespace Nagi.Core
             {
                 Set(ref trophies, value);
                 Notify(nameof(HasGlance));
+                Notify(nameof(HasFriendsBefore));
                 RefreshFacts();
             }
         }
@@ -144,8 +145,7 @@ namespace Nagi.Core
         // Shown once: friends follow it from then on.
         public bool WantsFriends { get; private set; }
 
-        // The divider after HowLongToBeat belongs to the friends item when both show.
-        public bool HasFriendsBefore => friendsGlance != null && hltb != null;
+        public bool HasFriendsBefore => friendsGlance != null && (hltb != null || trophies != null);
 
         public FriendFace FriendOnCover
         {

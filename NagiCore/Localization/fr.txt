@@ -870,18 +870,6 @@ Aucun ami sur Steam pour l'instant
 Steam friend
 Ami Steam
 
-{0} is in-game now
-{0} joue en ce moment
-
-{0} and {1} more are in-game now
-{0} et {1} autres jouent en ce moment
-
-{0} plays this
-{0} y joue
-
-{0} friends play this
-{0} amis y jouent
-
 In-game now
 En jeu
 
