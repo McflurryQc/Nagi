@@ -1954,7 +1954,7 @@
                        VerticalAlignment="Center" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold" FontSize="28"
                        Foreground="{DynamicResource NagiMutedInkBrush}" />
             <ItemsControl x:Name="NagiLibraryRail" ItemsSource="{Binding Letters}" Focusable="False" HorizontalAlignment="Right" Width="44"
-                          Margin="0,330,24,110">
+                          Margin="0,312,24,110">
                 <ItemsControl.Template>
                     <ControlTemplate TargetType="ItemsControl">
                         <DockPanel x:Name="Rail">
