@@ -85,21 +85,9 @@ namespace Nagi.Core
         public static string LabelFor(SortOrder order, SortOrderDirection direction)
         {
             var known = FromPlaynite(order, direction);
-            if (known != null) return LabelWithArrow(known.Value);
+            if (known != null) return Label(known.Value);
             var words = Regex.Replace(order.ToString(), "(?<=[a-z])(?=[A-Z])", " ");
-            words = words.Substring(0, 1) + words.Substring(1).ToLowerInvariant();
-            return words + (direction == SortOrderDirection.Ascending ? " ↑" : " ↓");
-        }
-
-        public static string LabelWithArrow(LibrarySort sort)
-        {
-            switch (sort)
-            {
-                case LibrarySort.NameAscending:
-                case LibrarySort.NameDescending: return Label(sort);
-                case LibrarySort.HowLongToBeat: return Label(sort) + " ↑";
-                default: return Label(sort) + " ↓";
-            }
+            return words.Substring(0, 1) + words.Substring(1).ToLowerInvariant();
         }
 
         // A game's time for sorting, in seconds: its main story, else the next figure it has.

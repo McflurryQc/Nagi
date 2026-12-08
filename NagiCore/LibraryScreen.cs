@@ -20,7 +20,7 @@ namespace Nagi.Core
     {
         private HomeGame info;
         private string emptyMessage;
-        private string sortLabel;
+        private string sortOrder;
         private bool sortOpen;
         private string gameCount;
 
@@ -30,11 +30,19 @@ namespace Nagi.Core
 
         public ObservableCollection<RailLetter> Letters { get; } = new ObservableCollection<RailLetter>();
 
-        public string SortLabel
+        public string SortOrder
         {
-            get => sortLabel;
-            set => Set(ref sortLabel, value);
+            get => sortOrder;
+            set
+            {
+                if (sortOrder == value) return;
+                Set(ref sortOrder, value);
+                Notify(nameof(SortLabel));
+            }
         }
+
+        public string SortPrefix => Words.Say("Sort: {0}", "");
+        public string SortLabel => SortOrder == null ? null : Words.Say("Sort: {0}", SortOrder);
 
         public bool SortOpen
         {

@@ -1742,6 +1742,48 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
+    <Style x:Key="NagiFilterChipStyle" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Padding" Value="20,0" />
+        <Setter Property="FontSize" Value="19" />
+        <Setter Property="Content" Value="{Binding Text}" />
+        <Setter Property="Margin" Value="0,0,10,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="22" />
+                        <Border x:Name="Tint" CornerRadius="22" Background="{DynamicResource NagiAccentBrush}" Opacity="0.18" Visibility="Collapsed" />
+                        <Border x:Name="Fill" CornerRadius="22" Background="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
+                        <TextBlock x:Name="Label" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Margin="{TemplateBinding Padding}"
+                                   VerticalAlignment="Center" FontFamily="{DynamicResource NagiFont}" FontSize="{TemplateBinding FontSize}"
+                                   FontWeight="SemiBold" Foreground="{DynamicResource NagiInkBrush}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                            <Setter TargetName="Tint" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
+                            <Setter TargetName="Label" Property="FontWeight" Value="Bold" />
+                        </DataTrigger>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Fill" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                            <Setter TargetName="Label" Property="FontWeight" Value="Bold" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="NagiShelfChipStyle" TargetType="Button" BasedOn="{StaticResource NagiFilterChipStyle}">
+        <Setter Property="Height" Value="Auto" />
+        <Setter Property="Padding" Value="16,7" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Content" Value="{Binding Label}" />
+    </Style>
+
     <DataTemplate x:Key="NagiHomeTemplate">
         <Grid>
             <Border Background="{DynamicResource NagiScrimBrush}" IsHitTestVisible="False">
@@ -1780,23 +1822,7 @@
                     <!-- LB and RB change tabs; the tabs never take focus, but a click picks one. -->
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Button Command="{Binding Pick}" Focusable="False" Margin="0,0,28,0">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <StackPanel Background="Transparent">
-                                            <TextBlock x:Name="Label" Text="{Binding Label}" FontFamily="{DynamicResource NagiFont}" FontWeight="Bold"
-                                                       FontSize="21" Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,0,0,6" />
-                                            <Border x:Name="Line" Height="3" CornerRadius="1.5" Background="{DynamicResource NagiAccentBrush}" Visibility="Hidden" />
-                                        </StackPanel>
-                                        <ControlTemplate.Triggers>
-                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
-                                                <Setter TargetName="Line" Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Button.Template>
-                            </Button>
+                            <Button Style="{StaticResource NagiShelfChipStyle}" Command="{Binding Pick}" Focusable="False" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -1839,37 +1865,6 @@
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
-
-    <Style x:Key="NagiFilterChipStyle" TargetType="Button">
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Height" Value="44" />
-        <Setter Property="Margin" Value="0,0,10,0" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Grid>
-                        <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="22" />
-                        <Border x:Name="Tint" CornerRadius="22" Background="{DynamicResource NagiAccentBrush}" Opacity="0.18" Visibility="Collapsed" />
-                        <Border x:Name="Fill" CornerRadius="22" Background="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
-                        <TextBlock x:Name="Label" Text="{Binding Text}" Margin="20,0" VerticalAlignment="Center" FontFamily="{DynamicResource NagiFont}"
-                                   FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource NagiInkBrush}" />
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                            <Setter TargetName="Tint" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
-                            <Setter TargetName="Label" Property="FontWeight" Value="Bold" />
-                        </DataTrigger>
-                        <Trigger Property="IsFocused" Value="True">
-                            <Setter TargetName="Fill" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
-                            <Setter TargetName="Label" Property="FontWeight" Value="Bold" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
 
     <Style x:Key="NagiSortOptionStyle" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -2034,8 +2029,9 @@
             <!-- More chips than fit scroll sideways; Nagi Core brings the selected one into view. LB and RB change chips; the
                  chips never take focus, but a click picks one. -->
             <DockPanel Margin="90,262,96,0" VerticalAlignment="Top">
-                <TextBlock x:Name="NagiLibrarySortLabel" DockPanel.Dock="Right" Text="{Binding SortLabel}" Margin="24,0,0,0" VerticalAlignment="Center"
-                           FontFamily="{DynamicResource NagiFont}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                <TextBlock x:Name="NagiLibrarySortLabel" DockPanel.Dock="Right" Style="{StaticResource NagiSortLabelStyle}"
+                           AutomationProperties.Name="{Binding SortLabel}" Margin="24,0,0,0" VerticalAlignment="Center"><Run
+                    Text="{Binding SortPrefix, Mode=OneWay}" /><Run Text="{Binding SortOrder, Mode=OneWay}" Foreground="{DynamicResource NagiInkBrush}" /></TextBlock>
                 <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Padding="6">
                     <ItemsControl x:Name="NagiLibraryChips" ItemsSource="{Binding Chips}" Focusable="False" HorizontalAlignment="Left">
                         <ItemsControl.ItemsPanel>
@@ -2056,6 +2052,20 @@
                        Foreground="{DynamicResource NagiMutedInkBrush}" />
             <ItemsControl x:Name="NagiLibraryRail" ItemsSource="{Binding Letters}" Focusable="False" HorizontalAlignment="Right" Width="44"
                           Margin="0,330,24,110">
+                <ItemsControl.Template>
+                    <ControlTemplate TargetType="ItemsControl">
+                        <DockPanel x:Name="Rail">
+                            <ContentControl DockPanel.Dock="Top" Style="{DynamicResource NagiKeyCapStyle}" Content="{DynamicResource NagiKeyR3}"
+                                            HorizontalAlignment="Center" Margin="0,0,0,6" />
+                            <ItemsPresenter />
+                        </DockPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="HasItems" Value="False">
+                                <Setter TargetName="Rail" Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </ItemsControl.Template>
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <UniformGrid Columns="1" />
@@ -2092,6 +2102,9 @@
             </DataTrigger>
             <DataTrigger Binding="{Binding EmptyMessage}" Value="{x:Null}">
                 <Setter TargetName="NagiLibraryEmpty" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding SortOrder}" Value="{x:Null}">
+                <Setter TargetName="NagiLibrarySortLabel" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
             <DataTrigger Binding="{Binding SortOpen}" Value="True">
                 <Setter TargetName="NagiLibrarySort" Property="Visibility" Value="Visible" />
@@ -2288,7 +2301,8 @@
                                                 <ItemsControl.Template>
                                                     <ControlTemplate TargetType="ItemsControl">
                                                         <StackPanel>
-                                                            <TextBlock Text="{Binding SortTitle}" FontSize="20" FontWeight="ExtraBold" Margin="20,8" />
+                                                            <TextBlock Text="{DynamicResource NagiSaySortBy}" Margin="22,10,0,10" FontSize="13" FontWeight="Bold"
+                                                                       Foreground="{DynamicResource NagiMutedInkBrush}" />
                                                             <ItemsPresenter />
                                                         </StackPanel>
                                                     </ControlTemplate>

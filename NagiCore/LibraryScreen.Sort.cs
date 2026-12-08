@@ -156,7 +156,7 @@ namespace Nagi.Core
             if (hltbSorted)
             {
                 current = LibrarySort.HowLongToBeat;
-                label = LibrarySorts.LabelWithArrow(LibrarySort.HowLongToBeat);
+                label = LibrarySorts.Label(LibrarySort.HowLongToBeat);
             }
             else if (playnite != null && playnite.ReadSort(out var order, out var direction))
             {
@@ -164,7 +164,7 @@ namespace Nagi.Core
                 label = LibrarySorts.LabelFor(order, direction);
             }
 
-            model.SortLabel = label;
+            model.SortOrder = label;
             foreach (var option in model.SortOptions) option.IsCurrent = option.Sort == current;
             ShowRail();
         }
