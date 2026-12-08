@@ -252,6 +252,7 @@ namespace Nagi.Core
         private int orderIndex;
         private Guid rememberedGame;
         private IReadOnlyList<TrophySet> shownSets;
+        private bool awaitingRefresh;
         private string artShown;
 
         public TrophiesScreen(IPlayniteAPI api, LiveState live, TrophyStore store, MotionPublisher motion)
@@ -269,7 +270,7 @@ namespace Nagi.Core
             };
             store.Changed += () =>
             {
-                if (IsShown) Refresh();
+                if (IsShown && !awaitingRefresh) Refresh();
             };
         }
 
@@ -294,7 +295,6 @@ namespace Nagi.Core
             }
 
             host.Content = model;
-            host.Dispatcher.BeginInvoke(new Action(FindFocusElement), DispatcherPriority.Loaded);
         }
 
         private void FindFocusElement()
@@ -308,14 +308,18 @@ namespace Nagi.Core
         public void Show(bool shown)
         {
             IsShown = shown;
+            awaitingRefresh = shown;
             live.TrophiesVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
             if (!shown)
             {
                 model.OrderOpen = false;
                 artLater.Stop();
-                return;
             }
+        }
 
+        internal void RefreshAfterSwitch()
+        {
+            awaitingRefresh = false;
             Refresh();
             store.RefreshIfOld();
         }
@@ -328,8 +332,9 @@ namespace Nagi.Core
             {
                 host?.Dispatcher.BeginInvoke(new Action(() =>
                 {
+                    if (!IsShown) return;
                     FindFocusElement();
-                    if (focusElement != null && IsShown) Focus();
+                    if (focusElement != null) Focus();
                 }), DispatcherPriority.Loaded);
                 return;
             }
@@ -379,13 +384,13 @@ namespace Nagi.Core
             if (focus == TrophiesFocus.Latest)
             {
                 if (action == NagiAction.MoveLeft) latestIndex = Math.Max(0, latestIndex - 1);
-                else if (action == NagiAction.MoveRight) latestIndex = Math.Min(model.Latest.Count - 1, latestIndex + 1);
+                else if (action == NagiAction.MoveRight && model.HasLatest) latestIndex = Math.Min(model.Latest.Count - 1, latestIndex + 1);
                 else if (action == NagiAction.MoveDown && model.HasGames) focus = TrophiesFocus.Games;
                 else return;
             }
             else
             {
-                if (action == NagiAction.MoveDown) gameIndex = Math.Min(model.Games.Count - 1, gameIndex + 1);
+                if (action == NagiAction.MoveDown && model.HasGames) gameIndex = Math.Min(model.Games.Count - 1, gameIndex + 1);
                 else if (action == NagiAction.MoveUp && gameIndex > 0) gameIndex--;
                 else if (action == NagiAction.MoveUp && model.HasLatest) focus = TrophiesFocus.Latest;
                 else return;
@@ -557,6 +562,7 @@ namespace Nagi.Core
             var index = gameIndex;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (!IsShown) return;
                 var list = VisualTree.Named<ItemsControl>(host, GamesName);
                 if (list?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement row)
                     row.BringIntoView(new Rect(-RowRoom, -RowRoom, row.ActualWidth + 2 * RowRoom, row.ActualHeight + 2 * RowRoom));

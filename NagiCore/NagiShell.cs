@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Automation.Peers;
@@ -46,6 +47,9 @@ namespace Nagi.Core
         private Window window;
         private FrameworkElement topBarElement;
         private LibraryFocus libraryFocus;
+        private readonly Dictionary<NagiScreen, Action> refresh = new Dictionary<NagiScreen, Action>();
+        private readonly DispatcherTimer refreshTimer = new DispatcherTimer(DispatcherPriority.Background);
+        private SectionPrewarm prewarm;
         private bool homeReady;
         private bool restoreOnActivate;
         private PlayniteMain playnite;
@@ -60,6 +64,7 @@ namespace Nagi.Core
             SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion, GamePage page, RunningView runningView, SessionCard sessionCard, ProfilesScreen profiles,
             ThemesScreen themes)
         {
+            refreshTimer.Tick += (s, e) => RefreshCurrent();
             this.live = live;
             this.home = home;
             this.library = library;
@@ -110,6 +115,7 @@ namespace Nagi.Core
         public void UseFriends(FriendsScreen friendsScreen, SteamSignInScreen signInScreen, ChatScreen chatScreen)
         {
             friends = friendsScreen;
+            refresh[NagiScreen.Friends] = friends.RefreshAfterSwitch;
             signIn = signInScreen;
             chat = chatScreen;
             chat.FocusMoved += ShowHints;
@@ -127,6 +133,7 @@ namespace Nagi.Core
         public void UseTrophies(TrophiesScreen trophiesScreen)
         {
             trophies = trophiesScreen;
+            refresh[NagiScreen.Trophies] = trophies.RefreshAfterSwitch;
             trophies.FocusMoved += ShowHints;
             trophies.GameRequested += (gameId, trophy) =>
             {
@@ -140,6 +147,7 @@ namespace Nagi.Core
         public void UseStore(StoreScreen storeScreen)
         {
             store = storeScreen;
+            refresh[NagiScreen.Store] = store.RefreshAfterSwitch;
             store.FocusMoved += ShowHints;
             store.Page.PlayRequested += gameId =>
             {
@@ -152,6 +160,7 @@ namespace Nagi.Core
         public void UseActivity(ActivityScreen activityScreen)
         {
             activity = activityScreen;
+            refresh[NagiScreen.Activity] = activity.Refresh;
             activity.FocusMoved += ShowHints;
             activity.FocusEmpty += FocusTopBar;
             activity.CanFocus = () => Current == NagiScreen.Activity && ChatInFront && !page.IsOpen && !RunningViewOpen
@@ -230,6 +239,16 @@ namespace Nagi.Core
             }
 
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0);
+            if (Current == NagiScreen.Home)
+            {
+                prewarm = new SectionPrewarm();
+                QueuePrewarm();
+            }
+            window.Closed += (s, e) =>
+            {
+                prewarm?.Stop();
+                CancelRefresh();
+            };
             Streams?.Start();
         }
 
@@ -240,7 +259,7 @@ namespace Nagi.Core
             window.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (homeReady) home.Reload();
-                if (Current == NagiScreen.Activity) activity?.Refresh();
+                if (Current == NagiScreen.Activity && !refreshTimer.IsEnabled) activity?.Refresh();
                 if (window.IsActive) FocusContent();
                 else restoreOnActivate = true;
             }), DispatcherPriority.ApplicationIdle);
@@ -261,11 +280,66 @@ namespace Nagi.Core
         private void Show(NagiScreen screen, int direction)
         {
             if (screen == NagiScreen.Home && !homeReady) return;
+            prewarm?.Stop();
+            CancelRefresh();
             Current = screen;
             Publish();
-            if (direction != 0) SlideIn(screen, direction);
+            var delay = direction == 0 ? TimeSpan.Zero : SlideIn(screen, direction);
+            if (refresh.ContainsKey(screen))
+            {
+                if (delay == TimeSpan.Zero) RefreshCurrent();
+                else
+                {
+                    refreshTimer.Interval = delay;
+                    refreshTimer.Start();
+                }
+            }
             FocusContent();
             ShowHints();
+        }
+
+        private void CancelRefresh()
+        {
+            if (!refreshTimer.IsEnabled) return;
+            refreshTimer.Stop();
+            NagiLog.Info($"Shell: cancelled refresh {Current}");
+        }
+
+        private void RefreshCurrent()
+        {
+            var afterSlide = refreshTimer.IsEnabled;
+            refreshTimer.Stop();
+            NagiLog.Info($"Shell: refresh {Current}" + (afterSlide ? " after slide" : " without slide"));
+            refresh[Current]();
+        }
+
+        private void QueuePrewarm()
+        {
+            if (!prewarm.HasNext) return;
+            window.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var next = prewarm.TakeNext();
+                if (!next.HasValue) return;
+                var screen = next.Value;
+                SetPrewarmVisibility(screen, Visibility.Hidden);
+                window.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (Current != screen) SetPrewarmVisibility(screen, Visibility.Collapsed);
+                    NagiLog.Info($"Shell: prewarmed {screen}");
+                    QueuePrewarm();
+                }), DispatcherPriority.Loaded);
+            }), DispatcherPriority.ApplicationIdle);
+        }
+
+        private void SetPrewarmVisibility(NagiScreen screen, Visibility visibility)
+        {
+            switch (screen)
+            {
+                case NagiScreen.Friends: live.FriendsVisibility = visibility; break;
+                case NagiScreen.Trophies: live.TrophiesVisibility = visibility; break;
+                case NagiScreen.Store: live.StoreVisibility = visibility; break;
+                case NagiScreen.Activity: live.ActivityVisibility = visibility; break;
+            }
         }
 
         private void ShowHints()
@@ -450,15 +524,17 @@ namespace Nagi.Core
         }
 
         // The new screen comes in from the side that was pressed: from the right for RT, from the left for LT.
-        private void SlideIn(NagiScreen screen, int direction)
+        private TimeSpan SlideIn(NagiScreen screen, int direction)
         {
-            if (window == null) return;
+            if (window == null) return TimeSpan.Zero;
+            var delay = TimeSpan.Zero;
             var profile = motion.Profile;
             foreach (var name in screen == NagiScreen.Home ? HomeParts : screen == NagiScreen.Friends ? FriendsParts : screen == NagiScreen.Trophies ? TrophiesParts
                 : screen == NagiScreen.Store ? StoreParts : screen == NagiScreen.Activity ? ActivityParts : LibraryParts)
             {
                 var part = VisualTree.Named<FrameworkElement>(window, name);
                 if (part == null) continue;
+                if (profile.Slide) delay = profile.Move.TimeSpan;
                 var shift = new TranslateTransform(profile.Slide ? direction * SlideDistance : 0, 0);
                 part.RenderTransform = shift;
                 var slide = motion.Paced(new DoubleAnimation(0, profile.Move) { EasingFunction = motion.MoveEase });
@@ -466,6 +542,7 @@ namespace Nagi.Core
                 var fade = motion.Paced(new DoubleAnimation(0, 1, profile.Move) { EasingFunction = motion.MoveEase });
                 part.BeginAnimation(UIElement.OpacityProperty, fade);
             }
+            return delay;
         }
 
         private void Publish()

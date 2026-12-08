@@ -213,8 +213,7 @@ namespace Nagi.Core
             if (!visible) active.SaveScroll();
             shown = visible;
             live.ActivityVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
-            if (shown) Refresh();
-            else
+            if (!shown)
             {
                 refresh?.Hide();
                 artDelay?.Stop();

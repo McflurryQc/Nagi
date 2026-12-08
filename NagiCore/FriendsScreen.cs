@@ -238,6 +238,7 @@ namespace Nagi.Core
         private int tileIndex;
         private ulong rememberedFriend;
         private int statusIndex;
+        private bool awaitingRefresh;
         private string shownSignature;
 
         public FriendsScreen(LiveState live, SteamAccount steam, FriendsOnGames names)
@@ -290,7 +291,6 @@ namespace Nagi.Core
             }
 
             host.Content = model;
-            host.Dispatcher.BeginInvoke(new Action(FindFocusElement), DispatcherPriority.Loaded);
         }
 
         private void FindFocusElement()
@@ -304,13 +304,14 @@ namespace Nagi.Core
         public void Show(bool shown)
         {
             IsShown = shown;
+            awaitingRefresh = shown;
             live.FriendsVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
-            if (!shown)
-            {
-                Close();
-                return;
-            }
+            if (!shown) Close();
+        }
 
+        internal void RefreshAfterSwitch()
+        {
+            awaitingRefresh = false;
             Refresh(true);
         }
 
@@ -322,8 +323,9 @@ namespace Nagi.Core
             {
                 host?.Dispatcher.BeginInvoke(new Action(() =>
                 {
+                    if (!IsShown) return;
                     FindFocusElement();
-                    if (focusElement != null && IsShown) Focus();
+                    if (focusElement != null) Focus();
                 }), DispatcherPriority.Loaded);
                 return;
             }
@@ -509,7 +511,7 @@ namespace Nagi.Core
 
         private void Refresh(bool force)
         {
-            if (!IsShown && !force) return;
+            if (awaitingRefresh || (!IsShown && !force)) return;
             var friends = steam.SignedIn ? steam.Friends.List() : new List<SteamFriend>();
             var state = steam.Connection.State;
             var signature = Signature(friends, state, steam.Connection.ChosenStatus);
@@ -579,6 +581,7 @@ namespace Nagi.Core
             if (host == null || focus != FriendsFocus.Tile || tileIndex >= model.Tiles.Count) return;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (!IsShown) return;
                 var grid = VisualTree.Named<ItemsControl>(host, GridName);
                 if (grid?.ItemContainerGenerator.ContainerFromIndex(tileIndex) is FrameworkElement tile)
                     tile.BringIntoView(new Rect(-RingRoom, -RingRoom, tile.ActualWidth + 2 * RingRoom, tile.ActualHeight + RingRoom));
