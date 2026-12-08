@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading;
 using System.Web.Script.Serialization;
 
 namespace Nagi.Core
@@ -48,8 +49,12 @@ namespace Nagi.Core
         {
             try
             {
-                var value = new JavaScriptSerializer().Deserialize<T>(File.ReadAllText(path));
-                return value == null ? new T() : value;
+                using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+                using (var reader = new StreamReader(file))
+                {
+                    var value = new JavaScriptSerializer().Deserialize<T>(reader.ReadToEnd());
+                    return value == null ? new T() : value;
+                }
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
                 error is ArgumentException || error is InvalidOperationException)
@@ -65,12 +70,32 @@ namespace Nagi.Core
             try
             {
                 File.WriteAllText(temp, new JavaScriptSerializer().Serialize(value), new UTF8Encoding(false));
-                if (File.Exists(path)) File.Replace(temp, path, null);
+                if (File.Exists(path)) Replace(temp, path);
                 else File.Move(temp, path);
             }
             finally
             {
                 if (File.Exists(temp)) File.Delete(temp);
+            }
+        }
+
+        private static void Replace(string temp, string path)
+        {
+            const int sharingViolation = unchecked((int)0x80070020);
+            const int unableToRemoveReplaced = unchecked((int)0x80070497);
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    File.Replace(temp, path, null);
+                    return;
+                }
+                catch (IOException error) when (attempt < 4 &&
+                    (error.HResult == sharingViolation || error.HResult == unableToRemoveReplaced))
+                {
+                    // Both files keep their names when a busy destination prevents replacement.
+                    Thread.Sleep(25 * (attempt + 1));
+                }
             }
         }
     }
