@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Nagi.Core
 {
-    public enum SecretPurpose { SteamGridDb, GgDeals, IsThereAnyDeal }
+    public enum SecretPurpose { SteamGridDb, GgDeals, IsThereAnyDeal, Vibepollo }
 
     // Text only the current Windows user can read back (DPAPI), kept as Base64 in settings.json. Each key is sealed for its
     // own purpose, so one key's sealed text never opens as another.
@@ -38,6 +38,7 @@ namespace Nagi.Core
             {
                 case SecretPurpose.GgDeals: return Encoding.UTF8.GetBytes("Nagi GG.deals key");
                 case SecretPurpose.IsThereAnyDeal: return Encoding.UTF8.GetBytes("Nagi IsThereAnyDeal key");
+                case SecretPurpose.Vibepollo: return Encoding.UTF8.GetBytes("Nagi Vibepollo token");
                 default: return Encoding.UTF8.GetBytes("Nagi SteamGridDB key");
             }
         }

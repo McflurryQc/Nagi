@@ -715,7 +715,7 @@
                         <DataTrigger Binding="{Binding IsLink}" Value="True">
                             <Setter TargetName="Link" Property="Visibility" Value="Visible" />
                         </DataTrigger>
-                        <DataTrigger Binding="{Binding IsEntry}" Value="True">
+                        <DataTrigger Binding="{Binding ShowsStatus}" Value="True">
                             <Setter TargetName="Entry" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsChanged}" Value="True">
@@ -775,7 +775,9 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <StackPanel x:Name="Rows" Grid.Row="1" Grid.Column="1" Margin="32,0,72,96">
+            <ScrollViewer Grid.Row="1" Grid.Column="1" Margin="32,0,72,96" VerticalScrollBarVisibility="Hidden"
+                          HorizontalScrollBarVisibility="Disabled" Focusable="False">
+              <StackPanel x:Name="Rows" Margin="8,6">
                 <ContentControl Content="{Binding Group.About}" Style="{StaticResource NagiAboutPartStyle}">
                     <ContentControl.ContentTemplate>
                         <DataTemplate>
@@ -812,7 +814,8 @@
                         </DataTemplate>
                     </ContentControl.ContentTemplate>
                 </ContentControl>
-            </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
 
             <ItemsControl Grid.Row="1" Grid.ColumnSpan="2" ItemsSource="{DynamicResource NagiHints}" Focusable="False"
                           HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,72,23"
