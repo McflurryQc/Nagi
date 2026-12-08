@@ -20,9 +20,11 @@ namespace Nagi.Core
             Name = friend.Name ?? Words.Say("Steam friend");
             Letter = TopBar.InitialOf(Name);
             Ring = ring ?? RingOf(friend);
-            picture = avatars?.Get(friend.AvatarUrl, image => Picture = image);
+            AvatarUrl = friend.AvatarUrl;
+            picture = avatars?.Get(AvatarUrl, image => Picture = image);
         }
 
+        internal string AvatarUrl { get; }
         public ulong SteamId { get; }
         public string Name { get; }
         public string Letter { get; }
@@ -82,7 +84,8 @@ namespace Nagi.Core
             var visible = friends.Take(3).ToList();
             var more = friends.Count - visible.Count;
             if (current != null && current.MoreCount == more && current.Faces.Count == visible.Count &&
-                current.Faces.Zip(visible, (face, friend) => face.SteamId == friend.Friend.SteamId && face.Ring == GameRing(friend)).All(matches => matches))
+                current.Faces.Zip(visible, (face, friend) => face.SteamId == friend.Friend.SteamId && face.Ring == GameRing(friend)
+                    && face.AvatarUrl == friend.Friend.AvatarUrl && face.Name == (friend.Friend.Name ?? Words.Say("Steam friend"))).All(matches => matches))
                 return current;
 
             return new FriendsGlance(visible.Select(friend => new FriendFace(friend.Friend, avatars, GameRing(friend))).ToList(), more);
