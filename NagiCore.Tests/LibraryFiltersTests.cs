@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using Nagi.Core;
 using Playnite.SDK.Models;
@@ -12,9 +13,9 @@ namespace Nagi.Core.Tests
         [Fact]
         public void BuiltInChipsComeInOrderWithTheirFilters()
         {
-            var chips = LibraryFilters.BuiltIn(c => { }).ToList();
+            var chips = BuiltInChips(c => { }).ToList();
 
-            Assert.Equal(new[] { "All", "Installed", "Favorites", "Never played" }, chips.Select(c => c.Label));
+            Assert.Equal(new[] { "All", "Installed", "Favorites", "Unplayed" }, chips.Select(c => c.Label));
             Assert.True(chips[1].Preset.Settings.IsInstalled);
             Assert.True(chips[2].Preset.Settings.Favorite);
             Assert.Contains((int)PlaytimeCategory.NotPlayed, chips[3].Preset.Settings.PlayTime.Values);
@@ -24,7 +25,7 @@ namespace Nagi.Core.Tests
         [Fact]
         public void BuiltInChipsCarryNoSortAndNoId()
         {
-            foreach (var chip in LibraryFilters.BuiltIn(c => { }))
+            foreach (var chip in BuiltInChips(c => { }))
             {
                 Assert.Equal(Guid.Empty, chip.Preset.Id);
                 Assert.Null(chip.Preset.SortingOrder);
@@ -35,7 +36,7 @@ namespace Nagi.Core.Tests
         [Fact]
         public void ChipTextShowsTheCountOnceKnown()
         {
-            var chip = LibraryFilters.BuiltIn(c => { }).First();
+            var chip = BuiltInChips(c => { }).First();
             Assert.Equal("All", chip.Text);
 
             chip.Count = 412;
@@ -47,7 +48,7 @@ namespace Nagi.Core.Tests
         public void PickingRunsTheChipsAction()
         {
             FilterChip picked = null;
-            var chip = LibraryFilters.BuiltIn(c => picked = c).ElementAt(2);
+            var chip = BuiltInChips(c => picked = c).ElementAt(2);
 
             chip.Pick.Execute(null);
 
@@ -83,7 +84,7 @@ namespace Nagi.Core.Tests
             IEnumerable<string> Lookup(string key) => words.TryGetValue(key, out var found) ? found : new[] { key };
 
             Assert.Equal(new[] { "Favorites", "Favorites", "Favoris" }, LibraryFilters.NamesOf("Favorites", "Favorites", Lookup));
-            Assert.Equal(new[] { "Jump back in" }, LibraryFilters.NamesOf("JumpBackIn", "Jump back in", Lookup));
+            Assert.Equal(new[] { "Recent" }, LibraryFilters.NamesOf("JumpBackIn", "Recent", Lookup));
             Assert.Equal(new[] { "All" }, LibraryFilters.NamesOf("All", "All", k => null));
         }
 
@@ -114,12 +115,92 @@ namespace Nagi.Core.Tests
                 "<sys:String x:Key=\"LOCGameIsInstalledTitle\">Installés</sys:String>"
             }, LibraryFilters.PlayniteResourceKeys);
             IEnumerable<string> Lookup(string key) => shipped.TryGetValue(key, out var found) ? found : Enumerable.Empty<string>();
-            var names = LibraryFilters.BuiltIn(c => { }).SelectMany(c => LibraryFilters.NamesOf(c.Key, c.Label, Lookup));
+            var names = BuiltInChips(c => { }).SelectMany(c => LibraryFilters.NamesOf(c.Key, c.Label, Lookup));
             var presets = new[] { Preset("Tous"), Preset("Installés"), Preset("Récents"), Preset("Applications") };
 
             Assert.Equal(new[] { "Récents", "Applications" }, LibraryFilters.WithoutNames(presets, names).Select(p => p.Name));
         }
 
-        private static FilterPreset Preset(string name) => new FilterPreset { Id = Guid.NewGuid(), Name = name };
+        [Theory]
+        [InlineData(true, "JumpBackIn", "Recent")]
+        [InlineData(false, "All", "All")]
+        public void NagiModeUsesOnlyTheBuiltIns(bool home, string firstKey, string firstLabel)
+        {
+            var tabs = LibraryFilters.BuildTabs(TabSource.Nagi, home, new[] { Preset("Backlog") }, NoWords).ToList();
+
+            Assert.Equal(new[] { firstKey, "Installed", "Favorites", "NeverPlayed" }, tabs.Select(t => t.Key));
+            Assert.Equal(new[] { firstLabel, "Installed", "Favorites", "Unplayed" }, tabs.Select(t => t.Label));
+            Assert.All(tabs, t => Assert.Null(t.Preset));
+        }
+
+        [Theory]
+        [InlineData(true, "Recent", "Recently Played", "LOCQuickFilterRecentlyPlayed")]
+        [InlineData(false, "All", "All Games", "LOCQuickFilterAllGames")]
+        public void PlayniteModeKeepsMarkedPresetsInOrderAndDropsClashesWithTheFirstTab(
+            bool home, string first, string playniteLabel, string resource)
+        {
+            var backlog = Preset("Backlog");
+            var installed = Preset("Installed");
+            var presets = new[] { backlog, Preset(first.ToUpperInvariant()), Preset(playniteLabel), Preset("Unmarked", false), installed };
+            var tabs = LibraryFilters.BuildTabs(TabSource.Playnite, home, presets,
+                key => key == resource ? new[] { playniteLabel } : NoWords(key)).ToList();
+
+            Assert.Equal(new[] { first, "Backlog", "Installed" }, tabs.Select(t => t.Label));
+            Assert.Equal(new[] { backlog, installed }, tabs.Skip(1).Select(t => t.Preset));
+        }
+
+        [Theory]
+        [InlineData(true, "Récents")]
+        [InlineData(false, "Tous")]
+        public void PlayniteModeDropsAPresetNamedLikeTheFirstTabInFrench(bool home, string french)
+        {
+            var tabs = LibraryFilters.BuildTabs(TabSource.Playnite, home, new[] { Preset(french), Preset("Backlog") }, NoWords);
+
+            Assert.Equal("Backlog", tabs.Skip(1).Single().Label);
+        }
+
+        [Theory]
+        [InlineData(true, "Recent")]
+        [InlineData(false, "All")]
+        public void PlayniteModeFallsBackOnlyWhenNoPresetsAreMarked(bool home, string first)
+        {
+            var unmarked = new[] { Preset("Backlog", false) };
+            var clashes = new[] { Preset(first) };
+
+            Assert.Equal(new[] { first, "Installed", "Favorites", "Unplayed" },
+                LibraryFilters.BuildTabs(TabSource.Playnite, home, unmarked, NoWords).Select(t => t.Label));
+            Assert.Equal(new[] { first },
+                LibraryFilters.BuildTabs(TabSource.Playnite, home, clashes, NoWords).Select(t => t.Label));
+        }
+
+        [Fact]
+        public void FirstAndCurrentChipsStayVisibleWithNoGames()
+        {
+            var chips = BuiltInChips(c => { }).ToList();
+            var visible = new ObservableCollection<FilterChip>(chips);
+            chips[0].Count = 0;
+            chips[1].Count = 0;
+            chips[2].Count = 0;
+            chips[3].Count = 228;
+
+            LibraryFilters.UpdateVisible(chips, visible, chips[1], c => c.Count);
+            Assert.Equal(new[] { "All · 0", "Installed · 0", "Unplayed · 228" }, visible.Select(c => c.Text));
+
+            LibraryFilters.UpdateVisible(chips, visible, chips[3], c => c.Count);
+            Assert.Equal(new[] { "All", "Unplayed" }, visible.Select(c => c.Label));
+
+            chips[2].Count = 1;
+            LibraryFilters.UpdateVisible(chips, visible, chips[3], c => c.Count);
+            Assert.Equal(new[] { "All", "Favorites", "Unplayed" }, visible.Select(c => c.Label));
+        }
+
+        private static IEnumerable<FilterChip> BuiltInChips(Action<FilterChip> pick) =>
+            LibraryFilters.BuildTabs(TabSource.Nagi, false, Enumerable.Empty<FilterPreset>(), NoWords)
+                .Select(tab => LibraryFilters.Chip(tab, pick));
+
+        private static IEnumerable<string> NoWords(string key) => Enumerable.Empty<string>();
+
+        private static FilterPreset Preset(string name, bool fullscreen = true) =>
+            new FilterPreset { Id = Guid.NewGuid(), Name = name, ShowInFullscreeQuickSelection = fullscreen };
     }
 }

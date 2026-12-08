@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using Playnite.SDK;
@@ -50,6 +51,20 @@ namespace Nagi.Core
         }
     }
 
+    public sealed class GameTab
+    {
+        public GameTab(string key, string label, FilterPreset preset = null)
+        {
+            Key = key;
+            Label = label;
+            Preset = preset;
+        }
+
+        public string Key { get; }
+        public string Label { get; }
+        public FilterPreset Preset { get; }
+    }
+
     // Library's own filters are presets that never enter Playnite's database: applied the way a saved preset is, with no
     // sort of their own so the chosen order stays, and an empty Id so Playnite remembers no preset for them.
     public static class LibraryFilters
@@ -57,20 +72,93 @@ namespace Nagi.Core
         public static FilterPreset Transient(string name, FilterPresetSettings settings) =>
             new FilterPreset { Id = Guid.Empty, Name = name, Settings = settings };
 
-        public static IEnumerable<FilterChip> BuiltIn(Action<FilterChip> pick)
+        public static IEnumerable<GameTab> BuildTabs(
+            TabSource source, bool home, IEnumerable<FilterPreset> presets, Func<string, IEnumerable<string>> playniteWords)
         {
-            yield return new FilterChip("All", "All", "Your library is empty", Transient("All", new FilterPresetSettings()), pick);
-            yield return new FilterChip("Installed", "Installed", "Nothing installed",
-                Transient("Installed", new FilterPresetSettings { IsInstalled = true }), pick);
-            yield return new FilterChip("Favorites", "Favorites", "No favorites yet",
-                Transient("Favorites", new FilterPresetSettings { Favorite = true }), pick);
-            yield return new FilterChip("NeverPlayed", "Never played", "You have played every game",
-                Transient("Never played", new FilterPresetSettings { PlayTime = new EnumFilterItemProperties((int)PlaytimeCategory.NotPlayed) }), pick);
+            var firstKey = home ? "JumpBackIn" : "All";
+            var firstLabel = home ? "Recent" : "All";
+            yield return new GameTab(firstKey, firstLabel);
+
+            if (source == TabSource.Playnite)
+            {
+                var fullscreen = presets.Where(p => p.ShowInFullscreeQuickSelection).ToList();
+                if (fullscreen.Count > 0)
+                {
+                    var names = NamesOf(firstKey, firstLabel, playniteWords).Concat(Words.InEveryLanguage(firstLabel));
+                    foreach (var preset in WithoutNames(fullscreen, names))
+                        yield return new GameTab(preset.Id.ToString(), preset.Name, preset);
+                    yield break;
+                }
+            }
+
+            yield return new GameTab("Installed", "Installed");
+            yield return new GameTab("Favorites", "Favorites");
+            yield return new GameTab("NeverPlayed", "Unplayed");
+        }
+
+        public static IEnumerable<GameTab> BuildTabs(IPlayniteAPI api, TabSource source, bool home) =>
+            source == TabSource.Playnite
+                ? BuildTabs(source, home, ReadPresets(api), PlayniteWords.For(api))
+                : BuildTabs(source, home, Enumerable.Empty<FilterPreset>(), null);
+
+        public static FilterChip Chip(GameTab tab, Action<FilterChip> pick)
+        {
+            switch (tab.Key)
+            {
+                case "All":
+                    return new FilterChip(tab.Key, tab.Label, "Your library is empty", Transient(tab.Label, new FilterPresetSettings()), pick);
+                case "Installed":
+                    return new FilterChip(tab.Key, tab.Label, "Nothing installed",
+                        Transient(tab.Label, new FilterPresetSettings { IsInstalled = true }), pick);
+                case "Favorites":
+                    return new FilterChip(tab.Key, tab.Label, "No favorites yet",
+                        Transient(tab.Label, new FilterPresetSettings { Favorite = true }), pick);
+                case "NeverPlayed":
+                    return new FilterChip(tab.Key, tab.Label, "You have played every game",
+                        Transient(tab.Label, new FilterPresetSettings { PlayTime = new EnumFilterItemProperties((int)PlaytimeCategory.NotPlayed) }), pick);
+                default:
+                    return new FilterChip(tab.Key, tab.Label, "Nothing matches this filter", tab.Preset, pick);
+            }
+        }
+
+        internal static readonly TimeSpan RecountDelay = TimeSpan.FromSeconds(1);
+
+        public static int? CountGames(string label, Func<int> count)
+        {
+            try
+            {
+                return count();
+            }
+            catch (Exception e)
+            {
+                NagiLog.Error($"Tab {label} could not be counted", e);
+                return null;
+            }
+        }
+
+        public static bool Shows(int position, int? count, bool current) => position == 0 || count != 0 || current;
+
+        public static void UpdateVisible<T>(IReadOnlyList<T> tabs, ObservableCollection<T> visible, T current, Func<T, int?> count)
+            where T : class
+        {
+            var position = 0;
+            for (var i = 0; i < tabs.Count; i++)
+            {
+                var tab = tabs[i];
+                var alreadyVisible = position < visible.Count && visible[position] == tab;
+                if (Shows(i, count(tab), tab == current))
+                {
+                    if (!alreadyVisible) visible.Insert(position, tab);
+                    position++;
+                }
+                else if (alreadyVisible) visible.RemoveAt(position);
+            }
         }
 
         private static readonly Dictionary<string, string[]> PlayniteKeys = new Dictionary<string, string[]>
         {
             { "All", new[] { "LOCQuickFilterAllGames", "LOCAll" } },
+            { "JumpBackIn", new[] { "LOCQuickFilterRecentlyPlayed" } },
             { "Installed", new[] { "LOCGameIsInstalledTitle" } },
             { "Favorites", new[] { "LOCQuickFilterFavorites", "LOCGameFavoriteTitle" } },
             { "NeverPlayed", new[] { "LOCPlayedNone" } }
@@ -98,12 +186,11 @@ namespace Nagi.Core
             return presets.Where(p => !taken.Contains((p.Name ?? "").Trim())).ToList();
         }
 
-        public static List<FilterPreset> FullscreenPresets(IPlayniteAPI api, IEnumerable<string> builtInNames)
+        private static IEnumerable<FilterPreset> ReadPresets(IPlayniteAPI api)
         {
             try
             {
-                var presets = api.MainView.GetSortedFilterPresets() ?? api.Database.FilterPresets.ToList();
-                return WithoutNames(presets.Where(p => p.ShowInFullscreeQuickSelection), builtInNames);
+                return api.MainView.GetSortedFilterPresets() ?? api.Database.FilterPresets.ToList();
             }
             catch (Exception e)
             {

@@ -101,14 +101,26 @@ Logo au démarrage
 Show the Nagi logo for a moment when Playnite starts.
 Afficher le logo Nagi un instant au démarrage de Playnite.
 
+Sets Home's shelves and Library's filters. Playnite's presets are those marked 'Show in fullscreen'.
+Définit les étagères de l’accueil et les filtres de la bibliothèque. Les préréglages de Playnite sont ceux marqués « Afficher en plein écran ».
+
+Nagi's
+Ceux de Nagi
+
+Playnite's presets
+Préréglages de Playnite
+
 Default shelf
 Étagère par défaut
 
 The shelf Home opens on.
 L'étagère sur laquelle l'accueil s'ouvre.
 
-Jump back in
-Continuer
+Recent
+Récents
+
+Unplayed
+Non joués
 
 Installed
 Installés

@@ -13,6 +13,7 @@ namespace Nagi.Core
         private static readonly CultureInfo EnglishCulture = CultureInfo.GetCultureInfo("en-US");
         private static readonly CultureInfo FrenchCulture = CultureInfo.GetCultureInfo("fr-FR");
         private static Dictionary<string, string> table = new Dictionary<string, string>();
+        private static Dictionary<string, string> french;
 
         public static string Language { get; private set; } = "en";
 
@@ -28,6 +29,14 @@ namespace Nagi.Core
         {
             Language = language == "fr" ? "fr" : "en";
             table = Language == "en" ? new Dictionary<string, string>() : Load(Read(Language));
+        }
+
+        // A name the player typed may be in any language Nagi speaks, not only the one it speaks today.
+        public static IEnumerable<string> InEveryLanguage(string english)
+        {
+            yield return english;
+            if (french == null) french = Load(Read("fr"));
+            if (french.TryGetValue(english, out var said)) yield return said;
         }
 
         public static string Say(string english)
