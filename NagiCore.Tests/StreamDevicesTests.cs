@@ -90,14 +90,17 @@ namespace Nagi.Core.Tests
         {
             var store = ConfiguredStore();
             var completion = new TaskCompletionSource<StreamResult>();
+            var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var polls = 0;
             using (var streams = new StreamDevices(store, Dispatcher.CurrentDispatcher, (p, t, pin, ct) =>
             {
                 polls++;
+                started.SetResult(true);
                 return completion.Task;
             }))
             {
                 var pending = streams.Poll();
+                await started.Task;
                 if (stop) streams.Dispose();
                 else store.WriteConnection(new StreamConnection());
                 if (pollAgain) await streams.Poll();

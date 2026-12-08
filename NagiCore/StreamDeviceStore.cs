@@ -29,18 +29,18 @@ namespace Nagi.Core
 
     public sealed class StreamDeviceStore
     {
-        private readonly string connectionPath;
+        internal string ConnectionPath { get; }
         private readonly string devicesPath;
 
         public StreamDeviceStore(string dataDir)
         {
-            connectionPath = Path.Combine(dataDir, "stream-connection.json");
+            ConnectionPath = Path.Combine(dataDir, "stream-connection.json");
             devicesPath = Path.Combine(dataDir, "stream-devices.json");
         }
 
-        public StreamConnection ReadConnection() => Read<StreamConnection>(connectionPath);
+        public StreamConnection ReadConnection() => Read<StreamConnection>(ConnectionPath);
         public List<StreamDevice> ReadDevices() => Read<List<StreamDevice>>(devicesPath);
-        public void WriteConnection(StreamConnection connection) => Write(connectionPath, connection);
+        public void WriteConnection(StreamConnection connection) => Write(ConnectionPath, connection);
         public void WriteDevices(List<StreamDevice> devices) => Write(devicesPath, devices);
 
         private static T Read<T>(string path) where T : new()
