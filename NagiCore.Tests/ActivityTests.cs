@@ -5,6 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Playnite.SDK.Models;
 using Xunit;
@@ -71,6 +73,45 @@ namespace Nagi.Core.Tests
             Assert.Equal(snapshot.Sessions.Select(session => session.GameId), snapshot.Recent.Select(tile => tile.GameId));
             Assert.Equal(snapshot.Sessions.Select(session => session.Seconds), snapshot.Recent.Select(tile => tile.Seconds));
             Assert.All(snapshot.Recent, tile => Assert.Null(tile.Cover));
+        }
+
+        [Fact]
+        public void RealizedTilesReadCoversOnDemandAndReuseThemAcrossRefreshes()
+        {
+            var game = new Game("Game") { Id = Guid.NewGuid(), CoverImage = "cover.png" };
+            Write(game, new PlaySession(Today, 120));
+            var games = ActivityGame.Capture(new[] { game }, file => Path.Combine(folder, file));
+            var source = new PlaySessions(folder);
+            var history = ActivityHistory.Read(source, games, Today);
+            Assert.Null(history.Recent[0].Cover);
+
+            var encoder = new PngBitmapEncoder();
+            var pixels = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[4], 4);
+            encoder.Frames.Add(BitmapFrame.Create(pixels));
+            using (var file = File.Create(Path.Combine(folder, game.CoverImage))) encoder.Save(file);
+
+            var cover = history.Recent[0].Cover;
+            Assert.NotNull(cover);
+            Assert.True(cover.IsFrozen);
+            Assert.Same(cover, history.MostPlayed[0].Cover);
+            Assert.Same(cover, ActivityHistory.Read(source, games, Today).Longest[0].Cover);
+        }
+
+        [Fact]
+        public void LifetimeRanksSurviveMissingHistoryAndBreakTiesByName()
+        {
+            var games = ActivityGame.Capture(new[] {
+                new Game("Z") { Playtime = 300 }, new Game("A") { Playtime = 300 }, new Game("Leader") { Playtime = 7200 },
+                new Game("Hidden") { Hidden = true, Playtime = 10000 }, new Game("Unplayed")
+            });
+            var snapshot = ActivityHistory.Read(null, games, Today);
+            Assert.Equal(new[] { "Leader", "A", "Z" }, snapshot.AllTime.Select(tile => tile.Name));
+            Assert.Equal(7200UL, snapshot.AllTime[0].Seconds);
+            Assert.Empty(snapshot.MostPlayed);
+            var model = new ActivityModel();
+            model.Show(snapshot);
+            Assert.Equal(Visibility.Visible, model.SessionsVisibility);
+            Assert.Equal(Visibility.Collapsed, model.TotalsVisibility);
         }
 
         [Fact]
