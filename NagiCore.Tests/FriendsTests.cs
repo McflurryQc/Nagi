@@ -260,6 +260,13 @@ namespace Nagi.Core.Tests
             Assert.Equal("+1", glance.More);
             Assert.Same(glance, FriendsGlance.For(friends, null, glance));
 
+            amy.AvatarUrl = "https://example.test/amy.png";
+            var withAvatar = FriendsGlance.For(friends, null, glance);
+            Assert.NotSame(glance, withAvatar);
+            amy.Name = "New name";
+            var renamed = FriendsGlance.For(friends, null, withAvatar);
+            Assert.Equal("N", renamed.Faces[0].Letter);
+
             friends[1].PlayingNow = false;
             var updated = FriendsGlance.For(friends.Take(3).ToArray(), null, glance);
             Assert.Equal(FriendRing.None, updated.Faces[1].Ring);
