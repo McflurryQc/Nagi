@@ -66,8 +66,8 @@ namespace Nagi.Core.Tests
 
             var firstLeft = -shape.Outset + shape.CoverMargin.Left;
             var lastRight = -shape.Outset + columns * slotWidth - shape.CoverMargin.Right;
-            Assert.Equal(LibraryGrid.Gap / 2, firstLeft, 2);
-            Assert.Equal(width - LibraryGrid.Gap / 2, lastRight, 0);
+            Assert.Equal(12, firstLeft, 2);
+            Assert.Equal(width - 12, lastRight, 0);
             Assert.True(shape.Outset >= 0);
         }
 

@@ -1625,8 +1625,7 @@
                 <StackPanel x:Name="Badges" Orientation="Horizontal" Height="44" Margin="0,14,0,0" TextElement.FontSize="18"
                             TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontWeight="SemiBold"
                             TextElement.Foreground="{DynamicResource NagiInkBrush}">
-                    <Border x:Name="Achievements" Style="{DynamicResource NagiGlassStyle}" Height="44" CornerRadius="22"
-                            Padding="20,0" Margin="0,0,10,0">
+                    <Border x:Name="Achievements" Style="{DynamicResource NagiBadgePillStyle}" Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path x:Name="Cup" Data="{DynamicResource NagiIconTrophy}" Style="{DynamicResource NagiIconStyle}"
                                   Stroke="{DynamicResource NagiAccentBrush}" />
@@ -1641,16 +1640,14 @@
                             </Grid>
                         </StackPanel>
                     </Border>
-                    <Border x:Name="Friends" Style="{DynamicResource NagiGlassStyle}" Height="44" CornerRadius="22"
-                            Padding="20,0" Margin="0,0,10,0">
+                    <Border x:Name="Friends" Style="{DynamicResource NagiBadgePillStyle}" Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <ContentControl Content="{Binding FriendsGlance}" ContentTemplate="{DynamicResource NagiFriendsGlanceTemplate}"
                                             Focusable="False" IsTabStop="False" />
                             <TextBlock x:Name="FriendsMore" Text="{Binding FriendsGlance.More}" Margin="7,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
-                    <Border x:Name="Playing" Style="{DynamicResource NagiGlassStyle}" Height="44" CornerRadius="22"
-                            Padding="20,0" Margin="0,0,10,0" Visibility="Collapsed">
+                    <Border x:Name="Playing" Style="{DynamicResource NagiBadgePillStyle}" Margin="0,0,10,0" Visibility="Collapsed">
                         <ContentControl Content="{Binding PlayingNow}" ContentTemplate="{DynamicResource NagiPlayingNowTemplate}"
                                         Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
                     </Border>
@@ -1876,105 +1873,65 @@
          NagiLibraryHost sits above Playnite's list so the sort list covers the grid. -->
     <DataTemplate x:Key="NagiLibraryTemplate">
         <Grid>
-            <!-- The band: the focused game's logo, or its name, over its facts; its genres and the grid's game count at the
-                 right. A moment after the art, Nagi Core brings in the title, then the facts and the aside. -->
-            <Grid x:Name="NagiLibraryInfo" Margin="96,100,96,0" Height="152" VerticalAlignment="Top">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Bottom" Margin="0,0,48,0">
-                    <Grid x:Name="NagiInfoTitle" Height="96" HorizontalAlignment="Left">
-                        <Image x:Name="BandLogo" Source="{Binding Info.Logo}" Visibility="Collapsed" MaxWidth="520" MaxHeight="96"
-                               Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom" RenderOptions.BitmapScalingMode="HighQuality">
-                            <Image.Effect>
-                                <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="24" ShadowDepth="0" Opacity="0.7" />
-                            </Image.Effect>
-                        </Image>
-                        <TextBlock x:Name="BandName" Text="{Binding Info.Name}" FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold"
-                                   FontSize="52" Foreground="{DynamicResource NagiInkBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                                   VerticalAlignment="Bottom">
-                            <TextBlock.Effect>
-                                <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="24" ShadowDepth="0" Opacity="0.7" />
-                            </TextBlock.Effect>
-                        </TextBlock>
+            <StackPanel x:Name="NagiLibraryInfo" Margin="96,100,96,0" VerticalAlignment="Top">
+                <Grid x:Name="NagiInfoTitle" Width="420" Height="112" HorizontalAlignment="Left">
+                    <Image x:Name="BandLogo" Source="{Binding Info.Logo}" Visibility="Collapsed" Width="{Binding Info.BandLogoWidth}" Height="{Binding Info.BandLogoHeight}"
+                           Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom" RenderOptions.BitmapScalingMode="HighQuality">
+                        <Image.Effect>
+                            <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="24" ShadowDepth="0" Opacity="0.7" />
+                        </Image.Effect>
+                    </Image>
+                    <TextBlock x:Name="BandName" Text="{Binding Info.Name}" FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold"
+                               FontSize="52" Foreground="{DynamicResource NagiInkBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Bottom">
+                        <TextBlock.Effect>
+                            <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="24" ShadowDepth="0" Opacity="0.7" />
+                        </TextBlock.Effect>
+                    </TextBlock>
+                </Grid>
+                <StackPanel x:Name="NagiInfoFacts" Orientation="Horizontal" Height="36" Margin="0,14,0,0"
+                            TextElement.FontSize="16" TextElement.FontFamily="{DynamicResource NagiFont}"
+                            TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource NagiInkBrush}">
+                    <Grid x:Name="PlatformIcon" Width="22" Height="22" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <Path x:Name="Logo" Data="{Binding Info.Badge}" Style="{DynamicResource NagiPlatformIconStyle}" Width="22" Height="22" />
+                        <Viewbox x:Name="Outline" Visibility="Collapsed">
+                            <Path Data="{Binding Info.Badge}" Style="{DynamicResource NagiIconStyle}" />
+                        </Viewbox>
                     </Grid>
-                    <StackPanel x:Name="NagiInfoFacts" Orientation="Horizontal" Margin="0,14,0,0">
-                    <ItemsControl ItemsSource="{Binding Info.Facts}" Focusable="False" VerticalAlignment="Center">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse x:Name="Divider" Width="4" Height="4" Margin="14,0" VerticalAlignment="Center"
-                                             Fill="{DynamicResource NagiMutedInkBrush}" />
-                                    <TextBlock Text="{Binding}" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold" FontSize="20"
-                                               Foreground="{DynamicResource NagiMutedInkBrush}" />
-                                </StackPanel>
-                                <DataTemplate.Triggers>
-                                    <DataTrigger Binding="{Binding RelativeSource={RelativeSource PreviousData}}" Value="{x:Null}">
-                                        <Setter TargetName="Divider" Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </DataTemplate.Triggers>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Info.FriendsGlance}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
-                        <Ellipse Width="4" Height="4" Margin="14,0" VerticalAlignment="Center" Fill="{DynamicResource NagiMutedInkBrush}" />
-                        <ContentControl Content="{Binding Info.FriendsGlance}" ContentTemplate="{DynamicResource NagiFriendsGlanceTemplate}"
-                                        Focusable="False" IsTabStop="False" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Info.PlayingNow}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
-                        <Ellipse Width="4" Height="4" Margin="14,0" VerticalAlignment="Center" Fill="{DynamicResource NagiMutedInkBrush}">
-                            <Ellipse.Style>
-                                <Style TargetType="Ellipse">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Info.PlayingNow.HasCount}" Value="False">
-                                            <Setter Property="Opacity" Value="0" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Ellipse.Style>
-                        </Ellipse>
+                    <TextBlock Text="{Binding Info.History}" Margin="0,0,18,0" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold" FontSize="20"
+                               Foreground="{DynamicResource NagiMutedInkBrush}" VerticalAlignment="Center" />
+                    <Border x:Name="Achievements" Style="{DynamicResource NagiBadgePillStyle}" Height="36" CornerRadius="18" Padding="16,0" Margin="0,0,10,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path x:Name="Cup" Data="{DynamicResource NagiIconTrophy}" Style="{DynamicResource NagiIconStyle}"
+                                  Stroke="{DynamicResource NagiAccentBrush}" />
+                            <TextBlock Text="{Binding Info.Trophies.Text}" Margin="9,0" VerticalAlignment="Center" />
+                            <Grid Width="56" Height="4" VerticalAlignment="Center">
+                                <Border Background="{DynamicResource NagiInkBrush}" Opacity="0.16" CornerRadius="2" />
+                                <Border x:Name="Progress" Background="{DynamicResource NagiAccentBrush}" CornerRadius="2" RenderTransformOrigin="0,0.5">
+                                    <Border.RenderTransform>
+                                        <ScaleTransform ScaleX="{Binding Info.Trophies.Fraction, FallbackValue=0}" />
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="Friends" Style="{DynamicResource NagiBadgePillStyle}" Height="36" CornerRadius="18" Padding="16,0" Margin="0,0,10,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ContentControl Content="{Binding Info.FriendsGlance}" ContentTemplate="{DynamicResource NagiFriendsGlanceTemplate}"
+                                            Focusable="False" IsTabStop="False" />
+                            <TextBlock x:Name="FriendsMore" Text="{Binding Info.FriendsGlance.More}" Margin="7,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="Playing" Style="{DynamicResource NagiBadgePillStyle}" Height="36" CornerRadius="18" Padding="16,0" Margin="0,0,10,0" Visibility="Collapsed">
                         <ContentControl Content="{Binding Info.PlayingNow}" ContentTemplate="{DynamicResource NagiPlayingNowTemplate}"
-                                        Focusable="False" IsTabStop="False" VerticalAlignment="Center"
-                                        TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontWeight="SemiBold" TextElement.FontSize="20"
-                                        TextElement.Foreground="{DynamicResource NagiMutedInkBrush}" />
-                    </StackPanel>
-                    </StackPanel>
+                                        Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
+                    </Border>
                 </StackPanel>
-                <StackPanel x:Name="NagiInfoAside" Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,2">
-                    <TextBlock Text="{Binding Info.Genres}" TextAlignment="Right" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold"
-                               FontSize="18" Foreground="{DynamicResource NagiMutedInkBrush}" />
-                    <TextBlock Text="{Binding GameCount}" TextAlignment="Right" FontFamily="{DynamicResource NagiFont}" FontWeight="Bold"
-                               FontSize="18" Foreground="{DynamicResource NagiInkBrush}" Margin="0,6,0,0" />
-                </StackPanel>
-            </Grid>
+            </StackPanel>
 
             <!-- More chips than fit scroll sideways; Nagi Core brings the selected one into view. LB and RB change chips; the
                  chips never take focus, but a click picks one. -->
-            <DockPanel Margin="90,262,96,0" VerticalAlignment="Top">
+            <DockPanel Margin="90,284,96,0" VerticalAlignment="Top">
                 <TextBlock x:Name="NagiLibrarySortLabel" DockPanel.Dock="Right" Style="{StaticResource NagiSortLabelStyle}"
                            AutomationProperties.Name="{Binding SortLabel}" Margin="24,0,0,0" VerticalAlignment="Center"><Run
                     Text="{Binding SortPrefix, Mode=OneWay}" /><Run Text="{Binding SortOrder, Mode=OneWay}" Foreground="{DynamicResource NagiInkBrush}" /></TextBlock>
@@ -2041,6 +1998,29 @@
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Info}" Value="{x:Null}">
                 <Setter TargetName="NagiLibraryInfo" Property="Visibility" Value="Hidden" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Info.Badge}" Value="{x:Null}">
+                <Setter TargetName="PlatformIcon" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Info.BadgeIsOutline}" Value="True">
+                <Setter TargetName="Logo" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Outline" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Info.HasAchievements}" Value="False">
+                <Setter TargetName="Achievements" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Info.Trophies.IsComplete}" Value="True">
+                <Setter TargetName="Cup" Property="Stroke" Value="{DynamicResource NagiGradePlatinumBrush}" />
+                <Setter TargetName="Progress" Property="Background" Value="{DynamicResource NagiGradePlatinumBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Info.FriendsGlance}" Value="{x:Null}">
+                <Setter TargetName="Friends" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Info.FriendsGlance.MoreCount}" Value="0">
+                <Setter TargetName="FriendsMore" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Info.PlayingNow.HasCount}" Value="True">
+                <Setter TargetName="Playing" Property="Visibility" Value="Visible" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Info.HasLogo}" Value="True">
                 <Setter TargetName="BandName" Property="Visibility" Value="Collapsed" />
@@ -3505,8 +3485,41 @@
                             </Grid.RowDefinitions>
 
                             <Grid x:Name="NagiBackdrop" Grid.RowSpan="3">
-                                <FadeImage x:Name="PART_ImageBackground"
-                                           HorizontalAlignment="Center" VerticalAlignment="Top"/>
+                                <Grid Height="420" VerticalAlignment="Top">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="35*" />
+                                        <ColumnDefinition Width="65*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid x:Name="NagiLibraryArtFrame" Grid.Column="1" ClipToBounds="True">
+                                        <FadeImage x:Name="PART_ImageBackground" Stretch="UniformToFill"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Width="{Binding ActualWidth, ElementName=NagiLibraryArtFrame}"
+                                                   Height="{Binding ActualHeight, ElementName=NagiLibraryArtFrame}" />
+                                    </Grid>
+                                </Grid>
+                                <Grid x:Name="NagiLibraryArtFades" Height="420" VerticalAlignment="Top" IsHitTestVisible="False"
+                                      Tag="{DynamicResource NagiLive}" Visibility="{Binding Tag.LibraryVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="35*" />
+                                        <ColumnDefinition Width="65*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="1" Background="{DynamicResource NagiBackgroundBrush}">
+                                        <Border.OpacityMask>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                <GradientStop Color="Black" Offset="0" />
+                                                <GradientStop Color="Transparent" Offset="0.48" />
+                                            </LinearGradientBrush>
+                                        </Border.OpacityMask>
+                                    </Border>
+                                    <Border Grid.Column="1" Background="{DynamicResource NagiBackgroundBrush}">
+                                        <Border.OpacityMask>
+                                            <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                                                <GradientStop Color="Black" Offset="0" />
+                                                <GradientStop Color="Transparent" Offset="0.52" />
+                                            </LinearGradientBrush>
+                                        </Border.OpacityMask>
+                                    </Border>
+                                </Grid>
                                 <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiHomeArt" Focusable="False" IsTabStop="False"
                                                 Visibility="{Binding Tag.HomeVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                                 ContentTemplate="{DynamicResource NagiHomeArtTemplate}" />
@@ -3542,19 +3555,6 @@
                                             <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
                                                 <GradientStop Color="Black" Offset="0" />
                                                 <GradientStop Color="Transparent" Offset="0.52" />
-                                            </LinearGradientBrush>
-                                        </Border.OpacityMask>
-                                    </Border>
-                                </Grid>
-                                <!-- Library dims Playnite's background art: all over for the grid, fully behind the band and chips. -->
-                                <Grid Tag="{DynamicResource NagiLive}" Visibility="{Binding Tag.LibraryVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}" IsHitTestVisible="False">
-                                    <Border Background="{DynamicResource NagiScrimBrush}" Opacity="0.6" />
-                                    <Border Background="{DynamicResource NagiScrimBrush}">
-                                        <Border.OpacityMask>
-                                            <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
-                                                <GradientStop Color="#FF000000" Offset="0" />
-                                                <GradientStop Color="#FF000000" Offset="0.2" />
-                                                <GradientStop Color="#00000000" Offset="0.34" />
                                             </LinearGradientBrush>
                                         </Border.OpacityMask>
                                     </Border>
@@ -3758,9 +3758,8 @@
                                     <ColumnDefinition Width="100" />
                                 </Grid.ColumnDefinitions>
 
-                                <Border Grid.ColumnSpan="5" Height="28" VerticalAlignment="Top"
-                                        Background="{DynamicResource NagiScrimBrush}" OpacityMask="{DynamicResource NagiFadeInMask}" />
-                                <Border Grid.ColumnSpan="5" Margin="0,28,0,0" Background="{DynamicResource NagiScrimBrush}" />
+                                <Border Grid.ColumnSpan="5" Background="{DynamicResource NagiBackgroundBrush}"
+                                        OpacityMask="{DynamicResource NagiFadeInMask}" />
 
                                 <StackPanel Tag="{DynamicResource NagiLive}" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
                                             Visibility="{Binding Tag.PlayniteHintsVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}">

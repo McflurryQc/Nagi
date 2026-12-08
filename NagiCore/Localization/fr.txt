@@ -483,9 +483,6 @@ l'an dernier
 {0} years ago
 il y a {0} ans
 
-{0} trophies
-{0} trophées
-
 {0}K
 {0} k
 

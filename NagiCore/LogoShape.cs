@@ -5,6 +5,8 @@ using System.Windows.Media.Imaging;
 
 namespace Nagi.Core
 {
+    public enum LogoBox { Home, Band }
+
     public static class LogoShape
     {
         public static BitmapSource Trim(BitmapSource source)
@@ -35,10 +37,13 @@ namespace Nagi.Core
             return cropped;
         }
 
-        public static Size Fit(double width, double height)
+        public static Size Fit(double width, double height, LogoBox box)
         {
             if (width <= 0 || height <= 0) return new Size();
-            var scale = Math.Min(Math.Sqrt(57000 / (width * height)), Math.Min(560 / width, 200 / height));
+            var area = box == LogoBox.Band ? 26000 : 57000;
+            var maxWidth = box == LogoBox.Band ? 420 : 560;
+            var maxHeight = box == LogoBox.Band ? 112 : 200;
+            var scale = Math.Min(Math.Sqrt(area / (width * height)), Math.Min(maxWidth / width, maxHeight / height));
             return new Size(width * scale, height * scale);
         }
     }

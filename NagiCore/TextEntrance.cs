@@ -6,7 +6,7 @@ using System.Windows.Media.Animation;
 namespace Nagi.Core
 {
     // The selected game's text enters in parts the theme names: its title first, then its facts a moment later, each
-    // fading in while drifting a short way from the left; the aside (genres, counts) fades in with the facts without
+    // fading in while drifting a short way from the left; the game page's aside fades in with the facts without
     // moving. A block with no named parts fades in as a whole.
     public sealed class TextEntrance
     {
