@@ -22,6 +22,7 @@ namespace Nagi.Core
         public string Name { get; set; }
         public bool StreamLook { get; set; }
         public CoverSize? CoverSize { get; set; }
+        public Guid? ProfileId { get; set; }
 
         [ScriptIgnore]
         public string Label => string.IsNullOrWhiteSpace(Name) ? Words.Say("Unnamed device") : Name;

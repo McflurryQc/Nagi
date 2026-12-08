@@ -20,6 +20,8 @@ namespace Nagi.Core
         Unavailable, TokenRejected, CertificateRejected, InvalidResponse
     }
 
+    public enum CloseResult { Closed, TokenRejected, NotAllowed, CertificateRejected, Unavailable, TimedOut, InvalidResponse }
+
     public sealed class StreamResult
     {
         public StreamResult(StreamStatus status, string id = null, string name = null, string fingerprint = null)
@@ -43,49 +45,24 @@ namespace Nagi.Core
     {
         public const int DefaultPort = 47990;
         private const int MaxResponseLength = 1024 * 1024;
+        private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(15);
 
         public static async Task<StreamResult> Read(int port, string token, string pin, CancellationToken cancellation)
         {
             using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation))
             {
                 timeout.CancelAfter(TimeSpan.FromSeconds(2));
-                var request = (HttpWebRequest)WebRequest.Create(new UriBuilder("https", "127.0.0.1", port, "/api/clients/list").Uri);
-                request.Method = "GET";
-                request.Proxy = null;
-                request.AllowAutoRedirect = false;
-                request.KeepAlive = false;
-                request.ConnectionGroupName = "Nagi Vibepollo " + pin;
-                request.Headers[HttpRequestHeader.CacheControl] = "no-cache";
-                request.Headers[HttpRequestHeader.Authorization] = "Bearer " + token;
-                var rejectedCertificate = false;
-                string fingerprint = null;
-                request.ServerCertificateValidationCallback = (sender, certificate, chain, errors) =>
-                {
-                    fingerprint = FingerprintOf(certificate);
-                    var accepted = AcceptsCertificate(pin, fingerprint, errors);
-                    rejectedCertificate = !accepted;
-                    return accepted;
-                };
-
-                using (timeout.Token.Register(request.Abort))
+                var call = new PinnedCall(port, "/api/clients/list", "GET", token, pin);
+                using (timeout.Token.Register(call.Request.Abort))
                 {
                     try
                     {
-                        using (var response = (HttpWebResponse)await request.GetResponseAsync().ConfigureAwait(false))
-                        using (var reader = new StreamReader(response.GetResponseStream()))
+                        using (var response = (HttpWebResponse)await call.Request.GetResponseAsync().ConfigureAwait(false))
                         {
                             if (response.StatusCode != HttpStatusCode.OK) return new StreamResult(StreamStatus.InvalidResponse);
-                            var content = new StringBuilder();
-                            var buffer = new char[4096];
-                            int read;
-                            while ((read = await reader.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) != 0)
-                            {
-                                if (content.Length + read > MaxResponseLength) return new StreamResult(StreamStatus.InvalidResponse);
-                                content.Append(buffer, 0, read);
-                            }
-
+                            var content = await ReadLimited(response).ConfigureAwait(false);
                             cancellation.ThrowIfCancellationRequested();
-                            return Parse(content.ToString());
+                            return content == null ? new StreamResult(StreamStatus.InvalidResponse) : Parse(content);
                         }
                     }
                     catch (WebException error)
@@ -93,7 +70,7 @@ namespace Nagi.Core
                         using (var response = error.Response as HttpWebResponse)
                         {
                             cancellation.ThrowIfCancellationRequested();
-                            if (rejectedCertificate) return new StreamResult(StreamStatus.CertificateRejected, fingerprint: fingerprint);
+                            if (call.RejectedCertificate) return new StreamResult(StreamStatus.CertificateRejected, fingerprint: call.Fingerprint);
                             if (response?.StatusCode == HttpStatusCode.Unauthorized || response?.StatusCode == HttpStatusCode.Forbidden)
                                 return new StreamResult(StreamStatus.TokenRejected);
                             return new StreamResult(response == null || (int)response.StatusCode >= 500
@@ -108,6 +85,113 @@ namespace Nagi.Core
                 }
             }
         }
+
+        // Vibepollo closes the app it streams, which ends the stream; it runs the app's undo commands before answering.
+        public static async Task<CloseResult> CloseApp(int port, string token, string pin, CancellationToken cancellation)
+        {
+            using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation))
+            {
+                timeout.CancelAfter(CloseTimeout);
+                var call = new PinnedCall(port, "/api/apps/close", "POST", token, pin);
+                call.Request.ContentType = "application/json";
+                var body = Encoding.UTF8.GetBytes("{}");
+                call.Request.ContentLength = body.Length;
+                using (timeout.Token.Register(call.Request.Abort))
+                {
+                    try
+                    {
+                        using (var stream = await call.Request.GetRequestStreamAsync().ConfigureAwait(false))
+                            await stream.WriteAsync(body, 0, body.Length).ConfigureAwait(false);
+                        using (var response = (HttpWebResponse)await call.Request.GetResponseAsync().ConfigureAwait(false))
+                        {
+                            var content = await ReadLimited(response).ConfigureAwait(false);
+                            cancellation.ThrowIfCancellationRequested();
+                            return CloseOutcome((int)response.StatusCode, content, false, false);
+                        }
+                    }
+                    catch (WebException error)
+                    {
+                        using (var response = error.Response as HttpWebResponse)
+                        {
+                            cancellation.ThrowIfCancellationRequested();
+                            return CloseOutcome((int?)response?.StatusCode, null, call.RejectedCertificate, timeout.IsCancellationRequested);
+                        }
+                    }
+                    catch (IOException)
+                    {
+                        cancellation.ThrowIfCancellationRequested();
+                        return CloseOutcome(null, null, call.RejectedCertificate, timeout.IsCancellationRequested);
+                    }
+                }
+            }
+        }
+
+        public static CloseResult CloseOutcome(int? statusCode, string content, bool rejectedCertificate, bool timedOut)
+        {
+            if (rejectedCertificate) return CloseResult.CertificateRejected;
+            if (statusCode == null) return timedOut ? CloseResult.TimedOut : CloseResult.Unavailable;
+            if (statusCode == 401) return CloseResult.TokenRejected;
+            if (statusCode == 403) return CloseResult.NotAllowed;
+            if (statusCode >= 500) return CloseResult.Unavailable;
+            if (statusCode < 200 || statusCode >= 300) return CloseResult.InvalidResponse;
+            if (string.IsNullOrWhiteSpace(content)) return CloseResult.Closed;
+            try
+            {
+                var root = new JavaScriptSerializer { MaxJsonLength = MaxResponseLength }.DeserializeObject(content) as Dictionary<string, object>;
+                return root != null && root.TryGetValue("status", out var status) && status is bool success && !success
+                    ? CloseResult.InvalidResponse : CloseResult.Closed;
+            }
+            catch (Exception error) when (error is ArgumentException || error is InvalidOperationException)
+            {
+                return CloseResult.Closed;
+            }
+        }
+
+        private static async Task<string> ReadLimited(HttpWebResponse response)
+        {
+            using (var reader = new StreamReader(response.GetResponseStream()))
+            {
+                var content = new StringBuilder();
+                var buffer = new char[4096];
+                int read;
+                while ((read = await reader.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) != 0)
+                {
+                    if (content.Length + read > MaxResponseLength) return null;
+                    content.Append(buffer, 0, read);
+                }
+                return content.ToString();
+            }
+        }
+
+        // One request to the local host, accepting a certificate Windows trusts or the one the player confirmed.
+        private sealed class PinnedCall
+        {
+            public PinnedCall(int port, string path, string method, string token, string pin)
+            {
+                Request = (HttpWebRequest)WebRequest.Create(new UriBuilder("https", "127.0.0.1", port, path).Uri);
+                Request.Method = method;
+                Request.Proxy = null;
+                Request.AllowAutoRedirect = false;
+                Request.KeepAlive = false;
+                Request.ConnectionGroupName = "Nagi Vibepollo " + pin;
+                Request.Headers[HttpRequestHeader.CacheControl] = "no-cache";
+                Request.Headers[HttpRequestHeader.Authorization] = "Bearer " + token;
+                Request.ServerCertificateValidationCallback = (sender, certificate, chain, errors) =>
+                {
+                    Fingerprint = FingerprintOf(certificate);
+                    var accepted = AcceptsCertificate(pin, Fingerprint, errors);
+                    RejectedCertificate = !accepted;
+                    return accepted;
+                };
+            }
+
+            public HttpWebRequest Request { get; }
+            public bool RejectedCertificate { get; private set; }
+            public string Fingerprint { get; private set; }
+        }
+
+        public static string Grouped(string fingerprint) => string.Join(" ",
+            Enumerable.Range(0, (fingerprint.Length + 3) / 4).Select(i => fingerprint.Substring(i * 4, Math.Min(4, fingerprint.Length - i * 4))));
 
         public static bool ValidToken(string token) => !string.IsNullOrEmpty(token) && token.Length <= 512 &&
             token.All(ch => ch > ' ' && ch < '\u007f');

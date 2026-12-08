@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Security;
 using System.Threading.Tasks;
@@ -31,6 +32,22 @@ namespace Nagi.Core.Tests
             Assert.Equal(StreamStatus.InvalidResponse, VibepolloClient.Parse("{\"status\":false,\"named_certs\":[]}").Status);
             Assert.Equal(StreamStatus.InvalidResponse, VibepolloClient.Parse("{\"status\":true}").Status);
         }
+
+        [Theory]
+        [InlineData(200, "{\"status\":true}", false, false, CloseResult.Closed)]
+        [InlineData(200, "", false, false, CloseResult.Closed)]
+        [InlineData(204, null, false, false, CloseResult.Closed)]
+        [InlineData(200, "not json", false, false, CloseResult.Closed)]
+        [InlineData(200, "{\"status\":false}", false, false, CloseResult.InvalidResponse)]
+        [InlineData(401, null, false, false, CloseResult.TokenRejected)]
+        [InlineData(403, null, false, false, CloseResult.NotAllowed)]
+        [InlineData(404, null, false, false, CloseResult.InvalidResponse)]
+        [InlineData(500, null, false, false, CloseResult.Unavailable)]
+        [InlineData(null, null, false, false, CloseResult.Unavailable)]
+        [InlineData(null, null, false, true, CloseResult.TimedOut)]
+        [InlineData(null, null, true, false, CloseResult.CertificateRejected)]
+        public void TellsWhatClosingTheStreamedAppDid(int? status, string content, bool rejectedCertificate, bool timedOut, CloseResult expected) =>
+            Assert.Equal(expected, VibepolloClient.CloseOutcome(status, content, rejectedCertificate, timedOut));
 
         [Fact]
         public void ConfirmedFingerprintIsRequiredWhenTrustFailsAndStillAppliesAfterRotation()
@@ -79,6 +96,78 @@ namespace Nagi.Core.Tests
                 var remembered = Assert.Single(store.ReadDevices());
                 Assert.True(remembered.StreamLook);
                 Assert.Equal(CoverSize.Large, remembered.CoverSize);
+            }
+        }
+
+        [Theory]
+        [InlineData(StreamStatus.Connected, true)]
+        [InlineData(StreamStatus.Multiple, true)]
+        [InlineData(StreamStatus.UnknownDevice, true)]
+        [InlineData(StreamStatus.Offline, false)]
+        [InlineData(StreamStatus.Unavailable, false)]
+        [InlineData(StreamStatus.TokenRejected, false)]
+        public async Task OffersToEndTheStreamOnlyWhileADeviceIsConnected(StreamStatus status, bool streaming)
+        {
+            var result = new StreamResult(status, status == StreamStatus.Connected ? "deck" : null);
+            var closes = 0;
+            using (var streams = new StreamDevices(ConfiguredStore(), Dispatcher.CurrentDispatcher, (p, t, pin, ct) => Task.FromResult(result),
+                (p, t, pin, ct) => { closes++; Assert.Equal("read-only-fixture-token", t); return Task.FromResult(CloseResult.Closed); }))
+            {
+                var checks = 0;
+                streams.Checked += () => checks++;
+                await streams.Poll();
+                Assert.Equal(1, checks);
+                Assert.Equal(streaming, streams.Streaming);
+                Assert.Equal(streaming ? CloseResult.Closed : CloseResult.TokenRejected, await streams.CloseApp());
+                Assert.Equal(streaming ? 1 : 0, closes);
+            }
+        }
+
+        [Fact]
+        public void ADeviceSignsItsProfileInOnlyFromAnEarlyCheck()
+        {
+            var mia = Guid.NewGuid();
+            var handheld = new StreamDevice { Id = "deck", ProfileId = mia };
+            Func<Guid, bool> exists = id => id == mia;
+            var soon = TimeSpan.FromSeconds(2);
+            Assert.Equal(mia, StreamDevices.StartupProfile(StreamStatus.Connected, handheld, soon, exists));
+            Assert.Null(StreamDevices.StartupProfile(StreamStatus.Connected, handheld, TimeSpan.FromSeconds(6), exists));
+            Assert.Null(StreamDevices.StartupProfile(StreamStatus.Multiple, null, soon, exists));
+            Assert.Null(StreamDevices.StartupProfile(StreamStatus.UnknownDevice, null, soon, exists));
+            Assert.Null(StreamDevices.StartupProfile(StreamStatus.Unavailable, null, soon, exists));
+            Assert.Null(StreamDevices.StartupProfile(StreamStatus.Connected, new StreamDevice { Id = "tv" }, soon, exists));
+            Assert.Null(StreamDevices.StartupProfile(StreamStatus.Connected, new StreamDevice { Id = "tv", ProfileId = Guid.NewGuid() }, soon, exists));
+        }
+
+        [Fact]
+        public async Task KeepsADevicesProfileAcrossRestarts()
+        {
+            var store = ConfiguredStore();
+            var mia = Guid.NewGuid();
+            store.WriteDevices(new List<StreamDevice> { new StreamDevice { Id = "deck", Name = "Steam Deck", ProfileId = mia } });
+            using (var streams = new StreamDevices(store, Dispatcher.CurrentDispatcher,
+                (p, t, pin, ct) => Task.FromResult(new StreamResult(StreamStatus.Connected, "deck", "Steam Deck"))))
+            {
+                Assert.False(streams.HasChecked);
+                await streams.Poll();
+                Assert.True(streams.HasChecked);
+                Assert.Equal(mia, streams.Active.ProfileId);
+            }
+        }
+
+        [Fact]
+        public async Task DoesNotOfferToEndTheStreamWithoutAConnection()
+        {
+            var store = new StreamDeviceStore(folder);
+            using (var streams = new StreamDevices(store, Dispatcher.CurrentDispatcher,
+                (p, t, pin, ct) => Task.FromResult(new StreamResult(StreamStatus.Connected, "deck"))))
+            {
+                var checks = 0;
+                streams.Checked += () => checks++;
+                await streams.Poll();
+                Assert.Equal(1, checks);
+                Assert.False(streams.Streaming);
+                Assert.Equal(StreamStatus.NotConfigured, streams.Status);
             }
         }
 

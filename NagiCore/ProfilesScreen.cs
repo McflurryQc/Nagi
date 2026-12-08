@@ -181,6 +181,7 @@ namespace Nagi.Core
         private readonly ProfilesModel model = new ProfilesModel();
         private ContentControl host;
         private bool atStart;
+        private bool touched;
         private int tileIndex;
         private int nameIndex;
         private int avatarIndex;
@@ -239,6 +240,7 @@ namespace Nagi.Core
         {
             if (host == null || !keeper.Enabled) return;
             atStart = start;
+            touched = false;
             model.Confirming = false;
             model.Step = ProfileStep.Picker;
             BuildTiles(keeper.Store.SignedInId);
@@ -254,6 +256,7 @@ namespace Nagi.Core
             if (!IsOpen) return false;
             var press = input.Kind == InputKind.Press;
             if (!press && input.Kind != InputKind.Repeat) return true;
+            touched = true;
             if (model.Confirming) HandleConfirm(input.Action, press);
             else if (model.Step == ProfileStep.Picker) HandlePicker(input.Action, press);
             else if (model.Step == ProfileStep.Name) HandleName(input.Action, press);
@@ -365,6 +368,15 @@ namespace Nagi.Core
             if (ProfileRules.CanAdd(tiles.Count)) tiles.Add(new ProfileTile(null, null, null));
             model.Tiles = tiles;
             tileIndex = Math.Max(0, tiles.FindIndex(t => t.Profile != null && t.Profile.Id == focus));
+        }
+
+        // A streaming device's profile, while "Who's playing?" still waits at start for its first press.
+        public bool SignInAtStart(Guid id)
+        {
+            var profile = keeper.Store.Find(id);
+            if (!IsOpen || !atStart || touched || model.Step != ProfileStep.Picker || model.Confirming || profile == null) return false;
+            SignIn(profile);
+            return true;
         }
 
         private void SignIn(ProfileRecord profile)
