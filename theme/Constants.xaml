@@ -504,7 +504,6 @@
     <sys:String x:Key="NagiSayName">Name</sys:String>
     <sys:String x:Key="NagiSayNewTrophies">New trophies</sys:String>
     <sys:String x:Key="NagiSayNoDescription">No description</sys:String>
-    <sys:String x:Key="NagiSayNotSetUp">Not set up</sys:String>
     <sys:String x:Key="NagiSayOutput">Output</sys:String>
     <sys:String x:Key="NagiSayPlay">Play</sys:String>
     <sys:String x:Key="NagiSayPlayAgain">Play again</sys:String>
@@ -518,7 +517,6 @@
     <sys:String x:Key="NagiSayRecentGames">LAST TWO WEEKS</sys:String>
     <sys:String x:Key="NagiSayQuickReplies">QUICK REPLIES</sys:String>
     <sys:String x:Key="NagiSayNewMessageBelow">New message below</sys:String>
-    <sys:String x:Key="NagiSaySaves">Saves</sys:String>
     <sys:String x:Key="NagiSaySignInNote">Steam may email you about a sign-in from a new device. That is this one.</sys:String>
     <sys:String x:Key="NagiSaySignInTitle">Sign in to Steam</sys:String>
     <sys:String x:Key="NagiSaySettingsTitle">SETTINGS</sys:String>

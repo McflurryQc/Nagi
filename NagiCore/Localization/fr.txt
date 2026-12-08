@@ -631,9 +631,6 @@ en jeu
 None
 Aucun
 
-Not set up
-Non configuré
-
 # Quick menu
 
 Nagi settings
@@ -773,9 +770,6 @@ Total
 
 New trophies
 Nouveaux trophées
-
-Saves
-Sauvegardes
 
 View captures
 Voir les captures
