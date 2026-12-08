@@ -1793,3 +1793,54 @@ Rien pour l'instant : jouez au jeu pour commencer sa chronologie
 
 Added to your library · {0}
 Ajouté à votre bibliothèque · {0}
+
+Activity
+Activité
+
+Recorded by GameActivity
+Enregistré par GameActivity
+
+Last 7 days
+7 derniers jours
+
+Last 30 days
+30 derniers jours
+
+Recent sessions
+Sessions récentes
+
+Install GameActivity to see your session history.
+Installez GameActivity pour voir votre historique de jeu.
+
+Could not read your session history.
+Impossible de lire votre historique de jeu.
+
+Some session history could not be read.
+Une partie de votre historique de jeu n’a pas pu être lue.
+
+No sessions in the last 30 days.
+Aucune session dans les 30 derniers jours.
+
+Reading session history…
+Lecture de l’historique de jeu…
+
+Could not open this game's page.
+Impossible d’ouvrir la page de ce jeu.
+
+Open game page
+Ouvrir la page du jeu
+
+{0} played · {1}
+{0} de jeu · {1}
+
+{0} played in the last 30 days
+{0} de jeu dans les 30 derniers jours
+
+Pick up again
+À reprendre
+
+Longest sessions
+Sessions les plus longues
+
+Shelves
+Rangées

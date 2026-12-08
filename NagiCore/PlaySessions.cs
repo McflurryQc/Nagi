@@ -24,10 +24,12 @@ namespace Nagi.Core
 
     public static class PlaySessionFile
     {
-        public static IReadOnlyList<PlaySession> Parse(string json)
+        public static IReadOnlyList<PlaySession> Parse(string json) => Read(json) ?? Array.Empty<PlaySession>();
+
+        internal static IReadOnlyList<PlaySession> Read(string json)
         {
             var file = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.DeserializeObject(json) as Dictionary<string, object>;
-            if (file == null || !file.TryGetValue("Items", out var items) || !(items is IList list)) return new PlaySession[0];
+            if (file == null || !file.TryGetValue("Items", out var items) || !(items is IList list)) return null;
             var sessions = new List<PlaySession>();
             foreach (var item in list.OfType<Dictionary<string, object>>())
             {
@@ -44,7 +46,8 @@ namespace Nagi.Core
         }
     }
 
-    // Reads GameActivity's file for one game; never writes it.
+    public enum PlaySessionFileState { Missing, Readable, Unreadable }
+
     public sealed class PlaySessions
     {
         public static readonly Guid AddonId = Guid.Parse("afbb1a0d-04a1-4d0c-9afa-c6e42ca855b4");
@@ -69,16 +72,33 @@ namespace Nagi.Core
 
         public IReadOnlyList<PlaySession> For(Guid gameId)
         {
+            Read(gameId, out var sessions);
+            return sessions;
+        }
+
+        public PlaySessionFileState Read(Guid gameId, out IReadOnlyList<PlaySession> sessions)
+        {
             var name = gameId + ".json";
             var file = Path.Combine(folder, name);
+            sessions = Array.Empty<PlaySession>();
             try
             {
-                return File.Exists(file) ? PlaySessionFile.Parse(File.ReadAllText(file)) : new PlaySession[0];
+                var parsed = PlaySessionFile.Read(File.ReadAllText(file));
+                if (parsed == null)
+                {
+                    NagiLog.Info("GameActivity: invalid session file " + name);
+                    return PlaySessionFileState.Unreadable;
+                }
+
+                sessions = parsed;
+                return PlaySessionFileState.Readable;
             }
+            catch (FileNotFoundException) { return PlaySessionFileState.Missing; }
+            catch (DirectoryNotFoundException) { return PlaySessionFileState.Missing; }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is InvalidOperationException)
             {
                 NagiLog.Info("GameActivity: could not read " + name + " (" + e.GetType().Name + ")");
-                return new PlaySession[0];
+                return PlaySessionFileState.Unreadable;
             }
         }
     }
