@@ -286,17 +286,11 @@ Paramètres du jeu
 Search
 Rechercher
 
-Filter
-Filtrer
+Filters
+Filtres
 
 Sort
 Trier
-
-Letters
-Lettres
-
-Shelf
-Étagère
 
 Jump
 Aller
@@ -1131,9 +1125,6 @@ Lecture des trophées…
 No trophies yet: play a game with achievements, or wait for the check to finish
 Aucun trophée pour l'instant : jouez à un jeu qui en a, ou attendez la fin de la recherche
 
-Order
-Ordre
-
 Last unlocked
 Dernier trophée
 
@@ -1866,9 +1857,6 @@ Lecture de l’historique de jeu…
 Could not open this game's page.
 Impossible d’ouvrir la page de ce jeu.
 
-Open game page
-Ouvrir la page du jeu
-
 {0} played · {1}
 {0} de jeu · {1}
 
@@ -1882,7 +1870,7 @@ Longest sessions
 Sessions les plus longues
 
 Shelves
-Rangées
+Étagères
 
 Streaming
 Diffusion

@@ -358,7 +358,7 @@ namespace Nagi.Core
             else if (Current == NagiScreen.Friends && friends != null) hints.Show(friends.HintPlace);
             else if (Current == NagiScreen.Trophies && trophies != null) hints.Show(trophies.HintPlace);
             else if (Current == NagiScreen.Store && store != null) hints.Show(store.HintPlace, false, store.HintAction);
-            else if (Current == NagiScreen.Activity) hints.Show(activity?.HasGames == true && playnite?.CanOpenDetails == true
+            else if (Current == NagiScreen.Activity) hints.Show(playnite?.CanOpenDetails == true && activity?.CanOpenFocusedGame == true
                 ? HintPlace.Activity : HintPlace.ActivityEmpty);
             else hints.Show(library.HintPlace);
         }

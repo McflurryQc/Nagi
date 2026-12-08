@@ -104,14 +104,14 @@ namespace Nagi.Core
             List<Hint> hints;
             switch (place)
             {
-                case HintPlace.HomeShelf: return new List<Hint> { Tabs("Shelf"), On(PadButton.View, "Library") };
+                case HintPlace.HomeShelf: return new List<Hint> { Tabs("Shelves"), On(PadButton.View, "Library") };
                 case HintPlace.Library:
                     return new List<Hint>
                     {
-                        On(PadButton.A, "Details"), On(PadButton.X, "Game settings"), On(PadButton.Y, "Search"), Tabs("Filter"),
-                        On(PadButton.Start, "Sort"), On(PadButton.R3, "Letters"), On(PadButton.View, "Home")
+                        On(PadButton.A, "Open"), On(PadButton.X, "Game settings"), On(PadButton.Y, "Search"), Tabs("Filters"),
+                        On(PadButton.Start, "Sort"), On(PadButton.View, "Home")
                     };
-                case HintPlace.LibraryEmpty: return new List<Hint> { Tabs("Filter"), On(PadButton.Start, "Sort"), On(PadButton.View, "Home") };
+                case HintPlace.LibraryEmpty: return new List<Hint> { Tabs("Filters"), On(PadButton.Start, "Sort"), On(PadButton.View, "Home") };
                 case HintPlace.LibrarySort: return new List<Hint> { On(PadButton.A, "Sort"), On(PadButton.B, "Back") };
                 case HintPlace.LibraryRail: return new List<Hint> { On(PadButton.A, "Jump"), On(PadButton.B, "Back") };
                 case HintPlace.TopBar:
@@ -145,10 +145,10 @@ namespace Nagi.Core
                 case HintPlace.ThemesList: return new List<Hint> { On(PadButton.A, "Apply"), On(PadButton.B, "Back") };
                 case HintPlace.ThemesTile: return new List<Hint> { On(PadButton.A, "Change"), On(PadButton.B, "Back") };
                 case HintPlace.ThemesEditing: return new List<Hint> { On(PadButton.A, "Keep"), On(PadButton.B, "Cancel") };
-                case HintPlace.Friends: return new List<Hint> { On(PadButton.A, "Profile"), On(PadButton.X, "Message"), On(PadButton.View, "Home") };
-                case HintPlace.Trophies: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.Start, "Order"), On(PadButton.View, "Home") };
+                case HintPlace.Friends: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.X, "Message"), On(PadButton.View, "Home") };
+                case HintPlace.Trophies: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.Start, "Sort"), On(PadButton.View, "Home") };
                 case HintPlace.TrophiesEmpty: return new List<Hint> { On(PadButton.View, "Home") };
-                case HintPlace.Activity: return new List<Hint> { new Hint(UpDown, "Shelves"), On(PadButton.A, "Open game page"), On(PadButton.View, "Home") };
+                case HintPlace.Activity: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.View, "Home") };
                 case HintPlace.ActivityEmpty: return new List<Hint> { On(PadButton.View, "Home") };
                 case HintPlace.TrophiesOrder: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
                 case HintPlace.GamePageTrophies:
@@ -163,7 +163,7 @@ namespace Nagi.Core
                     if (place == HintPlace.GamePageTimelineTrophies) hints.Insert(0, new Hint(LeftRight, "Trophies"));
                     if (place != HintPlace.GamePageTimeline) hints.Insert(0, On(PadButton.A, "Details"));
                     return hints;
-                case HintPlace.Store: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.X, "Search"), On(PadButton.Y, "Steam store"), Tabs("Tabs"), On(PadButton.View, "Home") };
+                case HintPlace.Store: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.X, "Steam store"), On(PadButton.Y, "Search"), Tabs("Tabs"), On(PadButton.View, "Home") };
                 case HintPlace.StorePage: return new List<Hint> { On(PadButton.A, action ?? "Select"), On(PadButton.B, "Back") };
                 case HintPlace.StorePageWishlist: return new List<Hint> { On(PadButton.A, action ?? "Select"), On(PadButton.Y, "Wishlist"), On(PadButton.B, "Back") };
                 case HintPlace.StoreShot: return new List<Hint> { new Hint(LeftRight, "Browse"), On(PadButton.B, "Back") };

@@ -27,11 +27,11 @@ namespace Nagi.Core.Tests
         public void HowLongToBeatIsNotPlaynites() => Assert.False(LibrarySorts.ToPlaynite(LibrarySort.HowLongToBeat, out _, out _));
 
         [Theory]
-        [InlineData(SortOrder.LastActivity, SortOrderDirection.Descending, "Last played ↓")]
+        [InlineData(SortOrder.LastActivity, SortOrderDirection.Descending, "Last played")]
         [InlineData(SortOrder.Name, SortOrderDirection.Ascending, "Name A–Z")]
-        [InlineData(SortOrder.ReleaseDate, SortOrderDirection.Descending, "Release date ↓")]
+        [InlineData(SortOrder.ReleaseDate, SortOrderDirection.Descending, "Release date")]
         [InlineData(SortOrder.Name, SortOrderDirection.Descending, "Name Z–A")]
-        [InlineData(SortOrder.LastActivity, SortOrderDirection.Ascending, "Last activity ↑")]
+        [InlineData(SortOrder.LastActivity, SortOrderDirection.Ascending, "Last activity")]
         public void LabelsNameTheOrder(SortOrder order, SortOrderDirection direction, string expected) =>
             Assert.Equal(expected, LibrarySorts.LabelFor(order, direction));
 

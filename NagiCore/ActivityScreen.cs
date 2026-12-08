@@ -201,6 +201,11 @@ namespace Nagi.Core
         public bool AtTop => !HasGames || active == model.Available[0];
         public bool HasGames => model.Available.Length > 0;
 
+        public bool CanOpenFocusedGame => active.Selected is ActivityTile tile
+            && active.List?.ItemContainerGenerator.ContainerFromItem(tile) is ListBoxItem item
+            && item.IsKeyboardFocused
+            && ActivityGame.IsVisible(api.Database.Games.Get(tile.GameId));
+
         public void Attach(Window window)
         {
             host = VisualTree.Named<ContentControl>(window, HostName);

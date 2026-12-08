@@ -432,10 +432,10 @@ namespace Nagi.Core
                     if (press && Focused() is StoreTile tile) Page.Open(tile, Country);
                     break;
                 case NagiAction.GameMenu:
-                    if (press) Search.Open();
+                    if (press) SteamStoreRequested?.Invoke();
                     break;
                 case NagiAction.Search:
-                    if (press) SteamStoreRequested?.Invoke();
+                    if (press) Search.Open();
                     break;
             }
 

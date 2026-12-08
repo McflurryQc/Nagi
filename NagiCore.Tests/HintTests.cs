@@ -56,16 +56,30 @@ namespace Nagi.Core.Tests
             Assert.Equal(new[] { "✕ Select", "◯ Back" }, hints.Select(h => h.Key + " " + h.Label));
         }
 
-        [Fact]
-        public void HintsFollowTheScreen()
+        [Theory]
+        [InlineData(HintPlace.HomeShelf, "LB RB Shelves", "⧉ Library")]
+        [InlineData(HintPlace.Library, "A Open", "X Game settings", "Y Search", "LB RB Filters", "≡ Sort", "⧉ Home")]
+        [InlineData(HintPlace.LibraryEmpty, "LB RB Filters", "≡ Sort", "⧉ Home")]
+        [InlineData(HintPlace.Friends, "A Open", "X Message", "⧉ Home")]
+        [InlineData(HintPlace.Trophies, "A Open", "≡ Sort", "⧉ Home")]
+        [InlineData(HintPlace.Store, "A Open", "X Steam store", "Y Search", "LB RB Tabs", "⧉ Home")]
+        [InlineData(HintPlace.Activity, "A Open", "⧉ Home")]
+        [InlineData(HintPlace.ActivityEmpty, "⧉ Home")]
+        public void SectionHintsFollowTheLayout(HintPlace place, params string[] expected)
         {
-            Assert.Equal(new[] { "LB RB Shelf", "⧉ Library" },
-                HintSets.For(HintPlace.HomeShelf, ButtonStyle.Xbox).Select(h => (h.Key + " " + h.SecondKey).Trim() + " " + h.Label));
-            Assert.Equal(new[] { "A Details", "X Game settings", "Y Search", "LB RB Filter", "≡ Sort", "RS Letters", "⧉ Home" },
-                HintSets.For(HintPlace.Library, ButtonStyle.Xbox).Select(h => (h.Key + " " + h.SecondKey).Trim() + " " + h.Label));
-            Assert.Equal(new[] { "L1", "R1" }, new[] { HintSets.For(HintPlace.LibraryEmpty, ButtonStyle.PlayStation)[0] }
-                .SelectMany(h => new[] { h.Key, h.SecondKey }));
-            Assert.Empty(HintSets.For(HintPlace.None, ButtonStyle.Xbox));
+            Assert.Equal(expected, HintSets.For(place, ButtonStyle.Xbox)
+                .Select(h => (h.Key + " " + h.SecondKey).Trim() + " " + h.Label));
         }
+
+        [Fact]
+        public void EmptyLibraryHintsUseTheChosenButtonStyle()
+        {
+            var filter = HintSets.For(HintPlace.LibraryEmpty, ButtonStyle.PlayStation)[0];
+            Assert.Equal("L1", filter.Key);
+            Assert.Equal("R1", filter.SecondKey);
+        }
+
+        [Fact]
+        public void NoHintsAppearOutsideNagiPlaces() => Assert.Empty(HintSets.For(HintPlace.None, ButtonStyle.Xbox));
     }
 }
