@@ -27,6 +27,7 @@ namespace Nagi.Core
         private List<int> ids;
         private DateTime readAt;
         private Task<List<int>> reading;
+        private int generation;
 
         public StoreWishlist(IStoreWishlistLink link, Func<DateTime> now = null)
         {
@@ -48,12 +49,13 @@ namespace Nagi.Core
             {
                 if (ids != null && now() - readAt < Fresh) return Task.FromResult(ids.ToList());
                 if (reading != null) return reading;
-                reading = Fetch();
-                return reading;
+                var task = Fetch(generation);
+                if (!task.IsCompleted) reading = task;
+                return task;
             }
         }
 
-        private async Task<List<int>> Fetch()
+        private async Task<List<int>> Fetch(int startedAt)
         {
             try
             {
@@ -65,6 +67,7 @@ namespace Nagi.Core
                 var read = Parse(answer.Text);
                 lock (gate)
                 {
+                    if (startedAt != generation) return null;
                     ids = read;
                     readAt = now();
                 }
@@ -74,7 +77,10 @@ namespace Nagi.Core
             }
             finally
             {
-                lock (gate) reading = null;
+                lock (gate)
+                {
+                    if (startedAt == generation) reading = null;
+                }
             }
         }
 
@@ -118,6 +124,7 @@ namespace Nagi.Core
         {
             lock (gate)
             {
+                generation++;
                 ids = null;
                 reading = null;
             }

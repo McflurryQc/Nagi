@@ -76,6 +76,8 @@ namespace Nagi.Core
         private IReadOnlyList<StoreTabItem> tabs = new StoreTabItem[0];
         private string note;
         private string offline;
+        private string wishlistSummary;
+        private Visibility wishlistSlot = Visibility.Collapsed;
         private ImageSource art;
         private bool active;
         private StorePageModel page;
@@ -86,6 +88,8 @@ namespace Nagi.Core
         public IReadOnlyList<StoreTabItem> Tabs { get => tabs; set => Set(ref tabs, value); }
         public ObservableCollection<StoreRowView> Rows { get; } = new ObservableCollection<StoreRowView>();
         public string Note { get => note; set => Set(ref note, value); }
+        public string WishlistSummary { get => wishlistSummary; set => Set(ref wishlistSummary, value); }
+        public Visibility WishlistSlot { get => wishlistSlot; set => Set(ref wishlistSlot, value); }
         public string Offline { get => offline; set => Set(ref offline, value); }
         public ImageSource Art { get => art; set => Set(ref art, value); }
         public bool Active { get => active; set => Set(ref active, value); }
@@ -102,6 +106,9 @@ namespace Nagi.Core
             if (game.Price != null) return game.Price;
             return string.IsNullOrWhiteSpace(game.Release) ? Words.Say("Coming soon") : game.Release;
         }
+
+        public static string WishlistSummary(int count) => count == 0 ? null
+            : count == 1 ? Words.Say("1 wishlist game on sale") : Words.Say("{0} wishlist games on sale", count);
 
         public static string Offline(DateTime savedAt) => Words.Say("Offline: prices from {0}", savedAt.ToString(Words.Say("MMMM d, yyyy"), Words.Culture));
     }
@@ -141,13 +148,13 @@ namespace Nagi.Core
         public const string HostName = "NagiStoreHost";
         public const string FocusName = "NagiStoreFocus";
         public const string RowsName = "NagiStoreRows";
-        public const string ArtName = "NagiStoreArt";
+        public const string ArtName = "NagiOverviewArt";
         public const string ShotsName = "NagiStoreShots";
         public const string PricesListName = "NagiStorePricesList";
         public const string ResultsName = "NagiStoreResults";
         private const int TileDecodeWidth = 420;
         private const int ArtDecodeWidth = 1280;
-        private const double ArtOpacity = 0.9;
+        private const double ArtOpacity = 1.0;
         private const double Room = 10;
 
         private readonly IPlayniteAPI api;
@@ -238,7 +245,11 @@ namespace Nagi.Core
                 model.Page = null;
                 Search.Resume();
                 if (CurrentTab == StoreTabs.Wishlist && !tabRows.ContainsKey(StoreTabs.Wishlist)) OpenTab(tabIndex, false);
-                else ShowFocus();
+                else
+                {
+                    ShowFocus();
+                    PreloadWishlist();
+                }
             };
             live.StoreVisibility = Visibility.Collapsed;
             artLater = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
@@ -321,7 +332,9 @@ namespace Nagi.Core
             BuildOwned();
             var currency = Currency;
             if (catalog == null || country != currency.Country) Restart(currency.Country);
-            var offered = StoreTabs.Offered(signedIn());
+            var connected = signedIn();
+            model.WishlistSlot = connected ? Visibility.Visible : Visibility.Collapsed;
+            var offered = StoreTabs.Offered(connected);
             if (model.Tabs.Count != offered.Count)
             {
                 var current = CurrentTab;
@@ -351,6 +364,7 @@ namespace Nagi.Core
             Search.Close();
             catalog = new StoreCatalog(client, () => Country, game => owned.Has(game), () => signedIn() && Wishlist != null ? Wishlist.Read() : Task.FromResult<List<int>>(null));
             client.Forget();
+            model.WishlistSummary = null;
             tabRows.Clear();
             tabLoadedAt.Clear();
             settled.Clear();
@@ -440,7 +454,13 @@ namespace Nagi.Core
 
         public void ForgetWishlist()
         {
-            if (tabRows.ContainsKey(StoreTabs.Wishlist)) tabRows.Remove(StoreTabs.Wishlist);
+            model.WishlistSummary = null;
+            model.WishlistSlot = signedIn() ? Visibility.Visible : Visibility.Collapsed;
+            if (tabRows.TryGetValue(StoreTabs.Wishlist, out var rows))
+                foreach (var row in rows) settled.Remove(row);
+            tabRows.Remove(StoreTabs.Wishlist);
+            tabLoadedAt.Remove(StoreTabs.Wishlist);
+            if (CurrentTab == StoreTabs.Wishlist) model.Rows.Clear();
         }
 
         private void OpenTab(int index, bool moved)
@@ -451,24 +471,41 @@ namespace Nagi.Core
             var changed = index != tabIndex;
             tabIndex = index;
             for (var i = 0; i < model.Tabs.Count; i++) model.Tabs[i].IsCurrent = i == tabIndex;
-            var tab = CurrentTab;
+            OpenTab(CurrentTab, changed, display: true);
+            PreloadWishlist();
+        }
+
+        private void OpenTab(string tab, bool changed, bool display)
+        {
             var stale = tabLoadedAt.TryGetValue(tab, out var at) && DateTime.UtcNow - at > StoreClient.Fresh;
             var rebuilt = !tabRows.ContainsKey(tab) || stale;
+            if (!display && !rebuilt) return;
             if (rebuilt)
             {
+                if (tab == StoreTabs.Wishlist) model.WishlistSummary = null;
+                if (tabRows.TryGetValue(tab, out var previousRows))
+                    foreach (var row in previousRows) settled.Remove(row);
                 tabRows[tab] = StoreTabs.Rows(tab, ForYou(), Currency);
                 tabLoadedAt[tab] = DateTime.UtcNow;
-                foreach (var row in tabRows[tab]) settled.Remove(row);
             }
 
-            if (changed || rebuilt || model.Rows.Count == 0)
+            if (display && (changed || rebuilt || model.Rows.Count == 0))
             {
                 rowIndex = 0;
                 tileIndex = 0;
                 model.Rows.Clear();
+                artShown = null;
+                model.Art = null;
             }
 
-            Fill(tab);
+            Fill(tab, display);
+        }
+
+        private void PreloadWishlist()
+        {
+            if (!IsShown || awaitingRefresh || CurrentTab == StoreTabs.Wishlist || !signedIn()) return;
+            if (tabRows.TryGetValue(StoreTabs.Featured, out var featured) && featured.Any(r => settled.Contains(r) && r.Games.Count > 0))
+                OpenTab(StoreTabs.Wishlist, changed: false, display: false);
         }
 
         private List<StoreGenre> ForYou()
@@ -501,12 +538,15 @@ namespace Nagi.Core
             owned = index;
         }
 
-        private void Fill(string tab)
+        private void Fill(string tab, bool display)
         {
             var rows = tabRows[tab];
             var shownGeneration = generation;
-            if (rows.All(r => !settled.Contains(r))) model.Note = Words.Say("Loading the store…");
-            Place(tab);
+            if (display)
+            {
+                if (rows.All(r => !settled.Contains(r))) model.Note = Words.Say("Loading the store…");
+                Place(tab);
+            }
             foreach (var row in rows.Where(r => !settled.Contains(r) && !r.Loaded && !loading.Contains(r)))
             {
                 loading.Add(row);
@@ -532,9 +572,12 @@ namespace Nagi.Core
                 {
                     loading.Remove(row);
                     if (done.IsFaulted) NagiLog.Error("Store: " + row.Key + " failed", done.Exception);
-                    if (shownGeneration != generation) return;
+                    if (shownGeneration != generation || !tabRows.TryGetValue(tab, out var currentRows) || currentRows != rows) return;
                     Settle(row);
+                    if (row.Kind == StoreRowKind.WishlistSale && signedIn() && row.Loaded)
+                        model.WishlistSummary = StoreText.WishlistSummary(row.Games.Count);
                     if (IsShown && !awaitingRefresh && CurrentTab == tab) Place(tab);
+                    if (tab == StoreTabs.Featured) PreloadWishlist();
                 })));
             }
         }
@@ -561,7 +604,7 @@ namespace Nagi.Core
             {
                 row.Games.Clear();
                 row.Games.AddRange(games);
-                model.Offline = StoreText.Offline(kept.SavedAt);
+                row.OfflineSince = kept.SavedAt;
                 NagiLog.Info($"Store: {row.Key} offline, {games.Count} kept games");
             }
             else NagiLog.Info($"Store: {row.Key} unavailable");
@@ -583,7 +626,8 @@ namespace Nagi.Core
             var allSettled = rows.All(settled.Contains);
             if (model.Rows.Count > 0) model.Note = null;
             else if (allSettled) model.Note = rows.Any(r => r.Loaded) ? Words.Say("Nothing here right now") : Words.Say("Steam's store can't be reached right now");
-            if (rows.Any(r => r.Loaded) && rows.Where(settled.Contains).All(r => r.Loaded)) model.Offline = null;
+            var offlineSince = rows.Min(row => row.OfflineSince);
+            model.Offline = offlineSince.HasValue ? StoreText.Offline(offlineSince.Value) : null;
             ShowFocus();
         }
 
@@ -792,8 +836,7 @@ namespace Nagi.Core
             var dispatcher = host?.Dispatcher ?? Dispatcher.CurrentDispatcher;
             pictures.Get(url).ContinueWith(file =>
             {
-                if (file.Status != TaskStatus.RanToCompletion || file.Result == null) return;
-                var picture = ArtLoader.Decode(file.Result, ArtDecodeWidth);
+                var picture = file.Status == TaskStatus.RanToCompletion && file.Result != null ? ArtLoader.Decode(file.Result, ArtDecodeWidth) : null;
                 dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (artShown != url) return;

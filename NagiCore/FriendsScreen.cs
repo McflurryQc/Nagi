@@ -172,6 +172,7 @@ namespace Nagi.Core
         public string ButtonLabel => Words.Say("Sign in");
         public bool ButtonFocused { get => buttonFocused; set => Set(ref buttonFocused, value); }
         public FriendFace Me { get => me; set => Set(ref me, value); }
+        public string Title => Words.Say("Friends");
         public string MyName { get => myName; set => Set(ref myName, value); }
         public string MyStatus { get => myStatus; set => Set(ref myStatus, value); }
         public bool MeFocused { get => meFocused; set => Set(ref meFocused, value); }

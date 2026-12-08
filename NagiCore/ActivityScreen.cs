@@ -18,6 +18,12 @@ namespace Nagi.Core
         private Visibility visibility = Visibility.Collapsed;
         private IReadOnlyList<ActivityTile> tiles = Array.Empty<ActivityTile>();
 
+        private string focusName;
+        private string focusDetail;
+
+        public string FocusName { get => focusName; internal set => Set(ref focusName, value); }
+        public string FocusDetail { get => focusDetail; internal set => Set(ref focusDetail, value); }
+
         internal ActivityShelf(string title) => Title = title;
 
         public string Title { get; }
@@ -93,12 +99,12 @@ namespace Nagi.Core
         private ActivityHistory history;
         private string note;
         private string openError;
-        private ActivityTile focused;
+        private ImageSource art;
 
         public string Title => Words.Say("Activity");
-        public string HistorySource => Words.Say("Recorded by GameActivity");
-        public string WeekLabel => Words.Say("Last 7 days");
-        public string MonthLabel => Words.Say("Last 30 days");
+        public string Summary => Words.Say("Last 30 days");
+        public string WeekLabel => Words.Say("last 7 days");
+        public string MonthLabel => Words.Say("last 30 days");
         public IReadOnlyList<ActivityShelf> Shelves { get; } = new[]
         {
             new ActivityShelf(Words.Say("Most played · Last 30 days")), new ActivityShelf(Words.Say("Most played · All time")), new ActivityShelf(Words.Say("Recent sessions")),
@@ -114,10 +120,16 @@ namespace Nagi.Core
         public string Note => note == null ? openError : openError == null ? note : note + " " + openError;
         public Visibility NoteVisibility => string.IsNullOrEmpty(Note) ? Visibility.Collapsed : Visibility.Visible;
 
-        public ActivityTile Focused
+        public ImageSource Art { get => art; internal set => Set(ref art, value); }
+
+        public void ShowFocus(ActivityShelf active)
         {
-            get => focused;
-            set => Set(ref focused, value);
+            foreach (var shelf in Shelves)
+            {
+                var tile = shelf == active ? shelf.Selected : null;
+                shelf.FocusName = tile?.Name;
+                shelf.FocusDetail = tile?.Detail;
+            }
         }
 
         public void Show(ActivityHistory snapshot)
@@ -170,20 +182,14 @@ namespace Nagi.Core
         private Guid? artGame;
         private bool shown;
         private readonly MotionPublisher motion;
-        private readonly TextEntrance entrance;
-        private FrameworkElement preview;
         private Image backgroundArt;
-        private Image previousArt;
-        private ActivityTile wanted;
         private int artRevision;
-        private Guid? displayedGame;
 
         public ActivityScreen(IPlayniteAPI api, LiveState live, MotionPublisher motion)
         {
             this.api = api;
             this.live = live;
             this.motion = motion;
-            entrance = new TextEntrance(motion);
             active = model.Shelves[0];
         }
 
@@ -219,11 +225,8 @@ namespace Nagi.Core
                 artDelay?.Stop();
                 artGame = null;
                 artRevision++;
-                wanted = null;
-                displayedGame = null;
-                model.Focused = null;
-                if (previousArt != null) previousArt.Source = null;
-                if (backgroundArt != null) backgroundArt.Source = null;
+                model.ShowFocus(null);
+                model.Art = null;
             }
         }
 
@@ -280,7 +283,7 @@ namespace Nagi.Core
             if (list.ItemContainerGenerator.ContainerFromIndex(active.Index) is ListBoxItem item) item.Focus();
             else list.Focus();
 
-            Preview();
+            UpdateFocus();
             FocusMoved?.Invoke();
         }
 
@@ -321,7 +324,7 @@ namespace Nagi.Core
                 active = model.Available[Math.Max(0, Math.Min(previousShelf, model.Available.Length - 1))];
             }
             ShowShelfWindow();
-            Preview();
+            UpdateFocus();
             if (focusContent && CanFocus?.Invoke() == true) Focus();
         }
 
@@ -340,6 +343,10 @@ namespace Nagi.Core
             if (shelf.List.Template.FindName("NagiActivityTrack", shelf.List) is ItemsPresenter track)
                 track.RenderTransform = shelf.Slide;
 
+            shelf.List.IsKeyboardFocusWithinChanged += (sender, args) =>
+            {
+                if (active == shelf && !shelf.List.IsKeyboardFocusWithin) model.ShowFocus(null);
+            };
             shelf.List.GotKeyboardFocus += (sender, args) =>
             {
                 if (!(args.NewFocus is ListBoxItem item)) return;
@@ -348,7 +355,7 @@ namespace Nagi.Core
                 active = shelf;
                 shelf.Index = index;
                 shelf.List.SelectedIndex = index;
-                Preview();
+                UpdateFocus();
                 FocusMoved?.Invoke();
             };
             shelf.List.MouseDoubleClick += (sender, args) =>
@@ -410,20 +417,16 @@ namespace Nagi.Core
             Focus(true, repeating);
         }
 
-        private void Preview()
+        private void UpdateFocus()
         {
-            var tile = active.Selected;
-            if (wanted == tile) return;
-            wanted = tile;
-            artGame = tile?.GameId;
+            model.ShowFocus(active.List?.IsKeyboardFocusWithin == true ? active : null);
+            var game = active.Selected?.GameId;
+            if (game == artGame) return;
+            artGame = game;
             artRevision++;
             artDelay.Stop();
-            if (preview == null) preview = VisualTree.Named<FrameworkElement>(host, "NagiActivityPreview");
-            if (preview != null && model.Focused != null)
-                preview.BeginAnimation(UIElement.OpacityProperty, motion.Paced(new DoubleAnimation(0,
-                    new Duration(motion.Profile.TextDelay)) { EasingFunction = motion.MoveEase }));
-            if (tile == null) ShowPreview(null);
-            else artDelay.Start();
+            if (game.HasValue) artDelay.Start();
+            else model.Art = null;
         }
 
         private void LoadArt()
@@ -431,16 +434,11 @@ namespace Nagi.Core
             artDelay.Stop();
             if (!shown || !artGame.HasValue) return;
             var id = artGame.Value;
-            if (displayedGame == id)
-            {
-                ShowText();
-                return;
-            }
             var revision = artRevision;
             var background = api.Database.Games.Get(id)?.BackgroundImage;
             if (string.IsNullOrEmpty(background))
             {
-                ShowPreview(null);
+                model.Art = null;
                 return;
             }
             var path = api.Database.GetFullFilePath(background);
@@ -450,40 +448,17 @@ namespace Nagi.Core
                 if (task.Status != TaskStatus.RanToCompletion) return;
                 host.Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (shown && revision == artRevision) ShowPreview(task.Result);
+                    if (shown && revision == artRevision) ShowArt(task.Result);
                 }));
             }, TaskScheduler.Default);
         }
 
-        private void ShowPreview(BitmapSource image)
+        private void ShowArt(BitmapSource image)
         {
-            if (backgroundArt == null) backgroundArt = VisualTree.Named<Image>(host, "NagiActivityArt");
-            if (previousArt == null) previousArt = VisualTree.Named<Image>(host, "NagiActivityPreviousArt");
-            if (backgroundArt != null && previousArt != null)
-            {
-                // If interrupted early, retain the more visible image for the next transition.
-                var outgoing = previousArt.Opacity > 0.5 && previousArt.Source != null ? previousArt.Source : backgroundArt.Source;
-                previousArt.BeginAnimation(UIElement.OpacityProperty, null);
-                backgroundArt.BeginAnimation(UIElement.OpacityProperty, null);
-                previousArt.Source = outgoing;
-                backgroundArt.Source = image;
-                var fade = motion.Paced(new DoubleAnimation(outgoing == null ? 0 : 1, outgoing == null ? 1 : 0,
-                    motion.Profile.Scene) { EasingFunction = motion.MoveEase });
-                if (outgoing == null) backgroundArt.BeginAnimation(UIElement.OpacityProperty, fade);
-                else
-                {
-                    fade.Completed += (s, e) => { if (previousArt.Opacity == 0) previousArt.Source = null; };
-                    previousArt.BeginAnimation(UIElement.OpacityProperty, fade);
-                }
-            }
-            displayedGame = artGame;
-            ShowText();
-        }
-
-        private void ShowText()
-        {
-            model.Focused = wanted;
-            if (preview != null) entrance.Play(preview);
+            model.Art = image;
+            if (backgroundArt == null) backgroundArt = VisualTree.Named<Image>(host, "NagiOverviewArt");
+            backgroundArt?.BeginAnimation(UIElement.OpacityProperty,
+                motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Move) { EasingFunction = motion.MoveEase }));
         }
 
         private void Open()
