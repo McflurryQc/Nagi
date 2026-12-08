@@ -981,7 +981,7 @@
                     </Border>
 
                     <DockPanel VerticalAlignment="Top" Margin="44,30,44,0" TextElement.FontSize="16" TextElement.FontWeight="Bold">
-                        <TextBlock DockPanel.Dock="Right" Text="{DynamicResource NagiClockText}" VerticalAlignment="Center" />
+                        <TextBlock Tag="{DynamicResource NagiLive}" DockPanel.Dock="Right" Text="{Binding Tag.ClockText, RelativeSource={RelativeSource Self}, FallbackValue=''}" VerticalAlignment="Center" />
                         <StackPanel Orientation="Horizontal">
                             <Border CornerRadius="16" Padding="14,7" Background="{DynamicResource NagiInkBrush}">
                                 <TextBlock Text="{DynamicResource NagiSayHome}" Foreground="{DynamicResource NagiBackgroundBrush}" />
@@ -2581,7 +2581,7 @@
 
                 <!-- The Store's search (Nagi Core's StoreSearchModel in Search): the text, the results in NagiStoreResults
                      (one row of tiles, as the section's rows, for their focus ring), and the keyboard. -->
-                <Grid x:Name="NagiStoreSearch" DataContext="{Binding Search}" Visibility="{DynamicResource NagiStoreSearchVisibility}">
+                <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiStoreSearch" DataContext="{Binding Search}" Visibility="{Binding Tag.StoreSearchVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}">
                     <Border Background="{DynamicResource NagiBackgroundBrush}" />
                     <DockPanel Margin="96,140,96,0">
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,24">
@@ -2638,7 +2638,7 @@
 
                 <!-- A game's store page (Nagi Core's StorePageModel in Page). MainFocused, WishlistFocused and the shots'
                      IsFocused mark focus; Zone Viewer shows one screenshot on the whole screen. -->
-                <Grid x:Name="NagiStorePage" DataContext="{Binding Page}" Visibility="{DynamicResource NagiStorePageVisibility}">
+                <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiStorePage" DataContext="{Binding Page}" Visibility="{Binding Tag.StorePageVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}">
                     <Border Background="{DynamicResource NagiBackgroundBrush}" />
                     <Image Source="{Binding Background}" Stretch="UniformToFill" />
                     <Border Background="{DynamicResource NagiBackgroundBrush}">
@@ -2814,7 +2814,7 @@
 
                 <!-- All prices over the store page (Nagi Core's StoreAllPricesModel in AllPrices): the page's price check, then
                      every official shop in NagiStorePricesList, whose IsFocused marks the shop A opens. -->
-                <Grid x:Name="NagiStorePrices" DataContext="{Binding AllPrices}" Visibility="{DynamicResource NagiStorePricesVisibility}"
+                <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiStorePrices" DataContext="{Binding AllPrices}" Visibility="{Binding Tag.StorePricesVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                       Background="{DynamicResource NagiBackgroundBrush}">
                     <DockPanel Margin="96,140,96,0">
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" TextElement.Foreground="{DynamicResource NagiMutedInkBrush}">
@@ -3505,11 +3505,11 @@
                             <Grid x:Name="NagiBackdrop" Grid.RowSpan="3">
                                 <FadeImage x:Name="PART_ImageBackground"
                                            HorizontalAlignment="Center" VerticalAlignment="Top"/>
-                                <ContentControl x:Name="NagiHomeArt" Focusable="False" IsTabStop="False"
-                                                Visibility="{DynamicResource NagiHomeVisibility}"
+                                <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiHomeArt" Focusable="False" IsTabStop="False"
+                                                Visibility="{Binding Tag.HomeVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                                 ContentTemplate="{DynamicResource NagiHomeArtTemplate}" />
                                 <!-- Library dims Playnite's background art: all over for the grid, fully behind the band and chips. -->
-                                <Grid Visibility="{DynamicResource NagiLibraryVisibility}" IsHitTestVisible="False">
+                                <Grid Tag="{DynamicResource NagiLive}" Visibility="{Binding Tag.LibraryVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}" IsHitTestVisible="False">
                                     <Border Background="{DynamicResource NagiScrimBrush}" Opacity="0.6" />
                                     <Border Background="{DynamicResource NagiScrimBrush}">
                                         <Border.OpacityMask>
@@ -3523,32 +3523,32 @@
                                 </Grid>
                             </Grid>
 
-                            <ContentControl x:Name="NagiHomeHost" Grid.RowSpan="3" Focusable="False" IsTabStop="False"
-                                            Visibility="{DynamicResource NagiHomeVisibility}"
+                            <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiHomeHost" Grid.RowSpan="3" Focusable="False" IsTabStop="False"
+                                            Visibility="{Binding Tag.HomeVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                             ContentTemplate="{DynamicResource NagiHomeTemplate}" />
 
-                            <ContentControl x:Name="NagiLibraryHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
-                                            Visibility="{DynamicResource NagiLibraryVisibility}"
+                            <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiLibraryHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
+                                            Visibility="{Binding Tag.LibraryVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}"
                                             ContentTemplate="{DynamicResource NagiLibraryTemplate}" />
 
-                            <ContentControl x:Name="NagiFriendsHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
-                                            Visibility="{DynamicResource NagiFriendsVisibility}"
+                            <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiFriendsHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
+                                            Visibility="{Binding Tag.FriendsVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                             ContentTemplate="{DynamicResource NagiFriendsTemplate}" />
 
-                            <ContentControl x:Name="NagiTrophiesHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
-                                            Visibility="{DynamicResource NagiTrophiesVisibility}"
+                            <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiTrophiesHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
+                                            Visibility="{Binding Tag.TrophiesVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                             ContentTemplate="{DynamicResource NagiTrophiesTemplate}" />
 
-                            <ContentControl x:Name="NagiStoreHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
-                                            Visibility="{DynamicResource NagiStoreVisibility}"
+                            <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiStoreHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
+                                            Visibility="{Binding Tag.StoreVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                             ContentTemplate="{DynamicResource NagiStoreTemplate}" />
 
-                            <ContentControl x:Name="NagiActivityHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
-                                            Visibility="{DynamicResource NagiActivityVisibility}"
+                            <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiActivityHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
+                                            Visibility="{Binding Tag.ActivityVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                             ContentTemplate="{StaticResource NagiActivityTemplate}" />
 
                             <!-- Floats over the art with no bar behind it; each group sits on its own glass. Nagi Core fills
-                                 NagiSections, NagiClockText and NagiUserInitial, and moves focus here with Up. -->
+                                 the sections, clock and user initial, and moves focus here with Up. -->
                             <Grid x:Name="NagiTopBar" Grid.Row="0" Panel.ZIndex="2" Margin="{DynamicResource NagiTopBarMargin}" Height="64">
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                                     <Border Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="6">
@@ -3595,20 +3595,20 @@
                                         </ButtonEx.Style>
                                     </ButtonEx>
 
-                                    <!-- Friends online from Nagi Core (NagiFriendsOnlineText); A opens the Friends section. -->
-                                    <Button x:Name="NagiFriendsPill" Command="{DynamicResource NagiFriendsPillOpen}" Margin="0,0,12,0"
-                                            Visibility="{DynamicResource NagiFriendsPillVisibility}" Style="{StaticResource NagiStatusPillStyle}">
+                                    <!-- Friends online from Nagi Core; A opens the Friends section. -->
+                                    <Button Tag="{DynamicResource NagiLive}" x:Name="NagiFriendsPill" Command="{DynamicResource NagiFriendsPillOpen}" Margin="0,0,12,0"
+                                            Visibility="{Binding Tag.FriendsPillVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}" Style="{StaticResource NagiStatusPillStyle}">
                                         <StackPanel Orientation="Horizontal">
                                             <Path Data="{DynamicResource NagiIconUsers}" Style="{DynamicResource NagiInlineIconStyle}" Stroke="{DynamicResource NagiInkBrush}"
                                                   VerticalAlignment="Center" />
-                                            <TextBlock Text="{DynamicResource NagiFriendsOnlineText}" FontFamily="{DynamicResource NagiFont}" FontSize="19" FontWeight="ExtraBold"
+                                            <TextBlock Tag="{DynamicResource NagiLive}" Text="{Binding Tag.FriendsOnlineText, RelativeSource={RelativeSource Self}, FallbackValue=0}" FontFamily="{DynamicResource NagiFont}" FontSize="19" FontWeight="ExtraBold"
                                                        Foreground="{DynamicResource NagiInkBrush}" Margin="10,0,0,0" VerticalAlignment="Center" />
-                                            <Ellipse Width="9" Height="9" Fill="{DynamicResource NagiSuccessBrush}" Margin="10,0,0,0" VerticalAlignment="Center"
-                                                     Visibility="{DynamicResource NagiFriendsOnlineDot}" />
-                                            <StackPanel Orientation="Horizontal" Margin="16,0,0,0" Visibility="{DynamicResource NagiFriendsUnreadVisibility}">
+                                            <Ellipse Tag="{DynamicResource NagiLive}" Width="9" Height="9" Fill="{DynamicResource NagiSuccessBrush}" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                     Visibility="{Binding Tag.FriendsOnlineDot, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}" />
+                                            <StackPanel Tag="{DynamicResource NagiLive}" Orientation="Horizontal" Margin="16,0,0,0" Visibility="{Binding Tag.FriendsUnreadVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}">
                                                 <Path Data="{DynamicResource NagiIconMessageCircle}" Style="{DynamicResource NagiInlineIconStyle}"
                                                       Stroke="{DynamicResource NagiAccentBrush}" VerticalAlignment="Center" />
-                                                <TextBlock Text="{DynamicResource NagiFriendsUnreadText}" FontFamily="{DynamicResource NagiFont}" FontSize="19"
+                                                <TextBlock Tag="{DynamicResource NagiLive}" Text="{Binding Tag.FriendsUnreadText, RelativeSource={RelativeSource Self}, FallbackValue=''}" FontFamily="{DynamicResource NagiFont}" FontSize="19"
                                                            FontWeight="ExtraBold" Foreground="{DynamicResource NagiAccentBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </StackPanel>
@@ -3616,16 +3616,16 @@
 
                                     <!-- The controller battery from Nagi Core (NagiControllerBattery), then the clock; the pill takes focus
                                          only while it holds the battery, and A opens the battery card under it. -->
-                                    <Grid Margin="0,0,12,0" Visibility="{DynamicResource NagiStatusVisibility}">
+                                    <Grid Tag="{DynamicResource NagiLive}" Margin="0,0,12,0" Visibility="{Binding Tag.StatusVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}">
                                         <Button x:Name="NagiStatusPill" DataContext="{DynamicResource NagiControllerBattery}"
                                                 Command="{DynamicResource NagiControllerBatteryOpen}"
                                                 Focusable="{Binding Visible, FallbackValue=False}" Style="{StaticResource NagiStatusPillStyle}">
                                             <StackPanel Orientation="Horizontal">
                                                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NagiControllerBatteryTemplate}"
                                                                 Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
-                                                <TextBlock Text="{DynamicResource NagiClockText}" FontFamily="{DynamicResource NagiFont}"
+                                                <TextBlock Tag="{DynamicResource NagiLive}" Text="{Binding Tag.ClockText, RelativeSource={RelativeSource Self}, FallbackValue=''}" FontFamily="{DynamicResource NagiFont}"
                                                            FontSize="20" FontWeight="ExtraBold" Foreground="{DynamicResource NagiInkBrush}"
-                                                           VerticalAlignment="Center" Visibility="{DynamicResource NagiClockVisibility}">
+                                                           VerticalAlignment="Center" Visibility="{Binding Tag.ClockVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
                                                             <Style.Triggers>
@@ -3650,7 +3650,7 @@
                                 </StackPanel>
                             </Grid>
 
-                            <Grid x:Name="NagiLibraryView" Grid.Row="1" Grid.RowSpan="2" Visibility="{DynamicResource NagiLibraryVisibility}">
+                            <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiLibraryView" Grid.Row="1" Grid.RowSpan="2" Visibility="{Binding Tag.LibraryVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}">
                             <DockPanel Margin="{DynamicResource NagiLibraryListMargin}">
                                 <Border DockPanel.Dock="Top" Style="{DynamicResource NagiGlassStyle}" HorizontalAlignment="Left"
                                         Height="52" CornerRadius="26" Padding="24,0" Margin="47,8,0,8"
@@ -3711,7 +3711,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Grid x:Name="NagiLibraryFooter" Grid.Row="2" Height="100" Visibility="{DynamicResource NagiLibraryVisibility}">
+                            <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiLibraryFooter" Grid.Row="2" Height="100" Visibility="{Binding Tag.LibraryVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="100" />
                                     <ColumnDefinition Width="Auto" />
@@ -3724,8 +3724,8 @@
                                         Background="{DynamicResource NagiScrimBrush}" OpacityMask="{DynamicResource NagiFadeInMask}" />
                                 <Border Grid.ColumnSpan="5" Margin="0,28,0,0" Background="{DynamicResource NagiScrimBrush}" />
 
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
-                                            Visibility="{DynamicResource NagiPlayniteHintsVisibility}">
+                                <StackPanel Tag="{DynamicResource NagiLive}" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                            Visibility="{Binding Tag.PlayniteHintsVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}">
                                     <!--Install-->
                                     <ButtonEx x:Name="PART_ButtonInstall"
                                               Style="{DynamicResource ButtonBottomMenu}"
@@ -3792,32 +3792,32 @@
                         <GameStatus x:Name="PART_ElemGameStatus" Grid.RowSpan="3"
                                      HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
 
-                        <ContentControl x:Name="NagiSessionCardHost" Focusable="False" IsTabStop="False"
-                                        Visibility="{DynamicResource NagiSessionCardVisibility}"
+                        <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiSessionCardHost" Focusable="False" IsTabStop="False"
+                                        Visibility="{Binding Tag.SessionCardVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiSessionCardTemplate}" />
 
-                        <ContentControl x:Name="NagiChatHost" Focusable="False" IsTabStop="False"
-                                        Visibility="{DynamicResource NagiChatVisibility}"
+                        <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiChatHost" Focusable="False" IsTabStop="False"
+                                        Visibility="{Binding Tag.ChatVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiChatTemplate}" />
 
-                        <ContentControl x:Name="NagiQuickMenuHost" Focusable="False" IsTabStop="False"
-                                        Visibility="{DynamicResource NagiQuickMenuVisibility}"
+                        <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiQuickMenuHost" Focusable="False" IsTabStop="False"
+                                        Visibility="{Binding Tag.QuickMenuVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiQuickMenuTemplate}" />
 
-                        <ContentControl x:Name="NagiSettingsHost" Focusable="False" IsTabStop="False"
-                                        Visibility="{DynamicResource NagiSettingsVisibility}"
+                        <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiSettingsHost" Focusable="False" IsTabStop="False"
+                                        Visibility="{Binding Tag.SettingsVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiSettingsTemplate}" />
 
-                        <ContentControl x:Name="NagiThemesHost" Focusable="False" IsTabStop="False"
-                                        Visibility="{DynamicResource NagiThemesVisibility}"
+                        <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiThemesHost" Focusable="False" IsTabStop="False"
+                                        Visibility="{Binding Tag.ThemesVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiThemesTemplate}" />
 
-                        <ContentControl x:Name="NagiProfilesHost" Focusable="False" IsTabStop="False"
-                                        Visibility="{DynamicResource NagiProfilesVisibility}"
+                        <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiProfilesHost" Focusable="False" IsTabStop="False"
+                                        Visibility="{Binding Tag.ProfilesVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiProfilesTemplate}" />
 
-                        <ContentControl x:Name="NagiSignInHost" Focusable="False" IsTabStop="False"
-                                        Visibility="{DynamicResource NagiSignInVisibility}"
+                        <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiSignInHost" Focusable="False" IsTabStop="False"
+                                        Visibility="{Binding Tag.SignInVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiSignInTemplate}" />
 
                         <!-- Pop-ups never take focus: Nagi Core shows them here, and only a card that names its own button takes that button. -->
@@ -3827,7 +3827,7 @@
 
                         <!-- The start-up logo. Nagi Core shows it before the window first draws, fades the lockup in and
                              the whole logo away. -->
-                        <Grid x:Name="NagiIntro" Panel.ZIndex="100" Visibility="{DynamicResource NagiIntroVisibility}"
+                        <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiIntro" Panel.ZIndex="100" Visibility="{Binding Tag.IntroVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                               Background="{DynamicResource NagiBackgroundBrush}">
                             <Border Background="{DynamicResource NagiAccentBrush}" Opacity="0.16" IsHitTestVisible="False">
                                 <Border.OpacityMask>

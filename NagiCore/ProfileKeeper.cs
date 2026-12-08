@@ -281,8 +281,8 @@ namespace Nagi.Core
         {
             var profile = SignedIn;
             if (resources == null || profile == null) return;
-            resources["NagiProfileAvatar"] = ViewOf(profile);
-            resources["NagiProfileName"] = profile.Name;
+            ResourceWriter.Set(resources, "NagiProfileAvatar", ViewOf(profile));
+            ResourceWriter.Set(resources, "NagiProfileName", profile.Name);
         }
     }
 }

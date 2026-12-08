@@ -132,7 +132,7 @@ namespace Nagi.Core
             achievements = addons.Achievements;
             hltb = addons.Hltb;
             squareTiles = settings().SquareTiles;
-            resources["NagiHomeTileWidth"] = TileWidth;
+            ResourceWriter.Set(resources, "NagiHomeTileWidth", TileWidth);
             if (squares != null) squares.Arrived += id => host.Dispatcher.BeginInvoke(new Action(() => SquareArrived(id)));
             BuildTabs();
             Load();
@@ -407,7 +407,7 @@ namespace Nagi.Core
             if (current.SquareTiles != squareTiles)
             {
                 squareTiles = current.SquareTiles;
-                resources["NagiHomeTileWidth"] = TileWidth;
+                ResourceWriter.Set(resources, "NagiHomeTileWidth", TileWidth);
                 foreach (var game in model.Games) game.Square = null;
                 LoadCovers();
                 snapShelf = true;

@@ -82,7 +82,7 @@ namespace Nagi.Core
         private static readonly TimeSpan ReachCheckInterval = TimeSpan.FromSeconds(1);
 
         private readonly IPlayniteAPI api;
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly MotionPublisher motion;
         private readonly RunningGames running;
         private readonly LaunchWatch launch;
@@ -94,11 +94,11 @@ namespace Nagi.Core
         private int actionIndex;
         private DispatcherTimer reachCheck;
 
-        public RunningView(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, RunningGames running, LaunchWatch launch,
+        public RunningView(IPlayniteAPI api, LiveState live, MotionPublisher motion, RunningGames running, LaunchWatch launch,
             Func<bool> overlayOpen)
         {
             this.api = api;
-            this.resources = resources;
+            this.live = live;
             this.motion = motion;
             this.running = running;
             this.launch = launch;
@@ -127,8 +127,8 @@ namespace Nagi.Core
                 return false;
             }
 
-            resources["NagiRunningVisibility"] = Visibility.Visible;
-            resources["NagiRunningPlayniteVisibility"] = Visibility.Collapsed;
+            live.RunningVisibility = Visibility.Visible;
+            live.RunningPlayniteVisibility = Visibility.Collapsed;
             status.IsVisibleChanged += (s, e) =>
             {
                 if ((bool)e.NewValue) status.Dispatcher.BeginInvoke(new Action(Opened), DispatcherPriority.Loaded);

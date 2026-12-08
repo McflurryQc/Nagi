@@ -157,7 +157,7 @@ namespace Nagi.Core
         public const string HostName = "NagiActivityHost";
 
         private readonly IPlayniteAPI api;
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly ActivityModel model = new ActivityModel();
         private ContentControl host;
         private ItemsControl shelves;
@@ -178,10 +178,10 @@ namespace Nagi.Core
         private int artRevision;
         private Guid? displayedGame;
 
-        public ActivityScreen(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion)
+        public ActivityScreen(IPlayniteAPI api, LiveState live, MotionPublisher motion)
         {
             this.api = api;
-            this.resources = resources;
+            this.live = live;
             this.motion = motion;
             entrance = new TextEntrance(motion);
             active = model.Shelves[0];
@@ -212,7 +212,7 @@ namespace Nagi.Core
             if (visible == shown) return;
             if (!visible) active.SaveScroll();
             shown = visible;
-            resources["NagiActivityVisibility"] = shown ? Visibility.Visible : Visibility.Collapsed;
+            live.ActivityVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
             if (shown) Refresh();
             else
             {

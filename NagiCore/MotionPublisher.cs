@@ -59,11 +59,11 @@ namespace Nagi.Core
         public void Apply(NagiSettings settings)
         {
             profile = MotionProfile.For(settings);
-            resources["NagiDurationFocus"] = profile.Focus;
-            resources["NagiDurationMove"] = profile.Move;
-            resources["NagiDurationScene"] = profile.Scene;
-            resources["NagiEaseMove"] = MoveEase;
-            resources["NagiEaseFocus"] = FocusEase;
+            ResourceWriter.Set(resources, "NagiDurationFocus", profile.Focus);
+            ResourceWriter.Set(resources, "NagiDurationMove", profile.Move);
+            ResourceWriter.Set(resources, "NagiDurationScene", profile.Scene);
+            ResourceWriter.Set(resources, "NagiEaseMove", MoveEase);
+            ResourceWriter.Set(resources, "NagiEaseFocus", FocusEase);
             foreach (var fade in LiveFades()) Tune(fade);
             if (lastLifted != null && lastLifted.TryGetTarget(out var control)) Lift(control);
             NagiLog.Info("Motion: " + profile);

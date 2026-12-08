@@ -42,8 +42,8 @@ namespace Nagi.Core.Tests
             {
                 var opened = new List<string>();
                 var shops = new StoreShops(ask => Task.FromResult(new WebAnswer(200, ask.Method == "POST" ? Prices : Lookup)), () => "itad-key");
-                var resources = new ResourceDictionary();
-                var screen = new StoreAllPrices(resources, shops, Dispatcher.CurrentDispatcher, url =>
+                var live = new LiveState();
+                var screen = new StoreAllPrices(live, shops, Dispatcher.CurrentDispatcher, url =>
                 {
                     opened.Add(url);
                     return true;
@@ -56,7 +56,7 @@ namespace Nagi.Core.Tests
                 screen.Open(page, "CA");
                 Pump(() => screen.Model.Offers.Count == 3, 3000);
 
-                Assert.Equal(Visibility.Visible, resources["NagiStorePricesVisibility"]);
+                Assert.Equal(Visibility.Visible, live.StorePricesVisibility);
                 Assert.Equal(HintPlace.StorePricesGgDeals, screen.HintPlace);
                 Assert.Equal("C$ 10.00", screen.Model.Offers[0].Price);
                 Assert.Equal("C$ 20.00", screen.Model.Offers[0].Regular);
@@ -74,7 +74,7 @@ namespace Nagi.Core.Tests
 
                 screen.Handle(Press(NagiAction.Back));
                 Assert.False(screen.IsOpen);
-                Assert.Equal(Visibility.Collapsed, resources["NagiStorePricesVisibility"]);
+                Assert.Equal(Visibility.Collapsed, live.StorePricesVisibility);
             });
         }
 
@@ -85,7 +85,7 @@ namespace Nagi.Core.Tests
             {
                 var shops = new StoreShops(ask => Task.FromResult(new WebAnswer(200, ask.Url.Contains("steamAppID") ? "[{\"gameID\":\"5\"}]"
                     : ask.Url.EndsWith("stores") ? "[]" : "{\"deals\":[{\"storeID\":\"7\",\"dealID\":\"d\",\"price\":\"9.99\"}]}")), () => "");
-                var screen = new StoreAllPrices(new ResourceDictionary(), shops, Dispatcher.CurrentDispatcher, url => true);
+                var screen = new StoreAllPrices(new LiveState(), shops, Dispatcher.CurrentDispatcher, url => true);
                 var game = new StoreGame { AppId = 1, Name = "Hades", Price = "C$ 32.09", PriceCents = 3209 };
                 var page = new StorePageModel(new StoreTile(game, false)) { StoreCurrency = "CAD" };
 

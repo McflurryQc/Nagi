@@ -215,7 +215,7 @@ namespace Nagi.Core
         }
     }
 
-    // The Friends section (NagiFriendsHost, shown through NagiFriendsVisibility): the player's own card with their Steam
+    // The Friends section (NagiFriendsHost, shown through NagiLive.FriendsVisibility): the player's own card with their Steam
     // status, then their friends as tiles. A on a friend opens their profile over the section; A on the card opens the
     // status list. Focus is drawn from the model; the host's NagiFriendsFocus holds keyboard focus.
     public sealed class FriendsScreen
@@ -228,7 +228,7 @@ namespace Nagi.Core
         public static readonly int[] StatusOrder = { SteamRules.Online, SteamRules.Away, SteamRules.Invisible, SteamRules.Offline };
         private static readonly string[] StatusLabels = { "Online", "Away", "Invisible", "Offline" };
 
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly SteamAccount steam;
         private readonly FriendsOnGames names;
         private readonly FriendsModel model = new FriendsModel();
@@ -240,12 +240,12 @@ namespace Nagi.Core
         private int statusIndex;
         private string shownSignature;
 
-        public FriendsScreen(ResourceDictionary resources, SteamAccount steam, FriendsOnGames names)
+        public FriendsScreen(LiveState live, SteamAccount steam, FriendsOnGames names)
         {
-            this.resources = resources;
+            this.live = live;
             this.steam = steam;
             this.names = names;
-            resources["NagiFriendsVisibility"] = Visibility.Collapsed;
+            live.FriendsVisibility = Visibility.Collapsed;
             steam.Connection.Changed += () => Refresh(false);
             steam.Chat.Changed += ShowUnread;
             steam.Connection.LoginChanged += () =>
@@ -304,7 +304,7 @@ namespace Nagi.Core
         public void Show(bool shown)
         {
             IsShown = shown;
-            resources["NagiFriendsVisibility"] = shown ? Visibility.Visible : Visibility.Collapsed;
+            live.FriendsVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
             if (!shown)
             {
                 Close();

@@ -190,7 +190,7 @@ namespace Nagi.Core
         }
     }
 
-    // A conversation with a Steam friend (NagiChatHost, shown through NagiChatVisibility), over whatever was on screen:
+    // A conversation with a Steam friend (NagiChatHost, shown through NagiLive.ChatVisibility), over whatever was on screen:
     // the friend at the top, the messages on the left, what is being written under them, quick replies and Nagi's
     // keyboard on the right. It takes every button but Guide while open; a physical keyboard writes into it.
     public sealed class ChatScreen : ITextEntry
@@ -200,7 +200,7 @@ namespace Nagi.Core
         public const string RowsName = "NagiChatRows";
         private const int ReplyColumns = 2;
 
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly SteamAccount steam;
         private readonly FriendsOnGames names;
         private readonly InputRouter input;
@@ -216,14 +216,14 @@ namespace Nagi.Core
         private double fromBottom;
         private long newestShown;
 
-        public ChatScreen(ResourceDictionary resources, SteamAccount steam, FriendsOnGames names, InputRouter input, Func<bool> inFront)
+        public ChatScreen(LiveState live, SteamAccount steam, FriendsOnGames names, InputRouter input, Func<bool> inFront)
         {
-            this.resources = resources;
+            this.live = live;
             this.steam = steam;
             this.names = names;
             this.input = input;
             this.inFront = inFront;
-            resources["NagiChatVisibility"] = Visibility.Collapsed;
+            live.ChatVisibility = Visibility.Collapsed;
             steam.Chat.Changed += () => Refresh();
             steam.Connection.Changed += () => Refresh();
             steam.Connection.LoginChanged += () => Close();
@@ -286,7 +286,7 @@ namespace Nagi.Core
             if (steam.Chat.HistoryState(friend) != ChatHistoryState.Loaded) steam.Chat.Load(friend);
             steam.Chat.MarkRead(friend);
             input.TextEntry = this;
-            resources["NagiChatVisibility"] = Visibility.Visible;
+            live.ChatVisibility = Visibility.Visible;
             Refresh();
             ShowFocus();
             host.Dispatcher.BeginInvoke(new Action(FindScroll), DispatcherPriority.Loaded);
@@ -299,7 +299,7 @@ namespace Nagi.Core
             IsOpen = false;
             steam.Chat.OnScreen = 0;
             if (input.TextEntry == this) input.TextEntry = null;
-            resources["NagiChatVisibility"] = Visibility.Collapsed;
+            live.ChatVisibility = Visibility.Collapsed;
             model.Draft = "";
             NagiLog.Info("Chat: the conversation closed");
             Closed?.Invoke();

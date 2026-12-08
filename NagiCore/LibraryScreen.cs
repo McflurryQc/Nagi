@@ -191,8 +191,8 @@ namespace Nagi.Core
             }
 
             host.Content = model;
-            resources["NagiLibraryListMargin"] = ListMargin(0, 0);
-            resources["NagiPlayniteFiltersVisibility"] = Visibility.Collapsed;
+            ResourceWriter.Set(resources, "NagiLibraryListMargin", ListMargin(0, 0));
+            ResourceWriter.Set(resources, "NagiPlayniteFiltersVisibility", Visibility.Collapsed);
             settle = new DispatcherTimer(DispatcherPriority.Normal, list.Dispatcher) { Interval = SettleDelay };
             settle.Tick += (s, e) => ShowWanted();
             recount = new DispatcherTimer(DispatcherPriority.Background, list.Dispatcher) { Interval = RecountDelay };
@@ -531,13 +531,13 @@ namespace Nagi.Core
             shapedColumns = columns;
             shapeKey = key;
             appliedOutset = shape.Outset;
-            resources["NagiLibraryListMargin"] = ListMargin(shape.SidePadding, shape.Outset);
+            ResourceWriter.Set(resources, "NagiLibraryListMargin", ListMargin(shape.SidePadding, shape.Outset));
             if (VisualTree.Descendants(list).OfType<ItemsPresenter>().FirstOrDefault() is ItemsPresenter presenter)
                 presenter.Margin = new Thickness(shape.SidePadding, 0, shape.SidePadding, 0);
-            resources["NagiLibraryListMask"] = ListMask(shape.FadeEnd);
-            resources["NagiLibraryCoverMargin"] = shape.CoverMargin;
-            resources["NagiLibraryCoverRect"] = new Rect(0, 0, shape.CoverWidth, shape.CoverWidth * 1.5);
-            resources["NagiLibraryCoverRingRect"] = LibraryGrid.RingRect(shape.CoverWidth);
+            ResourceWriter.Set(resources, "NagiLibraryListMask", ListMask(shape.FadeEnd));
+            ResourceWriter.Set(resources, "NagiLibraryCoverMargin", shape.CoverMargin);
+            ResourceWriter.Set(resources, "NagiLibraryCoverRect", new Rect(0, 0, shape.CoverWidth, shape.CoverWidth * 1.5));
+            ResourceWriter.Set(resources, "NagiLibraryCoverRingRect", LibraryGrid.RingRect(shape.CoverWidth));
             Set(panel, Property(type, "UseHorizontalLayoutProperty"), false);
             Set(panel, Property(type, "RowsProperty"), shape.Rows);
             var ratio = type.GetProperty("ItemAspectRatio")?.PropertyType.GetConstructor(new[] { typeof(int), typeof(int) })

@@ -203,26 +203,30 @@ namespace Nagi.Core
         }
     }
 
-    // Publishes the hints for the place that has focus; Playnite shows its own footer prompts (NagiPlayniteHintsVisibility)
-    // only when no Nagi place has focus.
+    // Publishes the hints for the place that has focus; Playnite shows its own footer prompts only when no Nagi place
+    // has focus.
     public sealed class HintBar
     {
         private readonly ResourceDictionary resources;
+        private readonly LiveState live;
+        private readonly HintList hints = new HintList();
         private ButtonStyle style;
         private HintPlace place;
         private bool canReset;
         private string action;
 
-        public HintBar(ResourceDictionary resources)
+        public HintBar(ResourceDictionary resources, LiveState live)
         {
             this.resources = resources;
+            this.live = live;
+            ResourceWriter.Set(resources, "NagiHints", hints);
             Publish();
         }
 
         public void Apply(NagiSettings settings)
         {
             style = settings.ButtonStyle;
-            foreach (var button in ButtonLabels.Published) resources["NagiKey" + button] = ButtonLabels.For(button, style);
+            foreach (var button in ButtonLabels.Published) ResourceWriter.Set(resources, "NagiKey" + button, ButtonLabels.For(button, style));
             Publish();
         }
 
@@ -230,7 +234,7 @@ namespace Nagi.Core
         // theme's. Nagi takes the keys back so its own Button style decides every prompt.
         public void ClaimPlaynitePrompts()
         {
-            foreach (var button in ButtonLabels.Published) resources[ButtonLabels.PlaynitePromptKey(button)] = KeyCap(button);
+            foreach (var button in ButtonLabels.Published) ResourceWriter.Set(resources, ButtonLabels.PlaynitePromptKey(button), KeyCap(button));
         }
 
         private static DataTemplate KeyCap(PadButton button)
@@ -254,8 +258,8 @@ namespace Nagi.Core
 
         private void Publish()
         {
-            resources["NagiHints"] = HintSets.For(place, style, canReset, action);
-            resources["NagiPlayniteHintsVisibility"] = place == HintPlace.None ? Visibility.Visible : Visibility.Collapsed;
+            hints.ReplaceAll(HintSets.For(place, style, canReset, action));
+            live.PlayniteHintsVisibility = place == HintPlace.None ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 }

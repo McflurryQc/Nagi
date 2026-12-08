@@ -72,7 +72,7 @@ namespace Nagi.Core
         private static readonly TimeSpan TrophyRecheck = TimeSpan.FromSeconds(2);
 
         private readonly IPlayniteAPI api;
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly MotionPublisher motion;
         private readonly Func<bool> readyToShow;
         private readonly Func<bool> overlayOpen;
@@ -89,10 +89,10 @@ namespace Nagi.Core
         private GameSession shown;
         private SessionCardModel model;
 
-        public SessionCard(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, Func<bool> readyToShow, Func<bool> overlayOpen)
+        public SessionCard(IPlayniteAPI api, LiveState live, MotionPublisher motion, Func<bool> readyToShow, Func<bool> overlayOpen)
         {
             this.api = api;
-            this.resources = resources;
+            this.live = live;
             this.motion = motion;
             this.readyToShow = readyToShow;
             this.overlayOpen = overlayOpen;
@@ -107,7 +107,7 @@ namespace Nagi.Core
             frontCheck.Tick += (s, e) => ShowWhenInFront();
             trophyCheck = new DispatcherTimer { Interval = TrophyRecheck };
             trophyCheck.Tick += (s, e) => ReadTrophies();
-            resources["NagiSessionCardVisibility"] = Visibility.Collapsed;
+            live.SessionCardVisibility = Visibility.Collapsed;
         }
 
         public event Action Closed;
@@ -225,7 +225,7 @@ namespace Nagi.Core
             model = new SessionCardModel(session, GameSession.Total(game?.Playtime ?? 0, session.ElapsedSeconds));
             host.Content = model;
             IsOpen = true;
-            resources["NagiSessionCardVisibility"] = Visibility.Visible;
+            live.SessionCardVisibility = Visibility.Visible;
             Animate(true);
             ReadTrophies();
             trophyCheck.Start();
@@ -280,7 +280,7 @@ namespace Nagi.Core
             {
                 fade.Completed += (s, e) =>
                 {
-                    if (!IsOpen) resources["NagiSessionCardVisibility"] = Visibility.Collapsed;
+                    if (!IsOpen) live.SessionCardVisibility = Visibility.Collapsed;
                 };
             }
 

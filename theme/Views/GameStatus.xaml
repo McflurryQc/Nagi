@@ -74,8 +74,8 @@
 
                         <Image x:Name="PART_ImageCover" Visibility="Collapsed" />
 
-                        <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="160,0"
-                                    Visibility="{DynamicResource NagiRunningPlayniteVisibility}">
+                        <StackPanel Tag="{DynamicResource NagiLive}" Grid.Row="1" HorizontalAlignment="Center" Margin="160,0"
+                                    Visibility="{Binding Tag.RunningPlayniteVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}">
                             <TextBlock x:Name="PART_TextStatus" TextWrapping="Wrap" TextAlignment="Center"
                                        FontFamily="{DynamicResource NagiFont}" FontSize="44" FontWeight="ExtraBold"
                                        Foreground="{DynamicResource NagiInkBrush}">
@@ -87,7 +87,7 @@
                         </StackPanel>
 
                         <!-- Nagi Core sets this layer's DataContext to the view's model, shows it and finds the buttons by name. -->
-                        <Grid x:Name="NagiRunning" Grid.RowSpan="4" Visibility="{DynamicResource NagiRunningVisibility}"
+                        <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiRunning" Grid.RowSpan="4" Visibility="{Binding Tag.RunningVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                               Focusable="True" FocusVisualStyle="{x:Null}"
                               TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
                             <Grid.RowDefinitions>

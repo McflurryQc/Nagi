@@ -167,7 +167,7 @@ namespace Nagi.Core
         }
     }
 
-    // "Who's playing?" (NagiProfilesHost, shown through NagiProfilesVisibility) with the steps that add or edit a
+    // "Who's playing?" (NagiProfilesHost, shown through NagiLive.ProfilesVisibility) with the steps that add or edit a
     // profile. While it is up it takes every button; focus is drawn from IsFocused.
     public sealed class ProfilesScreen
     {
@@ -175,7 +175,7 @@ namespace Nagi.Core
         public const int AvatarColumns = 6;
 
         private readonly IPlayniteAPI api;
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly MotionPublisher motion;
         private readonly ProfileKeeper keeper;
         private readonly ProfilesModel model = new ProfilesModel();
@@ -190,13 +190,13 @@ namespace Nagi.Core
         private bool adding;
         private string name;
 
-        public ProfilesScreen(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, ProfileKeeper keeper)
+        public ProfilesScreen(IPlayniteAPI api, LiveState live, MotionPublisher motion, ProfileKeeper keeper)
         {
             this.api = api;
-            this.resources = resources;
+            this.live = live;
             this.motion = motion;
             this.keeper = keeper;
-            resources["NagiProfilesVisibility"] = Visibility.Collapsed;
+            live.ProfilesVisibility = Visibility.Collapsed;
         }
 
         public event Action Closed;
@@ -245,7 +245,7 @@ namespace Nagi.Core
             model.Step = ProfileStep.Picker;
             BuildTiles(keeper.Store.SignedInId);
             IsOpen = true;
-            resources["NagiProfilesVisibility"] = Visibility.Visible;
+            live.ProfilesVisibility = Visibility.Visible;
             Animate(true, start);
             ShowFocus();
             NagiLog.Info("Profiles: Who's playing? " + (start ? "at start" : "from the Quick menu"));
@@ -536,7 +536,7 @@ namespace Nagi.Core
             {
                 fade.Completed += (s, e) =>
                 {
-                    if (!IsOpen) resources["NagiProfilesVisibility"] = Visibility.Collapsed;
+                    if (!IsOpen) live.ProfilesVisibility = Visibility.Collapsed;
                 };
             }
 

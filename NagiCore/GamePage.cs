@@ -157,6 +157,7 @@ namespace Nagi.Core
 
         private readonly IPlayniteAPI api;
         private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly MotionPublisher motion;
         private readonly TextEntrance entrance;
         private readonly RunningGames running;
@@ -175,10 +176,11 @@ namespace Nagi.Core
         private readonly TrophyTab trophyTab;
         private readonly TimelineTab timelineTab;
 
-        public GamePage(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings)
+        public GamePage(IPlayniteAPI api, ResourceDictionary resources, LiveState live, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings)
         {
             this.api = api;
             this.resources = resources;
+            this.live = live;
             this.motion = motion;
             this.running = running;
             this.settings = settings;
@@ -219,9 +221,9 @@ namespace Nagi.Core
                 return false;
             }
 
-            resources["NagiGamePageVisibility"] = Visibility.Visible;
-            resources["NagiGamePagePlayniteVisibility"] = Visibility.Collapsed;
-            resources["NagiGamePageDescriptionMargin"] = new Thickness(72, 0, 72 + AboutFactsWidth + 40, 0);
+            live.GamePageVisibility = Visibility.Visible;
+            live.GamePagePlayniteVisibility = Visibility.Collapsed;
+            ResourceWriter.Set(resources, "NagiGamePageDescriptionMargin", new Thickness(72, 0, 72 + AboutFactsWidth + 40, 0));
             details.IsVisibleChanged += (s, e) =>
             {
                 if ((bool)e.NewValue) details.Dispatcher.BeginInvoke(new Action(Opened), DispatcherPriority.Loaded);
