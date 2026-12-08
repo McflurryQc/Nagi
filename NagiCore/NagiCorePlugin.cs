@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using Playnite.SDK;
 using Playnite.SDK.Events;
@@ -41,6 +42,7 @@ namespace Nagi.Core
         private StorePrices prices;
         private StoreShops shops;
         private PopUps popUps;
+        private StreamConnectionSettings streamingSetup;
         private readonly RunningGames running = new RunningGames();
         private readonly HashSet<Guid> playing = new HashSet<Guid>();
 
@@ -54,9 +56,22 @@ namespace Nagi.Core
 
         public NagiCorePlugin(IPlayniteAPI api) : base(api)
         {
-            Properties = new GenericPluginProperties { HasSettings = false };
+            Properties = new GenericPluginProperties { HasSettings = api.ApplicationInfo.Mode == ApplicationMode.Desktop };
             active = NagiActivation.IsActive(api.ApplicationInfo.Mode, ReadFullscreenTheme(api));
             if (active) Start(api);
+        }
+
+        public override ISettings GetSettings(bool firstRunSettings) => StreamingSetup();
+
+        public override UserControl GetSettingsView(bool firstRunSettings) => StreamingSetup();
+
+        private StreamConnectionSettings StreamingSetup()
+        {
+            if (PlayniteApi.ApplicationInfo.Mode != ApplicationMode.Desktop) return null;
+            if (streamingSetup != null) return streamingSetup;
+            Words.Use(Words.LanguageFor(PlayniteApi.ApplicationSettings.Language));
+            streamingSetup = new StreamConnectionSettings(new StreamDeviceStore(GetPluginUserDataPath()));
+            return streamingSetup;
         }
 
         private void Start(IPlayniteAPI api)
@@ -92,6 +107,7 @@ namespace Nagi.Core
             {
                 TranslateTheme(app);
                 var appearance = new AppearancePublisher(app.Resources, palettes);
+                var streams = new StreamDevices(new StreamDeviceStore(DataDir), app.Dispatcher);
                 motion = new MotionPublisher(app.Resources);
                 intro = new StartupIntro(app.Resources, motion, Settings.Current.StartupLogo);
                 glass = new GlassSurfaces(app.Dispatcher, motion, path => api.Database.GetFullFilePath(path));
@@ -106,8 +122,18 @@ namespace Nagi.Core
                 steam.UseProfileFolder(Path.GetDirectoryName(Settings.FilePath));
                 var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, version, keys.SourceFor,
                     () => steam.SignedIn ? Words.Say("Signed in as {0}", steam.Connection.Login.AccountName) : null,
-                    purpose => purpose == SecretPurpose.GgDeals ? prices.KeyRefused : purpose == SecretPurpose.IsThereAnyDeal && shops.KeyRefused);
-                var themesScreen = new ThemesScreen(app.Resources, Settings, motion, palettes, preview => Publish(appearance, glass, motion, topBar, hints, preview),
+                    purpose => purpose == SecretPurpose.GgDeals ? prices.KeyRefused : purpose == SecretPurpose.IsThereAnyDeal && shops.KeyRefused,
+                    streams);
+                var displaySettings = Settings.Current;
+                var effectivePerformance = displaySettings.PerformanceMode;
+                Action<NagiSettings> publishDisplay = current =>
+                {
+                    displaySettings = current;
+                    var effective = streams.Effective(current);
+                    effectivePerformance = effective.PerformanceMode;
+                    Publish(appearance, glass, motion, topBar, hints, effective);
+                };
+                var themesScreen = new ThemesScreen(app.Resources, Settings, motion, palettes, publishDisplay,
                     () => profiles.SignedIn?.Name, () => home?.ThemePreview());
                 settingsScreen.ThemesRequested += themesScreen.Open;
                 themesScreen.LeftSettings += settingsScreen.Close;
@@ -123,7 +149,8 @@ namespace Nagi.Core
                 runningView = new RunningView(api, app.Resources, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 sessionCard = new SessionCard(api, app.Resources, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
-                    library = new LibraryScreen(api, app.Resources, motion, () => Settings.Current), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen);
+                    library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current)), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen);
+                shell.Streams = streams;
                 var counts = new PlayerCounts(new PlayerCountClient(version), new SteamSearchMemory(Path.Combine(DataDir, "steam-app-ids.json")),
                     app.Dispatcher, () => Settings.Current);
                 var battery = new ControllerBattery(app.Resources, app.Dispatcher, Settings.Current);
@@ -151,10 +178,23 @@ namespace Nagi.Core
                 Input.Delivered += (input, taken) => sounds.Delivered(input, taken, quickMenu.IsOpen);
                 Input.PassedToPlaynite += sounds.PassedToPlaynite;
                 app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
-                Publish(appearance, glass, motion, topBar, hints, Settings.Current);
+                publishDisplay(Settings.Current);
+                var effectiveCoverSize = streams.Effective(Settings.Current).CoverSize;
+                streams.Changed += () =>
+                {
+                    var current = streams.Effective(Settings.Current);
+                    if (effectivePerformance != streams.Effective(displaySettings).PerformanceMode) publishDisplay(displaySettings);
+                    if (effectiveCoverSize != current.CoverSize)
+                    {
+                        effectiveCoverSize = current.CoverSize;
+                        library.Apply(current);
+                    }
+                };
                 Settings.Changed += (s, e) =>
                 {
-                    Publish(appearance, glass, motion, topBar, hints, Settings.Current);
+                    publishDisplay(Settings.Current);
+                    var effective = streams.Effective(Settings.Current);
+                    effectiveCoverSize = effective.CoverSize;
                     home.ShowTimes(Settings.Current.HltbTimes);
                     library.Apply(Settings.Current);
                     sounds.Apply(Settings.Current);
@@ -390,6 +430,7 @@ namespace Nagi.Core
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
         {
             if (!active) return;
+            shell?.Streams?.Dispose();
             steam?.Connection.Stop();
             settingsWatcher?.Dispose();
             Input?.Dispose();

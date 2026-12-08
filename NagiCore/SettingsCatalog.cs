@@ -6,7 +6,7 @@ using System.Windows.Input;
 
 namespace Nagi.Core
 {
-    public enum RowKind { Switch, Choice, Slider, Link, Entry }
+    public enum RowKind { Switch, Choice, Slider, Link, Entry, Info, Action }
 
     public sealed class SettingOption
     {
@@ -82,12 +82,33 @@ namespace Nagi.Core
             Action<NagiSettings> clear) =>
             new SettingRow(label, description, RowKind.Entry, s => status(s), (s, v) => clear(s)) { isSet = isSet };
 
+        public static SettingRow Info(string label, string description, Func<string> status) =>
+            new SettingRow(label, description, RowKind.Info, s => status(), (s, v) => { });
+
+        public static SettingRow ActionRow(Func<string> label, Func<string> status, Action open) =>
+            new SettingRow("", "Device preferences", RowKind.Action, s => status(), (s, v) => { })
+            {
+                labelText = label,
+                Open = open
+            };
+
+        public SettingRow UseDeviceValue(object defaultValue, Action<object> save)
+        {
+            deviceDefault = defaultValue;
+            SaveDeviceValue = save;
+            return this;
+        }
+
         private Func<NagiSettings, bool> isSet;
+        private Func<string> labelText;
+        private object deviceDefault;
+
+        public Action<object> SaveDeviceValue { get; private set; }
 
         // The English label, which names the row in code whatever the language.
         public string Key { get; }
 
-        public string Label => Words.Say(Key);
+        public string Label => labelText?.Invoke() ?? Words.Say(Key);
 
         public string Description
         {
@@ -126,6 +147,12 @@ namespace Nagi.Core
         public bool IsLink => Kind == RowKind.Link;
 
         public bool IsEntry => Kind == RowKind.Entry;
+
+        public bool IsAction => Kind == RowKind.Action;
+
+        public bool IsInfo => Kind == RowKind.Info;
+
+        public bool ShowsStatus => IsEntry || IsAction || IsInfo;
 
         public ICommand Pick { get; set; }
 
@@ -166,11 +193,12 @@ namespace Nagi.Core
             var now = get(settings);
             var changedValue = !Equals(now, value);
             value = now;
-            IsChanged = isSet?.Invoke(settings) ?? !Equals(now, get(Defaults));
+            IsChanged = !IsInfo && !IsAction && (isSet?.Invoke(settings) ?? !Equals(now, DefaultValue));
             ValueText = TextOf(now);
             Description = Explain?.Invoke(settings) ?? baseDescription;
             Fill = Kind == RowKind.Slider && Max > Min ? (Convert.ToInt32(now, CultureInfo.InvariantCulture) - Min) / (double)(Max - Min) : 0;
             if (changedValue) Notify(nameof(IsOn));
+            if (labelText != null) Notify(nameof(Label));
         }
 
         // Until the next refresh, for an entry row's outcome ("Key not accepted").
@@ -189,6 +217,8 @@ namespace Nagi.Core
                     return Options.Count == 0 ? value : Options[Math.Max(0, Math.Min(Options.Count - 1, at + by))].Value;
                 case RowKind.Link:
                 case RowKind.Entry:
+                case RowKind.Info:
+                case RowKind.Action:
                     return value;
                 default:
                     var number = Convert.ToInt32(value, CultureInfo.InvariantCulture);
@@ -210,7 +240,7 @@ namespace Nagi.Core
             }
         }
 
-        public object DefaultValue => get(Defaults);
+        public object DefaultValue => SaveDeviceValue == null ? get(Defaults) : deviceDefault;
 
         public object ValueIn(NagiSettings settings) => get(settings);
 
@@ -237,6 +267,8 @@ namespace Nagi.Core
                 case RowKind.Link:
                     return Url.Replace("https://", "");
                 case RowKind.Entry:
+                case RowKind.Info:
+                case RowKind.Action:
                     return Words.Say(now as string);
                 default:
                     return Convert.ToString(now, CultureInfo.InvariantCulture) + Unit;
@@ -250,16 +282,22 @@ namespace Nagi.Core
     {
         private bool isCurrent;
         private bool isFocused;
+        private readonly Func<string> name;
 
-        public SettingsGroup(string name, params SettingRow[] rows)
+        public SettingsGroup(string name, params SettingRow[] rows) : this(name, (IReadOnlyList<SettingRow>)rows) { }
+
+        public SettingsGroup(string name, IReadOnlyList<SettingRow> rows, Func<string> label = null)
         {
             Key = name;
             Rows = rows;
+            this.name = label;
         }
 
         public string Key { get; }
 
-        public string Name => Words.Say(Key);
+        public string Name => name?.Invoke() ?? Words.Say(Key);
+
+        public void RefreshName() => Notify(nameof(Name));
 
         public IReadOnlyList<SettingRow> Rows { get; }
 

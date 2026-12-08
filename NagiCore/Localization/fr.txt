@@ -1844,3 +1844,117 @@ Sessions les plus longues
 
 Shelves
 Rangées
+
+Streaming
+Diffusion
+
+Connection
+Connexion
+
+Set up Vibepollo in the Nagi Core desktop add-on settings.
+Configurez Vibepollo dans les paramètres de l’extension Nagi Core en mode bureau.
+
+Setup needed
+Configuration requise
+
+Checking Vibepollo…
+Vérification de Vibepollo…
+
+Not streaming
+Aucune diffusion
+
+Multiple devices connected
+Plusieurs appareils connectés
+
+Streaming device could not be identified
+Impossible d’identifier l’appareil de diffusion
+
+Vibepollo rejected the token
+Vibepollo a refusé le jeton
+
+Vibepollo certificate needs checking
+Le certificat de Vibepollo doit être vérifié
+
+Vibepollo client list could not be read
+Impossible de lire la liste des clients Vibepollo
+
+Vibepollo is unavailable
+Vibepollo est indisponible
+
+Streaming to {0}
+Diffusion vers {0}
+
+Unnamed device
+Appareil sans nom
+
+Now
+En cours
+
+Device preferences
+Préférences de l’appareil
+
+Stream look
+Affichage en diffusion
+
+Use Performance mode while this device is streaming.
+Active le mode Performance pendant la diffusion vers cet appareil.
+
+Use this cover size in Library while this device is streaming.
+Utilise cette taille de jaquette dans la bibliothèque pendant la diffusion.
+
+As in Library settings
+Selon les paramètres de la bibliothèque
+
+Create a Vibepollo API token with GET access to /api/clients/list.
+Créez un jeton d’API Vibepollo autorisé à lire /api/clients/list avec GET.
+
+Local HTTPS port
+Port HTTPS local
+
+Vibepollo token
+Jeton Vibepollo
+
+Test connection
+Tester la connexion
+
+Remove token
+Supprimer le jeton
+
+The token will be removed when you save.
+Le jeton sera supprimé à l’enregistrement.
+
+Confirm certificate
+Confirmer le certificat
+
+Certificate confirmed. Test the connection again to verify the token.
+Certificat confirmé. Testez de nouveau la connexion pour vérifier le jeton.
+
+No token saved.
+Aucun jeton enregistré.
+
+A token is saved. Enter a new token to replace it.
+Un jeton est enregistré. Saisissez-en un nouveau pour le remplacer.
+
+Test the Vibepollo connection successfully before saving.
+La connexion à Vibepollo doit réussir avant l’enregistrement.
+
+Nagi could not save the Vibepollo connection.
+Nagi n’a pas pu enregistrer la connexion à Vibepollo.
+
+Enter a valid local HTTPS port.
+Saisissez un port HTTPS local valide.
+
+Enter a Vibepollo token.
+Saisissez un jeton Vibepollo.
+
+Vibepollo accepted the token. Save to use this connection.
+Vibepollo a accepté le jeton. Enregistrez pour utiliser cette connexion.
+
+Compare this SHA-256 fingerprint with your Vibepollo certificate before confirming.
+Comparez cette empreinte SHA-256 à celle du certificat Vibepollo avant de confirmer.
+
+Windows could not protect the Vibepollo token.
+Windows n’a pas pu protéger le jeton Vibepollo.
+
+Test the connection before saving changes.
+Testez la connexion avant d’enregistrer les changements.
