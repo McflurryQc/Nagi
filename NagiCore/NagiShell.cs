@@ -168,6 +168,8 @@ namespace Nagi.Core
 
         public NagiScreen Current { get; private set; } = NagiScreen.Library;
 
+        public StreamDevices Streams { get; set; }
+
         public SessionOrigin Origin => page.IsOpen ? SessionOrigin.GamePage : Current == NagiScreen.Home ? SessionOrigin.Home : SessionOrigin.Library;
 
         // The card after a game waits for Playnite in front with the running view gone and no Playnite window over it.
@@ -228,6 +230,7 @@ namespace Nagi.Core
             }
 
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0);
+            Streams?.Start();
         }
 
         // After a game Home's shelf is reordered and focus goes back to what was focused, once Playnite is in front.

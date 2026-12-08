@@ -165,6 +165,7 @@ namespace Nagi.Core
         private int textVersion;
         private Panel shapedPanel;
         private string shapeKey;
+        private int shapedColumns;
         private double appliedOutset;
         private bool awaitingLayout;
 
@@ -518,8 +519,11 @@ namespace Nagi.Core
 
             var width = panel.ActualWidth - 2 * appliedOutset;
             var shape = LibraryGrid.Shape(width, panel.ActualHeight, columns);
-            var key = $"{shape.Rows}:{shape.RatioWidth}:{shape.RatioHeight}:{shape.SidePadding}:{shape.Outset}";
+            var key = $"{columns}:{shape.Rows}:{shape.RatioWidth}:{shape.RatioHeight}:{shape.SidePadding}:{shape.Outset}";
             if (key == shapeKey) return;
+            var focused = shapedColumns != 0 && shapedColumns != columns && InGrid ? list.SelectedItem : null;
+            var focusedId = LibraryFocus.IdOf(focused);
+            shapedColumns = columns;
             shapeKey = key;
             appliedOutset = shape.Outset;
             resources["NagiLibraryListMargin"] = ListMargin(shape.SidePadding, shape.Outset);
@@ -534,6 +538,12 @@ namespace Nagi.Core
             var ratio = type.GetProperty("ItemAspectRatio")?.PropertyType.GetConstructor(new[] { typeof(int), typeof(int) })
                 ?.Invoke(new object[] { shape.RatioWidth, shape.RatioHeight });
             if (ratio != null) panel.SetValue(Property(type, "ItemAspectRatioProperty"), ratio);
+            if (focused != null)
+                list.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (shapedColumns == columns && InGrid && Equals(LibraryFocus.IdOf(list.SelectedItem), focusedId))
+                        LibraryFocus.Bring(list, list.SelectedItem);
+                }), DispatcherPriority.Loaded);
             NagiLog.Info($"Library: {columns} columns in {width:0}x{panel.ActualHeight:0}, {shape.Rows} rows, cover {shape.CoverWidth:0} px, margin {shape.CoverMargin}, outset {shape.Outset:0.#}, side padding {shape.SidePadding}, fade to {shape.FadeEnd}");
         }
 
