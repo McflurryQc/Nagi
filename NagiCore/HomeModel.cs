@@ -281,12 +281,14 @@ namespace Nagi.Core
     {
         private bool isCurrent;
 
-        public ShelfTab(string key, string label, string emptyMessage, Func<IEnumerable<Game>, List<Game>> games, Action<ShelfTab> pick)
+        public ShelfTab(string key, string label, string emptyMessage, Func<IEnumerable<Game>, List<Game>> games,
+            Func<int> countGames, Action<ShelfTab> pick)
         {
             Key = key;
             Label = Words.Say(label);
             EmptyMessage = Words.Say(emptyMessage);
             Games = games;
+            CountGames = countGames;
             Pick = new ActionCommand(() => pick(this));
         }
 
@@ -296,6 +298,8 @@ namespace Nagi.Core
         public string Label { get; }
         public string EmptyMessage { get; }
         public Func<IEnumerable<Game>, List<Game>> Games { get; }
+        public Func<int> CountGames { get; }
+        public int? Count { get; set; }
 
         public Guid? RememberedGame { get; set; }
         public int RememberedIndex { get; set; }
@@ -329,12 +333,16 @@ namespace Nagi.Core
             return shelf.Take(ShelfSize).ToList();
         }
 
-        public static List<Game> Installed(IEnumerable<Game> games) => RecentFirst(games.Where(g => !g.Hidden && g.IsInstalled));
+        public static bool IsInstalled(Game game) => !game.Hidden && game.IsInstalled;
+        public static bool IsFavorite(Game game) => !game.Hidden && game.Favorite;
+        public static bool IsUnplayed(Game game) => !game.Hidden && game.LastActivity == null && game.Playtime == 0;
 
-        public static List<Game> Favorites(IEnumerable<Game> games) => RecentFirst(games.Where(g => !g.Hidden && g.Favorite));
+        public static List<Game> Installed(IEnumerable<Game> games) => RecentFirst(games.Where(IsInstalled));
+
+        public static List<Game> Favorites(IEnumerable<Game> games) => RecentFirst(games.Where(IsFavorite));
 
         public static List<Game> NeverPlayed(IEnumerable<Game> games) =>
-            games.Where(g => !g.Hidden && g.LastActivity == null && g.Playtime == 0)
+            games.Where(IsUnplayed)
                 .OrderByDescending(g => g.Added ?? DateTime.MinValue).ThenBy(SortName, NameOrder)
                 .Take(ShelfSize).ToList();
 

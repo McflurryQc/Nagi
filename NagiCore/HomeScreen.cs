@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -77,7 +78,11 @@ namespace Nagi.Core
         private int actionIndex;
         private readonly Func<NagiSettings> settings;
         private HltbReader hltb;
-        private int tabIndex;
+        private List<ShelfTab> tabs = new List<ShelfTab>();
+        private ShelfTab currentTab;
+        private TabSource tabSource;
+        private DispatcherTimer recount;
+        private readonly HashSet<Guid> updatedGames = new HashSet<Guid>();
         private bool snapShelf;
         private readonly ResourceDictionary resources;
         private readonly SquareArt squares;
@@ -134,8 +139,22 @@ namespace Nagi.Core
             squareTiles = settings().SquareTiles;
             ResourceWriter.Set(resources, "NagiHomeTileWidth", TileWidth);
             if (squares != null) squares.Arrived += id => host.Dispatcher.BeginInvoke(new Action(() => SquareArrived(id)));
-            BuildTabs();
-            Load();
+            BuildTabs(settings().TabSource);
+            var initial = tabs.FirstOrDefault(t => t.Key == settings().DefaultShelf) ?? tabs[0];
+            var games = initial.Games(api.Database.Games);
+            if (games.Count == 0 && initial != tabs[0])
+            {
+                initial = tabs[0];
+                games = initial.Games(api.Database.Games);
+            }
+
+            SelectTab(initial);
+            Load(games: games);
+            recount = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher) { Interval = LibraryFilters.RecountDelay };
+            recount.Tick += (s, e) => OnLibraryChanged();
+            api.Database.Games.ItemCollectionChanged += (s, e) => QueueRecount();
+            api.Database.Games.ItemUpdated += (s, e) => QueueRecount(e.UpdatedItems?.Where(u => u.NewData != null).Select(u => u.NewData.Id).ToList());
+            host.Dispatcher.BeginInvoke(new Action(CountTabs), DispatcherPriority.Background);
             return true;
         }
 
@@ -266,49 +285,117 @@ namespace Nagi.Core
             NagiLog.Info($"Frames: held {input.Button} for {stats.Seconds:0.0} s across {moved} games, {stats}; managed memory {managedMb} MB");
         }
 
-        private void BuildTabs()
+        private void BuildTabs(TabSource source)
         {
-            model.Tabs.Add(new ShelfTab("JumpBackIn", "Jump back in", "Your library is empty.", HomeShelves.JumpBackIn, PickTab));
-            model.Tabs.Add(new ShelfTab("Installed", "Installed", "No games are installed.", HomeShelves.Installed, PickTab));
-            model.Tabs.Add(new ShelfTab("Favorites", "Favorites", "No favorites yet. Mark a game as a favorite in its game menu.", HomeShelves.Favorites, PickTab));
-            model.Tabs.Add(new ShelfTab("NeverPlayed", "Never played", "You have played every game.", HomeShelves.NeverPlayed, PickTab));
-            var words = PlayniteWords.For(api);
-            var builtIn = model.Tabs.SelectMany(t => LibraryFilters.NamesOf(t.Key, t.Label, words)).ToList();
-            foreach (var preset in LibraryFilters.FullscreenPresets(api, builtIn))
+            var previous = tabs.ToDictionary(t => t.Key);
+            tabSource = source;
+            tabs = LibraryFilters.BuildTabs(api, source, home: true).Select(CreateTab).ToList();
+            foreach (var tab in tabs)
             {
-                var filter = preset.Settings ?? new FilterPresetSettings();
-                model.Tabs.Add(new ShelfTab(preset.Id.ToString(), preset.Name, "No games match this filter.",
-                    games => HomeShelves.Preset(api.Database.GetFilteredGames(filter), filter.Hidden, preset.SortingOrder, preset.SortingOrderDirection),
-                    PickTab));
+                if (!previous.TryGetValue(tab.Key, out var old)) continue;
+                tab.RememberedGame = old.RememberedGame;
+                tab.RememberedIndex = old.RememberedIndex;
             }
 
-            tabIndex = Math.Max(0, model.Tabs.ToList().FindIndex(t => t.Key == settings().DefaultShelf));
-            model.Tabs[tabIndex].IsCurrent = true;
-            NagiLog.Info($"Home: shelves {string.Join(", ", model.Tabs.Select(t => t.Label))}; opening on {model.Tabs[tabIndex].Label}");
+            model.Tabs.Clear();
+        }
+
+        private ShelfTab CreateTab(GameTab tab)
+        {
+            switch (tab.Key)
+            {
+                case "JumpBackIn":
+                    return BuiltInTab(tab.Key, tab.Label, "Your library is empty.", HomeShelves.JumpBackIn, g => !g.Hidden);
+                case "Installed":
+                    return BuiltInTab(tab.Key, tab.Label, "No games are installed.", HomeShelves.Installed, HomeShelves.IsInstalled);
+                case "Favorites":
+                    return BuiltInTab(tab.Key, tab.Label, "No favorites yet. Mark a game as a favorite in its game menu.",
+                        HomeShelves.Favorites, HomeShelves.IsFavorite);
+                case "NeverPlayed":
+                    return BuiltInTab(tab.Key, tab.Label, "You have played every game.", HomeShelves.NeverPlayed, HomeShelves.IsUnplayed);
+                default:
+                    var preset = tab.Preset;
+                    var filter = preset.Settings ?? new FilterPresetSettings();
+                    return new ShelfTab(tab.Key, tab.Label, "No games match this filter.",
+                        games => HomeShelves.Preset(api.Database.GetFilteredGames(filter), filter.Hidden, preset.SortingOrder, preset.SortingOrderDirection),
+                        () => api.Database.GetFilteredGames(filter).Count(g => filter.Hidden || !g.Hidden), PickTab);
+            }
+        }
+
+        private ShelfTab BuiltInTab(string key, string label, string emptyMessage, Func<IEnumerable<Game>, List<Game>> shelf,
+            Func<Game, bool> matches) =>
+            new ShelfTab(key, label, emptyMessage, shelf, () => api.Database.Games.Count(matches), PickTab);
+
+        public void ApplyTabs(TabSource source)
+        {
+            if (currentTab == null || tabSource == source) return;
+            RememberTab();
+            var key = currentTab.Key;
+            BuildTabs(source);
+            SelectTab(tabs.FirstOrDefault(t => t.Key == key) ?? tabs[0]);
+            if (currentTab.Key != key) Load(currentTab.RememberedGame, currentTab.RememberedIndex);
+            CountTabs();
+        }
+
+        private void QueueRecount(List<Guid> updated = null) => host.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (updated != null) updatedGames.UnionWith(updated);
+            recount.Stop();
+            recount.Start();
+        }));
+
+        private void OnLibraryChanged()
+        {
+            recount.Stop();
+            CountTabs();
+            var games = currentTab.Games(api.Database.Games);
+            var changed = games.Any(g => updatedGames.Contains(g.Id)) ||
+                !games.Select(g => g.Id).SequenceEqual(model.Games.Select(g => g.Game.Id));
+            updatedGames.Clear();
+            if (!changed) return;
+
+            var restoreFocus = host.IsKeyboardFocusWithin;
+            Load(model.Selected?.Game.Id, index, games);
+            if (restoreFocus) Focus();
+        }
+
+        private void CountTabs()
+        {
+            var watch = Stopwatch.StartNew();
+            foreach (var tab in tabs)
+                tab.Count = LibraryFilters.CountGames(tab.Label, tab.CountGames);
+            UpdateVisibleTabs();
+            NagiLog.Info($"Home: counted {tabs.Count} shelves in {watch.ElapsedMilliseconds} ms");
+        }
+
+        private void UpdateVisibleTabs() => LibraryFilters.UpdateVisible(tabs, model.Tabs, currentTab, t => t.Count);
+
+        private void SelectTab(ShelfTab tab)
+        {
+            if (currentTab != null) currentTab.IsCurrent = false;
+            currentTab = tab;
+            currentTab.IsCurrent = true;
+            UpdateVisibleTabs();
         }
 
         private void StepTab(int by)
         {
-            var next = LibraryFilters.Step(tabIndex, model.Tabs.Count, by);
-            if (next != tabIndex) ShowTab(next);
+            var at = model.Tabs.IndexOf(currentTab);
+            PickTab(model.Tabs[LibraryFilters.Step(at, model.Tabs.Count, by)]);
         }
 
-        private void PickTab(ShelfTab tab)
+        private void RememberTab()
         {
-            var at = model.Tabs.IndexOf(tab);
-            if (at >= 0 && at != tabIndex) ShowTab(at);
+            currentTab.RememberedGame = model.Selected?.Game.Id;
+            currentTab.RememberedIndex = index;
         }
 
         // Each tab keeps the game it was on; the new row appears in place instead of sliding from the old one's position.
-        private void ShowTab(int next)
+        private void PickTab(ShelfTab tab)
         {
-            var current = model.Tabs[tabIndex];
-            current.RememberedGame = model.Selected?.Game.Id;
-            current.RememberedIndex = index;
-            current.IsCurrent = false;
-            tabIndex = next;
-            var tab = model.Tabs[tabIndex];
-            tab.IsCurrent = true;
+            if (tab == currentTab || !model.Tabs.Contains(tab)) return;
+            RememberTab();
+            SelectTab(tab);
             snapShelf = true;
             Load(tab.RememberedGame, tab.RememberedIndex);
             snapShelf = false;
@@ -325,10 +412,10 @@ namespace Nagi.Core
             shelf.BeginAnimation(UIElement.OpacityProperty, fadeIn);
         }
 
-        private void Load(Guid? keep = null, int fallback = 0)
+        private void Load(Guid? keep = null, int fallback = 0, List<Game> games = null)
         {
-            var tab = model.Tabs[tabIndex];
-            var games = tab.Games(api.Database.Games);
+            var tab = currentTab;
+            games = games ?? tab.Games(api.Database.Games);
             model.Games.Clear();
             foreach (var game in games)
             {

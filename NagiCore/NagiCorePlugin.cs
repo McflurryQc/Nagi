@@ -187,6 +187,7 @@ namespace Nagi.Core
                     publishDisplay(Settings.Current);
                     var effective = streams.Effective(Settings.Current);
                     effectiveCoverSize = effective.CoverSize;
+                    home.ApplyTabs(Settings.Current.TabSource);
                     home.ShowTimes(Settings.Current.HltbTimes);
                     library.Apply(Settings.Current);
                     sounds.Apply(Settings.Current);

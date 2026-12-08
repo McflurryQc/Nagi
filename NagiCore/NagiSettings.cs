@@ -10,6 +10,8 @@ namespace Nagi.Core
 
     public enum ButtonStyle { Xbox, PlayStation, Nintendo }
 
+    public enum TabSource { Nagi, Playnite }
+
     public class NagiSettings
     {
         public const int MinCorners = 0;
@@ -26,6 +28,7 @@ namespace Nagi.Core
         public bool Clock { get; set; } = true;
         public bool ControllerBattery { get; set; } = true;
         public bool StartupLogo { get; set; } = true;
+        public TabSource TabSource { get; set; } = TabSource.Nagi;
         public string DefaultShelf { get; set; } = "JumpBackIn";
         public bool SquareTiles { get; set; }
 

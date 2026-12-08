@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Nagi.Core;
 using Xunit;
 
@@ -36,6 +37,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(MotionStyle.Fluid, settings.Motion);
             Assert.False(settings.PerformanceMode);
             Assert.True(settings.Clock);
+            Assert.Equal(TabSource.Nagi, settings.TabSource);
             Assert.Equal("JumpBackIn", settings.DefaultShelf);
             Assert.Equal(CoverSize.Medium, settings.CoverSize);
             Assert.Equal(LibrarySort.LastPlayed, settings.DefaultSort);
@@ -56,6 +58,30 @@ namespace Nagi.Core.Tests
 
             Assert.Equal(12, current.Corners);
             Assert.True(current.Timeline);
+        }
+
+        [Fact]
+        public void AnOlderDefaultShelfValueKeepsItsKeyAndShowsTheNewLabel()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+            File.WriteAllText(FilePath, "{\"DefaultShelf\":\"NeverPlayed\"}");
+            var current = NewStore().Current;
+            var home = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Home");
+
+            Assert.Equal(TabSource.Nagi, current.TabSource);
+            Assert.Equal("NeverPlayed", current.DefaultShelf);
+            Assert.Equal(new[] { "Tabs", "Default shelf", "Square tiles" }, home.Rows.Select(r => r.Label));
+            home.Rows[0].Refresh(current);
+            home.Rows[1].Refresh(current);
+            Assert.Equal("Nagi's", home.Rows[0].ValueText);
+            Assert.Equal("Unplayed", home.Rows[1].ValueText);
+
+            var tabs = home.Rows[0];
+            tabs.Write(current, tabs.Stepped(1));
+            tabs.Refresh(current);
+            Assert.Equal("Playnite's presets", tabs.ValueText);
+            tabs.Write(current, tabs.DefaultValue);
+            Assert.Equal(TabSource.Nagi, current.TabSource);
         }
 
         [Fact]
@@ -83,6 +109,7 @@ namespace Nagi.Core.Tests
                 s.Motion = MotionStyle.Snappy;
                 s.PerformanceMode = true;
                 s.Clock = false;
+                s.TabSource = TabSource.Playnite;
                 s.DefaultShelf = "Installed";
                 s.CoverSize = CoverSize.Large;
                 s.DefaultSort = LibrarySort.HowLongToBeat;
@@ -102,6 +129,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(MotionStyle.Snappy, restarted.Motion);
             Assert.True(restarted.PerformanceMode);
             Assert.False(restarted.Clock);
+            Assert.Equal(TabSource.Playnite, restarted.TabSource);
             Assert.Equal("Installed", restarted.DefaultShelf);
             Assert.Equal(CoverSize.Large, restarted.CoverSize);
             Assert.Equal(LibrarySort.HowLongToBeat, restarted.DefaultSort);
