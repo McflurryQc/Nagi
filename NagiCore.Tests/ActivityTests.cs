@@ -98,6 +98,30 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void FocusLineFollowsTheFocusedShelf()
+        {
+            var game = new Game("Celeste") { Id = Guid.NewGuid() };
+            Write(game, new PlaySession(Today, 3600));
+            var model = new ActivityModel();
+            model.Show(ActivityHistory.Read(new PlaySessions(folder), ActivityGame.Capture(new[] { game }), Today));
+
+            foreach (var shelf in model.Shelves.Where(s => s.Tiles.Count > 0))
+            {
+                model.ShowFocus(shelf);
+                Assert.Equal(game.Name, shelf.FocusName);
+                Assert.Equal(shelf.Tiles[0].Detail, shelf.FocusDetail);
+                Assert.All(model.Shelves.Where(s => s != shelf), other =>
+                {
+                    Assert.Null(other.FocusName);
+                    Assert.Null(other.FocusDetail);
+                });
+            }
+
+            model.ShowFocus(null);
+            Assert.All(model.Shelves, shelf => Assert.Null(shelf.FocusName));
+        }
+
+        [Fact]
         public void LifetimeRanksSurviveMissingHistoryAndBreakTiesByName()
         {
             var games = ActivityGame.Capture(new[] {

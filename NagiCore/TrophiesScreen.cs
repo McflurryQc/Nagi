@@ -116,11 +116,12 @@ namespace Nagi.Core
         private GridLength checkingDone = new GridLength(0.0001, GridUnitType.Star);
         private GridLength checkingLeft = new GridLength(1, GridUnitType.Star);
         private IReadOnlyList<TrophyTile> latest = new TrophyTile[0];
-        private string latestLine;
+        private string focusName;
+        private string focusDetail;
         private IReadOnlyList<TrophyGameRow> games = new TrophyGameRow[0];
-        private string orderLabel;
+        private string sortOrder;
         private string note;
-        private bool orderOpen;
+        private bool sortOpen;
         private ImageSource art;
         private bool active;
 
@@ -137,13 +138,21 @@ namespace Nagi.Core
         public string LatestTitle => Words.Say("Latest unlocks");
         public IReadOnlyList<TrophyTile> Latest { get => latest; set { Set(ref latest, value); Notify(nameof(HasLatest)); } }
         public bool HasLatest => latest.Count > 0;
-        public string LatestLine { get => latestLine; set => Set(ref latestLine, value); }
+        public string FocusName { get => focusName; set => Set(ref focusName, value); }
+        public string FocusDetail { get => focusDetail; set => Set(ref focusDetail, value); }
         public string GamesTitle => Words.Say("Games");
         public IReadOnlyList<TrophyGameRow> Games { get => games; set { Set(ref games, value); Notify(nameof(HasGames)); } }
         public bool HasGames => games.Count > 0;
-        public string OrderLabel { get => orderLabel; set => Set(ref orderLabel, value); }
+        public string SortTitle => Words.Say("Sort");
+        public string SortPrefix => Words.Say("Sort: {0}", "");
+        public string SortLabel => Words.Say("Sort: {0}", SortOrder);
+        public string SortOrder
+        {
+            get => sortOrder;
+            set { Set(ref sortOrder, value); Notify(nameof(SortLabel)); }
+        }
         public string Note { get => note; set => Set(ref note, value); }
-        public bool OrderOpen { get => orderOpen; set => Set(ref orderOpen, value); }
+        public bool SortOpen { get => sortOpen; set => Set(ref sortOpen, value); }
         public IReadOnlyList<TrophyChoice> Orders { get; } = TrophyOrders.Labels.Select(l => new TrophyChoice(l)).ToList();
         public ImageSource Art { get => art; set => Set(ref art, value); }
         public bool Active { get => active; set => Set(ref active, value); }
@@ -163,8 +172,8 @@ namespace Nagi.Core
             return days < 30 ? Words.Say("{0} days ago", days) : Date(utc);
         }
 
-        public static string Line(TrophyTile tile, DateTime now) =>
-            tile.Trophy.Name + " · " + tile.Game.Name + (tile.Trophy.UnlockedAt.HasValue ? " · " + Ago(tile.Trophy.UnlockedAt.Value, now) : "");
+        public static string Detail(TrophyTile tile, DateTime now) =>
+            tile.Game.Name + (tile.Trophy.UnlockedAt.HasValue ? " · " + Ago(tile.Trophy.UnlockedAt.Value, now) : "");
 
         public static IReadOnlyList<TrophyGradeCount> Grades(IEnumerable<TrophySet> sets)
         {
@@ -175,7 +184,7 @@ namespace Nagi.Core
                 new TrophyGradeCount(TrophyGrade.Gold, list.Sum(s => s.Earned(TrophyGrade.Gold))),
                 new TrophyGradeCount(TrophyGrade.Silver, list.Sum(s => s.Earned(TrophyGrade.Silver))),
                 new TrophyGradeCount(TrophyGrade.Bronze, list.Sum(s => s.Earned(TrophyGrade.Bronze))),
-            };
+            }.Where(grade => grade.Count > 0).ToList();
         }
 
         public static string Checking(TrophyChecking checking) =>
@@ -226,7 +235,7 @@ namespace Nagi.Core
         public const string HostName = "NagiTrophiesHost";
         public const string FocusName = "NagiTrophiesFocus";
         public const string GamesName = "NagiTrophiesGames";
-        public const string ArtName = "NagiTrophiesArt";
+        public const string ArtName = "NagiOverviewArt";
         public const int LatestMost = 12;
         private const int IconDecodeWidth = 128;
         private const int CoverDecodeWidth = 160;
@@ -281,9 +290,9 @@ namespace Nagi.Core
 
         public bool IsShown { get; private set; }
 
-        public bool AtTop => !model.OrderOpen && (focus == TrophiesFocus.Latest || !model.HasLatest && gameIndex == 0 || !model.HasGames);
+        public bool AtTop => !model.SortOpen && (focus == TrophiesFocus.Latest || !model.HasLatest && gameIndex == 0 || !model.HasGames);
 
-        public HintPlace HintPlace => model.OrderOpen ? HintPlace.TrophiesOrder : model.HasGames ? HintPlace.Trophies : HintPlace.TrophiesEmpty;
+        public HintPlace HintPlace => model.SortOpen ? HintPlace.TrophiesOrder : model.HasGames ? HintPlace.Trophies : HintPlace.TrophiesEmpty;
 
         public void Attach(Window window)
         {
@@ -312,7 +321,7 @@ namespace Nagi.Core
             live.TrophiesVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
             if (!shown)
             {
-                model.OrderOpen = false;
+                model.SortOpen = false;
                 artLater.Stop();
             }
         }
@@ -348,7 +357,7 @@ namespace Nagi.Core
         {
             var press = input.Kind == InputKind.Press;
             if (!press && input.Kind != InputKind.Repeat) return true;
-            if (model.OrderOpen) HandleOrder(input.Action, press);
+            if (model.SortOpen) HandleOrder(input.Action, press);
             else HandleSection(input.Action, press);
             return true;
         }
@@ -373,7 +382,7 @@ namespace Nagi.Core
                 case NagiAction.SortFilter:
                     if (!press || !model.HasGames) break;
                     orderIndex = (int)order;
-                    model.OrderOpen = true;
+                    model.SortOpen = true;
                     ShowFocus();
                     break;
             }
@@ -412,7 +421,7 @@ namespace Nagi.Core
                 case NagiAction.Confirm:
                     if (!press) break;
                     order = (TrophyGameOrder)orderIndex;
-                    model.OrderOpen = false;
+                    model.SortOpen = false;
                     shownSets = null;
                     gameIndex = 0;
                     focus = TrophiesFocus.Games;
@@ -423,7 +432,7 @@ namespace Nagi.Core
                     break;
                 case NagiAction.Back:
                     if (!press) break;
-                    model.OrderOpen = false;
+                    model.SortOpen = false;
                     ShowFocus();
                     break;
             }
@@ -497,7 +506,7 @@ namespace Nagi.Core
             var kept = model.Games.Select((g, i) => new { g, i }).FirstOrDefault(x => x.g.GameId == rememberedGame);
             gameIndex = kept != null ? kept.i : Math.Min(gameIndex, Math.Max(0, model.Games.Count - 1));
             if (focus == TrophiesFocus.Latest && !model.HasLatest) focus = TrophiesFocus.Games;
-            model.OrderLabel = Words.Say(TrophyOrders.Labels[(int)order]);
+            model.SortOrder = Words.Say(TrophyOrders.Labels[(int)order]);
             LoadPictures();
             ShowFocus();
         }
@@ -541,15 +550,17 @@ namespace Nagi.Core
 
         private void ShowFocus()
         {
-            for (var i = 0; i < model.Latest.Count; i++) model.Latest[i].IsFocused = !model.OrderOpen && focus == TrophiesFocus.Latest && i == latestIndex;
-            for (var i = 0; i < model.Games.Count; i++) model.Games[i].IsFocused = !model.OrderOpen && focus == TrophiesFocus.Games && i == gameIndex;
+            for (var i = 0; i < model.Latest.Count; i++) model.Latest[i].IsFocused = !model.SortOpen && focus == TrophiesFocus.Latest && i == latestIndex;
+            for (var i = 0; i < model.Games.Count; i++) model.Games[i].IsFocused = !model.SortOpen && focus == TrophiesFocus.Games && i == gameIndex;
             for (var i = 0; i < model.Orders.Count; i++)
             {
                 model.Orders[i].IsFocused = i == orderIndex;
                 model.Orders[i].IsCurrent = i == (int)order;
             }
 
-            model.LatestLine = latestIndex < model.Latest.Count ? TrophyText.Line(model.Latest[latestIndex], DateTime.Now) : null;
+            var tile = focus == TrophiesFocus.Latest && !model.SortOpen ? model.Latest.ElementAtOrDefault(latestIndex) : null;
+            model.FocusName = tile?.Trophy.Name;
+            model.FocusDetail = tile == null ? null : TrophyText.Detail(tile, DateTime.Now);
             BringIntoView();
             artLater.Stop();
             artLater.Start();
@@ -591,7 +602,7 @@ namespace Nagi.Core
             var gameId = focus == TrophiesFocus.Games && gameIndex < model.Games.Count ? model.Games[gameIndex].GameId
                 : focus == TrophiesFocus.Latest && latestIndex < model.Latest.Count ? model.Latest[latestIndex].Game.GameId : Guid.Empty;
             var game = gameId == Guid.Empty ? null : api.Database.Games.Get(gameId);
-            var name = game?.BackgroundImage ?? game?.CoverImage;
+            var name = game?.BackgroundImage;
             var path = string.IsNullOrEmpty(name) ? null : api.Database.GetFullFilePath(name);
             if (path == artShown) return;
             artShown = path;

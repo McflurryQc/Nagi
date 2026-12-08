@@ -35,6 +35,7 @@ namespace Nagi.Core
         public bool More { get; set; }
         public bool Loaded { get; set; }
         public bool Failed { get; set; }
+        internal DateTime? OfflineSince { get; set; }
 
         public bool Pages => Kind == StoreRowKind.Search || Kind == StoreRowKind.MostPlayed;
     }

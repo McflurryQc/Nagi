@@ -1815,8 +1815,17 @@ Ajouté à votre bibliothèque · {0}
 Activity
 Activité
 
-Recorded by GameActivity
-Enregistré par GameActivity
+Sort: {0}
+Tri : {0}
+
+1 wishlist game on sale
+1 jeu de votre liste de souhaits en solde
+
+{0} wishlist games on sale
+{0} jeux de votre liste de souhaits en solde
+
+last 30 days
+30 derniers jours
 
 Most played · Last 30 days
 Les plus joués · 30 derniers jours
@@ -1830,7 +1839,7 @@ Votre jeu le plus joué · {0} de jeu
 Rank {0} all time · {1} played
 Nº {0} depuis toujours · {1} de jeu
 
-Last 7 days
+last 7 days
 7 derniers jours
 
 Last 30 days

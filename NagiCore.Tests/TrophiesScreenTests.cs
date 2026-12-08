@@ -34,6 +34,14 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void GradeTotalsOmitUnearnedGrades()
+        {
+            var grade = Assert.Single(TrophyText.Grades(new[] { Game("Hades", Got(12, 0), Locked(1)) }));
+            Assert.Equal(TrophyGrade.Silver, grade.Grade);
+            Assert.Equal(1, grade.Count);
+        }
+
+        [Fact]
         public void LatestUnlocksAreNewestFirstAndCapped()
         {
             var latest = TrophyText.LatestOf(ThreeGames(), 2);
