@@ -73,6 +73,8 @@ namespace Nagi.Core
 
         public bool DetailsOpen => detailsVisible?.GetValue(viewModel, null) is bool open && open;
 
+        public bool CanOpenDetails => toggleDetails != null && entries != null && selectedGame != null;
+
         // Playnite's "game is running" view over the whole main window. Its view model's GameStatusVisible stays true after
         // the view is closed while the game runs, so the element itself says whether it shows.
         public bool GameStatusOpen
