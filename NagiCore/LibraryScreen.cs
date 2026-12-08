@@ -143,7 +143,7 @@ namespace Nagi.Core
         public const string ChipsName = "NagiLibraryChips";
         private const string TilePanelType = "FullscreenTilePanel";
         private const double Edge = 96;
-        private const double ListTop = 220;
+        private const double ListTop = 180;
         private const double FadeLength = 24;
         private static readonly TimeSpan SettleDelay = TimeSpan.FromMilliseconds(150);
 
