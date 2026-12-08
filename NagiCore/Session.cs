@@ -8,7 +8,6 @@ namespace Nagi.Core
     {
         public const string CloseLabel = "Close";
         public const string PlayAgainLabel = "Play again";
-        public const string SavesPlaceholder = "Not set up";
 
         public static string Length(ulong seconds)
         {

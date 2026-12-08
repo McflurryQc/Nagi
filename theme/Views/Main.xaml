@@ -1146,7 +1146,7 @@
     </Style>
 
     <!-- The card after a game. Nagi Core sets the model, marks the focused button through Tag and fades NagiSessionCardPanel.
-         Saves and View captures are placeholders until save backups and captures exist. -->
+         View captures is a placeholder until captures exist. -->
     <DataTemplate x:Key="NagiSessionCardTemplate">
         <Grid Background="{DynamicResource NagiScrimBrush}" TextElement.FontFamily="{DynamicResource NagiFont}"
               TextElement.Foreground="{DynamicResource NagiInkBrush}">
@@ -1171,7 +1171,7 @@
                         <TextBlock Text="{Binding Name}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource NagiMutedInkBrush}"
                                    VerticalAlignment="Bottom" Margin="18,0,0,20" TextTrimming="CharacterEllipsis" />
                     </DockPanel>
-                    <UniformGrid Rows="1" Margin="-7,32,-7,0">
+                    <UniformGrid Columns="2" Margin="-7,32,-7,0">
                         <Border Style="{StaticResource NagiSessionTileStyle}">
                             <StackPanel>
                                 <TextBlock Text="{DynamicResource NagiSayTotal}" FontSize="15" Foreground="{DynamicResource NagiMutedInkBrush}" />
@@ -1182,12 +1182,6 @@
                             <StackPanel>
                                 <TextBlock Text="{DynamicResource NagiSayNewTrophies}" FontSize="15" Foreground="{DynamicResource NagiMutedInkBrush}" />
                                 <TextBlock x:Name="Trophies" Text="{Binding Trophies}" FontSize="28" FontWeight="ExtraBold" Margin="0,4,0,0" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource NagiSessionTileStyle}" Opacity="0.45">
-                            <StackPanel>
-                                <TextBlock Text="{DynamicResource NagiSaySaves}" FontSize="15" Foreground="{DynamicResource NagiMutedInkBrush}" />
-                                <TextBlock Text="{DynamicResource NagiSayNotSetUp}" FontSize="28" FontWeight="ExtraBold" Margin="0,4,0,0" />
                             </StackPanel>
                         </Border>
                     </UniformGrid>
