@@ -16,7 +16,7 @@ namespace Nagi.Core
 
     // Which screen shows, and the top bar above it. Library is Playnite's own list: there Nagi claims View, LT, RT, LB, RB,
     // Up from the first row and the top bar's buttons, and Playnite keeps the rest. The theme shows each screen through
-    // NagiHomeVisibility, NagiLibraryVisibility and NagiFriendsVisibility.
+    // NagiLive.HomeVisibility, NagiLive.LibraryVisibility and NagiLive.FriendsVisibility.
     public sealed class NagiShell
     {
         public const string LibraryListName = "PART_ListGameItems";
@@ -29,7 +29,7 @@ namespace Nagi.Core
         private static readonly string[] StoreParts = { StoreScreen.HostName };
         private static readonly string[] ActivityParts = { ActivityScreen.HostName };
 
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly HomeScreen home;
         private readonly LibraryScreen library;
         private readonly TopBar topBar;
@@ -56,11 +56,11 @@ namespace Nagi.Core
         private StoreScreen store;
         private ActivityScreen activity;
 
-        public NagiShell(ResourceDictionary resources, InputRouter input, HomeScreen home, LibraryScreen library, TopBar topBar, HintBar hints,
+        public NagiShell(LiveState live, InputRouter input, HomeScreen home, LibraryScreen library, TopBar topBar, HintBar hints,
             SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion, GamePage page, RunningView runningView, SessionCard sessionCard, ProfilesScreen profiles,
             ThemesScreen themes)
         {
-            this.resources = resources;
+            this.live = live;
             this.home = home;
             this.library = library;
             this.topBar = topBar;
@@ -470,8 +470,8 @@ namespace Nagi.Core
 
         private void Publish()
         {
-            resources["NagiHomeVisibility"] = Current == NagiScreen.Home ? Visibility.Visible : Visibility.Collapsed;
-            resources["NagiLibraryVisibility"] = Current == NagiScreen.Library ? Visibility.Visible : Visibility.Collapsed;
+            live.HomeVisibility = Current == NagiScreen.Home ? Visibility.Visible : Visibility.Collapsed;
+            live.LibraryVisibility = Current == NagiScreen.Library ? Visibility.Visible : Visibility.Collapsed;
             friends?.Show(Current == NagiScreen.Friends);
             trophies?.Show(Current == NagiScreen.Trophies);
             store?.Show(Current == NagiScreen.Store);

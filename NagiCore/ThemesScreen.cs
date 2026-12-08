@@ -190,7 +190,7 @@ namespace Nagi.Core
         }
     }
 
-    // The Themes screen (NagiThemesHost, shown through NagiThemesVisibility) over Nagi settings. Moving through the
+    // The Themes screen (NagiThemesHost, shown through NagiLive.ThemesVisibility) over Nagi settings. Moving through the
     // palettes and changing a tile only preview a copy of the signed-in profile's settings; A saves the one value
     // chosen, and leaving puts the saved look back.
     public sealed class ThemesScreen
@@ -198,7 +198,7 @@ namespace Nagi.Core
         public const string HostName = "NagiThemesHost";
         public static readonly string[] TileRows = { "Accent", "Corners", "Motion" };
 
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly SettingsStore store;
         private readonly MotionPublisher motion;
         private readonly Action<NagiSettings> preview;
@@ -211,10 +211,10 @@ namespace Nagi.Core
         private ThemesFocus focus;
         private NagiSettings trial;
 
-        public ThemesScreen(ResourceDictionary resources, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes,
+        public ThemesScreen(LiveState live, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes,
             Action<NagiSettings> preview, Func<string> profileName, Func<ThemePreview> homePreview)
         {
-            this.resources = resources;
+            this.live = live;
             this.store = store;
             this.motion = motion;
             this.preview = preview;
@@ -241,7 +241,7 @@ namespace Nagi.Core
             {
                 if (IsOpen && focus.Mode != ThemesMode.Editing) Refresh();
             };
-            resources["NagiThemesVisibility"] = Visibility.Collapsed;
+            live.ThemesVisibility = Visibility.Collapsed;
         }
 
         public event Action Closed;
@@ -281,7 +281,7 @@ namespace Nagi.Core
             model.Preview = homePreview?.Invoke() ?? ThemePreview.Empty;
             Refresh();
             ShowFocus();
-            resources["NagiThemesVisibility"] = Visibility.Visible;
+            live.ThemesVisibility = Visibility.Visible;
             var fade = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Move) { EasingFunction = motion.MoveEase });
             host.BeginAnimation(UIElement.OpacityProperty, fade);
             NagiLog.Info($"Themes: opened on {palettes[focus.Palette].Id} for {model.Heading}");
@@ -419,7 +419,7 @@ namespace Nagi.Core
             if (focus.Mode == ThemesMode.Editing) StopEditing(false);
             preview(store.Current);
             IsOpen = false;
-            resources["NagiThemesVisibility"] = Visibility.Collapsed;
+            live.ThemesVisibility = Visibility.Collapsed;
             NagiLog.Info("Themes: closed with " + store.Current.Palette);
             Closed?.Invoke();
             if (leaveSettings) LeftSettings?.Invoke();

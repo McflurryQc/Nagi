@@ -50,13 +50,12 @@ namespace Nagi.Core
     {
         public const string HostName = "NagiIntro";
         public const string LockupName = "NagiIntroLockup";
-        public const string VisibilityKey = "NagiIntroVisibility";
 
         // From the start of the fade in to the start of the fade out.
         public static readonly TimeSpan Hold = TimeSpan.FromSeconds(1.3);
         private const double StartScale = 0.94;
 
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly MotionPublisher motion;
         private readonly IntroSteps steps;
         private readonly DispatcherTimer hold;
@@ -64,12 +63,12 @@ namespace Nagi.Core
         private IDisposable listening;
         private InputRouter router;
 
-        public StartupIntro(ResourceDictionary resources, MotionPublisher motion, bool wanted)
+        public StartupIntro(LiveState live, MotionPublisher motion, bool wanted)
         {
-            this.resources = resources;
+            this.live = live;
             this.motion = motion;
             steps = new IntroSteps(wanted);
-            resources[VisibilityKey] = wanted ? Visibility.Visible : Visibility.Collapsed;
+            live.IntroVisibility = wanted ? Visibility.Visible : Visibility.Collapsed;
             hold = new DispatcherTimer { Interval = Hold };
             hold.Tick += (s, e) =>
             {
@@ -149,7 +148,7 @@ namespace Nagi.Core
             listening?.Dispose();
             listening = null;
             steps.Done();
-            resources[VisibilityKey] = Visibility.Collapsed;
+            live.IntroVisibility = Visibility.Collapsed;
         }
     }
 }

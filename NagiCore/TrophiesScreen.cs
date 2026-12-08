@@ -218,7 +218,7 @@ namespace Nagi.Core
         }
     }
 
-    // The Trophies section (NagiTrophiesHost, shown through NagiTrophiesVisibility): the totals, the latest unlocks and
+    // The Trophies section (NagiTrophiesHost, shown through NagiLive.TrophiesVisibility): the totals, the latest unlocks and
     // every game with trophies. A opens a game's page on its Trophies tab; Start orders the games. Focus is drawn from
     // the model; the host's NagiTrophiesFocus holds keyboard focus.
     public sealed class TrophiesScreen
@@ -238,7 +238,7 @@ namespace Nagi.Core
         private static TrophyGameOrder order;
 
         private readonly IPlayniteAPI api;
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly TrophyStore store;
         private readonly MotionPublisher motion;
         private readonly TrophiesModel model = new TrophiesModel();
@@ -254,13 +254,13 @@ namespace Nagi.Core
         private IReadOnlyList<TrophySet> shownSets;
         private string artShown;
 
-        public TrophiesScreen(IPlayniteAPI api, ResourceDictionary resources, TrophyStore store, MotionPublisher motion)
+        public TrophiesScreen(IPlayniteAPI api, LiveState live, TrophyStore store, MotionPublisher motion)
         {
             this.api = api;
-            this.resources = resources;
+            this.live = live;
             this.store = store;
             this.motion = motion;
-            resources["NagiTrophiesVisibility"] = Visibility.Collapsed;
+            live.TrophiesVisibility = Visibility.Collapsed;
             artLater = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
             artLater.Tick += (s, e) =>
             {
@@ -308,7 +308,7 @@ namespace Nagi.Core
         public void Show(bool shown)
         {
             IsShown = shown;
-            resources["NagiTrophiesVisibility"] = shown ? Visibility.Visible : Visibility.Collapsed;
+            live.TrophiesVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
             if (!shown)
             {
                 model.OrderOpen = false;

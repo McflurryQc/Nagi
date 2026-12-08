@@ -201,14 +201,14 @@ namespace Nagi.Core
         }
     }
 
-    // A game's store page over the Store section (NagiStorePageVisibility): the tile's name, picture and price at once,
+    // A game's store page over the Store section (NagiLive.StorePageVisibility): the tile's name, picture and price at once,
     // then Steam's details, reviews and players online. B returns to the tile it was opened from.
     public sealed class StorePage
     {
         private const int ShotDecodeWidth = 480;
         private const int BackgroundDecodeWidth = 1920;
 
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly StoreClient client;
         private readonly StorePictures pictures;
         private readonly Func<int, Task<int?>> playersOnline;
@@ -224,21 +224,21 @@ namespace Nagi.Core
         private int opened;
         private bool changing;
 
-        public StorePage(ResourceDictionary resources, StoreClient client, StorePictures pictures, Func<int, Task<int?>> playersOnline, Func<bool> showPlayers,
+        public StorePage(LiveState live, StoreClient client, StorePictures pictures, Func<int, Task<int?>> playersOnline, Func<bool> showPlayers,
             Func<StoreGame, Guid?> ownedGame, Dispatcher dispatcher, StoreWishlist wishlist, Func<bool> signedIn, StorePrices prices = null, Func<bool> keyshops = null)
         {
             this.prices = prices;
             this.keyshops = keyshops ?? (() => true);
             this.wishlist = wishlist;
             this.signedIn = signedIn;
-            this.resources = resources;
+            this.live = live;
             this.client = client;
             this.pictures = pictures;
             this.playersOnline = playersOnline;
             this.showPlayers = showPlayers;
             this.ownedGame = ownedGame;
             this.dispatcher = dispatcher;
-            resources["NagiStorePageVisibility"] = Visibility.Collapsed;
+            live.StorePageVisibility = Visibility.Collapsed;
         }
 
         public event Action Changed;
@@ -296,7 +296,7 @@ namespace Nagi.Core
             model.ShowWishlist = wishlist != null && signedIn() && Main != StoreMainButton.Play;
             if (model.ShowWishlist) ShowWishlist(model, opened);
             shotIndex = 0;
-            resources["NagiStorePageVisibility"] = Visibility.Visible;
+            live.StorePageVisibility = Visibility.Visible;
             NagiLog.Info($"Store page: {tile.Game.AppId}, {Main}");
             Changed?.Invoke();
             LoadDetails(model, country, opened);
@@ -308,7 +308,7 @@ namespace Nagi.Core
             if (Model == null) return;
             var model = Model;
             Model = null;
-            resources["NagiStorePageVisibility"] = Visibility.Collapsed;
+            live.StorePageVisibility = Visibility.Collapsed;
             Closed?.Invoke(model);
         }
 

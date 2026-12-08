@@ -65,13 +65,13 @@ namespace Nagi.Core
         public bool Active { get => active; set => Set(ref active, value); }
     }
 
-    // The Store's search over the section (NagiStoreSearchVisibility): the text, Nagi's keyboard with Search on its last
+    // The Store's search over the section (NagiLive.StoreSearchVisibility): the text, Nagi's keyboard with Search on its last
     // key, a real keyboard through ITextEntry, and the results as tiles above the keys. What is typed is never logged.
     public sealed class StoreSearch : ITextEntry
     {
         private const int MaxText = 60;
 
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly StoreClient client;
         private readonly Func<string> country;
         private readonly Func<StoreGame, bool> owned;
@@ -85,10 +85,10 @@ namespace Nagi.Core
         private int resultIndex;
         private bool caps;
 
-        public StoreSearch(ResourceDictionary resources, StoreClient client, Func<string> country, Func<StoreGame, bool> owned,
+        public StoreSearch(LiveState live, StoreClient client, Func<string> country, Func<StoreGame, bool> owned,
             Action<List<StoreTile>> loadPictures, InputRouter input, Func<bool> canType, Dispatcher dispatcher)
         {
-            this.resources = resources;
+            this.live = live;
             this.client = client;
             this.country = country;
             this.owned = owned;
@@ -96,7 +96,7 @@ namespace Nagi.Core
             this.input = input;
             this.canType = canType;
             this.dispatcher = dispatcher;
-            resources["NagiStoreSearchVisibility"] = Visibility.Collapsed;
+            live.StoreSearchVisibility = Visibility.Collapsed;
             ticker = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromMilliseconds(100) };
             ticker.Tick += (s, e) =>
             {
@@ -132,7 +132,7 @@ namespace Nagi.Core
             resultIndex = 0;
             pause.Ask();
             input.TextEntry = this;
-            resources["NagiStoreSearchVisibility"] = Visibility.Visible;
+            live.StoreSearchVisibility = Visibility.Visible;
             ticker.Start();
             ShowFocus();
             NagiLog.Info("Store: search opened");
@@ -145,7 +145,7 @@ namespace Nagi.Core
             ticker.Stop();
             pause.Ask();
             if (input.TextEntry == this) input.TextEntry = null;
-            resources["NagiStoreSearchVisibility"] = Visibility.Collapsed;
+            live.StoreSearchVisibility = Visibility.Collapsed;
             Changed?.Invoke();
         }
 

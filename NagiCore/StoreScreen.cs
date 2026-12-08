@@ -133,7 +133,7 @@ namespace Nagi.Core
         }
     }
 
-    // The Store section (NagiStoreHost, shown through NagiStoreVisibility): Steam's store in tabs of rows. LB/RB change
+    // The Store section (NagiStoreHost, shown through NagiLive.StoreVisibility): Steam's store in tabs of rows. LB/RB change
     // tab; A opens a game's store page. Rows load one after another in the tab's order and join the end of the list as
     // they come; genre rows go one at a time, so a tab of 22 searches doesn't make Steam turn Nagi away.
     public sealed class StoreScreen
@@ -151,7 +151,7 @@ namespace Nagi.Core
         private const double Room = 10;
 
         private readonly IPlayniteAPI api;
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly MotionPublisher motion;
         private readonly StoreClient client;
         private readonly StoreLists lists;
@@ -185,7 +185,7 @@ namespace Nagi.Core
         private int generation;
         private string artShown;
 
-        public StoreScreen(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, StoreClient client, StoreLists lists, StorePictures pictures,
+        public StoreScreen(IPlayniteAPI api, LiveState live, MotionPublisher motion, StoreClient client, StoreLists lists, StorePictures pictures,
             Func<string> chosenCountry, Func<bool> signedIn, StoreWishlist wishlist, Func<int, Task<int?>> playersOnline, Func<bool> showPlayers, InputRouter input,
             StorePrices prices = null, StoreShops shops = null, Func<bool> keyshops = null)
         {
@@ -193,7 +193,7 @@ namespace Nagi.Core
             Prices = prices;
             Shops = shops;
             this.keyshops = keyshops ?? (() => true);
-            this.resources = resources;
+            this.live = live;
             this.motion = motion;
             this.client = client;
             this.lists = lists;
@@ -201,10 +201,10 @@ namespace Nagi.Core
             this.chosenCountry = chosenCountry;
             this.signedIn = signedIn;
             Wishlist = wishlist;
-            Page = new StorePage(resources, client, pictures, playersOnline, showPlayers, game => owned.Find(game), Dispatcher.CurrentDispatcher, wishlist, signedIn,
+            Page = new StorePage(live, client, pictures, playersOnline, showPlayers, game => owned.Find(game), Dispatcher.CurrentDispatcher, wishlist, signedIn,
                 prices, this.keyshops);
             Page.WishlistChanged += ForgetWishlist;
-            Search = new StoreSearch(resources, client, () => Country, game => owned.Has(game), LoadPictures, input,
+            Search = new StoreSearch(live, client, () => Country, game => owned.Has(game), LoadPictures, input,
                 () => IsShown && !Page.IsOpen && Application.Current?.MainWindow?.IsActive == true, Dispatcher.CurrentDispatcher);
             Search.Changed += () =>
             {
@@ -219,7 +219,7 @@ namespace Nagi.Core
                 BringShotIntoView(Page.ShotIndex);
                 FocusMoved?.Invoke();
             };
-            AllPrices = new StoreAllPrices(resources, shops, Dispatcher.CurrentDispatcher);
+            AllPrices = new StoreAllPrices(live, shops, Dispatcher.CurrentDispatcher);
             Page.AllPricesRequested += page => AllPrices.Open(page, Country);
             AllPrices.Changed += () =>
             {
@@ -239,7 +239,7 @@ namespace Nagi.Core
                 if (CurrentTab == StoreTabs.Wishlist && !tabRows.ContainsKey(StoreTabs.Wishlist)) OpenTab(tabIndex, false);
                 else ShowFocus();
             };
-            resources["NagiStoreVisibility"] = Visibility.Collapsed;
+            live.StoreVisibility = Visibility.Collapsed;
             artLater = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
             artLater.Tick += (s, e) =>
             {
@@ -310,7 +310,7 @@ namespace Nagi.Core
         public void Show(bool shown)
         {
             IsShown = shown;
-            resources["NagiStoreVisibility"] = shown ? Visibility.Visible : Visibility.Collapsed;
+            live.StoreVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
             if (!shown)
             {
                 artLater.Stop();

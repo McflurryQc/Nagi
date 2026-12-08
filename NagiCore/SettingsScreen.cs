@@ -43,13 +43,13 @@ namespace Nagi.Core
 
     }
 
-    // Nagi settings over the whole screen (NagiSettingsHost, shown through NagiSettingsVisibility): groups on the left,
+    // Nagi settings over the whole screen (NagiSettingsHost, shown through NagiLive.SettingsVisibility): groups on the left,
     // the current group's rows on the right. The Quick menu opens it; B goes back to the groups, then closes. Every change goes through the settings store, which saves it and applies it at once.
     public sealed class SettingsScreen
     {
         public const string HostName = "NagiSettingsHost";
 
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly SettingsStore store;
         private readonly MotionPublisher motion;
         private readonly List<SettingsGroup> groups;
@@ -62,11 +62,11 @@ namespace Nagi.Core
         private int rowIndex;
         private bool inRows;
 
-        public SettingsScreen(ResourceDictionary resources, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version,
+        public SettingsScreen(LiveState live, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version,
             Func<NagiSettings, KeySource> keys = null, Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null,
             StreamDevices streams = null)
         {
-            this.resources = resources;
+            this.live = live;
             this.store = store;
             this.motion = motion;
             groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused);
@@ -92,7 +92,7 @@ namespace Nagi.Core
             RefreshStreaming();
             Refresh();
             ShowFocus();
-            resources["NagiSettingsVisibility"] = Visibility.Collapsed;
+            live.SettingsVisibility = Visibility.Collapsed;
         }
 
         public event Action Closed;
@@ -219,7 +219,7 @@ namespace Nagi.Core
             inRows = false;
             devicePage = null;
             ShowFocus();
-            resources["NagiSettingsVisibility"] = Visibility.Visible;
+            live.SettingsVisibility = Visibility.Visible;
             var fade = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Move) { EasingFunction = motion.MoveEase });
             host.BeginAnimation(UIElement.OpacityProperty, fade);
             NagiLog.Info("Settings: opened");
@@ -229,7 +229,7 @@ namespace Nagi.Core
         {
             if (!IsOpen) return;
             IsOpen = false;
-            resources["NagiSettingsVisibility"] = Visibility.Collapsed;
+            live.SettingsVisibility = Visibility.Collapsed;
             Closed?.Invoke();
         }
 

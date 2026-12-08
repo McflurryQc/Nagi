@@ -94,7 +94,7 @@ namespace Nagi.Core
                 if (!(key is string name) || !name.StartsWith("NagiSay", StringComparison.Ordinal) || !(dictionary[key] is string english)) continue;
                 var text = Say(english);
                 if (text == english) continue;
-                top[name] = text;
+                ResourceWriter.Set(top, name, text);
                 said++;
             }
 

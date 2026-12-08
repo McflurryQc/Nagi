@@ -49,20 +49,20 @@ namespace Nagi.Core
         }
     }
 
-    // Publishes what the theme's top bar shows: the sections (NagiSections), the clock (NagiClockText,
-    // NagiClockVisibility), whether the status pill shows (NagiStatusVisibility) and the user's initial (NagiUserInitial).
+    // Publishes what the theme's top bar shows: the sections (NagiSections) and the user's initial (NagiUserInitial)
+    // once, and the clock, the status pill and the friends pill through NagiLive.
     public sealed class TopBar
     {
         public const string ElementName = "NagiTopBar";
 
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly DispatcherTimer clock;
         private bool clockOn = true;
         private bool batteryShown;
 
-        public TopBar(ResourceDictionary resources, Dispatcher dispatcher)
+        public TopBar(ResourceDictionary resources, LiveState live, Dispatcher dispatcher)
         {
-            this.resources = resources;
+            this.live = live;
             Sections = new List<SectionItem>
             {
                 new SectionItem(NagiScreen.Home, "Home", screen => Picked?.Invoke(screen)),
@@ -72,9 +72,9 @@ namespace Nagi.Core
                 new SectionItem(NagiScreen.Store, "Store", screen => Picked?.Invoke(screen)),
                 new SectionItem(NagiScreen.Activity, "Activity", screen => Picked?.Invoke(screen))
             };
-            resources["NagiSections"] = Sections;
-            resources["NagiUserInitial"] = InitialOf(Environment.UserName);
-            resources["NagiFriendsPillOpen"] = new ActionCommand(() => Picked?.Invoke(NagiScreen.Friends));
+            ResourceWriter.Set(resources, "NagiSections", Sections);
+            ResourceWriter.Set(resources, "NagiUserInitial", InitialOf(Environment.UserName));
+            ResourceWriter.Set(resources, "NagiFriendsPillOpen", new ActionCommand(() => Picked?.Invoke(NagiScreen.Friends)));
             ShowFriends(null);
             ShowUnread(0);
             clock = new DispatcherTimer(DispatcherPriority.Background, dispatcher);
@@ -105,7 +105,7 @@ namespace Nagi.Core
         public void Apply(NagiSettings settings)
         {
             clockOn = settings.Clock;
-            resources["NagiClockVisibility"] = clockOn ? Visibility.Visible : Visibility.Collapsed;
+            live.ClockVisibility = clockOn ? Visibility.Visible : Visibility.Collapsed;
             PublishStatus();
             Tick();
         }
@@ -113,15 +113,15 @@ namespace Nagi.Core
         // Null hides the pill: signed out of Steam, or the friend list not there yet.
         public void ShowFriends(int? online)
         {
-            resources["NagiFriendsPillVisibility"] = online == null ? Visibility.Collapsed : Visibility.Visible;
-            resources["NagiFriendsOnlineText"] = (online ?? 0).ToString(Words.Culture);
-            resources["NagiFriendsOnlineDot"] = online > 0 ? Visibility.Visible : Visibility.Collapsed;
+            live.FriendsPillVisibility = online == null ? Visibility.Collapsed : Visibility.Visible;
+            live.FriendsOnlineText = (online ?? 0).ToString(Words.Culture);
+            live.FriendsOnlineDot = online > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         public void ShowUnread(int friends)
         {
-            resources["NagiFriendsUnreadText"] = friends.ToString(Words.Culture);
-            resources["NagiFriendsUnreadVisibility"] = friends > 0 ? Visibility.Visible : Visibility.Collapsed;
+            live.FriendsUnreadText = friends.ToString(Words.Culture);
+            live.FriendsUnreadVisibility = friends > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         public void ShowBattery(bool shown)
@@ -130,7 +130,7 @@ namespace Nagi.Core
             PublishStatus();
         }
 
-        private void PublishStatus() => resources["NagiStatusVisibility"] = clockOn || batteryShown ? Visibility.Visible : Visibility.Collapsed;
+        private void PublishStatus() => live.StatusVisibility = clockOn || batteryShown ? Visibility.Visible : Visibility.Collapsed;
 
         public static string InitialOf(string userName) =>
             string.IsNullOrWhiteSpace(userName) ? "?" : userName.Trim().Substring(0, 1).ToUpper(CultureInfo.CurrentCulture);
@@ -167,7 +167,7 @@ namespace Nagi.Core
             clock.Stop();
             if (!clockOn) return;
             var now = DateTime.Now;
-            resources["NagiClockText"] = ClockText(now, WindowsCulture());
+            live.ClockText = ClockText(now, WindowsCulture());
             clock.Interval = TimeSpan.FromSeconds(60 - now.Second) - TimeSpan.FromMilliseconds(now.Millisecond) + TimeSpan.FromMilliseconds(50);
             clock.Start();
         }

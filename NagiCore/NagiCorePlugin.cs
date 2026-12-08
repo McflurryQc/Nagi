@@ -93,21 +93,23 @@ namespace Nagi.Core
             app.Dispatcher.Invoke(() =>
             {
                 TranslateTheme(app);
+                var live = new LiveState();
+                ResourceWriter.Set(app.Resources, "NagiLive", live);
                 var appearance = new AppearancePublisher(app.Resources, palettes);
                 var streams = new StreamDevices(new StreamDeviceStore(DataDir), app.Dispatcher);
                 motion = new MotionPublisher(app.Resources);
-                intro = new StartupIntro(app.Resources, motion, Settings.Current.StartupLogo);
+                intro = new StartupIntro(live, motion, Settings.Current.StartupLogo);
                 glass = new GlassSurfaces(app.Dispatcher, motion, path => api.Database.GetFullFilePath(path));
                 Input = new InputRouter(app.Dispatcher);
-                topBar = new TopBar(app.Resources, app.Dispatcher);
-                hints = new HintBar(app.Resources);
+                topBar = new TopBar(app.Resources, live, app.Dispatcher);
+                hints = new HintBar(app.Resources, live);
                 steam = new SteamAccount(app.Dispatcher, DataDir);
                 trophies = new TrophyStore(() => TrophySource.Find(api), action => app.Dispatcher.BeginInvoke(action));
                 trophySetup = new TrophySetup(api, trophies, Path.Combine(DataDir, "trophy-setup.txt"),
                     () => shell != null && shell.NagiInFront && !api.Database.Games.Any(g => g.IsRunning || g.IsLaunching),
                     () => steam.SignedIn && steam.Connection.SteamId != 0 ? steam.Connection.SteamId.ToString() : null, app.Dispatcher);
                 steam.UseProfileFolder(Path.GetDirectoryName(Settings.FilePath));
-                var settingsScreen = new SettingsScreen(app.Resources, Settings, motion, palettes, version, keys.SourceFor,
+                var settingsScreen = new SettingsScreen(live, Settings, motion, palettes, version, keys.SourceFor,
                     () => steam.SignedIn ? Words.Say("Signed in as {0}", steam.Connection.Login.AccountName) : null,
                     purpose => purpose == SecretPurpose.GgDeals ? prices.KeyRefused : purpose == SecretPurpose.IsThereAnyDeal && shops.KeyRefused,
                     streams);
@@ -120,7 +122,7 @@ namespace Nagi.Core
                     effectivePerformance = effective.PerformanceMode;
                     Publish(appearance, glass, motion, topBar, hints, effective);
                 };
-                var themesScreen = new ThemesScreen(app.Resources, Settings, motion, palettes, publishDisplay,
+                var themesScreen = new ThemesScreen(live, Settings, motion, palettes, publishDisplay,
                     () => profiles.SignedIn?.Name, () => home?.ThemePreview());
                 settingsScreen.ThemesRequested += themesScreen.Open;
                 themesScreen.LeftSettings += settingsScreen.Close;
@@ -128,14 +130,14 @@ namespace Nagi.Core
                 var keyRow = settingsScreen.Row("SteamGridDB key");
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
                 UseStoreKeys(api, app, settingsScreen);
-                page = new GamePage(api, app.Resources, motion, running, () => Settings.Current);
-                profilesScreen = new ProfilesScreen(api, app.Resources, motion, profiles);
-                var quickMenu = new QuickMenu(api, app.Resources, motion, running, settingsScreen, () => shell != null && shell.NagiInFront,
+                page = new GamePage(api, app.Resources, live, motion, running, () => Settings.Current);
+                profilesScreen = new ProfilesScreen(api, live, motion, profiles);
+                var quickMenu = new QuickMenu(api, live, motion, running, settingsScreen, () => shell != null && shell.NagiInFront,
                     () => profiles.SignedIn?.Name, () => profilesScreen.Open(false), streams);
                 launch = new LaunchWatch(api, app.Dispatcher);
-                runningView = new RunningView(api, app.Resources, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen);
-                sessionCard = new SessionCard(api, app.Resources, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);
-                shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
+                runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen);
+                sessionCard = new SessionCard(api, live, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);
+                shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
                     library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current)), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen);
                 shell.Streams = streams;
                 UseStreamSetup(api, streams, settingsScreen);
@@ -158,16 +160,16 @@ namespace Nagi.Core
                 Input.Listen(themesScreen.Handle, themesScreen.Owns);
                 Input.Listen(profilesScreen.Handle, profilesScreen.Owns);
                 intro.Listen(Input);
-                StartFriends(api, app, settingsScreen);
-                shell.UseTrophies(new TrophiesScreen(api, app.Resources, trophies, motion));
-                StartStore(api, app, version);
-                shell.UseActivity(new ActivityScreen(api, app.Resources, motion));
+                StartFriends(api, app, live, settingsScreen);
+                shell.UseTrophies(new TrophiesScreen(api, live, trophies, motion));
+                StartStore(api, app, live, version);
+                shell.UseActivity(new ActivityScreen(api, live, motion));
                 sounds = new SoundBoard(Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId, "Audio"), api.Paths.ConfigurationPath);
                 sounds.Apply(Settings.Current);
                 Input.Delivering += sounds.Delivering;
                 Input.Delivered += (input, taken) => sounds.Delivered(input, taken, quickMenu.IsOpen);
                 Input.PassedToPlaynite += sounds.PassedToPlaynite;
-                app.Resources["NagiCoreNoticeVisibility"] = Visibility.Collapsed;
+                ResourceWriter.Set(app.Resources, "NagiCoreNoticeVisibility", Visibility.Collapsed);
                 publishDisplay(Settings.Current);
                 var effectiveCoverSize = streams.Effective(Settings.Current).CoverSize;
                 streams.Changed += () =>
@@ -205,7 +207,7 @@ namespace Nagi.Core
 
         // Steam friends for the signed-in profile: the Friends section, the sign-in screen, the top bar's pill, friends on
         // Home and the game page, and the activity pop-ups.
-        private void StartFriends(IPlayniteAPI api, Application app, SettingsScreen settingsScreen)
+        private void StartFriends(IPlayniteAPI api, Application app, LiveState live, SettingsScreen settingsScreen)
         {
             var onGames = new FriendsOnGames(steam, SteamLibraryNames(api));
             home.Friends = onGames;
@@ -214,9 +216,9 @@ namespace Nagi.Core
             onGames.Watch(() => home.ShownGames);
             onGames.Watch(() => new[] { library.ShownGame });
             onGames.Watch(() => page.ShownGames);
-            var friendsScreen = new FriendsScreen(app.Resources, steam, onGames);
-            var signInScreen = new SteamSignInScreen(app.Resources, steam);
-            var chat = new ChatScreen(app.Resources, steam, onGames, Input, () => shell.ChatInFront);
+            var friendsScreen = new FriendsScreen(live, steam, onGames);
+            var signInScreen = new SteamSignInScreen(live, steam);
+            var chat = new ChatScreen(live, steam, onGames, Input, () => shell.ChatInFront);
             shell.UseFriends(friendsScreen, signInScreen, chat);
             Input.Listen(signInScreen.Handle, signInScreen.Owns);
             Input.Listen(chat.Handle, chat.Owns);
@@ -260,10 +262,10 @@ namespace Nagi.Core
         }
 
         // The Store section: Steam's store, its pictures and the last lists kept in the data folder.
-        private void StartStore(IPlayniteAPI api, Application app, string version)
+        private void StartStore(IPlayniteAPI api, Application app, LiveState live, string version)
         {
             var players = new PlayerCountClient(version);
-            store = new StoreScreen(api, app.Resources, motion, StoreClient.Web(version), new StoreLists(DataDir),
+            store = new StoreScreen(api, live, motion, StoreClient.Web(version), new StoreLists(DataDir),
                 StorePictures.Web(Path.Combine(DataDir, "Store", "Pictures"), version), () => Settings.Current.StoreCountry, () => steam != null && steam.SignedIn,
                 new StoreWishlist(steam.Connection), id => players.Fetch(id), () => Settings.Current.PlayersOnline, Input,
                 prices, shops, () => Settings.Current.KeyshopPrices);

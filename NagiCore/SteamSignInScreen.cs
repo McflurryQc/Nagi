@@ -37,23 +37,23 @@ namespace Nagi.Core
     }
 
     // Signing the profile in to Steam with a QR code the Steam mobile app scans and approves (NagiSignInHost, shown
-    // through NagiSignInVisibility). It takes every button while open: B cancels and saves nothing; after a denied or
+    // through NagiLive.SignInVisibility). It takes every button while open: B cancels and saves nothing; after a denied or
     // expired code, or with Steam out of reach, A starts again with a new code.
     public sealed class SteamSignInScreen
     {
         public const string HostName = "NagiSignInHost";
 
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly SteamAccount steam;
         private readonly SignInModel model = new SignInModel();
         private ContentControl host;
         private SteamSignIn signIn;
 
-        public SteamSignInScreen(ResourceDictionary resources, SteamAccount steam)
+        public SteamSignInScreen(LiveState live, SteamAccount steam)
         {
-            this.resources = resources;
+            this.live = live;
             this.steam = steam;
-            resources["NagiSignInVisibility"] = Visibility.Collapsed;
+            live.SignInVisibility = Visibility.Collapsed;
         }
 
         // True when the profile is now signed in.
@@ -78,7 +78,7 @@ namespace Nagi.Core
         {
             if (host == null || steam.Connection.Login == null || IsOpen) return;
             IsOpen = true;
-            resources["NagiSignInVisibility"] = Visibility.Visible;
+            live.SignInVisibility = Visibility.Visible;
             Begin();
             NagiLog.Info("Steam sign-in: opened");
         }
@@ -152,7 +152,7 @@ namespace Nagi.Core
             signIn?.Cancel();
             signIn = null;
             IsOpen = false;
-            resources["NagiSignInVisibility"] = Visibility.Collapsed;
+            live.SignInVisibility = Visibility.Collapsed;
             NagiLog.Info("Steam sign-in: " + (approved ? "closed, signed in" : "cancelled"));
             Closed?.Invoke(approved);
         }

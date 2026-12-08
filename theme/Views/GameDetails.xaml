@@ -161,8 +161,8 @@
                         </Border>
 
                         <!-- Without Nagi Core: the name and Playnite's own buttons; the description shows under them. -->
-                        <StackPanel Grid.Row="1" Margin="72,0,72,32" VerticalAlignment="Bottom"
-                                    Visibility="{DynamicResource NagiGamePagePlayniteVisibility}">
+                        <StackPanel Tag="{DynamicResource NagiLive}" Grid.Row="1" Margin="72,0,72,32" VerticalAlignment="Bottom"
+                                    Visibility="{Binding Tag.GamePagePlayniteVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}">
                             <TextBlock Text="{Binding DisplayName}" FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold"
                                        FontSize="{DynamicResource NagiTextDisplay}" Foreground="{DynamicResource NagiInkBrush}"
                                        TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="90"
@@ -173,8 +173,8 @@
                                           Content="{DynamicResource LOCGameOptions}" />
                             </StackPanel>
                         </StackPanel>
-                        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                    Margin="0,0,72,0" Visibility="{DynamicResource NagiGamePagePlayniteVisibility}"
+                        <StackPanel Tag="{DynamicResource NagiLive}" Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    Margin="0,0,72,0" Visibility="{Binding Tag.GamePagePlayniteVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}"
                                     TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontSize="18"
                                     TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource NagiMutedInkBrush}">
                             <ContentControl ContentTemplate="{DynamicResource ButtonPromptA}" Focusable="False" VerticalAlignment="Center" />
@@ -184,7 +184,7 @@
                         </StackPanel>
 
                         <!-- Nagi Core sets this layer's DataContext to the page's model and shows it. -->
-                        <Grid x:Name="NagiGamePage" Grid.RowSpan="5" Visibility="{DynamicResource NagiGamePageVisibility}"
+                        <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiGamePage" Grid.RowSpan="5" Visibility="{Binding Tag.GamePageVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                               TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="96" />
@@ -195,8 +195,8 @@
                             </Grid.RowDefinitions>
 
                             <DockPanel Margin="72,0" VerticalAlignment="Center">
-                                <TextBlock DockPanel.Dock="Right" Text="{DynamicResource NagiClockText}" FontSize="24" FontWeight="Bold"
-                                           Visibility="{DynamicResource NagiClockVisibility}" VerticalAlignment="Center" />
+                                <TextBlock Tag="{DynamicResource NagiLive}" DockPanel.Dock="Right" Text="{Binding Tag.ClockText, RelativeSource={RelativeSource Self}, FallbackValue=''}" FontSize="24" FontWeight="Bold"
+                                           Visibility="{Binding Tag.ClockVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}" VerticalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource NagiMutedInkBrush}">
                                     <Path Data="{DynamicResource NagiIconChevronLeft}" Style="{DynamicResource NagiIconStyle}"
                                           Stroke="{DynamicResource NagiMutedInkBrush}" VerticalAlignment="Center" />

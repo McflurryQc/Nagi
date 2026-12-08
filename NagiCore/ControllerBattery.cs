@@ -121,8 +121,8 @@ namespace Nagi.Core
         {
             this.dispatcher = dispatcher;
             enabled = settings.ControllerBattery;
-            resources[ResourceName] = Shown;
-            resources[OpenCommandName] = new ActionCommand(Open);
+            ResourceWriter.Set(resources, ResourceName, Shown);
+            ResourceWriter.Set(resources, OpenCommandName, new ActionCommand(Open));
             timer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = Every };
             timer.Tick += (s, e) => Read();
         }

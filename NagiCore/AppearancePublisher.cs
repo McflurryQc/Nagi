@@ -26,8 +26,8 @@ namespace Nagi.Core
             }
 
             if (Palette.TryParseColor(settings.Accent, out var accent)) SetColor("Accent", accent);
-            resources["NagiCornerRadius"] = new CornerRadius(settings.Corners);
-            resources["NagiCornerSize"] = (double)settings.Corners;
+            ResourceWriter.Set(resources, "NagiCornerRadius", new CornerRadius(settings.Corners));
+            ResourceWriter.Set(resources, "NagiCornerSize", (double)settings.Corners);
             return palette;
         }
 
@@ -35,8 +35,8 @@ namespace Nagi.Core
         {
             var brush = new SolidColorBrush(color);
             brush.Freeze();
-            resources[Palette.ResourceKey(role)] = color;
-            resources["Nagi" + role + "Brush"] = brush;
+            ResourceWriter.Set(resources, Palette.ResourceKey(role), color);
+            ResourceWriter.Set(resources, "Nagi" + role + "Brush", brush);
         }
     }
 }

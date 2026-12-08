@@ -331,28 +331,8 @@
     <QuinticEase x:Key="NagiEaseMove" EasingMode="EaseOut" />
 
     <Visibility x:Key="NagiCoreNoticeVisibility">Visible</Visibility>
-    <!-- Without Nagi Core the theme is Playnite's library; Nagi Core shows Home and switches between them. -->
-    <Visibility x:Key="NagiHomeVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiLibraryVisibility">Visible</Visibility>
-    <Visibility x:Key="NagiSettingsVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiThemesVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiQuickMenuVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiSessionCardVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiIntroVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiProfilesVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiFriendsVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiTrophiesVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiStoreVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiActivityVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiStorePageVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiStoreSearchVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiStorePricesVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiChatVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiFriendsUnreadVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiSignInVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiFriendsPillVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiFriendsOnlineDot">Collapsed</Visibility>
-    <sys:String x:Key="NagiFriendsOnlineText">0</sys:String>
+    <!-- Bind to Tag on Self so NagiLive can update each property; the fallback applies without Nagi Core. -->
+    <sys:String x:Key="NagiLive"></sys:String>
     <!-- Profile avatars: a letter on one of eight colors (Nagi Core picks the index). -->
     <LinearGradientBrush x:Key="NagiAvatarColor0" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#FF9CCBFF" Offset="0" />
@@ -387,10 +367,6 @@
         <GradientStop Color="#FF3A4150" Offset="1" />
     </LinearGradientBrush>
     <!-- Without Nagi Core the game page is Playnite's details in a plain layout; Nagi Core shows its own layer. -->
-    <Visibility x:Key="NagiGamePageVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiGamePagePlayniteVisibility">Visible</Visibility>
-    <Visibility x:Key="NagiRunningVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiRunningPlayniteVisibility">Visible</Visibility>
     <Thickness x:Key="NagiGamePageDescriptionMargin">72,0,72,0</Thickness>
     <!-- Nagi Core sizes Library's grid and covers and takes over Playnite's preset chips. -->
     <Thickness x:Key="NagiLibraryListMargin">25,0,25,0</Thickness>
@@ -401,9 +377,6 @@
     <Visibility x:Key="NagiPlayniteFiltersVisibility">Visible</Visibility>
     <x:Null x:Key="NagiLibraryListMask" />
     <x:Array x:Key="NagiSections" Type="sys:Object" />
-    <sys:String x:Key="NagiClockText"></sys:String>
-    <Visibility x:Key="NagiClockVisibility">Collapsed</Visibility>
-    <Visibility x:Key="NagiStatusVisibility">Collapsed</Visibility>
     <x:Null x:Key="NagiControllerBattery" />
     <x:Null x:Key="NagiControllerBatteryOpen" />
     <sys:String x:Key="NagiUserInitial"></sys:String>
@@ -421,7 +394,6 @@
     <sys:String x:Key="NagiKeyL3">LS</sys:String>
     <sys:String x:Key="NagiKeyR3">RS</sys:String>
     <x:Array x:Key="NagiHints" Type="sys:Object" />
-    <Visibility x:Key="NagiPlayniteHintsVisibility">Visible</Visibility>
     <!-- Nagi Core's FriendFace: a Steam friend's picture, else the first letter of their name, inside a ring for their
          state (green in a game, accent online, yellow away or busy, muted invisible); offline has no ring.
          Sized by its container. -->

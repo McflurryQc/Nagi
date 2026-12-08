@@ -65,24 +65,24 @@ namespace Nagi.Core
         public bool Loading { get => loading; set => Set(ref loading, value); }
     }
 
-    // All prices over the store page (NagiStorePricesVisibility): the page's check, then every official shop's price.
+    // All prices over the store page (NagiLive.StorePricesVisibility): the page's check, then every official shop's price.
     // Up/Down go through the shops, A opens the focused shop's page, Y the game's GG.deals page, B closes.
     public sealed class StoreAllPrices
     {
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly StoreShops shops;
         private readonly Func<string, bool> openUrl;
         private readonly Dispatcher dispatcher;
         private int opened;
         private int focus;
 
-        public StoreAllPrices(ResourceDictionary resources, StoreShops shops, Dispatcher dispatcher, Func<string, bool> openUrl = null)
+        public StoreAllPrices(LiveState live, StoreShops shops, Dispatcher dispatcher, Func<string, bool> openUrl = null)
         {
-            this.resources = resources;
+            this.live = live;
             this.shops = shops;
             this.dispatcher = dispatcher;
             this.openUrl = openUrl ?? OpenInBrowser;
-            resources["NagiStorePricesVisibility"] = Visibility.Collapsed;
+            live.StorePricesVisibility = Visibility.Collapsed;
         }
 
         public event Action Changed;
@@ -103,7 +103,7 @@ namespace Nagi.Core
             Model = model;
             focus = 0;
             var openedAs = ++opened;
-            resources["NagiStorePricesVisibility"] = Visibility.Visible;
+            live.StorePricesVisibility = Visibility.Visible;
             NagiLog.Info($"Store: all prices for {page.Game.AppId}");
             Changed?.Invoke();
             if (shops == null)
@@ -127,7 +127,7 @@ namespace Nagi.Core
             if (Model == null) return;
             Model = null;
             opened++;
-            resources["NagiStorePricesVisibility"] = Visibility.Collapsed;
+            live.StorePricesVisibility = Visibility.Collapsed;
             Closed?.Invoke();
         }
 

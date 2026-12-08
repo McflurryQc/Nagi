@@ -205,7 +205,7 @@ namespace Nagi.Core
         }
     }
 
-    // The Quick menu (NagiQuickMenuHost, shown through NagiQuickMenuVisibility): a panel from the right with the clock,
+    // The Quick menu (NagiQuickMenuHost, shown through NagiLive.QuickMenuVisibility): a panel from the right with the clock,
     // the running game, settings and power. Guide or holding Start opens it; B or Guide closes it. Focus is drawn from
     // IsFocused, so the screen under it keeps its own focus and gets it back as it was.
     public sealed class QuickMenu
@@ -219,7 +219,7 @@ namespace Nagi.Core
         private static readonly TimeSpan DisplayNameLimit = TimeSpan.FromSeconds(1);
 
         private readonly IPlayniteAPI api;
-        private readonly ResourceDictionary resources;
+        private readonly LiveState live;
         private readonly MotionPublisher motion;
         private readonly RunningGames running;
         private readonly SettingsScreen settings;
@@ -241,14 +241,14 @@ namespace Nagi.Core
         private int confirmIndex;
         private bool ending;
 
-        public QuickMenu(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, RunningGames running, SettingsScreen settings,
+        public QuickMenu(IPlayniteAPI api, LiveState live, MotionPublisher motion, RunningGames running, SettingsScreen settings,
             Func<bool> available, Func<string> profileName = null, Action switchProfile = null, StreamDevices streams = null)
         {
             this.streams = streams;
             this.profileName = profileName;
             this.switchProfile = switchProfile;
             this.api = api;
-            this.resources = resources;
+            this.live = live;
             this.motion = motion;
             this.running = running;
             this.settings = settings;
@@ -277,7 +277,7 @@ namespace Nagi.Core
             clock.Tick += (s, e) => ShowTime();
             sound = new DispatcherTimer(DispatcherPriority.Background) { Interval = SoundTick };
             sound.Tick += (s, e) => model.Sound.Show(WindowsAudio.Current(), null);
-            resources["NagiQuickMenuVisibility"] = Visibility.Collapsed;
+            live.QuickMenuVisibility = Visibility.Collapsed;
             ReadPlayerName(Dispatcher.CurrentDispatcher);
         }
 
@@ -464,7 +464,7 @@ namespace Nagi.Core
             sound.Start();
             IsOpen = true;
             ShowFocus();
-            resources["NagiQuickMenuVisibility"] = Visibility.Visible;
+            live.QuickMenuVisibility = Visibility.Visible;
             Animate(true);
             NagiLog.Info("Quick menu: opened" + (game != null ? " with " + game.Name + " running" : ""));
         }
@@ -489,7 +489,7 @@ namespace Nagi.Core
             {
                 fade.Completed += (s, e) =>
                 {
-                    if (!IsOpen) resources["NagiQuickMenuVisibility"] = Visibility.Collapsed;
+                    if (!IsOpen) live.QuickMenuVisibility = Visibility.Collapsed;
                 };
             }
 
