@@ -29,6 +29,15 @@ namespace Nagi.Core.Tests
             Assert.Equal(count.RingDash[1], count.RingDash[0], 6);
         }
 
+        [Theory]
+        [InlineData(0, 0, false)]
+        [InlineData(38, 49, false)]
+        [InlineData(42, 42, true)]
+        public void PlatinumRequiresACompletedSet(int unlocked, int total, bool complete)
+        {
+            Assert.Equal(complete, new TrophyCount(unlocked, total).IsComplete);
+        }
+
         [Fact]
         public void NoneUnlockedIsAnEmptyRing()
         {

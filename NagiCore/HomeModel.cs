@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using Playnite.SDK;
@@ -95,14 +96,30 @@ namespace Nagi.Core
         public static string LogoPathFor(IPlayniteAPI api, Game game) =>
             Path.Combine(api.Paths.ConfigurationPath, "ExtraMetadata", "games", game.Id.ToString(), "Logo.png");
 
-        public bool LogoTried { get; set; }
+        private bool logoTried;
+        private Size logoSize;
+
+        // Read on the UI thread once the selection settles, so the logo is there when the text enters.
+        public void LoadLogo()
+        {
+            if (logoTried) return;
+            logoTried = true;
+            Logo = ArtLoader.DecodeLogo(LogoPath);
+        }
+
+        public double LogoWidth => logoSize.Width;
+        public double LogoHeight => logoSize.Height;
 
         public ImageSource Logo
         {
             get => logo;
             set
             {
+                if (ReferenceEquals(logo, value)) return;
+                logoSize = value == null ? new Size() : LogoShape.Fit(value.Width, value.Height);
                 Set(ref logo, value);
+                Notify(nameof(LogoWidth));
+                Notify(nameof(LogoHeight));
                 Notify(nameof(HasLogo));
             }
         }
@@ -116,13 +133,12 @@ namespace Nagi.Core
             set
             {
                 Set(ref trophies, value);
-                Notify(nameof(HasGlance));
-                Notify(nameof(HasFriendsBefore));
+                Notify(nameof(HasAchievements));
                 RefreshFacts();
             }
         }
 
-        public bool HasGlance => trophies != null || hltb != null || playingNow != null || friendsGlance != null;
+        public bool HasAchievements => trophies?.Total > 0;
 
         private FriendsGlance friendsGlance;
         private FriendFace friendOnCover;
@@ -137,15 +153,11 @@ namespace Nagi.Core
             {
                 WantsFriends = true;
                 Set(ref friendsGlance, value);
-                Notify(nameof(HasGlance));
-                Notify(nameof(HasFriendsBefore));
             }
         }
 
         // Shown once: friends follow it from then on.
         public bool WantsFriends { get; private set; }
-
-        public bool HasFriendsBefore => friendsGlance != null && (hltb != null || trophies != null);
 
         public FriendFace FriendOnCover
         {
@@ -176,11 +188,7 @@ namespace Nagi.Core
         public PlayingNowShown PlayingNow
         {
             get => playingNow;
-            set
-            {
-                Set(ref playingNow, value);
-                Notify(nameof(HasGlance));
-            }
+            set => Set(ref playingNow, value);
         }
 
         // HowLongToBeat's times, read in the background after the shelf loads; what shows of them follows the setting.
@@ -192,8 +200,7 @@ namespace Nagi.Core
             private set
             {
                 Set(ref hltb, value);
-                Notify(nameof(HasGlance));
-                Notify(nameof(HasFriendsBefore));
+                Notify(nameof(History));
                 RefreshFacts();
             }
         }
@@ -204,8 +211,14 @@ namespace Nagi.Core
         public string Meta
         {
             get => meta;
-            set => Set(ref meta, value);
+            private set
+            {
+                Set(ref meta, value);
+                Notify(nameof(History));
+            }
         }
+
+        public string History => MetaText.Home(Meta, Hltb);
 
         public string MainAction
         {

@@ -49,7 +49,7 @@ namespace Nagi.Core.Tests
             Assert.True(shape.SidePadding + shape.CoverMargin.Left >= grown);
 
             var slotHeight = height / (shape.Rows + 0.5);
-            var liftedTop = slotHeight / 4 + shape.CoverMargin.Top - shape.CoverWidth * 1.5 * (LibraryGrid.LiftScale - 1) / 2
+            var liftedTop = slotHeight / 4 + shape.CoverMargin.Top - shape.CoverWidth * 1.5 * (LibraryGrid.LiftScale - 1)
                 - LibraryGrid.RingGap * LibraryGrid.LiftScale;
             Assert.True(shape.FadeEnd <= liftedTop);
         }

@@ -100,7 +100,7 @@ namespace Nagi.Core
             }
 
             var lifted = control.IsFocused && profile.Lift;
-            var to = lifted ? (control.TryFindResource("NagiFocusScale") is double value ? value : 1.12) : 1.0;
+            var to = lifted ? (control.TryFindResource("NagiFocusScale") is double value ? value : 1.05) : 1.0;
             var animation = Paced(new DoubleAnimation(to, profile.Focus) { EasingFunction = lifted ? FocusEase : MoveEase });
             animation.Freeze();
             scale.BeginAnimation(ScaleTransform.ScaleXProperty, animation);

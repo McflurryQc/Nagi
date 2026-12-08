@@ -45,6 +45,7 @@ namespace Nagi.Core
         private readonly HashSet<string> loggedSources = new HashSet<string>();
         private readonly SolidColorBrush groundBrush = new SolidColorBrush(Colors.Black);
         private readonly RectangleGeometry groundShape = new RectangleGeometry();
+        private readonly DrawingGroup ground = new DrawingGroup();
         private readonly DrawingGroup scene = new DrawingGroup();
         private readonly DrawingGroup current = new DrawingGroup();
         private readonly DrawingGroup next = new DrawingGroup { Opacity = 0 };
@@ -78,7 +79,8 @@ namespace Nagi.Core
             this.dispatcher = dispatcher;
             this.motion = motion;
             this.fullPath = fullPath;
-            scene.Children.Add(new GeometryDrawing(groundBrush, null, groundShape));
+            ground.Children.Add(new GeometryDrawing(groundBrush, null, groundShape));
+            scene.Children.Add(ground);
             scene.Children.Add(current);
             scene.Children.Add(next);
             scene.Children.Add(overlays);
@@ -191,6 +193,7 @@ namespace Nagi.Core
             }
 
             backdrop = found;
+            groundShape.Rect = new Rect(backdrop.RenderSize);
             backdrop.SizeChanged += OnBackdropSized;
             backdrop.LayoutUpdated += OnLayoutUpdated;
             NagiLog.Info($"Glass backdrop: {backdrop.Name} ({backdrop.GetType().Name})");
@@ -235,6 +238,10 @@ namespace Nagi.Core
 
                 var top = fades.Where(f => f.IsVisible).OrderBy(f => children.FindIndex(c => VisualTree.IsInside(c, f))).LastOrDefault();
                 var frontAt = top == null ? -1 : children.FindIndex(c => VisualTree.IsInside(c, top));
+                ground.Children.Clear();
+                ground.Children.Add(new GeometryDrawing(groundBrush, null, groundShape));
+                var glow = frontAt < 0 ? null : VisualTree.Named<FrameworkElement>(children[frontAt], "NagiArtGlow");
+                if (glow != null) ground.Children.Add(new GeometryDrawing(new VisualBrush(glow), null, groundShape));
                 overlays.Children.Clear();
                 foreach (var child in children.Skip(frontAt + 1).Where(c => c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0))
                 {
@@ -254,7 +261,10 @@ namespace Nagi.Core
         private void OnBackdropSized(object sender, SizeChangedEventArgs e)
         {
             groundShape.Rect = new Rect(backdrop.RenderSize);
-            foreach (var drawing in current.Children.Concat(next.Children).OfType<ImageDrawing>()) drawing.Rect = PlaceOf(drawing.ImageSource);
+            foreach (var layer in current.Children.Concat(next.Children).OfType<DrawingGroup>())
+            {
+                if (layer.Children.FirstOrDefault() is ImageDrawing drawing) PlacePicture(layer, drawing);
+            }
             Rearrange();
         }
 
@@ -375,7 +385,15 @@ namespace Nagi.Core
         {
             var token = ++fadeToken;
             Settle();
-            next.Children.Add(picture == null ? (Drawing)new GeometryDrawing(groundBrush, null, groundShape) : new ImageDrawing(picture, PlaceOf(picture)));
+            if (picture == null) next.Children.Add(ground);
+            else
+            {
+                var layer = new DrawingGroup();
+                var drawing = new ImageDrawing { ImageSource = picture };
+                PlacePicture(layer, drawing);
+                layer.Children.Add(drawing);
+                next.Children.Add(layer);
+            }
             shown = path;
             shownKnown = true;
             if (follow)
@@ -420,14 +438,22 @@ namespace Nagi.Core
 
         // The picture is laid out as the front FadeImage lays out its own Images; the slow zoom on Home is taken as it is
         // at that moment.
-        private Rect PlaceOf(ImageSource picture)
+        private void PlacePicture(DrawingGroup layer, ImageDrawing drawing)
         {
             var whole = backdrop == null ? Rect.Empty : new Rect(backdrop.RenderSize);
             var image = front == null ? null : VisualTree.Descendants(front).OfType<Image>().FirstOrDefault();
             var holder = image == null ? null : VisualTreeHelper.GetParent(image) as FrameworkElement;
             var slot = holder == null ? whole : BoundsOf(holder);
-            if (image == null) return GlassPicture.Place(new Size(picture.Width, picture.Height), slot, Stretch.UniformToFill, HorizontalAlignment.Center, VerticalAlignment.Center);
-            return GlassPicture.Place(new Size(picture.Width, picture.Height), slot, image.Stretch, image.HorizontalAlignment, image.VerticalAlignment);
+            var picture = drawing.ImageSource;
+            drawing.Rect = GlassPicture.Place(new Size(picture.Width, picture.Height), slot, image?.Stretch ?? Stretch.UniformToFill,
+                image?.HorizontalAlignment ?? HorizontalAlignment.Center, image?.VerticalAlignment ?? VerticalAlignment.Center);
+
+            // The holder moves with the slow zoom, while the outer frame clips it in screen coordinates.
+            for (DependencyObject at = front; at != null && at != backdrop; at = VisualTreeHelper.GetParent(at))
+            {
+                if (at is FrameworkElement element && element.ClipToBounds) slot.Intersect(BoundsOf(element));
+            }
+            layer.ClipGeometry = new RectangleGeometry(slot);
         }
 
         private Rect BoundsOf(FrameworkElement element)

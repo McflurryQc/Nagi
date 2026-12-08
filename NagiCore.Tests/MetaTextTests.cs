@@ -24,6 +24,20 @@ namespace Nagi.Core.Tests
             Assert.Equal("3 h played", MetaText.For(3 * 3600, null, null, Now));
         }
 
+        [Theory]
+        [InlineData(true, true, HltbTimes.MainStory, "41 h played · Last played 2 h ago · 28 h main story")]
+        [InlineData(false, true, HltbTimes.MainStory, "Never played · Added today · 28 h main story")]
+        [InlineData(true, false, HltbTimes.MainStory, "41 h played · Last played 2 h ago")]
+        [InlineData(true, true, HltbTimes.Off, "41 h played · Last played 2 h ago")]
+        [InlineData(true, true, HltbTimes.MainExtras, "41 h played · Last played 2 h ago · 28 · 45 h main · extras")]
+        public void HomeHistoryAppendsOnlyTheChosenTimes(bool played, bool hasTimes, HltbTimes mode, string expected)
+        {
+            var seconds = played ? 41UL * 3600 : 0;
+            var meta = MetaText.For(seconds, played ? Now.AddHours(-2) : (DateTime?)null, Now, Now);
+            var times = hasTimes ? new BeatTimes(28 * 3600, 45 * 3600, 0) : null;
+            Assert.Equal(expected, MetaText.Home(meta, HltbText.For(times, mode, seconds)));
+        }
+
         [Fact]
         public void TheBandListsEveryFactItHas()
         {

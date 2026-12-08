@@ -314,7 +314,7 @@
     <CornerRadius x:Key="NagiPillRadius">22</CornerRadius>
     <sys:Double x:Key="NagiFocusRingThickness">4</sys:Double>
     <Thickness x:Key="NagiFocusRingBorder">4</Thickness>
-    <sys:Double x:Key="NagiFocusScale">1.12</sys:Double>
+    <sys:Double x:Key="NagiFocusScale">1.05</sys:Double>
     <sys:Double x:Key="NagiIconButtonSize">64</sys:Double>
     <CornerRadius x:Key="NagiIconButtonRadius">32</CornerRadius>
     <sys:Double x:Key="NagiIconSize">24</sys:Double>

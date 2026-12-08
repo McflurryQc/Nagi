@@ -104,7 +104,7 @@ namespace Nagi.Core
     public static class LibraryGrid
     {
         public const double Gap = 20;
-        public const double LiftScale = 1.12;
+        public const double LiftScale = 1.05;
         public const double RingGap = 6;
         public const double RingThickness = 4;
         private const double QuarterRow = 0.25;
@@ -116,7 +116,7 @@ namespace Nagi.Core
         // ratio so exactly the wanted columns fit (a hair under, as the panel floors), and the cover margin centres a true 2:3
         // cover in the slot. When the height limits the covers, the spare width goes between them rather than around each
         // one, and the panel reaches out by Outset so the outer covers stay half a gap inside the given width. A focused
-        // cover grows from its centre and wears its ring outside it, past its slot's edge.
+        // cover grows from its bottom centre and wears its ring outside it, past its slot's edge.
         public static GridShape Shape(double width, double height, int columns)
         {
             var widest = width / columns - Gap;
@@ -128,7 +128,7 @@ namespace Nagi.Core
             var margin = new Thickness(spacing / 2, (slotHeight - coverWidth * 1.5) / 2, spacing / 2, (slotHeight - coverWidth * 1.5) / 2);
             var past = RingGap * LiftScale;
             var side = Math.Max(0, Math.Ceiling(coverWidth * (LiftScale - 1) / 2 + past - margin.Left) + 1);
-            var liftedTop = slotHeight * QuarterRow + margin.Top - coverWidth * 1.5 * (LiftScale - 1) / 2 - past;
+            var liftedTop = slotHeight * QuarterRow + margin.Top - coverWidth * 1.5 * (LiftScale - 1) - past;
             return new GridShape(rows, (int)Math.Floor(slotWidth * 1000) - 2, (int)Math.Round(slotHeight * 1000), margin, coverWidth,
                 (spacing - Gap) / 2, side, Math.Max(0, Math.Floor(liftedTop) - 2));
         }
@@ -149,7 +149,6 @@ namespace Nagi.Core
         public const string InfoName = "NagiLibraryInfo";
         public const string ChipsName = "NagiLibraryChips";
         private const string TilePanelType = "FullscreenTilePanel";
-        private const int LogoDecodeWidth = 600;
         private const double Edge = 96;
         private const double ListTop = 198;
         private const double FadeLength = 24;
@@ -463,8 +462,7 @@ namespace Nagi.Core
             shownId = wantedId;
             var info = new HomeGame(game, key => host.TryFindResource(key) as Geometry) { LogoPath = HomeGame.LogoPathFor(api, game) };
             info.RefreshMeta(DateTime.Now);
-            info.LogoTried = true;
-            info.Logo = ArtLoader.Decode(info.LogoPath, LogoDecodeWidth);
+            info.LoadLogo();
             ReadAddons(info);
             Friends?.Apply(info);
             ShowCount(info);

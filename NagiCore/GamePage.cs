@@ -150,7 +150,6 @@ namespace Nagi.Core
         public const string PageName = "NagiGamePage";
         public const string ScrollName = "PART_ScrollHtmlDescription";
         private static readonly string[] ActionNames = { "NagiGamePageMain", "NagiGamePageGameMenu" };
-        private const int LogoDecodeWidth = 800;
 
         // About's facts column in the theme; the description stops short of it.
         private const double AboutFactsWidth = 560;
@@ -352,8 +351,7 @@ namespace Nagi.Core
             var info = new HomeGame(game, key => details.TryFindResource(key) as Geometry) { LogoPath = HomeGame.LogoPathFor(api, game) };
             info.RefreshMeta(DateTime.Now);
             info.RefreshAction();
-            info.LogoTried = true;
-            info.Logo = ArtLoader.Decode(info.LogoPath, LogoDecodeWidth);
+            info.LoadLogo();
             var source = GameFactSource.From(game);
             model = new GamePageModel(info, backLabel(), GameFacts.Card(source), GameFacts.About(source),
                 !string.IsNullOrWhiteSpace(game.Description), ShowTab, trophyTab.Model, tabs, timelineTab.Model) { Tab = tab };

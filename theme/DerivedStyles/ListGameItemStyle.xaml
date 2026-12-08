@@ -16,7 +16,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
                     <!-- Nagi Core scales NagiFocusLift when the item takes or loses focus; the theme alone shows the ring only. -->
-                    <Grid x:Name="NagiFocusLift" Margin="{DynamicResource NagiLibraryCoverMargin}" RenderTransformOrigin="0.5,0.5"
+                    <Grid x:Name="NagiFocusLift" Margin="{DynamicResource NagiLibraryCoverMargin}" RenderTransformOrigin="0.5,1"
                           d:DataContext="{x:Static DesignMainViewModel.DesignSelectedGameIntance}">
                         <Grid.RenderTransform>
                             <ScaleTransform ScaleX="1" ScaleY="1" />
