@@ -183,6 +183,7 @@ namespace Nagi.Core
         private int rowIndex;
         private int tileIndex;
         private int generation;
+        private bool awaitingRefresh;
         private string artShown;
 
         public StoreScreen(IPlayniteAPI api, LiveState live, MotionPublisher motion, StoreClient client, StoreLists lists, StorePictures pictures,
@@ -292,7 +293,6 @@ namespace Nagi.Core
             }
 
             host.Content = model;
-            host.Dispatcher.BeginInvoke(new Action(FindFocusElement), DispatcherPriority.Loaded);
         }
 
         private void FindFocusElement()
@@ -310,13 +310,14 @@ namespace Nagi.Core
         public void Show(bool shown)
         {
             IsShown = shown;
+            awaitingRefresh = shown;
             live.StoreVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
-            if (!shown)
-            {
-                artLater.Stop();
-                return;
-            }
+            if (!shown) artLater.Stop();
+        }
 
+        internal void RefreshAfterSwitch()
+        {
+            awaitingRefresh = false;
             BuildOwned();
             var currency = Currency;
             if (catalog == null || country != currency.Country) Restart(currency.Country);
@@ -367,8 +368,9 @@ namespace Nagi.Core
             {
                 host?.Dispatcher.BeginInvoke(new Action(() =>
                 {
+                    if (!IsShown) return;
                     FindFocusElement();
-                    if (focusElement != null && IsShown) Focus();
+                    if (focusElement != null) Focus();
                 }), DispatcherPriority.Loaded);
                 return;
             }
@@ -532,7 +534,7 @@ namespace Nagi.Core
                     if (done.IsFaulted) NagiLog.Error("Store: " + row.Key + " failed", done.Exception);
                     if (shownGeneration != generation) return;
                     Settle(row);
-                    if (IsShown && CurrentTab == tab) Place(tab);
+                    if (IsShown && !awaitingRefresh && CurrentTab == tab) Place(tab);
                 })));
             }
         }
@@ -709,6 +711,7 @@ namespace Nagi.Core
             var tile = tileIndex;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (!IsShown) return;
                 var rowsControl = VisualTree.Named<ItemsControl>(host, RowsName);
                 if (!(rowsControl?.ItemContainerGenerator.ContainerFromIndex(row) is FrameworkElement rowElement)) return;
                 rowElement.BringIntoView(new Rect(0, -Room, rowElement.ActualWidth, rowElement.ActualHeight + 2 * Room));
@@ -723,6 +726,7 @@ namespace Nagi.Core
             if (host == null || index < 0) return;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (!IsShown) return;
                 var rows = VisualTree.Named<ItemsControl>(host, ResultsName);
                 var row = rows?.ItemContainerGenerator.ContainerFromIndex(0) as DependencyObject;
                 var tiles = row == null ? null : VisualTree.Descendants(row).OfType<ItemsControl>().FirstOrDefault();
@@ -736,6 +740,7 @@ namespace Nagi.Core
             if (host == null || index < 0) return;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (!IsShown) return;
                 var list = VisualTree.Named<ScrollViewer>(host, PricesListName);
                 var offers = list == null ? null : VisualTree.Descendants(list).OfType<ItemsControl>().FirstOrDefault();
                 if (offers?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement offer)
@@ -748,6 +753,7 @@ namespace Nagi.Core
             if (host == null || index < 0) return;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (!IsShown) return;
                 var shots = VisualTree.Named<ScrollViewer>(host, ShotsName);
                 var list = shots == null ? null : VisualTree.Descendants(shots).OfType<ItemsControl>().FirstOrDefault();
                 if (list?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement shot)
