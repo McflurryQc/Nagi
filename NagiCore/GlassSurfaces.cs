@@ -228,40 +228,53 @@ namespace Nagi.Core
         {
             if (arranging) return;
             arranging = true;
-            dispatcher.BeginInvoke(new Action(() =>
+            CompositionTarget.Rendering += ArrangeBeforeFrame;
+            dispatcher.BeginInvoke(new Action(Arrange), DispatcherPriority.Loaded);
+        }
+
+        // Done before the frame that first shows the new screen: the Loaded queue runs after that frame, and the glass
+        // would show the last screen's art for it.
+        private void ArrangeBeforeFrame(object sender, EventArgs e)
+        {
+            backdrop?.UpdateLayout();
+            Arrange();
+        }
+
+        private void Arrange()
+        {
+            CompositionTarget.Rendering -= ArrangeBeforeFrame;
+            if (!arranging) return;
+            arranging = false;
+            if (backdrop == null) return;
+            fades.RemoveAll(f => !VisualTree.IsInside(backdrop, f));
+            var children = IsFadeImage(backdrop) ? new List<FrameworkElement>() : Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(backdrop))
+                .Select(i => VisualTreeHelper.GetChild(backdrop, i)).OfType<FrameworkElement>().ToList();
+            foreach (var child in children.Where(c => watchedChildren.Add(c))) child.IsVisibleChanged += (s, e) => Rearrange();
+
+            var top = fades.Where(f => f.IsVisible).OrderBy(f => children.FindIndex(c => VisualTree.IsInside(c, f))).LastOrDefault();
+            var frontAt = top == null ? -1 : children.FindIndex(c => VisualTree.IsInside(c, top));
+            ground.Children.Clear();
+            ground.Children.Add(new GeometryDrawing(groundBrush, null, groundShape));
+            var glow = frontAt < 0 ? null : VisualTree.Named<FrameworkElement>(children[frontAt], "NagiArtGlow");
+            if (glow != null) ground.Children.Add(new GeometryDrawing(new VisualBrush(glow), null, groundShape));
+            overlays.Children.Clear();
+            foreach (var child in children.Skip(frontAt + 1).Where(c => c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0))
             {
-                arranging = false;
-                if (backdrop == null) return;
-                fades.RemoveAll(f => !VisualTree.IsInside(backdrop, f));
-                var children = IsFadeImage(backdrop) ? new List<FrameworkElement>() : Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(backdrop))
-                    .Select(i => VisualTreeHelper.GetChild(backdrop, i)).OfType<FrameworkElement>().ToList();
-                foreach (var child in children.Where(c => watchedChildren.Add(c))) child.IsVisibleChanged += (s, e) => Rearrange();
+                var brush = new VisualBrush(child) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(child.RenderSize) };
+                overlays.Children.Add(new GeometryDrawing(brush, null, new RectangleGeometry(BoundsOf(child))));
+            }
 
-                var top = fades.Where(f => f.IsVisible).OrderBy(f => children.FindIndex(c => VisualTree.IsInside(c, f))).LastOrDefault();
-                var frontAt = top == null ? -1 : children.FindIndex(c => VisualTree.IsInside(c, top));
-                ground.Children.Clear();
-                ground.Children.Add(new GeometryDrawing(groundBrush, null, groundShape));
-                var glow = frontAt < 0 ? null : VisualTree.Named<FrameworkElement>(children[frontAt], "NagiArtGlow");
-                if (glow != null) ground.Children.Add(new GeometryDrawing(new VisualBrush(glow), null, groundShape));
-                overlays.Children.Clear();
-                foreach (var child in children.Skip(frontAt + 1).Where(c => c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0))
-                {
-                    var brush = new VisualBrush(child) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(child.RenderSize) };
-                    overlays.Children.Add(new GeometryDrawing(brush, null, new RectangleGeometry(BoundsOf(child))));
-                }
+            var behind = fades.FirstOrDefault(f => !ReferenceEquals(f, top));
+            if (behind != null)
+            {
+                ahead = PathOf(behind);
+                Blur();
+            }
 
-                var behind = fades.FirstOrDefault(f => !ReferenceEquals(f, top));
-                if (behind != null)
-                {
-                    ahead = PathOf(behind);
-                    Blur();
-                }
-
-                if (ReferenceEquals(top, front)) return;
-                front = top;
-                NagiLog.Info("Glass: following the art in " + (frontAt < 0 ? "nothing" : NameOf(children[frontAt])));
-                Snap();
-            }), DispatcherPriority.Loaded);
+            if (ReferenceEquals(top, front)) return;
+            front = top;
+            NagiLog.Info("Glass: following the art in " + (frontAt < 0 ? "nothing" : NameOf(children[frontAt])));
+            Snap();
         }
 
         private static string NameOf(FrameworkElement element) => string.IsNullOrEmpty(element.Name) ? element.GetType().Name : element.Name;
