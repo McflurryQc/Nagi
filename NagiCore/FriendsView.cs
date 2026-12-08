@@ -66,16 +66,29 @@ namespace Nagi.Core
 
     public sealed class FriendsGlance
     {
-        public FriendsGlance(FriendFace face, string text, bool inGame)
+        private FriendsGlance(IList<FriendFace> faces, int moreCount)
         {
-            Face = face;
-            Text = text;
-            InGame = inGame;
+            Faces = faces;
+            MoreCount = moreCount;
         }
 
-        public FriendFace Face { get; }
-        public string Text { get; }
-        public bool InGame { get; }
+        public IList<FriendFace> Faces { get; }
+        public int MoreCount { get; }
+        public string More => MoreCount == 0 ? null : "+" + MoreCount.ToString(Words.Culture);
+
+        public static FriendsGlance For(IList<FriendOfGame> friends, SteamPictures avatars, FriendsGlance current = null)
+        {
+            if (friends.Count == 0) return null;
+            var visible = friends.Take(3).ToList();
+            var more = friends.Count - visible.Count;
+            if (current != null && current.MoreCount == more && current.Faces.Count == visible.Count &&
+                current.Faces.Zip(visible, (face, friend) => face.SteamId == friend.Friend.SteamId && face.Ring == GameRing(friend)).All(matches => matches))
+                return current;
+
+            return new FriendsGlance(visible.Select(friend => new FriendFace(friend.Friend, avatars, GameRing(friend))).ToList(), more);
+        }
+
+        private static FriendRing GameRing(FriendOfGame friend) => friend.PlayingNow ? FriendRing.Game : FriendRing.None;
     }
 
     public sealed class FriendRow
@@ -95,16 +108,6 @@ namespace Nagi.Core
 
     public static class FriendsText
     {
-        public static string Glance(IList<FriendOfGame> friends)
-        {
-            if (friends == null || friends.Count == 0) return null;
-            var now = friends.Where(f => f.PlayingNow).ToList();
-            var first = friends[0].Friend.Name ?? Words.Say("Steam friend");
-            if (now.Count == 1) return Words.Say("{0} is in-game now", first);
-            if (now.Count > 1) return Words.Say("{0} and {1} more are in-game now", first, now.Count - 1);
-            return friends.Count == 1 ? Words.Say("{0} plays this", first) : Words.Say("{0} friends play this", friends.Count);
-        }
-
         public static string CardLine(FriendOfGame friend)
         {
             var total = Hours(friend.TotalMinutes);
@@ -148,7 +151,7 @@ namespace Nagi.Core
         }
     }
 
-    // Puts friends on the games Home and the game page show: the glance item, the cover avatar and the page's card.
+    // Supplies the friends stat, Home cover avatars and the game page’s friends card.
     public sealed class FriendsOnGames
     {
         private readonly SteamAccount steam;
@@ -176,10 +179,7 @@ namespace Nagi.Core
                 return;
             }
 
-            var first = friends[0];
-            if (game.FriendsGlance == null || game.FriendsGlance.Face.SteamId != first.Friend.SteamId || game.FriendsGlance.InGame != first.PlayingNow
-                || game.FriendsGlance.Text != FriendsText.Glance(friends))
-                game.FriendsGlance = new FriendsGlance(new FriendFace(first.Friend, steam.Avatars), FriendsText.Glance(friends), first.PlayingNow);
+            game.FriendsGlance = FriendsGlance.For(friends, steam.Avatars, game.FriendsGlance);
             game.FriendsTitle = FriendsText.CardTitle(friends.Count);
             game.FriendRows = friends.Take(3).Select(f => new FriendRow(new FriendFace(f.Friend, steam.Avatars), FriendsText.CardLine(f), f.PlayingNow)).ToList();
         }

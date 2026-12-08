@@ -239,17 +239,31 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void TheGlanceNamesTheFirstPlayerOrCountsTheRest()
+        public void TheGlanceShowsThreeFriendsAndCountsTheRest()
         {
             var amy = Friend(1, "Amy", FriendState.Online, 570);
             var bob = Friend(2, "Bob", FriendState.Online, 570);
-            var cid = Friend(3, "Cid", FriendState.Offline);
+            var cid = Friend(3, "Cid", FriendState.Online, 440);
+            var dee = Friend(4, "Dee", FriendState.Offline);
+            var friends = new[]
+            {
+                new FriendOfGame { Friend = amy, PlayingNow = true },
+                new FriendOfGame { Friend = bob, PlayingNow = true },
+                new FriendOfGame { Friend = cid },
+                new FriendOfGame { Friend = dee }
+            };
 
-            Assert.Null(FriendsText.Glance(new List<FriendOfGame>()));
-            Assert.Equal("Amy is in-game now", FriendsText.Glance(new List<FriendOfGame> { new FriendOfGame { Friend = amy, PlayingNow = true }, new FriendOfGame { Friend = cid } }));
-            Assert.Equal("Amy and 1 more are in-game now", FriendsText.Glance(new List<FriendOfGame> { new FriendOfGame { Friend = amy, PlayingNow = true }, new FriendOfGame { Friend = bob, PlayingNow = true } }));
-            Assert.Equal("Cid plays this", FriendsText.Glance(new List<FriendOfGame> { new FriendOfGame { Friend = cid } }));
-            Assert.Equal("2 friends play this", FriendsText.Glance(new List<FriendOfGame> { new FriendOfGame { Friend = cid }, new FriendOfGame { Friend = cid } }));
+            Assert.Null(FriendsGlance.For(Array.Empty<FriendOfGame>(), null));
+            var glance = FriendsGlance.For(friends, null);
+            Assert.Equal(new[] { "Amy", "Bob", "Cid" }, glance.Faces.Select(face => face.Name));
+            Assert.Equal(new[] { FriendRing.Game, FriendRing.Game, FriendRing.None }, glance.Faces.Select(face => face.Ring));
+            Assert.Equal("+1", glance.More);
+            Assert.Same(glance, FriendsGlance.For(friends, null, glance));
+
+            friends[1].PlayingNow = false;
+            var updated = FriendsGlance.For(friends.Take(3).ToArray(), null, glance);
+            Assert.Equal(FriendRing.None, updated.Faces[1].Ring);
+            Assert.Null(updated.More);
         }
 
         [Fact]

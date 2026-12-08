@@ -431,11 +431,16 @@ namespace Nagi.Core
             info.LogoTried = true;
             info.Logo = ArtLoader.Decode(info.LogoPath, LogoDecodeWidth);
             ReadAddons(info);
+            Friends?.Apply(info);
             ShowCount(info);
             ShowText(info);
         }
 
         public PlayerCounts Counts { get; set; }
+
+        public FriendsOnGames Friends { get; set; }
+
+        public HomeGame ShownGame => model.Info;
 
         // The neighbours that may be fetched ahead are a few covers either way of the shown one.
         private void ShowCount(HomeGame info)
