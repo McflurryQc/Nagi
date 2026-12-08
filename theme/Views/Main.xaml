@@ -1622,11 +1622,11 @@
                     <TextBlock Text="{Binding History}" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold" FontSize="20"
                                Foreground="{DynamicResource NagiMutedInkBrush}" VerticalAlignment="Center" />
                 </StackPanel>
-                <StackPanel x:Name="Badges" Orientation="Horizontal" Margin="0,14,0,0" TextElement.FontSize="18"
+                <StackPanel x:Name="Badges" Orientation="Horizontal" Height="44" Margin="0,14,0,0" TextElement.FontSize="18"
                             TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontWeight="SemiBold"
                             TextElement.Foreground="{DynamicResource NagiInkBrush}">
-                    <Border x:Name="Achievements" Style="{DynamicResource NagiGlassStyle}" Height="40" CornerRadius="20"
-                            Padding="14,0" Margin="0,0,10,0">
+                    <Border x:Name="Achievements" Style="{DynamicResource NagiGlassStyle}" Height="44" CornerRadius="22"
+                            Padding="20,0" Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path x:Name="Cup" Data="{DynamicResource NagiIconTrophy}" Style="{DynamicResource NagiIconStyle}"
                                   Stroke="{DynamicResource NagiAccentBrush}" />
@@ -1641,16 +1641,16 @@
                             </Grid>
                         </StackPanel>
                     </Border>
-                    <Border x:Name="Friends" Style="{DynamicResource NagiGlassStyle}" Height="40" CornerRadius="20"
-                            Padding="14,0" Margin="0,0,10,0">
+                    <Border x:Name="Friends" Style="{DynamicResource NagiGlassStyle}" Height="44" CornerRadius="22"
+                            Padding="20,0" Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <ContentControl Content="{Binding FriendsGlance}" ContentTemplate="{DynamicResource NagiFriendsGlanceTemplate}"
                                             Focusable="False" IsTabStop="False" />
                             <TextBlock x:Name="FriendsMore" Text="{Binding FriendsGlance.More}" Margin="7,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
-                    <Border x:Name="Playing" Style="{DynamicResource NagiGlassStyle}" Height="40" CornerRadius="20"
-                            Padding="14,0" Margin="0,0,10,0" Visibility="Collapsed">
+                    <Border x:Name="Playing" Style="{DynamicResource NagiGlassStyle}" Height="44" CornerRadius="22"
+                            Padding="20,0" Margin="0,0,10,0" Visibility="Collapsed">
                         <ContentControl Content="{Binding PlayingNow}" ContentTemplate="{DynamicResource NagiPlayingNowTemplate}"
                                         Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
                     </Border>
@@ -1707,7 +1707,7 @@
                     <Condition Binding="{Binding FriendsGlance}" Value="{x:Null}" />
                     <Condition Binding="{Binding PlayingNow.HasCount, FallbackValue=False}" Value="False" />
                 </MultiDataTrigger.Conditions>
-                <Setter TargetName="Badges" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Badges" Property="Visibility" Value="Hidden" />
             </MultiDataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
@@ -1756,10 +1756,10 @@
 
     <DataTemplate x:Key="NagiHomeTemplate">
         <Grid>
-            <StackPanel HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="72,0,0,76">
+            <StackPanel HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="72,0,0,140">
                 <ContentControl x:Name="NagiHomeInfo" Content="{Binding Info}" ContentTemplate="{StaticResource NagiInfoTemplate}"
-                                Focusable="False" IsTabStop="False" HorizontalAlignment="Left" Margin="0,0,0,32" />
-                <ItemsControl ItemsSource="{Binding Tabs}" Focusable="False" HorizontalAlignment="Left" Margin="0,0,0,14">
+                                Focusable="False" IsTabStop="False" HorizontalAlignment="Left" Margin="0,0,0,40" />
+                <ItemsControl ItemsSource="{Binding Tabs}" Focusable="False" HorizontalAlignment="Left" Margin="0,0,0,32">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Orientation="Horizontal" />
