@@ -42,7 +42,6 @@ namespace Nagi.Core
         private StorePrices prices;
         private StoreShops shops;
         private PopUps popUps;
-        private StreamConnectionSettings streamingSetup;
         private readonly RunningGames running = new RunningGames();
         private readonly HashSet<Guid> playing = new HashSet<Guid>();
 
@@ -56,23 +55,11 @@ namespace Nagi.Core
 
         public NagiCorePlugin(IPlayniteAPI api) : base(api)
         {
-            Properties = new GenericPluginProperties { HasSettings = api.ApplicationInfo.Mode == ApplicationMode.Desktop };
+            Properties = new GenericPluginProperties { HasSettings = false };
             active = NagiActivation.IsActive(api.ApplicationInfo.Mode, ReadFullscreenTheme(api));
             if (active) Start(api);
         }
 
-        public override ISettings GetSettings(bool firstRunSettings) => StreamingSetup();
-
-        public override UserControl GetSettingsView(bool firstRunSettings) => StreamingSetup();
-
-        private StreamConnectionSettings StreamingSetup()
-        {
-            if (PlayniteApi.ApplicationInfo.Mode != ApplicationMode.Desktop) return null;
-            if (streamingSetup != null) return streamingSetup;
-            Words.Use(Words.LanguageFor(PlayniteApi.ApplicationSettings.Language));
-            streamingSetup = new StreamConnectionSettings(new StreamDeviceStore(GetPluginUserDataPath()));
-            return streamingSetup;
-        }
 
         private void Start(IPlayniteAPI api)
         {
@@ -144,13 +131,16 @@ namespace Nagi.Core
                 page = new GamePage(api, app.Resources, motion, running, () => Settings.Current);
                 profilesScreen = new ProfilesScreen(api, app.Resources, motion, profiles);
                 var quickMenu = new QuickMenu(api, app.Resources, motion, running, settingsScreen, () => shell != null && shell.NagiInFront,
-                    () => profiles.SignedIn?.Name, () => profilesScreen.Open(false));
+                    () => profiles.SignedIn?.Name, () => profilesScreen.Open(false), streams);
                 launch = new LaunchWatch(api, app.Dispatcher);
                 runningView = new RunningView(api, app.Resources, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 sessionCard = new SessionCard(api, app.Resources, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 shell = new NagiShell(app.Resources, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
                     library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current)), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen);
                 shell.Streams = streams;
+                UseStreamSetup(api, streams, settingsScreen);
+                if (settingsScreen.Streaming != null)
+                    settingsScreen.Streaming.Profiles = () => profiles.Enabled ? (IReadOnlyList<ProfileRecord>)profiles.Store.Profiles : new ProfileRecord[0];
                 var counts = new PlayerCounts(new PlayerCountClient(version), new SteamSearchMemory(Path.Combine(DataDir, "steam-app-ids.json")),
                     app.Dispatcher, () => Settings.Current);
                 var battery = new ControllerBattery(app.Resources, app.Dispatcher, Settings.Current);
@@ -289,6 +279,32 @@ namespace Nagi.Core
             shell.UseStore(store);
         }
 
+        private static void UseStreamSetup(IPlayniteAPI api, StreamDevices streams, SettingsScreen settingsScreen)
+        {
+            var rows = settingsScreen.Streaming;
+            if (rows == null) return;
+            var setup = new StreamSetup(streams, (prompt, caption, prefill) =>
+            {
+                var typed = api.Dialogs.SelectString(prompt, caption, prefill);
+                return typed != null && typed.Result ? typed.SelectedString : null;
+            }, fingerprint => TrustCertificate(api, fingerprint), settingsScreen.Refresh);
+            rows.Port.Open = () => _ = setup.EnterPort(rows.Port);
+            rows.Token.Open = () => _ = setup.EnterToken(rows.Token);
+            rows.ResetPort = () => _ = setup.ResetPort(rows.Port);
+            rows.RemoveToken = () => _ = setup.RemoveToken(rows.Token);
+        }
+
+        // Cancel is the default and B's answer, so a stray A never trusts a certificate.
+        private static bool TrustCertificate(IPlayniteAPI api, string fingerprint)
+        {
+            var cancel = new MessageBoxOption(Words.Say("Cancel"), true, true);
+            var trust = new MessageBoxOption(Words.Say("Trust"));
+            var answer = api.Dialogs.ShowMessage(Words.Say("Windows does not trust Vibepollo's certificate. Trust it only if this SHA-256 fingerprint matches your Vibepollo certificate:") +
+                Environment.NewLine + Environment.NewLine + fingerprint, Words.Say("Vibepollo certificate"), MessageBoxImage.Warning,
+                new List<MessageBoxOption> { cancel, trust });
+            return answer == trust;
+        }
+
         private void UseStoreKeys(IPlayniteAPI api, Application app, SettingsScreen settingsScreen)
         {
             var entry = new StoreKeyEntry(api, Settings, settingsScreen);
@@ -370,11 +386,31 @@ namespace Nagi.Core
                 trophySetup?.StartLater();
                 popUps?.Attach(Application.Current.MainWindow);
                 steam?.Connection.Start();
-                if (profiles.AskAtStart) profilesScreen.Open(true);
+                if (profiles.AskAtStart)
+                {
+                    profilesScreen.Open(true);
+                    ProfileFromStream(DateTime.UtcNow);
+                }
                 intro.Play(Application.Current.MainWindow);
                 sounds.PlayStartup(Settings.Current.StartupSound);
                 ApplySquares();
             }), DispatcherPriority.Loaded);
+        }
+
+        private void ProfileFromStream(DateTime started)
+        {
+            var streams = shell.Streams;
+            if (streams == null) return;
+            Action decide = null;
+            decide = () =>
+            {
+                streams.Checked -= decide;
+                var id = StreamDevices.StartupProfile(streams.Status, streams.Active, DateTime.UtcNow - started, p => profiles.Store.Find(p) != null);
+                if (id != null && profilesScreen.SignInAtStart(id.Value))
+                    NagiLog.Info("Streaming: " + streams.Active.Label + " signed in its profile at start");
+            };
+            if (streams.HasChecked) decide();
+            else streams.Checked += decide;
         }
 
         // Square art starts once the library is loaded and Home has its shelf, which it asks for first.

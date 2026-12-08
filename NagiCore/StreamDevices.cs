@@ -13,6 +13,7 @@ namespace Nagi.Core
         private readonly StreamDeviceStore store;
         private readonly DispatcherTimer timer;
         private readonly Func<int, string, string, CancellationToken, Task<StreamResult>> read;
+        private readonly Func<int, string, string, CancellationToken, Task<CloseResult>> close;
         private readonly List<StreamDevice> devices;
         private readonly FileSystemWatcher watcher;
         private int configurationChanged = 1;
@@ -22,10 +23,12 @@ namespace Nagi.Core
         private bool stopped;
 
         public StreamDevices(StreamDeviceStore store, Dispatcher dispatcher,
-            Func<int, string, string, CancellationToken, Task<StreamResult>> read = null)
+            Func<int, string, string, CancellationToken, Task<StreamResult>> read = null,
+            Func<int, string, string, CancellationToken, Task<CloseResult>> close = null)
         {
             this.store = store;
             this.read = read ?? VibepolloClient.Read;
+            this.close = close ?? VibepolloClient.CloseApp;
             devices = store.ReadDevices().Where(device => !string.IsNullOrWhiteSpace(device?.Id))
                 .GroupBy(device => device.Id, StringComparer.OrdinalIgnoreCase).Select(group => group.First()).ToList();
             var folder = Path.GetDirectoryName(store.ConnectionPath);
@@ -42,9 +45,38 @@ namespace Nagi.Core
         }
 
         public event Action Changed;
+        // After every check that reached an answer, including "no connection saved".
+        public event Action Checked;
+
+        // The profile a streaming device asks for at Playnite's start, if the first check came soon enough to use it.
+        public static Guid? StartupProfile(StreamStatus status, StreamDevice active, TimeSpan sinceStart, Func<Guid, bool> exists)
+        {
+            if (sinceStart > TimeSpan.FromSeconds(5) || status != StreamStatus.Connected || active?.ProfileId == null) return null;
+            return exists(active.ProfileId.Value) ? active.ProfileId : null;
+        }
         public StreamStatus Status { get; private set; } = StreamStatus.NotConfigured;
         public StreamDevice Active { get; private set; }
         public IReadOnlyList<StreamDevice> Devices => devices;
+
+        public bool HasChecked { get; private set; }
+
+        public bool Streaming => !string.IsNullOrEmpty(connection?.ProtectedToken) &&
+            (Status == StreamStatus.Connected || Status == StreamStatus.Multiple || Status == StreamStatus.UnknownDevice);
+
+        public StreamConnection SavedConnection() => store.ReadConnection();
+
+        public async Task SaveConnection(StreamConnection saved)
+        {
+            store.WriteConnection(saved);
+            Interlocked.Exchange(ref configurationChanged, 1);
+            await Poll();
+        }
+
+        public Task<CloseResult> CloseApp()
+        {
+            if (!Streaming || !VibepolloClient.ValidToken(token)) return Task.FromResult(CloseResult.TokenRejected);
+            return close(connection.Port, token, connection.Pin, CancellationToken.None);
+        }
 
         public async void Start()
         {
@@ -78,16 +110,20 @@ namespace Nagi.Core
                         }
                     }
 
-                    if (string.IsNullOrEmpty(connection.ProtectedToken)) return;
-                    if (!VibepolloClient.ValidToken(token)) { Publish(StreamStatus.TokenRejected); return; }
-                    if (connection.Port < 1 || connection.Port > 65535) { Publish(StreamStatus.Unavailable); return; }
+                    if (string.IsNullOrEmpty(connection.ProtectedToken)) { Done(); return; }
+                    if (!VibepolloClient.ValidToken(token)) { Publish(StreamStatus.TokenRejected); Done(); return; }
+                    if (connection.Port < 1 || connection.Port > 65535) { Publish(StreamStatus.Unavailable); Done(); return; }
 
                     var result = await read(connection.Port, token, connection.Pin, request.Token);
                     if (request.IsCancellationRequested) return;
                     // A save can finish before Windows delivers its file notification.
                     var latest = await Task.Run(store.ReadConnection);
                     if (request.IsCancellationRequested) return;
-                    if (latest.Matches(connection)) Apply(result);
+                    if (latest.Matches(connection))
+                    {
+                        Apply(result);
+                        Done();
+                    }
                     else
                     {
                         Interlocked.Exchange(ref configurationChanged, 1);
@@ -100,6 +136,12 @@ namespace Nagi.Core
                     pending = null;
                 }
             }
+        }
+
+        private void Done()
+        {
+            HasChecked = true;
+            Checked?.Invoke();
         }
 
         private void MarkConfigurationChanged(object sender, FileSystemEventArgs args) =>

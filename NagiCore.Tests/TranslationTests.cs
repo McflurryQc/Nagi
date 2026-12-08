@@ -27,20 +27,18 @@ namespace Nagi.Core.Tests
             "All", "Your library is empty", "Nothing installed", "No favorites yet", "You have played every game", "Nothing matches this filter",
             "Home", "Not a SteamGridDB key", "Checking…", "Key not accepted", "SteamGridDB could not be reached",
             "Switch profile", "Return to game", "Close game", "Volume", "Output", "Nagi settings", "Look, screens, controls",
-            "Playnite settings", "Libraries, add-ons", "Sleep", "Restart", "Shut down", "Desktop mode", "Exit Playnite", "Cancel",
+            "Playnite settings", "Libraries, add-ons", "Sleep", "Restart", "Shut down", "Desktop mode", "Exit Playnite", "Cancel", "Exit stream", "OK",
             "Installed [game]", "Mute", "Unmute", "Invisible", "Not signed in", "Sign out", "Reply", "Other shops", "Keyshops", "Lowest ever",
-            "Streaming", "Connection", "Set up Vibepollo in the Nagi Core desktop add-on settings.", "Setup needed",
+            "Streaming", "Connection", "Setup needed",
             "Checking Vibepollo…", "Not streaming", "Multiple devices connected", "Streaming device could not be identified",
             "Vibepollo rejected the token", "Vibepollo certificate needs checking", "Vibepollo client list could not be read",
             "Vibepollo is unavailable", "Now", "Device preferences", "Stream look", "Use Performance mode while this device is streaming.",
-            "Use this cover size in Library while this device is streaming.", "As in Library settings",
-            "Create a Vibepollo API token with GET access to /api/clients/list.", "Local HTTPS port", "Vibepollo token",
-            "Test connection", "Remove token", "The token will be removed when you save.", "Confirm certificate",
-            "Certificate confirmed. Test the connection again to verify the token.", "No token saved.",
-            "A token is saved. Enter a new token to replace it.", "Enter a valid local HTTPS port.", "Enter a Vibepollo token.",
-            "Vibepollo accepted the token. Save to use this connection.",
-            "Compare this SHA-256 fingerprint with your Vibepollo certificate before confirming.",
-            "Windows could not protect the Vibepollo token.", "Test the connection before saving changes."
+            "Use this cover size in Library while this device is streaming.", "Sign in this profile when Playnite starts while this device is streaming.", "Ask", "Profile", "As in Library settings",
+            "Vibepollo token", "HTTPS port", "Vibepollo's local HTTPS port.",
+            "An API token with GET access to /api/clients/list and POST access to /api/apps/close.", "No token",
+            "Create an API token in Vibepollo's web UI, then enter it in Vibepollo token below.", "Enter a new token in Vibepollo token below.",
+            "Enter the token again in Vibepollo token below to check Vibepollo's certificate.", "Not a Vibepollo token", "Not a port number",
+            "Certificate not trusted", "Nagi could not save the Vibepollo connection."
         };
 
         public void Dispose() => Words.Use("en");

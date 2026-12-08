@@ -1480,7 +1480,7 @@
                         <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Power}" Focusable="False" Margin="-5,0">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <UniformGrid Columns="5" />
+                                    <UniformGrid Rows="1" />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>

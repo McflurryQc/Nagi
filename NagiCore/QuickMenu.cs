@@ -16,7 +16,7 @@ namespace Nagi.Core
 {
     public enum QuickAction
     {
-        SwitchProfile, ReturnToGame, CloseGame, Volume, Output, NagiSettings, PlayniteSettings, Sleep, Restart, ShutDown, DesktopMode, ExitPlaynite, Cancel, Confirm
+        SwitchProfile, ReturnToGame, CloseGame, Volume, Output, NagiSettings, PlayniteSettings, ExitStream, Sleep, Restart, ShutDown, DesktopMode, ExitPlaynite, Cancel, Confirm, Ok
     }
 
     public sealed class QuickItem : Observable
@@ -71,6 +71,7 @@ namespace Nagi.Core
         private string date;
         private string runningName;
         private QuickConfirm confirm;
+        private IReadOnlyList<QuickItem> power;
         private string userName = QuickMenuText.PlayerName(null, Environment.UserName);
 
         public string UserName
@@ -117,7 +118,11 @@ namespace Nagi.Core
 
         public IReadOnlyList<QuickItem> Tiles { get; set; }
 
-        public IReadOnlyList<QuickItem> Power { get; set; }
+        public IReadOnlyList<QuickItem> Power
+        {
+            get => power;
+            set => Set(ref power, value);
+        }
 
         public QuickConfirm Confirm
         {
@@ -160,8 +165,25 @@ namespace Nagi.Core
             }
         }
 
-        public static bool NeedsConfirm(QuickAction action) =>
-            action == QuickAction.Sleep || action == QuickAction.Restart || action == QuickAction.ShutDown || action == QuickAction.CloseGame;
+        public static bool NeedsConfirm(QuickAction action, bool gameRunning = false) =>
+            action == QuickAction.Sleep || action == QuickAction.Restart || action == QuickAction.ShutDown || action == QuickAction.CloseGame ||
+            action == QuickAction.ExitStream && gameRunning;
+
+        public static IReadOnlyList<QuickItem> PowerRow(QuickItem exitStream, IReadOnlyList<QuickItem> always, bool streaming) =>
+            streaming ? new[] { exitStream }.Concat(always).ToList() : always;
+
+        public static string CloseReason(CloseResult result)
+        {
+            switch (result)
+            {
+                case CloseResult.TokenRejected: return Words.Say("Vibepollo rejected the token. Enter a new one in Nagi settings > Streaming.");
+                case CloseResult.NotAllowed: return Words.Say("The Vibepollo token is not allowed to close apps. Give a token POST access to /api/apps/close in Vibepollo, then enter it in Nagi settings > Streaming.");
+                case CloseResult.CertificateRejected: return Words.Say("Vibepollo's certificate changed. Check it in Nagi settings > Streaming.");
+                case CloseResult.TimedOut: return Words.Say("Vibepollo did not answer in time.");
+                case CloseResult.InvalidResponse: return Words.Say("Vibepollo did not close the app.");
+                default: return Words.Say("Vibepollo could not be reached.");
+            }
+        }
     }
 
     public static class QuickGrid
@@ -204,6 +226,9 @@ namespace Nagi.Core
         private readonly Func<bool> available;
         private readonly Func<string> profileName;
         private readonly Action switchProfile;
+        private readonly StreamDevices streams;
+        private readonly QuickItem exitStream;
+        private readonly IReadOnlyList<QuickItem> powerAlways;
         private readonly QuickMenuModel model = new QuickMenuModel();
         private readonly List<List<QuickItem>> rows = new List<List<QuickItem>>();
         private readonly DispatcherTimer clock;
@@ -214,10 +239,12 @@ namespace Nagi.Core
         private int row;
         private int column;
         private int confirmIndex;
+        private bool ending;
 
         public QuickMenu(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, RunningGames running, SettingsScreen settings,
-            Func<bool> available, Func<string> profileName = null, Action switchProfile = null)
+            Func<bool> available, Func<string> profileName = null, Action switchProfile = null, StreamDevices streams = null)
         {
+            this.streams = streams;
             this.profileName = profileName;
             this.switchProfile = switchProfile;
             this.api = api;
@@ -236,7 +263,8 @@ namespace Nagi.Core
                 new QuickItem(QuickAction.NagiSettings, "Nagi settings", "Look, screens, controls", Activate),
                 new QuickItem(QuickAction.PlayniteSettings, "Playnite settings", "Libraries, add-ons", Activate)
             };
-            model.Power = new[]
+            exitStream = new QuickItem(QuickAction.ExitStream, "Exit stream", null, Activate);
+            powerAlways = new[]
             {
                 new QuickItem(QuickAction.Sleep, "Sleep", null, Activate),
                 new QuickItem(QuickAction.Restart, "Restart", null, Activate),
@@ -244,6 +272,7 @@ namespace Nagi.Core
                 new QuickItem(QuickAction.DesktopMode, "Desktop mode", null, Activate),
                 new QuickItem(QuickAction.ExitPlaynite, "Exit Playnite", null, Activate)
             };
+            model.Power = powerAlways;
             clock = new DispatcherTimer(DispatcherPriority.Background) { Interval = ClockTick };
             clock.Tick += (s, e) => ShowTime();
             sound = new DispatcherTimer(DispatcherPriority.Background) { Interval = SoundTick };
@@ -269,6 +298,7 @@ namespace Nagi.Core
         public bool IsOpen { get; private set; }
 
         public HintPlace HintPlace =>
+            ending ? HintPlace.None :
             model.Confirming ? HintPlace.QuickConfirm :
             model.ProfileItem.IsFocused ? HintPlace.QuickMenuProfile :
             model.VolumeItem.IsFocused ? HintPlace.QuickVolume :
@@ -308,6 +338,7 @@ namespace Nagi.Core
 
             var press = input.Kind == InputKind.Press || input.Kind == InputKind.Hold;
             if (!press && input.Kind != InputKind.Repeat) return true;
+            if (ending) return true;
             if (input.Action == NagiAction.QuickMenu)
             {
                 if (press) Close();
@@ -404,6 +435,8 @@ namespace Nagi.Core
             runningId = game?.Id ?? Guid.Empty;
             model.RunningName = game?.Name;
             model.Confirm = null;
+            ending = false;
+            model.Power = QuickMenuText.PowerRow(exitStream, powerAlways, streams?.Streaming == true);
             rows.Clear();
             var profile = profileName?.Invoke();
             if (profile != null)
@@ -477,21 +510,22 @@ namespace Nagi.Core
 
         private void ShowFocus()
         {
-            var focused = model.Confirming ? model.Confirm.Buttons[confirmIndex] : rows.Count > 0 ? rows[row][column] : null;
+            var focused = model.Confirming ? model.Confirm.Buttons.ElementAtOrDefault(confirmIndex) : rows.Count > 0 ? rows[row][column] : null;
             foreach (var item in AllItems()) item.IsFocused = item == focused;
             if (IsOpen) FocusMoved?.Invoke();
         }
 
         private IEnumerable<QuickItem> AllItems()
         {
-            var items = new[] { model.ProfileItem, model.ReturnItem, model.CloseItem, model.VolumeItem, model.OutputItem }.Concat(model.Tiles).Concat(model.Power);
+            var items = new[] { model.ProfileItem, model.ReturnItem, model.CloseItem, model.VolumeItem, model.OutputItem, exitStream }
+                .Concat(model.Tiles).Concat(powerAlways);
             return model.Confirming ? items.Concat(model.Confirm.Buttons) : items;
         }
 
         private void Activate(QuickItem item)
         {
             if (!IsOpen) return;
-            if (QuickMenuText.NeedsConfirm(item.Action))
+            if (QuickMenuText.NeedsConfirm(item.Action, model.HasRunning) && !model.Confirming)
             {
                 Ask(item);
                 return;
@@ -499,6 +533,13 @@ namespace Nagi.Core
 
             switch (item.Action)
             {
+                case QuickAction.ExitStream:
+                    EndStream(item);
+                    return;
+                case QuickAction.Ok:
+                    model.Confirm = null;
+                    ShowFocus();
+                    return;
                 case QuickAction.Volume:
                     SetMuted(!model.Sound.Muted);
                     return;
@@ -508,7 +549,8 @@ namespace Nagi.Core
                     CancelConfirm();
                     return;
                 case QuickAction.Confirm:
-                    RunAfterClosing(model.Confirm.Asking.Action);
+                    if (model.Confirm.Asking.Action == QuickAction.ExitStream) EndStream(model.Confirm.Asking);
+                    else RunAfterClosing(model.Confirm.Asking.Action);
                     return;
                 default:
                     RunAfterClosing(item.Action);
@@ -542,6 +584,10 @@ namespace Nagi.Core
                     title = Words.Say("Restart the PC?");
                     message = Words.Say("Running games and apps close without saving.");
                     break;
+                case QuickAction.ExitStream:
+                    title = Words.Say("End the stream?");
+                    message = Words.Say("{0} may close with the stream, without saving.", model.RunningName);
+                    break;
                 default:
                     title = Words.Say("Shut down the PC?");
                     message = Words.Say("Running games and apps close without saving.");
@@ -556,6 +602,36 @@ namespace Nagi.Core
             confirmIndex = 0;
             ShowFocus();
             NagiLog.Info("Quick menu: asking to confirm " + item.Label);
+        }
+
+        // The panel stays open: pop-ups do not show over a running game, so a failure is told here.
+        private async void EndStream(QuickItem item)
+        {
+            ending = true;
+            model.Confirm = new QuickConfirm(item, Words.Say("Ending the stream…"), null, new QuickItem[0]);
+            ShowFocus();
+            NagiLog.Info("Quick menu: Exit stream");
+            CloseResult result;
+            try { result = await streams.CloseApp(); }
+            catch (Exception error)
+            {
+                NagiLog.Error("Quick menu: Exit stream failed", error);
+                result = CloseResult.Unavailable;
+            }
+
+            NagiLog.Info("Quick menu: Exit stream -> " + result);
+            if (result == CloseResult.Closed)
+            {
+                PlayniteMain.Quit();
+                return;
+            }
+
+            ending = false;
+            if (!IsOpen) return;
+            model.Confirm = new QuickConfirm(item, Words.Say("Couldn't end the stream"), QuickMenuText.CloseReason(result),
+                new[] { new QuickItem(QuickAction.Ok, "OK", null, Activate) });
+            confirmIndex = 0;
+            ShowFocus();
         }
 
         private void CancelConfirm()

@@ -104,6 +104,8 @@ namespace Nagi.Core
 
         public bool IsOpen { get; private set; }
 
+        public StreamingSettings Streaming => streaming;
+
         public SettingRow Row(string label) => groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.Key == label);
 
         // After an entry row's outcome, so its hints and value show the new state.

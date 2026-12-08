@@ -56,6 +56,37 @@ namespace Nagi.Core.Tests
         public void PowerAndCloseGameAskFirst(QuickAction action, bool asks) => Assert.Equal(asks, QuickMenuText.NeedsConfirm(action));
 
         [Fact]
+        public void ExitStreamAsksFirstOnlyWhileAGameRuns()
+        {
+            Assert.False(QuickMenuText.NeedsConfirm(QuickAction.ExitStream));
+            Assert.True(QuickMenuText.NeedsConfirm(QuickAction.ExitStream, true));
+            Assert.False(QuickMenuText.NeedsConfirm(QuickAction.ExitPlaynite, true));
+        }
+
+        [Fact]
+        public void ExitStreamLeadsThePowerRowOnlyWhileStreaming()
+        {
+            var exit = new QuickItem(QuickAction.ExitStream, "Exit stream", null, item => { });
+            var always = new[] { new QuickItem(QuickAction.Sleep, "Sleep", null, item => { }), new QuickItem(QuickAction.ExitPlaynite, "Exit Playnite", null, item => { }) };
+            Assert.Same(always, QuickMenuText.PowerRow(exit, always, false));
+            var streaming = QuickMenuText.PowerRow(exit, always, true);
+            Assert.Equal(new[] { QuickAction.ExitStream, QuickAction.Sleep, QuickAction.ExitPlaynite }, System.Linq.Enumerable.Select(streaming, item => item.Action));
+        }
+
+        [Theory]
+        [InlineData(CloseResult.TokenRejected, "rejected the token")]
+        [InlineData(CloseResult.NotAllowed, "not allowed to close apps")]
+        [InlineData(CloseResult.CertificateRejected, "certificate changed")]
+        [InlineData(CloseResult.TimedOut, "did not answer in time")]
+        [InlineData(CloseResult.InvalidResponse, "did not close the app")]
+        [InlineData(CloseResult.Unavailable, "could not be reached")]
+        public void SaysWhyTheStreamDidNotEnd(CloseResult result, string reason)
+        {
+            Words.Use("en");
+            Assert.Contains(reason, QuickMenuText.CloseReason(result));
+        }
+
+        [Fact]
         public void TheDateIsInNagisLanguageWhateverWindowsUses()
         {
             var before = CultureInfo.CurrentCulture;
