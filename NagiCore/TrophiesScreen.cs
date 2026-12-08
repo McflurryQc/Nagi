@@ -564,9 +564,25 @@ namespace Nagi.Core
             {
                 if (!IsShown) return;
                 var list = VisualTree.Named<ItemsControl>(host, GamesName);
-                if (list?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement row)
-                    row.BringIntoView(new Rect(-RowRoom, -RowRoom, row.ActualWidth + 2 * RowRoom, row.ActualHeight + 2 * RowRoom));
+                if (list == null) return;
+                if (!(list.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement row))
+                {
+                    ScrollNear(list, index);
+                    row = list.ItemContainerGenerator.ContainerFromIndex(index) as FrameworkElement;
+                }
+
+                row?.BringIntoView(new Rect(-RowRoom, -RowRoom, row.ActualWidth + 2 * RowRoom, row.ActualHeight + 2 * RowRoom));
             }), DispatcherPriority.Loaded);
+        }
+
+        // The list is virtualized: a row far from the screen has no element until the list scrolls near it.
+        private static void ScrollNear(ItemsControl list, int index)
+        {
+            var scroll = VisualTree.Descendants(list).OfType<ScrollViewer>().FirstOrDefault();
+            if (scroll == null || list.Items.Count == 0) return;
+            var stride = scroll.ExtentHeight / list.Items.Count;
+            scroll.ScrollToVerticalOffset(Math.Max(0, index * stride - scroll.ViewportHeight / 2));
+            list.UpdateLayout();
         }
 
         // The focused game's art behind the section, a moment after focus settles so a fast scroll doesn't flicker.
