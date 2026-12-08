@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 
 namespace Nagi.Core
 {
@@ -53,18 +54,28 @@ namespace Nagi.Core
         private readonly MotionPublisher motion;
         private readonly List<SettingsGroup> groups;
         private readonly SettingsModel model;
+        private readonly StreamingSettings streaming;
+        private SettingsGroup devicePage;
+        private int deviceReturnRow;
         private ContentControl host;
         private int groupIndex;
         private int rowIndex;
         private bool inRows;
 
         public SettingsScreen(ResourceDictionary resources, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version,
-            Func<NagiSettings, KeySource> keys = null, Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null)
+            Func<NagiSettings, KeySource> keys = null, Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null,
+            StreamDevices streams = null)
         {
             this.resources = resources;
             this.store = store;
             this.motion = motion;
             groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused);
+            if (streams != null)
+            {
+                streaming = new StreamingSettings(streams, OpenDevice);
+                groups.Insert(groups.Count - 1, streaming.Group);
+                streams.Changed += RefreshStreaming;
+            }
             for (var g = 0; g < groups.Count; g++)
             {
                 var groupAt = g;
@@ -78,6 +89,7 @@ namespace Nagi.Core
 
             model = new SettingsModel(groups);
             store.Changed += (s, e) => Refresh();
+            RefreshStreaming();
             Refresh();
             ShowFocus();
             resources["NagiSettingsVisibility"] = Visibility.Collapsed;
@@ -106,6 +118,8 @@ namespace Nagi.Core
             get
             {
                 if (!inRows) return HintPlace.SettingsGroups;
+                if (CurrentRow.IsAction) return HintPlace.SettingsOpen;
+                if (CurrentRow.IsInfo) return HintPlace.SettingsInfo;
                 if (CurrentRow.IsLink) return HintPlace.SettingsLink;
                 if (CurrentRow.IsEntry) return HintPlace.SettingsEntry;
                 return CurrentRow.IsSwitch ? HintPlace.SettingsSwitch : HintPlace.SettingsValue;
@@ -116,7 +130,7 @@ namespace Nagi.Core
 
         public string HintAction => inRows && CurrentRow.IsEntry ? CurrentRow.ActionLabel?.Invoke() : null;
 
-        private SettingsGroup CurrentGroup => groups[groupIndex];
+        private SettingsGroup CurrentGroup => devicePage ?? groups[groupIndex];
 
         private SettingRow CurrentRow => CurrentGroup.Rows[rowIndex];
 
@@ -148,7 +162,12 @@ namespace Nagi.Core
                     return true;
                 case NagiAction.Back:
                     if (!press) return true;
-                    if (inRows) inRows = false;
+                    if (devicePage != null)
+                    {
+                        devicePage = null;
+                        rowIndex = deviceReturnRow;
+                    }
+                    else if (inRows) inRows = false;
                     else
                     {
                         Close();
@@ -169,10 +188,7 @@ namespace Nagi.Core
                 case NagiAction.Confirm:
                     if (!press) return true;
                     if (!inRows) EnterRows();
-                    else if (CurrentRow.OpensThemes) ThemesRequested?.Invoke();
-                    else if (CurrentRow.IsLink) OpenLink(CurrentRow);
-                    else if (CurrentRow.IsEntry) CurrentRow.Open?.Invoke();
-                    else Change(CurrentRow.Activated());
+                    else ActivateRow();
                     break;
                 case NagiAction.GameMenu:
                     if (!press || !CanReset) break;
@@ -199,6 +215,7 @@ namespace Nagi.Core
             groupIndex = 0;
             rowIndex = 0;
             inRows = false;
+            devicePage = null;
             ShowFocus();
             resources["NagiSettingsVisibility"] = Visibility.Visible;
             var fade = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Move) { EasingFunction = motion.MoveEase });
@@ -224,6 +241,7 @@ namespace Nagi.Core
         {
             var next = Math.Max(0, Math.Min(groups.Count - 1, wanted));
             if (next == groupIndex) return;
+            devicePage = null;
             groupIndex = next;
             rowIndex = 0;
             if (CurrentGroup.Rows.Count == 0) inRows = false;
@@ -240,13 +258,15 @@ namespace Nagi.Core
         {
             var row = CurrentRow;
             if (Equals(value, row.Value)) return;
-            store.Update(s => row.Write(s, value));
+            if (row.SaveDeviceValue != null) row.SaveDeviceValue(value);
+            else store.Update(s => row.Write(s, value));
             NagiLog.Info($"Settings: {row.Label} is now {row.ValueText}");
         }
 
         private void PickGroup(int at)
         {
             if (!IsOpen) return;
+            devicePage = null;
             groupIndex = at;
             rowIndex = 0;
             inRows = false;
@@ -256,14 +276,53 @@ namespace Nagi.Core
         private void PickRow(int groupAt, int rowAt)
         {
             if (!IsOpen) return;
+            devicePage = null;
             groupIndex = groupAt;
             rowIndex = rowAt;
             inRows = true;
+            ActivateRow();
+            ShowFocus();
+        }
+
+        private void ActivateRow()
+        {
             if (CurrentRow.OpensThemes) ThemesRequested?.Invoke();
             else if (CurrentRow.IsLink) OpenLink(CurrentRow);
-            else if (CurrentRow.IsEntry) CurrentRow.Open?.Invoke();
+            else if (CurrentRow.IsEntry || CurrentRow.IsAction) CurrentRow.Open?.Invoke();
             else Change(CurrentRow.Activated());
-            ShowFocus();
+        }
+
+        private void OpenDevice(SettingsGroup page)
+        {
+            deviceReturnRow = rowIndex;
+            devicePage = page;
+            rowIndex = 0;
+            for (var i = 0; i < page.Rows.Count; i++)
+            {
+                var at = i;
+                page.Rows[i].Pick = new ActionCommand(() =>
+                {
+                    if (!IsOpen || devicePage != page) return;
+                    rowIndex = at;
+                    ActivateRow();
+                    ShowFocus();
+                });
+                page.Rows[i].Refresh(store.Current);
+            }
+        }
+
+        private void RefreshStreaming()
+        {
+            if (streaming == null) return;
+            var at = groups.IndexOf(streaming.Group);
+            streaming.AddDevices((row, index) => row.Pick = new ActionCommand(() => PickRow(at, index)));
+            foreach (var row in streaming.Group.Rows) row.Refresh(store.Current);
+            if (devicePage != null)
+            {
+                devicePage.RefreshName();
+                foreach (var row in devicePage.Rows) row.Refresh(store.Current);
+            }
+            if (IsOpen && groupIndex == at) ShowFocus();
         }
 
         private void ClearEntry(SettingRow row)
@@ -301,11 +360,23 @@ namespace Nagi.Core
             {
                 groups[g].IsCurrent = g == groupIndex;
                 groups[g].IsFocused = !inRows && g == groupIndex;
-                for (var r = 0; r < groups[g].Rows.Count; r++) groups[g].Rows[r].IsFocused = inRows && g == groupIndex && r == rowIndex;
+                for (var r = 0; r < groups[g].Rows.Count; r++)
+                    groups[g].Rows[r].IsFocused = devicePage == null && inRows && g == groupIndex && r == rowIndex;
             }
 
+            if (devicePage != null)
+                for (var r = 0; r < devicePage.Rows.Count; r++) devicePage.Rows[r].IsFocused = r == rowIndex;
+
             model.Group = CurrentGroup;
-            if (IsOpen) FocusMoved?.Invoke();
+            if (!IsOpen) return;
+            FocusMoved?.Invoke();
+            if (!inRows || groups[groupIndex] != streaming?.Group) return;
+            var row = CurrentRow;
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (IsOpen && inRows && CurrentRow == row)
+                    VisualTree.Descendants(host).OfType<Button>().FirstOrDefault(button => button.DataContext == row)?.BringIntoView();
+            }), DispatcherPriority.Loaded);
         }
     }
 }

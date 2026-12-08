@@ -1,0 +1,76 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Web.Script.Serialization;
+
+namespace Nagi.Core
+{
+    public sealed class StreamConnection
+    {
+        public int Port { get; set; } = VibepolloClient.DefaultPort;
+        public string ProtectedToken { get; set; }
+        public string Pin { get; set; }
+
+        public bool Matches(StreamConnection other) =>
+            Port == other.Port && ProtectedToken == other.ProtectedToken && Pin == other.Pin;
+    }
+
+    public sealed class StreamDevice
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public bool StreamLook { get; set; }
+        public CoverSize? CoverSize { get; set; }
+
+        [ScriptIgnore]
+        public string Label => string.IsNullOrWhiteSpace(Name) ? Words.Say("Unnamed device") : Name;
+    }
+
+    public sealed class StreamDeviceStore
+    {
+        private readonly string connectionPath;
+        private readonly string devicesPath;
+
+        public StreamDeviceStore(string dataDir)
+        {
+            connectionPath = Path.Combine(dataDir, "stream-connection.json");
+            devicesPath = Path.Combine(dataDir, "stream-devices.json");
+        }
+
+        public StreamConnection ReadConnection() => Read<StreamConnection>(connectionPath);
+        public List<StreamDevice> ReadDevices() => Read<List<StreamDevice>>(devicesPath);
+        public void WriteConnection(StreamConnection connection) => Write(connectionPath, connection);
+        public void WriteDevices(List<StreamDevice> devices) => Write(devicesPath, devices);
+
+        private static T Read<T>(string path) where T : new()
+        {
+            try
+            {
+                var value = new JavaScriptSerializer().Deserialize<T>(File.ReadAllText(path));
+                return value == null ? new T() : value;
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
+                error is ArgumentException || error is InvalidOperationException)
+            {
+                return new T();
+            }
+        }
+
+        private static void Write<T>(string path, T value)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temp, new JavaScriptSerializer().Serialize(value), new UTF8Encoding(false));
+                if (File.Exists(path)) File.Replace(temp, path, null);
+                else File.Move(temp, path);
+            }
+            finally
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
+        }
+    }
+}
