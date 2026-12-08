@@ -76,9 +76,6 @@ namespace Nagi.Core.Tests
             Words.Use("fr");
             var now = new DateTime(2026, 12, 3, 20, 0, 0);
             Assert.Equal("30 min de jeu · Dernière partie hier", MetaText.For(1800, now.AddDays(-1), null, now));
-            Assert.Equal("1 jeu", MetaText.GameCount(1));
-            Assert.Equal("332 jeux", MetaText.GameCount(332));
-            Assert.Equal("1 234 jeux", MetaText.GameCount(1234).Replace(' ', ' '));
             Assert.Equal("48,7 k", PlayerCountText.Compact(48700));
             Assert.Equal("jeu. 3 décembre", QuickMenuText.DateText(now));
             Assert.Equal("Apparence", SettingsCatalog.Build(new Palette[0]).First().Name);

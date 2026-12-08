@@ -39,8 +39,6 @@ namespace Nagi.Core
         private string mainAction;
         private HltbShown hltb;
         private PlayingNowShown playingNow;
-        private IList<string> facts = new string[0];
-        private DateTime factsAt = DateTime.Now;
 
         public HomeGame(Game game, Func<string, Geometry> icon)
         {
@@ -51,22 +49,11 @@ namespace Nagi.Core
             var badge = PlatformBadge.KeyFor(game.Platforms?.Select(p => p.SpecificationId), game.Source?.Name);
             Badge = badge == null ? null : icon(badge);
             BadgeIsOutline = badge == PlatformBadge.PcIcon;
-            var genres = game.Genres?.Where(g => !string.IsNullOrWhiteSpace(g.Name)).Take(3).Select(g => g.Name.Trim()).ToList();
-            Genres = genres == null || genres.Count == 0 ? null : string.Join(" · ", genres);
         }
 
         public Game Game { get; }
 
         public string Name { get; }
-
-        public string Genres { get; }
-
-        // Library's band line; worked out with Meta, and again as trophies and times arrive.
-        public IList<string> Facts
-        {
-            get => facts;
-            private set => Set(ref facts, value);
-        }
 
         public bool IsInstalled { get; }
 
@@ -98,6 +85,7 @@ namespace Nagi.Core
 
         private bool logoTried;
         private Size logoSize;
+        private Size bandLogoSize;
 
         // Read on the UI thread once the selection settles, so the logo is there when the text enters.
         public void LoadLogo()
@@ -109,6 +97,8 @@ namespace Nagi.Core
 
         public double LogoWidth => logoSize.Width;
         public double LogoHeight => logoSize.Height;
+        public double BandLogoWidth => bandLogoSize.Width;
+        public double BandLogoHeight => bandLogoSize.Height;
 
         public ImageSource Logo
         {
@@ -116,10 +106,13 @@ namespace Nagi.Core
             set
             {
                 if (ReferenceEquals(logo, value)) return;
-                logoSize = value == null ? new Size() : LogoShape.Fit(value.Width, value.Height);
+                logoSize = value == null ? new Size() : LogoShape.Fit(value.Width, value.Height, LogoBox.Home);
+                bandLogoSize = value == null ? new Size() : LogoShape.Fit(value.Width, value.Height, LogoBox.Band);
                 Set(ref logo, value);
                 Notify(nameof(LogoWidth));
                 Notify(nameof(LogoHeight));
+                Notify(nameof(BandLogoWidth));
+                Notify(nameof(BandLogoHeight));
                 Notify(nameof(HasLogo));
             }
         }
@@ -134,7 +127,6 @@ namespace Nagi.Core
             {
                 Set(ref trophies, value);
                 Notify(nameof(HasAchievements));
-                RefreshFacts();
             }
         }
 
@@ -201,7 +193,6 @@ namespace Nagi.Core
             {
                 Set(ref hltb, value);
                 Notify(nameof(History));
-                RefreshFacts();
             }
         }
 
@@ -226,16 +217,8 @@ namespace Nagi.Core
             private set => Set(ref mainAction, value);
         }
 
-        public void RefreshMeta(DateTime now)
-        {
+        public void RefreshMeta(DateTime now) =>
             Meta = MetaText.For(Game.Playtime, Local(Game.LastActivity), Local(Game.Added), now);
-            factsAt = now;
-            RefreshFacts();
-        }
-
-        private void RefreshFacts() =>
-            Facts = MetaText.BandFacts(Game.Playtime, Local(Game.LastActivity), Game.Platforms?.FirstOrDefault()?.Name,
-                Game.ReleaseDate?.Year, hltb, trophies, factsAt);
 
         public void RefreshAction() => MainAction = HomeActions.MainLabel(Game.IsRunning || Game.IsLaunching, Game.IsInstalled);
 

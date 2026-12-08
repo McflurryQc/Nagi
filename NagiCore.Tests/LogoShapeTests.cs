@@ -66,6 +66,18 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
+        [InlineData(4, 322.49, 80.62)]
+        [InlineData(2, 224, 112)]
+        [InlineData(1, 112, 112)]
+        [InlineData(10, 420, 42)]
+        public void BandLogosFitTheSmallerSlot(double ratio, double width, double height)
+        {
+            var size = LogoShape.Fit(ratio * 100, 100, LogoBox.Band);
+            Assert.Equal(width, size.Width, 2);
+            Assert.Equal(height, size.Height, 2);
+        }
+
+        [Theory]
         [InlineData(4.5, 57000)]
         [InlineData(2.2, 57000)]
         [InlineData(1.3, 52000)]
@@ -73,7 +85,7 @@ namespace Nagi.Core.Tests
         [InlineData(0.5, 20000)]
         public void FitPreservesShapeAndAreaWithinTheSlot(double ratio, double area)
         {
-            var size = LogoShape.Fit(ratio * 100, 100);
+            var size = LogoShape.Fit(ratio * 100, 100, LogoBox.Home);
             Assert.Equal(ratio, size.Width / size.Height, 6);
             Assert.Equal(area, size.Width * size.Height, 6);
             Assert.InRange(size.Width, 0, 560);

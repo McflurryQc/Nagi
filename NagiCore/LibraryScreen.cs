@@ -22,7 +22,6 @@ namespace Nagi.Core
         private string emptyMessage;
         private string sortOrder;
         private bool sortOpen;
-        private string gameCount;
 
         public ObservableCollection<FilterChip> Chips { get; } = new ObservableCollection<FilterChip>();
 
@@ -61,12 +60,6 @@ namespace Nagi.Core
             get => info;
             set => Set(ref info, value);
         }
-
-        public string GameCount
-        {
-            get => gameCount;
-            set => Set(ref gameCount, value);
-        }
     }
 
     public sealed class GridShape
@@ -103,7 +96,7 @@ namespace Nagi.Core
 
     public static class LibraryGrid
     {
-        public const double Gap = 20;
+        public const double Gap = 24;
         public const double LiftScale = 1.05;
         public const double RingGap = 6;
         public const double RingThickness = 4;
@@ -150,7 +143,7 @@ namespace Nagi.Core
         public const string ChipsName = "NagiLibraryChips";
         private const string TilePanelType = "FullscreenTilePanel";
         private const double Edge = 96;
-        private const double ListTop = 198;
+        private const double ListTop = 220;
         private const double FadeLength = 24;
         private static readonly TimeSpan SettleDelay = TimeSpan.FromMilliseconds(150);
 
@@ -372,7 +365,6 @@ namespace Nagi.Core
         private void RefreshResults()
         {
             var count = list.Items.Count;
-            model.GameCount = MetaText.GameCount(count);
             model.EmptyMessage = count == 0 ? currentChip.EmptyMessage : null;
             if (count == 0)
             {

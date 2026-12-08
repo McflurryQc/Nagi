@@ -222,7 +222,7 @@ namespace Nagi.Core
         }
 
         // Which picture is in front changes with the screen (Home's art covers Library's); what the backdrop draws over
-        // that picture (Library's dimming) is painted over the blur as it is.
+        // that picture (the art fades) is painted over the blur as it is.
         private void Rearrange()
         {
             if (arranging) return;
