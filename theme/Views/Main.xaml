@@ -2570,16 +2570,23 @@
                                         <StackPanel Margin="0,0,0,26">
                                             <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="ExtraBold" Margin="0,0,0,14"
                                                        Foreground="{DynamicResource NagiMutedInkBrush}" />
-                                            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False"
-                                                          Margin="-10,-10,0,-10" Padding="10,10,0,10">
-                                                <ItemsControl ItemsSource="{Binding Tiles}" Focusable="False" ItemTemplate="{StaticResource NagiStoreTileTemplate}">
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate>
-                                                            <StackPanel Orientation="Horizontal" />
-                                                        </ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
-                                                </ItemsControl>
-                                            </ScrollViewer>
+                                            <!-- Virtualized: a row builds only the tiles on screen when its games arrive. -->
+                                            <ItemsControl ItemsSource="{Binding Tiles}" Focusable="False" ItemTemplate="{StaticResource NagiStoreTileTemplate}" Margin="-10,-10,0,-10"
+                                                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                                                          VirtualizingPanel.CacheLengthUnit="Item" VirtualizingPanel.CacheLength="2,2">
+                                                <ItemsControl.Template>
+                                                    <ControlTemplate TargetType="ItemsControl">
+                                                        <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False">
+                                                            <ItemsPresenter Margin="10,10,0,10" />
+                                                        </ScrollViewer>
+                                                    </ControlTemplate>
+                                                </ItemsControl.Template>
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <VirtualizingStackPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                            </ItemsControl>
                                         </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

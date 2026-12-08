@@ -716,9 +716,25 @@ namespace Nagi.Core
                 if (!(rowsControl?.ItemContainerGenerator.ContainerFromIndex(row) is FrameworkElement rowElement)) return;
                 rowElement.BringIntoView(new Rect(0, -Room, rowElement.ActualWidth, rowElement.ActualHeight + 2 * Room));
                 var tiles = VisualTree.Descendants(rowElement).OfType<ItemsControl>().FirstOrDefault();
-                if (tiles?.ItemContainerGenerator.ContainerFromIndex(tile) is FrameworkElement tileElement)
-                    tileElement.BringIntoView(new Rect(-Room * 4, -Room, tileElement.ActualWidth + Room * 8, tileElement.ActualHeight + 2 * Room));
+                if (tiles == null) return;
+                if (!(tiles.ItemContainerGenerator.ContainerFromIndex(tile) is FrameworkElement tileElement))
+                {
+                    ScrollNear(tiles, tile);
+                    tileElement = tiles.ItemContainerGenerator.ContainerFromIndex(tile) as FrameworkElement;
+                }
+
+                tileElement?.BringIntoView(new Rect(-Room * 4, -Room, tileElement.ActualWidth + Room * 8, tileElement.ActualHeight + 2 * Room));
             }), DispatcherPriority.Loaded);
+        }
+
+        // A row's tiles are virtualized: a tile far from the screen has no element until the row scrolls near it.
+        private static void ScrollNear(ItemsControl tiles, int index)
+        {
+            var scroll = VisualTree.Descendants(tiles).OfType<ScrollViewer>().FirstOrDefault();
+            if (scroll == null || tiles.Items.Count == 0) return;
+            var stride = scroll.ExtentWidth / tiles.Items.Count;
+            scroll.ScrollToHorizontalOffset(Math.Max(0, index * stride - scroll.ViewportWidth / 2));
+            tiles.UpdateLayout();
         }
 
         private void BringResultIntoView(int index)
