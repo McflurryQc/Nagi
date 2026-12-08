@@ -219,8 +219,10 @@ namespace Nagi.Core
         {
             var onGames = new FriendsOnGames(steam, SteamLibraryNames(api));
             home.Friends = onGames;
+            library.Friends = onGames;
             page.Friends = onGames;
             onGames.Watch(() => home.ShownGames);
+            onGames.Watch(() => new[] { library.ShownGame });
             onGames.Watch(() => page.ShownGames);
             var friendsScreen = new FriendsScreen(app.Resources, steam, onGames);
             var signInScreen = new SteamSignInScreen(app.Resources, steam);
