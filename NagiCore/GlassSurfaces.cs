@@ -56,6 +56,7 @@ namespace Nagi.Core
         private FrameworkElement backdrop;
         private FrameworkElement front;
         private string wanted;
+        private string ahead;
         private string shown;
         private bool shownKnown;
         private bool started;
@@ -249,6 +250,13 @@ namespace Nagi.Core
                     overlays.Children.Add(new GeometryDrawing(brush, null, new RectangleGeometry(BoundsOf(child))));
                 }
 
+                var behind = fades.FirstOrDefault(f => !ReferenceEquals(f, top));
+                if (behind != null)
+                {
+                    ahead = PathOf(behind);
+                    Blur();
+                }
+
                 if (ReferenceEquals(top, front)) return;
                 front = top;
                 NagiLog.Info("Glass: following the art in " + (frontAt < 0 ? "nothing" : NameOf(children[frontAt])));
@@ -268,9 +276,17 @@ namespace Nagi.Core
             Rearrange();
         }
 
+        // The art of a screen not in front (Library's while Home shows) is blurred ahead, so switching screens finds its
+        // glass ready instead of showing the last screen's blur until the new one is done.
         private void OnFadeSource(FrameworkElement fade)
         {
-            if (!ReferenceEquals(fade, front)) return;
+            if (!ReferenceEquals(fade, front))
+            {
+                ahead = PathOf(fade);
+                Blur();
+                return;
+            }
+
             Want(PathOf(fade));
             if (wanted == null) Start();
         }
@@ -355,8 +371,8 @@ namespace Nagi.Core
         // pictures so blurs only the last.
         private void Blur()
         {
-            var path = Target;
-            if (!enabled || path == null || blurring != null || cache.Get(path) != null) return;
+            var path = Unblurred(Target) ?? Unblurred(ahead);
+            if (!enabled || path == null || blurring != null) return;
             blurring = path;
             var version = toneVersion;
             var toneNow = tone;
@@ -367,6 +383,9 @@ namespace Nagi.Core
                 dispatcher.BeginInvoke(new Action(() => Blurred(path, version, picture)));
             });
         }
+
+        private string Unblurred(string path) =>
+            path != null && !unreadable.Contains(path) && cache.Get(path) == null ? path : null;
 
         private void Blurred(string path, int version, BitmapSource picture)
         {

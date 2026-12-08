@@ -3485,7 +3485,8 @@
                             </Grid.RowDefinitions>
 
                             <Grid x:Name="NagiBackdrop" Grid.RowSpan="3">
-                                <Grid Height="420" VerticalAlignment="Top">
+                                <Grid Height="420" VerticalAlignment="Top" Tag="{DynamicResource NagiLive}"
+                                      Visibility="{Binding Tag.LibraryVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="35*" />
                                         <ColumnDefinition Width="65*" />
