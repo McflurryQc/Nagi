@@ -8,6 +8,37 @@ namespace Nagi.Core
     // files: an image Playnite has not downloaded yet counts as missing.
     public static class ArtLoader
     {
+        private static readonly PictureCache<BitmapSource> Logos = new PictureCache<BitmapSource>(64);
+
+        // Trimmed of its transparent margins, so logos of every shape can be sized alike.
+        public static BitmapSource DecodeLogo(string path)
+        {
+            if (!IsLocalFile(path)) return null;
+            try
+            {
+                var key = path + "|" + File.GetLastWriteTimeUtc(path).Ticks;
+                lock (Logos)
+                {
+                    var cached = Logos.Get(key);
+                    if (cached != null) return cached;
+                    var picture = Decode(path, 800);
+                    if (picture == null) return null;
+                    try { picture = LogoShape.Trim(picture); }
+                    catch (Exception error) when (error is ArgumentException || error is InvalidOperationException ||
+                        error is NotSupportedException || error is OverflowException || error is IOException)
+                    {
+                        NagiLog.Info($"Art: cannot trim {Path.GetFileName(path)} ({error.GetType().Name})");
+                    }
+                    Logos.Add(key, picture);
+                    return picture;
+                }
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
         public static bool IsLocalFile(string path) =>
             !string.IsNullOrEmpty(path) && !path.StartsWith("http", StringComparison.OrdinalIgnoreCase) && File.Exists(path);
 

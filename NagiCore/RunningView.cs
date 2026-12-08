@@ -72,7 +72,6 @@ namespace Nagi.Core
         public const string ArtName = "NagiRunningArt";
         public const string ProgressName = "NagiRunningProgress";
         private static readonly string[] ActionNames = { "NagiRunningMain", "NagiRunningBack" };
-        private const int LogoDecodeWidth = 800;
         private const double ZoomedScale = 1.06;
         private const double ProgressTrack = 320;
         private const double ProgressSegment = 128;
@@ -207,7 +206,7 @@ namespace Nagi.Core
             WatchReach();
             if (!changed) return;
             if (wasStarting != model.IsStarting) ShowProgress();
-            NagiLog.Info($"Running view: {model.Name} {model.Status}, main action {model.MainLabel}");
+            NagiLog.Info($"Running view: {model.Name} {model.Status}, main action {model.MainLabel}, logo {(model.HasLogo ? "yes" : "no")}");
             if (window.IsActive && !overlayOpen()) FocusAction(model.CanReturn ? actionIndex : 0);
             else FocusMoved?.Invoke();
         }
@@ -224,12 +223,12 @@ namespace Nagi.Core
                     return;
                 }
 
-                model = new RunningViewModel(id, game.Name, ArtLoader.Decode(HomeGame.LogoPathFor(api, game), LogoDecodeWidth), launch.SourceFor(id));
+                model = new RunningViewModel(id, game.Name, ArtLoader.DecodeLogo(HomeGame.LogoPathFor(api, game)), launch.SourceFor(id));
                 model.Update(game.IsRunning, running.CanResume(id));
                 var layer = VisualTree.Named<FrameworkElement>(status, LayerName);
                 if (layer != null) layer.DataContext = model;
                 actionIndex = 0;
-                NagiLog.Info($"Running view: {model.Name} {model.Status}, main action {model.MainLabel}, logo {(model.HasLogo ? "yes" : "no")}");
+                NagiLog.Info($"Running view: {model.Name} {model.Status}, main action {model.MainLabel}");
                 StartZoom();
                 ShowProgress();
                 WatchReach();

@@ -36,13 +36,12 @@ namespace Nagi.Core
 
         public const string SquareLayerName = "NagiTileSquare";
 
-        private const double CoverGap = 22;
+        private const double CoverGap = 24;
         private const double CoverWidth = 184;
         private const double SquareSide = 276;
         private const double ShelfInset = 72;
         private const int CoverDecodeWidth = 400;
         private const int SquareDecodeWidth = 560;
-        private const int LogoDecodeWidth = 800;
         private const int ThemePreviewArtWidth = 1280;
         private const double ZoomedScale = 1.06;
         private static readonly Duration ZoomDuration = new Duration(TimeSpan.FromSeconds(9));
@@ -625,7 +624,6 @@ namespace Nagi.Core
             VisualTree.Descendants(container).OfType<Control>().FirstOrDefault(c => c.Focusable)?.Focus();
         }
 
-        // The lifted cover grows over its right-hand neighbour, which is drawn later, so it is raised above the row.
         // A held direction repeats faster than a full move, so repeated steps slide in half a focus duration to keep the
         // focused cover at the anchor instead of trailing it.
         private void SlideShelf(bool repeating)
@@ -699,15 +697,12 @@ namespace Nagi.Core
             info.BeginAnimation(UIElement.OpacityProperty, fadeOut);
         }
 
-        // A logo is a few hundred pixels wide; decoding it here, once the selection has settled, costs a few milliseconds.
         private static void PrepareText(HomeGame game)
         {
             if (game == null) return;
             game.RefreshMeta(DateTime.Now);
             game.RefreshAction();
-            if (game.LogoTried) return;
-            game.LogoTried = true;
-            game.Logo = ArtLoader.Decode(game.LogoPath, LogoDecodeWidth);
+            game.LoadLogo();
         }
 
         private void ShowArt(HomeGame game)
