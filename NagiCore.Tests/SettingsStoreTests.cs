@@ -27,6 +27,37 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void WallpaperChoicesFollowTheProfileAndOlderFilesUseDefaults()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"Corners\":12}");
+            var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
+            store.Load();
+            Assert.Equal("", store.Current.Wallpaper);
+            Assert.Equal(WallpaperVeil.Normal, store.Current.WallpaperVeil);
+            Assert.False(store.Current.ShuffleWallpapers);
+            Assert.True(store.Current.WallpaperBehindLogo);
+
+            store.Update(s =>
+            {
+                s.Wallpaper = "file:lake.png";
+                s.WallpaperVeil = WallpaperVeil.High;
+                s.ShuffleWallpapers = true;
+                s.WallpaperBehindLogo = false;
+            });
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.Equal("", store.Current.Wallpaper);
+            Assert.Equal(WallpaperVeil.Normal, store.Current.WallpaperVeil);
+            Assert.False(store.Current.ShuffleWallpapers);
+            Assert.True(store.Current.WallpaperBehindLogo);
+            store.SwitchTo(FilePath);
+            Assert.Equal("file:lake.png", store.Current.Wallpaper);
+            Assert.Equal(WallpaperVeil.High, store.Current.WallpaperVeil);
+            Assert.True(store.Current.ShuffleWallpapers);
+            Assert.False(store.Current.WallpaperBehindLogo);
+        }
+
+        [Fact]
         public void DefaultsMatchTheSpecs()
         {
             var settings = new NagiSettings();

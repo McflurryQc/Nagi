@@ -202,6 +202,8 @@ namespace Nagi.Core
 
         public event Action Closed;
 
+        internal event Action<Guid> StartingProfile;
+
         public event Action FocusMoved;
 
         public bool IsOpen { get; private set; }
@@ -399,6 +401,7 @@ namespace Nagi.Core
 
         private void SignIn(ProfileRecord profile)
         {
+            if (atStart) StartingProfile?.Invoke(profile.Id);
             keeper.SignIn(profile.Id);
             Close();
         }

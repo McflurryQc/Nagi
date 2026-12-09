@@ -2237,3 +2237,48 @@ d MMM
 
 MMM d, yyyy
 d MMM yyyy
+
+Wallpaper
+Fond d’écran
+
+No pictures yet
+Aucune image pour le moment
+
+Palette's backdrop
+Arrière-plan de la palette
+
+Downloading…
+Téléchargement…
+
+Not available offline
+Indisponible hors ligne
+
+Your wallpapers
+Vos fonds d’écran
+
+Your games
+Vos jeux
+
+Put pictures in Nagi's Wallpapers folder
+Placez vos images dans le dossier Wallpapers de Nagi
+
+Wallpaper behind the logo
+Fond d’écran derrière le logo
+
+Show your wallpaper behind the start-up logo.
+Affiche votre fond d’écran derrière le logo de démarrage.
+
+Use
+Utiliser
+
+Veil
+Voile
+
+Normal
+Normal
+
+Shuffle my wallpapers
+Alterner mes fonds d’écran
+
+{0} {1}
+{0} {1}

@@ -13,14 +13,17 @@ namespace Nagi.Core
         // WPF animates at 60 fps unless a timeline asks for more, so Nagi asks for the screen's rate, up to Max.
         public static int PacingFor(int displayHz) => displayHz <= 1 ? Fallback : Math.Min(Max, displayHz);
 
-        public static int Of(Window window)
+        internal static int WidthOf(Window window) => Mode(window, out var mode) ? Math.Max(1, mode.PelsWidth) : (int)SystemParameters.PrimaryScreenWidth;
+
+        public static int Of(Window window) => Mode(window, out var mode) ? mode.DisplayFrequency : Fallback;
+
+        private static bool Mode(Window window, out DevMode mode)
         {
             var handle = window == null ? IntPtr.Zero : new WindowInteropHelper(window).Handle;
             var monitor = MonitorFromWindow(handle, MonitorDefaultToPrimary);
             var info = new MonitorInfoEx { Size = Marshal.SizeOf(typeof(MonitorInfoEx)) };
-            if (!GetMonitorInfo(monitor, ref info)) return Fallback;
-            var mode = new DevMode { Size = (short)Marshal.SizeOf(typeof(DevMode)) };
-            return EnumDisplaySettings(info.Device, CurrentSettings, ref mode) ? mode.DisplayFrequency : Fallback;
+            mode = new DevMode { Size = (short)Marshal.SizeOf(typeof(DevMode)) };
+            return GetMonitorInfo(monitor, ref info) && EnumDisplaySettings(info.Device, CurrentSettings, ref mode);
         }
 
         private const int MonitorDefaultToPrimary = 1;

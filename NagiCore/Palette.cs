@@ -19,6 +19,7 @@ namespace Nagi.Core
 
         public string Id { get; }
         public string Name { get; }
+        public string WallpaperSearch { get; private set; }
         public bool IsLight { get; }
         public IReadOnlyDictionary<string, Color> Colors { get; }
         public IReadOnlyList<string> MissingRoles { get; }
@@ -61,7 +62,11 @@ namespace Nagi.Core
                 }
             }
 
-            return new Palette(id, name, isLight, colors, missing);
+            var phrase = root.TryGetValue("WallpaperSearch", out var search) ? (search as string)?.Trim() : null;
+            return new Palette(id, name, isLight, colors, missing)
+            {
+                WallpaperSearch = string.IsNullOrEmpty(phrase) ? name + " wallpaper" : phrase
+            };
         }
 
         public static IReadOnlyList<Palette> LoadFolder(string folder)

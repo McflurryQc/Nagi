@@ -35,6 +35,10 @@ namespace Nagi.Core
         private SquareKeys keys;
         private SquareArt squares;
         private StartupIntro intro;
+        private WallpaperSources wallpaperSources;
+        private FileSystemWatcher wallpaperWatcher;
+        private AppearancePublisher appearance;
+        private readonly Random wallpaperRandom = new Random();
         private SteamAccount steam;
         private TrophyStore trophies;
         private TrophySetup trophySetup;
@@ -85,6 +89,9 @@ namespace Nagi.Core
             var version = GetType().Assembly.GetName().Version.ToString(3);
             var storeClient = StoreClient.Web(version);
             var storePictures = StorePictures.Web(Path.Combine(DataDir, "Store", "Pictures"), version);
+            wallpaperSources = new WallpaperSources(DataDir, () => api.Database.Games, api.Database.GetFullFilePath, storePictures.Get);
+            wallpaperSources.Shuffle(Settings, wallpaperRandom);
+            var wallhaven = new Wallhaven(DataDir, storePictures.Download);
             var playerCountClient = new PlayerCountClient(version);
             var steamSearch = new SteamSearchMemory(Path.Combine(DataDir, "steam-app-ids.json"));
             var screenshotSources = new GameScreenshotSources(DataDir, api.Paths.ExtensionsDataPath, storeClient.Details,
@@ -101,9 +108,18 @@ namespace Nagi.Core
                 TranslateTheme(app);
                 var live = new LiveState();
                 ResourceWriter.Set(app.Resources, "NagiLive", live);
-                var appearance = new AppearancePublisher(app.Resources, palettes);
+                appearance = new AppearancePublisher(app.Resources, palettes);
                 var streams = new StreamDevices(new StreamDeviceStore(DataDir), app.Dispatcher);
                 motion = new MotionPublisher(app.Resources);
+                appearance.Wallpaper = new WallpaperBackdrop(app.Resources, wallpaperSources.Pictures, motion, async key =>
+                {
+                    var parts = key.Split(':');
+                    if (parts.Length != 3 || parts[0] != "online") return await wallpaperSources.LocalPath(wallpaperSources.Resolve(key)?.Path);
+                    var saved = wallhaven.Saved(parts[1], parts[2]);
+                    return saved == null ? null : await wallhaven.FileFor(parts[1], saved, true);
+                });
+                wallpaperWatcher = wallpaperSources.WatchOwn(key =>
+                    app.Dispatcher.BeginInvoke(new Action(() => appearance.Wallpaper.FileChanged(Settings.Current, key))));
                 intro = new StartupIntro(live, motion, Settings.Current.StartupLogo);
                 glass = new GlassSurfaces(app.Dispatcher, motion, path => api.Database.GetFullFilePath(path));
                 Input = new InputRouter(app.Dispatcher);
@@ -129,7 +145,7 @@ namespace Nagi.Core
                     Publish(appearance, glass, motion, topBar, hints, effective);
                 };
                 var themesScreen = new ThemesScreen(live, Settings, motion, palettes, publishDisplay,
-                    () => profiles.SignedIn?.Name, () => home?.ThemePreview());
+                    () => profiles.SignedIn?.Name, () => home?.ThemePreview(), wallpaperSources, wallhaven);
                 settingsScreen.ThemesRequested += themesScreen.Open;
                 themesScreen.LeftSettings += settingsScreen.Close;
                 var keyEntry = new SquareKeyEntry(api, Settings, steamGridDb, settingsScreen);
@@ -138,6 +154,13 @@ namespace Nagi.Core
                 UseStoreKeys(api, app, settingsScreen);
                 page = new GamePage(api, app.Resources, live, motion, running, () => Settings.Current, screenshotSources, storePictures);
                 profilesScreen = new ProfilesScreen(api, live, motion, profiles);
+                profilesScreen.StartingProfile += id =>
+                {
+                    if (profiles.SignedIn?.Id == id) return;
+                    var target = new SettingsStore(profiles.Store.SettingsPath(id), sharedPath: profiles.SharedSettings);
+                    target.Load();
+                    wallpaperSources.Shuffle(target, wallpaperRandom);
+                };
                 var quickMenu = new QuickMenu(api, live, motion, running, settingsScreen, () => shell != null && shell.NagiInFront,
                     () => profiles.SignedIn?.Name, streams: streams, profiles: profilesScreen, themes: themesScreen);
                 launch = new LaunchWatch(api, app.Dispatcher);
@@ -341,12 +364,12 @@ namespace Nagi.Core
         private static void Publish(AppearancePublisher appearance, GlassSurfaces glass, MotionPublisher motion, TopBar topBar, HintBar hints,
             NagiSettings settings)
         {
+            motion.Apply(settings);
             var palette = appearance.Apply(settings);
             glass.Tone = palette == null ? GlassTone.None : GlassTone.For(palette);
             glass.Enabled = !settings.PerformanceMode;
             glass.Refresh();
             NagiLog.Info($"Appearance: palette {palette?.Id ?? "none"} (asked {settings.Palette}), accent {(settings.Accent.Length > 0 ? settings.Accent : "from palette")}, corners {settings.Corners}, glass {(glass.Enabled ? "blurred, art toned " + glass.Tone : "solid")}");
-            motion.Apply(settings);
             topBar.Apply(settings);
             hints.Apply(settings);
         }
@@ -369,6 +392,7 @@ namespace Nagi.Core
                 motion.UseDisplay(Application.Current.MainWindow);
                 hints.ClaimPlaynitePrompts();
                 profiles.Attach(Settings, Application.Current.Resources, Application.Current.Dispatcher);
+                appearance.Wallpaper.RefreshDisplay(Settings.Current);
                 sounds.Preload();
                 sounds.Apply(Settings.Current);
                 shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi, trophies));
@@ -461,6 +485,7 @@ namespace Nagi.Core
             shell?.Streams?.Dispose();
             steam?.Connection.Stop();
             settingsWatcher?.Dispose();
+            wallpaperWatcher?.Dispose();
             Input?.Dispose();
             sounds?.Dispose();
             NagiLog.Info("Nagi Core stopped");
