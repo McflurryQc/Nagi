@@ -47,12 +47,15 @@ namespace Nagi.Core.Tests
 
             Assert.True(sound.Available);
             Assert.Equal("64 · LG TV (HDMI)", sound.VolumeText);
+            Assert.Equal("64", sound.VolumeValue);
+            Assert.Equal("Output · 2 of 2", sound.OutputDetail);
             Assert.Equal(0.64, sound.Level, 3);
             Assert.Equal("LG TV (HDMI)", sound.OutputName);
             Assert.Equal("· 2 of 2", sound.OutputPlace);
 
             sound.Show(new AudioState { Id = "tv", Name = "LG TV (HDMI)", Volume = 64, Muted = true }, null);
             Assert.Equal("Muted · LG TV (HDMI)", sound.VolumeText);
+            Assert.Equal("Muted", sound.VolumeValue);
             Assert.Equal(0, sound.Level);
             Assert.Equal(2, sound.Outputs.Count);
 

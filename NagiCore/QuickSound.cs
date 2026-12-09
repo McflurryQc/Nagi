@@ -26,6 +26,7 @@ namespace Nagi.Core
                 Set(ref volume, value);
                 Notify(nameof(Level));
                 Notify(nameof(VolumeText));
+                Notify(nameof(VolumeValue));
             }
         }
 
@@ -37,12 +38,16 @@ namespace Nagi.Core
                 Set(ref muted, value);
                 Notify(nameof(Level));
                 Notify(nameof(VolumeText));
+                Notify(nameof(VolumeValue));
             }
         }
 
         public double Level => muted ? 0 : volume / 100.0;
 
-        public string VolumeText => (muted ? Words.Say("Muted") : volume.ToString(Words.Culture)) + " · " + outputName;
+        public string VolumeValue => muted ? Words.Say("Muted") : volume.ToString(Words.Culture);
+
+        public string VolumeText => VolumeValue + " · " + outputName;
+        public string OutputDetail => (Words.Say("Output") + " " + OutputPlace).TrimEnd();
 
         public string OutputName
         {
@@ -57,7 +62,11 @@ namespace Nagi.Core
         public string OutputPlace
         {
             get => outputPlace;
-            private set => Set(ref outputPlace, value);
+            private set
+            {
+                Set(ref outputPlace, value);
+                Notify(nameof(OutputDetail));
+            }
         }
 
         public string CurrentId { get; private set; }

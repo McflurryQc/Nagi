@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
 using Nagi.Core;
 using Xunit;
 
@@ -41,6 +44,49 @@ namespace Nagi.Core.Tests
         {
             Assert.True(ProfileRules.CanAdd(7));
             Assert.False(ProfileRules.CanAdd(8));
+        }
+
+        [Fact]
+        public void DirectEditorOpensTheSignedInNameAndBackClosesIt()
+        {
+            var store = NewStore();
+            store.Load(Now);
+            store.Add("Ari", AvatarChoice.Color(0), Now);
+            store.SignedInId = store.Add("Mia", AvatarChoice.Color(2), Now).Id;
+            Assert.True(store.Save());
+
+            Exception failure = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    var keeper = new ProfileKeeper(null, folder, Path.Combine(folder, "settings.json"));
+                    keeper.Begin();
+                    var screen = new ProfilesScreen(null, new LiveState(), new MotionPublisher(new ResourceDictionary()), keeper);
+                    var host = new ContentControl { Name = ProfilesScreen.HostName };
+                    var window = new Window { Content = host, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+                    window.Show();
+                    Assert.True(screen.Attach(window));
+                    var model = (ProfilesModel)host.Content;
+                    screen.OpenEditor();
+                    Assert.True(screen.IsOpen);
+                    Assert.Equal(ProfileStep.Name, model.Step);
+                    Assert.Equal("Mia", model.NameField.Label);
+                    Assert.True(model.NameField.IsFocused);
+
+                    var closed = false;
+                    screen.Closed += () => closed = true;
+                    screen.Handle(new NagiInput(PadButton.B, NagiAction.Back, InputKind.Press, InputSource.Controller));
+                    Assert.True(closed);
+                    Assert.False(screen.IsOpen);
+                    window.Close();
+                }
+                catch (Exception e) { failure = e; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            Assert.Null(failure);
         }
 
         [Fact]

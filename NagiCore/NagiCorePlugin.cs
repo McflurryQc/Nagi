@@ -139,7 +139,7 @@ namespace Nagi.Core
                 page = new GamePage(api, app.Resources, live, motion, running, () => Settings.Current, screenshotSources, storePictures);
                 profilesScreen = new ProfilesScreen(api, live, motion, profiles);
                 var quickMenu = new QuickMenu(api, live, motion, running, settingsScreen, () => shell != null && shell.NagiInFront,
-                    () => profiles.SignedIn?.Name, () => profilesScreen.Open(false), streams);
+                    () => profiles.SignedIn?.Name, streams: streams, profiles: profilesScreen, themes: themesScreen);
                 launch = new LaunchWatch(api, app.Dispatcher);
                 runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 sessionCard = new SessionCard(api, live, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);

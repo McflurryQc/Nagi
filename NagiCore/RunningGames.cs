@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Threading.Tasks;
@@ -16,12 +17,22 @@ namespace Nagi.Core
 
         private readonly Dictionary<Guid, int> processes = new Dictionary<Guid, int>();
 
+        private readonly ConcurrentDictionary<Guid, DateTime> starts = new ConcurrentDictionary<Guid, DateTime>();
+
+        public TimeSpan? Elapsed(Guid gameId) => starts.TryGetValue(gameId, out var start)
+            ? TimeSpan.FromSeconds(Math.Max(0, (DateTime.UtcNow - start).TotalSeconds)) : (TimeSpan?)null;
+
         public void Started(Guid gameId, int processId)
         {
+            starts[gameId] = DateTime.UtcNow;
             if (processId > 0) processes[gameId] = processId;
         }
 
-        public void Stopped(Guid gameId) => processes.Remove(gameId);
+        public void Stopped(Guid gameId)
+        {
+            processes.Remove(gameId);
+            starts.TryRemove(gameId, out _);
+        }
 
         public bool Resume(Guid gameId)
         {

@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using Nagi.Core;
 using Xunit;
 
@@ -8,6 +9,76 @@ namespace Nagi.Core.Tests
     public class QuickMenuTests
     {
         private static readonly int[] WithGame = { 2, 2, 5 };
+
+        private static QuickItem Item(QuickAction action) => new QuickItem(action, action.ToString(), null, _ => { });
+
+        private static QuickMenuModel Panel()
+        {
+            return new QuickMenuModel
+            {
+                ProfileItem = Item(QuickAction.SwitchProfile), EditProfileItem = Item(QuickAction.EditProfile),
+                ReturnItem = Item(QuickAction.ReturnToGame), CloseItem = Item(QuickAction.CloseGame),
+                MusicItem = Item(QuickAction.Music), VolumeItem = Item(QuickAction.Volume), OutputItem = Item(QuickAction.Output),
+                TopTiles = new[] { Item(QuickAction.Themes), Item(QuickAction.UpdateLibrary) },
+                Tiles = new[] { Item(QuickAction.NagiSettings), Item(QuickAction.PlayniteSettings) },
+                Power = new[] { Item(QuickAction.Sleep), Item(QuickAction.Restart) }
+            };
+        }
+
+        [Theory]
+        [InlineData(true, QuickAction.ReturnToGame)]
+        [InlineData(false, QuickAction.NagiSettings)]
+        public void ExpandedPanelOpensOnTheGameOrNagiSettings(bool running, QuickAction expected)
+        {
+            var panel = Panel();
+            panel.RunningName = running ? "Game" : null;
+            panel.HasProfile = true;
+            panel.Sound.Show(new AudioState(), null);
+            var rows = panel.Rows(true);
+            var focus = QuickGrid.Start(rows, null, running);
+            Assert.Equal(expected, rows[focus.Item1][focus.Item2].Action);
+            Assert.Equal(new[] { QuickAction.Volume, QuickAction.Output, QuickAction.Music, QuickAction.Themes, QuickAction.NagiSettings,
+                QuickAction.Sleep }, rows.Skip(running ? 2 : 1).Select(r => r[0].Action));
+        }
+
+        [Theory]
+        [InlineData(QuickAction.EditProfile, 0, 1)]
+        [InlineData(QuickAction.Themes, 1, 0)]
+        [InlineData(QuickAction.SwitchProfile, 0, 0)]
+        public void ReturningFromAChildRestoresItsItemByAction(QuickAction action, int row, int column)
+        {
+            var panel = Panel();
+            panel.HasProfile = true;
+            Assert.Equal(Tuple.Create(row, column), QuickGrid.Start(panel.Rows(true), action, false));
+            panel.HasProfile = false;
+            Assert.DoesNotContain(panel.Rows(true).SelectMany(r => r), item => item.Action == QuickAction.EditProfile);
+            if (action == QuickAction.EditProfile)
+                Assert.Equal(Tuple.Create(1, 0), QuickGrid.Start(panel.Rows(true), action, false));
+        }
+
+        [Fact]
+        public void OriginalTemplateOnlyFocusesItemsItDraws()
+        {
+            var panel = Panel();
+            panel.HasProfile = true;
+            panel.Sound.Show(new AudioState(), null);
+            Assert.Equal(new[] { QuickAction.SwitchProfile, QuickAction.Volume, QuickAction.Output, QuickAction.NagiSettings,
+                QuickAction.PlayniteSettings, QuickAction.Sleep, QuickAction.Restart }, panel.Rows(false).SelectMany(r => r).Select(i => i.Action));
+        }
+
+        [Fact]
+        public void VerticalMovesSkipEmptyRowsAndClampTheColumn()
+        {
+            var rows = new[] { 2, 0, 0, 1, 0 };
+            int row = 0, column = 1;
+            QuickGrid.Step(rows, ref row, ref column, 1, 0);
+            Assert.Equal(3, row);
+            Assert.Equal(0, column);
+            QuickGrid.Step(rows, ref row, ref column, 1, 0);
+            Assert.Equal(3, row);
+            QuickGrid.Step(rows, ref row, ref column, -1, 0);
+            Assert.Equal(0, row);
+        }
 
         [Fact]
         public void DownKeepsTheColumnWhereItFits()
