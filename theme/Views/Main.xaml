@@ -1873,7 +1873,7 @@
          NagiLibraryHost sits above Playnite's list so the sort list covers the grid. -->
     <DataTemplate x:Key="NagiLibraryTemplate">
         <Grid>
-            <StackPanel x:Name="NagiLibraryInfo" Margin="96,100,96,0" VerticalAlignment="Top">
+            <StackPanel x:Name="NagiLibraryInfo" Margin="96,116,96,0" VerticalAlignment="Top">
                 <Grid x:Name="NagiInfoTitle" Width="420" Height="112" HorizontalAlignment="Left">
                     <Image x:Name="BandLogo" Source="{Binding Info.Logo}" Visibility="Collapsed" Width="{Binding Info.BandLogoWidth}" Height="{Binding Info.BandLogoHeight}"
                            Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom" RenderOptions.BitmapScalingMode="HighQuality">
@@ -1931,7 +1931,7 @@
 
             <!-- More chips than fit scroll sideways; Nagi Core brings the selected one into view. LB and RB change chips; the
                  chips never take focus, but a click picks one. -->
-            <DockPanel Margin="90,284,96,0" VerticalAlignment="Top">
+            <DockPanel Margin="90,300,96,0" VerticalAlignment="Top">
                 <TextBlock x:Name="NagiLibrarySortLabel" DockPanel.Dock="Right" Style="{StaticResource NagiSortLabelStyle}"
                            AutomationProperties.Name="{Binding SortLabel}" Margin="24,0,0,0" VerticalAlignment="Center"><Run
                     Text="{Binding SortPrefix, Mode=OneWay}" /><Run Text="{Binding SortOrder, Mode=OneWay}" Foreground="{DynamicResource NagiInkBrush}" /></TextBlock>
