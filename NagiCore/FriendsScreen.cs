@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -14,6 +15,7 @@ namespace Nagi.Core
     {
         private bool isFocused;
         private int unread;
+        private ImageSource art;
 
         public FriendTile(SteamFriend friend, FriendFace face, DateTime now)
         {
@@ -31,6 +33,7 @@ namespace Nagi.Core
         public bool IsOffline => !Friend.IsOnline;
         public int Span => InGame ? 2 : 1;
         public string OfflineLine { get; }
+        public ImageSource Art { get => art; set => Set(ref art, value); }
 
         public int Unread
         {
@@ -249,7 +252,7 @@ namespace Nagi.Core
         private readonly LiveState live;
         private readonly SteamAccount steam;
         private readonly FriendsOnGames names;
-        private readonly SteamLibraryIndex steamLibrary;
+        private readonly FriendTileArt tileArt;
         private readonly FriendsModel model = new FriendsModel();
         private ContentControl host;
         private FrameworkElement focusElement;
@@ -265,7 +268,7 @@ namespace Nagi.Core
             this.live = live;
             this.steam = steam;
             this.names = names;
-            this.steamLibrary = steamLibrary;
+            tileArt = new FriendTileArt(id => Task.Run<ImageSource>(() => ArtLoader.Decode(steamLibrary.Find(id)?.BackgroundPath, 720)), HeaderArt);
             live.FriendsVisibility = Visibility.Collapsed;
             steam.Connection.Changed += () => Refresh(false);
             steam.Chat.Changed += ShowUnread;
@@ -528,6 +531,24 @@ namespace Nagi.Core
             return row;
         }
 
+        private async Task<ImageSource> HeaderArt(uint appId)
+        {
+            var header = steam.AppDetails.Header(appId) ?? (await steam.AppDetails.DetailAsync(appId))?.Header;
+            return header == null ? null : await steam.Headers.GetAsync(header);
+        }
+
+        private async void LoadTileArt(FriendTile tile)
+        {
+            try
+            {
+                tile.Art = await tileArt.Get(tile.Friend.AppId);
+            }
+            catch (Exception error)
+            {
+                NagiLog.Info($"Friends: could not load art for {tile.Friend.AppId} ({error.GetType().Name})");
+            }
+        }
+
         private void Refresh(bool force)
         {
             if (awaitingRefresh || (!IsShown && !force)) return;
@@ -564,6 +585,7 @@ namespace Nagi.Core
             model.MyStatus = Words.Say(StatusLabels[Math.Max(0, Array.IndexOf(StatusOrder, chosen))]);
             foreach (var friend in friends.Where(f => f.InGame)) friend.GameName = names.GameNameOf(friend);
             model.SetTiles(friends.Select(f => new FriendTile(f, new FriendFace(f, steam.Avatars), now)));
+            foreach (var tile in model.Online.Where(t => t.InGame && t.Friend.AppId != 0)) LoadTileArt(tile);
             ShowUnread();
             model.Summary = friends.Count == 0 ? null : FriendsText.Summary(friends);
             var hiding = SteamRules.ForSession(chosen) < 0;
