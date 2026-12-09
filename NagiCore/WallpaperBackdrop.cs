@@ -134,6 +134,9 @@ namespace Nagi.Core
             (resources.Contains(key) ? resources[key] : Application.Current?.TryFindResource(key)) is Color color ? color : Colors.Black;
 
         // Over a picture a faint ink tint vanishes, so cards get a mostly opaque fill of the palette's background.
+        internal static SolidColorBrush Card(FrameworkElement surface) =>
+            Card((Color)surface.FindResource("NagiBackgroundColor"), (Color)surface.FindResource("NagiInkColor"));
+
         internal static SolidColorBrush Card(Color background, Color ink)
         {
             byte Mix(byte b, byte i) => (byte)Math.Round(b * 0.92 + i * 0.08);

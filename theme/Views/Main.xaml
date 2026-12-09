@@ -2890,7 +2890,18 @@
                     <RowDefinition Height="65*" />
                     <RowDefinition Height="35*" />
                 </Grid.RowDefinitions>
-                <Control Grid.RowSpan="2" Grid.ColumnSpan="2" Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" />
+                <Control Grid.RowSpan="2" Grid.ColumnSpan="2" Template="{DynamicResource NagiBackdropTemplate}" Focusable="False">
+                    <Control.Style>
+                        <Style TargetType="Control">
+                            <Setter Property="Tag" Value="Palette" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding UseWallpaper}" Value="True">
+                                    <Setter Property="Tag" Value="{x:Null}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Control.Style>
+                </Control>
                 <Grid Grid.Column="1" ClipToBounds="True">
                     <Grid.OpacityMask>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
@@ -4563,7 +4574,7 @@
                                  the sections, clock and user initial, and moves focus here with Up. -->
                             <Grid x:Name="NagiTopBar" Grid.Row="0" Panel.ZIndex="2" Margin="{DynamicResource NagiTopBarMargin}" Height="64">
                                 <StackPanel x:Name="SectionBar" Tag="{DynamicResource NagiLive}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                    <Border x:Name="BackPill" Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="24,0" Visibility="Collapsed">
+                                    <Border x:Name="BackPill" Tag="NagiBackGlass" Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="24,0" Visibility="Collapsed">
                                         <TextBlock VerticalAlignment="Center" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource NagiInkBrush}"
                                                    Text="{Binding Tag.BackLabel, RelativeSource={RelativeSource AncestorType=StackPanel}, StringFormat='‹ {0}'}" />
                                     </Border>

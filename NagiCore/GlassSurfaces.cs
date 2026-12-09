@@ -200,7 +200,10 @@ namespace Nagi.Core
             return surfaces.Select(r => r.TryGetTarget(out var b) ? b : null).Where(b => b != null && b.IsLoaded).ToList();
         }
 
-        private static bool IsGlass(Border border) => border.Tag is string tag && tag == GlassTag;
+        private const string BackGlassTag = "NagiBackGlass";
+        private const string PageCardTag = "NagiPageGlassCard";
+
+        private static bool IsGlass(Border border) => border.Tag is string tag && (tag == GlassTag || tag == BackGlassTag || tag == PageCardTag);
 
         private static bool IsFadeImage(object element) => element.GetType().FullName == "Playnite.Controls.FadeImage";
 
@@ -221,6 +224,14 @@ namespace Nagi.Core
             {
                 surfaces.Add(new WeakReference<Border>(border));
                 border.Loaded += (s, a) => { AttachBackdrop(border); Paint(border); };
+                border.IsVisibleChanged += (s, a) =>
+                {
+                    // A collapsed pill can return at its old size without raising SizeChanged.
+                    if (border.IsVisible) border.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (border.IsLoaded && border.IsVisible) Paint(border);
+                    }), DispatcherPriority.Loaded);
+                };
                 border.Unloaded += (s, a) => painted.Remove(border);
                 AttachBackdrop(border);
             }
@@ -620,7 +631,16 @@ namespace Nagi.Core
             else behind.Children.Add(new GeometryDrawing(PageGlass.Brush(page), null, new RectangleGeometry(new Rect(page.RenderSize))));
             var layers = new DrawingGroup { ClipGeometry = new RectangleGeometry(bounds) };
             layers.Children.Add(behind);
-            layers.Children.Add(new GeometryDrawing(new SolidColorBrush(tint), null, new RectangleGeometry(bounds)));
+            var pageCard = Equals(border.Tag, PageCardTag);
+            var fill = pageCard ? WallpaperBackdrop.Card(border) : new SolidColorBrush(tint);
+            layers.Children.Add(new GeometryDrawing(fill, null, new RectangleGeometry(bounds)));
+            if ((pageCard || Equals(border.Tag, BackGlassTag)) && border.TryFindResource("NagiInkColor") is Color ink)
+            {
+                // Keep the surface visible where it extends beyond the art onto a single palette color.
+                var sheen = new LinearGradientBrush(Color.FromArgb(26, ink.R, ink.G, ink.B),
+                    Color.FromArgb(0, ink.R, ink.G, ink.B), new Point(0, 0), new Point(0, 1));
+                layers.Children.Add(new GeometryDrawing(sheen, null, new RectangleGeometry(bounds)));
+            }
 
             border.Background = new DrawingBrush(layers)
             {

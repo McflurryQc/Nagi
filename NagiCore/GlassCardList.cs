@@ -119,11 +119,9 @@ namespace Nagi.Core
         {
             var bounds = new Rect(background.RenderSize);
             var fill = background.Name == "NagiCardBackdrop" ? PageGlass.Brush(background) : new VisualBrush(background) { Stretch = Stretch.Fill };
-            var color = (Color)list.FindResource("NagiBackgroundColor");
-            var ink = (Color)list.FindResource("NagiInkColor");
             var result = new DrawingGroup();
             result.Children.Add(new GeometryDrawing(fill, null, new RectangleGeometry(bounds)));
-            result.Children.Add(new GeometryDrawing(WallpaperBackdrop.Card(color, ink), null, new RectangleGeometry(bounds)));
+            result.Children.Add(new GeometryDrawing(WallpaperBackdrop.Card(list), null, new RectangleGeometry(bounds)));
             return result;
         }
     }

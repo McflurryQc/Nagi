@@ -101,6 +101,7 @@ namespace Nagi.Core
     public sealed class AchievementsPageModel : Observable
     {
         private ImageSource art;
+        private bool useWallpaper;
         private ImageSource logo;
         private string lastUnlock;
         private string share;
@@ -118,6 +119,7 @@ namespace Nagi.Core
         public string Name { get; }
         public TrophyTabModel Tab { get; }
         public ImageSource Art { get => art; set => Set(ref art, value); }
+        public bool UseWallpaper { get => useWallpaper; internal set => Set(ref useWallpaper, value); }
         public ImageSource Logo { get => logo; set => Set(ref logo, value); }
         public string LastUnlock { get => lastUnlock; private set => Set(ref lastUnlock, value); }
         public bool Complete { get => complete; private set => Set(ref complete, value); }
@@ -437,15 +439,15 @@ namespace Nagi.Core
         private void OpenPage(TrophySet set, Trophy focusRow)
         {
             if (focus == TrophiesFocus.Games) rememberedGame = set.GameId;
-            var page = new AchievementsPageModel(set, pageTab.Model);
+            var game = api?.Database.Games.Get(set.GameId);
+            var background = string.IsNullOrEmpty(game?.BackgroundImage) ? null : api.Database.GetFullFilePath(game.BackgroundImage);
+            var page = new AchievementsPageModel(set, pageTab.Model) { UseWallpaper = background == null || host == null };
             model.Page = page;
             live.BackLabel = Words.Say("Achievements");
             pageTab.Start(focusRow);
             UpdatePage(set);
 
-            var game = api?.Database.Games.Get(set.GameId);
             if (game == null || host == null) return;
-            var background = string.IsNullOrEmpty(game.BackgroundImage) ? null : api.Database.GetFullFilePath(game.BackgroundImage);
             var logo = HomeGame.LogoPathFor(api, game);
             var dispatcher = host.Dispatcher;
             Task.Run(() =>
@@ -456,6 +458,7 @@ namespace Nagi.Core
                 {
                     if (Page != page) return;
                     page.Art = art;
+                    page.UseWallpaper = art == null;
                     page.Logo = mark;
                 }));
             }).ContinueWith(t => NagiLog.Error("Achievements: page art failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
