@@ -420,12 +420,11 @@ namespace Nagi.Core
         private void Apply()
         {
             var chosen = palettes[focus.Palette].Id;
-            var first = paletteList[focus.Palette].Wallpapers.FirstOrDefault();
             if (chosen != store.Current.Palette)
                 store.Update(s =>
                 {
                     s.Palette = chosen;
-                    if (first != null) s.Wallpaper = "online:" + chosen + ":" + first.Id;
+                    s.Wallpaper = "";
                 });
             trial = store.Current.Clone();
             OpenPicker();
