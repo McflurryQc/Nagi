@@ -57,13 +57,18 @@ namespace Nagi.Core
         private BeatCard beat;
         private GamePageTab tab;
         private TrophyRow largeTrophy;
+        private GameSessionsCard sessions;
+        private string trophyGrades;
+        private string trophyLastUnlock;
 
         public GamePageModel(HomeGame info, string backLabel, IList<GameFact> facts, IList<GameFact> allFacts, bool hasDescription,
-            Action<GamePageTab> pickTab, TrophyTabModel trophies = null, IReadOnlyList<GamePageTab> tabs = null, TimelineTabModel timeline = null)
+            Action<GamePageTab> pickTab, TrophyTabModel trophies = null, IReadOnlyList<GamePageTab> tabs = null,
+            TimelineTabModel timeline = null, GamePageShots screenshots = null)
         {
             Info = info;
             Trophies = trophies ?? new TrophyTabModel();
             Timeline = timeline ?? new TimelineTabModel();
+            Screenshots = screenshots ?? new GamePageShots();
             TabOrder = tabs ?? PageTabs.For(false);
             BackLabel = backLabel;
             InstallText = Core.InstallText.For(info.Game.IsInstalled, info.Game.InstallSize);
@@ -74,11 +79,16 @@ namespace Nagi.Core
             Tabs[0].IsCurrent = true;
             info.PropertyChanged += (s, e) =>
             {
-                if (e.PropertyName == nameof(HomeGame.FriendRows)) Notify(nameof(HasCards));
+                if (e.PropertyName == nameof(HomeGame.FriendRows))
+                {
+                    Notify(nameof(HasCards));
+                    Notify(nameof(HasOverviewCards));
+                }
                 if (e.PropertyName != nameof(HomeGame.Trophies)) return;
                 Notify(nameof(TrophyRingDash));
                 Notify(nameof(TrophyLine));
                 Notify(nameof(HasCards));
+                Notify(nameof(HasOverviewCards));
             };
         }
 
@@ -93,6 +103,22 @@ namespace Nagi.Core
         public TrophyTabModel Trophies { get; }
         public TimelineTabModel Timeline { get; }
         public IReadOnlyList<GamePageTab> TabOrder { get; }
+        public GamePageShots Screenshots { get; }
+
+        public GameSessionsCard Sessions
+        {
+            get => sessions;
+            internal set
+            {
+                Set(ref sessions, value);
+                Notify(nameof(HasSessions));
+                Notify(nameof(HasOverviewCards));
+            }
+        }
+
+        public bool HasSessions => sessions != null;
+        public string TrophyGrades { get => trophyGrades; internal set => Set(ref trophyGrades, value); }
+        public string TrophyLastUnlock { get => trophyLastUnlock; internal set => Set(ref trophyLastUnlock, value); }
 
         // One trophy large over the page, from the Trophies or the Timeline tab.
         public TrophyRow LargeTrophy { get => largeTrophy; set => Set(ref largeTrophy, value); }
@@ -105,6 +131,7 @@ namespace Nagi.Core
                 Set(ref beat, value);
                 Notify(nameof(BeatMarks));
                 Notify(nameof(HasCards));
+                Notify(nameof(HasOverviewCards));
             }
         }
 
@@ -123,6 +150,7 @@ namespace Nagi.Core
         }
 
         public bool HasCards => beat != null || HasFacts || Info.Trophies != null || Info.HasFriendRows;
+        public bool HasOverviewCards => HasSessions || beat != null || Info.Trophies != null || Info.HasFriendRows;
 
         public GamePageTab Tab
         {
@@ -149,6 +177,7 @@ namespace Nagi.Core
         public const string DetailsName = "PART_ElemGameDetails";
         public const string PageName = "NagiGamePage";
         public const string ScrollName = "PART_ScrollHtmlDescription";
+        public const string ShotsName = "NagiGamePageShots";
         private static readonly string[] ActionNames = { "NagiGamePageMain", "NagiGamePageGameMenu" };
 
         // About's facts column in the theme; the description stops short of it.
@@ -161,12 +190,17 @@ namespace Nagi.Core
         private readonly TextEntrance entrance;
         private readonly RunningGames running;
         private readonly Func<NagiSettings> settings;
+        private readonly StoreClient storeClient;
+        private readonly StorePictures storePictures;
         private Window window;
         private PlayniteMain playnite;
         private AddonData addons;
         private Func<string> backLabel;
         private FrameworkElement details;
         private GamePageModel model;
+        private GameActivityHistory gameHistory;
+        private string previousBackLabel;
+        private int opened;
         private int actionIndex;
         private ScrollGlide glide;
         private DispatcherTimer countRefresh;
@@ -175,7 +209,8 @@ namespace Nagi.Core
         private readonly TrophyTab trophyTab;
         private readonly TimelineTab timelineTab;
 
-        public GamePage(IPlayniteAPI api, ResourceDictionary resources, LiveState live, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings)
+        public GamePage(IPlayniteAPI api, ResourceDictionary resources, LiveState live, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings,
+            StoreClient storeClient, StorePictures storePictures)
         {
             this.api = api;
             this.resources = resources;
@@ -183,6 +218,8 @@ namespace Nagi.Core
             this.motion = motion;
             this.running = running;
             this.settings = settings;
+            this.storeClient = storeClient;
+            this.storePictures = storePictures;
             entrance = new TextEntrance(motion);
             var icons = new TrophyPictures();
             trophyTab = new TrophyTab(icons);
@@ -203,6 +240,8 @@ namespace Nagi.Core
             model?.Tab == GamePageTab.About ? HintPlace.GamePageAbout
             : model?.Tab == GamePageTab.Trophies && trophyTab.HintPlace != HintPlace.None ? trophyTab.HintPlace
             : model?.Tab == GamePageTab.Timeline && timelineTab.HintPlace != HintPlace.None ? timelineTab.HintPlace
+            : model?.Screenshots.Zone == GamePageZone.Viewer ? HintPlace.StoreShot
+            : model?.Screenshots.Zone == GamePageZone.Shots ? HintPlace.GamePageShot
             : HintPlace.GamePage;
 
         public string ActionLabel => actionIndex == 0 ? model?.Info.MainAction : HintSets.GameSettings;
@@ -242,10 +281,10 @@ namespace Nagi.Core
 
         private bool InFront => IsOpen && window.IsActive && !playnite.GameStatusOpen;
 
-        public bool Owns(PadButton button) => InFront && button != PadButton.B && button != PadButton.Guide;
+        public bool Owns(PadButton button) => InFront && button != PadButton.Guide
+            && (button != PadButton.B || model.Screenshots.ViewerOpen);
 
-        // The page takes every button but B (Playnite closes the view, unless a trophy or the show list is open over it) and
-        // Guide (the Quick menu opens over the page).
+        // Playnite handles B unless an overlay on the page takes it. Guide opens the Quick menu.
         public bool Handle(NagiInput input)
         {
             if (!InFront) return false;
@@ -253,6 +292,7 @@ namespace Nagi.Core
             var acts = press || input.Kind == InputKind.Repeat;
             if (model.Tab == GamePageTab.Trophies && trophyTab.Handle(input)) return true;
             if (model.Tab == GamePageTab.Timeline && timelineTab.Handle(input)) return true;
+            if (model.Tab == GamePageTab.Overview && HandleShots(input)) return true;
             switch (input.Action)
             {
                 case NagiAction.Back:
@@ -260,7 +300,7 @@ namespace Nagi.Core
                     return false;
                 case NagiAction.PreviousTab:
                 case NagiAction.NextTab:
-                    if (press) ShowTab(PageTabs.Step(model.TabOrder, model.Tab, input.Action == NagiAction.NextTab ? 1 : -1));
+                    if (press) StepTab(input.Action == NagiAction.NextTab ? 1 : -1);
                     break;
                 case NagiAction.GameMenu:
                     if (press) Activate(1);
@@ -283,8 +323,11 @@ namespace Nagi.Core
 
         public void Focus() => details?.Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (model?.Tab == GamePageTab.Trophies && trophyTab.InList) VisualTree.Named<FrameworkElement>(details, TrophyTab.FocusName)?.Focus();
-            else if (model?.Tab == GamePageTab.Timeline && timelineTab.InDays) timelineTab.TakeFocus();
+            if (!IsOpen) return;
+            if (model.Tab == GamePageTab.Trophies && trophyTab.InList) VisualTree.Named<FrameworkElement>(details, TrophyTab.FocusName)?.Focus();
+            else if (model.Tab == GamePageTab.Timeline && timelineTab.InDays) timelineTab.TakeFocus();
+            else if (model.Screenshots.Zone == GamePageZone.Shots) FocusShot();
+            else if (model.Screenshots.ViewerOpen) FocusMoved?.Invoke();
             else FocusAction(actionIndex);
         }), DispatcherPriority.ContextIdle);
 
@@ -297,13 +340,17 @@ namespace Nagi.Core
 
         private void Opened()
         {
-            if (!details.IsVisible || !(playnite.SelectedGameId is Guid id)) return;
+            if (model != null || !details.IsVisible || !(playnite.SelectedGameId is Guid id)) return;
+            opened++;
             trophyTab.Start(nextTrophy);
             timelineTab.Start();
             var built = Build(id);
             nextTab = GamePageTab.Overview;
             nextTrophy = null;
             if (!built) return;
+            previousBackLabel = live.BackLabel;
+            live.BackLabel = model.BackLabel;
+            LoadShots(model.Screenshots, SteamAppIds.Known(model.Info.Game), opened);
             actionIndex = 0;
             details.Opacity = 0;
             var fade = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Move) { EasingFunction = motion.MoveEase });
@@ -328,6 +375,10 @@ namespace Nagi.Core
 
         private void Closed()
         {
+            opened++;
+            if (model != null) live.BackLabel = previousBackLabel;
+            previousBackLabel = null;
+            gameHistory = null;
             glide?.Stop();
             glide = null;
             model = null;
@@ -353,14 +404,20 @@ namespace Nagi.Core
             info.RefreshAction();
             info.LoadLogo();
             var source = GameFactSource.From(game);
-            model = new GamePageModel(info, backLabel(), GameFacts.Card(source), GameFacts.About(source),
-                !string.IsNullOrWhiteSpace(game.Description), ShowTab, trophyTab.Model, tabs, timelineTab.Model) { Tab = tab };
+            var previous = model;
+            model = new GamePageModel(info, previous?.BackLabel ?? backLabel(), GameFacts.Card(source), GameFacts.About(source),
+                !string.IsNullOrWhiteSpace(game.Description), ShowTab, trophyTab.Model, tabs, timelineTab.Model, previous?.Screenshots)
+            {
+                Tab = tab,
+                Sessions = GameSessionsCard.For(gameHistory, game.Playtime, game.LastActivity, DateTime.Now)
+            };
             ShowLargeTrophy(nameof(TrophyTabModel.Detail));
             if (tab == GamePageTab.Timeline) ShowTimeline();
             page.DataContext = model;
             var scroller = VisualTree.Named<ScrollViewer>(details, ScrollName);
             if (glide == null && scroller != null) glide = new ScrollGlide(scroller, motion);
             ReadAddons(model);
+            ReadSessions(model);
             Friends?.Apply(info);
             Counts?.Show(PlayerCounts.Page, info);
             if (countRefresh == null)
@@ -379,8 +436,7 @@ namespace Nagi.Core
         private void Rebuild(Guid id)
         {
             if (!IsOpen || model.Info.Game.Id != id) return;
-            Build(id);
-            FocusMoved?.Invoke();
+            if (Build(id)) Focus();
         }
 
         private void ReadAddons(GamePageModel shown)
@@ -402,12 +458,111 @@ namespace Nagi.Core
                 var times = hltb?.Read(game.Id);
                 details.Dispatcher.BeginInvoke(new Action(() =>
                 {
+                    if (shown != model) return;
                     shown.Info.Trophies = trophies;
-                    if (shown == model) trophyTab.Use(set);
+                    shown.TrophyGrades = GameTrophyText.Grades(set);
+                    shown.TrophyLastUnlock = TrophyText.LastUnlock(set?.LastUnlock, DateTime.Now);
+                    trophyTab.Use(set);
                     shown.Beat = BeatCard.For(times, settings().HltbTimes, game.Playtime);
                     NagiLog.Info($"Game page: {game.Name} cards: times {(shown.Beat != null ? "yes" : "no")}, facts {(shown.HasFacts ? "yes" : "no")}, trophies {(trophies != null ? trophies.Text : "no")}");
                 }));
             }).ContinueWith(t => NagiLog.Error("Game page: add-on data failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+        }
+
+        private void ReadSessions(GamePageModel shown)
+        {
+            var source = addons?.Sessions;
+            if (source == null) return;
+            var game = shown.Info.Game;
+            var id = game.Id;
+            var now = DateTime.Now;
+            Task.Run(() =>
+            {
+                var history = ActivityHistory.ForGame(source, id, now);
+                details.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (shown != model) return;
+                    gameHistory = history;
+                    shown.Sessions = GameSessionsCard.For(history, game.Playtime, game.LastActivity, now);
+                }));
+            }).ContinueWith(t => NagiLog.Error("Game page: session history failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+        }
+
+        private void LoadShots(GamePageShots shots, int? appId, int openedAs)
+        {
+            if (!appId.HasValue) return;
+            shots.IsLoading = true;
+            var country = StoreCurrencies.For(settings().StoreCountry, StoreCurrencies.WindowsRegion()).Country;
+            GamePageShots.Read(storeClient, appId, country).ContinueWith(task =>
+            {
+                if (task.IsFaulted) NagiLog.Error("Game page: screenshots failed", task.Exception);
+                var found = task.Status == TaskStatus.RanToCompletion ? task.Result : Array.Empty<StoreShot>();
+                details.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (opened != openedAs) return;
+                    shots.Show(found);
+                    foreach (var shot in found)
+                        LoadShotPicture(shot, StorePage.ShotDecodeWidth, openedAs, picture =>
+                        {
+                            shot.Picture = picture;
+                            if (shots.ViewerOpen && shots.FocusedShot == shot && shots.Viewed == null) shots.Viewed = picture;
+                        });
+                }));
+            }, TaskScheduler.Default);
+        }
+
+        private void LoadShotPicture(StoreShot shot, int width, int openedAs, Action<ImageSource> show)
+        {
+            storePictures.Decode(shot.Url, width).ContinueWith(task =>
+            {
+                if (task.IsFaulted) NagiLog.Error("Game page: screenshot picture failed", task.Exception);
+                if (task.Status != TaskStatus.RanToCompletion || task.Result == null) return;
+                details.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (opened == openedAs) show(task.Result);
+                }));
+            }, TaskScheduler.Default);
+        }
+
+        private bool HandleShots(NagiInput input)
+        {
+            var shots = model.Screenshots;
+            var before = shots.Zone;
+            if (before == GamePageZone.Actions && (input.Action != NagiAction.MoveDown || !shots.HasShots
+                || VisualTree.Named<ScrollViewer>(details, ShotsName) == null)) return false;
+            var index = shots.ShotIndex;
+            if (!shots.Handle(input, StepTab)) return false;
+            if (before == shots.Zone && index == shots.ShotIndex) return true;
+
+            if (shots.Zone == GamePageZone.Actions)
+                FocusAction(input.Action == NagiAction.MoveUp ? actionIndex : 0);
+            else if (shots.Zone == GamePageZone.Shots) FocusShot();
+            else
+            {
+                var shot = shots.FocusedShot;
+                LoadShotPicture(shot, StorePage.ViewerDecodeWidth, opened, picture =>
+                {
+                    if (shots.ViewerOpen && shots.FocusedShot == shot) shots.Viewed = picture;
+                });
+                FocusMoved?.Invoke();
+            }
+
+            return true;
+        }
+
+        private void FocusShot()
+        {
+            var shots = model.Screenshots;
+            var scroller = VisualTree.Named<ScrollViewer>(details, ShotsName);
+            scroller?.Focus();
+            FocusMoved?.Invoke();
+            if (scroller == null) return;
+            details.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (model?.Screenshots != shots || shots.Zone != GamePageZone.Shots) return;
+                var list = VisualTree.Descendants(scroller).OfType<ItemsControl>().FirstOrDefault();
+                if (list?.ItemContainerGenerator.ContainerFromIndex(shots.ShotIndex) is FrameworkElement shot) shot.BringIntoView();
+            }), DispatcherPriority.Loaded);
         }
 
         private void ShowLargeTrophy(string changed)
@@ -431,15 +586,20 @@ namespace Nagi.Core
             });
         }
 
+        private void StepTab(int step) => ShowTab(PageTabs.Step(model.TabOrder, model.Tab, step));
+
         private void ShowTab(GamePageTab tab)
         {
             if (model == null || model.Tab == tab) return;
             if (model.Tab == GamePageTab.Trophies) trophyTab.TabLeft();
+            var wasInShots = model.Screenshots.Zone != GamePageZone.Actions;
+            model.Screenshots.ReturnToActions();
             model.Tab = tab;
             if (tab == GamePageTab.Timeline) ShowTimeline();
             else timelineTab.TabLeft();
             glide?.Reset();
-            FocusMoved?.Invoke();
+            if (wasInShots) FocusAction(0);
+            else FocusMoved?.Invoke();
         }
 
         private void FocusAction(int at)
@@ -471,7 +631,12 @@ namespace Nagi.Core
             if (!(e.OriginalSource is FrameworkElement element)) return;
             var at = Array.IndexOf(ActionNames, element.Name);
             if (at < 0) return;
-            actionIndex = at;
+            if (model != null && model.Screenshots.Zone != GamePageZone.Actions)
+            {
+                model.Screenshots.ReturnToActions();
+                FocusAction(at);
+            }
+            else actionIndex = at;
             Activate(at);
         }
     }

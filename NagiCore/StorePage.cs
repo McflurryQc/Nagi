@@ -204,8 +204,8 @@ namespace Nagi.Core
     // then Steam's details, reviews and players online. B returns to the tile it was opened from.
     public sealed class StorePage
     {
-        private const int ShotDecodeWidth = 480;
-        private const int BackgroundDecodeWidth = 1920;
+        internal const int ShotDecodeWidth = 480;
+        internal const int ViewerDecodeWidth = 1920;
         private const int ArtDecodeWidth = 1248;
         private const int LogoDecodeWidth = 640;
 
@@ -452,7 +452,7 @@ namespace Nagi.Core
             var shot = model.Shots[shotIndex];
             model.ViewedCount = (shotIndex + 1) + " / " + model.Shots.Count;
             model.Viewed = shot.Picture;
-            Picture(shot.Url, BackgroundDecodeWidth, picture =>
+            Picture(shot.Url, ViewerDecodeWidth, picture =>
             {
                 if (Model == model && model.Zone == StorePageZone.Viewer && model.Shots.IndexOf(shot) == shotIndex) model.Viewed = picture;
             });
@@ -548,11 +548,10 @@ namespace Nagi.Core
 
         private void Picture(string url, int width, Action<ImageSource> shown)
         {
-            pictures.Get(url).ContinueWith(file =>
+            pictures.Decode(url, width).ContinueWith(task =>
             {
-                if (file.Status != TaskStatus.RanToCompletion || file.Result == null) return;
-                var picture = ArtLoader.Decode(file.Result, width);
-                if (picture != null) dispatcher.BeginInvoke(new Action(() => shown(picture)));
+                if (task.Status == TaskStatus.RanToCompletion && task.Result != null)
+                    dispatcher.BeginInvoke(new Action(() => shown(task.Result)));
             }, TaskScheduler.Default);
         }
     }

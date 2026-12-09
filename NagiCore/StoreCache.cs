@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
+using System.Windows.Media.Imaging;
 
 namespace Nagi.Core
 {
@@ -137,6 +138,12 @@ namespace Nagi.Core
                 return task;
             }
         }
+
+        internal Task<BitmapSource> Decode(string url, int width) => Task.Run(async () =>
+        {
+            var file = await Get(url).ConfigureAwait(false);
+            return file == null ? null : ArtLoader.Decode(file, width);
+        });
 
         private async Task<string> Fetch(string url, string file)
         {

@@ -13,7 +13,7 @@ namespace Nagi.Core
             }
 
             var time = PlayedTime(playtimeSeconds);
-            var last = lastPlayed == null ? null : Words.Say("Last played {0}", Ago(lastPlayed.Value, now));
+            var last = LastPlayed(lastPlayed, now);
             if (time == null) return last;
             return last == null ? time : time + " · " + last;
         }
@@ -30,6 +30,13 @@ namespace Nagi.Core
             if (seconds < 60) return null;
             if (seconds < 3600) return Words.Say("{0} min played", seconds / 60);
             return Words.Say("{0} h played", seconds / 3600);
+        }
+
+        public static string LastPlayed(DateTime? lastPlayed, DateTime now)
+        {
+            if (!lastPlayed.HasValue) return null;
+            var local = lastPlayed.Value.Kind == DateTimeKind.Utc ? lastPlayed.Value.ToLocalTime() : lastPlayed.Value;
+            return Words.Say("Last played {0}", Ago(local, now));
         }
 
         // "45 min", "4 h", "1 h 20 min"

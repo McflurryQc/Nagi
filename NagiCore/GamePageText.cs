@@ -6,6 +6,48 @@ using Playnite.SDK.Models;
 
 namespace Nagi.Core
 {
+    public sealed class GameSessionsCard
+    {
+        private GameSessionsCard(IReadOnlyList<string> lines, string week, string played, string lastPlayed)
+        {
+            Lines = lines;
+            Week = week;
+            Played = played;
+            LastPlayed = lastPlayed;
+        }
+
+        public string Title => Words.Say("Your sessions");
+        public IReadOnlyList<string> Lines { get; }
+        public string Week { get; }
+        public string Played { get; }
+        public string LastPlayed { get; }
+
+        public static GameSessionsCard For(GameActivityHistory history, ulong playtime, DateTime? lastPlayed, DateTime now)
+        {
+            if (history?.Sessions.Count > 0)
+            {
+                var lines = history.Sessions.Select(s => ActivitySession.When(s.Start, now) + " · " + MetaText.Duration(s.Seconds));
+                var week = history.Week > 0 ? Words.Say("{0} this week", MetaText.Duration(history.Week)) : null;
+                return new GameSessionsCard(lines.ToArray(), week, null, null);
+            }
+
+            if (playtime == 0) return null;
+            var played = MetaText.PlayedTime(playtime) ?? Words.Say("{0} s played", playtime);
+            return new GameSessionsCard(Array.Empty<string>(), null, played, MetaText.LastPlayed(lastPlayed, now));
+        }
+    }
+
+    internal static class GameTrophyText
+    {
+        public static string Grades(TrophySet set)
+        {
+            if (set == null) return null;
+            var grades = TrophyText.Grades(new[] { set });
+            return grades.Count == 0 ? null : string.Join(" · ", grades.Select(g =>
+                g.Text + " " + TrophyListing.GradeName(g.Grade).ToLower(Words.Culture)));
+        }
+    }
+
     public static class InstallText
     {
         private const double Megabyte = 1024.0 * 1024;

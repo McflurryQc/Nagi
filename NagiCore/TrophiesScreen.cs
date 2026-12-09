@@ -126,9 +126,7 @@ namespace Nagi.Core
 
         public void Update(TrophySet set)
         {
-            LastUnlock = set?.LastUnlock != null
-                ? Words.Say("Last unlock {0}", TrophyText.Since(set.LastUnlock.Value, DateTime.Now))
-                : Words.Say("No unlocks yet");
+            LastUnlock = TrophyText.LastUnlock(set?.LastUnlock, DateTime.Now) ?? Words.Say("No unlocks yet");
             Complete = set != null && set.Total > 0 && set.Unlocked == set.Total;
             Share = set == null ? null : Words.Say("{0}%", set.Share);
             Grades = set == null ? new TrophyGradeCount[0] : TrophyText.Grades(new[] { set });
@@ -192,6 +190,9 @@ namespace Nagi.Core
         public static string Date(DateTime utc) => utc.ToLocalTime().ToString(Words.Say("MMMM d, yyyy"), Words.Culture);
 
         public static string Ago(DateTime utc, DateTime now) => RelativeDate(utc.ToLocalTime(), now) ?? Date(utc);
+
+        public static string LastUnlock(DateTime? utc, DateTime now) =>
+            utc.HasValue ? Words.Say("Last unlock {0}", Since(utc.Value, now)) : null;
 
         public static string Since(DateTime utc, DateTime now)
         {

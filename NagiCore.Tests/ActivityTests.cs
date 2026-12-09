@@ -95,6 +95,57 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void GameHistoryListsFourSessionsAndTotalsTheWholeLocalWeek()
+        {
+            var game = new Game("Game") { Id = Guid.NewGuid() };
+            var other = new Game("Other") { Id = Guid.NewGuid() };
+            Write(game, new PlaySession(Today.AddDays(-7).AddHours(23), 5000),
+                new PlaySession(Today.AddDays(-6), 3600), new PlaySession(Today.AddDays(-5), 1800),
+                new PlaySession(Today.AddDays(-4), 1800), new PlaySession(Today.AddDays(-3), 900),
+                new PlaySession(Today.AddDays(-1).AddHours(21).AddMinutes(5), 4320),
+                new PlaySession(Today.AddHours(1), 59), new PlaySession(Today.AddDays(1), 5000));
+            Write(other, new PlaySession(Today, 5000));
+            var history = ActivityHistory.ForGame(new PlaySessions(folder), game.Id, Today);
+
+            Assert.Equal(new ulong[] { 4320, 900, 1800, 1800 }, history.Sessions.Select(s => s.Seconds));
+            Assert.Equal(12420UL, history.Week);
+            var card = GameSessionsCard.For(history, 0, null, Today);
+            Assert.Equal("Yesterday, 9:05 PM · 1 h 12 min", card.Lines[0]);
+            Assert.Equal("3 h 27 min this week", card.Week);
+            Assert.Null(card.Played);
+            Assert.Null(card.LastPlayed);
+        }
+
+        [Fact]
+        public void OlderGameSessionsKeepTheCardWithoutAWeekLine()
+        {
+            var game = new Game("Old Game") { Id = Guid.NewGuid() };
+            Write(game, new PlaySession(Today.AddDays(-60), 120));
+            var history = ActivityHistory.ForGame(new PlaySessions(folder), game.Id, Today);
+
+            var card = GameSessionsCard.For(history, 0, null, Today);
+            Assert.Single(card.Lines);
+            Assert.Null(card.Week);
+        }
+
+        [Fact]
+        public void MissingGameSessionsUsePlaynitePlaytime()
+        {
+            var game = new Game("Game") { Id = Guid.NewGuid() };
+            foreach (var source in new[] { null, new PlaySessions(folder) })
+            {
+                var history = ActivityHistory.ForGame(source, game.Id, Today);
+                var card = GameSessionsCard.For(history, 52 * 3600, Today.AddDays(-1), Today);
+                Assert.Empty(card.Lines);
+                Assert.Null(card.Week);
+                Assert.Equal("52 h played", card.Played);
+                Assert.Equal("Last played yesterday", card.LastPlayed);
+                Assert.Equal("30 s played", GameSessionsCard.For(history, 30, null, Today).Played);
+                Assert.Null(GameSessionsCard.For(history, 0, null, Today));
+            }
+        }
+
+        [Fact]
         public void RealizedTilesReadCoversOnDemandAndReuseThemAcrossRefreshes()
         {
             var game = new Game("Game") { Id = Guid.NewGuid(), CoverImage = "cover.png" };

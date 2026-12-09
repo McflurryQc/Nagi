@@ -83,6 +83,8 @@ namespace Nagi.Core
             NagiLog.Info($"{palettes.Count} palettes in {paletteFolder}");
 
             var version = GetType().Assembly.GetName().Version.ToString(3);
+            var storeClient = StoreClient.Web(version);
+            var storePictures = StorePictures.Web(Path.Combine(DataDir, "Store", "Pictures"), version);
             keys = new SquareKeys(api.Paths.ExtensionsDataPath);
             var steamGridDb = new SteamGridDb(version);
             squares = new SquareArt(Path.Combine(DataDir, "Square"), steamGridDb, () => api.Database.Games.Where(g => !g.Hidden));
@@ -130,7 +132,7 @@ namespace Nagi.Core
                 var keyRow = settingsScreen.Row("SteamGridDB key");
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
                 UseStoreKeys(api, app, settingsScreen);
-                page = new GamePage(api, app.Resources, live, motion, running, () => Settings.Current);
+                page = new GamePage(api, app.Resources, live, motion, running, () => Settings.Current, storeClient, storePictures);
                 profilesScreen = new ProfilesScreen(api, live, motion, profiles);
                 var quickMenu = new QuickMenu(api, live, motion, running, settingsScreen, () => shell != null && shell.NagiInFront,
                     () => profiles.SignedIn?.Name, () => profilesScreen.Open(false), streams);
@@ -162,7 +164,7 @@ namespace Nagi.Core
                 intro.Listen(Input);
                 StartFriends(api, app, live, settingsScreen);
                 shell.UseTrophies(new TrophiesScreen(api, live, trophies));
-                StartStore(api, app, live, version);
+                StartStore(api, app, live, version, storeClient, storePictures);
                 shell.UseActivity(new ActivityScreen(api, live, motion));
                 sounds = new SoundBoard(Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId, "Audio"), api.Paths.ConfigurationPath);
                 sounds.Apply(Settings.Current);
@@ -264,11 +266,11 @@ namespace Nagi.Core
         }
 
         // The Store section: Steam's store, its pictures and the last lists kept in the data folder.
-        private void StartStore(IPlayniteAPI api, Application app, LiveState live, string version)
+        private void StartStore(IPlayniteAPI api, Application app, LiveState live, string version, StoreClient client, StorePictures pictures)
         {
             var players = new PlayerCountClient(version);
-            store = new StoreScreen(api, live, StoreClient.Web(version), new StoreLists(DataDir),
-                StorePictures.Web(Path.Combine(DataDir, "Store", "Pictures"), version), () => Settings.Current.StoreCountry, () => steam != null && steam.SignedIn,
+            store = new StoreScreen(api, live, client, new StoreLists(DataDir),
+                pictures, () => Settings.Current.StoreCountry, () => steam != null && steam.SignedIn,
                 new StoreWishlist(steam.Connection), id => players.Fetch(id), () => Settings.Current.PlayersOnline, Input,
                 prices, shops, () => Settings.Current.KeyshopPrices);
             store.Page.WishlistRefused += () => popUps?.Show(new PopUp("store:wishlist", null, Words.Say("Wishlist"), Words.Say("Steam didn't change your wishlist")));

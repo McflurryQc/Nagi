@@ -210,9 +210,10 @@ namespace Nagi.Core
                 Model.RingDash = TrophyCount.DashFor(count.Fraction, GamePageModel.RingSize, GamePageModel.RingThickness);
                 Model.ShareLine = count.IsComplete ? Words.Say("All unlocked") : Words.Say("{0}% unlocked", set.Share);
                 Model.Platinum = set.Platinum;
-                Model.Grades = new[] { TrophyGrade.Gold, TrophyGrade.Silver, TrophyGrade.Bronze }.Select(g => new TrophyGradeCount(g, set.Earned(g))).ToList();
             }
 
+            Model.Grades = set == null ? Array.Empty<TrophyGradeCount>() : TrophyText.Grades(new[] { set })
+                .Where(g => g.Grade != TrophyGrade.Platinum).ToArray();
             var keep = FocusedRow?.Trophy;
             List(keep);
             if (wanted != null && set != null)

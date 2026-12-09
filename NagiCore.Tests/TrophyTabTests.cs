@@ -123,6 +123,32 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void GamePageGradesOnlyCountEarnedTrophiesAndKeepPlatinum()
+        {
+            var trophies = Trophies();
+            var set = new TrophySet(Guid.NewGuid(), "Game", trophies);
+            var tab = new TrophyTab();
+            tab.Use(set);
+
+            Assert.Equal("1 silver · 1 bronze", GameTrophyText.Grades(set));
+            Assert.Equal(new[] { TrophyGrade.Silver, TrophyGrade.Bronze }, tab.Model.Grades.Select(g => g.Grade));
+            Assert.False(tab.Model.Platinum);
+            Assert.Equal("Last unlock May 1", TrophyText.LastUnlock(set.LastUnlock, new DateTime(2026, 12, 7)));
+
+            var complete = new TrophySet(set.GameId, "Game", new[] { trophies[0] });
+            tab.Use(complete);
+            Assert.Equal("1 platinum · 1 bronze", GameTrophyText.Grades(complete));
+            Assert.True(tab.Model.Platinum);
+            Assert.Equal(TrophyGrade.Bronze, Assert.Single(tab.Model.Grades).Grade);
+
+            var locked = new TrophySet(set.GameId, "Game", new[] { trophies[1] });
+            tab.Use(locked);
+            Assert.Null(GameTrophyText.Grades(locked));
+            Assert.Null(TrophyText.LastUnlock(locked.LastUnlock, DateTime.Now));
+            Assert.Empty(tab.Model.Grades);
+        }
+
+        [Fact]
         public void GradesHaveNames()
         {
             Assert.Equal("Gold", TrophyListing.GradeName(TrophyGrade.Gold));
