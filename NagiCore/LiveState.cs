@@ -10,6 +10,8 @@ namespace Nagi.Core
         private Visibility homeVisibility = Visibility.Collapsed;
         private Visibility libraryVisibility = Visibility.Visible;
         private Visibility friendsVisibility = Visibility.Collapsed;
+        private Visibility sectionsVisibility = Visibility.Visible;
+        private Visibility achievementsBackVisibility = Visibility.Collapsed;
         private Visibility trophiesVisibility = Visibility.Collapsed;
         private Visibility storeVisibility = Visibility.Collapsed;
         private Visibility activityVisibility = Visibility.Collapsed;
@@ -56,6 +58,18 @@ namespace Nagi.Core
         {
             get => friendsVisibility;
             set => Set(ref friendsVisibility, value);
+        }
+
+        public Visibility SectionsVisibility
+        {
+            get => sectionsVisibility;
+            set => Set(ref sectionsVisibility, value);
+        }
+
+        public Visibility AchievementsBackVisibility
+        {
+            get => achievementsBackVisibility;
+            set => Set(ref achievementsBackVisibility, value);
         }
 
         public Visibility TrophiesVisibility
