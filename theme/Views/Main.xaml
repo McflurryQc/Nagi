@@ -4851,9 +4851,9 @@
                              the whole logo away. -->
                         <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiIntro" Panel.ZIndex="100" Visibility="{Binding Tag.IntroVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                               Background="Black">
-                            <Grid Tag="{DynamicResource NagiIntroBackdrop}" IsHitTestVisible="False">
-                                <Grid.Style>
-                                    <Style TargetType="Grid">
+                            <Border Background="{DynamicResource NagiBackgroundBrush}" Tag="{DynamicResource NagiIntroBackdrop}" IsHitTestVisible="False">
+                                <Border.Style>
+                                    <Style TargetType="Border">
                                         <Setter Property="Visibility" Value="Collapsed" />
                                         <Style.Triggers>
                                             <Trigger Property="Tag" Value="Palette">
@@ -4861,18 +4861,8 @@
                                             </Trigger>
                                         </Style.Triggers>
                                     </Style>
-                                </Grid.Style>
-                                <Grid Background="{DynamicResource NagiBackgroundBrush}">
-                                    <Border Background="{DynamicResource NagiAccentBrush}" Opacity="0.16">
-                                        <Border.OpacityMask>
-                                            <RadialGradientBrush Center="0.3,0.2" GradientOrigin="0.3,0.2" RadiusX="0.8" RadiusY="0.9">
-                                                <GradientStop Color="#FF000000" Offset="0" />
-                                                <GradientStop Color="#00000000" Offset="1" />
-                                            </RadialGradientBrush>
-                                        </Border.OpacityMask>
-                                    </Border>
-                                </Grid>
-                            </Grid>
+                                </Border.Style>
+                            </Border>
                             <Control Tag="{DynamicResource NagiIntroBackdrop}" Template="{DynamicResource NagiWallpaperLayersTemplate}"
                                      Focusable="False" IsHitTestVisible="False">
                                 <Control.Style>
