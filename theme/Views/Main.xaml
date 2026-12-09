@@ -1034,9 +1034,9 @@
                                 <Border CornerRadius="6" BorderThickness="1" BorderBrush="#66808080" />
                             </Grid>
                             <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="ExtraBold" Margin="8,0,0,0"
-                                       VerticalAlignment="Center" Foreground="{DynamicResource NagiInkBrush}" TextTrimming="CharacterEllipsis">
+                                       VerticalAlignment="Center" Foreground="{Binding Ink}" TextTrimming="CharacterEllipsis">
                                 <TextBlock.Effect>
-                                    <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" ShadowDepth="0" BlurRadius="6" />
+                                    <DropShadowEffect Color="{Binding Background.Color}" ShadowDepth="0" BlurRadius="6" />
                                 </TextBlock.Effect>
                             </TextBlock>
                         </DockPanel>
@@ -3130,7 +3130,7 @@
                                         <Grid x:Name="GameRow" Height="64" Margin="0,0,0,8">
                                             <Border x:Name="Row" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="14,0,26,0">
                                                 <Border.Background>
-                                                    <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.07" />
+                                                    <DynamicResource ResourceKey="NagiCardBrush" />
                                                 </Border.Background>
                                                 <Grid VerticalAlignment="Center">
                                                     <Grid.ColumnDefinitions>
@@ -3970,7 +3970,7 @@
                                             <Grid x:Name="Cell" Width="329.6" Height="112" Margin="0,0,20,20">
                                                 <Border CornerRadius="{DynamicResource NagiCornerRadius}">
                                                     <Border.Background>
-                                                        <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.07" />
+                                                        <DynamicResource ResourceKey="NagiCardBrush" />
                                                     </Border.Background>
                                                 </Border>
                                                 <Grid>
@@ -4039,7 +4039,7 @@
                                             <Grid Width="274.6666666666667" Height="64" Margin="0,0,16,12">
                                                 <Border x:Name="Tile" Opacity="0.55" Padding="12,0" CornerRadius="{DynamicResource NagiCornerRadius}">
                                                     <Border.Background>
-                                                        <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.07" />
+                                                        <DynamicResource ResourceKey="NagiCardBrush" />
                                                     </Border.Background>
                                                     <DockPanel VerticalAlignment="Center">
                                                         <Grid DockPanel.Dock="Left">
