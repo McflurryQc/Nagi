@@ -482,6 +482,9 @@
     <sys:String x:Key="NagiSayNewTrophies">New achievements</sys:String>
     <sys:String x:Key="NagiSayNoDescription">No description</sys:String>
     <sys:String x:Key="NagiSayOutput">Output</sys:String>
+    <sys:String x:Key="NagiSayNextTrack">Next track</sys:String>
+    <sys:String x:Key="NagiSayPause">Pause</sys:String>
+    <sys:String x:Key="NagiSayPreviousTrack">Previous track</sys:String>
     <sys:String x:Key="NagiSayPlay">Play</sys:String>
     <sys:String x:Key="NagiSayPlayAgain">Play again</sys:String>
     <sys:String x:Key="NagiSayPlayingNow">playing now</sys:String>

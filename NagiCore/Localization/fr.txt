@@ -645,8 +645,8 @@ Apparence, écrans, commandes
 Playnite settings
 Paramètres Playnite
 
-Libraries, add-ons
-Bibliothèques, extensions
+Audio, input, libraries
+Audio, manette, bibliothèques
 
 Sleep
 Veille
@@ -670,7 +670,7 @@ Palette, accent, corners
 Palette, accent, coins
 
 Update library
-Mettre à jour la bibliothèque
+Actualiser les jeux
 
 Find new and removed games
 Détecter les jeux ajoutés et retirés
@@ -686,6 +686,12 @@ Votre lecteur de musique
 
 Track
 Piste
+
+Previous track
+Piste précédente
+
+Next track
+Piste suivante
 
 Pause
 Pause
