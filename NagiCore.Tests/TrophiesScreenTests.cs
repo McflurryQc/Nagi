@@ -67,7 +67,7 @@ namespace Nagi.Core.Tests
             Assert.Equal("All · Default order", screen.Page.Tab.Label);
             Assert.Equal(latest ? "Summit" : "Hidden achievement", Focused());
             Assert.Equal(System.Windows.Visibility.Collapsed, live.SectionsVisibility);
-            Assert.Equal(System.Windows.Visibility.Visible, live.AchievementsBackVisibility);
+            Assert.Equal("Achievements", live.BackLabel);
 
             if (latest) Press(NagiAction.MoveUp);
             Assert.Equal(HintPlace.AchievementsPageHidden, screen.HintPlace);
@@ -100,7 +100,7 @@ namespace Nagi.Core.Tests
             Press(NagiAction.Back);
             Assert.Null(screen.Page);
             Assert.Equal(System.Windows.Visibility.Visible, live.SectionsVisibility);
-            Assert.Equal(System.Windows.Visibility.Collapsed, live.AchievementsBackVisibility);
+            Assert.Null(live.BackLabel);
             Press(NagiAction.Confirm);
             Assert.Equal(id, screen.Page.GameId);
             Assert.Equal(latest ? "Summit" : "Earlier", Focused());

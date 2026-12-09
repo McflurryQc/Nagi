@@ -438,8 +438,7 @@ namespace Nagi.Core
             if (focus == TrophiesFocus.Games) rememberedGame = set.GameId;
             var page = new AchievementsPageModel(set, pageTab.Model);
             model.Page = page;
-            live.SectionsVisibility = Visibility.Collapsed;
-            live.AchievementsBackVisibility = Visibility.Visible;
+            live.BackLabel = Words.Say("Achievements");
             pageTab.Start(focusRow);
             UpdatePage(set);
 
@@ -471,8 +470,7 @@ namespace Nagi.Core
         private void ClosePage()
         {
             model.Page = null;
-            live.SectionsVisibility = Visibility.Visible;
-            live.AchievementsBackVisibility = Visibility.Collapsed;
+            live.BackLabel = null;
             pageTab.Start(null);
             ShowFocus();
         }

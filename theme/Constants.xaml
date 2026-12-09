@@ -116,6 +116,7 @@
     <SolidColorBrush x:Key="NagiGradeGoldBrush" Color="#FFE8C46A" />
     <SolidColorBrush x:Key="NagiGradeSilverBrush" Color="#FFB8BBC0" />
     <SolidColorBrush x:Key="NagiGradeBronzeBrush" Color="#FFCD8E5E" />
+    <SolidColorBrush x:Key="NagiGoodPriceBrush" Color="#FF94E9AF" />
     <SolidColorBrush x:Key="NagiPriceElsewhereBrush" Color="#FFB794F6" />
 
     <LinearGradientBrush x:Key="NagiFadeInMask" StartPoint="0,0" EndPoint="0,1">

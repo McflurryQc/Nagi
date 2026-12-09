@@ -56,6 +56,9 @@ namespace Nagi.Core.Tests
             var mismatched = french.Where(p => !Placeholders(p.Key).SetEquals(Placeholders(p.Value))).Select(p => p.Key).ToList();
             Assert.True(mismatched.Count == 0, "Placeholders differ for:\n" + string.Join("\n", mismatched));
 
+            var unformattable = french.Where(p => Placeholders(p.Key).Count > 0 && !Formats(p.Value)).Select(p => p.Value).ToList();
+            Assert.True(unformattable.Count == 0, "Not a valid format:\n" + string.Join("\n", unformattable));
+
             var stale = french.Keys.Where(k => !wanted.Contains(k)).ToList();
             Assert.True(stale.Count == 0, "No longer used:\n" + string.Join("\n", stale));
         }
@@ -176,6 +179,19 @@ namespace Nagi.Core.Tests
                         }
                     }
                 }
+            }
+        }
+
+        private static bool Formats(string text)
+        {
+            try
+            {
+                string.Format(text, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+                return true;
+            }
+            catch (FormatException)
+            {
+                return false;
             }
         }
 
