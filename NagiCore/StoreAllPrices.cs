@@ -52,11 +52,11 @@ namespace Nagi.Core
         public StoreAllPricesModel(StorePageModel page)
         {
             Page = page;
+            credit = page.Prices?.Credit;
         }
 
         public StorePageModel Page { get; }
         public string Title => Words.Say("All prices");
-        public string Name => Page.Name;
         public string SteamPrice => Page.Price;
         public StorePriceView Prices => Page.Prices;
         public ObservableCollection<ShopOfferView> Offers { get; } = new ObservableCollection<ShopOfferView>();
@@ -175,7 +175,12 @@ namespace Nagi.Core
             if (list == null) model.Note = Words.Say("The shop list can't be reached right now");
             else if (list.Source == ShopSource.CheapShark && !(shops?.HasKey == true && !shops.KeyRefused))
                 model.Note = Words.Say("Prices in US dollars. An IsThereAnyDeal key (Nagi settings > Store) gives every shop's price in your currency.");
-            model.Credit = list == null ? null : Words.Say(list.Source == ShopSource.IsThereAnyDeal ? "Shops from IsThereAnyDeal" : "Shops from CheapShark");
+            if (list != null)
+            {
+                var shopsCredit = Words.Say(list.Source == ShopSource.IsThereAnyDeal ? "Shops from IsThereAnyDeal" : "Shops from CheapShark");
+                model.Credit = model.Prices?.Credit == null ? shopsCredit : model.Prices.Credit + " · " + shopsCredit;
+            }
+
             focus = 0;
             ShowFocus();
             NagiLog.Info("Store: all prices answered, " + (list == null ? "unreachable" : list.Source + " " + list.Offers.Count + " shops"));

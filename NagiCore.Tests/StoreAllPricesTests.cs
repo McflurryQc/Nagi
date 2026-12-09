@@ -60,7 +60,7 @@ namespace Nagi.Core.Tests
                 Assert.Equal(HintPlace.StorePricesGgDeals, screen.HintPlace);
                 Assert.Equal("C$ 10.00", screen.Model.Offers[0].Price);
                 Assert.Equal("C$ 20.00", screen.Model.Offers[0].Regular);
-                Assert.Equal("Shops from IsThereAnyDeal", screen.Model.Credit);
+                Assert.Equal("Prices from GG.deals · Shops from IsThereAnyDeal", screen.Model.Credit);
                 Assert.Null(screen.Model.Note);
 
                 screen.Handle(Press(NagiAction.MoveDown));

@@ -1729,10 +1729,10 @@ Prices from CheapShark
 Prix selon CheapShark
 
 Lowest {0}
-Plus bas{N}: {0}
+Plus bas : {0}
 
 Keyshops {0}
-Revendeurs{N}: {0}
+Revendeurs : {0}
 
 GG.deals key
 Clé GG.deals

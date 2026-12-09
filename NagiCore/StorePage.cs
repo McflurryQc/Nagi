@@ -80,7 +80,7 @@ namespace Nagi.Core
 
     public sealed class StorePageModel : Observable
     {
-        private ImageSource picture;
+        private ImageSource logo;
         private ImageSource background;
         private string facts;
         private string reviews;
@@ -107,14 +107,13 @@ namespace Nagi.Core
         public StoreTile Tile { get; }
         public StoreGame Game => Tile.Game;
         public string Name => Game.Name;
-        public string BackLabel => Words.Say("Store");
         public string Price => Tile.PriceText;
         public string OldPrice => Tile.OldPrice;
         public bool HasOldPrice => Tile.HasOldPrice;
         public string Discount => Tile.DiscountText;
         public bool HasDiscount => Tile.HasDiscount;
         public ObservableCollection<StoreShot> Shots { get; } = new ObservableCollection<StoreShot>();
-        public ImageSource Picture { get => picture; set => Set(ref picture, value); }
+        public ImageSource Logo { get => logo; set => Set(ref logo, value); }
         public ImageSource Background { get => background; set => Set(ref background, value); }
         public string Facts { get => facts; set => Set(ref facts, value); }
         public string Reviews { get => reviews; set => Set(ref reviews, value); }
@@ -207,6 +206,8 @@ namespace Nagi.Core
     {
         private const int ShotDecodeWidth = 480;
         private const int BackgroundDecodeWidth = 1920;
+        private const int ArtDecodeWidth = 1248;
+        private const int LogoDecodeWidth = 640;
 
         private readonly LiveState live;
         private readonly StoreClient client;
@@ -284,7 +285,7 @@ namespace Nagi.Core
 
         public void Open(StoreTile tile, string country)
         {
-            var model = new StorePageModel(tile) { Picture = tile.Picture, Background = tile.Picture, Facts = tile.Game.Release };
+            var model = new StorePageModel(tile) { Background = tile.Picture, Facts = tile.Game.Release };
             Model = model;
             opened++;
             currency = StoreCurrencies.For(country, null);
@@ -299,6 +300,7 @@ namespace Nagi.Core
             live.StorePageVisibility = Visibility.Visible;
             NagiLog.Info($"Store page: {tile.Game.AppId}, {Main}");
             Changed?.Invoke();
+            Picture($"{StoreItems.Assets}steam/apps/{model.Game.AppId}/logo.png", LogoDecodeWidth, picture => model.Logo = picture);
             LoadDetails(model, country, opened);
             LoadCheck(model, opened);
         }
@@ -482,7 +484,7 @@ namespace Nagi.Core
                     }
 
                     var behind = details.Screenshots.FirstOrDefault() ?? details.Background;
-                    if (behind != null) Picture(behind, BackgroundDecodeWidth, picture => model.Background = picture);
+                    if (behind != null) Picture(behind, ArtDecodeWidth, picture => model.Background = picture);
                     Changed?.Invoke();
                 }));
             });
@@ -551,7 +553,7 @@ namespace Nagi.Core
                 if (file.Status != TaskStatus.RanToCompletion || file.Result == null) return;
                 var picture = ArtLoader.Decode(file.Result, width);
                 if (picture != null) dispatcher.BeginInvoke(new Action(() => shown(picture)));
-            });
+            }, TaskScheduler.Default);
         }
     }
 }

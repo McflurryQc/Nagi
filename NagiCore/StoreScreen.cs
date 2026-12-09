@@ -244,6 +244,7 @@ namespace Nagi.Core
             Search.ResultRequested += tile => Page.Open(tile, Country);
             Page.Changed += () =>
             {
+                if (model.Page != Page.Model) live.BackLabel = Words.Say("Store");
                 model.Page = Page.Model;
                 BringShotIntoView(Page.ShotIndex);
                 FocusMoved?.Invoke();
@@ -252,17 +253,20 @@ namespace Nagi.Core
             Page.AllPricesRequested += page => AllPrices.Open(page, Country);
             AllPrices.Changed += () =>
             {
+                live.BackLabel = AllPrices.Model.Page.Name;
                 model.AllPrices = AllPrices.Model;
                 BringOfferIntoView(AllPrices.Focus);
                 FocusMoved?.Invoke();
             };
             AllPrices.Closed += () =>
             {
+                live.BackLabel = Words.Say("Store");
                 model.AllPrices = null;
                 FocusMoved?.Invoke();
             };
             Page.Closed += _ =>
             {
+                live.BackLabel = null;
                 model.Page = null;
                 Search.Resume();
                 if (CurrentTab == StoreTabs.Wishlist && !tabRows.ContainsKey(StoreTabs.Wishlist)) OpenTab(tabIndex, false);
