@@ -307,7 +307,53 @@ namespace Nagi.Core.Tests
             });
         }
 
-        private static void OnDispatcher(Func<Task> work)
+        [Fact]
+        public void OnlyOverlayGlassFindsTheNestedWindowBackdropAndPaintsTheHostScrim()
+        {
+            OnDispatcher(async () =>
+            {
+                var fallback = new Style(typeof(Border));
+                fallback.Setters.Add(new Setter(Border.BackgroundProperty, Brushes.SlateGray));
+                var overlay = new Border { Tag = "NagiOverlayGlass", Style = fallback };
+                var ordinary = new Border { Tag = GlassSurfaces.GlassTag, Style = fallback, Background = Brushes.Red };
+                var scrim = new SolidColorBrush(Color.FromArgb(96, 0, 0, 0));
+                var overlayGrid = new Grid { Background = scrim, Margin = new Thickness(10) };
+                overlayGrid.Children.Add(overlay);
+                overlayGrid.Children.Add(ordinary);
+                var backdrop = new Grid { Name = "NagiBackdrop" };
+                var view = new Grid();
+                view.Children.Add(backdrop);
+                var root = new Grid { Background = Brushes.White };
+                root.Children.Add(view);
+                root.Children.Add(new ContentControl { Name = QuickMenu.HostName, Content = overlayGrid });
+                var window = new Window
+                {
+                    Content = root, Width = 320, Height = 240, ShowActivated = false, ShowInTaskbar = false,
+                    WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
+                };
+                var glass = new GlassSurfaces(window.Dispatcher, new MotionPublisher(window.Resources), null);
+                try
+                {
+                    window.Show();
+                    await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+
+                    var layers = Assert.IsType<DrawingGroup>(Assert.IsType<DrawingBrush>(overlay.Background).Drawing);
+                    Assert.Equal(2, layers.Children.Count);
+                    var behind = Assert.IsType<DrawingGroup>(layers.Children[0]);
+                    var fill = Assert.IsType<GeometryDrawing>(behind.Children[1]);
+                    Assert.Same(scrim, fill.Brush);
+                    Assert.Equal(new Rect(new Point(10, 10), overlayGrid.RenderSize), fill.Geometry.Bounds);
+                    Assert.Equal(2, behind.Children.Count);
+                    Assert.Same(Brushes.SlateGray, ordinary.Background);
+
+                    glass.Enabled = false;
+                    Assert.Same(Brushes.SlateGray, overlay.Background);
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        internal static void OnDispatcher(Func<Task> work)
         {
             Exception failure = null;
             var thread = new Thread(() =>
@@ -324,7 +370,7 @@ namespace Nagi.Core.Tests
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
             Assert.True(thread.Join(TimeSpan.FromSeconds(10)));
-            if (failure != null) throw new InvalidOperationException("Wallpaper publication failed", failure);
+            if (failure != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         }
 
         private static async Task Until(Func<bool> ready)

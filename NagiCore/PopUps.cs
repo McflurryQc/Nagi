@@ -76,6 +76,7 @@ namespace Nagi.Core
 
         private readonly MotionPublisher motion;
         private readonly Func<bool> canShow;
+        private readonly Action<TimeSpan> follow;
         private readonly PopUpQueue queue = new PopUpQueue();
         private readonly DispatcherTimer stay;
         private ContentControl host;
@@ -83,10 +84,11 @@ namespace Nagi.Core
         private PopUp shown;
         private bool leaving;
 
-        public PopUps(Dispatcher dispatcher, MotionPublisher motion, Func<bool> canShow)
+        public PopUps(Dispatcher dispatcher, MotionPublisher motion, Func<bool> canShow, Action<TimeSpan> follow = null)
         {
             this.motion = motion;
             this.canShow = canShow;
+            this.follow = follow;
             stay = new DispatcherTimer(DispatcherPriority.Normal, dispatcher) { Interval = OnScreen };
             stay.Tick += (s, e) =>
             {
@@ -210,6 +212,7 @@ namespace Nagi.Core
             if (done != null) fade.Completed += (s, e) => done();
             shift.BeginAnimation(TranslateTransform.XProperty, slide);
             card.BeginAnimation(UIElement.OpacityProperty, fade);
+            if (profile.Slide) follow?.Invoke(profile.Move.TimeSpan);
         }
 
         [DllImport("user32.dll")]
