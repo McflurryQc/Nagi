@@ -109,7 +109,11 @@ namespace Nagi.Core
         // Details opens Playnite's own view; the shell gives focus back when it closes.
         public event Action HandedToPlaynite;
 
+        public event Action ShelfHintsChanged;
+
         public bool OnActions => onActions;
+
+        public string ShelfActionLabel => model.Selected?.MainActionEnglish;
 
         // Up from here leaves Home's content for the top bar: from the actions, or from an empty tab.
         public bool AtTop => onActions || model.Games.Count == 0;
@@ -168,7 +172,11 @@ namespace Nagi.Core
         // After a game the shelf's order changes (the game just played comes first); the selection follows the game.
         public void Reload() => Load(model.Selected?.Game.Id, index);
 
-        public void RefreshActions() => model.Info?.RefreshAction();
+        public void RefreshActions()
+        {
+            model.Info?.RefreshAction();
+            ShelfHintsChanged?.Invoke();
+        }
 
         // Home takes every button while it shows, so nothing reaches Playnite's hidden list behind it.
         public bool Handle(NagiInput input)
@@ -186,6 +194,12 @@ namespace Nagi.Core
             }
 
             if (onActions) return HandleActions(input);
+            if (HomeActions.ForShelfInput(input) is HomeAction action)
+            {
+                Activate(action);
+                return true;
+            }
+
             if (input.Action == NagiAction.MoveUp)
             {
                 if (input.Kind == InputKind.Press && model.Games.Count > 0)
@@ -431,9 +445,9 @@ namespace Nagi.Core
             LoadTrophies();
             LoadTimes();
             Friends?.ApplyCovers(model.Games);
-            model.Selected = null;
             if (model.Games.Count == 0)
             {
+                model.Selected = null;
                 textVersion++;
                 settle?.Stop();
                 onActions = false;
@@ -441,6 +455,7 @@ namespace Nagi.Core
                 model.Info = null;
                 model.EmptyMessage = tab.EmptyMessage;
                 ShowArt(null);
+                ShelfHintsChanged?.Invoke();
                 return;
             }
 
@@ -580,12 +595,14 @@ namespace Nagi.Core
         {
             if (model.Games.Count == 0) return;
             var next = Math.Max(0, Math.Min(model.Games.Count - 1, wanted));
-            var changed = next != index || model.Selected == null;
+            var selected = model.Games[next];
+            var changed = selected != model.Selected;
             index = next;
-            model.Selected = model.Games[index];
+            model.Selected = selected;
             SlideShelf(repeating);
             if (focus) FocusCover(index);
             if (!changed) return;
+            ShelfHintsChanged?.Invoke();
             if (!repeating)
             {
                 ShowSelected();

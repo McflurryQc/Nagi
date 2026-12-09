@@ -104,7 +104,16 @@ namespace Nagi.Core
             List<Hint> hints;
             switch (place)
             {
-                case HintPlace.HomeShelf: return new List<Hint> { Tabs("Shelves"), On(PadButton.View, "Library") };
+                case HintPlace.HomeShelf:
+                    hints = new List<Hint>();
+                    if (action != null)
+                    {
+                        hints.Add(On(PadButton.A, action));
+                        hints.Add(On(PadButton.X, "Details"));
+                    }
+                    hints.Add(Tabs("Shelves"));
+                    hints.Add(On(PadButton.View, "Library"));
+                    return hints;
                 case HintPlace.Library:
                     return new List<Hint>
                     {

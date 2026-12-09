@@ -220,6 +220,8 @@ namespace Nagi.Core
         public void RefreshMeta(DateTime now) =>
             Meta = MetaText.For(Game.Playtime, Local(Game.LastActivity), Local(Game.Added), now);
 
+        public string MainActionEnglish => HomeActions.MainLabelEnglish(Game.IsRunning || Game.IsLaunching, Game.IsInstalled);
+
         public void RefreshAction() => MainAction = HomeActions.MainLabel(Game.IsRunning || Game.IsLaunching, Game.IsInstalled);
 
         private static DateTime? Local(DateTime? date) =>
@@ -313,7 +315,20 @@ namespace Nagi.Core
     {
         public static readonly HomeAction[] Order = { HomeAction.Main, HomeAction.Details, HomeAction.GameMenu };
 
-        public static string MainLabel(bool running, bool installed) => Words.Say(running ? "Resume" : installed ? "Play" : "Install");
+        public static string MainLabel(bool running, bool installed) => Words.Say(MainLabelEnglish(running, installed));
+
+        internal static string MainLabelEnglish(bool running, bool installed) => running ? "Resume" : installed ? "Play" : "Install";
+
+        public static HomeAction? ForShelfInput(NagiInput input)
+        {
+            if (input.Kind != InputKind.Press) return null;
+            switch (input.Action)
+            {
+                case NagiAction.Confirm: return HomeAction.Main;
+                case NagiAction.GameMenu: return HomeAction.Details;
+                default: return null;
+            }
+        }
     }
 
     public static class HomeShelves
