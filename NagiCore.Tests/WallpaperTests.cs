@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -28,7 +27,7 @@ namespace Nagi.Core.Tests
         public WallpaperTests()
         {
             sources = new WallpaperSources(folder, () => games, p => p);
-            online = new Wallhaven(folder, Fetch, () => now);
+            online = new Wallhaven(folder, Fetch);
         }
 
         public void Dispose()
@@ -60,14 +59,12 @@ namespace Nagi.Core.Tests
         {
             lock (requests) requests.Add(url);
             if (offline) throw new IOException("offline");
-            if (!url.Contains("/search?")) return Task.FromResult(Bitmap());
-            var entries = Enumerable.Range(0, 5).Select(i =>
-                "{\"id\":\"p" + i + "\",\"purity\":\"" + (i == 0 ? "sketchy" : "sfw") + "\",\"thumbs\":{\"large\":\"https://th.wallhaven.cc/" +
-                i + ".jpg\"},\"path\":\"https://w.wallhaven.cc/" + i + ".png\"}");
-            return Task.FromResult(Encoding.UTF8.GetBytes("{\"data\":[" + string.Join(",", entries) + "]}"));
+            return Task.FromResult(Bitmap());
         }
 
-        private static Palette PaletteFor(string id) => Palette.Parse(id, "{\"Name\":\"" + id + "\"}", null);
+        private static Palette PaletteFor(string id) => Palette.Parse(id, "{\"Wallpapers\":[" +
+            "\"https://w.wallhaven.cc/full/ab/wallhaven-ab1234.png\", \"invalid\", false," +
+            "\"https://w.wallhaven.cc/full/xy/wallhaven-xy5678.jpeg\"]}", null);
 
         [Fact]
         public void OwnFolderIsRecursiveSortedAndSkipsUnreadableOrRemovedFiles()
@@ -128,53 +125,50 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public async Task WallhavenUsesThePhraseFiltersAndSeparateLazyCaches()
-        {
-            var p = Palette.Parse("night", "{\"Name\":\"Night\",\"WallpaperSearch\":\"blue & gold\"}", null);
-            Assert.Equal("Nord wallpaper", PaletteFor("Nord").WallpaperSearch);
-            var lists = await Task.WhenAll(online.Search(p), online.Search(p));
-            var list = lists[0];
-            Assert.Equal(new[] { "p1", "p2", "p3" }, list.Select(x => x.Id));
-            Assert.Equal("https://wallhaven.cc/api/v1/search?q=blue%20%26%20gold&categories=110&purity=100&atleast=3840x2160&ratios=16x9&sorting=favorites&order=desc", Assert.Single(requests));
-            now = now.AddDays(29);
-            Assert.Equal(3, (await online.Search(p)).Length);
-            var thumb = await online.FileFor(p.Id, list[0], false);
-            Assert.EndsWith(@"thumbs\p1.jpg", thumb);
-            Assert.Equal(2, requests.Count);
-            var full = await online.FileFor(p.Id, list[0], true);
-            Assert.EndsWith(@"full\p1.png", full);
-            offline = true;
-            now = now.AddDays(1);
-            Assert.Equal(3, (await online.Search(p)).Length);
-            Assert.Equal(4, requests.Count);
-            File.Delete(Path.Combine(folder, "Cache", "Wallpapers", "night.json"));
-            var restarted = new Wallhaven(folder, Fetch);
-            Assert.Equal(full, await restarted.FileFor(p.Id, restarted.Saved(p.Id, "p1"), true));
-            Assert.Equal(4, requests.Count);
-            Assert.Empty(await restarted.Search(PaletteFor("new")));
-        }
-
-        [Fact]
-        public async Task RetiredChoiceGetsInitialFocusUntilThePlayerMoves()
+        public async Task ListedPicturesUseSeparatePermanentCachesAndRetiredChoicesStillResolve()
         {
             var p = PaletteFor("Nord");
-            var old = (await online.Search(p))[1];
-            await online.FileFor(p.Id, old, true);
-            now = now.AddDays(31);
-            var refreshed = new Wallhaven(folder, async url =>
-            {
-                var bytes = await Fetch(url);
-                return url.Contains("/search?") ? Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(bytes).Replace("p2", "new2")) : bytes;
-            }, () => now);
-            var picker = new WallpaperPicker(new[] { p }, p.Id, "online:Nord:p2", sources.Own(), sources.Games(),
-                sources.Folder, refreshed, item => { }, key => { });
-            var group = picker.Groups[0];
-            await picker.Visible(group);
-            Assert.Equal(4, group.Items.Count);
-            Assert.Equal("online:Nord:p2", picker.Focused.Key);
-            picker.Move(1, 0);
-            Assert.Contains(group.Items, i => i.Key == "online:Nord:new2");
-            Assert.DoesNotContain(group.Items, i => i.Key == "online:Nord:p2");
+            Assert.Equal(new[] { "ab1234", "xy5678" }, p.Wallpapers.Select(i => i.Id));
+            Assert.Empty(requests);
+            var first = online.Saved(p.Id, "ab1234", p);
+            Assert.Same(p.Wallpapers[0], first);
+            var tile = new PaletteItem(p);
+            await tile.Visible(online);
+            Assert.NotNull(tile.Thumbnail);
+            Assert.Equal("https://th.wallhaven.cc/lg/ab/ab1234.jpg", Assert.Single(requests));
+            var full = await online.FileFor(p.Id, first, true);
+            Assert.EndsWith(@"full\ab1234.png", full);
+            Assert.Equal(first.Full, requests.Last());
+            offline = true;
+            File.SetLastWriteTimeUtc(full, DateTime.UtcNow.AddYears(-2));
+            var restarted = new Wallhaven(folder, Fetch);
+            Assert.Equal(full, await restarted.FileFor(p.Id, restarted.Saved(p.Id, first.Id, null), true));
+            Assert.Equal(2, requests.Count);
+        }
+
+        [Theory]
+        [InlineData("http://w.wallhaven.cc/full/ab/wallhaven-ab1234.jpg")]
+        [InlineData("https://example.com/full/ab/wallhaven-ab1234.jpg")]
+        [InlineData("https://w.wallhaven.cc/full/ab/wallhaven-xy5678.jpg")]
+        [InlineData("https://w.wallhaven.cc/full/ab/wallhaven-ab1234.gif")]
+        [InlineData("https://w.wallhaven.cc/full/ab/wallhaven-ab1234.jpg?raw")]
+        public void InvalidFullAddressesAreSkipped(string address)
+        {
+            Assert.Null(WallhavenPicture.Parse(address));
+        }
+
+        [Theory]
+        [InlineData(true, "Not available")]
+        [InlineData(false, "Not available offline")]
+        public async Task FailedDownloadReportsNetworkStatus(bool connected, string label)
+        {
+            offline = true;
+            var picker = new WallpaperPicker(new[] { PaletteFor("Nord") }, "Nord", "missing", sources.Own(), sources.Games(),
+                online, item => { }, key => { }, networkAvailable: () => connected);
+            Assert.Equal("Nord 1", picker.Focused.Label);
+            await picker.Visible(picker.Focused);
+            Assert.True(picker.Focused.IsUnavailable);
+            Assert.Equal(label, picker.Focused.UnavailableText);
         }
 
         [Fact]
@@ -184,15 +178,13 @@ namespace Nagi.Core.Tests
             var started = new TaskCompletionSource<bool>();
             var web = new Wallhaven(folder, url =>
             {
-                if (url.Contains("/search?")) return Fetch(url);
                 started.TrySetResult(true);
                 return pending.Task;
             });
             var palette = PaletteFor("A");
             var saved = "";
-            var picker = new WallpaperPicker(new[] { palette }, "A", "", sources.Own(), sources.Games(), sources.Folder,
+            var picker = new WallpaperPicker(new[] { palette }, "A", "missing", sources.Own(), sources.Games(),
                 web, item => { }, key => saved = key);
-            await picker.Visible(picker.Groups[0]);
             picker.Move(1, 0);
             var choosing = picker.Use();
             await started.Task;
@@ -307,7 +299,7 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void ThemesInputTrialsStayOnTheHostAndAOrBReturnsToWallpaper()
+        public void ThemesPreviewAndCommitIndependentlyAcrossBothSteps()
         {
             AddFile("lake.png");
             OnDispatcher(async () =>
@@ -317,45 +309,66 @@ namespace Nagi.Core.Tests
                 var window = new Grid();
                 var host = new ContentControl { Name = ThemesScreen.HostName };
                 window.Children.Add(host);
+                string shownPalette = null;
                 var screen = new ThemesScreen(new LiveState(), store, new MotionPublisher(window.Resources),
-                    new[] { PaletteFor("nagi") }, s => { }, () => "Player", () => ThemePreview.Empty, sources, online);
+                    new[] { PaletteFor("nagi"), PaletteFor("night") }, s => shownPalette = s.Palette,
+                    () => "Player", () => ThemePreview.Empty, sources, online);
                 Assert.True(screen.Attach(window));
                 var model = (ThemesModel)host.Content;
                 void Press(NagiAction action) => screen.Handle(new NagiInput(PadButton.A, action, InputKind.Press, InputSource.Controller));
                 screen.Open();
-                Assert.Equal(new[] { "Accent", "Corners", "Motion", "Wallpaper" }, model.FirstTileRow.Select(t => t.Row.Label));
-                Assert.Equal(new[] { "Veil", "Shuffle my wallpapers" }, model.SecondTileRow.Select(t => t.Row.Label));
-                for (int i = 0; i < 4; i++) Press(NagiAction.MoveRight);
-                Press(NagiAction.Confirm);
-                await Until(() => model.IsPickerOpen);
-                Assert.True(model.Preview.ShowsSection);
-                Assert.Equal(HintPlace.WallpaperPicker, screen.HintPlace);
-                Press(NagiAction.MoveDown);
-                await Until(() => host.Resources["NagiWallpaper"] is BitmapSource);
-                Assert.Equal("", store.Current.Wallpaper);
+                Assert.Equal("Choose your theme", model.Title);
+                Press(NagiAction.MoveRight);
+                Assert.Equal("night", shownPalette);
+                Assert.Equal("nagi", store.Current.Palette);
                 Press(NagiAction.Back);
-                Assert.False(model.IsPickerOpen);
-                Assert.False(model.Preview.ShowsSection);
-                Assert.False(host.Resources.Contains("NagiWallpaper"));
-                Assert.True(model.FirstTileRow[3].IsFocused);
-                Assert.Equal("", store.Current.Wallpaper);
+                Assert.False(screen.IsOpen);
+                Assert.Equal("nagi", shownPalette);
+                screen.Open();
+                Press(NagiAction.MoveRight);
                 Press(NagiAction.Confirm);
-                await Until(() => model.IsPickerOpen);
+                await Until(() => model.Picker != null);
+                Assert.Equal("Customize · night", model.Title);
+                Assert.Equal("night", store.Current.Palette);
+                Assert.True(model.IsCustomizeStep && model.Preview.ShowsSection);
+                Assert.Equal(new[] { "Accent", "Corners", "Motion" }, model.FirstTileRow.Select(t => t.Row.Label));
+                Assert.Equal(new[] { "Veil", "Shuffle my wallpapers" }, model.SecondTileRow.Select(t => t.Row.Label));
+                Assert.Equal("Plain backdrop", model.Picker.Focused.Label);
+                Press(NagiAction.MoveRight);
+                Assert.True(model.FirstTileRow[0].IsFocused);
+                Assert.False(model.Picker.Focused.IsFocused);
                 Press(NagiAction.MoveDown);
-                Press(NagiAction.Confirm);
-                await Until(() => !model.IsPickerOpen);
-                Assert.Equal("file:lake.png", store.Current.Wallpaper);
-                Assert.Equal("lake.png", model.FirstTileRow[3].Row.ValueText);
-                Press(NagiAction.MoveDown);
-                Press(NagiAction.Confirm);
-                Assert.True(store.Current.ShuffleWallpapers);
-                Press(NagiAction.MoveLeft);
                 Press(NagiAction.Confirm);
                 Press(NagiAction.MoveRight);
                 Assert.Equal("High", model.SecondTileRow[0].Row.ValueText);
                 Press(NagiAction.Back);
                 Assert.Equal("Normal", model.SecondTileRow[0].Row.ValueText);
+                Press(NagiAction.MoveLeft);
+                Assert.True(model.Picker.Focused.IsFocused);
+                Press(NagiAction.MoveDown);
+                Press(NagiAction.MoveLeft);
+                await Until(() => host.Resources["NagiWallpaper"] is BitmapSource);
+                Assert.Equal("", store.Current.Wallpaper);
                 Press(NagiAction.Back);
+                Assert.True(model.IsThemeStep && model.Palettes[1].IsFocused && model.Palettes[1].IsApplied);
+                Assert.False(host.Resources.Contains("NagiWallpaper"));
+                Press(NagiAction.Confirm);
+                await Until(() => model.Picker != null);
+                Press(NagiAction.MoveDown);
+                Press(NagiAction.MoveLeft);
+                Press(NagiAction.Confirm);
+                await Until(() => store.Current.Wallpaper == "file:lake.png");
+                Assert.True(model.Picker.Focused.IsFocused);
+                Assert.Equal("night", store.Current.Palette);
+                Press(NagiAction.MoveRight);
+                Press(NagiAction.MoveRight);
+                Press(NagiAction.MoveDown);
+                Press(NagiAction.MoveRight);
+                Press(NagiAction.Confirm);
+                Assert.True(store.Current.ShuffleWallpapers);
+                Press(NagiAction.Back);
+                Press(NagiAction.Back);
+                Assert.False(screen.IsOpen);
             });
         }
 
@@ -394,11 +407,12 @@ namespace Nagi.Core.Tests
             var own = sources.Own();
             string preview = "", saved = own[1].Key;
             var palettes = new[] { PaletteFor("a"), PaletteFor("b"), PaletteFor("c") };
-            WallpaperPicker Open() => new WallpaperPicker(palettes, "b", saved, own, sources.Games(), sources.Folder, online,
+            WallpaperPicker Open() => new WallpaperPicker(palettes, "b", saved, own, sources.Games(), online,
                 item => preview = item.Key, key => saved = key);
             var picker = Open();
             Assert.Equal(new[] { "b", "Your wallpapers", "Your games", "a", "c" }, picker.Groups.Select(g => g.Label));
             Assert.Equal(saved, picker.Focused.Key);
+            Assert.Empty(picker.Groups.Last().Items);
             picker.Move(-1, 0);
             Assert.Equal(own[0].Key, preview);
             picker.Close();
@@ -410,20 +424,20 @@ namespace Nagi.Core.Tests
             await picker.Use();
             Assert.Equal(own[0].Key, saved);
             Assert.Empty(requests);
-            await picker.Visible(picker.Groups[0]);
-            Assert.Equal(new[] { "Palette's backdrop", "b 1", "b 2", "b 3" }, picker.Groups[0].Items.Select(i => i.Label));
+            Assert.Equal(new[] { "b 1", "b 2", "Plain backdrop" }, picker.Groups[0].Items.Select(i => i.Label));
+            Assert.Equal("Put pictures in Nagi's Wallpapers folder", picker.Groups[1].Items.Last().Label);
             picker.Move(0, -1);
+            picker.Move(1, 0);
             Assert.Equal("b 2", picker.Focused.Label);
             await picker.Visible(picker.Focused);
             Assert.NotNull(picker.Focused.Thumbnail);
-            Assert.Equal("online:b:p2", preview);
-            Assert.Equal(2, requests.Count);
+            Assert.Equal("online:b:xy5678", preview);
+            Assert.Single(requests);
             await picker.Use();
-            Assert.Equal("online:b:p2", saved);
-            Assert.Equal(3, requests.Count);
-            Assert.Single(picker.Groups.Last().Items);
-            Assert.Equal(5, ThemesMoves.Move(new ThemesFocus(ThemesMode.Tiles, 1, 3), 3, 6, 0, 1).Tile);
-            Assert.Equal(1, ThemesMoves.Move(new ThemesFocus(ThemesMode.Tiles, 1, 5), 3, 6, 0, -1).Tile);
+            Assert.Equal("online:b:xy5678", saved);
+            Assert.Equal(2, requests.Count);
+            saved = "online:c:xy5678";
+            Assert.Equal(saved, Open().Focused.Key);
         }
     }
 }

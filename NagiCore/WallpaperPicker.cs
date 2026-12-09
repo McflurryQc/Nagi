@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Net.NetworkInformation;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
@@ -12,6 +13,7 @@ namespace Nagi.Core
     {
         private bool focused, loading, unavailable;
         private BitmapSource thumbnail;
+        private string unavailableText;
         internal WallpaperItem(string label, string key = null, string path = null)
         {
             Label = label;
@@ -31,7 +33,7 @@ namespace Nagi.Core
         internal string PreviewPath;
         internal bool Started;
         internal bool Choosing;
-        internal WallpaperItem Replacement;
+        public string UnavailableText { get => unavailableText; internal set => Set(ref unavailableText, value); }
     }
 
     public sealed class WallpaperGroup
@@ -40,7 +42,7 @@ namespace Nagi.Core
         public string Label { get; }
         public ObservableCollection<WallpaperItem> Items { get; } = new ObservableCollection<WallpaperItem>();
         internal Palette Palette { get; }
-        internal bool Started;
+        internal bool Loaded;
     }
 
     public sealed class WallpaperPicker
@@ -50,34 +52,41 @@ namespace Nagi.Core
         private readonly Action<string> use;
         private readonly Func<string, Task<string>> localPath;
         private int focusVersion;
-        private string initial;
+        private readonly Func<bool> networkAvailable;
         private bool active = true;
         private WallpaperItem focused;
         private readonly List<WallpaperGroup> groups = new List<WallpaperGroup>();
         public IReadOnlyList<WallpaperGroup> Groups => groups;
         public string LoadingText => Words.Say("Downloading…");
-        public string UnavailableText => Words.Say("Not available offline");
+        internal bool AtRowEnd => focused != null && groups.Any(g => g.Items.Contains(focused) &&
+            (g.Items.IndexOf(focused) % ThemesMoves.Columns == ThemesMoves.Columns - 1 || focused == g.Items.Last()));
         internal WallpaperItem Focused => focused;
         internal event Action<bool> Changed;
+        internal event Action Clicked;
 
         internal WallpaperPicker(IReadOnlyList<Palette> palettes, string applied, string selected,
-            IList<WallpaperSource> own, IList<WallpaperSource> games, string folder, Wallhaven online,
-            Action<WallpaperItem> preview, Action<string> use, Func<string, Task<string>> localPath = null)
+            IList<WallpaperSource> own, IList<WallpaperSource> games, Wallhaven online,
+            Action<WallpaperItem> preview, Action<string> use, Func<string, Task<string>> localPath = null, Func<bool> networkAvailable = null)
         {
             this.online = online;
+            this.networkAvailable = networkAvailable ?? NetworkInterface.GetIsNetworkAvailable;
             this.preview = preview;
             this.use = use;
             this.localPath = localPath ?? Task.FromResult;
             var first = palettes.FirstOrDefault(p => p.Id == applied) ?? palettes.First();
-            var current = AddPalette(first, true);
+            var current = AddPalette(first);
+            Visible(current);
+            Add(current, new WallpaperItem(Words.Say("Plain backdrop"), ""));
             var files = AddGroup(Words.Say("Your wallpapers"), own);
-            Add(files, new WallpaperItem(Words.Say("Put pictures in Nagi's Wallpapers folder") + Environment.NewLine + folder));
+            Add(files, new WallpaperItem(Words.Say("Put pictures in Nagi's Wallpapers folder")));
             AddGroup(Words.Say("Your games"), games);
-            foreach (var palette in palettes.Where(p => p != first)) AddPalette(palette, false);
-            var selectedItem = groups.SelectMany(g => g.Items).FirstOrDefault(i => i.Key == selected);
-            var owner = groups.FirstOrDefault(g => g.Palette != null && selected?.StartsWith("online:" + g.Palette.Id + ":") == true);
-            initial = owner == null ? null : selected;
-            Focus(selectedItem ?? (owner == null ? current.Items[0] : owner.Items.Last()), false);
+            foreach (var palette in palettes.Where(p => p != first))
+            {
+                var group = AddPalette(palette);
+                if (selected?.StartsWith("online:" + palette.Id + ":", StringComparison.Ordinal) == true) Visible(group);
+            }
+            var selectedItem = groups.SelectMany(g => g.Items).FirstOrDefault(i => i.Key != null && i.Key == selected);
+            Focus(selectedItem ?? current.Items[0]);
         }
 
         private WallpaperGroup AddGroup(string label, IList<WallpaperSource> sources)
@@ -88,55 +97,45 @@ namespace Nagi.Core
             return group;
         }
 
-        private WallpaperGroup AddPalette(Palette palette, bool backdrop)
+        private WallpaperGroup AddPalette(Palette palette)
         {
             var group = new WallpaperGroup(palette.Name, palette);
             groups.Add(group);
-            if (backdrop) Add(group, new WallpaperItem(Words.Say("Palette's backdrop"), ""));
-            Add(group, new WallpaperItem(LoadingText) { IsLoading = true });
             return group;
+        }
+
+        internal void Visible(WallpaperGroup group)
+        {
+            var palette = group.Palette;
+            if (!active || palette == null || group.Loaded) return;
+            group.Loaded = true;
+            foreach (var picture in palette.Wallpapers)
+                Add(group, new WallpaperItem(picture.Label(palette.Name), "online:" + palette.Id + ":" + picture.Id) { Online = picture });
+            Changed?.Invoke(false);
         }
 
         private void Add(WallpaperGroup group, WallpaperItem item)
         {
+            item.Pick = new ActionCommand(() =>
+            {
+                if (!active) return;
+                Clicked?.Invoke();
+                Focus(item);
+                _ = Use();
+            });
             group.Items.Add(item);
-            item.Pick = new ActionCommand(() => { Focus(item); _ = Use(); });
         }
 
-        internal async Task Visible(WallpaperGroup group)
+        private void MarkUnavailable(WallpaperItem item)
         {
-            if (!active || group.Palette == null || group.Started) return;
-            group.Started = true;
-            var placeholder = group.Items.Last();
-            var pictures = await online.Search(group.Palette);
-            if (!active) return;
-            group.Items.Remove(placeholder);
-            var prefix = "online:" + group.Palette.Id + ":";
-            var available = pictures.ToList();
-            foreach (var p in available)
-                Add(group, new WallpaperItem(p.Label(group.Label), prefix + p.Id) { Online = p });
-            if (focused == placeholder && initial?.StartsWith(prefix) == true && available.All(p => prefix + p.Id != initial))
-            {
-                var saved = online.Saved(group.Palette.Id, initial.Substring(prefix.Length));
-                if (saved != null)
-                {
-                    var held = new WallpaperItem(saved.Label(group.Label), initial) { Online = saved };
-                    var prior = group.Items.FirstOrDefault(i => i.Online?.Number == saved.Number);
-                    Add(group, held);
-                    if (prior != null)
-                    {
-                        var at = group.Items.IndexOf(prior);
-                        group.Items.Remove(prior);
-                        group.Items.Move(group.Items.IndexOf(held), at);
-                        held.Replacement = prior;
-                    }
-                }
-            }
-            if (!group.Items.Any(i => i.Online != null)) Add(group, new WallpaperItem(UnavailableText) { IsUnavailable = true });
-            if (focused == placeholder)
-                Focus(group.Items.FirstOrDefault(i => initial != null && i.Key == initial) ??
-                    group.Items.FirstOrDefault(i => i.Online != null) ?? group.Items[0]);
-            Changed?.Invoke(false);
+            item.UnavailableText = networkAvailable() ? Words.Say("Not available") : Words.Say("Not available offline");
+            item.IsUnavailable = true;
+        }
+
+        private Task<string> PathFor(WallpaperItem item, bool full)
+        {
+            if (item.Online == null) return localPath(item.Path);
+            return online?.FileFor(item.Key.Split(':')[1], item.Online, full) ?? Task.FromResult<string>(null);
         }
 
         internal async Task Visible(WallpaperItem item)
@@ -144,13 +143,13 @@ namespace Nagi.Core
             if (!active || item.Started || item.Key == null || item.Key.Length == 0) return;
             item.Started = true;
             item.IsLoading = true;
-            var path = item.Online == null ? await localPath(item.Path) : await online.FileFor(item.Key.Split(':')[1], item.Online, false);
+            var path = await PathFor(item, false);
             var thumbnail = await Task.Run(() => WallpaperPictures.Thumbnail(path));
             if (!active) return;
-            item.PreviewPath = path;
+            if (thumbnail != null && item.PreviewPath == null) item.PreviewPath = path;
             item.Thumbnail = thumbnail;
-            item.IsLoading = false;
-            item.IsUnavailable = thumbnail == null;
+            item.IsLoading = item.Choosing;
+            if (thumbnail == null && item.PreviewPath == null && !item.Choosing) MarkUnavailable(item);
             if (thumbnail == null && item.Key.StartsWith("file:", StringComparison.Ordinal))
             {
                 var group = groups.First(g => g.Items.Contains(item));
@@ -161,27 +160,22 @@ namespace Nagi.Core
             else if (focused == item && thumbnail != null && (item.Online != null || item.Path != path)) preview(item);
         }
 
-        private void Focus(WallpaperItem item, bool moved = true)
+        private void Focus(WallpaperItem item)
         {
             if (!active || item == null) return;
-            if (focused != item)
-            {
-                focusVersion++;
-                if (moved) initial = null;
-            }
-            if (focused != null)
-            {
-                focused.IsFocused = false;
-                if (focused != item && focused.Replacement != null)
-                {
-                    var items = groups.First(g => g.Items.Contains(focused)).Items;
-                    items[items.IndexOf(focused)] = focused.Replacement;
-                }
-            }
+            if (focused != item) focusVersion++;
+            if (focused != null) focused.IsFocused = false;
             focused = item;
             item.IsFocused = true;
             preview(item);
             Changed?.Invoke(true);
+        }
+
+        internal void GridFocus(bool value)
+        {
+            if (focused == null) return;
+            focused.IsFocused = value;
+            focusVersion++;
         }
 
         internal void Move(int dx, int dy)
@@ -190,15 +184,19 @@ namespace Nagi.Core
             if (group < 0) return;
             var items = groups[group].Items;
             var index = items.IndexOf(focused);
-            var column = index % 2 + dx;
-            if (column < 0 || column > 1) return;
-            var rowStart = index - index % 2 + 2 * dy;
+            var column = index % ThemesMoves.Columns + dx;
+            if (column < 0 || column >= ThemesMoves.Columns) return;
+            var rowStart = index - index % ThemesMoves.Columns + ThemesMoves.Columns * dy;
             if (rowStart < 0 || rowStart >= items.Count)
             {
-                do { group += dy; } while (group >= 0 && group < groups.Count && groups[group].Items.Count == 0);
-                if (group < 0 || group >= groups.Count) return;
+                do
+                {
+                    group += dy;
+                    if (group < 0 || group >= groups.Count) return;
+                    Visible(groups[group]);
+                } while (groups[group].Items.Count == 0);
                 items = groups[group].Items;
-                rowStart = dy > 0 ? 0 : (items.Count - 1) / 2 * 2;
+                rowStart = dy > 0 ? 0 : (items.Count - 1) / ThemesMoves.Columns * ThemesMoves.Columns;
             }
             var next = items[Math.Min(rowStart + column, items.Count - 1)];
             if (next != focused) Focus(next);
@@ -213,12 +211,19 @@ namespace Nagi.Core
                 var version = focusVersion;
                 item.Choosing = true;
                 item.IsLoading = true;
-                var path = item.Online == null ? await localPath(item.Path) : await online.FileFor(item.Key.Split(':')[1], item.Online, true);
+                var path = await PathFor(item, true);
                 var width = await Task.Run(() => path == null ? 0 : WallpaperPictures.Width(path));
                 item.Choosing = false;
                 item.IsLoading = false;
-                if (width == 0) item.IsUnavailable = true;
-                if (!active || version != focusVersion || item.IsUnavailable) return;
+                if (!active || version != focusVersion) return;
+                if (width == 0)
+                {
+                    MarkUnavailable(item);
+                    preview(item);
+                    return;
+                }
+                item.PreviewPath = path;
+                preview(item);
             }
             use(item.Key);
         }

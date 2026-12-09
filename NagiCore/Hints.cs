@@ -154,7 +154,7 @@ namespace Nagi.Core
                 case HintPlace.SettingsLink: return new List<Hint> { On(PadButton.A, "Open in browser"), On(PadButton.B, "Back") };
                 case HintPlace.SettingsInfo: return new List<Hint> { On(PadButton.B, "Back") };
                 case HintPlace.SettingsOpen: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.B, "Back") };
-                case HintPlace.ThemesList: return new List<Hint> { On(PadButton.A, "Apply"), On(PadButton.B, "Back") };
+                case HintPlace.ThemesList: return new List<Hint> { On(PadButton.A, "Choose"), On(PadButton.B, "Back") };
                 case HintPlace.ThemesTile: return new List<Hint> { On(PadButton.A, "Change"), On(PadButton.B, "Back") };
                 case HintPlace.WallpaperPicker: return new List<Hint> { On(PadButton.A, "Use"), On(PadButton.B, "Back") };
                 case HintPlace.ThemesEditing: return new List<Hint> { On(PadButton.A, "Keep"), On(PadButton.B, "Cancel") };

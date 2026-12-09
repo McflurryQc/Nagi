@@ -511,8 +511,8 @@ Ouvrir
 Open in browser
 Ouvrir dans le navigateur
 
-Apply
-Appliquer
+Choose
+Choisir
 
 Change
 Changer
@@ -2238,14 +2238,20 @@ d MMM
 MMM d, yyyy
 d MMM yyyy
 
-Wallpaper
-Fond d’écran
+Choose your theme
+Choisissez votre thème
+
+Customize
+Personnaliser
+
+Not available
+Indisponible
 
 No pictures yet
 Aucune image pour le moment
 
-Palette's backdrop
-Arrière-plan de la palette
+Plain backdrop
+Arrière-plan uni
 
 Downloading…
 Téléchargement…

@@ -19,7 +19,7 @@ namespace Nagi.Core
 
         public string Id { get; }
         public string Name { get; }
-        public string WallpaperSearch { get; private set; }
+        public IReadOnlyList<WallhavenPicture> Wallpapers { get; private set; }
         public bool IsLight { get; }
         public IReadOnlyDictionary<string, Color> Colors { get; }
         public IReadOnlyList<string> MissingRoles { get; }
@@ -62,10 +62,20 @@ namespace Nagi.Core
                 }
             }
 
-            var phrase = root.TryGetValue("WallpaperSearch", out var search) ? (search as string)?.Trim() : null;
+            var wallpapers = new List<WallhavenPicture>();
+            if (root.TryGetValue("Wallpapers", out var addresses) && addresses is System.Collections.IList list)
+            {
+                foreach (var entry in list)
+                {
+                    var picture = WallhavenPicture.Parse(entry as string);
+                    if (picture == null) continue;
+                    picture.Number = wallpapers.Count + 1;
+                    wallpapers.Add(picture);
+                }
+            }
             return new Palette(id, name, isLight, colors, missing)
             {
-                WallpaperSearch = string.IsNullOrEmpty(phrase) ? name + " wallpaper" : phrase
+                Wallpapers = wallpapers
             };
         }
 
