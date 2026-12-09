@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -139,7 +138,6 @@ namespace Nagi.Core
         private ActivityHistory history;
         private string note;
         private string openError;
-        private ImageSource art;
 
         public string Title => Words.Say("Activity");
         public string Summary
@@ -184,11 +182,10 @@ namespace Nagi.Core
         public IReadOnlyList<ActivitySession> Sessions => history?.Sessions ?? Array.Empty<ActivitySession>();
         public Visibility TotalsVisibility => history?.State == ActivityHistoryState.Ready || history?.State == ActivityHistoryState.Incomplete
             ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility ListsVisibility => AvailableLists.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         public Visibility SessionsVisibility => HasGames ? Visibility.Visible : Visibility.Collapsed;
         public string Note => note == null ? openError : openError == null ? note : note + " " + openError;
         public Visibility NoteVisibility => string.IsNullOrEmpty(Note) ? Visibility.Collapsed : Visibility.Visible;
-
-        public ImageSource Art { get => art; internal set => Set(ref art, value); }
 
         public void ShowFocus(ActivityShelf active)
         {
@@ -342,16 +339,13 @@ namespace Nagi.Core
         private ContentControl host;
         private ItemsControl shelves;
         private ItemsControl lists;
-        private int firstVisible;
+        private double scrollOffset;
         private readonly TranslateTransform shelfShift = new TranslateTransform();
-        private FrameworkElement rowSlot;
+        private FrameworkElement viewport;
+        private FrameworkElement content;
         private ActivityRefresh refresh;
-        private DispatcherTimer artDelay;
-        private Guid? artGame;
         private bool shown;
         private readonly MotionPublisher motion;
-        private Image backgroundArt;
-        private int artRevision;
 
         public ActivityScreen(IPlayniteAPI api, LiveState live, MotionPublisher motion)
         {
@@ -381,8 +375,6 @@ namespace Nagi.Core
             model.Show(null);
             host.Content = model;
             refresh = new ActivityRefresh(window.Dispatcher, Publish);
-            artDelay = new DispatcherTimer(DispatcherPriority.Background, window.Dispatcher) { Interval = TimeSpan.FromMilliseconds(120) };
-            artDelay.Tick += (sender, args) => LoadArt();
             window.Closed += (sender, args) => Dispose();
         }
 
@@ -395,11 +387,7 @@ namespace Nagi.Core
             if (!shown)
             {
                 refresh?.Hide();
-                artDelay?.Stop();
-                artGame = null;
-                artRevision++;
                 model.ShowFocus(null);
-                model.Art = null;
             }
         }
 
@@ -412,9 +400,9 @@ namespace Nagi.Core
             refresh.Request(() => ActivityHistory.Read(source, games, today));
         }
 
-        public void Focus() => Focus(false, false);
+        public void Focus() => Focus(null, false);
 
-        private void Focus(bool animate, bool repeating)
+        private void Focus(NagiAction? move, bool repeating)
         {
             if (!shown) return;
             if (!HasGames)
@@ -432,7 +420,7 @@ namespace Nagi.Core
                 if (model.FocusedRow is ActivityShelf row)
                 {
                     if (row.Stride <= 0) view.UpdateLayout();
-                    row.Position(motion, animate, repeating);
+                    row.Position(motion, move.HasValue && move != NagiAction.MoveUp && move != NagiAction.MoveDown, repeating);
                 }
 
                 view.SelectedIndex = model.FocusedIndex;
@@ -446,6 +434,7 @@ namespace Nagi.Core
             }
 
             UpdateFocus();
+            PositionPanel(move.HasValue, move == NagiAction.MoveUp);
             FocusMoved?.Invoke();
         }
 
@@ -473,7 +462,6 @@ namespace Nagi.Core
         {
             refresh?.Dispose();
             refresh = null;
-            artDelay?.Stop();
             shown = false;
         }
 
@@ -482,7 +470,7 @@ namespace Nagi.Core
             var focusContent = !HasGames || host.IsKeyboardFocusWithin;
             foreach (var row in model.AvailableRows) row.SaveScroll();
             model.Show(history);
-            ShowShelfWindow();
+            PositionPanel();
             UpdateFocus();
             if (focusContent && CanFocus?.Invoke() == true) Focus();
         }
@@ -492,13 +480,13 @@ namespace Nagi.Core
             if (shelves == null)
             {
                 shelves = VisualTree.Named<ItemsControl>(host, "NagiActivityShelves");
-                rowSlot = VisualTree.Named<FrameworkElement>(host, "NagiActivityRowSlot");
-                if (shelves != null && rowSlot != null)
+                viewport = VisualTree.Named<FrameworkElement>(host, "NagiActivityViewport");
+                content = VisualTree.Named<FrameworkElement>(host, "NagiActivityContent");
+                if (content != null && viewport != null)
                 {
-                    shelves.RenderTransform = shelfShift;
-                    rowSlot.SizeChanged += (s, e) => PositionShelves(false);
-                    PositionShelves(false);
-                    shelves.PreviewMouseWheel += (sender, args) =>
+                    content.RenderTransform = shelfShift;
+                    viewport.SizeChanged += (s, e) => PositionPanel();
+                    viewport.PreviewMouseWheel += (sender, args) =>
                     {
                         Move(args.Delta > 0 ? NagiAction.MoveUp : NagiAction.MoveDown);
                         args.Handled = true;
@@ -549,7 +537,9 @@ namespace Nagi.Core
                 if (!(args.NewFocus is ListBoxItem item)) return;
                 var index = view.ItemContainerGenerator.IndexFromContainer(item);
                 if (index < 0) return;
+                var changed = model.FocusedView != view || model.FocusedIndex != index;
                 select(index);
+                if (changed) PositionPanel(true);
                 view.SelectedIndex = index;
                 UpdateFocus();
                 FocusMoved?.Invoke();
@@ -564,18 +554,56 @@ namespace Nagi.Core
             };
         }
 
-        private void ShowShelfWindow(bool animate = false)
+        private void PositionPanel(bool animate = false, bool moveUp = false)
         {
-            var at = Array.IndexOf(model.AvailableRows, model.FocusedRow);
-            firstVisible = Math.Max(0, Math.Min(firstVisible, model.AvailableRows.Length - 2));
-            if (at >= 0) firstVisible = Math.Max(at - 1, Math.Min(firstVisible, at));
-            PositionShelves(animate);
+            if (content == null) return;
+            var row = model.FocusedRow;
+            var list = model.FocusedList;
+            var index = model.FocusedIndex;
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!shown || viewport.ActualHeight <= 0 || row != model.FocusedRow || list != model.FocusedList
+                    || (list != null && index != list.Index)) return;
+
+                var focused = row != null ? shelves.ItemContainerGenerator.ContainerFromItem(row) as FrameworkElement
+                    : list?.View?.ItemContainerGenerator.ContainerFromIndex(index) as FrameworkElement;
+                if (focused == null) return;
+                var top = StartOf(focused);
+                var target = SnapOffset(StartsThrough(list, index), scrollOffset, top, top + focused.ActualHeight,
+                    viewport.ActualHeight * 0.88, moveUp);
+                SlideTo(target, animate);
+            }), DispatcherPriority.Loaded);
         }
 
-        private void PositionShelves(bool animate)
+        private double StartOf(FrameworkElement item) => item.TranslatePoint(new Point(), content).Y;
+
+        private IEnumerable<double> StartsThrough(ActivityList list, int index)
         {
-            if (rowSlot == null) return;
-            var target = -firstVisible * rowSlot.ActualHeight;
+            foreach (var row in model.AvailableRows)
+                if (shelves.ItemContainerGenerator.ContainerFromItem(row) is FrameworkElement item)
+                    yield return StartOf(item);
+            if (list == null) yield break;
+            yield return StartOf(lists);
+            for (var i = 0; i <= index; i++)
+                if (list.View.ItemContainerGenerator.ContainerFromIndex(i) is FrameworkElement line)
+                    yield return StartOf(line);
+        }
+
+        internal static double SnapOffset(IEnumerable<double> starts, double offset, double top, double bottom,
+            double visibleHeight, bool moveUp)
+        {
+            if (moveUp || top < offset) return top;
+            var minimum = Math.Max(offset, bottom - visibleHeight);
+            foreach (var start in starts)
+                if (start >= minimum) return Math.Min(start, top);
+            return top;
+        }
+
+        private void SlideTo(double offset, bool animate)
+        {
+            var target = -offset;
+            if (offset == scrollOffset && (animate || !shelfShift.HasAnimatedProperties)) return;
+            scrollOffset = offset;
             var current = shelfShift.Y;
             shelfShift.BeginAnimation(TranslateTransform.YProperty, null);
             shelfShift.Y = target;
@@ -588,54 +616,13 @@ namespace Nagi.Core
 
         private void Move(NagiAction action, bool repeating = false)
         {
-            var row = model.FocusedRow;
             if (!model.Move(action)) return;
-            if (row != model.FocusedRow) ShowShelfWindow(true);
-            Focus(row != null && row == model.FocusedRow, repeating);
+            Focus(action, repeating);
         }
 
         private void UpdateFocus()
         {
             model.ShowFocus(model.FocusedView?.IsKeyboardFocusWithin == true ? model.FocusedRow : null);
-            var game = model.FocusedGame;
-            if (game == artGame) return;
-            artGame = game;
-            artRevision++;
-            artDelay.Stop();
-            if (game.HasValue) artDelay.Start();
-            else model.Art = null;
-        }
-
-        private void LoadArt()
-        {
-            artDelay.Stop();
-            if (!shown || !artGame.HasValue) return;
-            var id = artGame.Value;
-            var revision = artRevision;
-            var background = api.Database.Games.Get(id)?.BackgroundImage;
-            if (string.IsNullOrEmpty(background))
-            {
-                model.Art = null;
-                return;
-            }
-            var path = api.Database.GetFullFilePath(background);
-            Task.Run(() => ArtLoader.Decode(path, 1600)).ContinueWith(task =>
-            {
-                if (task.IsFaulted) NagiLog.Error("Activity: background read failed", task.Exception);
-                if (task.Status != TaskStatus.RanToCompletion) return;
-                host.Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    if (shown && revision == artRevision) ShowArt(task.Result);
-                }));
-            }, TaskScheduler.Default);
-        }
-
-        private void ShowArt(BitmapSource image)
-        {
-            model.Art = image;
-            if (backgroundArt == null) backgroundArt = VisualTree.Named<Image>(host, "NagiOverviewArt");
-            backgroundArt?.BeginAnimation(UIElement.OpacityProperty,
-                motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Move) { EasingFunction = motion.MoveEase }));
         }
 
         private void Open()

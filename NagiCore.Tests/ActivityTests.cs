@@ -27,6 +27,21 @@ namespace Nagi.Core.Tests
             Directory.Delete(folder, true);
         }
 
+        [Theory]
+        [InlineData(0, 327, 654, 660, false, 0)]
+        [InlineData(0, 654, 981, 660, false, 327)]
+        [InlineData(327, 1017, 1089, 660, false, 654)]
+        [InlineData(981, 1089, 1161, 144, false, 1017)]
+        [InlineData(981, 1089, 1161, 660, true, 1089)]
+        [InlineData(981, 1089, 1161, 660, false, 981)]
+        [InlineData(1089, 327, 654, 660, false, 327)]
+        public void PanelSnapsToMeasuredStarts(double offset, double top, double bottom, double visibleHeight,
+            bool moveUp, double expected)
+        {
+            var starts = new double[] { 0, 327, 654, 981, 1017, 1089 };
+            Assert.Equal(expected, ActivityScreen.SnapOffset(starts, offset, top, bottom, visibleHeight, moveUp));
+        }
+
         [Fact]
         public void ReaderDistinguishesMissingReadableAndInvalidFilesWithoutChangingTimeline()
         {
@@ -222,6 +237,7 @@ namespace Nagi.Core.Tests
             Assert.Null(model.Summary);
             Assert.Equal(Visibility.Collapsed, model.SummaryVisibility);
             Assert.All(model.Rows, row => Assert.Equal(Visibility.Collapsed, row.Visibility));
+            Assert.Equal(Visibility.Collapsed, model.ListsVisibility);
             Assert.All(model.Lists, list => Assert.Equal(Visibility.Collapsed, list.Visibility));
 
             Write(game, new PlaySession(Today.AddHours(15).AddMinutes(44), 90), new PlaySession(Today.AddDays(-8), 180));
@@ -231,6 +247,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(new[] { "This week", "Most played · Last 30 days", "Most played · All time" }, model.Rows.Select(row => row.Title));
             Assert.All(model.Rows, row => Assert.Equal(Visibility.Visible, row.Visibility));
             Assert.Equal(new[] { "Recent sessions", "Longest sessions" }, model.Lists.Select(list => list.Title));
+            Assert.Equal(Visibility.Visible, model.ListsVisibility);
             Assert.All(model.Lists, list => Assert.Equal(Visibility.Visible, list.Visibility));
 
             var recent = model.Lists[0].Lines;
