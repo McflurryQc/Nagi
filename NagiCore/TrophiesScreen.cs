@@ -1,13 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Playnite.SDK;
 
@@ -57,13 +55,10 @@ namespace Nagi.Core
             Game = set;
             CoverPath = coverPath;
             Count = set.Count;
-            ShareText = Words.Say("{0}%", set.Share);
-            Done = new GridLength(Math.Max(0.0001, Count.Fraction), GridUnitType.Star);
-            Left = new GridLength(Math.Max(0.0001, 1 - Count.Fraction), GridUnitType.Star);
-            LastText = set.LastUnlock.HasValue ? TrophyText.Date(set.LastUnlock.Value) : Words.Say("No unlocks yet");
-            Gold = set.Earned(TrophyGrade.Gold);
-            Silver = set.Earned(TrophyGrade.Silver);
-            Bronze = set.Earned(TrophyGrade.Bronze);
+            Done = new GridLength(Count.Fraction, GridUnitType.Star);
+            Left = new GridLength(1 - Count.Fraction, GridUnitType.Star);
+            LastText = set.LastUnlock.HasValue ? TrophyText.Since(set.LastUnlock.Value, now) : Words.Say("No unlocks yet");
+            Grades = TrophyText.Grades(new[] { set });
         }
 
         public TrophySet Game { get; }
@@ -71,14 +66,12 @@ namespace Nagi.Core
         public string Name => Game.Name;
         public string CoverPath { get; }
         public TrophyCount Count { get; }
-        public string ShareText { get; }
         public GridLength Done { get; }
         public GridLength Left { get; }
         public string LastText { get; }
-        public int Gold { get; }
-        public int Silver { get; }
-        public int Bronze { get; }
+        public IReadOnlyList<TrophyGradeCount> Grades { get; }
         public bool Platinum => Game.Platinum;
+        public bool IsLast { get; set; }
         public ImageSource Cover { get => cover; set => Set(ref cover, value); }
         public bool IsFocused { get => isFocused; set => Set(ref isFocused, value); }
     }
@@ -107,14 +100,10 @@ namespace Nagi.Core
 
     public sealed class TrophiesModel : Observable
     {
-        private string totalText;
-        private string shareText;
-        private string gamesText;
+        private string summaryText;
         private IReadOnlyList<TrophyGradeCount> grades = new TrophyGradeCount[0];
         private bool hasTotals;
-        private string checkingText;
-        private GridLength checkingDone = new GridLength(0.0001, GridUnitType.Star);
-        private GridLength checkingLeft = new GridLength(1, GridUnitType.Star);
+        private string checkingSuffix;
         private IReadOnlyList<TrophyTile> latest = new TrophyTile[0];
         private string focusName;
         private string focusDetail;
@@ -122,19 +111,13 @@ namespace Nagi.Core
         private string sortOrder;
         private string note;
         private bool sortOpen;
-        private ImageSource art;
         private bool active;
 
-        public string Title => Words.Say("Trophies");
-        public string TotalText { get => totalText; set => Set(ref totalText, value); }
-        public string ShareText { get => shareText; set => Set(ref shareText, value); }
-        public string GamesText { get => gamesText; set => Set(ref gamesText, value); }
+        public string Title => Words.Say("Achievements");
+        public string SummaryText { get => summaryText; private set => Set(ref summaryText, value); }
         public IReadOnlyList<TrophyGradeCount> Grades { get => grades; set => Set(ref grades, value); }
         public bool HasTotals { get => hasTotals; set => Set(ref hasTotals, value); }
-        public string CheckingText { get => checkingText; set { Set(ref checkingText, value); Notify(nameof(IsChecking)); } }
-        public bool IsChecking => checkingText != null;
-        public GridLength CheckingDone { get => checkingDone; set => Set(ref checkingDone, value); }
-        public GridLength CheckingLeft { get => checkingLeft; set => Set(ref checkingLeft, value); }
+        public string CheckingSuffix { get => checkingSuffix; set => Set(ref checkingSuffix, value); }
         public string LatestTitle => Words.Say("Latest unlocks");
         public IReadOnlyList<TrophyTile> Latest { get => latest; set { Set(ref latest, value); Notify(nameof(HasLatest)); } }
         public bool HasLatest => latest.Count > 0;
@@ -153,8 +136,13 @@ namespace Nagi.Core
         public string Note { get => note; set => Set(ref note, value); }
         public bool SortOpen { get => sortOpen; set => Set(ref sortOpen, value); }
         public IReadOnlyList<TrophyChoice> Orders { get; } = TrophyOrders.Labels.Select(l => new TrophyChoice(l)).ToList();
-        public ImageSource Art { get => art; set => Set(ref art, value); }
         public bool Active { get => active; set => Set(ref active, value); }
+
+        public void UpdateTotals(int unlocked, int total, int games)
+        {
+            SummaryText = TrophyText.Number(unlocked) + " / " + TrophyText.Number(total) + " · "
+                + Words.Count(games, "{0} game", "{0} games");
+        }
     }
 
     public static class TrophyText
@@ -163,16 +151,25 @@ namespace Nagi.Core
 
         public static string Date(DateTime utc) => utc.ToLocalTime().ToString(Words.Say("MMMM d, yyyy"), Words.Culture);
 
-        public static string Ago(DateTime utc, DateTime now)
+        public static string Ago(DateTime utc, DateTime now) => RelativeDate(utc.ToLocalTime(), now) ?? Date(utc);
+
+        public static string Since(DateTime utc, DateTime now)
         {
-            var days = (now.Date - utc.ToLocalTime().Date).Days;
+            var local = utc.ToLocalTime();
+            return RelativeDate(local, now) ?? local.ToString(
+                local.Year == now.Year ? Words.Say("MMM d") : Words.Say("MMM d, yyyy"), Words.Culture);
+        }
+
+        private static string RelativeDate(DateTime local, DateTime now)
+        {
+            var days = (now.Date - local.Date).Days;
             if (days <= 0) return Words.Say("Today");
             if (days == 1) return Words.Say("Yesterday");
-            return days < 30 ? Words.Say("{0} days ago", days) : Date(utc);
+            return days < 30 ? Words.Say("{0} days ago", days) : null;
         }
 
         public static string Detail(TrophyTile tile, DateTime now) =>
-            tile.Game.Name + (tile.Trophy.UnlockedAt.HasValue ? " · " + Ago(tile.Trophy.UnlockedAt.Value, now) : "");
+            tile.Game.Name + (tile.Trophy.UnlockedAt.HasValue ? " · " + Since(tile.Trophy.UnlockedAt.Value, now) : "");
 
         public static IReadOnlyList<TrophyGradeCount> Grades(IEnumerable<TrophySet> sets)
         {
@@ -188,8 +185,8 @@ namespace Nagi.Core
 
         public static string Checking(TrophyChecking checking) =>
             checking == null ? null
-                : checking.Total > 0 ? Words.Say("Checking games for trophies… {0} of {1}", Number(checking.Done), Number(checking.Total))
-                : Words.Say("Checking games for trophies…");
+                : checking.Total > 0 ? Words.Say("· checking {0} of {1}", Number(checking.Done), Number(checking.Total))
+                : Words.Say("· checking…");
 
         // The newest unlocks across every game, newest first.
         public static IReadOnlyList<TrophyTile> LatestOf(IEnumerable<TrophySet> sets, int most) =>
@@ -202,7 +199,7 @@ namespace Nagi.Core
 
     public static class TrophyOrders
     {
-        public static readonly string[] Labels = { "Last unlocked", "Most complete", "Least complete", "Name A–Z", "Name Z–A", "Most trophies" };
+        public static readonly string[] Labels = { "Last unlocked", "Most complete", "Least complete", "Name A–Z", "Name Z–A", "Most achievements" };
 
         public static IReadOnlyList<TrophySet> Sort(IEnumerable<TrophySet> sets, TrophyGameOrder order)
         {
@@ -234,13 +231,11 @@ namespace Nagi.Core
         public const string HostName = "NagiTrophiesHost";
         public const string FocusName = "NagiTrophiesFocus";
         public const string GamesName = "NagiTrophiesGames";
-        public const string ArtName = "NagiOverviewArt";
         public const int LatestMost = 12;
         private const int IconDecodeWidth = 128;
         private const int CoverDecodeWidth = 160;
-        private const int ArtDecodeWidth = 1280;
-        private const double ArtOpacity = 1.0;
         private const double RowRoom = 8;
+        private const double FadeRoom = 64;
 
         // Kept until Playnite closes.
         private static TrophyGameOrder order;
@@ -248,9 +243,7 @@ namespace Nagi.Core
         private readonly IPlayniteAPI api;
         private readonly LiveState live;
         private readonly TrophyStore store;
-        private readonly MotionPublisher motion;
         private readonly TrophiesModel model = new TrophiesModel();
-        private readonly DispatcherTimer artLater;
         private readonly Dictionary<string, ImageSource> pictures = new Dictionary<string, ImageSource>();
         private ContentControl host;
         private FrameworkElement focusElement;
@@ -261,21 +254,13 @@ namespace Nagi.Core
         private Guid rememberedGame;
         private IReadOnlyList<TrophySet> shownSets;
         private bool awaitingRefresh;
-        private string artShown;
 
-        public TrophiesScreen(IPlayniteAPI api, LiveState live, TrophyStore store, MotionPublisher motion)
+        public TrophiesScreen(IPlayniteAPI api, LiveState live, TrophyStore store)
         {
             this.api = api;
             this.live = live;
             this.store = store;
-            this.motion = motion;
             live.TrophiesVisibility = Visibility.Collapsed;
-            artLater = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
-            artLater.Tick += (s, e) =>
-            {
-                artLater.Stop();
-                ShowArt();
-            };
             store.Changed += () =>
             {
                 if (IsShown && !awaitingRefresh) Refresh();
@@ -318,11 +303,7 @@ namespace Nagi.Core
             IsShown = shown;
             awaitingRefresh = shown;
             live.TrophiesVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
-            if (!shown)
-            {
-                model.SortOpen = false;
-                artLater.Stop();
-            }
+            if (!shown) model.SortOpen = false;
         }
 
         internal void RefreshAfterSwitch()
@@ -439,31 +420,27 @@ namespace Nagi.Core
 
         private void Refresh()
         {
-            var checking = store.Checking;
-            model.CheckingText = TrophyText.Checking(checking);
-            var share = checking?.Share ?? 0;
-            model.CheckingDone = new GridLength(Math.Max(0.0001, share), GridUnitType.Star);
-            model.CheckingLeft = new GridLength(Math.Max(0.0001, 1 - share), GridUnitType.Star);
+            model.CheckingSuffix = TrophyText.Checking(store.Checking);
 
             var availability = store.Availability;
             if (availability != TrophyAvailability.Ready)
             {
                 Clear(availability == TrophyAvailability.Missing
-                    ? Words.Say("Trophies come from the Playnite Achievements add-on. Install it from Playnite's add-ons to see yours here.")
+                    ? Words.Say("Achievements come from the Playnite Achievements add-on. Install it from Playnite's add-ons to see yours here.")
                     : Words.Say("This version of Playnite Achievements isn't supported yet"));
                 return;
             }
 
             if (!store.HasRead)
             {
-                Clear(Words.Say("Reading trophies…"));
+                Clear(Words.Say("Reading achievements…"));
                 return;
             }
 
             var sets = store.All;
             if (sets.Count == 0)
             {
-                Clear(Words.Say("No trophies yet: play a game with achievements, or wait for the check to finish"));
+                Clear(Words.Say("No achievements yet: play a game that has some, or wait for the check to finish"));
                 return;
             }
 
@@ -480,19 +457,13 @@ namespace Nagi.Core
             model.HasTotals = false;
             model.Latest = new TrophyTile[0];
             model.Games = new TrophyGameRow[0];
-            model.Art = null;
-            artShown = null;
             ShowFocus();
         }
 
         private void Build(IReadOnlyList<TrophySet> sets)
         {
             var now = DateTime.Now;
-            var unlocked = sets.Sum(s => s.Unlocked);
-            var total = sets.Sum(s => s.Total);
-            model.TotalText = TrophyText.Number(unlocked) + " / " + TrophyText.Number(total);
-            model.ShareText = Words.Say("{0}%", total > 0 ? (int)Math.Floor(100.0 * unlocked / total) : 0);
-            model.GamesText = Words.Count(sets.Count, "{0} game", "{0} games");
+            model.UpdateTotals(sets.Sum(s => s.Unlocked), sets.Sum(s => s.Total), sets.Count);
             model.Grades = TrophyText.Grades(sets);
             model.HasTotals = true;
 
@@ -501,7 +472,9 @@ namespace Nagi.Core
             var keptLatest = model.Latest.Select((t, i) => new { t, i }).FirstOrDefault(x => Key(x.t) == latestKey);
             latestIndex = keptLatest != null ? keptLatest.i : Math.Min(latestIndex, Math.Max(0, model.Latest.Count - 1));
 
-            model.Games = TrophyOrders.Sort(sets, order).Select(s => new TrophyGameRow(s, CoverOf(s.GameId), now)).ToList();
+            var games = TrophyOrders.Sort(sets, order).Select(s => new TrophyGameRow(s, CoverOf(s.GameId), now)).ToList();
+            games[games.Count - 1].IsLast = true;
+            model.Games = games;
             var kept = model.Games.Select((g, i) => new { g, i }).FirstOrDefault(x => x.g.GameId == rememberedGame);
             gameIndex = kept != null ? kept.i : Math.Min(gameIndex, Math.Max(0, model.Games.Count - 1));
             if (focus == TrophiesFocus.Latest && !model.HasLatest) focus = TrophiesFocus.Games;
@@ -561,8 +534,6 @@ namespace Nagi.Core
             model.FocusName = tile?.Trophy.Name;
             model.FocusDetail = tile == null ? null : TrophyText.Detail(tile, DateTime.Now);
             BringIntoView();
-            artLater.Stop();
-            artLater.Start();
             FocusMoved?.Invoke();
         }
 
@@ -581,7 +552,8 @@ namespace Nagi.Core
                     row = list.ItemContainerGenerator.ContainerFromIndex(index) as FrameworkElement;
                 }
 
-                row?.BringIntoView(new Rect(-RowRoom, -RowRoom, row.ActualWidth + 2 * RowRoom, row.ActualHeight + 2 * RowRoom));
+                // Keep the focused row above the list's bottom fade.
+                row?.BringIntoView(new Rect(-RowRoom, -RowRoom, row.ActualWidth + 2 * RowRoom, row.ActualHeight + RowRoom + FadeRoom));
             }), DispatcherPriority.Loaded);
         }
 
@@ -593,43 +565,6 @@ namespace Nagi.Core
             var stride = scroll.ExtentHeight / list.Items.Count;
             scroll.ScrollToVerticalOffset(Math.Max(0, index * stride - scroll.ViewportHeight / 2));
             list.UpdateLayout();
-        }
-
-        // The focused game's art behind the section, a moment after focus settles so a fast scroll doesn't flicker.
-        private void ShowArt()
-        {
-            var gameId = focus == TrophiesFocus.Games && gameIndex < model.Games.Count ? model.Games[gameIndex].GameId
-                : focus == TrophiesFocus.Latest && latestIndex < model.Latest.Count ? model.Latest[latestIndex].Game.GameId : Guid.Empty;
-            var game = gameId == Guid.Empty ? null : api.Database.Games.Get(gameId);
-            var name = game?.BackgroundImage;
-            var path = string.IsNullOrEmpty(name) ? null : api.Database.GetFullFilePath(name);
-            if (path == artShown) return;
-            artShown = path;
-            if (path == null)
-            {
-                model.Art = null;
-                return;
-            }
-
-            var dispatcher = host?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-            Task.Run(() => ArtLoader.Decode(path, ArtDecodeWidth)).ContinueWith(read =>
-            {
-                if (read.Status != TaskStatus.RanToCompletion) return;
-                dispatcher.BeginInvoke(new Action(() =>
-                {
-                    if (artShown != path) return;
-                    model.Art = read.Result;
-                    FadeArtIn();
-                }));
-            });
-        }
-
-        private void FadeArtIn()
-        {
-            var image = host == null ? null : VisualTree.Named<FrameworkElement>(host, ArtName);
-            if (image == null) return;
-            var fade = motion.Paced(new DoubleAnimation(0, ArtOpacity, motion.Profile.Move) { EasingFunction = motion.MoveEase });
-            image.BeginAnimation(UIElement.OpacityProperty, fade);
         }
     }
 }

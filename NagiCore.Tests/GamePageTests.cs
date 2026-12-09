@@ -146,6 +146,19 @@ namespace Nagi.Core.Tests
     public class GamePageTabTests
     {
         [Fact]
+        public void TheTrophiesTabIsLabelledAchievements()
+        {
+            Assert.Equal("Achievements", new PageTabItem(GamePageTab.Trophies, _ => { }).Label);
+        }
+
+        [Fact]
+        public void TheTrophiesSectionIsNamedAchievements()
+        {
+            Assert.Equal("Achievements", TopBar.Name(NagiScreen.Trophies));
+            Assert.Equal("Store", TopBar.Name(NagiScreen.Store));
+        }
+
+        [Fact]
         public void TabsStepWithoutWrapping()
         {
             var tabs = PageTabs.For(false);
@@ -170,7 +183,7 @@ namespace Nagi.Core.Tests
         [Fact]
         public void TimelineHintsFollowTheFocusedDay()
         {
-            Assert.Equal(new[] { "A Details", "←→ Trophies", "↑↓ Days", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageTimelineTrophies, ButtonStyle.Xbox, null));
+            Assert.Equal(new[] { "A Details", "←→ Achievements", "↑↓ Days", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageTimelineTrophies, ButtonStyle.Xbox, null));
             Assert.Equal(new[] { "A Details", "↑↓ Days", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageTimelineTrophy, ButtonStyle.Xbox, null));
             Assert.Equal(new[] { "↑↓ Days", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageTimeline, ButtonStyle.Xbox, null));
         }

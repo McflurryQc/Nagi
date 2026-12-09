@@ -115,7 +115,7 @@ namespace Nagi.Core
             day.PlayedSeconds.HasValue ? Words.Say("Played {0}", MetaText.Duration(day.PlayedSeconds.Value)) : null;
 
         public static string UnlockedText(TimelineDay day) =>
-            day.Unlocks.Count > 0 ? Words.Count(day.Unlocks.Count, "Unlocked {0} trophy", "Unlocked {0} trophies") : null;
+            day.Unlocks.Count > 0 ? Words.Count(day.Unlocks.Count, "Unlocked {0} achievement", "Unlocked {0} achievements") : null;
 
         private static DateTime Local(DateTime time) => time.Kind == DateTimeKind.Utc ? time.ToLocalTime() : time;
     }

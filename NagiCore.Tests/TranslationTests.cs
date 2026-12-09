@@ -17,7 +17,7 @@ namespace Nagi.Core.Tests
         // Phrases that reach Words.Say through a variable, a constant or an enum name rather than a literal in the call.
         private static readonly string[] Indirect =
         {
-            "Overview", "About", RunningViewModel.ReturnLabel, RunningViewModel.BackLabel, RunningViewModel.CancelLabel,
+            RunningViewModel.ReturnLabel, RunningViewModel.BackLabel, RunningViewModel.CancelLabel,
             SessionText.CloseLabel, SessionText.PlayAgainLabel, ProfileText.NotPlayed, SettingsCatalog.Thanks,
             SettingsCatalog.SquareTilesNeedAKey, "Key added", "Using the SteamGridDB add-on's key", "No key",
             "Main story", "+ Extras", "Completionist", "main", "extras", "completionist", "finish the main story", "finish Extras",

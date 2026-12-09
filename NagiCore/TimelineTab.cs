@@ -44,7 +44,7 @@ namespace Nagi.Core
             UnlockedText = GameTimeline.UnlockedText(day);
             var milestones = new List<string>();
             if (day.FirstPlayed) milestones.Add(Words.Say("First played"));
-            if (day.FirstTrophy) milestones.Add(Words.Say("First trophy"));
+            if (day.FirstTrophy) milestones.Add(Words.Say("First achievement"));
             Milestone = milestones.Count > 0 ? string.Join(" · ", milestones) : null;
             Icons = day.Unlocks.Select(t => new TrophyRow(t, false)).ToList();
         }
@@ -344,7 +344,7 @@ namespace Nagi.Core
             var today = now();
             if (!read.HasSessions && !read.HasTrophies)
             {
-                Model.Note = Words.Say("Install GameActivity for play sessions and Playnite Achievements for trophies to see this game's days here.");
+                Model.Note = Words.Say("Install GameActivity for play sessions and Playnite Achievements for achievements to see this game's days here.");
                 Model.State = TimelineState.NoAddons;
             }
             else if (days.Count == 0)

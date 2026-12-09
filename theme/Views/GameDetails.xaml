@@ -353,7 +353,7 @@
                                                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                                     <TextBlock Text="{Binding Info.Trophies.Text}" FontSize="24" FontWeight="ExtraBold"
                                                                HorizontalAlignment="Center" />
-                                                    <TextBlock Text="{DynamicResource NagiSayTrophies}" FontSize="12" FontWeight="ExtraBold" HorizontalAlignment="Center"
+                                                    <TextBlock Text="{DynamicResource NagiSayTrophies}" FontSize="11" FontWeight="ExtraBold" HorizontalAlignment="Center"
                                                                Foreground="{DynamicResource NagiMutedInkBrush}" />
                                                 </StackPanel>
                                             </Grid>
@@ -420,7 +420,7 @@
                                                 </Ellipse>
                                                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                                     <TextBlock Text="{Binding Trophies.CountText}" FontSize="24" FontWeight="ExtraBold" HorizontalAlignment="Center" />
-                                                    <TextBlock Text="{DynamicResource NagiSayTrophies}" FontSize="12" FontWeight="ExtraBold" HorizontalAlignment="Center"
+                                                    <TextBlock Text="{DynamicResource NagiSayTrophies}" FontSize="11" FontWeight="ExtraBold" HorizontalAlignment="Center"
                                                                Foreground="{DynamicResource NagiMutedInkBrush}" />
                                                 </StackPanel>
                                             </Grid>

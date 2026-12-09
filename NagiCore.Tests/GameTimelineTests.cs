@@ -70,7 +70,7 @@ namespace Nagi.Core.Tests
             var day = Assert.Single(days);
             Assert.Equal("Today", GameTimeline.Title(day.Date, Today));
             Assert.Equal("Played 4 h", GameTimeline.PlayedText(day));
-            Assert.Equal("Unlocked 3 trophies", GameTimeline.UnlockedText(day));
+            Assert.Equal("Unlocked 3 achievements", GameTimeline.UnlockedText(day));
             Assert.Equal(new[] { "a", "b", "c" }, day.Unlocks.Select(t => t.Name));
         }
 
@@ -81,7 +81,7 @@ namespace Nagi.Core.Tests
 
             Assert.Null(day.PlayedSeconds);
             Assert.Null(GameTimeline.PlayedText(day));
-            Assert.Equal("Unlocked 7 trophies", GameTimeline.UnlockedText(day));
+            Assert.Equal("Unlocked 7 achievements", GameTimeline.UnlockedText(day));
         }
 
         [Fact]
@@ -205,7 +205,7 @@ namespace Nagi.Core.Tests
             Assert.Equal("Aujourd'hui", GameTimeline.Title(Today, Today));
             Assert.Equal("14 mars 2025", GameTimeline.Title(new DateTime(2025, 3, 14), Today));
             Assert.Equal("8 mois plus tard", GameTimeline.GapText(new DateTime(2026, 9, 20), new DateTime(2026, 1, 10)));
-            Assert.Equal("1 trophée débloqué", GameTimeline.UnlockedText(Build(null, new[] { Unlock(Today.AddHours(9)) }).Days[0]));
+            Assert.Equal("1 succès débloqué", GameTimeline.UnlockedText(Build(null, new[] { Unlock(Today.AddHours(9)) }).Days[0]));
         }
 
         [Fact]
@@ -215,7 +215,7 @@ namespace Nagi.Core.Tests
             Assert.Equal("45 min", MetaText.Duration(45 * 60));
             Assert.Equal("4 h", MetaText.Duration(4 * 3600));
             Assert.Equal("1 h 20 min", MetaText.Duration(80 * 60));
-            Assert.Equal("Unlocked 1 trophy", GameTimeline.UnlockedText(Build(null, new[] { Unlock(Today.AddHours(9)) }).Days[0]));
+            Assert.Equal("Unlocked 1 achievement", GameTimeline.UnlockedText(Build(null, new[] { Unlock(Today.AddHours(9)) }).Days[0]));
         }
     }
 }

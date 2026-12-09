@@ -78,6 +78,50 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
+        [InlineData("en", "Today", "Yesterday", "19 days ago", "Oct 26", "Oct 26, 2025")]
+        [InlineData("fr", "Aujourd'hui", "Hier", "il y a 19 jours", "26 oct.", "26 oct. 2025")]
+        public void SinceUsesRelativeDaysThenShortDates(string language, string today, string yesterday, string recent,
+            string thisYear, string lastYear)
+        {
+            Words.Use(language);
+            var october = new DateTime(Now.Year, 10, 26, 12, 0, 0, DateTimeKind.Local);
+
+            Assert.Equal(today, TrophyText.Since(Now.ToUniversalTime(), Now));
+            Assert.Equal(yesterday, TrophyText.Since(Now.AddDays(-1).ToUniversalTime(), Now));
+            Assert.Equal(recent, TrophyText.Since(Now.AddDays(-19).ToUniversalTime(), Now));
+            Assert.Equal(thisYear, TrophyText.Since(october.ToUniversalTime(), Now));
+            Assert.Equal(lastYear, TrophyText.Since(october.AddYears(-1).ToUniversalTime(), Now));
+        }
+
+        [Fact]
+        public void HeaderShowsCollectionTotalsAndAnOptionalCheckingSuffix()
+        {
+            var model = new TrophiesModel();
+            model.UpdateTotals(1006, 16831, 224);
+
+            Assert.Equal("1,006 / 16,831 · 224 games", model.SummaryText);
+            Assert.Equal("· checking 2 of 10", TrophyText.Checking(new TrophyChecking(2, 10, 0.2)));
+            Assert.Equal("· checking…", TrophyText.Checking(new TrophyChecking(0, 0, 0)));
+            Assert.Null(TrophyText.Checking(null));
+
+            Words.Use("fr");
+            Assert.Equal("· recherche 2 sur 10", TrophyText.Checking(new TrophyChecking(2, 10, 0.2)));
+            Assert.Equal("· recherche…", TrophyText.Checking(new TrophyChecking(0, 0, 0)));
+        }
+
+        [Fact]
+        public void GameRowShowsOnlyEarnedGradesInOrder()
+        {
+            var game = Game("Celeste", Got(12, 19), Got(30, 22), Got(32, 35));
+            var row = new TrophyGameRow(game, null, Now);
+
+            Assert.Equal(new[] { TrophyGrade.Platinum, TrophyGrade.Silver, TrophyGrade.Bronze }, row.Grades.Select(g => g.Grade));
+            Assert.Equal(new[] { 1, 1, 2 }, row.Grades.Select(g => g.Count));
+            Assert.Equal("19 days ago", row.LastText);
+            Assert.Equal("Celeste · 19 days ago", TrophyText.Detail(new TrophyTile(game, game.Trophies[0]), Now));
+        }
+
+        [Theory]
         [InlineData(TrophyGameOrder.LastUnlocked, "Hades,Celeste,Atomicrops")]
         [InlineData(TrophyGameOrder.MostComplete, "Celeste,Hades,Atomicrops")]
         [InlineData(TrophyGameOrder.LeastComplete, "Atomicrops,Hades,Celeste")]

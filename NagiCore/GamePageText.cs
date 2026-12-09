@@ -189,6 +189,18 @@ namespace Nagi.Core
                 ? new[] { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies, GamePageTab.Timeline }
                 : new[] { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies };
 
+        public static string Label(GamePageTab tab)
+        {
+            switch (tab)
+            {
+                case GamePageTab.Overview: return Words.Say("Overview");
+                case GamePageTab.About: return Words.Say("About");
+                case GamePageTab.Trophies: return Words.Say("Achievements");
+                case GamePageTab.Timeline: return Words.Say("Timeline");
+                default: throw new ArgumentOutOfRangeException(nameof(tab));
+            }
+        }
+
         public static GamePageTab Step(IReadOnlyList<GamePageTab> tabs, GamePageTab current, int by)
         {
             var at = Math.Max(0, tabs.ToList().IndexOf(current)) + by;
