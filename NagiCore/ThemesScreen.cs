@@ -36,6 +36,7 @@ namespace Nagi.Core
             first = palette.Wallpapers.FirstOrDefault();
             Background = BrushOf(palette, "Background");
             Accent = BrushOf(palette, "Accent");
+            Ink = BrushOf(palette, "Ink");
         }
 
         public string Id { get; }
@@ -45,6 +46,7 @@ namespace Nagi.Core
         public Brush Background { get; }
 
         public Brush Accent { get; }
+        public Brush Ink { get; }
 
         public ICommand Pick { get; set; }
 
@@ -418,7 +420,13 @@ namespace Nagi.Core
         private void Apply()
         {
             var chosen = palettes[focus.Palette].Id;
-            if (chosen != store.Current.Palette) store.Update(s => s.Palette = chosen);
+            var first = paletteList[focus.Palette].Wallpapers.FirstOrDefault();
+            if (chosen != store.Current.Palette)
+                store.Update(s =>
+                {
+                    s.Palette = chosen;
+                    if (first != null) s.Wallpaper = "online:" + chosen + ":" + first.Id;
+                });
             trial = store.Current.Clone();
             OpenPicker();
         }
@@ -492,6 +500,7 @@ namespace Nagi.Core
                 {
                     store.Update(s => s.Wallpaper = key);
                     trial = store.Current.Clone();
+                    Close(true);
                 }, path => sources?.LocalPath(path) ?? Task.FromResult(path));
             model.Picker.Changed += PickerChanged;
             model.Picker.Clicked += FocusGrid;

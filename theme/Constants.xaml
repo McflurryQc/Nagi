@@ -154,6 +154,10 @@
     <SolidColorBrush x:Key="NagiGlassBorderBrush" Color="{DynamicResource NagiGlassBorderColor}" />
     <SolidColorBrush x:Key="NagiSuccessBrush" Color="{DynamicResource NagiSuccessColor}" />
     <SolidColorBrush x:Key="NagiWarningBrush" Color="{DynamicResource NagiWarningColor}" />
+    <!-- Online is the same blue in every palette, so it never reads as away. -->
+    <SolidColorBrush x:Key="NagiOnlineBrush" Color="#FF4EA8F5" />
+    <!-- Card fill; Nagi Core makes it solid over a wallpaper. -->
+    <SolidColorBrush x:Key="NagiCardBrush" Color="{DynamicResource NagiInkColor}" Opacity="0.07" />
 
     <!-- Trophy grades keep their metal in every palette. -->
     <LinearGradientBrush x:Key="NagiGradePlatinumBrush" StartPoint="0,0" EndPoint="1,1">
@@ -449,7 +453,7 @@
     <sys:String x:Key="NagiKeyR3">RS</sys:String>
     <x:Array x:Key="NagiHints" Type="sys:Object" />
     <!-- Nagi Core's FriendFace: a Steam friend's picture, else the first letter of their name, inside a ring for their
-         state (green in a game, accent online, yellow away or busy, muted invisible); offline has no ring.
+         state (green in a game, blue online, yellow away or busy, muted invisible); offline has no ring.
          Sized by its container. -->
     <DataTemplate x:Key="NagiFriendFaceTemplate">
         <Viewbox>
@@ -469,7 +473,7 @@
         </Viewbox>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Ring}" Value="Online">
-                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource NagiAccentBrush}" />
+                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource NagiOnlineBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Ring}" Value="Away">
                 <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource NagiWarningBrush}" />

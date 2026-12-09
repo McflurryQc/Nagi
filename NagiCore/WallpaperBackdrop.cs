@@ -84,7 +84,7 @@ namespace Nagi.Core
         internal void Detach()
         {
             generation++;
-            foreach (var key in new[] { "NagiWallpaper", "NagiWallpaperLayerA", "NagiWallpaperLayerB", "NagiWallpaperVeil", "NagiIntroBackdrop" })
+            foreach (var key in new[] { "NagiWallpaper", "NagiWallpaperLayerA", "NagiWallpaperLayerB", "NagiWallpaperVeil", "NagiIntroBackdrop", "NagiCardBrush" })
                 resources.Remove(key);
         }
 
@@ -113,6 +113,20 @@ namespace Nagi.Core
         {
             ResourceWriter.Set(resources, "NagiWallpaperVeil", shown == null ? 0d : WallpaperPictures.Veil(shown.Luminance, light, level));
             ResourceWriter.Set(resources, "NagiIntroBackdrop", Intro(behindLogo, key.Length == 0 || (!loading && shown == null), !loading && shown != null));
+            if (shown == null) resources.Remove("NagiCardBrush");
+            else ResourceWriter.Set(resources, "NagiCardBrush", Card(ColorOf("NagiBackgroundColor"), ColorOf("NagiInkColor")));
+        }
+
+        private Color ColorOf(string key) =>
+            (resources.Contains(key) ? resources[key] : Application.Current?.TryFindResource(key)) is Color color ? color : Colors.Black;
+
+        // Over a picture a faint ink tint vanishes, so cards get a mostly opaque fill of the palette's background.
+        internal static SolidColorBrush Card(Color background, Color ink)
+        {
+            byte Mix(byte b, byte i) => (byte)Math.Round(b * 0.92 + i * 0.08);
+            var brush = new SolidColorBrush(Color.FromArgb(0xB8, Mix(background.R, ink.R), Mix(background.G, ink.G), Mix(background.B, ink.B)));
+            brush.Freeze();
+            return brush;
         }
     }
 }
