@@ -19,6 +19,7 @@
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Security" />
     <Reference Include="System.Web.Extensions" />
+    <InternalsVisibleTo Include="NagiCore.Tests" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1128,6 +1128,9 @@ Derniers succès
 Today
 Aujourd'hui
 
+{0}, {1}
+{0}, {1}
+
 Yesterday
 Hier
 
@@ -1854,8 +1857,14 @@ Nº {0} depuis toujours · {1} de jeu
 last 7 days
 7 derniers jours
 
-Last 30 days
-30 derniers jours
+This week
+Cette semaine
+
+1 game played in the last 30 days
+1 jeu joué au cours des 30 derniers jours
+
+{0} games played in the last 30 days
+{0} jeux joués au cours des 30 derniers jours
 
 Recent sessions
 Sessions récentes
@@ -1878,14 +1887,11 @@ Lecture de l’historique de jeu…
 Could not open this game's page.
 Impossible d’ouvrir la page de ce jeu.
 
-{0} played · {1}
-{0} de jeu · {1}
+{0} this week
+{0} cette semaine
 
 {0} played in the last 30 days
 {0} de jeu dans les 30 derniers jours
-
-Pick up again
-À reprendre
 
 Longest sessions
 Sessions les plus longues
