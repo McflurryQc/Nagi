@@ -28,10 +28,17 @@ namespace Nagi.Core
             Refresh();
         }
 
+        // Painted cards keep their brushes until the next paint swaps in the new scene, so a refresh never shows a solid frame.
         internal void Refresh()
         {
-            Clear();
-            if (!enabled() || !list.IsVisible) return;
+            if (!enabled() || !list.IsVisible)
+            {
+                Clear();
+                return;
+            }
+            source = null;
+            scene = null;
+            list.LayoutUpdated -= OnLayout;
             list.LayoutUpdated += OnLayout;
             Queue();
         }
