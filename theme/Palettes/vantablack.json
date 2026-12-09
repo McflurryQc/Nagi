@@ -1,6 +1,7 @@
 {
   "Name": "Vantablack",
   "Light": false,
+  "WallpaperSearch": "black",
   "Colors": {
     "Background": "#FF000000",
     "Surface": "#FF1A1A1A",

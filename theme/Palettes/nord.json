@@ -1,6 +1,7 @@
 {
   "Name": "Nord",
   "Light": false,
+  "WallpaperSearch": "mountains",
   "Colors": {
     "Background": "#FF2E3440",
     "Surface": "#FF3B4252",

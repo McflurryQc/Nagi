@@ -1,6 +1,7 @@
 {
   "Name": "Everforest",
   "Light": false,
+  "WallpaperSearch": "misty forest",
   "Colors": {
     "Background": "#FF2D353B",
     "Surface": "#FF343F44",

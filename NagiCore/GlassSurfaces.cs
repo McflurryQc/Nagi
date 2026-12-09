@@ -222,8 +222,7 @@ namespace Nagi.Core
             Rearrange();
         }
 
-        // Which picture is in front changes with the screen (Home's art covers Library's); what the backdrop draws over
-        // that picture (the art fades) is painted over the blur as it is.
+        // Which picture is in front changes with the screen (Home's art covers Library's).
         private void Rearrange()
         {
             if (arranging) return;
@@ -254,11 +253,11 @@ namespace Nagi.Core
             var top = fades.Where(f => f.IsVisible).OrderBy(f => children.FindIndex(c => VisualTree.IsInside(c, f))).LastOrDefault();
             var frontAt = top == null ? -1 : children.FindIndex(c => VisualTree.IsInside(c, top));
             ground.Children.Clear();
-            ground.Children.Add(new GeometryDrawing(groundBrush, null, groundShape));
-            var glow = frontAt < 0 ? null : VisualTree.Named<FrameworkElement>(children[frontAt], "NagiArtGlow");
-            if (glow != null) ground.Children.Add(new GeometryDrawing(new VisualBrush(glow), null, groundShape));
+            var backdropBase = children.FirstOrDefault(c => c.Name == "NagiBackdropBase");
+            Brush baseBrush = backdropBase == null ? groundBrush : (Brush)new VisualBrush(backdropBase) { Stretch = Stretch.Fill };
+            ground.Children.Add(new GeometryDrawing(baseBrush, null, groundShape));
             overlays.Children.Clear();
-            foreach (var child in children.Skip(frontAt + 1).Where(c => c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0))
+            foreach (var child in children.Skip(frontAt + 1).Where(c => c != backdropBase && c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0))
             {
                 var brush = new VisualBrush(child) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(child.RenderSize) };
                 overlays.Children.Add(new GeometryDrawing(brush, null, new RectangleGeometry(BoundsOf(child))));
@@ -481,11 +480,26 @@ namespace Nagi.Core
                 image?.HorizontalAlignment ?? HorizontalAlignment.Center, image?.VerticalAlignment ?? VerticalAlignment.Center);
 
             // The holder moves with the slow zoom, while the outer frame clips it in screen coordinates.
+            Drawing mask = null;
+            Rect maskBounds = Rect.Empty;
             for (DependencyObject at = front; at != null && at != backdrop; at = VisualTreeHelper.GetParent(at))
             {
-                if (at is FrameworkElement element && element.ClipToBounds) slot.Intersect(BoundsOf(element));
+                if (!(at is FrameworkElement element)) continue;
+                if (element.ClipToBounds) slot.Intersect(BoundsOf(element));
+                if (element.OpacityMask == null) continue;
+
+                // Both art fades cover the same frame, including while Home's picture zooms inside it.
+                maskBounds = BoundsOf(element);
+                var fade = new DrawingGroup { OpacityMask = element.OpacityMask };
+                fade.Children.Add(mask ?? new GeometryDrawing(Brushes.White, null, new RectangleGeometry(maskBounds)));
+                mask = fade;
             }
             layer.ClipGeometry = new RectangleGeometry(slot);
+            layer.OpacityMask = mask == null ? null : new DrawingBrush(mask)
+            {
+                ViewportUnits = BrushMappingMode.Absolute,
+                Viewport = maskBounds
+            };
         }
 
         private Rect BoundsOf(FrameworkElement element)

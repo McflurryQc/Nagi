@@ -1,6 +1,7 @@
 {
   "Name": "Hackerman",
   "Light": false,
+  "WallpaperSearch": "cyberpunk",
   "Colors": {
     "Background": "#FF0B0C16",
     "Surface": "#FF151828",

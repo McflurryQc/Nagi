@@ -1,6 +1,7 @@
 {
   "Name": "Miasma",
   "Light": false,
+  "WallpaperSearch": "fog",
   "Colors": {
     "Background": "#FF222222",
     "Surface": "#FF2C2C2C",

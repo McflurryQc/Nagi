@@ -1,6 +1,7 @@
 {
   "Name": "Matte Black",
   "Light": false,
+  "WallpaperSearch": "dark",
   "Colors": {
     "Background": "#FF121212",
     "Surface": "#FF1E1E1E",

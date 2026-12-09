@@ -1,6 +1,7 @@
 {
   "Name": "Ristretto",
   "Light": false,
+  "WallpaperSearch": "coffee",
   "Colors": {
     "Background": "#FF2C2525",
     "Surface": "#FF3D2F2A",

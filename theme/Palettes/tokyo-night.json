@@ -1,6 +1,7 @@
 {
   "Name": "Tokyo Night",
   "Light": false,
+  "WallpaperSearch": "tokyo",
   "Colors": {
     "Background": "#FF1A1B26",
     "Surface": "#FF292E42",

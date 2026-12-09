@@ -1,6 +1,7 @@
 {
   "Name": "Flexoki Light",
   "Light": true,
+  "WallpaperSearch": "minimalism white",
   "Colors": {
     "Background": "#FFFFFCF0",
     "Surface": "#FFE6E4D9",

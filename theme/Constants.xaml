@@ -93,6 +93,49 @@
     <Color x:Key="NagiWarningColor">#FFF2B134</Color>
 
     <SolidColorBrush x:Key="NagiBackgroundBrush" Color="{DynamicResource NagiBackgroundColor}" />
+
+    <sys:Double x:Key="NagiWallpaperVeil">0</sys:Double>
+
+    <ControlTemplate x:Key="NagiWallpaperLayersTemplate" TargetType="Control">
+        <Grid ClipToBounds="True">
+            <Rectangle Fill="{DynamicResource NagiWallpaperLayerA}" />
+            <Rectangle Fill="{DynamicResource NagiWallpaperLayerB}" />
+            <Border Background="{DynamicResource NagiBackgroundBrush}" Opacity="{DynamicResource NagiWallpaperVeil}" />
+            <Border Background="{DynamicResource NagiBackgroundBrush}" Opacity="{DynamicResource NagiWallpaperVeil}">
+                <Border.OpacityMask>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="Black" Offset="0" />
+                        <GradientStop Color="Transparent" Offset="0.75" />
+                    </LinearGradientBrush>
+                </Border.OpacityMask>
+            </Border>
+        </Grid>
+    </ControlTemplate>
+
+    <ControlTemplate x:Key="NagiBackdropTemplate" TargetType="Control">
+        <Grid Background="{DynamicResource NagiBackgroundBrush}" ClipToBounds="True">
+            <Border Tag="{DynamicResource NagiWallpaper}" Opacity="0.14">
+                <Border.Background>
+                    <RadialGradientBrush Center="0.2,0" GradientOrigin="0.2,0" RadiusX="0.9" RadiusY="0.8">
+                        <GradientStop Color="{DynamicResource NagiAccentColor}" Offset="0" />
+                        <GradientStop Color="Transparent" Offset="1" />
+                    </RadialGradientBrush>
+                </Border.Background>
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <Trigger Property="Tag" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+            </Border>
+            <Control Template="{StaticResource NagiWallpaperLayersTemplate}" Focusable="False" />
+        </Grid>
+    </ControlTemplate>
+
     <SolidColorBrush x:Key="NagiSurfaceBrush" Color="{DynamicResource NagiSurfaceColor}" />
     <SolidColorBrush x:Key="NagiInkBrush" Color="{DynamicResource NagiInkColor}" />
     <SolidColorBrush x:Key="NagiMutedInkBrush" Color="{DynamicResource NagiMutedInkColor}" />
@@ -457,12 +500,14 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContentControl">
-                    <Border MinWidth="30" Height="30" CornerRadius="15" Padding="7,0" Background="{DynamicResource NagiSurfaceBrush}">
+                    <Grid MinWidth="30" Height="30">
+                        <Border CornerRadius="15" Background="{DynamicResource NagiSurfaceBrush}" />
+                        <Border CornerRadius="15" Background="{DynamicResource NagiInkBrush}" Opacity="0.14" />
                         <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
                                    FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold" FontSize="13"
-                                   Foreground="{DynamicResource NagiInkBrush}"
+                                   Foreground="{DynamicResource NagiInkBrush}" Margin="7,0"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -487,6 +532,7 @@
     <sys:String x:Key="NagiSayPreviousTrack">Previous track</sys:String>
     <sys:String x:Key="NagiSayPlay">Play</sys:String>
     <sys:String x:Key="NagiSayPlayAgain">Play again</sys:String>
+    <sys:String x:Key="NagiSayOnline">Online</sys:String>
     <sys:String x:Key="NagiSayPlayingNow">playing now</sys:String>
     <sys:String x:Key="NagiSayProfileFailed">The profile could not be loaded.</sys:String>
     <sys:String x:Key="NagiSayProfilePrivate">This profile is private</sys:String>

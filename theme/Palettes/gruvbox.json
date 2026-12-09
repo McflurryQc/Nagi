@@ -1,6 +1,7 @@
 {
   "Name": "Gruvbox",
   "Light": false,
+  "WallpaperSearch": "autumn",
   "Colors": {
     "Background": "#FF282828",
     "Surface": "#FF3C3836",
