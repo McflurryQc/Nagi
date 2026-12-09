@@ -75,8 +75,8 @@ namespace Nagi.Core
             this.localPath = localPath ?? Task.FromResult;
             var first = palettes.FirstOrDefault(p => p.Id == applied) ?? palettes.First();
             var current = AddPalette(first);
-            Visible(current);
             Add(current, new WallpaperItem(Words.Say("Plain backdrop"), ""));
+            Visible(current);
             var files = AddGroup(Words.Say("Your wallpapers"), own);
             Add(files, new WallpaperItem(Words.Say("Put pictures in Nagi's Wallpapers folder")));
             AddGroup(Words.Say("Your games"), games);

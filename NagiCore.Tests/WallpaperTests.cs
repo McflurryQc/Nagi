@@ -163,7 +163,7 @@ namespace Nagi.Core.Tests
         public async Task FailedDownloadReportsNetworkStatus(bool connected, string label)
         {
             offline = true;
-            var picker = new WallpaperPicker(new[] { PaletteFor("Nord") }, "Nord", "missing", sources.Own(), sources.Games(),
+            var picker = new WallpaperPicker(new[] { PaletteFor("Nord") }, "Nord", "online:Nord:ab1234", sources.Own(), sources.Games(),
                 online, item => { }, key => { }, networkAvailable: () => connected);
             Assert.Equal("Nord 1", picker.Focused.Label);
             await picker.Visible(picker.Focused);
@@ -333,11 +333,11 @@ namespace Nagi.Core.Tests
                 Assert.True(model.IsCustomizeStep && model.Preview.ShowsSection);
                 Assert.Equal(new[] { "Accent", "Corners", "Motion" }, model.FirstTileRow.Select(t => t.Row.Label));
                 Assert.Equal(new[] { "Veil", "Shuffle my wallpapers" }, model.SecondTileRow.Select(t => t.Row.Label));
-                Assert.Equal("online:night:ab1234", store.Current.Wallpaper);
-                Assert.Equal("night 1", model.Picker.Focused.Label);
-                Press(NagiAction.MoveRight);
-                Press(NagiAction.MoveRight);
+                Assert.Equal("", store.Current.Wallpaper);
                 Assert.Equal("Plain backdrop", model.Picker.Focused.Label);
+                Press(NagiAction.MoveRight);
+                Press(NagiAction.MoveRight);
+                Assert.Equal("night 2", model.Picker.Focused.Label);
                 Press(NagiAction.MoveRight);
                 Assert.True(model.FirstTileRow[0].IsFocused);
                 Assert.False(model.Picker.Focused.IsFocused);
@@ -352,7 +352,7 @@ namespace Nagi.Core.Tests
                 Press(NagiAction.MoveDown);
                 Press(NagiAction.MoveLeft);
                 await Until(() => host.Resources["NagiWallpaper"] is BitmapSource);
-                Assert.Equal("online:night:ab1234", store.Current.Wallpaper);
+                Assert.Equal("", store.Current.Wallpaper);
                 Press(NagiAction.Back);
                 Assert.True(model.IsThemeStep && model.Palettes[1].IsFocused && model.Palettes[1].IsApplied);
                 Assert.False(host.Resources.Contains("NagiWallpaper"));
@@ -367,7 +367,7 @@ namespace Nagi.Core.Tests
                 Assert.True(store.Current.ShuffleWallpapers);
                 Press(NagiAction.MoveLeft);
                 Press(NagiAction.MoveLeft);
-                Assert.Equal("Plain backdrop", model.Picker.Focused.Label);
+                Assert.Equal("night 2", model.Picker.Focused.Label);
                 Press(NagiAction.MoveDown);
                 Press(NagiAction.MoveLeft);
                 Assert.Equal("lake.png", model.Picker.Focused.Label);
@@ -430,9 +430,11 @@ namespace Nagi.Core.Tests
             await picker.Use();
             Assert.Equal(own[0].Key, saved);
             Assert.Empty(requests);
-            Assert.Equal(new[] { "b 1", "b 2", "Plain backdrop" }, picker.Groups[0].Items.Select(i => i.Label));
+            Assert.Equal(new[] { "Plain backdrop", "b 1", "b 2" }, picker.Groups[0].Items.Select(i => i.Label));
             Assert.Equal("Put pictures in Nagi's Wallpapers folder", picker.Groups[1].Items.Last().Label);
             picker.Move(0, -1);
+            Assert.Equal("Plain backdrop", picker.Focused.Label);
+            picker.Move(1, 0);
             picker.Move(1, 0);
             Assert.Equal("b 2", picker.Focused.Label);
             await picker.Visible(picker.Focused);
