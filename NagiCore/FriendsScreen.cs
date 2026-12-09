@@ -79,20 +79,32 @@ namespace Nagi.Core
     public sealed class RecentGameRow : Observable
     {
         private ImageSource picture;
+        private bool isFocused;
 
-        public RecentGameRow(RecentGame game)
+        public RecentGameRow(RecentGame game, Guid? gameId = null)
         {
             Name = game.Name;
             Line = FriendsText.Hours(game.TwoWeeksMinutes);
+            GameId = gameId;
         }
 
         public string Name { get; }
         public string Line { get; }
+        public Guid? GameId { get; }
+        public bool InLibrary => GameId.HasValue;
+        public bool ShowName => Picture == null;
+        public bool IsFocused { get => isFocused; internal set => Set(ref isFocused, value); }
 
         public ImageSource Picture
         {
             get => picture;
-            set => Set(ref picture, value);
+            set
+            {
+                if (picture == value) return;
+                var showedName = ShowName;
+                Set(ref picture, value);
+                if (ShowName != showedName) Notify(nameof(ShowName));
+            }
         }
     }
 
@@ -102,7 +114,8 @@ namespace Nagi.Core
         private bool failed;
         private bool isPrivate;
         private string facts;
-        private IList<RecentGameRow> recent = new RecentGameRow[0];
+        private IList<RecentGameRow> recent = Array.Empty<RecentGameRow>();
+        private int focusIndex = -1;
 
         public FriendProfileView(FriendTile tile)
         {
@@ -144,12 +157,53 @@ namespace Nagi.Core
             get => recent;
             set
             {
-                Set(ref recent, value);
+                var previousGame = FocusedGameId;
+                if (HasGameFocused) recent[focusIndex].IsFocused = false;
+                recent = value;
+
+                var next = -1;
+                for (var i = 0; i < recent.Count; i++)
+                {
+                    if (!recent[i].InLibrary) continue;
+                    if (next < 0) next = i;
+                    if (recent[i].GameId != previousGame) continue;
+                    next = i;
+                    break;
+                }
+
+                SetFocus(next);
+                Notify(nameof(Recent));
                 Notify(nameof(HasRecent));
             }
         }
 
         public bool HasRecent => recent.Count > 0;
+        public int FocusIndex => focusIndex;
+        public bool HasGameFocused => focusIndex >= 0;
+        public Guid? FocusedGameId => HasGameFocused ? recent[focusIndex].GameId : null;
+        public HintPlace HintPlace => Failed ? HintPlace.FriendProfileFailed
+            : HasGameFocused ? HintPlace.FriendProfileGame : HintPlace.FriendProfile;
+
+        public void MoveFocus(bool down)
+        {
+            if (!HasGameFocused) return;
+            var direction = down ? 1 : -1;
+            for (var i = focusIndex + direction; i >= 0 && i < recent.Count; i += direction)
+            {
+                if (!recent[i].InLibrary) continue;
+                recent[focusIndex].IsFocused = false;
+                SetFocus(i);
+                return;
+            }
+        }
+
+        private void SetFocus(int index)
+        {
+            var hadGameFocused = HasGameFocused;
+            if (index >= 0) recent[index].IsFocused = true;
+            Set(ref focusIndex, index, nameof(FocusIndex));
+            if (HasGameFocused != hadGameFocused) Notify(nameof(HasGameFocused));
+        }
     }
 
     public enum FriendsFocus { Button, Me, Tile }
@@ -252,7 +306,9 @@ namespace Nagi.Core
         private readonly LiveState live;
         private readonly SteamAccount steam;
         private readonly FriendsOnGames names;
+        private readonly SteamLibraryIndex steamLibrary;
         private readonly FriendTileArt tileArt;
+        private readonly PictureCache<Task<ImageSource>> profileBackgrounds = new PictureCache<Task<ImageSource>>(32);
         private readonly FriendsModel model = new FriendsModel();
         private ContentControl host;
         private FrameworkElement focusElement;
@@ -268,6 +324,7 @@ namespace Nagi.Core
             this.live = live;
             this.steam = steam;
             this.names = names;
+            this.steamLibrary = steamLibrary;
             tileArt = new FriendTileArt(id => Task.Run<ImageSource>(() => ArtLoader.Decode(steamLibrary.Find(id)?.BackgroundPath, 720)), HeaderArt);
             live.FriendsVisibility = Visibility.Collapsed;
             steam.Connection.Changed += () => Refresh(false);
@@ -283,6 +340,8 @@ namespace Nagi.Core
 
         public event Action<ulong> ChatRequested;
 
+        public event Action<Guid> GameRequested;
+
         public event Action FocusMoved;
 
         public bool IsShown { get; private set; }
@@ -293,7 +352,7 @@ namespace Nagi.Core
         {
             get
             {
-                if (model.ProfileOpen) return model.Profile.Failed ? HintPlace.FriendProfileFailed : HintPlace.FriendProfile;
+                if (model.ProfileOpen) return model.Profile.HintPlace;
                 if (model.StatusOpen) return HintPlace.FriendStatus;
                 switch (focus)
                 {
@@ -368,7 +427,7 @@ namespace Nagi.Core
         {
             var press = input.Kind == InputKind.Press;
             if (!press && input.Kind != InputKind.Repeat) return true;
-            if (model.ProfileOpen) HandleProfile(input.Action, press);
+            if (model.ProfileOpen) HandleProfile(model.Profile, input.Action, press);
             else if (model.StatusOpen) HandleStatus(input.Action, press);
             else HandleSection(input.Action, press);
             return true;
@@ -443,23 +502,33 @@ namespace Nagi.Core
             }
         }
 
-        private void HandleProfile(NagiAction action, bool press)
+        public void HandleProfile(FriendProfileView profile, NagiAction action, bool press)
         {
+            if (action == NagiAction.MoveUp || action == NagiAction.MoveDown)
+            {
+                profile.MoveFocus(action == NagiAction.MoveDown);
+                return;
+            }
+
             if (!press) return;
-            if (action == NagiAction.Back)
+            switch (action)
             {
-                model.Profile = null;
-                ShowFocus();
-            }
-            else if (action == NagiAction.GameMenu)
-            {
-                ChatRequested?.Invoke(model.Profile.Tile.Friend.SteamId);
-            }
-            else if (action == NagiAction.Confirm && model.Profile.Failed)
-            {
-                steam.Profiles.Load(model.Profile.Tile.Friend.SteamId, true);
-                FillProfile(model.Profile);
-                FocusMoved?.Invoke();
+                case NagiAction.Back:
+                    model.Profile = null;
+                    ShowFocus();
+                    break;
+                case NagiAction.GameMenu:
+                    ChatRequested?.Invoke(profile.Tile.Friend.SteamId);
+                    break;
+                case NagiAction.Confirm:
+                    if (profile.Failed)
+                    {
+                        steam.Profiles.Load(profile.Tile.Friend.SteamId, true);
+                        FillProfile(profile);
+                        FocusMoved?.Invoke();
+                    }
+                    else if (profile.FocusedGameId is Guid gameId) GameRequested?.Invoke(gameId);
+                    break;
             }
         }
 
@@ -522,13 +591,42 @@ namespace Nagi.Core
             view.Recent = profile == null || profile.Failed ? new List<RecentGameRow>() : profile.Recent.Select(RowFor).ToList();
         }
 
-        // The store header of the game, once the store has said where it is and it is downloaded.
         private RecentGameRow RowFor(RecentGame game)
         {
-            var row = new RecentGameRow(game);
+            var libraryGame = game.AppId > 0 ? steamLibrary.Find((uint)game.AppId) : null;
+            var row = new RecentGameRow(game, libraryGame?.GameId);
+            if (!string.IsNullOrEmpty(libraryGame?.BackgroundPath))
+                LoadProfileBackground(row, game.AppId, libraryGame.BackgroundPath);
+
             var header = game.AppId > 0 ? steam.AppDetails.Header((uint)game.AppId) : null;
-            if (header != null) row.Picture = steam.Headers.Get(header, picture => row.Picture = picture);
+            if (header != null)
+            {
+                var picture = steam.Headers.Get(header, ready => row.Picture = ready);
+                if (picture != null) row.Picture = picture;
+            }
+
             return row;
+        }
+
+        private async void LoadProfileBackground(RecentGameRow row, int appId, string path)
+        {
+            var key = appId + "|" + path;
+            var loading = profileBackgrounds.Get(key);
+            if (loading == null || loading.IsCompleted && (loading.Status != TaskStatus.RanToCompletion || loading.Result == null))
+            {
+                loading = Task.Run<ImageSource>(() => ArtLoader.Decode(path, 330));
+                profileBackgrounds.Add(key, loading);
+            }
+
+            try
+            {
+                var picture = await loading;
+                if (row.ShowName) row.Picture = picture;
+            }
+            catch (Exception error)
+            {
+                NagiLog.Info($"Friends: could not load profile art for {appId} ({error.GetType().Name})");
+            }
         }
 
         private async Task<ImageSource> HeaderArt(uint appId)
@@ -557,7 +655,13 @@ namespace Nagi.Core
             var signature = Signature(friends, state, steam.Connection.ChosenStatus);
             if (!force && signature == shownSignature)
             {
-                if (model.ProfileOpen) FillProfile(model.Profile);
+                if (model.ProfileOpen)
+                {
+                    var previousHint = model.Profile.HintPlace;
+                    FillProfile(model.Profile);
+                    if (model.Profile.HintPlace != previousHint) FocusMoved?.Invoke();
+                }
+
                 return;
             }
 
