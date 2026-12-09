@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using System.Threading.Tasks;
 using Nagi.Core;
 using Playnite.SDK.Models;
 using Xunit;
@@ -10,40 +9,16 @@ namespace Nagi.Core.Tests
     public class GamePageShotTests
     {
         [Fact]
-        public async Task NoKnownSteamIdDoesNotRequestStoreDetails()
+        public void NoScreenshotsHidesTheRowAndLeavesFocusOnTheActions()
         {
-            var requests = 0;
-            var client = new StoreClient(url =>
-            {
-                requests++;
-                return Task.FromResult("{}");
-            });
-            var shots = new GamePageShots();
-            shots.Show(await GamePageShots.Read(client, SteamAppIds.Known(new Game("Game")), "ca"));
-
-            Assert.Equal(0, requests);
-            Assert.False(shots.HasShots);
-            Assert.False(Press(shots, NagiAction.MoveDown));
-            Assert.Equal(GamePageZone.Actions, shots.Zone);
-        }
-
-        [Fact]
-        public async Task NoScreenshotsHidesTheRowEvenWithBackgroundArt()
-        {
-            string request = null;
-            var client = new StoreClient(url =>
-            {
-                request = url;
-                return Task.FromResult("{\"42\":{\"data\":{\"background_raw\":\"https://example.com/background.jpg\"}}}");
-            });
-            var game = new Game("Game") { PluginId = SteamAppIds.SteamLibrary, GameId = "42" };
             var shots = new GamePageShots { IsLoading = true };
-            shots.Show(await GamePageShots.Read(client, SteamAppIds.Known(game), "ca"));
+            shots.Show(Array.Empty<StoreShot>());
 
-            Assert.EndsWith("cc=ca&appids=42", request);
             Assert.Empty(shots.Shots);
             Assert.False(shots.HasShots);
             Assert.False(shots.IsLoading);
+            Assert.False(Press(shots, NagiAction.MoveDown));
+            Assert.Equal(GamePageZone.Actions, shots.Zone);
         }
 
         [Fact]

@@ -175,11 +175,19 @@ namespace Nagi.Core
             resting = null;
             if (now == null || !enabled || !Online()) return;
             var game = now.Game.Game;
+            var appId = AppIdOf(game);
+            if (appId.HasValue && now.Game.PlayingNow == null)
+            {
+                now.Game.PlayingNow = new PlayingNowShown();
+                if (cache.TryGet(appId.Value, out var count)) Arrived(appId.Value, count);
+            }
+
             var ids = now.List != null && now.Index >= 0 && now.Index < now.List.Count && now.List[now.Index]?.Id == game.Id
                 ? PlayerCountTargets.Pick(now.List, now.Index, AppIdOf)
-                : AppIdOf(game) is int own ? new List<int> { own } : new List<int>();
+                : appId is int own ? new List<int> { own } : new List<int>();
             foreach (var id in ids.Where(id => !cache.TryGet(id, out _))) Ask(id);
-            if (AppIdOf(game) == null && SteamAppIds.MaySearch(game) && !memory.TryGet(game.Name, out _)) Search(game);
+            if (appId == null && SteamAppIds.MaySearch(game) && (!memory.TryGet(game.Name, out var kept) || kept.HasValue))
+                Search(game);
         }
 
         private static bool Online()
@@ -205,13 +213,10 @@ namespace Nagi.Core
         {
             var name = game.Name;
             if (string.IsNullOrWhiteSpace(name) || !searching.Add(name)) return;
-            client.Search(name).ContinueWith(t => dispatcher.BeginInvoke(new Action(() =>
+            memory.Find(name, client.Search).ContinueWith(t => dispatcher.BeginInvoke(new Action(() =>
             {
                 searching.Remove(name);
-                var results = t.Status == TaskStatus.RanToCompletion ? t.Result : null;
-                if (results == null) return;
-                var id = StoreMatch.Pick(name, results);
-                memory.Remember(name, id);
+                if (t.Status != TaskStatus.RanToCompletion || !memory.TryGet(name, out var id)) return;
                 NagiLog.Info(id == null ? $"Players online: \"{name}\" not found on Steam's store" : $"Players online: \"{name}\" is Steam app {id}");
                 if (id == null || !enabled) return;
                 foreach (var pair in shown.Where(p => p.Value.Game.Id == game.Id).ToList())

@@ -192,7 +192,7 @@ namespace Nagi.Core
         private readonly TextEntrance entrance;
         private readonly RunningGames running;
         private readonly Func<NagiSettings> settings;
-        private readonly StoreClient storeClient;
+        private readonly GameScreenshotSources screenshotSources;
         private readonly StorePictures storePictures;
         private readonly DescriptionImages descriptionImages = new DescriptionImages();
         private Window window;
@@ -212,8 +212,8 @@ namespace Nagi.Core
         private readonly TrophyTab trophyTab;
         private readonly TimelineTab timelineTab;
 
-        public GamePage(IPlayniteAPI api, ResourceDictionary resources, LiveState live, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings,
-            StoreClient storeClient, StorePictures storePictures)
+        internal GamePage(IPlayniteAPI api, ResourceDictionary resources, LiveState live, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings,
+            GameScreenshotSources screenshotSources, StorePictures storePictures)
         {
             this.api = api;
             this.resources = resources;
@@ -221,7 +221,7 @@ namespace Nagi.Core
             this.motion = motion;
             this.running = running;
             this.settings = settings;
-            this.storeClient = storeClient;
+            this.screenshotSources = screenshotSources;
             this.storePictures = storePictures;
             entrance = new TextEntrance(motion);
             var icons = new TrophyPictures();
@@ -353,7 +353,7 @@ namespace Nagi.Core
             if (!built) return;
             previousBackLabel = live.BackLabel;
             live.BackLabel = model.BackLabel;
-            LoadShots(model.Screenshots, SteamAppIds.Known(model.Info.Game), opened);
+            LoadShots(model.Screenshots, model.Info.Game, opened);
             actionIndex = 0;
             details.Opacity = 0;
             var fade = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Move) { EasingFunction = motion.MoveEase });
@@ -493,15 +493,16 @@ namespace Nagi.Core
             }).ContinueWith(t => NagiLog.Error("Game page: session history failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
         }
 
-        private void LoadShots(GamePageShots shots, int? appId, int openedAs)
+        private void LoadShots(GamePageShots shots, Game game, int openedAs)
         {
-            if (!appId.HasValue) return;
             shots.IsLoading = true;
             var country = StoreCurrencies.For(settings().StoreCountry, StoreCurrencies.WindowsRegion()).Country;
-            GamePageShots.Read(storeClient, appId, country).ContinueWith(task =>
+            screenshotSources.Read(game, country).ContinueWith(task =>
             {
                 if (task.IsFaulted) NagiLog.Error("Game page: screenshots failed", task.Exception);
-                var found = task.Status == TaskStatus.RanToCompletion ? task.Result : Array.Empty<StoreShot>();
+                var found = task.Status == TaskStatus.RanToCompletion
+                    ? task.Result.Select(url => new StoreShot(url)).ToArray()
+                    : Array.Empty<StoreShot>();
                 details.Dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (opened != openedAs) return;
