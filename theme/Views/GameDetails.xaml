@@ -126,37 +126,39 @@
                             <RowDefinition Height="80" />
                         </Grid.RowDefinitions>
 
-                        <Control Grid.RowSpan="5" Template="{DynamicResource NagiBackdropTemplate}"
-                                 Focusable="False" IsHitTestVisible="False">
-                            <Control.Style>
-                                <Style TargetType="Control">
-                                    <Setter Property="Tag" Value="Palette" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Source, ElementName=PART_ImageBackground, FallbackValue={x:Null}}" Value="{x:Null}">
-                                            <Setter Property="Tag" Value="{x:Null}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding Source, ElementName=PART_ImageBackground}" Value="">
-                                            <Setter Property="Tag" Value="{x:Null}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Control.Style>
-                        </Control>
-                        <Grid Grid.RowSpan="5" Width="1248" Height="702" HorizontalAlignment="Right" VerticalAlignment="Top" ClipToBounds="True">
-                            <Grid.OpacityMask>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="Transparent" Offset="0" />
-                                    <GradientStop Color="Black" Offset="0.48" />
-                                </LinearGradientBrush>
-                            </Grid.OpacityMask>
-                            <FadeImage x:Name="PART_ImageBackground" Stretch="UniformToFill">
-                                <FadeImage.OpacityMask>
-                                    <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                        <Grid x:Name="NagiCardBackdrop" Grid.RowSpan="5" IsHitTestVisible="False">
+                            <Control Template="{DynamicResource NagiBackdropTemplate}"
+                                     Focusable="False" IsHitTestVisible="False">
+                                <Control.Style>
+                                    <Style TargetType="Control">
+                                        <Setter Property="Tag" Value="Palette" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Source, ElementName=PART_ImageBackground, FallbackValue={x:Null}}" Value="{x:Null}">
+                                                <Setter Property="Tag" Value="{x:Null}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Source, ElementName=PART_ImageBackground}" Value="">
+                                                <Setter Property="Tag" Value="{x:Null}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Control.Style>
+                            </Control>
+                            <Grid Width="1248" Height="702" HorizontalAlignment="Right" VerticalAlignment="Top" ClipToBounds="True">
+                                <Grid.OpacityMask>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                         <GradientStop Color="Transparent" Offset="0" />
-                                        <GradientStop Color="Black" Offset="0.60" />
+                                        <GradientStop Color="Black" Offset="0.48" />
                                     </LinearGradientBrush>
-                                </FadeImage.OpacityMask>
-                            </FadeImage>
+                                </Grid.OpacityMask>
+                                <FadeImage x:Name="PART_ImageBackground" Stretch="UniformToFill">
+                                    <FadeImage.OpacityMask>
+                                        <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                                            <GradientStop Color="Transparent" Offset="0" />
+                                            <GradientStop Color="Black" Offset="0.60" />
+                                        </LinearGradientBrush>
+                                    </FadeImage.OpacityMask>
+                                </FadeImage>
+                            </Grid>
                         </Grid>
 
                         <!-- Without Nagi Core: the name and Playnite's own buttons; the description shows under them. -->
@@ -542,7 +544,7 @@
                                             </Canvas>
                                         </Grid>
                                         <Border x:Name="NagiGamePageTrophiesFocus" Focusable="True" FocusVisualStyle="{x:Null}" Background="Transparent">
-                                            <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="-8,-8,-8,0">
+                                            <ScrollViewer Tag="NagiGlassCards" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="-8,-8,-8,0">
                                                 <ItemsControl x:Name="NagiGamePageTrophyList" ItemsSource="{Binding Trophies.Rows}" Focusable="False" Margin="8" ItemTemplate="{DynamicResource NagiAchievementRowTemplate}" />
                                             </ScrollViewer>
                                         </Border>
@@ -555,7 +557,7 @@
                                     <TextBlock Text="{Binding Timeline.Note}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="900"
                                                HorizontalAlignment="Left" Foreground="{DynamicResource NagiMutedInkBrush}" />
                                     <Border x:Name="NagiGamePageTimelineFocus" Focusable="True" FocusVisualStyle="{x:Null}" Background="Transparent" Visibility="Collapsed">
-                                        <ScrollViewer x:Name="NagiGamePageTimelineScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
+                                        <ScrollViewer Tag="NagiGlassCards" x:Name="NagiGamePageTimelineScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                                                       Focusable="False" Margin="-8,-8,-8,0">
                                             <StackPanel Margin="8,8,8,240">
                                                 <ItemsControl x:Name="NagiGamePageTimelineList" ItemsSource="{Binding Timeline.Days}" Focusable="False">
@@ -563,10 +565,7 @@
                                                         <DataTemplate>
                                                             <StackPanel Margin="0,0,0,16">
                                                                 <Grid>
-                                                                    <Border CornerRadius="22" Padding="28,20,28,22">
-                                                                        <Border.Background>
-                                                                            <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.07" />
-                                                                        </Border.Background>
+                                                                    <Border Style="{DynamicResource NagiGlassCardStyle}" CornerRadius="22" Padding="28,20,28,22">
                                                                         <StackPanel>
                                                                             <DockPanel>
                                                                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">

@@ -16,7 +16,17 @@ namespace Nagi.Core
         public static BitmapSource Blur(string path, GlassTone tone)
         {
             var picture = ArtLoader.Decode(path, DecodeWidth);
+            return Blur(picture, tone);
+        }
+
+        internal static BitmapSource Blur(BitmapSource picture, GlassTone tone)
+        {
             if (picture == null) return null;
+            if (picture.PixelWidth > DecodeWidth)
+            {
+                var scale = DecodeWidth / (double)picture.PixelWidth;
+                picture = new TransformedBitmap(picture, new ScaleTransform(scale, scale));
+            }
             var converted = new FormatConvertedBitmap(picture, PixelFormats.Pbgra32, null, 0);
             var width = converted.PixelWidth;
             var height = converted.PixelHeight;

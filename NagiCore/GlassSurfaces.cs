@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -38,6 +39,9 @@ namespace Nagi.Core
         private readonly Func<string, string> fullPath;
         private readonly List<WeakReference<Border>> surfaces = new List<WeakReference<Border>>();
         private readonly Dictionary<Border, Painted> painted = new Dictionary<Border, Painted>();
+        private readonly ConditionalWeakTable<ScrollViewer, GlassCardList> cardLists =
+            new ConditionalWeakTable<ScrollViewer, GlassCardList>();
+        private readonly List<WeakReference<GlassCardList>> cardViews = new List<WeakReference<GlassCardList>>();
         private readonly List<FrameworkElement> fades = new List<FrameworkElement>();
         private readonly HashSet<FrameworkElement> watchedChildren = new HashSet<FrameworkElement>();
         private readonly PictureCache<BitmapSource> cache = new PictureCache<BitmapSource>(CacheSize);
@@ -54,6 +58,7 @@ namespace Nagi.Core
         private readonly DispatcherTimer followLimit;
         private readonly Stopwatch clock = Stopwatch.StartNew();
         private FrameworkElement backdrop;
+        private readonly List<Grid> visiblePages = new List<Grid>();
         private FrameworkElement front;
         private string wanted;
         private string ahead;
@@ -91,6 +96,9 @@ namespace Nagi.Core
             followLimit.Stop();
             // Loaded only reaches elements that have their own handlers, but every border raises SizeChanged on its first layout.
             EventManager.RegisterClassHandler(typeof(Border), FrameworkElement.SizeChangedEvent, new SizeChangedEventHandler(OnBorderSized));
+            EventManager.RegisterClassHandler(typeof(Grid), FrameworkElement.SizeChangedEvent, new SizeChangedEventHandler((s, e) => WatchPage((Grid)s)));
+            EventManager.RegisterClassHandler(typeof(ScrollViewer), FrameworkElement.SizeChangedEvent,
+                new SizeChangedEventHandler((s, e) => TrackList((ScrollViewer)s)));
             EventManager.RegisterClassHandler(typeof(UserControl), FrameworkElement.SizeChangedEvent, new SizeChangedEventHandler(OnUserControlSized));
         }
 
@@ -145,7 +153,45 @@ namespace Nagi.Core
                 found++;
             }
 
+            foreach (var grid in VisualTree.InAllWindows().OfType<Grid>().Where(g => g.Name == "NagiCardBackdrop")) WatchPage(grid);
+            foreach (var list in VisualTree.InAllWindows().OfType<ScrollViewer>()) TrackList(list);
             NagiLog.Info($"Glass: {found} surfaces on screen at start");
+        }
+
+        private void WatchPage(Grid grid)
+        {
+            if (grid.Name != "NagiCardBackdrop") return;
+            grid.IsVisibleChanged -= OnPageVisibility;
+            grid.IsVisibleChanged += OnPageVisibility;
+            grid.Loaded -= OnPageLoaded;
+            grid.Loaded += OnPageLoaded;
+            UpdatePage(grid);
+        }
+
+        private void OnPageLoaded(object sender, RoutedEventArgs e) => UpdatePage((Grid)sender);
+
+        private void OnPageVisibility(object sender, DependencyPropertyChangedEventArgs e) => UpdatePage((Grid)sender);
+
+        private void UpdatePage(Grid grid)
+        {
+            if (grid.IsVisible && grid.IsLoaded)
+            {
+                if (!visiblePages.Contains(grid)) visiblePages.Add(grid);
+            }
+            else if (!visiblePages.Remove(grid)) return;
+            PaintAll();
+        }
+
+        private void TrackList(ScrollViewer list)
+        {
+            if (!Equals(list.Tag, "NagiGlassCards")) return;
+            cardLists.GetValue(list, viewer =>
+            {
+                var cards = new GlassCardList(viewer, () => Enabled);
+                viewer.IsVisibleChanged += (s, e) => { if (Enabled && viewer.IsVisible) Follow(motion.Profile.Move.TimeSpan); };
+                cardViews.Add(new WeakReference<GlassCardList>(cards));
+                return cards;
+            });
         }
 
         private IEnumerable<Border> LiveSurfaces()
@@ -254,10 +300,11 @@ namespace Nagi.Core
             var frontAt = top == null ? -1 : children.FindIndex(c => VisualTree.IsInside(c, top));
             ground.Children.Clear();
             var backdropBase = children.FirstOrDefault(c => c.Name == "NagiBackdropBase");
-            Brush baseBrush = backdropBase == null ? groundBrush : (Brush)new VisualBrush(backdropBase) { Stretch = Stretch.Fill };
+            var glassBase = children.FirstOrDefault(c => c.Name == "NagiGlassBase") ?? backdropBase;
+            Brush baseBrush = glassBase == null ? groundBrush : (Brush)new VisualBrush(glassBase) { Stretch = Stretch.Fill };
             ground.Children.Add(new GeometryDrawing(baseBrush, null, groundShape));
             overlays.Children.Clear();
-            foreach (var child in children.Skip(frontAt + 1).Where(c => c != backdropBase && c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0))
+            foreach (var child in children.Skip(frontAt + 1).Where(c => c != backdropBase && c != glassBase && c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0))
             {
                 var brush = new VisualBrush(child) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(child.RenderSize) };
                 overlays.Children.Add(new GeometryDrawing(brush, null, new RectangleGeometry(BoundsOf(child))));
@@ -549,12 +596,16 @@ namespace Nagi.Core
         private void PaintAll()
         {
             foreach (var border in LiveSurfaces()) Paint(border);
+            cardViews.RemoveAll(r => !r.TryGetTarget(out _));
+            foreach (var weak in cardViews) if (weak.TryGetTarget(out var cards)) cards.Refresh();
         }
 
         private void Paint(Border border)
         {
-            var offset = OffsetOf(border);
-            if (!enabled || offset == null || border.ActualWidth < 1 || border.ActualHeight < 1 || !ReferenceEquals(FindBackdrop(border), backdrop))
+            var page = visiblePages.LastOrDefault(p => p.IsVisible && Window.GetWindow(p) == Window.GetWindow(border));
+            var source = page ?? backdrop;
+            var offset = OffsetOf(border, source);
+            if (!enabled || offset == null || border.ActualWidth < 1 || border.ActualHeight < 1 || (page == null && !ReferenceEquals(FindBackdrop(border), backdrop)))
             {
                 border.ClearValue(Border.BackgroundProperty);
                 painted.Remove(border);
@@ -565,7 +616,8 @@ namespace Nagi.Core
             var tint = Application.Current?.TryFindResource(Palette.ResourceKey("Glass")) is Color glass ? glass : Colors.Transparent;
             var shift = new TranslateTransform(-offset.Value.X, -offset.Value.Y);
             var behind = new DrawingGroup { Transform = shift };
-            behind.Children.Add(scene);
+            if (page == null) behind.Children.Add(scene);
+            else behind.Children.Add(new GeometryDrawing(PageGlass.Brush(page), null, new RectangleGeometry(new Rect(page.RenderSize))));
             var layers = new DrawingGroup { ClipGeometry = new RectangleGeometry(bounds) };
             layers.Children.Add(behind);
             layers.Children.Add(new GeometryDrawing(new SolidColorBrush(tint), null, new RectangleGeometry(bounds)));
@@ -578,7 +630,7 @@ namespace Nagi.Core
                 ViewportUnits = BrushMappingMode.Absolute,
                 Viewport = bounds
             };
-            painted[border] = new Painted { At = offset.Value, Shift = shift };
+            painted[border] = new Painted { Source = source, At = offset.Value, Shift = shift };
         }
 
         // LayoutUpdated fires after any layout pass in the window and has no sender, so one handler (on the backdrop)
@@ -588,6 +640,7 @@ namespace Nagi.Core
         private void OnRendering(object sender, EventArgs e)
         {
             FollowSurfaces();
+            foreach (var weak in cardViews) if (weak.TryGetTarget(out var cards)) cards.Position();
             if (clock.Elapsed < followUntil) return;
             CompositionTarget.Rendering -= OnRendering;
             following = false;
@@ -597,19 +650,19 @@ namespace Nagi.Core
         {
             foreach (var border in LiveSurfaces())
             {
-                if (!painted.TryGetValue(border, out var at) || !(OffsetOf(border) is Point now) || now == at.At) continue;
+                if (!painted.TryGetValue(border, out var at) || !(OffsetOf(border, at.Source) is Point now) || now == at.At) continue;
                 at.At = now;
                 at.Shift.X = -now.X;
                 at.Shift.Y = -now.Y;
             }
         }
 
-        private Point? OffsetOf(Border border)
+        private static Point? OffsetOf(Border border, FrameworkElement source)
         {
-            if (backdrop == null || !border.IsLoaded || !backdrop.IsLoaded) return null;
+            if (source == null || !border.IsLoaded || !source.IsLoaded) return null;
             try
             {
-                return border.TransformToVisual(backdrop).Transform(new Point(0, 0));
+                return border.TransformToVisual(source).Transform(new Point(0, 0));
             }
             catch (InvalidOperationException)
             {
@@ -640,6 +693,7 @@ namespace Nagi.Core
 
         private sealed class Painted
         {
+            public FrameworkElement Source;
             public Point At;
             public TranslateTransform Shift;
         }
