@@ -28,11 +28,13 @@ namespace Nagi.Core
         private readonly object viewSettings;
         private readonly PropertyInfo sortOrder;
         private readonly PropertyInfo sortDirection;
+        internal LibraryUpdate LibraryUpdate { get; }
         private FrameworkElement gameStatus;
 
         private PlayniteMain(Window window, object viewModel)
         {
             this.window = window;
+            LibraryUpdate = LibraryUpdate.Find(viewModel);
             this.viewModel = viewModel;
             var type = viewModel.GetType();
             selectedGame = type.GetProperty("SelectedGame");

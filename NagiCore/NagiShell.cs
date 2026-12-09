@@ -82,7 +82,11 @@ namespace Nagi.Core
             topBar.Picked += Switch;
             settings.FocusMoved += ShowHints;
             themes.FocusMoved += ShowHints;
-            themes.Closed += ShowHints;
+            themes.Closed += () =>
+            {
+                quickMenu.ResumeFrom(QuickAction.Themes);
+                ShowHints();
+            };
             quickMenu.FocusMoved += ShowHints;
             quickMenu.Closed += ShowHints;
             settings.Closed += () =>
@@ -98,7 +102,7 @@ namespace Nagi.Core
             profiles.FocusMoved += ShowHints;
             profiles.Closed += () =>
             {
-                FocusContent();
+                if (!quickMenu.ResumeFrom(QuickAction.EditProfile) && !quickMenu.ResumeFrom(QuickAction.SwitchProfile)) FocusContent();
                 ShowHints();
             };
             sessionCard.Closed += () =>

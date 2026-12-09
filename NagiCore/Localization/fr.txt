@@ -657,8 +657,44 @@ Redémarrer
 Shut down
 Éteindre
 
-Desktop mode
-Mode bureau
+Desktop
+Bureau
+
+Music
+Musique
+
+Themes
+Thèmes
+
+Palette, accent, corners
+Palette, accent, coins
+
+Update library
+Mettre à jour la bibliothèque
+
+Find new and removed games
+Détecter les jeux ajoutés et retirés
+
+Updating…
+Mise à jour…
+
+Nothing playing
+Aucune lecture en cours
+
+Your music player
+Votre lecteur de musique
+
+Track
+Piste
+
+Pause
+Pause
+
+Playing
+En jeu
+
+Playing · {0}
+En jeu · {0}
 
 Exit Playnite
 Quitter Playnite

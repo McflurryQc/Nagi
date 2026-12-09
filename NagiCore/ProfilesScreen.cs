@@ -181,6 +181,7 @@ namespace Nagi.Core
         private readonly ProfilesModel model = new ProfilesModel();
         private ContentControl host;
         private bool atStart;
+        private bool directEdit;
         private bool touched;
         private int tileIndex;
         private int nameIndex;
@@ -236,19 +237,36 @@ namespace Nagi.Core
 
         public bool Owns(PadButton button) => IsOpen;
 
+        public void OpenEditor()
+        {
+            var profile = keeper.SignedIn;
+            if (profile == null || host == null) return;
+            atStart = false;
+            directEdit = true;
+            model.Confirming = false;
+            StartSteps(profile);
+            ShowScreen(false);
+        }
+
         public void Open(bool start)
         {
             if (host == null || !keeper.Enabled) return;
+            directEdit = false;
             atStart = start;
             touched = false;
             model.Confirming = false;
             model.Step = ProfileStep.Picker;
             BuildTiles(keeper.Store.SignedInId);
+            ShowScreen(start);
+            NagiLog.Info("Profiles: Who's playing? " + (start ? "at start" : "from the Quick menu"));
+        }
+
+        private void ShowScreen(bool instant)
+        {
             IsOpen = true;
             live.ProfilesVisibility = Visibility.Visible;
-            Animate(true, start);
+            Animate(true, instant);
             ShowFocus();
-            NagiLog.Info("Profiles: Who's playing? " + (start ? "at start" : "from the Quick menu"));
         }
 
         public bool Handle(NagiInput input)
@@ -395,7 +413,7 @@ namespace Nagi.Core
             model.CanRemove = !adding && ProfileRules.CanRemove(profile.Id, keeper.Store.SignedInId, keeper.Store.Profiles.Count);
             ShowName();
             model.Step = ProfileStep.Name;
-            nameIndex = adding ? 0 : 1;
+            nameIndex = adding || directEdit ? 0 : 1;
             ShowFocus();
             if (adding) host.Dispatcher.BeginInvoke(new Action(AskName));
         }
@@ -488,6 +506,11 @@ namespace Nagi.Core
         private void BackToPicker(Guid? focus)
         {
             editing = null;
+            if (directEdit)
+            {
+                Close();
+                return;
+            }
             model.Confirming = false;
             model.Step = ProfileStep.Picker;
             BuildTiles(focus ?? keeper.Store.SignedInId);
