@@ -151,6 +151,7 @@ namespace Nagi.Core
             settings.Corners = Math.Max(NagiSettings.MinCorners, Math.Min(NagiSettings.MaxCorners, settings.Corners));
             settings.Palette = string.IsNullOrWhiteSpace(settings.Palette) ? Palette.DefaultId : settings.Palette.Trim();
             settings.Accent = settings.Accent?.Trim() ?? "";
+            settings.Wallpaper = settings.Wallpaper ?? "";
             settings.SteamGridDbKey = settings.SteamGridDbKey?.Trim() ?? "";
             settings.GgDealsKey = settings.GgDealsKey?.Trim() ?? "";
             settings.IsThereAnyDealKey = settings.IsThereAnyDealKey?.Trim() ?? "";

@@ -16,6 +16,8 @@ namespace Nagi.Core
             this.palettes = palettes;
         }
 
+        internal WallpaperBackdrop Wallpaper { get; set; }
+
         public Palette Apply(NagiSettings settings)
         {
             var palette = palettes.FirstOrDefault(p => p.Id == settings.Palette)
@@ -28,6 +30,7 @@ namespace Nagi.Core
             if (Palette.TryParseColor(settings.Accent, out var accent)) SetColor("Accent", accent);
             ResourceWriter.Set(resources, "NagiCornerRadius", new CornerRadius(settings.Corners));
             ResourceWriter.Set(resources, "NagiCornerSize", (double)settings.Corners);
+            _ = Wallpaper?.Apply(settings, palette?.IsLight == true);
             return palette;
         }
 

@@ -393,8 +393,11 @@ namespace Nagi.Core
         public const string SquareTilesNeedAKey = "Needs a SteamGridDB key (Games) for square art; until then tiles show the top of each cover.";
 
         public static List<SettingsGroup> Build(IEnumerable<Palette> palettes, string version = "", Func<NagiSettings, KeySource> keys = null,
-            Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null)
+            Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null, Func<NagiSettings> current = null)
         {
+            var behindLogo = SettingRow.Switch("Wallpaper behind the logo", "Show your wallpaper behind the start-up logo.",
+                s => s.WallpaperBehindLogo, (s, v) => s.WallpaperBehindLogo = v);
+            behindLogo.Visible = () => current?.Invoke().StartupLogo ?? true;
             var keySource = keys ?? (s => SquareKeys.OwnKey(s) != null ? KeySource.Own : KeySource.None);
             var squareTiles = SettingRow.Switch("Square tiles", "Square art on Home's shelf, from SteamGridDB. Library keeps its covers.",
                 s => s.SquareTiles, (s, v) => s.SquareTiles = v);
@@ -414,7 +417,7 @@ namespace Nagi.Core
                     SettingRow.Switch("Controller battery", "Show the controller's charge in the top bar.", s => s.ControllerBattery,
                         (s, v) => s.ControllerBattery = v),
                     SettingRow.Switch("Start-up logo", "Show the Nagi logo for a moment when Playnite starts.", s => s.StartupLogo,
-                        (s, v) => s.StartupLogo = v)),
+                        (s, v) => s.StartupLogo = v), behindLogo),
                 new SettingsGroup("Home",
                     SettingRow.Choice("Tabs", "Sets Home's shelves and Library's filters. Playnite's presets are those marked 'Show in fullscreen'.",
                         s => s.TabSource, (s, v) => s.TabSource = v,

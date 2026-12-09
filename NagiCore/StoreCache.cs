@@ -102,6 +102,8 @@ namespace Nagi.Core
             return new StorePictures(folder, url => http.GetByteArrayAsync(url));
         }
 
+        internal Task<byte[]> Download(string url) => download(url);
+
         public string PathFor(string url)
         {
             using (var sha = SHA1.Create())

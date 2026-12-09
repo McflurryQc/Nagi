@@ -2,6 +2,8 @@ namespace Nagi.Core
 {
     public enum MotionStyle { Fluid, Calm, Snappy, Reduced }
 
+    public enum WallpaperVeil { Low, Normal, High }
+
     public enum CoverSize { Small, Medium, Large }
 
     public enum LibrarySort { LastPlayed, NameAscending, NameDescending, RecentlyAdded, MostPlayed, HowLongToBeat }
@@ -18,6 +20,10 @@ namespace Nagi.Core
         public const int MaxCorners = 28;
 
         public string Palette { get; set; } = Core.Palette.DefaultId;
+        public string Wallpaper { get; set; } = "";
+        public WallpaperVeil WallpaperVeil { get; set; } = WallpaperVeil.Normal;
+        public bool ShuffleWallpapers { get; set; }
+        public bool WallpaperBehindLogo { get; set; } = true;
 
         // Empty means the active palette's own accent.
         public string Accent { get; set; } = "";

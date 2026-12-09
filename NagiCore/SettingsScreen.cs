@@ -82,7 +82,7 @@ namespace Nagi.Core
             this.store = store;
             this.motion = motion;
             source = store;
-            var groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused);
+            var groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused, () => store.Current);
             if (streams != null)
             {
                 streaming = new StreamingSettings(streams, OpenDevice);
