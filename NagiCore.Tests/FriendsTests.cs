@@ -452,6 +452,94 @@ namespace Nagi.Core.Tests
             model.SetTiles(FriendOrder.Sort(friends).Select(friend => new FriendTile(friend, new FriendFace(friend, null), DateTime.Now)));
 
         [Fact]
+        public void ProfileFocusSkipsGamesOutsideTheLibrary()
+        {
+            var profile = new FriendProfileView(null)
+            {
+                Recent = new[] { ProfileRow(), ProfileRow(Guid.NewGuid()), ProfileRow(), ProfileRow(Guid.NewGuid()), ProfileRow() }
+            };
+
+            Assert.Equal(1, profile.FocusIndex);
+            Assert.True(profile.HasGameFocused);
+            Assert.True(profile.Recent[1].IsFocused);
+
+            profile.MoveFocus(true);
+            profile.MoveFocus(true);
+            Assert.Equal(3, profile.FocusIndex);
+            Assert.Same(profile.Recent[3], Assert.Single(profile.Recent, row => row.IsFocused));
+
+            profile.MoveFocus(false);
+            profile.MoveFocus(false);
+            Assert.Equal(1, profile.FocusIndex);
+            Assert.Same(profile.Recent[1], Assert.Single(profile.Recent, row => row.IsFocused));
+        }
+
+        [Fact]
+        public void AProfileWithoutLibraryGamesHasOnlyMessageAndBackHints()
+        {
+            var profile = new FriendProfileView(null) { Recent = new[] { ProfileRow() } };
+
+            profile.MoveFocus(true);
+            profile.MoveFocus(false);
+
+            Assert.Equal(-1, profile.FocusIndex);
+            Assert.False(profile.HasGameFocused);
+            Assert.False(profile.Recent[0].IsFocused);
+            var hints = HintSets.For(profile.HintPlace, ButtonStyle.Xbox);
+            Assert.Equal(new[] { "X", "B" }, hints.Select(hint => hint.Key));
+            Assert.Equal(new[] { "Message", "Back" }, hints.Select(hint => hint.English));
+        }
+
+        [Fact]
+        public void ConfirmRequestsTheFocusedLibraryGame()
+        {
+            var steam = new SteamAccount(null, Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()));
+            var library = new SteamLibraryIndex(() => Array.Empty<Game>(), path => path);
+            var screen = new FriendsScreen(new LiveState(), steam, new FriendsOnGames(steam, library), library);
+            var gameId = Guid.NewGuid();
+            var profile = new FriendProfileView(null)
+            {
+                Recent = new[] { ProfileRow(Guid.NewGuid()), ProfileRow(), ProfileRow(gameId) }
+            };
+            var requested = new List<Guid>();
+            screen.GameRequested += requested.Add;
+
+            screen.HandleProfile(profile, NagiAction.MoveDown, true);
+            screen.HandleProfile(profile, NagiAction.Confirm, false);
+            screen.HandleProfile(profile, NagiAction.Confirm, true);
+
+            Assert.Equal(gameId, Assert.Single(requested));
+            Assert.Equal(2, profile.FocusIndex);
+            var hints = HintSets.For(profile.HintPlace, ButtonStyle.Xbox);
+            Assert.Equal(new[] { "A", "X", "B" }, hints.Select(hint => hint.Key));
+            Assert.Equal(new[] { "Open game page", "Message", "Back" }, hints.Select(hint => hint.English));
+        }
+
+        [Fact]
+        public void AProfileRefillKeepsTheSameGameFocusedAtItsNewIndex()
+        {
+            var first = Guid.NewGuid();
+            var second = Guid.NewGuid();
+            var oldRow = ProfileRow(second);
+            var profile = new FriendProfileView(null) { Recent = new[] { ProfileRow(first), oldRow } };
+            profile.MoveFocus(true);
+
+            profile.Recent = new[] { ProfileRow(first), ProfileRow(), ProfileRow(second) };
+
+            Assert.Equal(2, profile.FocusIndex);
+            Assert.False(oldRow.IsFocused);
+            Assert.Same(profile.Recent[2], Assert.Single(profile.Recent, row => row.IsFocused));
+
+            profile.Recent = new[] { ProfileRow(first) };
+            Assert.Equal(0, profile.FocusIndex);
+            Assert.True(profile.Recent[0].IsFocused);
+            profile.Recent = Array.Empty<RecentGameRow>();
+            Assert.Equal(-1, profile.FocusIndex);
+        }
+
+        private static RecentGameRow ProfileRow(Guid? gameId = null) => new RecentGameRow(new RecentGame(), gameId);
+
+        [Fact]
         public void APopUpWaitingWithTheSameKeyGivesWayToTheNewerOne()
         {
             var queue = new PopUpQueue();

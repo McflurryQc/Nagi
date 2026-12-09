@@ -984,6 +984,12 @@ Ce profil est privé
 LAST TWO WEEKS
 DEUX DERNIÈRES SEMAINES
 
+In your Library
+Dans votre bibliothèque
+
+Open game page
+Ouvrir la page du jeu
+
 Steam may email you about a sign-in from a new device. That is this one.
 Steam pourrait vous écrire au sujet d'une connexion depuis un nouvel appareil. C'est celle-ci.
 

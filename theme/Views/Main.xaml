@@ -3230,30 +3230,69 @@
                                        Foreground="{DynamicResource NagiMutedInkBrush}" Visibility="Collapsed" />
                             <StackPanel x:Name="ProfileRecent" Margin="0,32,0,0" Visibility="Collapsed">
                                 <TextBlock Text="{DynamicResource NagiSayRecentGames}" FontSize="14" FontWeight="ExtraBold" Foreground="{DynamicResource NagiMutedInkBrush}" />
-                                <ItemsControl ItemsSource="{Binding Recent}" Focusable="False">
+                                <ItemsControl ItemsSource="{Binding Recent}" Focusable="False" Margin="0,14,0,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Grid Margin="0,14,0,0">
+                                            <Grid x:Name="Row" Height="92" Margin="0,0,0,8">
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="150" />
+                                                    <ColumnDefinition Width="172" />
                                                     <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <Border Height="70" CornerRadius="10">
+                                                <Border x:Name="FocusFill" Grid.ColumnSpan="3" CornerRadius="16" Visibility="Collapsed">
                                                     <Border.Background>
-                                                        <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.08" />
+                                                        <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.06" />
                                                     </Border.Background>
                                                 </Border>
-                                                <Border Height="70" CornerRadius="10">
-                                                    <Border.Background>
-                                                        <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
-                                                    </Border.Background>
-                                                </Border>
+                                                <Grid Width="164" Height="76" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                    <Border x:Name="PictureFallback" CornerRadius="10" Visibility="Collapsed">
+                                                        <Border.Background>
+                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1" Opacity="0.24">
+                                                                <GradientStop Color="{DynamicResource NagiAccentColor}" Offset="0" />
+                                                                <GradientStop Color="{DynamicResource NagiSurfaceColor}" Offset="1" />
+                                                            </LinearGradientBrush>
+                                                        </Border.Background>
+                                                        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="ExtraBold" Margin="8,0"
+                                                                   TextAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                                   MaxHeight="60" TextTrimming="CharacterEllipsis" />
+                                                    </Border>
+                                                    <Border CornerRadius="10">
+                                                        <Border.Background>
+                                                            <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
+                                                        </Border.Background>
+                                                    </Border>
+                                                </Grid>
                                                 <StackPanel Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding Name}" FontSize="20" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Text="{Binding Line}" FontSize="17" FontWeight="Bold" Margin="0,2,0,0"
                                                                Foreground="{DynamicResource NagiMutedInkBrush}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
+                                                <Border x:Name="LibraryTag" Grid.Column="2" Height="32" CornerRadius="16" Margin="12,0,12,0"
+                                                        Padding="12,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                                    <Border.Background>
+                                                        <SolidColorBrush Color="{DynamicResource NagiAccentColor}" Opacity="0.12" />
+                                                    </Border.Background>
+                                                    <TextBlock Text="{DynamicResource NagiSayInYourLibrary}" Foreground="{DynamicResource NagiAccentBrush}"
+                                                               FontSize="14" FontWeight="ExtraBold" VerticalAlignment="Center" />
+                                                </Border>
+                                                <Border x:Name="Ring" Grid.ColumnSpan="3" Style="{StaticResource NagiFriendsRingStyle}"
+                                                        CornerRadius="20" Margin="-4" />
                                             </Grid>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding ShowName}" Value="True">
+                                                    <Setter TargetName="PictureFallback" Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding InLibrary}" Value="True">
+                                                    <Setter TargetName="LibraryTag" Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding InLibrary}" Value="False">
+                                                    <Setter TargetName="Row" Property="Opacity" Value="0.62" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                                                    <Setter TargetName="FocusFill" Property="Visibility" Value="Visible" />
+                                                    <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

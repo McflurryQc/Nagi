@@ -122,6 +122,12 @@ namespace Nagi.Core
             chat.Closed += ShowHints;
             friends.FocusMoved += ShowHints;
             friends.SignInRequested += signIn.Open;
+            friends.GameRequested += gameId =>
+            {
+                if (playnite == null) return;
+                page.OpenNextOn(GamePageTab.Overview, null);
+                if (playnite.OpenDetails(gameId)) restoreOnActivate = true;
+            };
             signIn.FocusMoved += ShowHints;
             signIn.Closed += approved =>
             {
