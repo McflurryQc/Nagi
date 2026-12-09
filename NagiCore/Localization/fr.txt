@@ -1890,11 +1890,11 @@ Impossible d’ouvrir la page de ce jeu.
 {0} this week
 {0} cette semaine
 
-Your sessions
-Vos sessions
+YOUR SESSIONS
+VOS SESSIONS
 
-Screenshots
-Captures d’écran
+SCREENSHOTS
+CAPTURES D’ÉCRAN
 
 {0} s played
 {0} s de jeu

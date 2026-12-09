@@ -2851,6 +2851,39 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
+    <DataTemplate x:Key="NagiScreenshotTemplate">
+        <Grid Width="320" Height="180" Margin="0,0,20,0">
+            <Border CornerRadius="{DynamicResource NagiCornerRadius}">
+                <Border.Background>
+                    <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.08" />
+                </Border.Background>
+            </Border>
+            <Border CornerRadius="{DynamicResource NagiCornerRadius}">
+                <Border.Background>
+                    <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
+                </Border.Background>
+            </Border>
+            <Border x:Name="Ring" Style="{StaticResource NagiFriendsRingStyle}" />
+        </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="NagiScreenshotViewerTemplate">
+        <Grid Background="{DynamicResource NagiBackgroundBrush}">
+            <Image Source="{Binding Viewed}" Stretch="Uniform" Margin="96,140,96,110" />
+            <DockPanel VerticalAlignment="Bottom" Height="100" Margin="96,0">
+                <TextBlock Text="{Binding ViewedCount}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource NagiMutedInkBrush}"
+                           VerticalAlignment="Center" />
+                <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Center" HorizontalAlignment="Right"
+                              ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
+            </DockPanel>
+        </Grid>
+    </DataTemplate>
+
     <!-- The Store section. Nagi Core fills StoreModel; IsFocused marks the focused tile, NagiStoreFocus holds keyboard
          focus. -->
     <DataTemplate x:Key="NagiStoreTemplate">
@@ -3014,34 +3047,12 @@
 
                         <ScrollViewer x:Name="NagiStoreShots" DockPanel.Dock="Bottom" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
                                       Focusable="False" Margin="-10,0,-96,0" Padding="10">
-                            <ItemsControl ItemsSource="{Binding Shots}" Focusable="False">
+                            <ItemsControl ItemsSource="{Binding Shots}" ItemTemplate="{StaticResource NagiScreenshotTemplate}" Focusable="False">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <StackPanel Orientation="Horizontal" />
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid Width="320" Height="180" Margin="0,0,20,0">
-                                            <Border CornerRadius="{DynamicResource NagiCornerRadius}">
-                                                <Border.Background>
-                                                    <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.08" />
-                                                </Border.Background>
-                                            </Border>
-                                            <Border CornerRadius="{DynamicResource NagiCornerRadius}">
-                                                <Border.Background>
-                                                    <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
-                                                </Border.Background>
-                                            </Border>
-                                            <Border x:Name="Ring" Style="{StaticResource NagiFriendsRingStyle}" />
-                                        </Grid>
-                                        <DataTemplate.Triggers>
-                                            <DataTrigger Binding="{Binding IsFocused}" Value="True">
-                                                <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </DataTemplate.Triggers>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </ScrollViewer>
 
@@ -3144,15 +3155,7 @@
                         </StackPanel>
                     </DockPanel>
 
-                    <Grid x:Name="Viewer" Background="{DynamicResource NagiBackgroundBrush}" Visibility="Collapsed">
-                        <Image Source="{Binding Viewed}" Stretch="Uniform" Margin="96,140,96,110" />
-                        <DockPanel VerticalAlignment="Bottom" Height="100" Margin="96,0">
-                            <TextBlock Text="{Binding ViewedCount}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource NagiMutedInkBrush}"
-                                       VerticalAlignment="Center" />
-                            <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Center" HorizontalAlignment="Right"
-                                          ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
-                        </DockPanel>
-                    </Grid>
+                    <ContentPresenter x:Name="Viewer" Content="{Binding}" ContentTemplate="{StaticResource NagiScreenshotViewerTemplate}" Visibility="Collapsed" />
                 </Grid>
 
                 <!-- All prices over the store page (Nagi Core's StoreAllPricesModel in AllPrices): the page's price check, then

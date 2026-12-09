@@ -60,6 +60,7 @@ namespace Nagi.Core
         private GameSessionsCard sessions;
         private string trophyGrades;
         private string trophyLastUnlock;
+        private string description;
 
         public GamePageModel(HomeGame info, string backLabel, IList<GameFact> facts, IList<GameFact> allFacts, bool hasDescription,
             Action<GamePageTab> pickTab, TrophyTabModel trophies = null, IReadOnlyList<GamePageTab> tabs = null,
@@ -99,6 +100,7 @@ namespace Nagi.Core
         public IList<GameFact> AllFacts { get; }
         public bool HasFacts => Facts.Count > 0;
         public bool HasDescription { get; }
+        public string Description { get => description; internal set => Set(ref description, value); }
         public IList<PageTabItem> Tabs { get; }
         public TrophyTabModel Trophies { get; }
         public TimelineTabModel Timeline { get; }
@@ -181,7 +183,7 @@ namespace Nagi.Core
         private static readonly string[] ActionNames = { "NagiGamePageMain", "NagiGamePageGameMenu" };
 
         // About's facts column in the theme; the description stops short of it.
-        private const double AboutFactsWidth = 560;
+        private const double AboutFactsWidth = 520;
 
         private readonly IPlayniteAPI api;
         private readonly ResourceDictionary resources;
@@ -192,6 +194,7 @@ namespace Nagi.Core
         private readonly Func<NagiSettings> settings;
         private readonly StoreClient storeClient;
         private readonly StorePictures storePictures;
+        private readonly DescriptionImages descriptionImages = new DescriptionImages();
         private Window window;
         private PlayniteMain playnite;
         private AddonData addons;
@@ -261,7 +264,7 @@ namespace Nagi.Core
 
             live.GamePageVisibility = Visibility.Visible;
             live.GamePagePlayniteVisibility = Visibility.Collapsed;
-            ResourceWriter.Set(resources, "NagiGamePageDescriptionMargin", new Thickness(72, 0, 72 + AboutFactsWidth + 40, 0));
+            ResourceWriter.Set(resources, "NagiGamePageDescriptionMargin", new Thickness(96, 490, 96 + AboutFactsWidth + 64, 100));
             details.IsVisibleChanged += (s, e) =>
             {
                 if ((bool)e.NewValue) details.Dispatcher.BeginInvoke(new Action(Opened), DispatcherPriority.Loaded);
@@ -409,11 +412,13 @@ namespace Nagi.Core
                 !string.IsNullOrWhiteSpace(game.Description), ShowTab, trophyTab.Model, tabs, timelineTab.Model, previous?.Screenshots)
             {
                 Tab = tab,
+                Description = DescriptionImages.WithoutImages(game.Description),
                 Sessions = GameSessionsCard.For(gameHistory, game.Playtime, game.LastActivity, DateTime.Now)
             };
             ShowLargeTrophy(nameof(TrophyTabModel.Detail));
             if (tab == GamePageTab.Timeline) ShowTimeline();
             page.DataContext = model;
+            if (model.IsAbout) LoadDescription(model);
             var scroller = VisualTree.Named<ScrollViewer>(details, ScrollName);
             if (glide == null && scroller != null) glide = new ScrollGlide(scroller, motion);
             ReadAddons(model);
@@ -588,6 +593,21 @@ namespace Nagi.Core
 
         private void StepTab(int step) => ShowTab(PageTabs.Step(model.TabOrder, model.Tab, step));
 
+        private async void LoadDescription(GamePageModel shown)
+        {
+            var html = shown.Info.Game.Description;
+            if (string.IsNullOrEmpty(html) || html == shown.Description) return;
+            try
+            {
+                var loaded = await descriptionImages.WithLoadedImages(html);
+                if (model == shown) shown.Description = loaded;
+            }
+            catch (Exception error)
+            {
+                NagiLog.Error("Game page: description images failed", error);
+            }
+        }
+
         private void ShowTab(GamePageTab tab)
         {
             if (model == null || model.Tab == tab) return;
@@ -595,6 +615,7 @@ namespace Nagi.Core
             var wasInShots = model.Screenshots.Zone != GamePageZone.Actions;
             model.Screenshots.ReturnToActions();
             model.Tab = tab;
+            if (model.IsAbout) LoadDescription(model);
             if (tab == GamePageTab.Timeline) ShowTimeline();
             else timelineTab.TabLeft();
             glide?.Reset();

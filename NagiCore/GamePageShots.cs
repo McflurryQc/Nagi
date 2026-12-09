@@ -18,7 +18,7 @@ namespace Nagi.Core
 
         public GamePageShots() => Shots = new ReadOnlyObservableCollection<StoreShot>(shots);
 
-        public string Title => Words.Say("Screenshots");
+        public string Title => Words.Say("SCREENSHOTS");
         public ReadOnlyObservableCollection<StoreShot> Shots { get; }
         public bool HasShots => Shots.Count > 0;
         public bool IsLoading { get => isLoading; internal set => Set(ref isLoading, value); }
