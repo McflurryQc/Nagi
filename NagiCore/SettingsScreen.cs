@@ -65,6 +65,7 @@ namespace Nagi.Core
         private PlayniteSettingsSource playnite;
         private IReadOnlyList<SettingsGroup> groups => model.Groups;
         internal bool RestartPending => model.Groups.SelectMany(g => g.Rows).Any(r => r.ShowRestartNote);
+        private const double RingRoom = 12;
         private readonly StreamingSettings streaming;
         private SettingsGroup devicePage;
         private int deviceReturnRow;
@@ -417,12 +418,13 @@ namespace Nagi.Core
             model.Group = CurrentGroup;
             if (!IsOpen) return;
             FocusMoved?.Invoke();
-            if (!inRows || model == nagi && groups[groupIndex] != streaming?.Group) return;
+            if (!inRows) return;
             var row = CurrentRow;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (IsOpen && inRows && CurrentRow == row)
-                    VisualTree.Descendants(host).OfType<Button>().FirstOrDefault(button => button.DataContext == row)?.BringIntoView();
+                if (!IsOpen || !inRows || CurrentRow != row) return;
+                var button = VisualTree.Descendants(host).OfType<Button>().FirstOrDefault(b => b.DataContext == row);
+                button?.BringIntoView(new Rect(0, -RingRoom, button.ActualWidth, button.ActualHeight + RingRoom * 2));
             }), DispatcherPriority.Loaded);
         }
     }

@@ -951,9 +951,9 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <ScrollViewer Grid.Row="1" Grid.Column="1" Margin="32,0,72,96" VerticalScrollBarVisibility="Hidden"
+            <ScrollViewer Grid.Row="1" Grid.Column="1" Margin="32,-6,72,96" VerticalScrollBarVisibility="Hidden"
                           HorizontalScrollBarVisibility="Disabled" Focusable="False">
-              <StackPanel x:Name="Rows" Margin="8,6">
+              <StackPanel x:Name="Rows" Margin="8,12">
                 <ContentControl Content="{Binding Group.About}" Style="{StaticResource NagiAboutPartStyle}">
                     <ContentControl.ContentTemplate>
                         <DataTemplate>
@@ -3226,41 +3226,45 @@
                     <Grid>
                         <TextBlock x:Name="Note" Text="{Binding Note}" FontSize="24" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
                                    MaxWidth="900" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,96,120" />
-                        <ScrollViewer x:Name="NagiStoreRowsScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
-                                      Focusable="False" Margin="-10,-10,86,0">
-                            <ScrollViewer.OpacityMask>
+                        <!-- A relative mask spans what is drawn, so the transparent background stretches it over the whole
+                             scroller instead of ending on the last row. -->
+                        <Grid Background="Transparent" Margin="-10,-10,86,0">
+                            <Grid.OpacityMask>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                     <GradientStop Color="Black" Offset="0.88" />
                                     <GradientStop Color="Transparent" Offset="1" />
                                 </LinearGradientBrush>
-                            </ScrollViewer.OpacityMask>
-                            <ItemsControl x:Name="NagiStoreRows" ItemsSource="{Binding Rows}" Focusable="False" Margin="10,10,0,128">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Margin="0,0,0,26">
-                                            <TextBlock Text="{Binding Title}" Style="{StaticResource NagiOverviewRowTitleStyle}" Margin="0,0,0,14" />
-                                            <!-- Virtualized: a row builds only the tiles on screen when its games arrive. -->
-                                            <ItemsControl ItemsSource="{Binding Tiles}" Focusable="False" ItemTemplate="{StaticResource NagiStoreTileTemplate}" Margin="-10,-10,0,-10"
-                                                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
-                                                          VirtualizingPanel.CacheLengthUnit="Item" VirtualizingPanel.CacheLength="2,2">
-                                                <ItemsControl.Template>
-                                                    <ControlTemplate TargetType="ItemsControl">
-                                                        <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False">
-                                                            <ItemsPresenter Margin="10,10,0,10" />
-                                                        </ScrollViewer>
-                                                    </ControlTemplate>
-                                                </ItemsControl.Template>
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <VirtualizingStackPanel Orientation="Horizontal" />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                            </ItemsControl>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
+                            </Grid.OpacityMask>
+                            <ScrollViewer x:Name="NagiStoreRowsScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
+                                          Focusable="False">
+                                <ItemsControl x:Name="NagiStoreRows" ItemsSource="{Binding Rows}" Focusable="False" Margin="10,10,0,128">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,0,26">
+                                                <TextBlock Text="{Binding Title}" Style="{StaticResource NagiOverviewRowTitleStyle}" Margin="0,0,0,14" />
+                                                <!-- Virtualized: a row builds only the tiles on screen when its games arrive. -->
+                                                <ItemsControl ItemsSource="{Binding Tiles}" Focusable="False" ItemTemplate="{StaticResource NagiStoreTileTemplate}" Margin="-10,-10,0,-10"
+                                                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                                                              VirtualizingPanel.CacheLengthUnit="Item" VirtualizingPanel.CacheLength="2,2">
+                                                    <ItemsControl.Template>
+                                                        <ControlTemplate TargetType="ItemsControl">
+                                                            <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False">
+                                                                <ItemsPresenter Margin="10,10,0,10" />
+                                                            </ScrollViewer>
+                                                        </ControlTemplate>
+                                                    </ItemsControl.Template>
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <VirtualizingStackPanel Orientation="Horizontal" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Grid>
                     </Grid>
                 </DockPanel>
 
@@ -3305,8 +3309,8 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False"
-                                                      Margin="-10,-10,-96,0" Padding="10">
-                                            <ItemsControl ItemsSource="{Binding Tiles}" Focusable="False" ItemTemplate="{StaticResource NagiStoreTileTemplate}">
+                                                      Margin="-10,-10,-96,0">
+                                            <ItemsControl ItemsSource="{Binding Tiles}" Focusable="False" ItemTemplate="{StaticResource NagiStoreTileTemplate}" Margin="10">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
                                                         <StackPanel Orientation="Horizontal" />
