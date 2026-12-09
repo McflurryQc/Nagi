@@ -22,7 +22,7 @@ namespace Nagi.Core.Tests
             SettingsCatalog.SquareTilesNeedAKey, "Key added", "Using the SteamGridDB add-on's key", "No key",
             "Main story", "+ Extras", "Completionist", "main", "extras", "completionist", "finish the main story", "finish Extras",
             "Developer", "Publisher", "Released", "Genres", "Developers", "Publishers", "Features", "Platforms", "Library",
-            "Tabs", "Nagi's", "Playnite's presets",
+            "Tabs", "View", "Nagi's", "Playnite's presets",
             "Play", "Resume", "Install", "Details",
             "Sets Home's shelves and Library's filters. Playnite's presets are those marked 'Show in fullscreen'.",
             "Recent", "Installed", "Favorites", "Unplayed", "Your library is empty.", "No games are installed.",
@@ -141,7 +141,6 @@ namespace Nagi.Core.Tests
             foreach (var currency in StoreCurrencies.All) phrases.Add(currency.CurrencyName);
             foreach (StoreMainButton button in Enum.GetValues(typeof(StoreMainButton))) phrases.Add(StorePageText.English(button));
             phrases.UnionWith(StorePageText.ReviewLabels);
-            phrases.Add("View");
             foreach (PriceVerdict verdict in Enum.GetValues(typeof(PriceVerdict))) phrases.Add(PriceVerdicts.English(verdict));
             var constants = File.ReadAllText(Path.Combine(RepoFolder(), "theme", "Constants.xaml"));
             foreach (Match match in Regex.Matches(constants, "x:Key=\"NagiSay\\w+\">([^<]*)<"))

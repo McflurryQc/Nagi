@@ -1,10 +1,111 @@
+using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Nagi.Core;
 using Playnite.SDK.Models;
 using Xunit;
 
 namespace Nagi.Core.Tests
 {
+    public class GamePageShotTests
+    {
+        [Fact]
+        public async Task NoKnownSteamIdDoesNotRequestStoreDetails()
+        {
+            var requests = 0;
+            var client = new StoreClient(url =>
+            {
+                requests++;
+                return Task.FromResult("{}");
+            });
+            var shots = new GamePageShots();
+            shots.Show(await GamePageShots.Read(client, SteamAppIds.Known(new Game("Game")), "ca"));
+
+            Assert.Equal(0, requests);
+            Assert.False(shots.HasShots);
+            Assert.False(Press(shots, NagiAction.MoveDown));
+            Assert.Equal(GamePageZone.Actions, shots.Zone);
+        }
+
+        [Fact]
+        public async Task NoScreenshotsHidesTheRowEvenWithBackgroundArt()
+        {
+            string request = null;
+            var client = new StoreClient(url =>
+            {
+                request = url;
+                return Task.FromResult("{\"42\":{\"data\":{\"background_raw\":\"https://example.com/background.jpg\"}}}");
+            });
+            var game = new Game("Game") { PluginId = SteamAppIds.SteamLibrary, GameId = "42" };
+            var shots = new GamePageShots { IsLoading = true };
+            shots.Show(await GamePageShots.Read(client, SteamAppIds.Known(game), "ca"));
+
+            Assert.EndsWith("cc=ca&appids=42", request);
+            Assert.Empty(shots.Shots);
+            Assert.False(shots.HasShots);
+            Assert.False(shots.IsLoading);
+        }
+
+        [Fact]
+        public void OverviewMovesBetweenActionsAndShotsAndBackFromTheViewer()
+        {
+            var shots = WithShots();
+            Assert.True(Press(shots, NagiAction.MoveDown));
+            Assert.Equal(GamePageZone.Shots, shots.Zone);
+            Assert.True(shots.Shots[0].IsFocused);
+            Press(shots, NagiAction.MoveRight);
+            Assert.True(shots.Shots[1].IsFocused);
+            Assert.True(Press(shots, NagiAction.Confirm));
+            Assert.True(shots.ViewerOpen);
+            Assert.Equal("2 / 3", shots.ViewedCount);
+            Assert.True(Press(shots, NagiAction.Confirm));
+            Assert.True(shots.ViewerOpen);
+            Press(shots, NagiAction.MoveRight);
+            Press(shots, NagiAction.MoveRight);
+            Assert.Equal("3 / 3", shots.ViewedCount);
+            Press(shots, NagiAction.MoveLeft);
+            Assert.True(Press(shots, NagiAction.Back));
+            Assert.Equal(GamePageZone.Shots, shots.Zone);
+            Assert.False(shots.ViewerOpen);
+            Assert.True(shots.Shots[1].IsFocused);
+            Assert.False(Press(shots, NagiAction.Back));
+            Press(shots, NagiAction.MoveUp);
+            Assert.Equal(GamePageZone.Actions, shots.Zone);
+            Assert.All(shots.Shots, shot => Assert.False(shot.IsFocused));
+            Press(shots, NagiAction.MoveDown);
+            Assert.True(shots.Shots[0].IsFocused);
+        }
+
+        [Theory]
+        [InlineData(false, NagiAction.NextTab, GamePageTab.About)]
+        [InlineData(false, NagiAction.PreviousTab, GamePageTab.Overview)]
+        [InlineData(true, NagiAction.NextTab, GamePageTab.About)]
+        [InlineData(true, NagiAction.PreviousTab, GamePageTab.Overview)]
+        public void ShouldersLeaveShotsAndTheViewerForTheActions(bool viewer, NagiAction shoulder, GamePageTab expected)
+        {
+            var shots = WithShots();
+            var tab = GamePageTab.Overview;
+            Press(shots, NagiAction.MoveDown);
+            if (viewer) Press(shots, NagiAction.Confirm);
+
+            Assert.True(Press(shots, shoulder, step => tab = PageTabs.Step(PageTabs.For(false), tab, step)));
+            Assert.Equal(expected, tab);
+            Assert.Equal(GamePageZone.Actions, shots.Zone);
+            Assert.False(shots.ViewerOpen);
+            Assert.All(shots.Shots, shot => Assert.False(shot.IsFocused));
+        }
+
+        private static GamePageShots WithShots()
+        {
+            var shots = new GamePageShots();
+            shots.Show(new[] { new StoreShot("one"), new StoreShot("two"), new StoreShot("three") });
+            return shots;
+        }
+
+        private static bool Press(GamePageShots shots, NagiAction action, Action<int> stepTab = null) =>
+            shots.Handle(new NagiInput(PadButton.None, action, InputKind.Press, InputSource.Controller), stepTab);
+    }
+
     public class GamePageTests
     {
         private const ulong Mb = 1024UL * 1024;
@@ -201,6 +302,12 @@ namespace Nagi.Core.Tests
         public void AboutAddsScrolling()
         {
             Assert.Equal(new[] { "✕ Play", "▢ Game settings", "↑↓ Scroll", "L1 R1 Tabs", "◯ Back" }, Read(HintPlace.GamePageAbout, ButtonStyle.PlayStation, "Play"));
+        }
+
+        [Fact]
+        public void ScreenshotHintsOfferViewAndGameSettings()
+        {
+            Assert.Equal(new[] { "A View", "X Game settings", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageShot, ButtonStyle.Xbox, null));
         }
     }
 }

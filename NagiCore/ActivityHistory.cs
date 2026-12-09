@@ -51,12 +51,14 @@ namespace Nagi.Core
         public ulong Seconds { get; }
         public string Duration => MetaText.Duration(Seconds);
 
-        public string When(DateTime now)
+        public string When(DateTime now) => When(Start, now);
+
+        internal static string When(DateTime start, DateTime now)
         {
-            var days = (now.Date - Start.Date).Days;
+            var days = (now.Date - start.Date).Days;
             var date = days == 0 ? Words.Say("Today") : days == 1 ? Words.Say("Yesterday")
-                : Start.ToString(Start.Year == now.Year ? Words.Say("MMM d") : Words.Say("MMM d, yyyy"), Words.Culture);
-            var time = Start.ToString("t", Words.Culture);
+                : start.ToString(start.Year == now.Year ? Words.Say("MMM d") : Words.Say("MMM d, yyyy"), Words.Culture);
+            var time = start.ToString("t", Words.Culture);
             return Words.Say("{0}, {1}", date, time);
         }
 
@@ -125,6 +127,18 @@ namespace Nagi.Core
         }
     }
 
+    public sealed class GameActivityHistory
+    {
+        internal GameActivityHistory(IReadOnlyList<PlaySession> sessions, ulong week)
+        {
+            Sessions = sessions;
+            Week = week;
+        }
+
+        public IReadOnlyList<PlaySession> Sessions { get; }
+        public ulong Week { get; }
+    }
+
     public sealed class ActivityHistory
     {
         private ActivityHistory(ActivityHistoryState state, ActivitySession[] sessions, DateTime weekStart, IReadOnlyList<ActivityGame> games)
@@ -154,6 +168,17 @@ namespace Nagi.Core
 
         internal static ActivityHistory Unavailable(ActivityHistoryState state, IReadOnlyList<ActivityGame> games = null) =>
             new ActivityHistory(state, Array.Empty<ActivitySession>(), DateTime.MinValue, games ?? Array.Empty<ActivityGame>());
+
+        public static GameActivityHistory ForGame(PlaySessions source, Guid gameId, DateTime now)
+        {
+            var weekStart = now.Date.AddDays(-6);
+            var tomorrow = now.Date.AddDays(1);
+            var sessions = (source?.For(gameId) ?? Array.Empty<PlaySession>())
+                .Where(s => s.Seconds >= 60 && s.Start < tomorrow).ToArray();
+            var week = sessions.Where(s => s.Start >= weekStart).Aggregate(0UL, (sum, s) => AddSeconds(sum, s.Seconds));
+            var newest = sessions.OrderByDescending(s => s.Start.ToUniversalTime()).Take(4).ToArray();
+            return new GameActivityHistory(newest, week);
+        }
 
         public static ActivityHistory Read(PlaySessions source, IReadOnlyList<ActivityGame> games, DateTime today)
         {
