@@ -567,7 +567,8 @@ namespace Nagi.Core
             {
                 if (model?.Screenshots != shots || shots.Zone != GamePageZone.Shots) return;
                 var list = VisualTree.Descendants(scroller).OfType<ItemsControl>().FirstOrDefault();
-                if (list?.ItemContainerGenerator.ContainerFromIndex(shots.ShotIndex) is FrameworkElement shot) shot.BringIntoView();
+                if (list?.ItemContainerGenerator.ContainerFromIndex(shots.ShotIndex) is FrameworkElement shot)
+                    shot.BringIntoView(new Rect(-10, 0, shot.ActualWidth + 20, shot.ActualHeight));
             }), DispatcherPriority.Loaded);
         }
 

@@ -2690,6 +2690,7 @@
                             </LinearGradientBrush>
                         </Image.OpacityMask>
                     </Image>
+                    <Rectangle Fill="{DynamicResource NagiBackgroundBrush}" Opacity="0.6" />
                 </Grid>
             </Grid>
             <DockPanel Margin="96,140,96,0">
@@ -3349,8 +3350,8 @@
                         </Grid>
 
                         <ScrollViewer x:Name="NagiStoreShots" DockPanel.Dock="Bottom" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
-                                      Focusable="False" Margin="-10,0,-96,0" Padding="10">
-                            <ItemsControl ItemsSource="{Binding Shots}" ItemTemplate="{StaticResource NagiScreenshotTemplate}" Focusable="False">
+                                      Focusable="False" Margin="-10,0,-96,0">
+                            <ItemsControl ItemsSource="{Binding Shots}" ItemTemplate="{StaticResource NagiScreenshotTemplate}" Focusable="False" Margin="10">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <StackPanel Orientation="Horizontal" />

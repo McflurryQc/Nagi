@@ -440,11 +440,11 @@
                                     <StackPanel x:Name="ShotsRow" DataContext="{Binding Screenshots}">
                                         <TextBlock Text="{Binding Title}" Style="{StaticResource NagiGamePageCardTitleStyle}" />
                                         <ScrollViewer x:Name="NagiGamePageShots" Focusable="True" FocusVisualStyle="{x:Null}" MinHeight="200"
-                                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="-10,2,-96,0" Padding="10">
+                                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="-10,2,-96,0">
                                             <ScrollViewer.Resources>
                                                 <CornerRadius x:Key="NagiCornerRadius">14</CornerRadius>
                                             </ScrollViewer.Resources>
-                                            <ItemsControl ItemsSource="{Binding Shots}" ItemTemplate="{DynamicResource NagiScreenshotTemplate}" Focusable="False">
+                                            <ItemsControl ItemsSource="{Binding Shots}" ItemTemplate="{DynamicResource NagiScreenshotTemplate}" Focusable="False" Margin="10">
                                                 <ItemsControl.ItemContainerStyle>
                                                     <Style TargetType="ContentPresenter">
                                                         <Setter Property="Margin" Value="0,0,4,0" />
