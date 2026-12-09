@@ -1,7 +1,11 @@
 {
   "Name": "Hackerman",
   "Light": false,
-  "WallpaperSearch": "cyberpunk",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/dg/wallhaven-dgryeg.png",
+    "https://w.wallhaven.cc/full/g7/wallhaven-g76yoe.png",
+    "https://w.wallhaven.cc/full/2e/wallhaven-2e3ymx.jpg"
+  ],
   "Colors": {
     "Background": "#FF0B0C16",
     "Surface": "#FF151828",

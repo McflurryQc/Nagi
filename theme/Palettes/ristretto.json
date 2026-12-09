@@ -1,7 +1,11 @@
 {
   "Name": "Ristretto",
   "Light": false,
-  "WallpaperSearch": "coffee",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/l3/wallhaven-l3oeyp.jpg",
+    "https://w.wallhaven.cc/full/e7/wallhaven-e7kpl8.png",
+    "https://w.wallhaven.cc/full/r2/wallhaven-r2e391.png"
+  ],
   "Colors": {
     "Background": "#FF2C2525",
     "Surface": "#FF3D2F2A",

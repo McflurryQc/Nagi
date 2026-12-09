@@ -1,7 +1,11 @@
 {
   "Name": "White",
   "Light": true,
-  "WallpaperSearch": "white",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/1q/wallhaven-1qkod1.png",
+    "https://w.wallhaven.cc/full/85/wallhaven-85kd1y.png",
+    "https://w.wallhaven.cc/full/ox/wallhaven-oxeo25.jpg"
+  ],
   "Colors": {
     "Background": "#FFFFFFFF",
     "Surface": "#FFECECEC",

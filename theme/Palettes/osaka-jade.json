@@ -1,7 +1,11 @@
 {
   "Name": "Osaka Jade",
   "Light": false,
-  "WallpaperSearch": "japan",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/1k/wallhaven-1k6ljv.jpg",
+    "https://w.wallhaven.cc/full/vq/wallhaven-vq898p.png",
+    "https://w.wallhaven.cc/full/2e/wallhaven-2e2xyx.jpg"
+  ],
   "Colors": {
     "Background": "#FF111C18",
     "Surface": "#FF23372B",

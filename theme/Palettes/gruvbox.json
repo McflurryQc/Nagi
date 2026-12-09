@@ -1,7 +1,11 @@
 {
   "Name": "Gruvbox",
   "Light": false,
-  "WallpaperSearch": "autumn",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/po/wallhaven-powyde.jpg",
+    "https://w.wallhaven.cc/full/57/wallhaven-578j65.jpg",
+    "https://w.wallhaven.cc/full/md/wallhaven-mdjrqy.jpg"
+  ],
   "Colors": {
     "Background": "#FF282828",
     "Surface": "#FF3C3836",

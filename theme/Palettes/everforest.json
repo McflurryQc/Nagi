@@ -1,7 +1,11 @@
 {
   "Name": "Everforest",
   "Light": false,
-  "WallpaperSearch": "misty forest",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/m9/wallhaven-m9md18.jpg",
+    "https://w.wallhaven.cc/full/01/wallhaven-011zk3.jpg",
+    "https://w.wallhaven.cc/full/qz/wallhaven-qzm89d.png"
+  ],
   "Colors": {
     "Background": "#FF2D353B",
     "Surface": "#FF343F44",

@@ -1,7 +1,11 @@
 {
   "Name": "Last Horizon",
   "Light": false,
-  "WallpaperSearch": "horizon",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/zy/wallhaven-zyxz9v.jpg",
+    "https://w.wallhaven.cc/full/yx/wallhaven-yxgx6l.jpg",
+    "https://w.wallhaven.cc/full/3l/wallhaven-3lv8j6.jpg"
+  ],
   "Colors": {
     "Background": "#FF0C0B0C",
     "Surface": "#FF1C1A1C",

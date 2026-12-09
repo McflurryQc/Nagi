@@ -1,7 +1,11 @@
 {
   "Name": "Nagi",
   "Light": false,
-  "WallpaperSearch": "sea",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/jx/wallhaven-jxrrmp.jpg",
+    "https://w.wallhaven.cc/full/2e/wallhaven-2evz6x.png",
+    "https://w.wallhaven.cc/full/p9/wallhaven-p9mx23.png"
+  ],
   "Colors": {
     "Background": "#FF0B0D12",
     "Surface": "#FF1A1F2B",

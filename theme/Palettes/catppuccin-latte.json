@@ -1,7 +1,11 @@
 {
   "Name": "Catppuccin Latte",
   "Light": true,
-  "WallpaperSearch": "pastel",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/qz/wallhaven-qz6195.jpg",
+    "https://w.wallhaven.cc/full/d8/wallhaven-d83vrg.jpg",
+    "https://w.wallhaven.cc/full/p9/wallhaven-p97l5e.png"
+  ],
   "Colors": {
     "Background": "#FFEFF1F5",
     "Surface": "#FFDCE0E8",

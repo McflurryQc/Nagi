@@ -1,7 +1,11 @@
 {
   "Name": "Ethereal",
   "Light": false,
-  "WallpaperSearch": "nebula",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/57/wallhaven-573kd1.jpg",
+    "https://w.wallhaven.cc/full/k7/wallhaven-k7orj7.png",
+    "https://w.wallhaven.cc/full/zx/wallhaven-zxy37j.jpg"
+  ],
   "Colors": {
     "Background": "#FF060B1E",
     "Surface": "#FF131A3A",
