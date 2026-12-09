@@ -62,6 +62,8 @@ namespace Nagi.Core.Tests
         [InlineData(HintPlace.LibraryEmpty, "LB RB Filters", "≡ Sort", "⧉ Home")]
         [InlineData(HintPlace.Friends, "A Open", "X Message", "⧉ Home")]
         [InlineData(HintPlace.Trophies, "A Open", "≡ Sort", "⧉ Home")]
+        [InlineData(HintPlace.AchievementsPage, "A Details", "X Game page", "≡ Show", "B Back")]
+        [InlineData(HintPlace.AchievementsPageHidden, "A Details", "X Game page", "Y Reveal", "≡ Show", "B Back")]
         [InlineData(HintPlace.Store, "A Open", "X Steam store", "Y Search", "LB RB Tabs", "⧉ Home")]
         [InlineData(HintPlace.Activity, "A Open", "⧉ Home")]
         [InlineData(HintPlace.ActivityEmpty, "⧉ Home")]

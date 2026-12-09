@@ -24,6 +24,98 @@ namespace Nagi.Core.Tests
             Game("Atomicrops", Locked(3), Locked(20)),
         };
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void PageKeepsItsRowAndReturnsToItsEntry(bool latest)
+        {
+            var service = new AllGamesService();
+            var id = Guid.NewGuid();
+            var game = new FakeGameData { PlayniteGameId = id, GameName = "Celeste" };
+            game.Achievements.Add(new FakeItem { DisplayName = "Secret", Hidden = true, DefaultOrderIndex = 1 });
+            game.Achievements.Add(new FakeItem { DisplayName = "Summit", Unlocked = true, UnlockTimeUtc = Now, DefaultOrderIndex = 2 });
+            service.Games.Add(game);
+            var other = new FakeGameData { PlayniteGameId = Guid.NewGuid(), GameName = "Hades" };
+            other.Achievements.Add(new FakeItem { DisplayName = "Escape", Unlocked = true, UnlockTimeUtc = Now.AddHours(1) });
+            service.Games.Add(other);
+
+            var posts = new System.Collections.Concurrent.BlockingCollection<Action>();
+            var store = new TrophyStore(() => new TrophySource(service, null, exists: path => false), posts.Add);
+            var live = new LiveState();
+            var screen = new TrophiesScreen(null, live, store);
+            void Press(NagiAction action) => screen.Handle(new NagiInput(PadButton.A, action, InputKind.Press, InputSource.Controller));
+            string Focused() => screen.Page.Tab.Rows.Single(r => r.IsFocused).Name;
+            screen.Show(true);
+            screen.RefreshAfterSwitch();
+            for (var i = 0; i < 2; i++)
+            {
+                Assert.True(posts.TryTake(out var update, 5000));
+                update();
+            }
+
+            Guid? requested = null;
+            screen.GameRequested += (gameId, trophy) => { requested = gameId; Assert.Null(trophy); };
+            if (latest) Press(NagiAction.MoveRight);
+            else
+            {
+                Press(NagiAction.MoveDown);
+                Press(NagiAction.MoveDown);
+            }
+            Press(NagiAction.Confirm);
+            Assert.Null(requested);
+            Assert.Equal(id, screen.Page.GameId);
+            Assert.Equal("All · Default order", screen.Page.Tab.Label);
+            Assert.Equal(latest ? "Summit" : "Hidden achievement", Focused());
+            Assert.Equal(System.Windows.Visibility.Collapsed, live.SectionsVisibility);
+            Assert.Equal(System.Windows.Visibility.Visible, live.AchievementsBackVisibility);
+
+            if (latest) Press(NagiAction.MoveUp);
+            Assert.Equal(HintPlace.AchievementsPageHidden, screen.HintPlace);
+            Press(NagiAction.Confirm);
+            Assert.Equal(HintPlace.TrophyDetailHidden, screen.HintPlace);
+            Press(NagiAction.Search);
+            Assert.Equal("Secret", screen.Page.Tab.Detail.Name);
+            Press(NagiAction.Back);
+            Assert.Equal(HintPlace.AchievementsPage, screen.HintPlace);
+
+            game.Achievements.Add(new FakeItem { DisplayName = "Earlier", DefaultOrderIndex = 0 });
+            store.Read(id);
+            posts.Take()();
+            Assert.Equal("Secret", Focused());
+            foreach (var action in new[] { NagiAction.PreviousSection, NagiAction.NextSection, NagiAction.PreviousTab,
+                NagiAction.NextTab, NagiAction.SwitchScreen }) Press(action);
+            Assert.Equal("Secret", Focused());
+            Press(NagiAction.GameMenu);
+            Assert.Equal(id, requested);
+            Assert.Equal("Secret", Focused());
+
+            Press(NagiAction.SortFilter);
+            Assert.Equal(HintPlace.TrophiesOrder, screen.HintPlace);
+            Press(NagiAction.Back);
+            Assert.Equal("Secret", Focused());
+            Press(NagiAction.SortFilter);
+            Press(NagiAction.MoveDown);
+            Press(NagiAction.Confirm);
+            Assert.Equal("Unlocked · Default order", screen.Page.Tab.Label);
+            Press(NagiAction.Back);
+            Assert.Null(screen.Page);
+            Assert.Equal(System.Windows.Visibility.Visible, live.SectionsVisibility);
+            Assert.Equal(System.Windows.Visibility.Collapsed, live.AchievementsBackVisibility);
+            Press(NagiAction.Confirm);
+            Assert.Equal(id, screen.Page.GameId);
+            Assert.Equal(latest ? "Summit" : "Earlier", Focused());
+            Assert.Equal("All · Default order", screen.Page.Tab.Label);
+            Assert.True(screen.Page.Tab.Rows.Single(r => r.Trophy.Name == "Secret").Concealed);
+
+            service.Games.Remove(game);
+            store.Read(id);
+            posts.Take()();
+            Assert.Equal("No achievements for this game", screen.Page.Tab.Note);
+            Assert.Empty(screen.Page.Tab.Rows);
+            Press(NagiAction.Back);
+            Assert.Null(screen.Page);
+        }
+
         [Fact]
         public void GradeTotalsCountEarnedTrophiesAndPlatinumsOncePerGame()
         {

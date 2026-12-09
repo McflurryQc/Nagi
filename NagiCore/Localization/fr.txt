@@ -1113,6 +1113,12 @@ Commun
 Achievements
 Succès
 
+Last unlock {0}
+Dernier succès {0}
+
+Game page
+Page du jeu
+
 No unlocks yet
 Aucun succès débloqué
 

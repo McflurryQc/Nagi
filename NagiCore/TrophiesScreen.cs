@@ -98,8 +98,48 @@ namespace Nagi.Core
 
     public enum TrophiesFocus { Latest, Games }
 
+    public sealed class AchievementsPageModel : Observable
+    {
+        private ImageSource art;
+        private ImageSource logo;
+        private string lastUnlock;
+        private string share;
+        private bool complete;
+        private IReadOnlyList<TrophyGradeCount> grades;
+
+        public AchievementsPageModel(TrophySet game, TrophyTabModel tab)
+        {
+            GameId = game.GameId;
+            Name = game.Name;
+            Tab = tab;
+        }
+
+        public Guid GameId { get; }
+        public string Name { get; }
+        public TrophyTabModel Tab { get; }
+        public ImageSource Art { get => art; set => Set(ref art, value); }
+        public ImageSource Logo { get => logo; set => Set(ref logo, value); }
+        public string LastUnlock { get => lastUnlock; private set => Set(ref lastUnlock, value); }
+        public bool Complete { get => complete; private set => Set(ref complete, value); }
+        public string Share { get => share; private set => Set(ref share, value); }
+        public IReadOnlyList<TrophyGradeCount> Grades { get => grades; private set => Set(ref grades, value); }
+
+        public void Update(TrophySet set)
+        {
+            LastUnlock = set?.LastUnlock != null
+                ? Words.Say("Last unlock {0}", TrophyText.Since(set.LastUnlock.Value, DateTime.Now))
+                : Words.Say("No unlocks yet");
+            Complete = set != null && set.Total > 0 && set.Unlocked == set.Total;
+            Share = set == null ? null : Words.Say("{0}%", set.Share);
+            Grades = set == null ? new TrophyGradeCount[0] : TrophyText.Grades(new[] { set });
+        }
+    }
+
     public sealed class TrophiesModel : Observable
     {
+        private AchievementsPageModel page;
+        public AchievementsPageModel Page { get => page; set => Set(ref page, value); }
+
         private string summaryText;
         private IReadOnlyList<TrophyGradeCount> grades = new TrophyGradeCount[0];
         private bool hasTotals;
@@ -224,7 +264,7 @@ namespace Nagi.Core
     }
 
     // The Trophies section (NagiTrophiesHost, shown through NagiLive.TrophiesVisibility): the totals, the latest unlocks and
-    // every game with trophies. A opens a game's page on its Trophies tab; Start orders the games. Focus is drawn from
+    // every game with trophies. A opens its achievements page; Start orders the games. Focus is drawn from
     // the model; the host's NagiTrophiesFocus holds keyboard focus.
     public sealed class TrophiesScreen
     {
@@ -243,6 +283,7 @@ namespace Nagi.Core
         private readonly IPlayniteAPI api;
         private readonly LiveState live;
         private readonly TrophyStore store;
+        private readonly TrophyTab pageTab = new TrophyTab(standalone: true);
         private readonly TrophiesModel model = new TrophiesModel();
         private readonly Dictionary<string, ImageSource> pictures = new Dictionary<string, ImageSource>();
         private ContentControl host;
@@ -260,6 +301,7 @@ namespace Nagi.Core
             this.api = api;
             this.live = live;
             this.store = store;
+            pageTab.FocusMoved += () => FocusMoved?.Invoke();
             live.TrophiesVisibility = Visibility.Collapsed;
             store.Changed += () =>
             {
@@ -267,7 +309,8 @@ namespace Nagi.Core
             };
         }
 
-        // A game's page asked for, on its Trophies tab: the trophy to focus, or null for the actions.
+        public AchievementsPageModel Page => model.Page;
+
         public event Action<Guid, Trophy> GameRequested;
 
         public event Action FocusMoved;
@@ -276,7 +319,7 @@ namespace Nagi.Core
 
         public bool AtTop => !model.SortOpen && (focus == TrophiesFocus.Latest || !model.HasLatest && gameIndex == 0 || !model.HasGames);
 
-        public HintPlace HintPlace => model.SortOpen ? HintPlace.TrophiesOrder : model.HasGames ? HintPlace.Trophies : HintPlace.TrophiesEmpty;
+        public HintPlace HintPlace => Page != null ? pageTab.HintPlace : model.SortOpen ? HintPlace.TrophiesOrder : model.HasGames ? HintPlace.Trophies : HintPlace.TrophiesEmpty;
 
         public void Attach(Window window)
         {
@@ -288,6 +331,7 @@ namespace Nagi.Core
             }
 
             host.Content = model;
+            pageTab.Attach(host, "NagiAchievementsPageList");
         }
 
         private void FindFocusElement()
@@ -303,10 +347,14 @@ namespace Nagi.Core
             IsShown = shown;
             awaitingRefresh = shown;
             live.TrophiesVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
-            if (!shown) model.SortOpen = false;
+            if (!shown)
+            {
+                model.SortOpen = false;
+                if (Page != null) ClosePage();
+            }
         }
 
-        internal void RefreshAfterSwitch()
+        public void RefreshAfterSwitch()
         {
             awaitingRefresh = false;
             Refresh();
@@ -337,6 +385,23 @@ namespace Nagi.Core
         {
             var press = input.Kind == InputKind.Press;
             if (!press && input.Kind != InputKind.Repeat) return true;
+            if (Page != null)
+            {
+                if (pageTab.Model.HasDetail || pageTab.Model.ChoicesOpen) return pageTab.Handle(input);
+                switch (input.Action)
+                {
+                    case NagiAction.Back:
+                        if (press) ClosePage();
+                        break;
+                    case NagiAction.GameMenu:
+                        if (press) GameRequested?.Invoke(Page.GameId, null);
+                        break;
+                    default:
+                        pageTab.Handle(input);
+                        break;
+                }
+                return true;
+            }
             if (model.SortOpen) HandleOrder(input.Action, press);
             else HandleSection(input.Action, press);
             return true;
@@ -355,9 +420,9 @@ namespace Nagi.Core
                 case NagiAction.Confirm:
                     if (!press) break;
                     if (focus == TrophiesFocus.Latest && latestIndex < model.Latest.Count)
-                        GameRequested?.Invoke(model.Latest[latestIndex].Game.GameId, model.Latest[latestIndex].Trophy);
+                        OpenPage(model.Latest[latestIndex].Game, model.Latest[latestIndex].Trophy);
                     else if (focus == TrophiesFocus.Games && gameIndex < model.Games.Count)
-                        GameRequested?.Invoke(model.Games[gameIndex].GameId, null);
+                        OpenPage(model.Games[gameIndex].Game, null);
                     break;
                 case NagiAction.SortFilter:
                     if (!press || !model.HasGames) break;
@@ -366,6 +431,50 @@ namespace Nagi.Core
                     ShowFocus();
                     break;
             }
+        }
+
+        private void OpenPage(TrophySet set, Trophy focusRow)
+        {
+            if (focus == TrophiesFocus.Games) rememberedGame = set.GameId;
+            var page = new AchievementsPageModel(set, pageTab.Model);
+            model.Page = page;
+            live.SectionsVisibility = Visibility.Collapsed;
+            live.AchievementsBackVisibility = Visibility.Visible;
+            pageTab.Start(focusRow);
+            UpdatePage(set);
+
+            var game = api?.Database.Games.Get(set.GameId);
+            if (game == null || host == null) return;
+            var background = string.IsNullOrEmpty(game.BackgroundImage) ? null : api.Database.GetFullFilePath(game.BackgroundImage);
+            var logo = HomeGame.LogoPathFor(api, game);
+            var dispatcher = host.Dispatcher;
+            Task.Run(() =>
+            {
+                var art = ArtLoader.Decode(background, 1440);
+                var mark = ArtLoader.DecodeLogo(logo);
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (Page != page) return;
+                    page.Art = art;
+                    page.Logo = mark;
+                }));
+            }).ContinueWith(t => NagiLog.Error("Achievements: page art failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+        }
+
+        private void UpdatePage(TrophySet set)
+        {
+            if (Page == null) return;
+            Page.Update(set);
+            pageTab.Use(set);
+        }
+
+        private void ClosePage()
+        {
+            model.Page = null;
+            live.SectionsVisibility = Visibility.Visible;
+            live.AchievementsBackVisibility = Visibility.Collapsed;
+            pageTab.Start(null);
+            ShowFocus();
         }
 
         private void Move(NagiAction action)
@@ -447,11 +556,13 @@ namespace Nagi.Core
             model.Note = null;
             if (ReferenceEquals(sets, shownSets)) return;
             shownSets = sets;
+            if (Page != null) UpdatePage(sets.FirstOrDefault(s => s.GameId == Page.GameId));
             Build(sets);
         }
 
         private void Clear(string note)
         {
+            UpdatePage(null);
             shownSets = null;
             model.Note = note;
             model.HasTotals = false;
@@ -487,7 +598,7 @@ namespace Nagi.Core
 
         private string CoverOf(Guid gameId)
         {
-            var game = api.Database.Games.Get(gameId);
+            var game = api?.Database.Games.Get(gameId);
             return string.IsNullOrEmpty(game?.CoverImage) ? null : api.Database.GetFullFilePath(game.CoverImage);
         }
 
@@ -539,7 +650,7 @@ namespace Nagi.Core
 
         private void BringIntoView()
         {
-            if (host == null || focus != TrophiesFocus.Games || gameIndex >= model.Games.Count) return;
+            if (host == null || Page != null || focus != TrophiesFocus.Games || gameIndex >= model.Games.Count) return;
             var index = gameIndex;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {

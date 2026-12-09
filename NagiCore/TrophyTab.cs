@@ -127,18 +127,18 @@ namespace Nagi.Core
         public bool InList { get => inList; set => Set(ref inList, value); }
     }
 
-    // The game page's Trophies tab: the game's ring, grades and trophy list. Down from the actions enters the list; A shows
-    // a trophy large, Y reveals a hidden one until the tab is left, Start picks what to show and in what order.
     public sealed class TrophyTab
     {
         public const string FocusName = "NagiGamePageTrophiesFocus";
         public const string ListName = "NagiGamePageTrophyList";
         private const int PageSize = 24;
         private const double RowRoom = 8;
+        private const double FadeRoom = 64;
 
         private readonly TrophyPictures icons;
         private readonly HashSet<string> revealed = new HashSet<string>();
         private FrameworkElement details;
+        private string listName;
         private TrophySet set;
         private IReadOnlyList<Trophy> listed = new Trophy[0];
         private TrophyShow show;
@@ -147,8 +147,9 @@ namespace Nagi.Core
         private int choice;
         private Trophy wanted;
 
-        public TrophyTab(TrophyPictures icons = null)
+        public TrophyTab(TrophyPictures icons = null, bool standalone = false)
         {
+            Standalone = standalone;
             this.icons = icons ?? new TrophyPictures();
         }
 
@@ -159,6 +160,8 @@ namespace Nagi.Core
         // Asks the page to put focus back on its actions.
         public event Action LeftList;
 
+        public bool Standalone { get; }
+
         public bool InList => Model.InList;
 
         public bool Concealed => FocusedRow?.Concealed == true;
@@ -166,12 +169,17 @@ namespace Nagi.Core
         public HintPlace HintPlace =>
             Model.HasDetail ? (Model.Detail.Concealed ? HintPlace.TrophyDetailHidden : HintPlace.TrophyDetail)
             : Model.ChoicesOpen ? HintPlace.TrophiesOrder
+            : Standalone ? (Concealed ? HintPlace.AchievementsPageHidden : HintPlace.AchievementsPage)
             : Model.InList ? (Concealed ? HintPlace.GamePageTrophiesHidden : HintPlace.GamePageTrophies)
             : HintPlace.None;
 
         private TrophyRow FocusedRow => Model.InList && row < Model.Rows.Count ? Model.Rows[row] : null;
 
-        public void Attach(FrameworkElement detailsView) => details = detailsView;
+        public void Attach(FrameworkElement view, string itemsName = ListName)
+        {
+            details = view;
+            listName = itemsName;
+        }
 
         // A new page: All in the default order, nothing revealed; trophy, when given, is focused once the data is read.
         public void Start(Trophy focus)
@@ -180,6 +188,7 @@ namespace Nagi.Core
             order = TrophyListOrder.Default;
             revealed.Clear();
             wanted = focus;
+            if (Standalone) row = 0;
             set = null;
             Model.ChoicesOpen = false;
             Model.Detail = null;
@@ -215,7 +224,19 @@ namespace Nagi.Core
                     row = at;
                     EnsureRows(row);
                     Model.InList = true;
-                    TakeFocus();
+                    if (!Standalone) TakeFocus();
+                }
+            }
+
+            if (Standalone)
+            {
+                Model.InList = listed.Count > 0;
+                if (set == null) Model.ChoicesOpen = false;
+                if (Model.HasDetail)
+                {
+                    var detail = FocusedRow;
+                    Model.Detail = detail != null && TrophyListing.Key(detail.Trophy) == TrophyListing.Key(Model.Detail.Trophy)
+                        ? detail : null;
                 }
             }
 
@@ -262,7 +283,7 @@ namespace Nagi.Core
                     if (!Model.InList) return false;
                     if (acts)
                     {
-                        if (row == 0) Leave();
+                        if (row == 0 && !Standalone) Leave();
                         else MoveTo(row - 1);
                     }
 
@@ -281,6 +302,7 @@ namespace Nagi.Core
                     return true;
                 case NagiAction.PreviousTab:
                 case NagiAction.NextTab:
+                    if (Standalone) return true;
                     if (press && Model.InList) Leave();
                     return false;
                 default:
@@ -355,7 +377,8 @@ namespace Nagi.Core
             Model.ChoicesOpen = false;
             row = 0;
             List(null);
-            if (Model.Rows.Count == 0 && Model.InList) Leave();
+            if (Standalone) Model.InList = Model.Rows.Count > 0;
+            else if (Model.Rows.Count == 0 && Model.InList) Leave();
             ShowFocus();
             ScrollToTop();
         }
@@ -438,15 +461,15 @@ namespace Nagi.Core
             var index = row;
             details.Dispatcher.BeginInvoke(new Action(() =>
             {
-                var list = VisualTree.Named<ItemsControl>(details, ListName);
+                var list = VisualTree.Named<ItemsControl>(details, listName);
                 if (list?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement item)
-                    item.BringIntoView(new Rect(-RowRoom, -RowRoom, item.ActualWidth + 2 * RowRoom, item.ActualHeight + 2 * RowRoom));
+                    item.BringIntoView(new Rect(-RowRoom, -RowRoom, item.ActualWidth + 2 * RowRoom, item.ActualHeight + 2 * RowRoom + (Standalone ? FadeRoom : 0)));
             }), DispatcherPriority.Loaded);
         }
 
         private void ScrollToTop() => details?.Dispatcher.BeginInvoke(new Action(() =>
         {
-            var list = VisualTree.Named<ItemsControl>(details, ListName);
+            var list = VisualTree.Named<ItemsControl>(details, listName);
             (list?.Parent as ScrollViewer)?.ScrollToTop();
         }), DispatcherPriority.Loaded);
     }

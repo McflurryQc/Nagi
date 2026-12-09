@@ -141,12 +141,11 @@ namespace Nagi.Core
             trophies = trophiesScreen;
             refresh[NagiScreen.Trophies] = trophies.RefreshAfterSwitch;
             trophies.FocusMoved += ShowHints;
-            trophies.GameRequested += (gameId, trophy) =>
+            trophies.GameRequested += (gameId, _) =>
             {
                 if (playnite == null) return;
-                page.OpenNextOn(GamePageTab.Trophies, trophy);
+                page.OpenNextOn(GamePageTab.Overview, null);
                 if (playnite.OpenDetails(gameId)) restoreOnActivate = true;
-                else page.OpenNextOn(GamePageTab.Overview, null);
             };
         }
 
@@ -359,7 +358,7 @@ namespace Nagi.Core
             else if (sessionCard.IsOpen) hints.Show(HintPlace.SessionCard, false, sessionCard.ActionLabel);
             else if (runningView.IsOpen) hints.Show(HintPlace.RunningGame, false, runningView.ActionLabel);
             else if (page.IsOpen) hints.Show(page.HintPlace, false, page.ActionLabel);
-            else if (InTopBar()) hints.Show(Battery != null && Battery.IsOpen ? HintPlace.TopBarCard : HintPlace.TopBar);
+            else if (!OnAchievementsPage && InTopBar()) hints.Show(Battery != null && Battery.IsOpen ? HintPlace.TopBarCard : HintPlace.TopBar);
             else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf);
             else if (Current == NagiScreen.Friends && friends != null) hints.Show(friends.HintPlace);
             else if (Current == NagiScreen.Trophies && trophies != null) hints.Show(trophies.HintPlace);
@@ -417,6 +416,7 @@ namespace Nagi.Core
         private bool Handle(NagiInput input)
         {
             if (!ScreenInFront()) return false;
+            if (OnAchievementsPage) return trophies.Handle(input);
             var acts = input.Kind == InputKind.Press || input.Kind == InputKind.Repeat;
             switch (input.Action)
             {
@@ -497,6 +497,8 @@ namespace Nagi.Core
             if (!Battery.Shown.Visible && Keyboard.FocusedElement is FrameworkElement focused && focused.Name == ControllerBattery.PillName) FocusTopBar();
             ShowHints();
         }
+
+        private bool OnAchievementsPage => Current == NagiScreen.Trophies && trophies?.Page != null;
 
         private bool InTopBar() =>
             topBarElement != null && Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(topBarElement, focused);
