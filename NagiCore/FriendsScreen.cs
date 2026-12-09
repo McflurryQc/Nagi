@@ -15,11 +15,12 @@ namespace Nagi.Core
         private bool isFocused;
         private int unread;
 
-        public FriendTile(SteamFriend friend, FriendFace face, string line)
+        public FriendTile(SteamFriend friend, FriendFace face, DateTime now)
         {
             Friend = friend;
             Face = face;
-            Line = line;
+            Line = FriendsText.StateLine(friend, now);
+            OfflineLine = IsOffline ? FriendsText.OfflineLine(friend, now) : null;
         }
 
         public SteamFriend Friend { get; }
@@ -28,6 +29,8 @@ namespace Nagi.Core
         public string Line { get; }
         public bool InGame => Friend.InGame;
         public bool IsOffline => !Friend.IsOnline;
+        public int Span => InGame ? 2 : 1;
+        public string OfflineLine { get; }
 
         public int Unread
         {
@@ -77,7 +80,7 @@ namespace Nagi.Core
         public RecentGameRow(RecentGame game)
         {
             Name = game.Name;
-            Line = Words.Say("{0} in the last two weeks", FriendsText.Hours(game.TwoWeeksMinutes));
+            Line = FriendsText.Hours(game.TwoWeeksMinutes);
         }
 
         public string Name { get; }
@@ -160,7 +163,6 @@ namespace Nagi.Core
         private bool meFocused;
         private string summary;
         private string notice;
-        private IReadOnlyList<FriendTile> tiles = new FriendTile[0];
         private bool statusOpen;
         private IReadOnlyList<StatusChoice> statuses = new StatusChoice[0];
         private FriendProfileView profile;
@@ -178,7 +180,14 @@ namespace Nagi.Core
         public bool MeFocused { get => meFocused; set => Set(ref meFocused, value); }
         public string Summary { get => summary; set => Set(ref summary, value); }
         public string Notice { get => notice; set => Set(ref notice, value); }
-        public IReadOnlyList<FriendTile> Tiles { get => tiles; set => Set(ref tiles, value); }
+        public IReadOnlyList<FriendTile> Tiles { get; private set; } = Array.Empty<FriendTile>();
+        public IReadOnlyList<FriendTile> Online { get; private set; } = Array.Empty<FriendTile>();
+        public IReadOnlyList<FriendTile> Offline { get; private set; } = Array.Empty<FriendTile>();
+        public bool HasOnline => Online.Count > 0;
+        public bool HasOffline => Offline.Count > 0;
+        public string OnlineHeading => Words.Say("Online · {0}", Online.Count);
+        public string OfflineHeading => Words.Say("Offline · {0}", Offline.Count);
+        internal FriendsLayout Layout { get; private set; } = new FriendsLayout(Array.Empty<int>(), 0);
         public bool StatusOpen { get => statusOpen; set => Set(ref statusOpen, value); }
         public IReadOnlyList<StatusChoice> Statuses { get => statuses; set => Set(ref statuses, value); }
 
@@ -194,26 +203,33 @@ namespace Nagi.Core
 
         public bool ProfileOpen => profile != null;
 
+        public void SetTiles(IEnumerable<FriendTile> friends)
+        {
+            var groups = friends.ToLookup(tile => tile.IsOffline);
+            Online = groups[false].ToArray();
+            Offline = groups[true].ToArray();
+            Tiles = Online.Concat(Offline).ToArray();
+            Layout = new FriendsLayout(Online.Select(tile => tile.Span), Offline.Count);
+
+            Notify(nameof(Tiles));
+            Notify(nameof(Online));
+            Notify(nameof(Offline));
+            Notify(nameof(HasOnline));
+            Notify(nameof(HasOffline));
+            Notify(nameof(OnlineHeading));
+            Notify(nameof(OfflineHeading));
+        }
+
+        public int RestoreFocus(ulong rememberedFriend, int previousIndex)
+        {
+            for (var i = 0; i < Tiles.Count; i++)
+                if (Tiles[i].Friend.SteamId == rememberedFriend) return i;
+
+            return Math.Min(previousIndex, Math.Max(0, Tiles.Count - 1));
+        }
+
         // Focus marks show only while the section has keyboard focus, not while the top bar does.
         public bool Active { get => active; set => Set(ref active, value); }
-    }
-
-    public static class FriendsGrid
-    {
-        public const int Columns = 5;
-
-        public static int Step(int index, int count, NagiAction action)
-        {
-            if (count == 0) return -1;
-            switch (action)
-            {
-                case NagiAction.MoveLeft: return index % Columns == 0 ? index : index - 1;
-                case NagiAction.MoveRight: return index % Columns == Columns - 1 || index + 1 >= count ? index : index + 1;
-                case NagiAction.MoveUp: return index - Columns;
-                case NagiAction.MoveDown: return index + Columns < count ? index + Columns : (index / Columns < (count - 1) / Columns ? count - 1 : index);
-                default: return index;
-            }
-        }
     }
 
     // The Friends section (NagiFriendsHost, shown through NagiLive.FriendsVisibility): the player's own card with their Steam
@@ -224,6 +240,7 @@ namespace Nagi.Core
         public const string HostName = "NagiFriendsHost";
         public const string FocusName = "NagiFriendsFocus";
         public const string GridName = "NagiFriendsGrid";
+        private const string OfflineGridName = "NagiFriendsOffline";
         private const double RingRoom = 8;
 
         public static readonly int[] StatusOrder = { SteamRules.Online, SteamRules.Away, SteamRules.Invisible, SteamRules.Offline };
@@ -232,6 +249,7 @@ namespace Nagi.Core
         private readonly LiveState live;
         private readonly SteamAccount steam;
         private readonly FriendsOnGames names;
+        private readonly SteamLibraryIndex steamLibrary;
         private readonly FriendsModel model = new FriendsModel();
         private ContentControl host;
         private FrameworkElement focusElement;
@@ -242,11 +260,12 @@ namespace Nagi.Core
         private bool awaitingRefresh;
         private string shownSignature;
 
-        public FriendsScreen(LiveState live, SteamAccount steam, FriendsOnGames names)
+        public FriendsScreen(LiveState live, SteamAccount steam, FriendsOnGames names, SteamLibraryIndex steamLibrary)
         {
             this.live = live;
             this.steam = steam;
             this.names = names;
+            this.steamLibrary = steamLibrary;
             live.FriendsVisibility = Visibility.Collapsed;
             steam.Connection.Changed += () => Refresh(false);
             steam.Chat.Changed += ShowUnread;
@@ -385,7 +404,7 @@ namespace Nagi.Core
             }
             else if (focus == FriendsFocus.Tile)
             {
-                var next = FriendsGrid.Step(tileIndex, count, action);
+                var next = model.Layout.Step(tileIndex, action);
                 if (next < 0)
                 {
                     if (!model.SignedIn) return;
@@ -395,7 +414,6 @@ namespace Nagi.Core
             }
             else return;
 
-            if (focus == FriendsFocus.Tile && tileIndex < count) rememberedFriend = model.Tiles[tileIndex].Friend.SteamId;
             ShowFocus();
         }
 
@@ -527,7 +545,7 @@ namespace Nagi.Core
             model.SignedIn = steam.SignedIn;
             if (!steam.SignedIn)
             {
-                model.Tiles = new FriendTile[0];
+                model.SetTiles(Array.Empty<FriendTile>());
                 model.Me = null;
                 model.Message = Words.Say("Sign in to Steam to see your friends");
                 model.HasButton = true;
@@ -545,15 +563,14 @@ namespace Nagi.Core
             var chosen = steam.Connection.ChosenStatus;
             model.MyStatus = Words.Say(StatusLabels[Math.Max(0, Array.IndexOf(StatusOrder, chosen))]);
             foreach (var friend in friends.Where(f => f.InGame)) friend.GameName = names.GameNameOf(friend);
-            model.Tiles = friends.Select(f => new FriendTile(f, new FriendFace(f, steam.Avatars), FriendsText.StateLine(f, now))).ToList();
+            model.SetTiles(friends.Select(f => new FriendTile(f, new FriendFace(f, steam.Avatars), now)));
             ShowUnread();
             model.Summary = friends.Count == 0 ? null : FriendsText.Summary(friends);
             var hiding = SteamRules.ForSession(chosen) < 0;
             model.Notice = state == SteamState.Reconnecting ? Words.Say("Reconnecting to Steam…")
                 : hiding ? Words.Say("Friends' statuses are hidden while you are {0}", model.MyStatus) : null;
             model.Message = !steam.Friends.HasList ? Words.Say("Loading friends…") : friends.Count == 0 ? Words.Say("No friends on Steam yet") : null;
-            var kept = model.Tiles.Select((t, i) => new { t, i }).FirstOrDefault(x => x.t.Friend.SteamId == rememberedFriend);
-            tileIndex = kept != null ? kept.i : Math.Min(tileIndex, Math.Max(0, model.Tiles.Count - 1));
+            tileIndex = model.RestoreFocus(rememberedFriend, tileIndex);
             if (focus == FriendsFocus.Button || focus == FriendsFocus.Tile && model.Tiles.Count == 0) focus = model.Tiles.Count == 0 ? FriendsFocus.Me : FriendsFocus.Tile;
             if (model.ProfileOpen) FillProfile(model.Profile);
             ShowFocus();
@@ -565,10 +582,12 @@ namespace Nagi.Core
         }
 
         private static string Signature(List<SteamFriend> friends, SteamState state, int chosen) =>
-            state + "|" + chosen + "|" + string.Join(";", friends.Select(f => f.SteamId + ":" + f.Name + ":" + f.State + ":" + f.StateKnown + ":" + f.AppId + ":" + f.GameName + ":" + f.AvatarUrl));
+            state + "|" + chosen + "|" + string.Join(";", friends.Select(f => f.SteamId + ":" + f.Name + ":" + f.State + ":" + f.StateKnown + ":" + f.AppId + ":" + f.GameName + ":" + f.AvatarUrl + ":" + f.LastOnline?.Ticks));
 
         private void ShowFocus()
         {
+            if (focus == FriendsFocus.Tile && tileIndex < model.Tiles.Count)
+                rememberedFriend = model.Tiles[tileIndex].Friend.SteamId;
             model.ButtonFocused = focus == FriendsFocus.Button;
             model.MeFocused = focus == FriendsFocus.Me && !model.StatusOpen;
             for (var i = 0; i < model.Tiles.Count; i++) model.Tiles[i].IsFocused = focus == FriendsFocus.Tile && i == tileIndex;
@@ -582,9 +601,11 @@ namespace Nagi.Core
             if (host == null || focus != FriendsFocus.Tile || tileIndex >= model.Tiles.Count) return;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (!IsShown) return;
-                var grid = VisualTree.Named<ItemsControl>(host, GridName);
-                if (grid?.ItemContainerGenerator.ContainerFromIndex(tileIndex) is FrameworkElement tile)
+                if (!IsShown || focus != FriendsFocus.Tile || tileIndex >= model.Tiles.Count) return;
+                var focused = model.Tiles[tileIndex];
+                var grid = focused.IsOffline ? VisualTree.Named<ItemsControl>(host, OfflineGridName) : null;
+                grid = grid ?? VisualTree.Named<ItemsControl>(host, GridName);
+                if (grid?.ItemContainerGenerator.ContainerFromItem(focused) is FrameworkElement tile)
                     tile.BringIntoView(new Rect(-RingRoom, -RingRoom, tile.ActualWidth + 2 * RingRoom, tile.ActualHeight + RingRoom));
             }), DispatcherPriority.Loaded);
         }

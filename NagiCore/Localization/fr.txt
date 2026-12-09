@@ -921,9 +921,6 @@ AMIS QUI Y JOUENT · {0}
 {0} min
 {0} min
 
-{0} in the last two weeks
-{0} ces deux dernières semaines
-
 In a game
 En jeu
 
@@ -938,6 +935,12 @@ Occupé
 
 Offline
 Hors ligne
+
+Online · {0}
+En ligne · {0}
+
+Offline · {0}
+Hors ligne · {0}
 
 Last online {0}
 Vu en ligne {0}

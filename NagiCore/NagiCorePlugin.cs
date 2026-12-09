@@ -210,14 +210,15 @@ namespace Nagi.Core
         // Home and the game page, and the activity pop-ups.
         private void StartFriends(IPlayniteAPI api, Application app, LiveState live, SettingsScreen settingsScreen)
         {
-            var onGames = new FriendsOnGames(steam, SteamLibraryNames(api));
+            var steamLibrary = new SteamLibraryIndex(() => api.Database.Games, api.Database.GetFullFilePath);
+            var onGames = new FriendsOnGames(steam, steamLibrary);
             home.Friends = onGames;
             library.Friends = onGames;
             page.Friends = onGames;
             onGames.Watch(() => home.ShownGames);
             onGames.Watch(() => new[] { library.ShownGame });
             onGames.Watch(() => page.ShownGames);
-            var friendsScreen = new FriendsScreen(live, steam, onGames);
+            var friendsScreen = new FriendsScreen(live, steam, onGames, steamLibrary);
             var signInScreen = new SteamSignInScreen(live, steam);
             var chat = new ChatScreen(live, steam, onGames, Input, () => shell.ChatInFront);
             shell.UseFriends(friendsScreen, signInScreen, chat);
@@ -329,25 +330,6 @@ namespace Nagi.Core
             {
                 if (itadRow != null) settingsScreen.Refresh(itadRow);
             }));
-        }
-
-        // Steam app ids of Playnite's Steam games, for the names of the games friends play; built again every 5 minutes.
-        private static Func<uint, string> SteamLibraryNames(IPlayniteAPI api)
-        {
-            Dictionary<uint, string> names = null;
-            var builtAt = DateTime.MinValue;
-            return appId =>
-            {
-                if (names == null || DateTime.UtcNow - builtAt > TimeSpan.FromMinutes(5))
-                {
-                    names = new Dictionary<uint, string>();
-                    foreach (var game in api.Database.Games.Where(g => g.PluginId == SteamAppIds.SteamLibrary))
-                        if (uint.TryParse(game.GameId, out var id) && !names.ContainsKey(id) && !string.IsNullOrEmpty(game.Name)) names[id] = game.Name;
-                    builtAt = DateTime.UtcNow;
-                }
-
-                return names.TryGetValue(appId, out var name) ? name : null;
-            };
         }
 
         // Applies settings everywhere; the Themes screen also passes unsaved ones to preview them.

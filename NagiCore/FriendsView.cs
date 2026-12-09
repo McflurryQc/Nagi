@@ -143,8 +143,12 @@ namespace Nagi.Core
                 case FriendState.Busy: return Words.Say("Busy");
             }
 
-            return friend.LastOnline == null ? Words.Say("Offline") : Words.Say("Last online {0}", MetaText.Ago(friend.LastOnline.Value.ToLocalTime(), now));
+            var offline = OfflineLine(friend, now);
+            return offline == null ? Words.Say("Offline") : Words.Say("Last online {0}", offline);
         }
+
+        public static string OfflineLine(SteamFriend friend, DateTime now) =>
+            friend.LastOnline == null ? null : MetaText.Ago(friend.LastOnline.Value.ToLocalTime(), now);
 
         public static string Summary(IList<SteamFriend> friends)
         {
@@ -158,13 +162,13 @@ namespace Nagi.Core
     public sealed class FriendsOnGames
     {
         private readonly SteamAccount steam;
-        private readonly Func<uint, string> libraryName;
+        private readonly SteamLibraryIndex library;
         private readonly List<Func<IEnumerable<HomeGame>>> shown = new List<Func<IEnumerable<HomeGame>>>();
 
-        public FriendsOnGames(SteamAccount steam, Func<uint, string> libraryName)
+        public FriendsOnGames(SteamAccount steam, SteamLibraryIndex library)
         {
             this.steam = steam;
-            this.libraryName = libraryName;
+            this.library = library;
             steam.Connection.Changed += RefreshShown;
             steam.Connection.LoginChanged += RefreshShown;
         }
@@ -199,7 +203,7 @@ namespace Nagi.Core
             }
         }
 
-        public string GameNameOf(SteamFriend friend) => FriendsText.GameName(friend, libraryName, RecentName, steam.AppDetails.Name);
+        public string GameNameOf(SteamFriend friend) => FriendsText.GameName(friend, library.NameOf, RecentName, steam.AppDetails.Name);
 
         private string RecentName(uint appId) => SteamWeb.NameIn(steam.Games.Snapshot(), appId);
 

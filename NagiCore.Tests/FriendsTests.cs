@@ -1,14 +1,18 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Playnite.SDK.Models;
 using Xunit;
 
 namespace Nagi.Core.Tests
 {
-    public class FriendsTests
+    public class FriendsTests : IDisposable
     {
+        public void Dispose() => Words.Use("en");
+
         private static SteamFriend Friend(ulong id, string name, FriendState state, uint appId = 0, bool known = true) =>
             new SteamFriend { SteamId = id, Name = name, State = state, AppId = appId, StateKnown = known };
 
@@ -69,6 +73,82 @@ namespace Nagi.Core.Tests
             Assert.Equal("Counter-Strike", FriendsText.GameName(new SteamFriend { AppId = 10 }, library, recent, store));
             Assert.Null(FriendsText.GameName(new SteamFriend { AppId = 20 }, library, recent, store));
             Assert.Null(FriendsText.GameName(new SteamFriend(), library, recent, store));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void TheLibraryIndexFindsSteamAndLinkedGamesAndFavorsTheSteamCopy(bool steamFirst)
+        {
+            var gogPlugin = Guid.NewGuid();
+            var steam = new Game("Steam copy")
+            {
+                Id = Guid.NewGuid(), PluginId = SteamAppIds.SteamLibrary, GameId = "570", BackgroundImage = "steam.jpg"
+            };
+            var gogCopy = LinkedGame("GOG copy", gogPlugin, 570);
+            var gogOnly = LinkedGame("GOG game", gogPlugin, 440);
+            var unrelated = new Game("Unrelated") { PluginId = gogPlugin, GameId = "10" };
+            var games = new[] { gogCopy, gogOnly, steam, unrelated };
+            if (steamFirst) Array.Reverse(games);
+
+            var index = new SteamLibraryIndex(() => games, path => Path.Combine(@"C:\Library", path));
+
+            Assert.Equal(steam.Id, index.Find(570).GameId);
+            Assert.Equal("Steam copy", index.Find(570).Name);
+            Assert.Equal(@"C:\Library\steam.jpg", index.Find(570).BackgroundPath);
+            Assert.Equal(gogOnly.Id, index.Find(440).GameId);
+            Assert.Equal("GOG game", index.Find(440).Name);
+            Assert.Null(index.Find(440).BackgroundPath);
+            Assert.Null(index.Find(10));
+            Assert.Equal("Steam copy", FriendsText.GameName(new SteamFriend { AppId = 570 }, index.NameOf));
+            Assert.Equal("Reported name", FriendsText.GameName(new SteamFriend { AppId = 570, GameName = "Reported name" }, index.NameOf));
+            Assert.Equal("Recent name", FriendsText.GameName(new SteamFriend { AppId = 10 }, index.NameOf, _ => "Recent name"));
+        }
+
+        private static Game LinkedGame(string name, Guid plugin, int appId) => new Game(name)
+        {
+            Id = Guid.NewGuid(),
+            PluginId = plugin,
+            Links = new ObservableCollection<Link> { new Link("Steam", "https://store.steampowered.com/app/" + appId + "/") }
+        };
+
+        [Fact]
+        public void TheLibraryIndexRebuildsAtMostOnceEveryFiveMinutes()
+        {
+            var now = new DateTime(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc);
+            var game = new Game("Before") { PluginId = SteamAppIds.SteamLibrary, GameId = "570" };
+            var reads = 0;
+            var index = new SteamLibraryIndex(() => { reads++; return new[] { game }; }, path => path, () => now);
+
+            Assert.Equal("Before", index.NameOf(570));
+            game.Name = "After";
+            now = now.AddMinutes(5).AddTicks(-1);
+            Assert.Equal("Before", index.NameOf(570));
+            Assert.Null(index.Find(440));
+            Assert.Equal(1, reads);
+
+            now = now.AddTicks(1);
+            Assert.Equal("After", index.NameOf(570));
+            Assert.Equal(2, reads);
+        }
+
+        [Theory]
+        [InlineData("en", "3 h ago", "Last online 3 h ago", "2.5 h")]
+        [InlineData("fr", "il y a 3 h", "Vu en ligne il y a 3 h", "2,5 h")]
+        public void OfflineTilesUseTimeAloneAndRecentGamesUseHoursAlone(string language, string offline, string state, string hours)
+        {
+            Words.Use(language);
+            var now = new DateTime(2026, 12, 8, 12, 0, 0, DateTimeKind.Local);
+            var friend = Friend(1, "Sam", FriendState.Offline);
+            friend.LastOnline = now.AddHours(-3).ToUniversalTime();
+            var tile = new FriendTile(friend, new FriendFace(friend, null), now);
+
+            Assert.Equal(offline, FriendsText.OfflineLine(friend, now));
+            Assert.Equal(offline, tile.OfflineLine);
+            Assert.Equal(state, new FriendProfileView(tile).Line);
+            Assert.Equal(hours, new RecentGameRow(new RecentGame { TwoWeeksMinutes = 150 }).Line);
+            friend.LastOnline = null;
+            Assert.Null(FriendsText.OfflineLine(friend, now));
         }
 
         [Fact]
@@ -274,16 +354,102 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void TheFriendsGridStopsAtItsEdges()
+        public void ASecondWideTileWrapsWhenOnlyOneColumnRemains()
         {
-            Assert.Equal(0, FriendsGrid.Step(0, 7, NagiAction.MoveLeft));
-            Assert.Equal(4, FriendsGrid.Step(4, 7, NagiAction.MoveRight));
-            Assert.Equal(6, FriendsGrid.Step(6, 7, NagiAction.MoveRight));
-            Assert.Equal(-4, FriendsGrid.Step(1, 7, NagiAction.MoveUp));
-            Assert.Equal(6, FriendsGrid.Step(3, 7, NagiAction.MoveDown));
-            Assert.Equal(6, FriendsGrid.Step(1, 7, NagiAction.MoveDown));
-            Assert.Equal(5, FriendsGrid.Step(5, 7, NagiAction.MoveDown));
+            var layout = new FriendsLayout(new[] { 2, 2, 2, 1 }, 0);
+
+            Assert.Equal(2, layout.Step(0, NagiAction.MoveDown));
+            Assert.Equal(0, layout.Step(2, NagiAction.MoveUp));
+            Assert.Equal(3, layout.Step(1, NagiAction.MoveDown));
+            Assert.Equal(2, layout.Step(2, NagiAction.MoveLeft));
         }
+
+        [Fact]
+        public void DownCrossesIntoOfflineAndUpReturnsByColumnPosition()
+        {
+            var layout = new FriendsLayout(new[] { 2, 2, 1, 1, 2, 2 }, 6);
+
+            Assert.Equal(10, layout.Step(5, NagiAction.MoveDown));
+            Assert.Equal(5, layout.Step(10, NagiAction.MoveUp));
+            Assert.Equal(4, layout.Step(8, NagiAction.MoveUp));
+        }
+
+        [Fact]
+        public void TheOfflineGroupStartsAtTheFirstRowWhenNobodyIsOnline()
+        {
+            var layout = new FriendsLayout(Array.Empty<int>(), 7);
+
+            Assert.Equal(-1, layout.Step(0, NagiAction.MoveUp));
+            Assert.Equal(6, layout.Step(4, NagiAction.MoveDown));
+            Assert.Equal(0, layout.Step(6, NagiAction.MoveUp));
+        }
+
+        [Fact]
+        public void RightStopsAtTheRowEndEvenWhenATileWouldNotFit()
+        {
+            var layout = new FriendsLayout(new[] { 2, 2, 2 }, 7);
+
+            Assert.Equal(1, layout.Step(0, NagiAction.MoveRight));
+            Assert.Equal(1, layout.Step(1, NagiAction.MoveRight));
+            Assert.Equal(2, layout.Step(2, NagiAction.MoveRight));
+            Assert.Equal(8, layout.Step(8, NagiAction.MoveRight));
+        }
+
+        [Fact]
+        public void AShortOfflineRowHasTheCardAboveAndNothingBelow()
+        {
+            var layout = new FriendsLayout(Array.Empty<int>(), 3);
+
+            Assert.Equal(-1, layout.Step(2, NagiAction.MoveUp));
+            Assert.Equal(2, layout.Step(2, NagiAction.MoveDown));
+            Assert.Equal(1, layout.Step(2, NagiAction.MoveLeft));
+        }
+
+        [Theory]
+        [InlineData("en", "Online · 4", "Offline · 1")]
+        [InlineData("fr", "En ligne · 4", "Hors ligne · 1")]
+        public void TheFriendsModelKeepsTheFriendListOrderWithinEachGroup(string language, string online, string offline)
+        {
+            Words.Use(language);
+            var model = new FriendsModel();
+            Assert.False(model.HasOnline);
+            Assert.False(model.HasOffline);
+
+            SetTiles(model, Friend(1, "Riley", FriendState.Offline), Friend(2, "Sam", FriendState.Online),
+                Friend(3, "Alex", FriendState.Online, 570), Friend(4, "Jordan", FriendState.Away), Friend(5, "Casey", FriendState.Busy));
+
+            Assert.True(model.HasOnline);
+            Assert.True(model.HasOffline);
+            Assert.Equal(online, model.OnlineHeading);
+            Assert.Equal(offline, model.OfflineHeading);
+            Assert.Equal(new[] { "Alex", "Sam", "Casey", "Jordan" }, model.Online.Select(tile => tile.Name));
+            Assert.Equal(new[] { 2, 1, 1, 1 }, model.Online.Select(tile => tile.Span));
+            Assert.Equal("Riley", Assert.Single(model.Offline).Name);
+            Assert.Equal(model.Online.Concat(model.Offline), model.Tiles);
+        }
+
+        [Fact]
+        public void TheRememberedFriendKeepsFocusWhenARefreshMovesThemOffline()
+        {
+            var model = new FriendsModel();
+            var sam = Friend(1, "Sam", FriendState.Online);
+            var alex = Friend(2, "Alex", FriendState.Online, 570);
+            var riley = Friend(3, "Riley", FriendState.Offline);
+            SetTiles(model, sam, alex, riley);
+            const int focusedIndex = 1;
+            var remembered = model.Tiles[focusedIndex].Friend.SteamId;
+            Assert.Equal(sam.SteamId, remembered);
+
+            SetTiles(model, Friend(1, "Sam", FriendState.Offline), alex, riley);
+
+            var restored = model.RestoreFocus(remembered, focusedIndex);
+            Assert.Equal(2, restored);
+            Assert.Equal(remembered, model.Tiles[restored].Friend.SteamId);
+            Assert.Contains(model.Tiles[restored], model.Offline);
+        }
+
+        private static void SetTiles(FriendsModel model, params SteamFriend[] friends) =>
+            model.SetTiles(FriendOrder.Sort(friends).Select(friend => new FriendTile(friend, new FriendFace(friend, null), DateTime.Now)));
 
         [Fact]
         public void APopUpWaitingWithTheSameKeyGivesWayToTheNewerOne()
