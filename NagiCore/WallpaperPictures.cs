@@ -9,7 +9,13 @@ namespace Nagi.Core
     internal sealed class WallpaperPicture
     {
         public BitmapSource Image { get; }
+        public BitmapSource Frost { get; private set; }
         public double Luminance { get; }
+
+        internal void PrepareGlass()
+        {
+            if (Frost == null) Frost = GlassPicture.Blur(Image, GlassTone.None);
+        }
         public WallpaperPicture(BitmapSource image, double luminance) { Image = image; Luminance = luminance; }
     }
 
@@ -39,17 +45,22 @@ namespace Nagi.Core
             return native <= 0 ? null : ArtLoader.Decode(path, Math.Min(native, width));
         }
 
-        public Task<WallpaperPicture> Load(string path, int width) => Task.Run(() =>
+        public Task<WallpaperPicture> Load(string path, int width, bool glass = false) => Task.Run(() =>
         {
             if (!File.Exists(path)) return null;
             var key = path + "|" + File.GetLastWriteTimeUtc(path).Ticks + "|" + width;
             lock (cache)
             {
                 var found = cache.Get(key);
-                if (found != null) return found;
+                if (found != null)
+                {
+                    if (glass) found.PrepareGlass();
+                    return found;
+                }
                 var image = Decode(path, width);
                 if (image == null) return null;
                 var picture = new WallpaperPicture(image, Measure(image));
+                if (glass) picture.PrepareGlass();
                 cache.Add(key, picture);
                 return picture;
             }

@@ -98,8 +98,8 @@
 
     <ControlTemplate x:Key="NagiWallpaperLayersTemplate" TargetType="Control">
         <Grid ClipToBounds="True">
-            <Rectangle Fill="{DynamicResource NagiWallpaperLayerA}" />
-            <Rectangle Fill="{DynamicResource NagiWallpaperLayerB}" />
+            <Rectangle x:Name="LayerA" Fill="{DynamicResource NagiWallpaperLayerA}" />
+            <Rectangle x:Name="LayerB" Fill="{DynamicResource NagiWallpaperLayerB}" />
             <Border Background="{DynamicResource NagiBackgroundBrush}" Opacity="{DynamicResource NagiWallpaperVeil}" />
             <Border Background="{DynamicResource NagiBackgroundBrush}" Opacity="{DynamicResource NagiWallpaperVeil}">
                 <Border.OpacityMask>
@@ -110,6 +110,12 @@
                 </Border.OpacityMask>
             </Border>
         </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="Tag" Value="Frost">
+                <Setter TargetName="LayerA" Property="Fill" Value="{DynamicResource NagiWallpaperFrostA}" />
+                <Setter TargetName="LayerB" Property="Fill" Value="{DynamicResource NagiWallpaperFrostB}" />
+            </Trigger>
+        </ControlTemplate.Triggers>
     </ControlTemplate>
 
     <ControlTemplate x:Key="NagiBackdropTemplate" TargetType="Control">
@@ -184,6 +190,11 @@
         <Setter Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource NagiGlassBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <Style x:Key="NagiGlassCardStyle" TargetType="Border">
+        <Setter Property="Tag" Value="NagiGlassCard" />
+        <Setter Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
     </Style>
 
     <Style x:Key="NagiBadgePillStyle" TargetType="Border" BasedOn="{StaticResource NagiGlassStyle}">

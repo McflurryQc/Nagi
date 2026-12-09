@@ -200,7 +200,6 @@
     <DataTemplate x:Key="NagiActivityTemplate">
         <Grid Background="Transparent" TextElement.FontFamily="{DynamicResource NagiFont}"
               TextElement.Foreground="{DynamicResource NagiInkBrush}" ClipToBounds="True">
-            <Control Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" IsHitTestVisible="False" />
             <DockPanel Margin="96,140,96,100">
                 <Grid DockPanel.Dock="Top" Margin="0,0,0,24">
                     <Grid.ColumnDefinitions>
@@ -2729,10 +2728,7 @@
 
     <DataTemplate x:Key="NagiAchievementRowTemplate">
         <Grid Height="80" Margin="0,0,0,10">
-            <Border CornerRadius="16" Padding="10,0,22,0">
-                <Border.Background>
-                    <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.07" />
-                </Border.Background>
+            <Border Style="{DynamicResource NagiGlassCardStyle}" CornerRadius="16" Padding="10,0,22,0">
                 <DockPanel VerticalAlignment="Center">
                     <Grid DockPanel.Dock="Left" Width="60" Height="60">
                         <Border x:Name="Placeholder" CornerRadius="10">
@@ -2885,8 +2881,7 @@
     </DataTemplate>
     <DataTemplate x:Key="NagiAchievementsPageTemplate">
         <Grid Background="Transparent">
-            <Control Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" IsHitTestVisible="False" />
-            <Grid IsHitTestVisible="False">
+            <Grid x:Name="NagiCardBackdrop" IsHitTestVisible="False">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="35*" />
                     <ColumnDefinition Width="65*" />
@@ -2895,6 +2890,7 @@
                     <RowDefinition Height="65*" />
                     <RowDefinition Height="35*" />
                 </Grid.RowDefinitions>
+                <Control Grid.RowSpan="2" Grid.ColumnSpan="2" Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" />
                 <Grid Grid.Column="1" ClipToBounds="True">
                     <Grid.OpacityMask>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
@@ -2950,7 +2946,7 @@
                 </Grid>
                 <Grid>
                     <TextBlock Text="{Binding Tab.Note}" VerticalAlignment="Top" Style="{StaticResource NagiSortLabelStyle}" />
-                    <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Margin="-8,-8,-8,0">
+                    <ScrollViewer Tag="NagiGlassCards" Focusable="False" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Margin="-8,-8,-8,0">
                         <ScrollViewer.OpacityMask>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                 <GradientStop Color="Black" Offset="0.88" />
@@ -2990,8 +2986,6 @@
         <Border x:Name="NagiTrophiesFocus" Focusable="True" FocusVisualStyle="{x:Null}" Background="Transparent"
                 TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
             <Grid>
-                <Control Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" IsHitTestVisible="False" />
-
                 <DockPanel x:Name="Section" Margin="96,140,96,0" Visibility="Collapsed">
                     <Grid x:Name="Header" DockPanel.Dock="Top" Margin="0,0,0,26">
                         <Grid.ColumnDefinitions>
@@ -3117,7 +3111,7 @@
                                 </ItemsControl.OpacityMask>
                                 <ItemsControl.Template>
                                     <ControlTemplate TargetType="ItemsControl">
-                                        <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                        <ScrollViewer Tag="NagiGlassCards" CanContentScroll="True" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                                             <ItemsPresenter Margin="8,8,8,8" />
                                         </ScrollViewer>
                                     </ControlTemplate>
@@ -3128,10 +3122,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Grid x:Name="GameRow" Height="64" Margin="0,0,0,8">
-                                            <Border x:Name="Row" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="14,0,26,0">
-                                                <Border.Background>
-                                                    <DynamicResource ResourceKey="NagiCardBrush" />
-                                                </Border.Background>
+                                            <Border x:Name="Row" Style="{DynamicResource NagiGlassCardStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="14,0,26,0">
                                                 <Grid VerticalAlignment="Center">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="32" />
@@ -3414,8 +3405,6 @@
         <Border x:Name="NagiStoreFocus" Focusable="True" FocusVisualStyle="{x:Null}" Background="Transparent"
                 TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
             <Grid>
-                <Control Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" IsHitTestVisible="False" />
-
                 <DockPanel Margin="96,140,0,0">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,96,18">
                         <TextBlock Text="{Binding Title}" Style="{StaticResource NagiOverviewTitleStyle}" />
@@ -3879,8 +3868,6 @@
         <Border x:Name="NagiFriendsFocus" Focusable="True" FocusVisualStyle="{x:Null}" Background="Transparent"
                 TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
             <Grid>
-                <Control Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" IsHitTestVisible="False" />
-
                 <DockPanel Margin="96,140,96,0">
                     <Grid DockPanel.Dock="Top" x:Name="Header" Margin="0,0,0,28" Panel.ZIndex="1">
                         <Grid.ColumnDefinitions>
@@ -3956,7 +3943,7 @@
                             </Grid>
                         </StackPanel>
 
-                        <ScrollViewer x:Name="NagiFriendsScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
+                        <ScrollViewer Tag="NagiGlassCards" x:Name="NagiFriendsScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                                       Focusable="False" Margin="-8,-8,-8,0">
                             <StackPanel Margin="8,8,8,0">
                                 <TextBlock x:Name="OnlineHeading" Text="{Binding OnlineHeading}" FontSize="18" FontWeight="ExtraBold"
@@ -3968,11 +3955,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Grid x:Name="Cell" Width="329.6" Height="112" Margin="0,0,20,20">
-                                                <Border CornerRadius="{DynamicResource NagiCornerRadius}">
-                                                    <Border.Background>
-                                                        <DynamicResource ResourceKey="NagiCardBrush" />
-                                                    </Border.Background>
-                                                </Border>
+                                                <Border Style="{DynamicResource NagiGlassCardStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" />
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="36*" />
@@ -4037,20 +4020,17 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Grid Width="274.6666666666667" Height="64" Margin="0,0,16,12">
-                                                <Border x:Name="Tile" Opacity="0.55" Padding="12,0" CornerRadius="{DynamicResource NagiCornerRadius}">
-                                                    <Border.Background>
-                                                        <DynamicResource ResourceKey="NagiCardBrush" />
-                                                    </Border.Background>
+                                                <Border Style="{DynamicResource NagiGlassCardStyle}" Padding="12,0" CornerRadius="{DynamicResource NagiCornerRadius}">
                                                     <DockPanel VerticalAlignment="Center">
                                                         <Grid DockPanel.Dock="Left">
                                                             <ContentControl Content="{Binding Face}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}"
-                                                                            Width="40" Height="40" Focusable="False" IsTabStop="False" />
+                                                                            x:Name="OfflineAvatar" Opacity="0.55" Width="40" Height="40" Focusable="False" IsTabStop="False" />
                                                             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NagiUnreadBadgeTemplate}" Focusable="False"
                                                                             IsTabStop="False" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-6,0" />
                                                         </Grid>
                                                         <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                                                             <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                                                            <TextBlock x:Name="Line" Text="{Binding OfflineLine}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                            <TextBlock x:Name="Line" Text="{Binding OfflineLine}" Opacity="0.82" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                                                        Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,2,0,0" />
                                                         </StackPanel>
                                                     </DockPanel>
@@ -4067,7 +4047,8 @@
                                                         <Condition Binding="{Binding DataContext.Active, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True" />
                                                     </MultiDataTrigger.Conditions>
                                                     <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
-                                                    <Setter TargetName="Tile" Property="Opacity" Value="1" />
+                                                    <Setter TargetName="OfflineAvatar" Property="Opacity" Value="1" />
+                                                    <Setter TargetName="Line" Property="Opacity" Value="1" />
                                                 </MultiDataTrigger>
                                             </DataTemplate.Triggers>
                                         </DataTemplate>
@@ -4474,6 +4455,19 @@
                             </Grid.RowDefinitions>
 
                             <Grid x:Name="NagiBackdrop" Grid.RowSpan="3">
+                                <Grid x:Name="NagiGlassBase" Background="{DynamicResource NagiBackgroundBrush}" IsHitTestVisible="False">
+                                    <Control Tag="Frost" Template="{DynamicResource NagiWallpaperLayersTemplate}" Focusable="False">
+                                        <Control.Style>
+                                            <Style TargetType="Control">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Tag, ElementName=NagiBackdropBase}" Value="Palette">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Control.Style>
+                                    </Control>
+                                </Grid>
                                 <Control x:Name="NagiBackdropBase" Template="{DynamicResource NagiBackdropTemplate}"
                                          Focusable="False" IsHitTestVisible="False">
                                     <Control.Style>

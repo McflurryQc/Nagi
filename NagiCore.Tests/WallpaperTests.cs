@@ -212,6 +212,33 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public async Task WallpaperFrostIsSmallAndSharesThePicturesCrop()
+        {
+            var path = Path.Combine(folder, "striped.png");
+            const int width = 960, height = 320;
+            var pixels = Enumerable.Range(0, width * height)
+                .Select(i => (byte)(i % width < width / 2 ? 0 : 255)).ToArray();
+            using (var file = File.Create(path))
+            {
+                var encoder = new PngBitmapEncoder();
+                var source = BitmapSource.Create(width, height, 96, 96, PixelFormats.Gray8, null, pixels, width);
+                encoder.Frames.Add(BitmapFrame.Create(source));
+                encoder.Save(file);
+            }
+
+            var pictures = new WallpaperPictures();
+            var plain = await pictures.Load(path, width);
+            Assert.Null(plain.Frost);
+            var picture = await pictures.Load(path, width, true);
+            Assert.Same(plain, picture);
+            Assert.Equal(GlassPicture.DecodeWidth, picture.Frost.PixelWidth);
+            Assert.Equal(picture.Frost.PixelWidth / 3, picture.Frost.PixelHeight);
+            var row = new byte[picture.Frost.PixelWidth * 4];
+            picture.Frost.CopyPixels(new Int32Rect(0, 20, picture.Frost.PixelWidth, 1), row, row.Length, 0);
+            Assert.InRange((int)row[(picture.Frost.PixelWidth / 2) * 4], 1, 254);
+        }
+
+        [Fact]
         public void MeasureFavoursTheLeftAndIncludesTopAndBottom()
         {
             double Measure(Func<int, int, bool> white)
@@ -250,8 +277,16 @@ namespace Nagi.Core.Tests
                 Assert.True(image.IsFrozen);
                 Assert.Equal("Picture", screen.Resources["NagiIntroBackdrop"]);
                 Assert.Same(image, ((ImageBrush)screen.Resources["NagiWallpaperLayerB"]).ImageSource);
+                var frost = (ImageBrush)screen.Resources["NagiWallpaperFrostB"];
+                Assert.True(((BitmapSource)frost.ImageSource).IsFrozen);
+                var layer = (ImageBrush)screen.Resources["NagiWallpaperLayerB"];
+                Assert.Equal(layer.Stretch, frost.Stretch);
+                Assert.Equal(layer.AlignmentX, frost.AlignmentX);
+                Assert.Equal(layer.AlignmentY, frost.AlignmentY);
+                var expectedFrost = frost.ImageSource;
                 slow.SetResult(null);
                 await pending;
+                Assert.Same(expectedFrost, frost.ImageSource);
                 Assert.Same(image, screen.Resources["NagiWallpaper"]);
 
                 var trial = new WallpaperBackdrop(host.Resources, pictures, motion, key => Task.FromResult(path));
@@ -267,6 +302,7 @@ namespace Nagi.Core.Tests
                 File.Delete(path);
                 backdrop.FileChanged(settings, settings.Wallpaper);
                 await Until(() => screen.Resources["NagiWallpaper"] == null);
+                Assert.Null(((ImageBrush)screen.Resources["NagiWallpaperFrostA"]).ImageSource);
                 Assert.Equal(0d, screen.Resources["NagiWallpaperVeil"]);
             });
         }

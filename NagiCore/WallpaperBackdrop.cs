@@ -13,6 +13,8 @@ namespace Nagi.Core
         private readonly MotionPublisher motion;
         private readonly Func<string, Task<string>> resolve;
         private readonly ImageBrush[] layers = { Layer(), Layer() };
+        private readonly ImageBrush[] frost = { Layer(), Layer() };
+        private bool glass;
         private string requested;
         private int generation;
         private int current;
@@ -31,6 +33,8 @@ namespace Nagi.Core
             this.resolve = resolve;
             resources["NagiWallpaperLayerA"] = layers[0];
             resources["NagiWallpaperLayerB"] = layers[1];
+            resources["NagiWallpaperFrostA"] = frost[0];
+            resources["NagiWallpaperFrostB"] = frost[1];
             resources["NagiWallpaper"] = null;
             resources["NagiWallpaperVeil"] = 0d;
             resources["NagiIntroBackdrop"] = "Black";
@@ -62,7 +66,8 @@ namespace Nagi.Core
             var key = settings.Wallpaper ?? "";
             int pixels = DisplayRate.WidthOf(Application.Current?.MainWindow);
             var identity = previewPath ?? key;
-            if (!reload && identity == requested && width == pixels) { Publish(key); return; }
+            if (!reload && identity == requested && width == pixels && glass == !settings.PerformanceMode) { Publish(key); return; }
+            glass = !settings.PerformanceMode;
             requested = identity;
             width = pixels;
             var ticket = ++generation;
@@ -74,7 +79,7 @@ namespace Nagi.Core
             {
                 var path = previewPath ?? await resolve(key);
                 if (ticket != generation) return;
-                picture = await pictures.Load(path, pixels);
+                picture = await pictures.Load(path, pixels, glass);
             }
             catch (Exception e) { NagiLog.Error("Wallpaper could not be decoded", e); }
             var ui = layers[0].Dispatcher;
@@ -84,7 +89,7 @@ namespace Nagi.Core
         internal void Detach()
         {
             generation++;
-            foreach (var key in new[] { "NagiWallpaper", "NagiWallpaperLayerA", "NagiWallpaperLayerB", "NagiWallpaperVeil", "NagiIntroBackdrop", "NagiCardBrush" })
+            foreach (var key in new[] { "NagiWallpaper", "NagiWallpaperLayerA", "NagiWallpaperLayerB", "NagiWallpaperFrostA", "NagiWallpaperFrostB", "NagiWallpaperVeil", "NagiIntroBackdrop", "NagiCardBrush" })
                 resources.Remove(key);
         }
 
@@ -93,17 +98,25 @@ namespace Nagi.Core
             loading = false;
             if (shown != picture)
             {
-                var old = layers[current];
+                var previous = current;
                 current = 1 - current;
                 var next = layers[current];
                 next.ImageSource = picture?.Image;
                 var duration = motion.Profile.Scene;
-                old.BeginAnimation(Brush.OpacityProperty, motion.Paced(new DoubleAnimation(0, duration)));
-                next.BeginAnimation(Brush.OpacityProperty, motion.Paced(new DoubleAnimation(0, 1, duration)));
+                Animate(previous, new DoubleAnimation(layers[previous].Opacity, 0, duration));
+                Animate(current, new DoubleAnimation(0, 1, duration));
                 shown = picture;
                 resources["NagiWallpaper"] = picture?.Image;
             }
+            frost[current].ImageSource = glass ? picture?.Frost : null;
             Publish(key);
+        }
+
+        private void Animate(int index, DoubleAnimation animation)
+        {
+            var clock = motion.Paced(animation).CreateClock();
+            layers[index].ApplyAnimationClock(Brush.OpacityProperty, clock);
+            frost[index].ApplyAnimationClock(Brush.OpacityProperty, clock);
         }
 
         internal static string Intro(bool enabled, bool palette, bool ready) =>
