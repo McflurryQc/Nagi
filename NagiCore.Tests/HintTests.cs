@@ -57,7 +57,6 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(HintPlace.HomeShelf, "LB RB Shelves", "⧉ Library")]
         [InlineData(HintPlace.Library, "A Open", "X Game settings", "Y Search", "LB RB Filters", "≡ Sort", "⧉ Home")]
         [InlineData(HintPlace.LibraryEmpty, "LB RB Filters", "≡ Sort", "⧉ Home")]
         [InlineData(HintPlace.Friends, "A Open", "X Message", "⧉ Home")]
@@ -71,6 +70,26 @@ namespace Nagi.Core.Tests
         {
             Assert.Equal(expected, HintSets.For(place, ButtonStyle.Xbox)
                 .Select(h => (h.Key + " " + h.SecondKey).Trim() + " " + h.Label));
+        }
+
+        [Theory]
+        [InlineData(true, false, "A Play", "X Details", "LB RB Shelves", "⧉ Library")]
+        [InlineData(true, true, "A Resume", "X Details", "LB RB Shelves", "⧉ Library")]
+        [InlineData(false, false, "A Install", "X Details", "LB RB Shelves", "⧉ Library")]
+        public void HomeShelfHintsFollowTheSelectedGame(bool installed, bool running, params string[] expected)
+        {
+            var game = new HomeGame(new Playnite.SDK.Models.Game { IsInstalled = installed, IsRunning = running }, _ => null);
+            var hints = HintSets.For(HintPlace.HomeShelf, ButtonStyle.Xbox, action: game.MainActionEnglish);
+
+            Assert.Equal(expected, hints.Select(h => (h.Key + " " + h.SecondKey).Trim() + " " + h.Label));
+        }
+
+        [Fact]
+        public void EmptyHomeShelfOffersShelvesAndLibrary()
+        {
+            var hints = HintSets.For(HintPlace.HomeShelf, ButtonStyle.Xbox);
+
+            Assert.Equal(new[] { "LB RB Shelves", "⧉ Library" }, hints.Select(h => (h.Key + " " + h.SecondKey).Trim() + " " + h.Label));
         }
 
         [Fact]

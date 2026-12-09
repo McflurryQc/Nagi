@@ -224,6 +224,7 @@ namespace Nagi.Core
 
             homeReady = home.Attach(window, playnite, addons);
             library.Attach(window, playnite, addons);
+            home.ShelfHintsChanged += ShowHints;
             settings.Attach(window);
             themes.Attach(window);
             quickMenu.Attach(window, playnite);
@@ -359,7 +360,8 @@ namespace Nagi.Core
             else if (runningView.IsOpen) hints.Show(HintPlace.RunningGame, false, runningView.ActionLabel);
             else if (page.IsOpen) hints.Show(page.HintPlace, false, page.ActionLabel);
             else if (!OnAchievementsPage && InTopBar()) hints.Show(Battery != null && Battery.IsOpen ? HintPlace.TopBarCard : HintPlace.TopBar);
-            else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf);
+            else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf,
+                nextAction: home.OnActions ? null : home.ShelfActionLabel);
             else if (Current == NagiScreen.Friends && friends != null) hints.Show(friends.HintPlace);
             else if (Current == NagiScreen.Trophies && trophies != null) hints.Show(trophies.HintPlace);
             else if (Current == NagiScreen.Store && store != null) hints.Show(store.HintPlace, false, store.HintAction);
