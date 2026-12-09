@@ -115,7 +115,7 @@ namespace Nagi.Core
                 {
                     var parts = key.Split(':');
                     if (parts.Length != 3 || parts[0] != "online") return await wallpaperSources.LocalPath(wallpaperSources.Resolve(key)?.Path);
-                    var saved = wallhaven.Saved(parts[1], parts[2]);
+                    var saved = wallhaven.Saved(parts[1], parts[2], palettes.FirstOrDefault(p => p.Id == parts[1]));
                     return saved == null ? null : await wallhaven.FileFor(parts[1], saved, true);
                 });
                 wallpaperWatcher = wallpaperSources.WatchOwn(key =>

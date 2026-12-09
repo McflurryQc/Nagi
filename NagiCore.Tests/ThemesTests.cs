@@ -7,57 +7,34 @@ namespace Nagi.Core.Tests
     public class ThemesTests
     {
         private const int Palettes = 22;
-        private const int Tiles = 3;
+        private const int Tiles = 5;
 
         private static ThemesFocus List(int palette) => new ThemesFocus(ThemesMode.List, palette, 0);
 
         private static ThemesFocus Move(ThemesFocus at, int dx, int dy) => ThemesMoves.Move(at, Palettes, Tiles, dx, dy);
 
         [Fact]
-        public void TheListHasTwoColumns()
+        public void TheThemeGridHasThreeColumns()
         {
             Assert.Equal(1, Move(List(0), 1, 0).Palette);
-            Assert.Equal(2, Move(List(0), 0, 1).Palette);
+            Assert.Equal(3, Move(List(0), 0, 1).Palette);
             Assert.Equal(0, Move(List(1), -1, 0).Palette);
             Assert.Equal(0, Move(List(0), 0, -1).Palette);
             Assert.Equal(21, Move(List(21), 0, 1).Palette);
         }
 
         [Fact]
-        public void RightFromTheRightColumnEntersAccent()
+        public void ThemeGridAndCustomizeTilesHaveSeparateNavigation()
         {
-            var at = Move(List(5), 1, 0);
-
-            Assert.Equal(ThemesMode.Tiles, at.Mode);
-            Assert.Equal(0, at.Tile);
-            Assert.Equal(5, at.Palette);
-        }
-
-        [Fact]
-        public void RightFromALoneLastPaletteEntersTheTiles()
-        {
-            Assert.Equal(ThemesMode.Tiles, ThemesMoves.Move(List(20), 21, Tiles, 1, 0).Mode);
-        }
-
-        [Fact]
-        public void LeftFromAccentReturnsToTheLastPalette()
-        {
-            var at = Move(new ThemesFocus(ThemesMode.Tiles, 7, 0), -1, 0);
-
-            Assert.Equal(ThemesMode.List, at.Mode);
-            Assert.Equal(7, at.Palette);
-        }
-
-        [Fact]
-        public void TilesMoveLeftAndRightOnly()
-        {
-            var accent = new ThemesFocus(ThemesMode.Tiles, 0, 0);
-
-            Assert.Equal(1, Move(accent, 1, 0).Tile);
-            Assert.Equal(2, Move(Move(accent, 1, 0), 1, 0).Tile);
-            Assert.Equal(2, Move(new ThemesFocus(ThemesMode.Tiles, 0, 2), 1, 0).Tile);
-            Assert.Equal(accent, Move(accent, 0, 1));
-            Assert.Equal(accent, Move(accent, 0, -1));
+            Assert.Equal(List(5), Move(List(5), 1, 0));
+            var accent = new ThemesFocus(ThemesMode.Tiles, 7, 0);
+            var veil = Move(accent, 0, 1);
+            Assert.Equal(3, veil.Tile);
+            Assert.Equal(ThemesMode.Picker, Move(veil, -1, 0).Mode);
+            Assert.Equal(ThemesMode.Picker, Move(accent, -1, 0).Mode);
+            var shuffle = Move(veil, 1, 0);
+            Assert.Equal(4, shuffle.Tile);
+            Assert.Equal(1, Move(shuffle, 0, -1).Tile);
         }
 
         [Fact]
@@ -135,7 +112,8 @@ namespace Nagi.Core.Tests
         {
             string Read(HintPlace place) => string.Join(" · ", HintSets.For(place, style).Select(h => h.Key + " " + h.Label));
 
-            Assert.Equal(a + " Apply · " + b + " Back", Read(HintPlace.ThemesList));
+            Assert.Equal(a + " Choose · " + b + " Back", Read(HintPlace.ThemesList));
+            Assert.Equal(a + " Use · " + b + " Back", Read(HintPlace.WallpaperPicker));
             Assert.Equal(a + " Change · " + b + " Back", Read(HintPlace.ThemesTile));
             Assert.Equal(a + " Keep · " + b + " Cancel", Read(HintPlace.ThemesEditing));
         }
