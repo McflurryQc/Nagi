@@ -70,24 +70,6 @@
         </Setter>
     </Style>
 
-    <Style x:Key="NagiGamePageCardStyle" TargetType="Border">
-        <Setter Property="Tag" Value="NagiPageGlassCard" />
-        <Setter Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
-        <Setter Property="CornerRadius" Value="{DynamicResource NagiCornerRadius}" />
-        <Setter Property="Padding" Value="28,24" />
-        <Setter Property="Margin" Value="0,0,20,0" />
-        <Setter Property="VerticalAlignment" Value="Top" />
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource NagiInkBrush}" />
-        <Setter Property="TextElement.FontFamily" Value="{DynamicResource NagiFont}" />
-    </Style>
-
-    <Style x:Key="NagiOverviewCardStyle" TargetType="Border" BasedOn="{StaticResource NagiGamePageCardStyle}">
-        <Setter Property="Padding" Value="26,22" />
-        <Setter Property="Margin" Value="12,0" />
-        <Setter Property="VerticalAlignment" Value="Stretch" />
-        <Setter Property="CornerRadius" Value="20" />
-    </Style>
-
     <Style x:Key="NagiGamePageCardTitleStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="ExtraBold" />
@@ -320,7 +302,7 @@
                                 <StackPanel x:Name="Overview">
                                     <UniformGrid Rows="1" Height="224" Margin="-12,0,-12,30"
                                                  Visibility="{Binding HasOverviewCards, Converter={StaticResource NagiGamePageShown}}">
-                                        <Border Style="{StaticResource NagiOverviewCardStyle}" Visibility="{Binding HasSessions, Converter={StaticResource NagiGamePageShown}}">
+                                        <Border Style="{DynamicResource NagiOverviewCardStyle}" Visibility="{Binding HasSessions, Converter={StaticResource NagiGamePageShown}}">
                                             <StackPanel>
                                                 <DockPanel>
                                                     <TextBlock DockPanel.Dock="Right" Text="{Binding Sessions.Week}" Style="{StaticResource NagiGamePageCardTitleStyle}" />
@@ -342,7 +324,7 @@
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
-                                        <Border x:Name="BeatCard" Style="{StaticResource NagiOverviewCardStyle}">
+                                        <Border x:Name="BeatCard" Style="{DynamicResource NagiOverviewCardStyle}">
                                             <StackPanel>
                                                 <DockPanel>
                                                     <TextBlock DockPanel.Dock="Right" Text="{Binding Beat.You}" FontSize="14" FontWeight="ExtraBold"
@@ -396,7 +378,7 @@
                                                            Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,12,0,0" />
                                             </StackPanel>
                                         </Border>
-                                        <Border x:Name="TrophyCard" Style="{StaticResource NagiOverviewCardStyle}">
+                                        <Border x:Name="TrophyCard" Style="{DynamicResource NagiOverviewCardStyle}">
                                             <DockPanel VerticalAlignment="Center">
                                                 <Viewbox DockPanel.Dock="Left" Width="132" Height="132" Margin="0,0,18,0">
                                                     <Grid Width="112" Height="112">
@@ -422,7 +404,7 @@
                                             </DockPanel>
                                         </Border>
                                         <!-- Up to three friends who play the game, those in it now first (Nagi Core's Info.FriendRows). -->
-                                        <Border x:Name="FriendsCard" Style="{StaticResource NagiOverviewCardStyle}">
+                                        <Border x:Name="FriendsCard" Style="{DynamicResource NagiOverviewCardStyle}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Info.FriendsTitle}" Style="{StaticResource NagiGamePageCardTitleStyle}" />
                                                 <ItemsControl ItemsSource="{Binding Info.FriendRows}" Focusable="False">
@@ -490,7 +472,7 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock x:Name="NoTrophies" Grid.ColumnSpan="2" Text="{Binding Trophies.Note}" FontSize="20" FontWeight="SemiBold"
                                                Foreground="{DynamicResource NagiMutedInkBrush}" />
-                                    <Border x:Name="TrophySummary" Style="{StaticResource NagiGamePageCardStyle}" Width="300" Margin="0" Visibility="Collapsed">
+                                    <Border x:Name="TrophySummary" Style="{DynamicResource NagiGamePageCardStyle}" Width="300" Margin="0" Visibility="Collapsed">
                                         <StackPanel HorizontalAlignment="Center">
                                             <Grid Width="112" Height="112">
                                                 <Ellipse Stroke="{DynamicResource NagiInkBrush}" StrokeThickness="10" Opacity="0.12" />

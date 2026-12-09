@@ -137,7 +137,8 @@ namespace Nagi.Core
         // Render transforms move a surface without a layout pass; while one runs, the glass checks every frame.
         public void Follow(TimeSpan duration)
         {
-            followUntil = clock.Elapsed + duration;
+            var until = clock.Elapsed + duration;
+            if (until > followUntil) followUntil = until;
             if (following) return;
             following = true;
             CompositionTarget.Rendering += OnRendering;
@@ -202,8 +203,10 @@ namespace Nagi.Core
 
         private const string BackGlassTag = "NagiBackGlass";
         private const string PageCardTag = "NagiPageGlassCard";
+        private const string OverlayGlassTag = "NagiOverlayGlass";
 
-        private static bool IsGlass(Border border) => border.Tag is string tag && (tag == GlassTag || tag == BackGlassTag || tag == PageCardTag);
+        private static bool IsGlass(Border border) => border.Tag is string tag
+            && (tag == GlassTag || tag == BackGlassTag || tag == PageCardTag || tag == OverlayGlassTag);
 
         private static bool IsFadeImage(object element) => element.GetType().FullName == "Playnite.Controls.FadeImage";
 
@@ -241,7 +244,7 @@ namespace Nagi.Core
 
         private void AttachBackdrop(Border border)
         {
-            var found = FindBackdrop(border);
+            var found = ResolveBackdrop(border);
             if (found == null || ReferenceEquals(found, backdrop)) return;
 
             if (backdrop != null)
@@ -616,7 +619,7 @@ namespace Nagi.Core
             var page = visiblePages.LastOrDefault(p => p.IsVisible && Window.GetWindow(p) == Window.GetWindow(border));
             var source = page ?? backdrop;
             var offset = OffsetOf(border, source);
-            if (!enabled || offset == null || border.ActualWidth < 1 || border.ActualHeight < 1 || (page == null && !ReferenceEquals(FindBackdrop(border), backdrop)))
+            if (!enabled || offset == null || border.ActualWidth < 1 || border.ActualHeight < 1 || (page == null && !ReferenceEquals(ResolveBackdrop(border), backdrop)))
             {
                 border.ClearValue(Border.BackgroundProperty);
                 painted.Remove(border);
@@ -629,6 +632,7 @@ namespace Nagi.Core
             var behind = new DrawingGroup { Transform = shift };
             if (page == null) behind.Children.Add(scene);
             else behind.Children.Add(new GeometryDrawing(PageGlass.Brush(page), null, new RectangleGeometry(new Rect(page.RenderSize))));
+            if (Equals(border.Tag, OverlayGlassTag)) AddOverlayFills(border, source, behind);
             var layers = new DrawingGroup { ClipGeometry = new RectangleGeometry(bounds) };
             layers.Children.Add(behind);
             var pageCard = Equals(border.Tag, PageCardTag);
@@ -688,6 +692,34 @@ namespace Nagi.Core
             {
                 return null;
             }
+        }
+
+        private static void AddOverlayFills(Border border, FrameworkElement source, DrawingGroup behind)
+        {
+            var fills = new Stack<GeometryDrawing>();
+            for (var parent = VisualTreeHelper.GetParent(border) as FrameworkElement; parent != null;
+                parent = VisualTreeHelper.GetParent(parent) as FrameworkElement)
+            {
+                var brush = (parent as Panel)?.Background ?? (parent as Border)?.Background ?? (parent as Control)?.Background;
+                if (brush != null && brush.Opacity > 0 && !(brush is SolidColorBrush solid && solid.Color.A == 0)
+                    && !(brush is GradientBrush gradient && gradient.GradientStops.All(stop => stop.Color.A == 0)))
+                {
+                    var bounds = parent.TransformToVisual(source).TransformBounds(new Rect(parent.RenderSize));
+                    fills.Push(new GeometryDrawing(brush, null, new RectangleGeometry(bounds)));
+                }
+
+                if (parent.Name != QuickMenu.HostName && parent.Name != PopUps.HostName) continue;
+                foreach (var fill in fills) behind.Children.Add(fill);
+                return;
+            }
+        }
+
+        private static FrameworkElement ResolveBackdrop(Border border)
+        {
+            var found = FindBackdrop(border);
+            if (found != null || !Equals(border.Tag, OverlayGlassTag)) return found;
+            var window = Window.GetWindow(border);
+            return window == null ? null : VisualTree.Named<FrameworkElement>(window, BackdropName);
         }
 
         // The art behind a surface is the nearest element named NagiBackdrop (Playnite's art and Home's together), or

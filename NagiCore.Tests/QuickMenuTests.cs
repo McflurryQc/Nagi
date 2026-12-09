@@ -1,7 +1,16 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.Remoting.Messaging;
+using System.Runtime.Remoting.Proxies;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Markup;
 using Nagi.Core;
+using Playnite.SDK;
+using Playnite.SDK.Models;
 using Xunit;
 
 namespace Nagi.Core.Tests
@@ -9,6 +18,69 @@ namespace Nagi.Core.Tests
     public class QuickMenuTests
     {
         private static readonly int[] WithGame = { 2, 2, 5 };
+
+        [Theory]
+        [InlineData(MotionStyle.Snappy, true)]
+        [InlineData(MotionStyle.Reduced, false)]
+        public void OpeningAndClosingFollowTheSlideDuration(MotionStyle style, bool slides)
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var template = (ControlTemplate)XamlReader.Parse(
+                    "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='ContentControl'>" +
+                    "<Border Name='" + QuickMenu.PanelName + "'/></ControlTemplate>");
+                var host = new ContentControl { Name = QuickMenu.HostName, Template = template };
+                var window = new Window
+                {
+                    Content = host, Width = 320, Height = 240, ShowActivated = false, ShowInTaskbar = false,
+                    WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
+                };
+                var motion = new MotionPublisher(window.Resources);
+                motion.Apply(new NagiSettings { Motion = style });
+                var games = new MethodStub<IItemCollection<Game>>("GetEnumerator", () => Enumerable.Empty<Game>().GetEnumerator()).Object;
+                var database = new MethodStub<IGameDatabaseAPI>("get_Games", () => games).Object;
+                var api = new MethodStub<IPlayniteAPI>("get_Database", () => database).Object;
+                var durations = new List<TimeSpan>();
+                var menu = new QuickMenu(api, new LiveState(), motion, new RunningGames(), null, () => true, follow: durations.Add);
+                try
+                {
+                    window.Show();
+                    window.UpdateLayout();
+                    Assert.True(menu.Attach(window, null));
+                    Assert.NotNull(VisualTree.Named<Border>(host, QuickMenu.PanelName));
+                    Assert.True(menu.Handle(new NagiInput(PadButton.Guide, NagiAction.QuickMenu, InputKind.Press, InputSource.Controller)));
+                    Assert.True(menu.IsOpen);
+                    var duration = motion.Profile.Move.TimeSpan;
+                    Assert.Equal(slides ? new[] { duration } : Array.Empty<TimeSpan>(), durations);
+                    Assert.True(menu.Handle(new NagiInput(PadButton.B, NagiAction.Back, InputKind.Press, InputSource.Controller)));
+                    Assert.False(menu.IsOpen);
+                    Assert.Equal(slides ? new[] { duration, duration } : Array.Empty<TimeSpan>(), durations);
+                }
+                finally { window.Close(); }
+                return Task.CompletedTask;
+            });
+        }
+
+        private sealed class MethodStub<T> : RealProxy
+        {
+            private readonly string method;
+            private readonly Func<object> result;
+
+            public MethodStub(string method, Func<object> result) : base(typeof(T))
+            {
+                this.method = method;
+                this.result = result;
+            }
+
+            public T Object => (T)GetTransparentProxy();
+
+            public override IMessage Invoke(IMessage message)
+            {
+                var call = (IMethodCallMessage)message;
+                Assert.Equal(method, call.MethodName);
+                return new ReturnMessage(result(), null, 0, call.LogicalCallContext, call);
+            }
+        }
 
         private static QuickItem Item(QuickAction action) => new QuickItem(action, action.ToString(), null, _ => { });
 

@@ -271,6 +271,7 @@ namespace Nagi.Core
         private readonly RunningGames running;
         private readonly SettingsScreen settings;
         private readonly Func<bool> available;
+        private readonly Action<TimeSpan> follow;
         private readonly Func<string> profileName;
         private readonly Action switchProfile;
         private readonly StreamDevices streams;
@@ -301,7 +302,7 @@ namespace Nagi.Core
 
         public QuickMenu(IPlayniteAPI api, LiveState live, MotionPublisher motion, RunningGames running, SettingsScreen settings,
             Func<bool> available, Func<string> profileName = null, Action switchProfile = null, StreamDevices streams = null,
-            ProfilesScreen profiles = null, ThemesScreen themes = null)
+            ProfilesScreen profiles = null, ThemesScreen themes = null, Action<TimeSpan> follow = null)
         {
             this.profiles = profiles;
             this.themes = themes;
@@ -319,6 +320,7 @@ namespace Nagi.Core
             this.running = running;
             this.settings = settings;
             this.available = available;
+            this.follow = follow;
             model.ProfileItem = new QuickItem(QuickAction.SwitchProfile, "Switch profile", null, Activate);
             model.ReturnItem = new QuickItem(QuickAction.ReturnToGame, "Return to game", null, Activate);
             model.CloseItem = new QuickItem(QuickAction.CloseGame, "Close game", null, Activate);
@@ -665,6 +667,7 @@ namespace Nagi.Core
             panel.RenderTransform = shift;
             var slide = motion.Paced(new DoubleAnimation(opening ? SlideDistance : 0, opening ? 0 : SlideDistance, profile.Move) { EasingFunction = motion.MoveEase });
             shift.BeginAnimation(TranslateTransform.XProperty, slide);
+            follow?.Invoke(profile.Move.TimeSpan);
         }
 
         private void ShowTime()
