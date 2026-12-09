@@ -367,7 +367,16 @@
     </ItemsPanelTemplate>
 
     <DataTemplate x:Key="NagiHintTemplate">
-        <StackPanel Orientation="Horizontal" Margin="32,0,0,0">
+        <StackPanel Tag="{DynamicResource NagiLive}" Orientation="Horizontal" Margin="32,0,0,0">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Tag.QuickMenuVisibility, RelativeSource={RelativeSource Self}}" Value="Visible">
+                            <Setter Property="Visibility" Value="Hidden" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
             <ContentControl Style="{DynamicResource NagiKeyCapStyle}" Content="{Binding Key}" />
             <ContentControl x:Name="SecondKey" Style="{DynamicResource NagiKeyCapStyle}" Content="{Binding SecondKey}" Margin="6,0,0,0" />
             <TextBlock Text="{Binding Label}" FontFamily="{DynamicResource NagiFont}" FontWeight="SemiBold" FontSize="18"
@@ -1197,33 +1206,175 @@
     </DataTemplate>
 
     <!-- Quick menu. Nagi Core fills the model and sets IsFocused; a focused item fills with the focus colour. -->
+    <SolidColorBrush x:Key="NagiQuickSurfaceBrush" Color="{DynamicResource NagiInkColor}" Opacity="0.06" />
+    <SolidColorBrush x:Key="NagiQuickEdgeBrush" Color="{DynamicResource NagiInkColor}" Opacity="0.08" />
+
+    <Style x:Key="NagiQuickCardStyle" TargetType="Border">
+        <Setter Property="CornerRadius" Value="20" />
+        <Setter Property="Background" Value="{StaticResource NagiQuickSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource NagiQuickEdgeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
     <Style x:Key="NagiQuickItemStyle" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
         <Setter Property="Command" Value="{Binding Pick}" />
-        <Setter Property="Padding" Value="22,0" />
+        <Setter Property="Padding" Value="20,0" />
+        <Setter Property="Background" Value="{StaticResource NagiQuickSurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="BorderBrush" Value="{StaticResource NagiQuickEdgeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
-                        <Border x:Name="Fill" CornerRadius="16" Padding="{TemplateBinding Padding}"
-                                TextElement.Foreground="{DynamicResource NagiInkBrush}" TextElement.FontFamily="{DynamicResource NagiFont}">
-                            <Border.Background>
-                                <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.07" />
-                            </Border.Background>
+                        <Border x:Name="Fill" CornerRadius="18" Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                TextElement.Foreground="{TemplateBinding Foreground}" TextElement.FontFamily="{TemplateBinding FontFamily}">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                         </Border>
-                        <Border x:Name="Ring" Margin="-5" CornerRadius="21" BorderThickness="3"
+                        <Border x:Name="Ring" Margin="-5" CornerRadius="23" BorderThickness="3" IsHitTestVisible="False"
                                 BorderBrush="{DynamicResource NagiAccentBrush}" Visibility="Collapsed" />
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="Pill">
+                            <Setter TargetName="Fill" Property="CornerRadius" Value="26" />
+                            <Setter TargetName="Ring" Property="CornerRadius" Value="31" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="Circle">
+                            <Setter TargetName="Fill" Property="CornerRadius" Value="32" />
+                            <Setter TargetName="Ring" Property="CornerRadius" Value="37" />
+                        </Trigger>
                         <DataTrigger Binding="{Binding IsFocused}" Value="True">
                             <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
-                            <Setter TargetName="Fill" Property="TextElement.Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
                             <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                     </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="NagiQuickRoundButtonStyle" TargetType="Button" BasedOn="{StaticResource NagiQuickItemStyle}">
+        <Setter Property="Tag" Value="Circle" />
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="{StaticResource NagiQuickEdgeBrush}" />
+    </Style>
+
+    <Style x:Key="NagiQuickIconStyle" TargetType="Path">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Stretch" Value="None" />
+        <Setter Property="Stroke" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap" Value="Round" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Action}" Value="EditProfile">
+                <Setter Property="Data" Value="{DynamicResource NagiIconPencil}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="ReturnToGame">
+                <Setter Property="Data" Value="{DynamicResource NagiIconPlay}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="CloseGame">
+                <Setter Property="Data" Value="{DynamicResource NagiIconX}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="Volume">
+                <Setter Property="Data" Value="{DynamicResource NagiIconVolume2}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="Output">
+                <Setter Property="Data" Value="{DynamicResource NagiIconHeadphones}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="Music">
+                <Setter Property="Data" Value="{DynamicResource NagiIconMusic}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="Themes">
+                <Setter Property="Data" Value="{DynamicResource NagiIconPalette}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="UpdateLibrary">
+                <Setter Property="Data" Value="{DynamicResource NagiIconRefreshCw}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="NagiSettings">
+                <Setter Property="Data" Value="{DynamicResource NagiIconSettings}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="PlayniteSettings">
+                <Setter Property="Data" Value="{DynamicResource NagiIconGamepad2}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="ExitStream">
+                <Setter Property="Data" Value="{DynamicResource NagiIconCast}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="Sleep">
+                <Setter Property="Data" Value="{DynamicResource NagiIconMoon}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="Restart">
+                <Setter Property="Data" Value="{DynamicResource NagiIconRotateCcw}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="ShutDown">
+                <Setter Property="Data" Value="{DynamicResource NagiIconPower}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="DesktopMode">
+                <Setter Property="Data" Value="{DynamicResource NagiIconMonitor}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="ExitPlaynite">
+                <Setter Property="Data" Value="{DynamicResource NagiIconLogOut}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="NagiQuickVolumeMeterStyle" TargetType="Slider">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Maximum" Value="1" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid>
+                        <Border Height="10" Margin="9,0" CornerRadius="5" VerticalAlignment="Center"
+                                Background="{TemplateBinding Foreground}" Opacity="0.18" />
+                        <Track x:Name="PART_Track">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Focusable="False">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="RepeatButton">
+                                            <Border x:Name="VolumeFill" Height="10" Margin="9,0,0,0" VerticalAlignment="Center"
+                                                    CornerRadius="5,0,0,5" Background="{DynamicResource NagiAccentBrush}" />
+                                            <ControlTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                                                    <Setter TargetName="VolumeFill" Property="Background" Value="{DynamicResource NagiOnFocusBrush}" />
+                                                </DataTrigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="18" Height="18" Focusable="False">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Ellipse Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}" />
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -1233,8 +1384,87 @@
         <TextBlock Text="{Binding Label}" FontSize="17" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" />
     </DataTemplate>
 
-    <DataTemplate x:Key="NagiQuickPowerLabelTemplate">
-        <TextBlock Text="{Binding Label}" FontSize="15" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" />
+    <DataTemplate x:Key="NagiQuickGameActionTemplate">
+        <StackPanel Orientation="Horizontal">
+            <Viewbox Width="18" Height="18" Margin="0,0,8,0">
+                <Path Style="{StaticResource NagiQuickIconStyle}" />
+            </Viewbox>
+            <TextBlock Text="{Binding Label}" FontSize="17" FontWeight="ExtraBold" VerticalAlignment="Center" />
+        </StackPanel>
+    </DataTemplate>
+
+    <Style x:Key="NagiQuickTilesStyle" TargetType="ItemsControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <UniformGrid Columns="2" />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <Button Style="{StaticResource NagiQuickItemStyle}" Height="76" Margin="7,0" HorizontalContentAlignment="Stretch">
+                        <DockPanel>
+                            <Path Style="{StaticResource NagiQuickIconStyle}" Margin="0,0,14,0" />
+                            <StackPanel>
+                                <TextBlock Text="{Binding Label}" FontSize="18" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
+                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,2,0,0">
+                                    <TextBlock Text="{Binding Detail}" FontSize="14" FontWeight="SemiBold" Opacity="0.72" />
+                                </Viewbox>
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <DataTemplate x:Key="NagiQuickPowerTemplate">
+        <StackPanel Margin="3,0">
+            <Button Style="{StaticResource NagiQuickRoundButtonStyle}" Width="64" Height="64"
+                    AutomationProperties.Name="{Binding Label}">
+                <Viewbox Width="26" Height="26">
+                    <Path Style="{StaticResource NagiQuickIconStyle}" />
+                </Viewbox>
+            </Button>
+            <Viewbox StretchDirection="DownOnly" Margin="0,10,0,0" HorizontalAlignment="Center">
+                <TextBlock Text="{Binding Label}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource NagiMutedInkBrush}" />
+            </Viewbox>
+        </StackPanel>
+    </DataTemplate>
+
+    <Style x:Key="NagiQuickHintKeyStyle" TargetType="Border">
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="TextElement.FontSize" Value="13" />
+        <Setter Property="TextElement.FontWeight" Value="ExtraBold" />
+        <Setter Property="Background">
+            <Setter.Value>
+                <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.16" />
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <DataTemplate x:Key="NagiQuickHintTemplate">
+        <StackPanel Orientation="Horizontal" Margin="28,0,0,0">
+            <Border Style="{StaticResource NagiQuickHintKeyStyle}">
+                <TextBlock Text="{Binding Key}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <Border x:Name="SecondKey" Style="{StaticResource NagiQuickHintKeyStyle}" Margin="6,0,0,0">
+                <TextBlock Text="{Binding SecondKey}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" FontSize="17" VerticalAlignment="Center" Margin="10,0,0,0"
+                       Foreground="{DynamicResource NagiMutedInkBrush}" />
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding SecondKey}" Value="{x:Null}">
+                <Setter TargetName="SecondKey" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
     <Style x:Key="NagiSessionButtonStyle" TargetType="Button">
@@ -1492,146 +1722,194 @@
     </DataTemplate>
 
     <DataTemplate x:Key="NagiQuickMenuTemplate">
-        <Grid Background="{DynamicResource NagiScrimSoftBrush}">
-            <Border x:Name="NagiQuickMenuPanel" Style="{DynamicResource NagiGlassStyle}" Width="600" Margin="24"
-                    HorizontalAlignment="Right" CornerRadius="28" Padding="40">
-                <Grid>
+        <Grid x:Name="NagiQuickMenuGrid" Background="{DynamicResource NagiScrimSoftBrush}">
+            <Border x:Name="NagiQuickMenuPanel" Style="{DynamicResource NagiGlassStyle}" Width="600" Margin="40"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom" CornerRadius="28" Padding="25">
+                <Grid TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <DockPanel x:Name="Main" LastChildFill="False">
-                        <Grid DockPanel.Dock="Top">
-                            <Border x:Name="NagiQuickMenuProfile" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-8"
-                                    Padding="5,5,22,5" CornerRadius="36" BorderThickness="{DynamicResource NagiFocusRingBorder}">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="BorderBrush" Value="Transparent" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding ProfileItem.IsFocused}" Value="True">
-                                                <Setter Property="BorderBrush" Value="{DynamicResource NagiFocusBrush}" />
-                                                <Setter Property="Background">
-                                                    <Setter.Value>
-                                                        <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.08" />
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
-                                <StackPanel Orientation="Horizontal">
-                                    <Grid Width="56" Height="56">
-                                        <Border CornerRadius="28" Background="{DynamicResource NagiAccentBrush}">
-                                            <TextBlock Text="{DynamicResource NagiUserInitial}" FontFamily="{DynamicResource NagiFont}" FontSize="24"
-                                                       FontWeight="ExtraBold" Foreground="{DynamicResource NagiOnFocusBrush}"
-                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
-                                        <ContentControl Content="{DynamicResource NagiProfileAvatar}" ContentTemplate="{StaticResource NagiAvatarTemplate}"
-                                                        Focusable="False" IsTabStop="False" />
-                                    </Grid>
-                                    <TextBlock Text="{Binding UserName}" FontFamily="{DynamicResource NagiFont}" FontSize="24" FontWeight="ExtraBold"
-                                               Foreground="{DynamicResource NagiInkBrush}" VerticalAlignment="Center" Margin="16,0,0,0" />
-                                </StackPanel>
-                            </Border>
-                            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Time}" FontFamily="{DynamicResource NagiFont}" FontSize="32" FontWeight="ExtraBold"
-                                           Foreground="{DynamicResource NagiInkBrush}" HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding Date}" FontFamily="{DynamicResource NagiFont}" FontSize="16" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource NagiMutedInkBrush}" HorizontalAlignment="Right" />
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid x:Name="RunningCard" DockPanel.Dock="Top" Margin="0,26,0,0" Visibility="Collapsed">
+                    <StackPanel x:Name="Main">
+                        <Grid Margin="4,2,4,4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Button DataContext="{Binding ReturnItem}" Style="{StaticResource NagiQuickItemStyle}" Height="96"
-                                    HorizontalContentAlignment="Left">
-                                <StackPanel>
-                                    <TextBlock Text="{DynamicResource NagiSayRunningTitle}" FontSize="14" FontWeight="ExtraBold" Opacity="0.6" />
-                                    <TextBlock Text="{Binding DataContext.RunningName, ElementName=RunningCard, StringFormat='Return to {0}'}"
-                                               FontSize="24" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
-                                </StackPanel>
-                            </Button>
-                            <Button Grid.Column="1" DataContext="{Binding CloseItem}" Style="{StaticResource NagiQuickItemStyle}" Height="96"
-                                    Margin="12,0,0,0" Content="{Binding}" ContentTemplate="{StaticResource NagiQuickLabelTemplate}" />
+                            <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="NagiQuickMenuProfile" DataContext="{Binding ProfileItem}"
+                                        Style="{StaticResource NagiQuickItemStyle}" Tag="Pill" Padding="0" BorderThickness="0"
+                                        Background="Transparent" HorizontalContentAlignment="Stretch"
+                                        IsHitTestVisible="{Binding DataContext.HasProfile, ElementName=NagiQuickMenuGrid}">
+                                    <DockPanel>
+                                        <Grid Width="52" Height="52" Margin="0,0,14,0">
+                                            <Border CornerRadius="26" Background="{DynamicResource NagiAccentBrush}">
+                                                <TextBlock Text="{DynamicResource NagiUserInitial}" FontSize="22" FontWeight="ExtraBold"
+                                                           Foreground="{DynamicResource NagiOnFocusBrush}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <ContentControl Content="{DynamicResource NagiProfileAvatar}" ContentTemplate="{StaticResource NagiAvatarTemplate}"
+                                                            Focusable="False" IsTabStop="False" />
+                                        </Grid>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <TextBlock Text="{Binding DataContext.UserName, ElementName=NagiQuickMenuGrid}"
+                                                       FontSize="21" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="SwitchProfileLabel" Text="{Binding Label}" Visibility="Collapsed"
+                                                       FontSize="15" FontWeight="SemiBold" Opacity="0.72" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Button>
+                                <Button x:Name="EditProfile" Grid.Column="1" DataContext="{Binding EditProfileItem}"
+                                        Style="{StaticResource NagiQuickRoundButtonStyle}" Visibility="Collapsed" Margin="12,0,0,0"
+                                        AutomationProperties.Name="{Binding Label}">
+                                    <Viewbox Width="18" Height="18">
+                                        <Path Style="{StaticResource NagiQuickIconStyle}" />
+                                    </Viewbox>
+                                </Button>
+                            </Grid>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0">
+                                <TextBlock Text="{Binding Time}" FontSize="30" FontWeight="ExtraBold" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding Date}" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource NagiMutedInkBrush}" HorizontalAlignment="Right" />
+                            </StackPanel>
                         </Grid>
 
-                        <!-- Nagi Core's QuickSound: Windows' volume and default output; Left and Right change them. -->
-                        <StackPanel x:Name="SoundCard" DockPanel.Dock="Top" Margin="0,20,0,0" Visibility="Collapsed">
-                            <Button x:Name="VolumeRow" DataContext="{Binding DataContext.VolumeItem, ElementName=Main}" Style="{StaticResource NagiQuickItemStyle}"
-                                    Height="92" HorizontalContentAlignment="Stretch">
-                                <StackPanel>
-                                    <DockPanel>
-                                        <TextBlock Text="{DynamicResource NagiSayVolume}" FontSize="19" FontWeight="Bold" />
-                                        <TextBlock Text="{Binding DataContext.Sound.VolumeText, ElementName=Main}" FontSize="17" FontWeight="SemiBold"
-                                                   Opacity="0.65" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="16,0,0,0" />
-                                    </DockPanel>
-                                    <Grid Height="10" Margin="0,14,0,0">
-                                        <Border CornerRadius="5">
-                                            <Border.Background>
-                                                <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.12" />
-                                            </Border.Background>
-                                        </Border>
-                                        <Border x:Name="Bar" CornerRadius="5" Background="{DynamicResource NagiAccentBrush}" RenderTransformOrigin="0,0.5">
-                                            <Border.RenderTransform>
-                                                <ScaleTransform ScaleX="{Binding DataContext.Sound.Level, ElementName=Main}" />
-                                            </Border.RenderTransform>
-                                        </Border>
-                                    </Grid>
-                                </StackPanel>
-                            </Button>
-                            <Button DataContext="{Binding DataContext.OutputItem, ElementName=Main}" Style="{StaticResource NagiQuickItemStyle}"
-                                    Height="72" Margin="0,12,0,0" HorizontalContentAlignment="Stretch">
-                                <DockPanel>
-                                    <TextBlock Text="{DynamicResource NagiSayOutput}" FontSize="19" FontWeight="Bold" />
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding DataContext.Sound.OutputPlace, ElementName=Main}" FontSize="17"
-                                               FontWeight="SemiBold" Opacity="0.65" Margin="6,0,0,0" />
-                                    <TextBlock Text="{Binding DataContext.Sound.OutputName, ElementName=Main}" FontSize="17" FontWeight="SemiBold"
-                                               Opacity="0.65" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="16,0,0,0" />
-                                </DockPanel>
-                            </Button>
-                        </StackPanel>
-
-                        <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tiles}" Focusable="False" Margin="-6,20,-6,0">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Columns="2" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button Style="{StaticResource NagiQuickItemStyle}" Height="92" Margin="6">
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Label}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" />
-                                            <TextBlock Text="{Binding Detail}" FontSize="14" FontWeight="SemiBold" Opacity="0.65"
-                                                       HorizontalAlignment="Center" Margin="0,4,0,0" />
+                        <Border x:Name="RunningCard" Style="{StaticResource NagiQuickCardStyle}" Margin="0,18,0,0" Visibility="Collapsed">
+                            <StackPanel>
+                                <Grid Height="120">
+                                    <Border CornerRadius="19,19,0,0" Background="{DynamicResource NagiSurfaceBrush}" />
+                                    <Border CornerRadius="19,19,0,0">
+                                        <Border.Background>
+                                            <ImageBrush ImageSource="{Binding RunningArt}" Stretch="UniformToFill" />
+                                        </Border.Background>
+                                    </Border>
+                                    <Border CornerRadius="19,19,0,0" Background="{DynamicResource NagiSurfaceBrush}">
+                                        <Border.OpacityMask>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                <GradientStop Color="#00000000" Offset="0.3" />
+                                                <GradientStop Color="Black" Offset="1" />
+                                            </LinearGradientBrush>
+                                        </Border.OpacityMask>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Bottom" Margin="22,0,22,14">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{DynamicResource NagiSuccessBrush}" Margin="0,0,6,0" />
+                                            <TextBlock Text="{Binding RunningStatus}" FontSize="13" FontWeight="ExtraBold"
+                                                       Foreground="{DynamicResource NagiSuccessBrush}" />
                                         </StackPanel>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                                        <TextBlock x:Name="RunningTitle" Text="{Binding RunningName}" FontSize="24" FontWeight="ExtraBold"
+                                                   TextTrimming="CharacterEllipsis" Margin="0,4,0,0" Visibility="Collapsed" />
+                                        <Image x:Name="RunningLogo" Source="{Binding RunningLogo}" Height="40" MaxWidth="280"
+                                               HorizontalAlignment="Left" StretchDirection="DownOnly" Margin="0,4,0,0"
+                                               AutomationProperties.Name="{Binding RunningName}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="16,14,16,16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button DataContext="{Binding ReturnItem}" Style="{StaticResource NagiQuickItemStyle}" Tag="Pill" Height="52"
+                                            Content="{Binding}" ContentTemplate="{StaticResource NagiQuickGameActionTemplate}" />
+                                    <Button Grid.Column="1" DataContext="{Binding CloseItem}" Style="{StaticResource NagiQuickItemStyle}"
+                                            Tag="Pill" Height="52" Width="150" Padding="0" Margin="12,0,0,0"
+                                            Content="{Binding}" ContentTemplate="{StaticResource NagiQuickGameActionTemplate}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
 
-                        <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Power}" Focusable="False" Margin="-5,0">
+                        <Border x:Name="SoundCard" Style="{StaticResource NagiQuickCardStyle}" Margin="0,18,0,0" Padding="13,10" Visibility="Collapsed">
+                            <StackPanel>
+                                <Button DataContext="{Binding VolumeItem}" Style="{StaticResource NagiQuickItemStyle}" Padding="6,7"
+                                        Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
+                                        AutomationProperties.Name="{Binding Label}">
+                                    <DockPanel>
+                                        <Viewbox Width="26" Height="26" Margin="0,0,16,0">
+                                            <Path x:Name="VolumeIcon" Style="{StaticResource NagiQuickIconStyle}" />
+                                        </Viewbox>
+                                        <TextBlock DockPanel.Dock="Right" MinWidth="44" Margin="16,0,0,0" TextAlignment="Right" VerticalAlignment="Center"
+                                                   Text="{Binding DataContext.Sound.VolumeValue, ElementName=NagiQuickMenuGrid}"
+                                                   FontSize="19" FontWeight="ExtraBold" />
+                                        <Slider Value="{Binding DataContext.Sound.Level, ElementName=NagiQuickMenuGrid, Mode=OneWay}"
+                                                Style="{StaticResource NagiQuickVolumeMeterStyle}" />
+                                    </DockPanel>
+                                </Button>
+
+                                <Border Height="1" Background="{StaticResource NagiQuickEdgeBrush}" Margin="6,7" />
+
+                                <Button DataContext="{Binding OutputItem}" Style="{StaticResource NagiQuickItemStyle}" Padding="6,7"
+                                        Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch" IsHitTestVisible="False">
+                                    <DockPanel>
+                                        <Path Style="{StaticResource NagiQuickIconStyle}" Margin="1,0,17,0" />
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.72">
+                                            <Path Style="{StaticResource NagiQuickIconStyle}" Data="{DynamicResource NagiIconChevronLeft}" Width="12" Height="20" Stretch="Uniform" />
+                                            <Path Style="{StaticResource NagiQuickIconStyle}" Data="{DynamicResource NagiIconChevronRight}" Width="12" Height="20" Stretch="Uniform" Margin="4,0,0,0" />
+                                        </StackPanel>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding DataContext.Sound.OutputName, ElementName=NagiQuickMenuGrid}"
+                                                       FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding DataContext.Sound.OutputDetail, ElementName=NagiQuickMenuGrid}"
+                                                       FontSize="14" FontWeight="SemiBold" Opacity="0.72" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Button>
+
+                                <Border Height="1" Background="{StaticResource NagiQuickEdgeBrush}" Margin="6,7" />
+
+                                <DockPanel DataContext="{Binding MusicItem}" Margin="6,7">
+                                    <Path Style="{StaticResource NagiQuickIconStyle}" VerticalAlignment="Center" Margin="1,0,17,0" />
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                        <Button DataContext="{Binding DataContext.Music, ElementName=NagiQuickMenuGrid}"
+                                                Style="{StaticResource NagiQuickRoundButtonStyle}" Command="{Binding Previous}"
+                                                AutomationProperties.Name="{DynamicResource NagiSayPreviousTrack}">
+                                            <Viewbox Width="16" Height="16">
+                                                <Path Style="{StaticResource NagiQuickIconStyle}" Data="{DynamicResource NagiIconSkipBack}" />
+                                            </Viewbox>
+                                        </Button>
+                                        <Button x:Name="MusicToggle" Style="{StaticResource NagiQuickRoundButtonStyle}" Margin="8,0"
+                                                AutomationProperties.Name="{DynamicResource NagiSayPlay}">
+                                            <Viewbox Width="16" Height="16">
+                                                <Path x:Name="MusicToggleIcon" Style="{StaticResource NagiQuickIconStyle}" Data="{DynamicResource NagiIconPlay}" />
+                                            </Viewbox>
+                                        </Button>
+                                        <Button DataContext="{Binding DataContext.Music, ElementName=NagiQuickMenuGrid}"
+                                                Style="{StaticResource NagiQuickRoundButtonStyle}" Command="{Binding Next}"
+                                                AutomationProperties.Name="{DynamicResource NagiSayNextTrack}">
+                                            <Viewbox Width="16" Height="16">
+                                                <Path Style="{StaticResource NagiQuickIconStyle}" Data="{DynamicResource NagiIconSkipForward}" />
+                                            </Viewbox>
+                                        </Button>
+                                    </StackPanel>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DataContext.Music.Line1, ElementName=NagiQuickMenuGrid}"
+                                                   FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding DataContext.Music.PlayerName, ElementName=NagiQuickMenuGrid}"
+                                                   FontSize="14" FontWeight="SemiBold" Opacity="0.72" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <ItemsControl ItemsSource="{Binding TopTiles}" Style="{StaticResource NagiQuickTilesStyle}" Margin="-7,18,-7,0" />
+                        <ItemsControl ItemsSource="{Binding Tiles}" Style="{StaticResource NagiQuickTilesStyle}" Margin="-7,14,-7,0" />
+
+                        <ItemsControl ItemsSource="{Binding Power}" Focusable="False" Margin="-3,24,-3,2"
+                                      ItemTemplate="{StaticResource NagiQuickPowerTemplate}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <UniformGrid Rows="1" />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button Style="{StaticResource NagiQuickItemStyle}" Height="72" Margin="5" Padding="2,0"
-                                            Content="{Binding}" ContentTemplate="{StaticResource NagiQuickPowerLabelTemplate}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </DockPanel>
+                    </StackPanel>
 
                     <StackPanel x:Name="Dialog" VerticalAlignment="Center" Visibility="Collapsed" DataContext="{Binding Confirm}">
-                        <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource NagiFont}" FontSize="30" FontWeight="ExtraBold"
-                                   Foreground="{DynamicResource NagiInkBrush}" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding Message}" FontFamily="{DynamicResource NagiFont}" FontSize="18" FontWeight="Medium"
+                        <TextBlock Text="{Binding Title}" FontSize="30" FontWeight="ExtraBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Message}" FontSize="18" FontWeight="Medium"
                                    Foreground="{DynamicResource NagiMutedInkBrush}" TextWrapping="Wrap" Margin="0,10,0,28" />
                         <ItemsControl ItemsSource="{Binding Buttons}" Focusable="False" Margin="-6,0">
                             <ItemsControl.ItemsPanel>
@@ -1649,23 +1927,36 @@
                     </StackPanel>
 
                     <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False"
-                                  HorizontalAlignment="Right" Margin="0,24,0,0"
-                                  ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
+                                  HorizontalAlignment="Right" Margin="0,22,0,0"
+                                  ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiQuickHintTemplate}" />
                 </Grid>
             </Border>
         </Grid>
         <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding HasProfile}" Value="True">
+                <Setter TargetName="SwitchProfileLabel" Property="Visibility" Value="Visible" />
+                <Setter TargetName="EditProfile" Property="Visibility" Value="Visible" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding HasRunning}" Value="True">
                 <Setter TargetName="RunningCard" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding RunningLogo}" Value="{x:Null}">
+                <Setter TargetName="RunningTitle" Property="Visibility" Value="Visible" />
+                <Setter TargetName="RunningLogo" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Sound.Available}" Value="True">
                 <Setter TargetName="SoundCard" Property="Visibility" Value="Visible" />
             </DataTrigger>
-            <DataTrigger Binding="{Binding VolumeItem.IsFocused}" Value="True">
-                <Setter TargetName="Bar" Property="Background" Value="{DynamicResource NagiOnFocusBrush}" />
+            <DataTrigger Binding="{Binding Sound.Muted}" Value="True">
+                <Setter TargetName="VolumeIcon" Property="Data" Value="{DynamicResource NagiIconVolumeX}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Music.Playing}" Value="True">
+                <Setter TargetName="MusicToggleIcon" Property="Data" Value="{DynamicResource NagiIconPause}" />
+                <Setter TargetName="MusicToggle" Property="AutomationProperties.Name" Value="{DynamicResource NagiSayPause}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Confirming}" Value="True">
                 <Setter TargetName="Main" Property="Opacity" Value="0.12" />
+                <Setter TargetName="Main" Property="IsHitTestVisible" Value="False" />
                 <Setter TargetName="Dialog" Property="Visibility" Value="Visible" />
             </DataTrigger>
         </DataTemplate.Triggers>

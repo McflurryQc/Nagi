@@ -31,7 +31,7 @@ namespace Nagi.Core.Tests
             "Home", "Not a SteamGridDB key", "Checking…", "Key not accepted", "SteamGridDB could not be reached",
             "Music", "Themes", "Edit profile", "Palette, accent, corners", "Update library", "Find new and removed games", "Pause", "Track",
             "Switch profile", "Return to game", "Close game", "Volume", "Output", "Nagi settings", "Look, screens, controls",
-            "Playnite settings", "Libraries, add-ons", "Sleep", "Restart", "Shut down", "Desktop", "Exit Playnite", "Cancel", "Exit stream", "OK",
+            "Playnite settings", "Audio, input, libraries", "Sleep", "Restart", "Shut down", "Desktop", "Exit Playnite", "Cancel", "Exit stream", "OK",
             "Open game page", "Installed [game]", "Mute", "Unmute", "Invisible", "Not signed in", "Sign out", "Reply", "Other shops", "Keyshops", "Lowest ever",
             "Streaming", "Connection", "Setup needed",
             "Checking Vibepollo…", "Not streaming", "Multiple devices connected", "Streaming device could not be identified",

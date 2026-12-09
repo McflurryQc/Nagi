@@ -327,7 +327,7 @@ namespace Nagi.Core
             model.Tiles = new[]
             {
                 new QuickItem(QuickAction.NagiSettings, "Nagi settings", "Look, screens, controls", Activate),
-                new QuickItem(QuickAction.PlayniteSettings, "Playnite settings", "Libraries, add-ons", Activate)
+                new QuickItem(QuickAction.PlayniteSettings, "Playnite settings", "Audio, input, libraries", Activate)
             };
             exitStream = new QuickItem(QuickAction.ExitStream, "Exit stream", null, Activate);
             powerAlways = new[]

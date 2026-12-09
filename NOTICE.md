@@ -97,6 +97,7 @@ The geometries between the "Nagi icons" markers in `theme\Media.xaml` are conver
 
 - `NagiIcon*`: Lucide, https://lucide.dev, ISC License, Copyright (c) 2026 Lucide Icons and Contributors. Some are
   derived from Feather, MIT License, Copyright (c) 2013-present Cole Bemis. Both notices follow below.
+  The Quick menu adds cast, headphones, music, pause, skip-back, skip-forward and volume-x.
 - `NagiPlatform*`: Simple Icons, https://simpleicons.org, CC0 1.0. The logos are trademarks of their owners and are
   used only to show which store or console a game belongs to.
 
