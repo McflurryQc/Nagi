@@ -91,7 +91,7 @@ namespace Nagi.Core
             quickMenu.Closed += ShowHints;
             settings.Closed += () =>
             {
-                FocusContent();
+                if (!quickMenu.ReturnFromSettings(settings.RestartPending)) FocusContent();
                 ShowHints();
             };
             home.HandedToPlaynite += () => restoreOnActivate = true;

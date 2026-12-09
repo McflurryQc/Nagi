@@ -11,7 +11,7 @@ namespace Nagi.Core
 {
     // The signed-in profile's settings file, plus the PC's file for what every profile shares (the SteamGridDB key).
     // Without a shared file, everything is kept in the one file.
-    public class SettingsStore
+    public class SettingsStore : ISettingsSource
     {
         private static readonly PropertyInfo[] Properties = typeof(NagiSettings)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
@@ -29,6 +29,10 @@ namespace Nagi.Core
         private string savedSharedText;
 
         public NagiSettings Current { get; private set; } = new NagiSettings();
+
+        object ISettingsSource.Values => Current;
+
+        void ISettingsSource.Update(SettingRow row, object value) => Update(s => row.Write(s, value));
 
         public event EventHandler Changed;
 

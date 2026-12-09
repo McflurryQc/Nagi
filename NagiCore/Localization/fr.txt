@@ -2,6 +2,171 @@
 # {0}, {1} are filled in by Nagi; keep them. A phrase missing here shows in English.
 # Québec typography: no space before ? and !, a non-breaking space before % and : and the k/M of counts.
 
+General
+Général
+
+Language
+Langue
+
+Choose the language Playnite uses.
+Choisissez la langue de Playnite.
+
+Start with Windows
+Démarrer avec Windows
+
+Launch Playnite when you sign in to Windows.
+Lance Playnite à l’ouverture de votre session Windows.
+
+Open in fullscreen
+Ouvrir en plein écran
+
+Start Playnite in fullscreen mode.
+Démarre Playnite en mode plein écran.
+
+After a game closes
+À la fermeture d’un jeu
+
+Choose what Playnite does when you leave a game.
+Choisissez ce que fait Playnite à la fermeture d’un jeu.
+
+Check for Playnite updates
+Vérifier les mises à jour de Playnite
+
+How often Playnite checks for a new version.
+Fréquence de recherche d’une nouvelle version de Playnite.
+
+Check for add-on updates
+Vérifier les mises à jour des extensions
+
+How often Playnite checks installed add-ons for updates.
+Fréquence de recherche de mises à jour des extensions.
+
+Check for library updates
+Vérifier les mises à jour des bibliothèques
+
+How often Playnite refreshes your libraries.
+Fréquence de mise à jour de vos bibliothèques.
+
+Display
+Affichage
+
+Screen
+Écran
+
+Choose the display for fullscreen mode.
+Choisissez l’écran utilisé en mode plein écran.
+
+Hide the mouse pointer
+Masquer le pointeur
+
+Hide the pointer while browsing in fullscreen.
+Masque le pointeur en mode plein écran.
+
+Minimize when a game starts
+Réduire au lancement d’un jeu
+
+Minimize Playnite while your game opens.
+Réduit Playnite à l’ouverture du jeu.
+
+Audio
+Audio
+
+Set the volume of Playnite’s interface sounds.
+Règle le volume des sons de l’interface de Playnite.
+
+Background music
+Musique de fond
+
+Set the volume of Playnite’s background music.
+Règle le volume de la musique de fond de Playnite.
+
+Quiet in the background
+Silence en arrière-plan
+
+Mute Playnite when another window is active.
+Coupe le son de Playnite lorsqu’une autre fenêtre est active.
+
+Guide brings Playnite up
+Guide affiche Playnite
+
+Bring Playnite to the front with the Guide button.
+Ramène Playnite au premier plan avec le bouton Guide.
+
+Only when no game runs
+Seulement si aucun jeu ne tourne
+
+Ignore Guide while a game is running.
+Ignore le bouton Guide pendant une partie.
+
+Guide opens fullscreen from desktop mode
+Guide ouvre le plein écran en mode bureau
+
+Switch from desktop to fullscreen with Guide.
+Passe du mode bureau au plein écran avec Guide.
+
+Download metadata on import
+Télécharger les métadonnées à l’importation
+
+Fetch game details when importing games.
+Télécharge les détails des jeux à l’importation.
+
+Measure install sizes on update
+Mesurer la taille des installations
+
+Measure installed games when refreshing libraries.
+Mesure la taille des jeux installés à la mise à jour des bibliothèques.
+
+Automatic backups
+Sauvegardes automatiques
+
+Back up your Playnite data automatically.
+Sauvegarde automatiquement vos données Playnite.
+
+Backup frequency
+Fréquence des sauvegardes
+
+Choose how often Playnite creates a backup.
+Choisissez la fréquence des sauvegardes de Playnite.
+
+Do nothing
+Ne rien faire
+
+Show Playnite
+Afficher Playnite
+
+Show for games launched here
+Afficher pour les jeux lancés ici
+
+Every startup
+À chaque démarrage
+
+Once a day
+Une fois par jour
+
+Once a week
+Une fois par semaine
+
+Manually
+Manuellement
+
+Main display
+Écran principal
+
+Display {0}
+Écran {0}
+
+Other
+Autre
+
+Restart Playnite now?
+Redémarrer Playnite maintenant?
+
+Restart now
+Redémarrer maintenant
+
+Applies after Playnite restarts
+Prend effet au redémarrage de Playnite
+
 Look
 Apparence
 

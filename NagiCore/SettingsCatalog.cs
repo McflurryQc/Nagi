@@ -26,14 +26,12 @@ namespace Nagi.Core
         public string Label => shown?.Invoke() ?? Words.Say(Key);
     }
 
-    // One row of the settings screen. It reads its value from NagiSettings and answers what a button would change it to;
-    // the screen writes that through the settings store.
     public sealed class SettingRow : Observable
     {
         private static readonly NagiSettings Defaults = new NagiSettings();
 
-        private readonly Func<NagiSettings, object> get;
-        private readonly Action<NagiSettings, object> set;
+        private readonly Func<object, object> get;
+        private readonly Action<object, object> set;
         private object value;
         private string valueText;
         private bool isChanged;
@@ -43,7 +41,7 @@ namespace Nagi.Core
         private readonly string baseDescription;
         private string description;
 
-        private SettingRow(string label, string description, RowKind kind, Func<NagiSettings, object> get, Action<NagiSettings, object> set)
+        private SettingRow(string label, string description, RowKind kind, Func<object, object> get, Action<object, object> set)
         {
             Key = label;
             baseDescription = description;
@@ -53,16 +51,34 @@ namespace Nagi.Core
             this.set = set;
         }
 
+        internal static SettingRow ForSource<T>(string label, string description, RowKind kind, T source,
+            Func<T, object> get, Action<T, object> set, SettingOption[] options, bool restart)
+        {
+            return new SettingRow(label, description, kind, s => get((T)s), (s, v) => set((T)s, v))
+            {
+                Options = options ?? new SettingOption[0], openingValue = get(source), external = true, RestartNeeded = restart
+            };
+        }
+
+        internal Func<object, string> UnlistedLabel { get; set; }
+        private bool external;
+        private object openingValue;
+        internal Func<bool> Visible { get; set; }
+        public bool RestartNeeded { get; private set; }
+        public bool ShowRestartNote => RestartNeeded && IsChanged;
+        public string RestartNote => Words.Say("Applies after Playnite restarts");
+
         public static SettingRow Switch(string label, string description, Func<NagiSettings, bool> get, Action<NagiSettings, bool> set) =>
-            new SettingRow(label, description, RowKind.Switch, s => get(s), (s, v) => set(s, (bool)v));
+            new SettingRow(label, description, RowKind.Switch, s => get((NagiSettings)s), (s, v) => set((NagiSettings)s, (bool)v));
 
         public static SettingRow Choice<T>(string label, string description, Func<NagiSettings, T> get, Action<NagiSettings, T> set,
             params SettingOption[] options) =>
-            new SettingRow(label, description, RowKind.Choice, s => get(s), (s, v) => set(s, (T)v)) { Options = options };
+            new SettingRow(label, description, RowKind.Choice, s => get((NagiSettings)s), (s, v) => set((NagiSettings)s, (T)v)) { Options = options };
 
         public static SettingRow Slider(string label, string description, Func<NagiSettings, int> get, Action<NagiSettings, int> set,
             int min, int max, int step, string unit) =>
-            new SettingRow(label, description, RowKind.Slider, s => get(s), (s, v) => set(s, (int)v)) { Min = min, Max = max, Step = step, Unit = unit };
+            new SettingRow(label, description, RowKind.Slider, s => get((NagiSettings)s), (s, v) => set((NagiSettings)s, (int)v))
+            { Min = min, Max = max, Step = step, Unit = unit };
 
         public static SettingRow PaletteChoice(IEnumerable<Palette> palettes)
         {
@@ -80,7 +96,7 @@ namespace Nagi.Core
         // value clears what was entered.
         public static SettingRow Entry(string label, string description, Func<NagiSettings, string> status, Func<NagiSettings, bool> isSet,
             Action<NagiSettings> clear) =>
-            new SettingRow(label, description, RowKind.Entry, s => status(s), (s, v) => clear(s)) { isSet = isSet };
+            new SettingRow(label, description, RowKind.Entry, s => status((NagiSettings)s), (s, v) => clear((NagiSettings)s)) { isSet = isSet };
 
         public static SettingRow Info(string label, string description, Func<string> status) =>
             new SettingRow(label, description, RowKind.Info, s => status(), (s, v) => { });
@@ -188,14 +204,15 @@ namespace Nagi.Core
             private set => Set(ref fill, value);
         }
 
-        public void Refresh(NagiSettings settings)
+        public void Refresh(object settings)
         {
             var now = get(settings);
             var changedValue = !Equals(now, value);
             value = now;
-            IsChanged = !IsInfo && !IsAction && (isSet?.Invoke(settings) ?? !Equals(now, DefaultValue));
+            IsChanged = !IsInfo && !IsAction && (isSet?.Invoke((NagiSettings)settings) ?? !Equals(now, DefaultValue));
+            Notify(nameof(ShowRestartNote));
             ValueText = TextOf(now);
-            Description = Explain?.Invoke(settings) ?? baseDescription;
+            Description = Explain?.Invoke((NagiSettings)settings) ?? baseDescription;
             Fill = Kind == RowKind.Slider && Max > Min ? (Convert.ToInt32(now, CultureInfo.InvariantCulture) - Min) / (double)(Max - Min) : 0;
             if (changedValue) Notify(nameof(IsOn));
             if (labelText != null) Notify(nameof(Label));
@@ -214,6 +231,12 @@ namespace Nagi.Core
                     return by > 0;
                 case RowKind.Choice:
                     var at = IndexOfValue();
+                    if (at < 0 && value is double level && Options.All(o => o.Value is double))
+                    {
+                        var next = by > 0 ? Options.FirstOrDefault(o => (double)o.Value > level)
+                            : Options.LastOrDefault(o => (double)o.Value < level);
+                        return next?.Value ?? value;
+                    }
                     return Options.Count == 0 ? value : Options[Math.Max(0, Math.Min(Options.Count - 1, at + by))].Value;
                 case RowKind.Link:
                 case RowKind.Entry:
@@ -234,17 +257,18 @@ namespace Nagi.Core
                 case RowKind.Switch:
                     return !IsOn;
                 case RowKind.Choice:
+                    if (IndexOfValue() < 0 && value is double) return Stepped(1);
                     return Options.Count == 0 ? value : Options[(IndexOfValue() + 1) % Options.Count].Value;
                 default:
                     return value;
             }
         }
 
-        public object DefaultValue => SaveDeviceValue == null ? get(Defaults) : deviceDefault;
+        public object DefaultValue => external ? openingValue : SaveDeviceValue == null ? get(Defaults) : deviceDefault;
 
         public object ValueIn(NagiSettings settings) => get(settings);
 
-        public void Write(NagiSettings settings, object newValue) => set(settings, newValue);
+        public void Write(object settings, object newValue) => set(settings, newValue);
 
         private int IndexOfValue()
         {
@@ -253,7 +277,7 @@ namespace Nagi.Core
                 if (Equals(Options[i].Value, value)) return i;
             }
 
-            return 0;
+            return external ? -1 : 0;
         }
 
         private string TextOf(object now)
@@ -263,7 +287,7 @@ namespace Nagi.Core
                 case RowKind.Switch:
                     return Words.Say(IsOnValue(now) ? "On" : "Off");
                 case RowKind.Choice:
-                    return Options.FirstOrDefault(o => Equals(o.Value, now))?.Label ?? Convert.ToString(now, CultureInfo.InvariantCulture);
+                    return Options.FirstOrDefault(o => Equals(o.Value, now))?.Label ?? UnlistedLabel?.Invoke(now) ?? (external ? Words.Say("Other") : Convert.ToString(now, CultureInfo.InvariantCulture));
                 case RowKind.Link:
                     return Url.Replace("https://", "");
                 case RowKind.Entry:
@@ -289,6 +313,7 @@ namespace Nagi.Core
         public SettingsGroup(string name, IReadOnlyList<SettingRow> rows, Func<string> label = null)
         {
             Key = name;
+            AllRows = rows;
             Rows = rows;
             this.name = label;
         }
@@ -299,7 +324,17 @@ namespace Nagi.Core
 
         public void RefreshName() => Notify(nameof(Name));
 
-        public IReadOnlyList<SettingRow> Rows { get; }
+        internal IReadOnlyList<SettingRow> AllRows { get; }
+        public IReadOnlyList<SettingRow> Rows { get; private set; }
+
+        internal void RefreshVisibility()
+        {
+            if (!AllRows.Any(r => r.Visible != null)) return;
+            var visible = AllRows.Where(r => r.Visible == null || r.Visible()).ToList();
+            if (visible.SequenceEqual(Rows)) return;
+            Rows = visible;
+            Notify(nameof(Rows));
+        }
 
         // Only the About group has this; the theme shows the mark, wordmark, version and thanks around its rows.
         public AboutInfo About { get; set; }

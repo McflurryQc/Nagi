@@ -12,8 +12,7 @@ using Playnite.SDK.Models;
 namespace Nagi.Core
 {
     // Playnite's fullscreen view model, reached by reflection: Home opens Playnite's own details view and game menu for
-    // its game by selecting it there first, the shell steps aside while either is open, Library sorts Playnite's list, and the Quick menu opens Playnite's
-    // settings and desktop mode.
+    // its game by selecting it there first. Library sorts its list and the Quick menu can switch to desktop mode.
     public sealed class PlayniteMain
     {
         private readonly Window window;
@@ -143,16 +142,51 @@ namespace Nagi.Core
             return main;
         }
 
-        // The view model's own OpenSettings is empty in fullscreen; Playnite's main menu builds its settings view like this.
-        public bool OpenSettings()
+        internal static void Restart()
         {
-            var assembly = viewModel.GetType().Assembly;
-            var factory = assembly.GetType("Playnite.FullscreenApp.Windows.SettingsWindowFactory");
-            var model = assembly.GetType("Playnite.FullscreenApp.ViewModels.SettingsViewModel");
-            var open = model?.GetMethod("OpenView", Type.EmptyTypes);
-            if (factory == null || open == null) return false;
-            open.Invoke(Activator.CreateInstance(model, Activator.CreateInstance(factory), viewModel), null);
-            return true;
+            try
+            {
+                var app = PlayniteSettingsSource.Application;
+                var type = app?.GetType();
+                var restart = type?.GetMethod("Restart", new[] { typeof(bool) });
+                if (restart != null)
+                {
+                    restart.Invoke(app, new object[] { true });
+                    return;
+                }
+                restart = type?.GetMethod("Restart", Type.EmptyTypes);
+                if (restart != null)
+                {
+                    restart.Invoke(app, null);
+                    return;
+                }
+                var withOptions = type?.GetMethods().Where(m => m.Name == "Restart").FirstOrDefault(m =>
+                {
+                    var p = m.GetParameters();
+                    return (p.Length == 1 || p.Length == 2 && p[1].ParameterType == typeof(bool)) && p[0].ParameterType.Name == "CmdLineOptions";
+                });
+                if (withOptions != null)
+                {
+                    var parameters = withOptions.GetParameters();
+                    var options = Activator.CreateInstance(parameters[0].ParameterType);
+                    withOptions.Invoke(app, parameters.Length == 1 ? new[] { options } : new[] { options, true });
+                    return;
+                }
+            }
+            catch (Exception e) { NagiLog.Error("Playnite: native restart failed", e); }
+
+            try
+            {
+                var exe = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Playnite.FullscreenApp.exe");
+                if (!System.IO.File.Exists(exe)) { NagiLog.Info("Playnite: fullscreen executable missing"); return; }
+                var id = System.Diagnostics.Process.GetCurrentProcess().Id;
+                var script = "Wait-Process -Id " + id + " -ErrorAction SilentlyContinue\n& '" + exe.Replace("'", "''") + "'";
+                var encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe",
+                    "-NoProfile -NonInteractive -EncodedCommand " + encoded) { UseShellExecute = false, CreateNoWindow = true });
+                Quit();
+            }
+            catch (Exception e) { NagiLog.Error("Playnite: fullscreen restart failed", e); }
         }
 
         public bool SwitchToDesktop()

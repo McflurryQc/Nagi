@@ -827,6 +827,18 @@
                                     </StackPanel>
                                     <TextBlock Text="{Binding Description}" FontSize="16" FontWeight="Medium" Opacity="0.65"
                                                Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding RestartNote}" FontSize="16" Foreground="{DynamicResource NagiAccentBrush}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ShowRestartNote}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                 </StackPanel>
 
                                 <Grid Grid.Column="1" Margin="32,0,0,0" VerticalAlignment="Center">
@@ -925,7 +937,7 @@
             </Grid.RowDefinitions>
 
             <StackPanel Margin="72,64,40,28">
-                <TextBlock Text="{DynamicResource NagiSaySettingsTitle}" FontFamily="{DynamicResource NagiFont}" FontSize="18" FontWeight="ExtraBold"
+                <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource NagiFont}" FontSize="18" FontWeight="ExtraBold"
                            Foreground="{DynamicResource NagiAccentBrush}" />
                 <TextBlock Text="{Binding Group.Name}" FontFamily="{DynamicResource NagiFont}" FontSize="56" FontWeight="ExtraBold"
                            Foreground="{DynamicResource NagiInkBrush}" Margin="0,12,0,0" />
