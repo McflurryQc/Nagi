@@ -21,7 +21,11 @@ namespace Nagi.Core.Tests
 
         public ActivityTests() => Directory.CreateDirectory(folder);
 
-        public void Dispose() => Directory.Delete(folder, true);
+        public void Dispose()
+        {
+            Words.Use("en");
+            Directory.Delete(folder, true);
+        }
 
         [Fact]
         public void ReaderDistinguishesMissingReadableAndInvalidFilesWithoutChangingTimeline()
@@ -70,9 +74,9 @@ namespace Nagi.Core.Tests
             Assert.Equal(7620UL, snapshot.Month);
             Assert.Equal(new[] { first.Id, second.Id }, snapshot.MostPlayed.Select(tile => tile.GameId));
             Assert.Equal(new ulong[] { 7500, 120 }, snapshot.MostPlayed.Select(tile => tile.Seconds));
-            Assert.Equal(snapshot.Sessions.Select(session => session.GameId), snapshot.Recent.Select(tile => tile.GameId));
-            Assert.Equal(snapshot.Sessions.Select(session => session.Seconds), snapshot.Recent.Select(tile => tile.Seconds));
-            Assert.All(snapshot.Recent, tile => Assert.Null(tile.Cover));
+            Assert.Equal(2, snapshot.GamesPlayed);
+            Assert.Equal(new[] { second.Id, first.Id }, snapshot.ThisWeek.Select(tile => tile.GameId));
+            Assert.Equal(new ulong[] { 120, 60 }, snapshot.ThisWeek.Select(tile => tile.Seconds));
         }
 
         [Fact]
@@ -83,18 +87,21 @@ namespace Nagi.Core.Tests
             var games = ActivityGame.Capture(new[] { game }, file => Path.Combine(folder, file));
             var source = new PlaySessions(folder);
             var history = ActivityHistory.Read(source, games, Today);
-            Assert.Null(history.Recent[0].Cover);
+            var model = new ActivityModel();
+            model.Show(history, Today);
+            Assert.Null(model.Lists[0].Lines[0].Cover);
 
             var encoder = new PngBitmapEncoder();
             var pixels = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[4], 4);
             encoder.Frames.Add(BitmapFrame.Create(pixels));
             using (var file = File.Create(Path.Combine(folder, game.CoverImage))) encoder.Save(file);
 
-            var cover = history.Recent[0].Cover;
+            var cover = model.Lists[0].Lines[0].Cover;
             Assert.NotNull(cover);
             Assert.True(cover.IsFrozen);
-            Assert.Same(cover, history.MostPlayed[0].Cover);
-            Assert.Same(cover, ActivityHistory.Read(source, games, Today).Longest[0].Cover);
+            Assert.Same(history.ThisWeek[0].Cover, history.MostPlayed[0].Cover);
+            model.Show(ActivityHistory.Read(source, games, Today), Today);
+            Assert.Same(cover, model.Lists[1].Lines[0].Cover);
         }
 
         [Fact]
@@ -105,6 +112,7 @@ namespace Nagi.Core.Tests
             var model = new ActivityModel();
             model.Show(ActivityHistory.Read(new PlaySessions(folder), ActivityGame.Capture(new[] { game }), Today));
 
+            Assert.Equal("1 h this week", model.Rows[0].Tiles[0].Detail);
             foreach (var shelf in model.Shelves.Where(s => s.Tiles.Count > 0))
             {
                 model.ShowFocus(shelf);
@@ -163,25 +171,161 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void PickUpAgainUsesTheLatestSessionPerGameAndLongestSortsByDurationThenDate()
+        public void ThisWeekRanksByCombinedTimeAndLongestSortsByDurationThenDate()
         {
             var current = new Game("Current") { Id = Guid.NewGuid() };
             var earlier = new Game("Earlier") { Id = Guid.NewGuid() };
             var oldest = new Game("Oldest") { Id = Guid.NewGuid() };
             var expired = new Game("Expired") { Id = Guid.NewGuid() };
-            Write(current, new PlaySession(Today.AddDays(-6), 180), new PlaySession(Today.AddDays(-10), 600));
+            var other = new Game("Other") { Id = Guid.NewGuid() };
+            Write(current, new PlaySession(Today, 120), new PlaySession(Today.AddDays(-6), 180), new PlaySession(Today.AddDays(-10), 600));
+            Write(other, new PlaySession(Today.AddHours(1), 240));
             Write(earlier, new PlaySession(Today.AddDays(-7), 600), new PlaySession(Today.AddDays(-8), 300));
             Write(oldest, new PlaySession(Today.AddDays(-29), 300));
             Write(expired, new PlaySession(Today.AddDays(-30), 900));
 
-            var all = ActivityGame.Capture(new[] { current, earlier, oldest, expired });
+            var all = ActivityGame.Capture(new[] { current, earlier, oldest, expired, other });
             var source = new PlaySessions(folder);
             var snapshot = ActivityHistory.Read(source, all, Today);
 
-            Assert.Equal(new[] { earlier.Id, oldest.Id }, snapshot.PickUpAgain.Select(tile => tile.GameId));
-            Assert.Equal(new[] { earlier.Id, current.Id, earlier.Id, oldest.Id, current.Id }, snapshot.Longest.Select(tile => tile.GameId));
-            Assert.Equal(new ulong[] { 600, 600, 300, 300, 180 }, snapshot.Longest.Select(tile => tile.Seconds));
-            Assert.Empty(ActivityHistory.Read(source, ActivityGame.Capture(new[] { current }), Today).PickUpAgain);
+            Assert.Equal(new[] { current.Id, other.Id }, snapshot.ThisWeek.Select(tile => tile.GameId));
+            Assert.Equal(new[] { "5 min", "4 min" }, snapshot.ThisWeek.Select(tile => tile.Caption));
+            Assert.Equal(540UL, snapshot.Week);
+            Assert.Equal(4, snapshot.GamesPlayed);
+            Assert.Equal(new[] { earlier.Id, current.Id, earlier.Id, oldest.Id, other.Id, current.Id, current.Id },
+                snapshot.Longest.Select(session => session.GameId));
+            Assert.Equal(new ulong[] { 600, 600, 300, 300, 240, 180, 120 }, snapshot.Longest.Select(session => session.Seconds));
+        }
+
+        [Theory]
+        [InlineData("en", "Today, 3:44 PM", "Yesterday, 4:35 PM", "Nov 18, 6:59 PM", "Nov 18, 2025, 6:59 PM")]
+        [InlineData("fr", "Aujourd'hui, 15:44", "Hier, 16:35", "18 nov., 18:59", "18 nov. 2025, 18:59")]
+        public void ShortSessionDatesFollowTheLanguage(string language, string today, string yesterday, string thisYear, string lastYear)
+        {
+            Words.Use(language);
+            var game = Assert.Single(ActivityGame.Capture(new[] { new Game("Game") }));
+            var starts = new[] { Today.AddMinutes(944), Today.AddDays(-1).AddMinutes(995),
+                Today.AddDays(-19).AddMinutes(1139), Today.AddYears(-1).AddDays(-19).AddMinutes(1139) };
+            Assert.Equal(new[] { today, yesterday, thisYear, lastYear },
+                starts.Select(start => new ActivitySession(game, new PlaySession(start, 60), 0).When(Today)));
+        }
+
+        [Fact]
+        public void ModelShowsCoverRowsAndSessionListsWithTheGamesPlayedSummary()
+        {
+            var game = new Game("Game") { Id = Guid.NewGuid(), Playtime = 900 };
+            var other = new Game("Other") { Id = Guid.NewGuid() };
+            var source = new PlaySessions(folder);
+            var model = new ActivityModel();
+            model.Show(ActivityHistory.Read(source, ActivityGame.Capture(new[] { other }), Today), Today);
+
+            Assert.Null(model.Summary);
+            Assert.Equal(Visibility.Collapsed, model.SummaryVisibility);
+            Assert.All(model.Rows, row => Assert.Equal(Visibility.Collapsed, row.Visibility));
+            Assert.All(model.Lists, list => Assert.Equal(Visibility.Collapsed, list.Visibility));
+
+            Write(game, new PlaySession(Today.AddHours(15).AddMinutes(44), 90), new PlaySession(Today.AddDays(-8), 180));
+            model.Show(ActivityHistory.Read(source, ActivityGame.Capture(new[] { game }), Today), Today);
+            Assert.Equal("1 game played in the last 30 days", model.Summary);
+            Assert.Equal(Visibility.Visible, model.SummaryVisibility);
+            Assert.Equal(new[] { "This week", "Most played · Last 30 days", "Most played · All time" }, model.Rows.Select(row => row.Title));
+            Assert.All(model.Rows, row => Assert.Equal(Visibility.Visible, row.Visibility));
+            Assert.Equal(new[] { "Recent sessions", "Longest sessions" }, model.Lists.Select(list => list.Title));
+            Assert.All(model.Lists, list => Assert.Equal(Visibility.Visible, list.Visibility));
+
+            var recent = model.Lists[0].Lines;
+            Assert.Equal(new ulong[] { 90, 180 }, recent.Select(line => line.Session.Seconds));
+            Assert.Equal(new ulong[] { 180, 90 }, model.Lists[1].Lines.Select(line => line.Session.Seconds));
+            Assert.Equal("Game", recent[0].Name);
+            Assert.Equal("Today, 3:44 PM", recent[0].When);
+            Assert.Equal("1 min", recent[0].Duration);
+            Assert.Null(recent[0].Cover);
+
+            Write(other, new PlaySession(Today.AddDays(-9), 240));
+            model.Show(ActivityHistory.Read(source, ActivityGame.Capture(new[] { game, other }), Today), Today);
+            Assert.Equal("2 games played in the last 30 days", model.Summary);
+        }
+
+        [Fact]
+        public void NavigationEntersListsClampsAcrossAndReturnsToTheCovers()
+        {
+            var game = new Game("Game") { Id = Guid.NewGuid(), Playtime = 900 };
+            Write(game, new PlaySession(Today.AddHours(2), 90), new PlaySession(Today.AddHours(1), 120), new PlaySession(Today, 180));
+            var history = ActivityHistory.Read(new PlaySessions(folder), ActivityGame.Capture(new[] { game }), Today);
+            var model = new ActivityModel();
+            model.Show(history, Today);
+
+            Assert.Same(model.Rows[0], model.FocusedRow);
+            Assert.True(model.Move(NagiAction.MoveDown));
+            Assert.True(model.Move(NagiAction.MoveDown));
+            Assert.Same(model.Rows[2], model.FocusedRow);
+            Assert.True(model.Move(NagiAction.MoveDown));
+            Assert.Same(model.Lists[0], model.FocusedList);
+            Assert.Equal(0, model.FocusedIndex);
+            Assert.True(model.Move(NagiAction.MoveDown));
+            Assert.True(model.Move(NagiAction.MoveDown));
+
+            model.Lists[1].Update(history.Longest.Take(2).ToArray(), Today);
+            Assert.False(model.Move(NagiAction.MoveLeft));
+            Assert.Same(model.Lists[0], model.FocusedList);
+            Assert.True(model.Move(NagiAction.MoveRight));
+            Assert.Same(model.Lists[1], model.FocusedList);
+            Assert.Equal(1, model.FocusedIndex);
+            Assert.False(model.Move(NagiAction.MoveRight));
+            Assert.True(model.Move(NagiAction.MoveLeft));
+            Assert.Same(model.Lists[0], model.FocusedList);
+            Assert.Equal(1, model.FocusedIndex);
+            Assert.True(model.Move(NagiAction.MoveRight));
+            Assert.True(model.Move(NagiAction.MoveUp));
+            Assert.True(model.Move(NagiAction.MoveUp));
+            Assert.Same(model.Rows[2], model.FocusedRow);
+            Assert.Equal(0, model.FocusedIndex);
+
+            Assert.True(model.Move(NagiAction.MoveDown));
+            model.Lists[1].Update(Array.Empty<ActivitySession>(), Today);
+            Assert.False(model.Move(NagiAction.MoveRight));
+            Assert.Same(model.Lists[0], model.FocusedList);
+            Assert.Equal(0, model.FocusedIndex);
+        }
+
+        [Fact]
+        public void RefreshRestoresTheSessionInsteadOfAnotherLineFromTheSameGame()
+        {
+            var game = new Game("Game") { Id = Guid.NewGuid() };
+            var first = new PlaySession(Today.AddDays(-8), 90);
+            var second = new PlaySession(Today.AddDays(-9), 120);
+            var games = ActivityGame.Capture(new[] { game });
+            var source = new PlaySessions(folder);
+            var model = new ActivityModel();
+            Write(game, first, second);
+            model.Show(ActivityHistory.Read(source, games, Today), Today);
+            Assert.Same(model.Rows[1], model.FocusedRow);
+            Assert.True(model.Move(NagiAction.MoveDown));
+            Assert.True(model.Move(NagiAction.MoveDown));
+            Assert.Same(model.Lists[0], model.FocusedList);
+            Assert.Equal(1, model.FocusedIndex);
+            Assert.Equal(second.Start, model.FocusedList.Lines[model.FocusedIndex].Session.Start);
+
+            model.Show(ActivityHistory.Read(source, games, Today), Today);
+            Assert.Same(model.Lists[0], model.FocusedList);
+            Assert.Equal(1, model.FocusedIndex);
+            Assert.Equal(second.Start, model.FocusedList.Lines[model.FocusedIndex].Session.Start);
+
+            Write(game, new PlaySession(Today.AddDays(-7), 180), first, second);
+            model.Show(ActivityHistory.Read(source, games, Today), Today);
+            Assert.Equal(2, model.FocusedIndex);
+            Assert.Equal(second.Start, model.FocusedList.Lines[model.FocusedIndex].Session.Start);
+
+            Write(game, first);
+            model.Show(ActivityHistory.Read(source, games, Today), Today);
+            Assert.Same(model.Lists[0], model.FocusedList);
+            Assert.Equal(0, model.FocusedIndex);
+            Assert.Equal(first.Start, model.FocusedList.Lines[0].Session.Start);
+
+            model.Show(ActivityHistory.Read(source, Array.Empty<ActivityGame>(), Today), Today);
+            Assert.Null(model.FocusedList);
+            Assert.Null(model.FocusedRow);
+            Assert.Equal(-1, model.FocusedIndex);
         }
 
         [Fact]

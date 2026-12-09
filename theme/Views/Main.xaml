@@ -175,7 +175,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="{Binding Title}" Style="{StaticResource NagiOverviewTitleStyle}" />
-                        <TextBlock Text="{Binding Summary}" Style="{StaticResource NagiOverviewSummaryStyle}" Margin="0,6,0,0" Visibility="{Binding TotalsVisibility}" />
+                        <TextBlock Text="{Binding Summary}" Style="{StaticResource NagiOverviewSummaryStyle}" Margin="0,6,0,0" Visibility="{Binding SummaryVisibility}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Visibility="{Binding TotalsVisibility}">
                         <StackPanel Margin="0,0,36,0">

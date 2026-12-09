@@ -7,7 +7,7 @@ using Playnite.SDK.Models;
 namespace Nagi.Core
 {
     public enum ActivityHistoryState { Ready, MissingAddon, Unreadable, Incomplete }
-    public enum ActivityShelfKind { MostPlayed, Recent, PickUpAgain, Longest, AllTime }
+    public enum ActivityShelfKind { ThisWeek, MostPlayed, AllTime }
 
     public sealed class ActivityGame
     {
@@ -49,8 +49,16 @@ namespace Nagi.Core
         public DateTime Start { get; }
         public DateTime StartUtc { get; }
         public ulong Seconds { get; }
-        public string StartText => Start.ToString("g", Words.Culture);
         public string Duration => MetaText.Duration(Seconds);
+
+        public string When(DateTime now)
+        {
+            var days = (now.Date - Start.Date).Days;
+            var date = days == 0 ? Words.Say("Today") : days == 1 ? Words.Say("Yesterday")
+                : Start.ToString(Start.Year == now.Year ? Words.Say("MMM d") : Words.Say("MMM d, yyyy"), Words.Culture);
+            var time = Start.ToString("t", Words.Culture);
+            return Words.Say("{0}, {1}", date, time);
+        }
 
         internal bool SameSession(ActivitySession other) =>
             GameId == other.GameId && StartUtc == other.StartUtc && Seconds == other.Seconds && occurrence == other.occurrence;
@@ -58,16 +66,14 @@ namespace Nagi.Core
 
     public sealed class ActivityTile
     {
-        private readonly ActivitySession session;
         private readonly ActivityGame game;
         private readonly int rank;
 
         private static readonly PictureCache<BitmapSource> Covers = new PictureCache<BitmapSource>(64);
 
-        internal ActivityTile(ActivitySession session, ulong seconds, ActivityShelfKind kind)
+        internal ActivityTile(ActivityGame game, ulong seconds, ActivityShelfKind kind)
         {
-            this.session = session;
-            game = session.Game;
+            this.game = game;
             Seconds = seconds;
             Kind = kind;
         }
@@ -83,27 +89,26 @@ namespace Nagi.Core
         public Guid GameId => game.Id;
         public string Name => game.Name;
         // The virtualized tile template requests this property with a WPF asynchronous binding.
-        public BitmapSource Cover
+        public BitmapSource Cover => ReadCover(game, 240);
+
+        internal static BitmapSource ReadCover(ActivityGame game, int width)
         {
-            get
+            var path = game.CoverPath;
+            if (!ArtLoader.IsLocalFile(path)) return null;
+            var key = path + "|" + System.IO.File.GetLastWriteTimeUtc(path).Ticks + "|" + width;
+            lock (Covers)
             {
-                var path = game.CoverPath;
-                if (!ArtLoader.IsLocalFile(path)) return null;
-                var key = path + "|" + System.IO.File.GetLastWriteTimeUtc(path).Ticks;
-                lock (Covers)
-                {
-                    var cached = Covers.Get(key);
-                    if (cached != null) return cached;
-                    var image = ArtLoader.Decode(path, 240);
-                    Covers.Add(key, image);
-                    return image;
-                }
+                var cached = Covers.Get(key);
+                if (cached != null) return cached;
+                var image = ArtLoader.Decode(path, width);
+                Covers.Add(key, image);
+                return image;
             }
         }
         public ulong Seconds { get; }
         public ActivityShelfKind Kind { get; }
         public string Duration => MetaText.Duration(Seconds);
-        public string Caption => Kind == ActivityShelfKind.Recent || Kind == ActivityShelfKind.PickUpAgain ? session.StartText : Duration;
+        public string Caption => Duration;
 
         public string Detail
         {
@@ -113,50 +118,42 @@ namespace Nagi.Core
                 {
                     case ActivityShelfKind.AllTime: return rank == 1 ? Words.Say("Your top game · {0} played", Duration)
                         : Words.Say("Rank {0} all time · {1} played", rank, Duration);
-                    case ActivityShelfKind.MostPlayed: return Words.Say("{0} played in the last 30 days", Duration);
-                    case ActivityShelfKind.PickUpAgain: return Words.Say("Last played {0}", session.StartText);
-                    default: return Words.Say("{0} played · {1}", Duration, session.StartText);
+                    case ActivityShelfKind.ThisWeek: return Words.Say("{0} this week", Duration);
+                    default: return Words.Say("{0} played in the last 30 days", Duration);
                 }
             }
         }
-
-        internal bool SameTile(ActivityTile other) => Kind == ActivityShelfKind.Recent || Kind == ActivityShelfKind.Longest
-            ? session.SameSession(other.session) : GameId == other.GameId;
     }
 
     public sealed class ActivityHistory
     {
-        private ActivityHistory(ActivityHistoryState state, ActivitySession[] sessions, ulong week, ulong month, DateTime weekStart, IReadOnlyList<ActivityGame> games)
+        private ActivityHistory(ActivityHistoryState state, ActivitySession[] sessions, DateTime weekStart, IReadOnlyList<ActivityGame> games)
         {
             State = state;
             AllTime = games.Where(game => game.Playtime > 0).OrderByDescending(game => game.Playtime)
                 .ThenBy(game => game.Name, StringComparer.OrdinalIgnoreCase).ThenBy(game => game.Id)
                 .Select((game, index) => new ActivityTile(game, index + 1)).ToArray();
             Sessions = sessions;
-            Week = week;
-            Month = month;
-            var byGame = sessions.GroupBy(s => s.GameId).ToArray();
-            MostPlayed = byGame.Select(g => new ActivityTile(g.First(), g.Aggregate(0UL, (sum, s) => AddSeconds(sum, s.Seconds)), ActivityShelfKind.MostPlayed))
-                .OrderByDescending(tile => tile.Seconds).ToArray();
-            Recent = sessions.Select(s => new ActivityTile(s, s.Seconds, ActivityShelfKind.Recent)).ToArray();
-            PickUpAgain = byGame.Select(game => game.First()).Where(s => s.Start < weekStart)
-                .Select(s => new ActivityTile(s, s.Seconds, ActivityShelfKind.PickUpAgain)).ToArray();
-            Longest = sessions.OrderByDescending(s => s.Seconds)
-                .Select(s => new ActivityTile(s, s.Seconds, ActivityShelfKind.Longest)).ToArray();
+            MostPlayed = RankGames(sessions, ActivityShelfKind.MostPlayed);
+            GamesPlayed = MostPlayed.Count;
+            ThisWeek = RankGames(sessions.Where(s => s.Start >= weekStart), ActivityShelfKind.ThisWeek);
+            Week = ThisWeek.Aggregate(0UL, (sum, tile) => AddSeconds(sum, tile.Seconds));
+            Month = MostPlayed.Aggregate(0UL, (sum, tile) => AddSeconds(sum, tile.Seconds));
+            Longest = sessions.OrderByDescending(s => s.Seconds).ToArray();
         }
 
         public ActivityHistoryState State { get; }
         public IReadOnlyList<ActivitySession> Sessions { get; }
         public IReadOnlyList<ActivityTile> AllTime { get; }
         public IReadOnlyList<ActivityTile> MostPlayed { get; }
-        public IReadOnlyList<ActivityTile> Recent { get; }
-        public IReadOnlyList<ActivityTile> PickUpAgain { get; }
-        public IReadOnlyList<ActivityTile> Longest { get; }
+        public IReadOnlyList<ActivityTile> ThisWeek { get; }
+        public IReadOnlyList<ActivitySession> Longest { get; }
+        public int GamesPlayed { get; }
         public ulong Week { get; }
         public ulong Month { get; }
 
         internal static ActivityHistory Unavailable(ActivityHistoryState state, IReadOnlyList<ActivityGame> games = null) =>
-            new ActivityHistory(state, Array.Empty<ActivitySession>(), 0, 0, DateTime.MinValue, games ?? Array.Empty<ActivityGame>());
+            new ActivityHistory(state, Array.Empty<ActivitySession>(), DateTime.MinValue, games ?? Array.Empty<ActivityGame>());
 
         public static ActivityHistory Read(PlaySessions source, IReadOnlyList<ActivityGame> games, DateTime today)
         {
@@ -168,7 +165,6 @@ namespace Nagi.Core
             var tomorrow = today.Date.AddDays(1);
             var errors = false;
             var readable = false;
-            ulong week = 0, month = 0;
 
             foreach (var game in games)
             {
@@ -180,18 +176,19 @@ namespace Nagi.Core
                 {
                     var occurrence = 0;
                     foreach (var session in group)
-                    {
                         rows.Add(new ActivitySession(game, session, occurrence++));
-                        month = AddSeconds(month, session.Seconds);
-                        if (session.Start >= weekStart) week = AddSeconds(week, session.Seconds);
-                    }
                 }
             }
 
             if (errors && !readable) return Unavailable(ActivityHistoryState.Unreadable, games);
             return new ActivityHistory(errors ? ActivityHistoryState.Incomplete : ActivityHistoryState.Ready,
-                rows.OrderByDescending(row => row.StartUtc).ThenBy(row => row.GameId).ThenBy(row => row.Seconds).ToArray(), week, month, weekStart, games);
+                rows.OrderByDescending(row => row.StartUtc).ThenBy(row => row.GameId).ThenBy(row => row.Seconds).ToArray(), weekStart, games);
         }
+
+        private static ActivityTile[] RankGames(IEnumerable<ActivitySession> sessions, ActivityShelfKind kind) =>
+            sessions.GroupBy(s => s.GameId)
+                .Select(group => new ActivityTile(group.First().Game, group.Aggregate(0UL, (sum, s) => AddSeconds(sum, s.Seconds)), kind))
+                .OrderByDescending(tile => tile.Seconds).ToArray();
 
         private static ulong AddSeconds(ulong total, ulong seconds) => seconds > ulong.MaxValue - total ? ulong.MaxValue : total + seconds;
     }

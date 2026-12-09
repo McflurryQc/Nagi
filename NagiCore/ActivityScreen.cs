@@ -84,13 +84,53 @@ namespace Nagi.Core
             {
                 for (var index = 0; index < Tiles.Count; index++)
                 {
-                    if (!previous.SameTile(Tiles[index])) continue;
+                    if (previous.GameId != Tiles[index].GameId) continue;
                     Index = index;
                     return;
                 }
             }
 
             Index = Math.Max(0, Math.Min(Index, Tiles.Count - 1));
+            if (Tiles.Count == 0) TileOffset = null;
+        }
+    }
+
+    public sealed class ActivityLine
+    {
+        internal ActivityLine(ActivitySession session, DateTime now)
+        {
+            Session = session;
+            When = session.When(now);
+        }
+
+        public ActivitySession Session { get; }
+        public string Name => Session.Name;
+        public BitmapSource Cover => ActivityTile.ReadCover(Session.Game, 64);
+        public string When { get; }
+        public string Duration => Session.Duration;
+    }
+
+    public sealed class ActivityList : Observable
+    {
+        private ActivityLine[] lines = Array.Empty<ActivityLine>();
+
+        internal ActivityList(string title) => Title = title;
+
+        public string Title { get; }
+        public IReadOnlyList<ActivityLine> Lines => lines;
+        public Visibility Visibility => lines.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        internal ListBox View { get; set; }
+        internal int Index { get; set; }
+        internal ActivityLine Selected => lines.ElementAtOrDefault(Index);
+
+        internal void Update(IReadOnlyList<ActivitySession> sessions, DateTime now)
+        {
+            var previous = Selected?.Session;
+            lines = sessions?.Select(session => new ActivityLine(session, now)).ToArray() ?? Array.Empty<ActivityLine>();
+            var index = previous == null ? -1 : Array.FindIndex(lines, line => previous.SameSession(line.Session));
+            Index = index >= 0 ? index : Math.Max(0, Math.Min(Index, lines.Length - 1));
+            Notify(null);
         }
     }
 
@@ -102,21 +142,49 @@ namespace Nagi.Core
         private ImageSource art;
 
         public string Title => Words.Say("Activity");
-        public string Summary => Words.Say("Last 30 days");
+        public string Summary
+        {
+            get
+            {
+                var count = history?.GamesPlayed ?? 0;
+                if (count == 0) return null;
+                if (count == 1) return Words.Say("1 game played in the last 30 days");
+                var number = count.ToString("N0", Words.Culture);
+                return Words.Say("{0} games played in the last 30 days", number);
+            }
+        }
+        public Visibility SummaryVisibility => history?.GamesPlayed > 0 ? Visibility.Visible : Visibility.Collapsed;
         public string WeekLabel => Words.Say("last 7 days");
         public string MonthLabel => Words.Say("last 30 days");
         public IReadOnlyList<ActivityShelf> Shelves { get; } = new[]
         {
-            new ActivityShelf(Words.Say("Most played · Last 30 days")), new ActivityShelf(Words.Say("Most played · All time")), new ActivityShelf(Words.Say("Recent sessions")),
-            new ActivityShelf(Words.Say("Pick up again")), new ActivityShelf(Words.Say("Longest sessions"))
+            new ActivityShelf(Words.Say("This week")),
+            new ActivityShelf(Words.Say("Most played · Last 30 days")),
+            new ActivityShelf(Words.Say("Most played · All time"))
         };
-        internal ActivityShelf[] Available { get; private set; } = Array.Empty<ActivityShelf>();
+        public IReadOnlyList<ActivityShelf> Rows => Shelves;
+        public IReadOnlyList<ActivityList> Lists { get; } = new[]
+        {
+            new ActivityList(Words.Say("Recent sessions")),
+            new ActivityList(Words.Say("Longest sessions"))
+        };
+
+        internal ActivityShelf[] AvailableRows { get; private set; } = Array.Empty<ActivityShelf>();
+        internal ActivityList[] AvailableLists { get; private set; } = Array.Empty<ActivityList>();
+        public ActivityShelf FocusedRow { get; private set; }
+        public ActivityList FocusedList { get; private set; }
+        public int FocusedIndex => FocusedRow?.Index ?? FocusedList?.Index ?? -1;
+        internal bool HasGames => AvailableRows.Length > 0 || AvailableLists.Length > 0;
+        internal bool AtTop => !HasGames || (FocusedList == null && FocusedRow == AvailableRows.FirstOrDefault())
+            || (AvailableRows.Length == 0 && FocusedIndex == 0);
+        internal ListBox FocusedView => FocusedRow?.List ?? FocusedList?.View;
+        internal Guid? FocusedGame => FocusedRow?.Selected?.GameId ?? FocusedList?.Selected?.Session.GameId;
         public string Week => Duration(history?.Week ?? 0);
         public string Month => Duration(history?.Month ?? 0);
         public IReadOnlyList<ActivitySession> Sessions => history?.Sessions ?? Array.Empty<ActivitySession>();
         public Visibility TotalsVisibility => history?.State == ActivityHistoryState.Ready || history?.State == ActivityHistoryState.Incomplete
             ? Visibility.Visible : Visibility.Collapsed;
-        public Visibility SessionsVisibility => Available.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility SessionsVisibility => HasGames ? Visibility.Visible : Visibility.Collapsed;
         public string Note => note == null ? openError : openError == null ? note : note + " " + openError;
         public Visibility NoteVisibility => string.IsNullOrEmpty(Note) ? Visibility.Collapsed : Visibility.Visible;
 
@@ -132,15 +200,29 @@ namespace Nagi.Core
             }
         }
 
-        public void Show(ActivityHistory snapshot)
+        public void Show(ActivityHistory snapshot) => Show(snapshot, DateTime.Now);
+
+        internal void Show(ActivityHistory snapshot, DateTime now)
         {
+            var previous = FocusedList != null ? AvailableRows.Length + Array.IndexOf(AvailableLists, FocusedList)
+                : Array.IndexOf(AvailableRows, FocusedRow);
             history = snapshot;
-            Shelves[0].Update(snapshot?.MostPlayed);
-            Shelves[1].Update(snapshot?.AllTime);
-            Shelves[2].Update(snapshot?.Recent);
-            Shelves[3].Update(snapshot?.PickUpAgain);
-            Shelves[4].Update(snapshot?.Longest);
-            Available = Shelves.Where(shelf => shelf.Tiles.Count > 0).ToArray();
+            Rows[0].Update(snapshot?.ThisWeek);
+            Rows[1].Update(snapshot?.MostPlayed);
+            Rows[2].Update(snapshot?.AllTime);
+            Lists[0].Update(snapshot?.Sessions, now);
+            Lists[1].Update(snapshot?.Longest, now);
+            AvailableRows = Rows.Where(row => row.Tiles.Count > 0).ToArray();
+            AvailableLists = Lists.Where(list => list.Lines.Count > 0).ToArray();
+            foreach (var row in Rows)
+                row.Visibility = row.Tiles.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            if (FocusedRow?.Selected == null && FocusedList?.Selected == null)
+            {
+                var at = Math.Max(0, Math.Min(previous, AvailableRows.Length + AvailableLists.Length - 1));
+                FocusedRow = AvailableRows.ElementAtOrDefault(at);
+                FocusedList = AvailableLists.ElementAtOrDefault(at - AvailableRows.Length);
+            }
             openError = null;
             switch (snapshot?.State)
             {
@@ -152,6 +234,92 @@ namespace Nagi.Core
             }
 
             Notify(null);
+        }
+
+        internal void Select(ActivityShelf row, int index)
+        {
+            FocusedRow = row;
+            FocusedList = null;
+            row.Index = index;
+            NotifyPlace();
+        }
+
+        internal void Select(ActivityList list, int index)
+        {
+            FocusedRow = null;
+            FocusedList = list;
+            list.Index = index;
+            NotifyPlace();
+        }
+
+        private void NotifyPlace()
+        {
+            Notify(nameof(FocusedRow));
+            Notify(nameof(FocusedList));
+            Notify(nameof(FocusedIndex));
+        }
+
+        internal bool Move(NagiAction action)
+        {
+            if (FocusedRow is ActivityShelf row)
+            {
+                switch (action)
+                {
+                    case NagiAction.MoveLeft: return MoveWithin(row.Index - 1);
+                    case NagiAction.MoveRight: return MoveWithin(row.Index + 1);
+                    case NagiAction.JumpToFirst: return MoveWithin(0);
+                    case NagiAction.MoveUp: return MoveToRow(Array.IndexOf(AvailableRows, row) - 1);
+                    case NagiAction.MoveDown:
+                        var next = Array.IndexOf(AvailableRows, row) + 1;
+                        if (next < AvailableRows.Length) return MoveToRow(next);
+                        if (AvailableLists.Length == 0) return false;
+                        Select(AvailableLists[0], 0);
+                        return true;
+                }
+            }
+
+            if (FocusedList is ActivityList list)
+            {
+                switch (action)
+                {
+                    case NagiAction.MoveUp:
+                        return list.Index > 0 ? MoveWithin(list.Index - 1) : MoveToRow(AvailableRows.Length - 1);
+                    case NagiAction.MoveDown: return MoveWithin(list.Index + 1);
+                    case NagiAction.MoveLeft:
+                    case NagiAction.MoveRight:
+                        var side = Array.IndexOf(Lists.ToArray(), list) + (action == NagiAction.MoveRight ? 1 : -1);
+                        var other = Lists.ElementAtOrDefault(side);
+                        if (other == null || other.Lines.Count == 0) return false;
+                        Select(other, Math.Min(list.Index, other.Lines.Count - 1));
+                        return true;
+                    case NagiAction.JumpToFirst: return MoveWithin(0);
+                }
+            }
+
+            return false;
+        }
+
+        private bool MoveWithin(int index)
+        {
+            var count = FocusedRow?.Tiles.Count ?? FocusedList.Lines.Count;
+            index = Math.Max(0, Math.Min(index, count - 1));
+            if (index == FocusedIndex) return false;
+            if (FocusedRow is ActivityShelf row)
+            {
+                row.TileOffset = null;
+                Select(row, index);
+            }
+            else Select(FocusedList, index);
+            return true;
+        }
+
+        private bool MoveToRow(int index)
+        {
+            if (index < 0 || index >= AvailableRows.Length) return false;
+            var row = AvailableRows[index];
+            row.TileOffset = null;
+            Select(row, 0);
+            return true;
         }
 
         public void OpenFailed()
@@ -173,7 +341,7 @@ namespace Nagi.Core
         private readonly ActivityModel model = new ActivityModel();
         private ContentControl host;
         private ItemsControl shelves;
-        private ActivityShelf active;
+        private ItemsControl lists;
         private int firstVisible;
         private readonly TranslateTransform shelfShift = new TranslateTransform();
         private FrameworkElement rowSlot;
@@ -190,7 +358,6 @@ namespace Nagi.Core
             this.api = api;
             this.live = live;
             this.motion = motion;
-            active = model.Shelves[0];
         }
 
         public Func<Guid, bool> OpenGame { get; set; }
@@ -198,13 +365,14 @@ namespace Nagi.Core
         public event Action FocusMoved;
         public event Action FocusEmpty;
 
-        public bool AtTop => !HasGames || active == model.Available[0];
-        public bool HasGames => model.Available.Length > 0;
+        public bool AtTop => model.AtTop;
+        public bool HasGames => model.HasGames;
 
-        public bool CanOpenFocusedGame => active.Selected is ActivityTile tile
-            && active.List?.ItemContainerGenerator.ContainerFromItem(tile) is ListBoxItem item
-            && item.IsKeyboardFocused
-            && ActivityGame.IsVisible(api.Database.Games.Get(tile.GameId));
+        internal ListBoxItem FocusedElement =>
+            model.FocusedView?.ItemContainerGenerator.ContainerFromIndex(model.FocusedIndex) as ListBoxItem;
+
+        public bool CanOpenFocusedGame => FocusedElement?.IsKeyboardFocused == true
+            && model.FocusedGame is Guid game && ActivityGame.IsVisible(api.Database.Games.Get(game));
 
         public void Attach(Window window)
         {
@@ -221,7 +389,7 @@ namespace Nagi.Core
         public void Show(bool visible)
         {
             if (visible == shown) return;
-            if (!visible) active.SaveScroll();
+            if (!visible) model.FocusedRow?.SaveScroll();
             shown = visible;
             live.ActivityVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
             if (!shown)
@@ -255,38 +423,27 @@ namespace Nagi.Core
                 return;
             }
 
-            if (shelves == null || active.List == null)
-            {
-                host.UpdateLayout();
-                if (shelves == null)
-                {
-                    shelves = VisualTree.Named<ItemsControl>(host, "NagiActivityShelves");
-                    if (shelves == null) return;
-                    shelves.RenderTransform = shelfShift;
-                    rowSlot = VisualTree.Named<FrameworkElement>(host, "NagiActivityRowSlot");
-                    rowSlot.SizeChanged += (s, e) => PositionShelves(false);
-                    PositionShelves(false);
-                    shelves.PreviewMouseWheel += (sender, args) =>
-                    {
-                        StepShelf(args.Delta > 0 ? -1 : 1);
-                        args.Handled = true;
-                    };
-                }
-            }
+            if (model.FocusedView == null) host.UpdateLayout();
+            BindViews();
 
-            foreach (var shelf in model.Available.Where(shelf => shelf.Visibility == Visibility.Visible)) Bind(shelf);
-            var list = active.List;
-            if (list == null) return;
-            if (active.Scroll == null || active.Stride <= 0) list.UpdateLayout();
-            active.Position(motion, animate, repeating);
-            list.SelectedIndex = active.Index;
-            if (list.ItemContainerGenerator.ContainerFromIndex(active.Index) == null)
+            var view = model.FocusedView;
+            if (view != null)
             {
-                list.ScrollIntoView(list.SelectedItem);
-                list.UpdateLayout();
+                if (model.FocusedRow is ActivityShelf row)
+                {
+                    if (row.Stride <= 0) view.UpdateLayout();
+                    row.Position(motion, animate, repeating);
+                }
+
+                view.SelectedIndex = model.FocusedIndex;
+                if (FocusedElement == null)
+                {
+                    view.ScrollIntoView(view.SelectedItem);
+                    view.UpdateLayout();
+                }
+                if (FocusedElement is ListBoxItem item) item.Focus();
+                else view.Focus();
             }
-            if (list.ItemContainerGenerator.ContainerFromIndex(active.Index) is ListBoxItem item) item.Focus();
-            else list.Focus();
 
             UpdateFocus();
             FocusMoved?.Invoke();
@@ -297,11 +454,13 @@ namespace Nagi.Core
             if (!HasGames || (input.Kind != InputKind.Press && input.Kind != InputKind.Repeat)) return true;
             switch (input.Action)
             {
-                case NagiAction.MoveUp: StepShelf(-1); break;
-                case NagiAction.MoveDown: StepShelf(1); break;
-                case NagiAction.MoveLeft: MoveTo(active.Index - 1, input.Kind == InputKind.Repeat); break;
-                case NagiAction.MoveRight: MoveTo(active.Index + 1, input.Kind == InputKind.Repeat); break;
-                case NagiAction.JumpToFirst: MoveTo(0); break;
+                case NagiAction.MoveUp:
+                case NagiAction.MoveDown:
+                case NagiAction.MoveLeft:
+                case NagiAction.MoveRight:
+                case NagiAction.JumpToFirst:
+                    Move(input.Action, input.Kind == InputKind.Repeat);
+                    break;
                 case NagiAction.Confirm:
                     if (input.Kind == InputKind.Press) Open();
                     break;
@@ -320,17 +479,45 @@ namespace Nagi.Core
 
         private void Publish(ActivityHistory history)
         {
-            var focusContent = !HasGames || active.List?.IsKeyboardFocusWithin == true;
-            var previousShelf = Array.IndexOf(model.Available, active);
-            foreach (var shelf in model.Available) shelf.SaveScroll();
+            var focusContent = !HasGames || host.IsKeyboardFocusWithin;
+            foreach (var row in model.AvailableRows) row.SaveScroll();
             model.Show(history);
-            if (active.Tiles.Count == 0 && model.Available.Length > 0)
-            {
-                active = model.Available[Math.Max(0, Math.Min(previousShelf, model.Available.Length - 1))];
-            }
             ShowShelfWindow();
             UpdateFocus();
             if (focusContent && CanFocus?.Invoke() == true) Focus();
+        }
+
+        private void BindViews()
+        {
+            if (shelves == null)
+            {
+                shelves = VisualTree.Named<ItemsControl>(host, "NagiActivityShelves");
+                rowSlot = VisualTree.Named<FrameworkElement>(host, "NagiActivityRowSlot");
+                if (shelves != null && rowSlot != null)
+                {
+                    shelves.RenderTransform = shelfShift;
+                    rowSlot.SizeChanged += (s, e) => PositionShelves(false);
+                    PositionShelves(false);
+                    shelves.PreviewMouseWheel += (sender, args) =>
+                    {
+                        Move(args.Delta > 0 ? NagiAction.MoveUp : NagiAction.MoveDown);
+                        args.Handled = true;
+                    };
+                }
+            }
+
+            if (shelves != null)
+                foreach (var row in model.AvailableRows) Bind(row);
+            if (lists == null) lists = VisualTree.Named<ItemsControl>(host, "NagiActivityLists");
+            if (lists == null) return;
+            foreach (var list in model.AvailableLists)
+            {
+                if (list.View != null) continue;
+                var container = lists.ItemContainerGenerator.ContainerFromItem(list);
+                if (container == null) continue;
+                list.View = VisualTree.Named<ListBox>(container, "NagiActivityList");
+                if (list.View != null) BindFocus(list.View, index => model.Select(list, index));
+            }
         }
 
         private void Bind(ActivityShelf shelf)
@@ -348,25 +535,29 @@ namespace Nagi.Core
             if (shelf.List.Template.FindName("NagiActivityTrack", shelf.List) is ItemsPresenter track)
                 track.RenderTransform = shelf.Slide;
 
-            shelf.List.IsKeyboardFocusWithinChanged += (sender, args) =>
+            BindFocus(shelf.List, index => model.Select(shelf, index));
+        }
+
+        private void BindFocus(ListBox view, Action<int> select)
+        {
+            view.IsKeyboardFocusWithinChanged += (sender, args) =>
             {
-                if (active == shelf && !shelf.List.IsKeyboardFocusWithin) model.ShowFocus(null);
+                if (model.FocusedView == view && !view.IsKeyboardFocusWithin) model.ShowFocus(null);
             };
-            shelf.List.GotKeyboardFocus += (sender, args) =>
+            view.GotKeyboardFocus += (sender, args) =>
             {
                 if (!(args.NewFocus is ListBoxItem item)) return;
-                var index = shelf.List.ItemContainerGenerator.IndexFromContainer(item);
+                var index = view.ItemContainerGenerator.IndexFromContainer(item);
                 if (index < 0) return;
-                active = shelf;
-                shelf.Index = index;
-                shelf.List.SelectedIndex = index;
+                select(index);
+                view.SelectedIndex = index;
                 UpdateFocus();
                 FocusMoved?.Invoke();
             };
-            shelf.List.MouseDoubleClick += (sender, args) =>
+            view.MouseDoubleClick += (sender, args) =>
             {
                 if (args.ChangedButton != MouseButton.Left || !(args.OriginalSource is DependencyObject source)
-                    || !(ItemsControl.ContainerFromElement(shelf.List, source) is ListBoxItem item)) return;
+                    || !(ItemsControl.ContainerFromElement(view, source) is ListBoxItem item)) return;
                 item.Focus();
                 args.Handled = true;
                 Open();
@@ -375,13 +566,9 @@ namespace Nagi.Core
 
         private void ShowShelfWindow(bool animate = false)
         {
-            var at = Array.IndexOf(model.Available, active);
-            firstVisible = Math.Max(0, Math.Min(firstVisible, model.Available.Length - 2));
+            var at = Array.IndexOf(model.AvailableRows, model.FocusedRow);
+            firstVisible = Math.Max(0, Math.Min(firstVisible, model.AvailableRows.Length - 2));
             if (at >= 0) firstVisible = Math.Max(at - 1, Math.Min(firstVisible, at));
-            foreach (var shelf in model.Shelves)
-            {
-                shelf.Visibility = shelf.Tiles.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            }
             PositionShelves(animate);
         }
 
@@ -399,33 +586,18 @@ namespace Nagi.Core
                 }));
         }
 
-        private void StepShelf(int direction)
+        private void Move(NagiAction action, bool repeating = false)
         {
-            var available = model.Available;
-            if (available.Length == 0) return;
-            var at = Array.IndexOf(available, active);
-            var shelf = available[Math.Max(0, Math.Min(at + direction, available.Length - 1))];
-            if (shelf == active) return;
-            active = shelf;
-            active.Index = 0;
-            active.TileOffset = null;
-            ShowShelfWindow(true);
-            Focus();
-        }
-
-        private void MoveTo(int index, bool repeating = false)
-        {
-            index = Math.Max(0, Math.Min(index, active.Tiles.Count - 1));
-            if (index == active.Index) return;
-            active.Index = index;
-            active.TileOffset = null;
-            Focus(true, repeating);
+            var row = model.FocusedRow;
+            if (!model.Move(action)) return;
+            if (row != model.FocusedRow) ShowShelfWindow(true);
+            Focus(row != null && row == model.FocusedRow, repeating);
         }
 
         private void UpdateFocus()
         {
-            model.ShowFocus(active.List?.IsKeyboardFocusWithin == true ? active : null);
-            var game = active.Selected?.GameId;
+            model.ShowFocus(model.FocusedView?.IsKeyboardFocusWithin == true ? model.FocusedRow : null);
+            var game = model.FocusedGame;
             if (game == artGame) return;
             artGame = game;
             artRevision++;
@@ -468,16 +640,21 @@ namespace Nagi.Core
 
         private void Open()
         {
-            var tile = active.Selected;
-            if (tile == null) return;
-            if (!ActivityGame.IsVisible(api.Database.Games.Get(tile.GameId)))
+            if (FocusedElement?.IsKeyboardFocused != true || !(model.FocusedGame is Guid game)) return;
+            if (!ActivityGame.IsVisible(api.Database.Games.Get(game)))
             {
                 Refresh();
                 return;
             }
 
-            active.SaveScroll();
-            if (OpenGame?.Invoke(tile.GameId) == true) return;
+            model.FocusedRow?.SaveScroll();
+            if (OpenGame?.Invoke(game) == true) return;
+            if (!ActivityGame.IsVisible(api.Database.Games.Get(game)))
+            {
+                Refresh();
+                return;
+            }
+
             model.OpenFailed();
             Focus();
         }
