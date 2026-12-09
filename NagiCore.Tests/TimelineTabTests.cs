@@ -125,8 +125,8 @@ namespace Nagi.Core.Tests
                 var first = tab.Model.Days[0];
 
                 Assert.Equal("Today", first.Title);
-                Assert.Equal("Unlocked 14 trophies", first.UnlockedText);
-                Assert.Equal("First trophy", first.Milestone);
+                Assert.Equal("Unlocked 14 achievements", first.UnlockedText);
+                Assert.Equal("First achievement", first.Milestone);
                 Assert.Equal("5 weeks later", first.GapText);
                 Assert.Equal("Played 2 h", tab.Model.Days[1].PlayedText);
                 Assert.Equal("First played", tab.Model.Days.Last().Milestone);

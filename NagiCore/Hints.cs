@@ -160,7 +160,7 @@ namespace Nagi.Core
                 case HintPlace.GamePageTimelineTrophy:
                 case HintPlace.GamePageTimelineTrophies:
                     hints = new List<Hint> { new Hint(UpDown, "Days"), Tabs("Tabs"), On(PadButton.B, "Back") };
-                    if (place == HintPlace.GamePageTimelineTrophies) hints.Insert(0, new Hint(LeftRight, "Trophies"));
+                    if (place == HintPlace.GamePageTimelineTrophies) hints.Insert(0, new Hint(LeftRight, "Achievements"));
                     if (place != HintPlace.GamePageTimeline) hints.Insert(0, On(PadButton.A, "Details"));
                     return hints;
                 case HintPlace.Store: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.X, "Steam store"), On(PadButton.Y, "Search"), Tabs("Tabs"), On(PadButton.View, "Home") };

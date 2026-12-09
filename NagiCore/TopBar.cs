@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -60,18 +61,17 @@ namespace Nagi.Core
         private bool clockOn = true;
         private bool batteryShown;
 
+        private static readonly NagiScreen[] SectionOrder =
+            { NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Trophies, NagiScreen.Store, NagiScreen.Activity };
+
+        public static string Name(NagiScreen screen) => Words.Say(EnglishName(screen));
+
+        private static string EnglishName(NagiScreen screen) => screen == NagiScreen.Trophies ? "Achievements" : screen.ToString();
+
         public TopBar(ResourceDictionary resources, LiveState live, Dispatcher dispatcher)
         {
             this.live = live;
-            Sections = new List<SectionItem>
-            {
-                new SectionItem(NagiScreen.Home, "Home", screen => Picked?.Invoke(screen)),
-                new SectionItem(NagiScreen.Library, "Library", screen => Picked?.Invoke(screen)),
-                new SectionItem(NagiScreen.Friends, "Friends", screen => Picked?.Invoke(screen)),
-                new SectionItem(NagiScreen.Trophies, "Trophies", screen => Picked?.Invoke(screen)),
-                new SectionItem(NagiScreen.Store, "Store", screen => Picked?.Invoke(screen)),
-                new SectionItem(NagiScreen.Activity, "Activity", screen => Picked?.Invoke(screen))
-            };
+            Sections = SectionOrder.Select(screen => new SectionItem(screen, EnglishName(screen), picked => Picked?.Invoke(picked))).ToList();
             ResourceWriter.Set(resources, "NagiSections", Sections);
             ResourceWriter.Set(resources, "NagiUserInitial", InitialOf(Environment.UserName));
             ResourceWriter.Set(resources, "NagiFriendsPillOpen", new ActionCommand(() => Picked?.Invoke(NagiScreen.Friends)));

@@ -56,7 +56,7 @@ namespace Nagi.Core.Tests
 
             tab.Handle(Press(NagiAction.MoveDown));
             Assert.True(tab.Handle(Press(NagiAction.Confirm)));
-            Assert.Equal("Hidden trophy", tab.Model.Detail.Name);
+            Assert.Equal("Hidden achievement", tab.Model.Detail.Name);
             Assert.Equal(HintPlace.TrophyDetailHidden, tab.HintPlace);
 
             tab.Handle(Press(NagiAction.Search));
@@ -72,7 +72,7 @@ namespace Nagi.Core.Tests
             var row = new TrophyRow(new Trophy { Name = "Secret ending", Description = "See it all", Hidden = true, Rarity = 3.2 }, false);
 
             Assert.True(row.Concealed);
-            Assert.Equal("Hidden trophy", row.Name);
+            Assert.Equal("Hidden achievement", row.Name);
             Assert.Null(row.Description);
             Assert.Equal("3.2%", row.RarityLine);
 

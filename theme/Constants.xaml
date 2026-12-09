@@ -478,7 +478,7 @@
     <sys:String x:Key="NagiSayHowLongToBeat">HOW LONG TO BEAT</sys:String>
     <sys:String x:Key="NagiSayLibrary">Library</sys:String>
     <sys:String x:Key="NagiSayName">Name</sys:String>
-    <sys:String x:Key="NagiSayNewTrophies">New trophies</sys:String>
+    <sys:String x:Key="NagiSayNewTrophies">New achievements</sys:String>
     <sys:String x:Key="NagiSayNoDescription">No description</sys:String>
     <sys:String x:Key="NagiSayOutput">Output</sys:String>
     <sys:String x:Key="NagiSayPlay">Play</sys:String>
@@ -502,7 +502,7 @@
     <sys:String x:Key="NagiSayThanks">Thanks</sys:String>
     <sys:String x:Key="NagiSayTheme">Theme</sys:String>
     <sys:String x:Key="NagiSayTotal">Total</sys:String>
-    <sys:String x:Key="NagiSayTrophies">TROPHIES</sys:String>
+    <sys:String x:Key="NagiSayTrophies">ACHIEVEMENTS</sys:String>
     <sys:String x:Key="NagiSayViewCaptures">View captures</sys:String>
     <sys:String x:Key="NagiSayVolume">Volume</sys:String>
     <sys:String x:Key="NagiSayWhoIsPlaying">Who&apos;s playing?</sys:String>

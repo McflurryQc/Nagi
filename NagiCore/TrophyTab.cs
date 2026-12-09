@@ -75,7 +75,7 @@ namespace Nagi.Core
 
         public bool Locked => !Trophy.Unlocked;
         public bool Concealed => Trophy.Hidden && !Trophy.Unlocked && !revealed;
-        public string Name => Concealed ? Words.Say("Hidden trophy") : Trophy.Name;
+        public string Name => Concealed ? Words.Say("Hidden achievement") : Trophy.Name;
         public string Description => Concealed ? null : Trophy.Description;
         public ImageSource Icon { get => icon; set { Set(ref icon, value); Notify(nameof(HasIcon)); } }
         public bool HasIcon => icon != null && !Concealed;
@@ -193,7 +193,7 @@ namespace Nagi.Core
         {
             set = trophies != null && trophies.Total > 0 ? trophies : null;
             Model.HasSet = set != null;
-            Model.Note = set == null ? Words.Say("No trophies for this game") : null;
+            Model.Note = set == null ? Words.Say("No achievements for this game") : null;
             if (set != null)
             {
                 var count = set.Count;

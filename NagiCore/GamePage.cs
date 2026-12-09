@@ -33,7 +33,7 @@ namespace Nagi.Core
         public PageTabItem(GamePageTab tab, Action<GamePageTab> pick)
         {
             Tab = tab;
-            Label = Words.Say(tab.ToString());
+            Label = PageTabs.Label(tab);
             Pick = new ActionCommand(() => pick(tab));
         }
 
