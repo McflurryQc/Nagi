@@ -85,6 +85,10 @@ namespace Nagi.Core
             var version = GetType().Assembly.GetName().Version.ToString(3);
             var storeClient = StoreClient.Web(version);
             var storePictures = StorePictures.Web(Path.Combine(DataDir, "Store", "Pictures"), version);
+            var playerCountClient = new PlayerCountClient(version);
+            var steamSearch = new SteamSearchMemory(Path.Combine(DataDir, "steam-app-ids.json"));
+            var screenshotSources = new GameScreenshotSources(DataDir, api.Paths.ExtensionsDataPath, storeClient.Details,
+                name => steamSearch.Find(name, playerCountClient.Search, exact: true), GameScreenshotSources.Web(version));
             keys = new SquareKeys(api.Paths.ExtensionsDataPath);
             var steamGridDb = new SteamGridDb(version);
             squares = new SquareArt(Path.Combine(DataDir, "Square"), steamGridDb, () => api.Database.Games.Where(g => !g.Hidden));
@@ -132,7 +136,7 @@ namespace Nagi.Core
                 var keyRow = settingsScreen.Row("SteamGridDB key");
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
                 UseStoreKeys(api, app, settingsScreen);
-                page = new GamePage(api, app.Resources, live, motion, running, () => Settings.Current, storeClient, storePictures);
+                page = new GamePage(api, app.Resources, live, motion, running, () => Settings.Current, screenshotSources, storePictures);
                 profilesScreen = new ProfilesScreen(api, live, motion, profiles);
                 var quickMenu = new QuickMenu(api, live, motion, running, settingsScreen, () => shell != null && shell.NagiInFront,
                     () => profiles.SignedIn?.Name, () => profilesScreen.Open(false), streams);
@@ -145,8 +149,7 @@ namespace Nagi.Core
                 UseStreamSetup(api, streams, settingsScreen);
                 if (settingsScreen.Streaming != null)
                     settingsScreen.Streaming.Profiles = () => profiles.Enabled ? (IReadOnlyList<ProfileRecord>)profiles.Store.Profiles : new ProfileRecord[0];
-                var counts = new PlayerCounts(new PlayerCountClient(version), new SteamSearchMemory(Path.Combine(DataDir, "steam-app-ids.json")),
-                    app.Dispatcher, () => Settings.Current);
+                var counts = new PlayerCounts(playerCountClient, steamSearch, app.Dispatcher, () => Settings.Current);
                 var battery = new ControllerBattery(app.Resources, app.Dispatcher, Settings.Current);
                 shell.Battery = battery;
                 battery.Changed += () => topBar.ShowBattery(battery.Shown.Visible);

@@ -1,7 +1,5 @@
 using System;
 using System.Collections.ObjectModel;
-using System.Linq;
-using System.Threading.Tasks;
 using System.Windows.Media;
 
 namespace Nagi.Core
@@ -29,13 +27,6 @@ namespace Nagi.Core
 
         internal int ShotIndex => shotIndex;
         internal StoreShot FocusedShot => Zone == GamePageZone.Actions ? null : Shots[shotIndex];
-
-        internal static async Task<StoreShot[]> Read(StoreClient client, int? appId, string country)
-        {
-            if (!appId.HasValue) return Array.Empty<StoreShot>();
-            var details = await client.Details(appId.Value, country).ConfigureAwait(false);
-            return details?.Screenshots.Select(url => new StoreShot(url)).ToArray() ?? Array.Empty<StoreShot>();
-        }
 
         internal void Show(StoreShot[] found)
         {

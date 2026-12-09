@@ -106,6 +106,8 @@ namespace Nagi.Core
     {
         private readonly string path;
         private readonly Dictionary<string, int> searched;
+        private readonly Dictionary<string, Tuple<DateTime, int?>> exactMatches = new Dictionary<string, Tuple<DateTime, int?>>();
+        private readonly Dictionary<string, Task<Tuple<int?, int?>>> pending = new Dictionary<string, Task<Tuple<int?, int?>>>();
 
         public SteamSearchMemory(string path)
         {
@@ -116,16 +118,63 @@ namespace Nagi.Core
         public bool TryGet(string gameName, out int? appId)
         {
             appId = null;
-            if (!searched.TryGetValue(StoreMatch.Plain(gameName), out var id)) return false;
-            appId = id > 0 ? id : (int?)null;
-            return true;
+            lock (searched)
+            {
+                if (!searched.TryGetValue(StoreMatch.Plain(gameName), out var id)) return false;
+                appId = id > 0 ? id : (int?)null;
+                return true;
+            }
         }
 
         public void Remember(string gameName, int? appId)
         {
-            searched[StoreMatch.Plain(gameName)] = appId ?? 0;
-            try { File.WriteAllText(path, new JavaScriptSerializer().Serialize(searched)); }
-            catch (Exception e) { NagiLog.Info("Players online: could not save " + path + ": " + e.Message); }
+            lock (searched)
+            {
+                searched[StoreMatch.Plain(gameName)] = appId ?? 0;
+                try { File.WriteAllText(path, new JavaScriptSerializer().Serialize(searched)); }
+                catch (Exception e) { NagiLog.Info("Players online: could not save " + path + ": " + e.Message); }
+            }
+        }
+
+        internal async Task<int?> Find(string name, Func<string, Task<IList<StoreResult>>> search, bool exact = false)
+        {
+            var key = StoreMatch.ExactName(name);
+            if (key.Length == 0) return null;
+            Task<Tuple<int?, int?>> request;
+            lock (searched)
+            {
+                if (!exact && TryGet(name, out var id)) return id;
+                // The chip's saved ids can match across editions, so only verified exact matches can supply screenshots.
+                if (exact && exactMatches.TryGetValue(key, out var match) && DateTime.UtcNow - match.Item1 < StoreClient.Fresh)
+                    return match.Item2;
+                if (!pending.TryGetValue(name, out request))
+                    pending[name] = request = Task.Run(() => Search(name, key, search));
+            }
+
+            var result = await request.ConfigureAwait(false);
+            return exact ? result?.Item2 : result?.Item1;
+        }
+
+        private async Task<Tuple<int?, int?>> Search(string name, string key, Func<string, Task<IList<StoreResult>>> search)
+        {
+            try
+            {
+                var results = await search(name).ConfigureAwait(false);
+                if (results == null) return null;
+                var players = StoreMatch.Pick(name, results);
+                var exact = StoreMatch.PickExact(key, results);
+                lock (searched)
+                {
+                    if (!TryGet(name, out _)) Remember(name, players);
+                    exactMatches[key] = Tuple.Create(DateTime.UtcNow, exact);
+                }
+
+                return Tuple.Create(players, exact);
+            }
+            finally
+            {
+                lock (searched) pending.Remove(name);
+            }
         }
 
         private static Dictionary<string, int> Load(string path)

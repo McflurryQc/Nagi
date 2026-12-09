@@ -90,6 +90,16 @@ namespace Nagi.Core
 
         private static readonly string[] NotTheGame = { "demo", "soundtrack", "ost", "dlc", "season pass", "artbook", "playtest", "beta" };
 
+        internal static string ExactName(string name)
+        {
+            var plain = Regex.Replace((name ?? "").ToLowerInvariant(), @"[\p{P}™®©]", "");
+            return Regex.Replace(plain, @"\s+", " ").Trim();
+        }
+
+        internal static int? PickExact(string key, IEnumerable<StoreResult> results) =>
+            results.FirstOrDefault(result => result != null && result.Id > 0 &&
+                (result.Type == null || result.Type == "app") && ExactName(result.Name) == key)?.Id;
+
         public static int? Pick(string gameName, IEnumerable<StoreResult> results)
         {
             var wanted = Plain(WithoutEdition(gameName));
