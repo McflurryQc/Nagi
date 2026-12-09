@@ -114,7 +114,7 @@
 
     <ControlTemplate x:Key="NagiBackdropTemplate" TargetType="Control">
         <Grid Background="{DynamicResource NagiBackgroundBrush}" ClipToBounds="True">
-            <Border Tag="{DynamicResource NagiWallpaper}" Opacity="0.14">
+            <Border x:Name="PaletteGlow" Tag="{DynamicResource NagiWallpaper}" Opacity="0.14">
                 <Border.Background>
                     <RadialGradientBrush Center="0.2,0" GradientOrigin="0.2,0" RadiusX="0.9" RadiusY="0.8">
                         <GradientStop Color="{DynamicResource NagiAccentColor}" Offset="0" />
@@ -132,8 +132,14 @@
                     </Style>
                 </Border.Style>
             </Border>
-            <Control Template="{StaticResource NagiWallpaperLayersTemplate}" Focusable="False" />
+            <Control x:Name="WallpaperLayers" Template="{StaticResource NagiWallpaperLayersTemplate}" Focusable="False" />
         </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="Tag" Value="Palette">
+                <Setter TargetName="PaletteGlow" Property="Visibility" Value="Visible" />
+                <Setter TargetName="WallpaperLayers" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+        </ControlTemplate.Triggers>
     </ControlTemplate>
 
     <SolidColorBrush x:Key="NagiSurfaceBrush" Color="{DynamicResource NagiSurfaceColor}" />
@@ -521,6 +527,7 @@
     <sys:String x:Key="NagiSayDetails">Details</sys:String>
     <sys:String x:Key="NagiSayGameSettings">Game settings</sys:String>
     <sys:String x:Key="NagiSayHome">Home</sys:String>
+    <sys:String x:Key="NagiSayThemePreviewNote">Moving previews a theme; choose one, then customize it.</sys:String>
     <sys:String x:Key="NagiSayHowLongToBeat">HOW LONG TO BEAT</sys:String>
     <sys:String x:Key="NagiSayLibrary">Library</sys:String>
     <sys:String x:Key="NagiSayName">Name</sys:String>

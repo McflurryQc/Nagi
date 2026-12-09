@@ -2286,5 +2286,8 @@ Normal
 Shuffle my wallpapers
 Alterner mes fonds d’écran
 
+Moving previews a theme; choose one, then customize it.
+Déplacez-vous pour prévisualiser un thème, choisissez-en un, puis personnalisez-le.
+
 {0} {1}
 {0} {1}
