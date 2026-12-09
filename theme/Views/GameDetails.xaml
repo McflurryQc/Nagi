@@ -110,8 +110,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type GameDetails}">
-                    <Grid x:Name="PART_ViewHost"
-                          Background="{DynamicResource NagiBackgroundBrush}" ClipToBounds="True"
+                    <Grid x:Name="PART_ViewHost" Background="Transparent"
+                          ClipToBounds="True"
                           d:DesignWidth="{StaticResource DesignWidth}"
                           d:DesignHeight="{StaticResource DesignHeight}"
                           d:DataContext="{x:Static DesignMainViewModel.DesignSelectedGameIntance}"
@@ -126,14 +126,8 @@
                             <RowDefinition Height="80" />
                         </Grid.RowDefinitions>
 
-                        <Border Grid.RowSpan="5" Opacity="0.35">
-                            <Border.Background>
-                                <RadialGradientBrush Center="0.75,0.3" GradientOrigin="0.75,0.3" RadiusX="0.7" RadiusY="0.9">
-                                    <GradientStop Color="{DynamicResource NagiAccentColor}" Offset="0" />
-                                    <GradientStop Color="{DynamicResource NagiBackgroundColor}" Offset="1" />
-                                </RadialGradientBrush>
-                            </Border.Background>
-                        </Border>
+                        <Control Grid.RowSpan="5" Template="{DynamicResource NagiBackdropTemplate}"
+                                 Focusable="False" IsHitTestVisible="False" />
                         <Grid Grid.RowSpan="5" Width="1248" Height="702" HorizontalAlignment="Right" VerticalAlignment="Top" ClipToBounds="True">
                             <Grid.OpacityMask>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">

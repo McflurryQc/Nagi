@@ -1,6 +1,7 @@
 {
   "Name": "Last Horizon",
   "Light": false,
+  "WallpaperSearch": "horizon",
   "Colors": {
     "Background": "#FF0C0B0C",
     "Surface": "#FF1C1A1C",

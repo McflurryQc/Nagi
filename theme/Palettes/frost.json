@@ -1,6 +1,7 @@
 {
   "Name": "Frost",
   "Light": false,
+  "WallpaperSearch": "snow mountains",
   "Colors": {
     "Background": "#FF16242D",
     "Surface": "#FF1B2D40",

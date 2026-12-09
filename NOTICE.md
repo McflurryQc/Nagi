@@ -143,6 +143,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## Wallpapers
+
+Nagi fetches online wallpapers from wallhaven.cc at run time. No wallpapers ship with Nagi.
+
 ## Palettes
 
 The files in `theme\Palettes` other than `nagi.json` take their colors from these published color schemes. Nagi

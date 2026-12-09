@@ -1,6 +1,7 @@
 {
   "Name": "Ethereal",
   "Light": false,
+  "WallpaperSearch": "nebula",
   "Colors": {
     "Background": "#FF060B1E",
     "Surface": "#FF131A3A",

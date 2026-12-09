@@ -85,7 +85,7 @@ namespace Nagi.Core
             {
                 if (cached != null && now() - File.GetLastWriteTimeUtc(path) < TimeSpan.FromDays(30)) return cached;
                 var url = "https://wallhaven.cc/api/v1/search?q=" + Uri.EscapeDataString(palette.WallpaperSearch) +
-                    "&categories=110&purity=100&atleast=3840x2160&ratios=16x9&sorting=toplist&order=desc";
+                    "&categories=110&purity=100&atleast=3840x2160&ratios=16x9&sorting=favorites&order=desc";
                 var serializer = new JavaScriptSerializer();
                 var json = Encoding.UTF8.GetString(await download(url).ConfigureAwait(false));
                 var data = serializer.Deserialize<SearchResponse>(json)?.data ?? throw new FormatException("Missing results");
@@ -93,6 +93,7 @@ namespace Nagi.Core
                     .Select(r => new WallhavenPicture { Id = r.id, Full = r.path, Thumbnail = r.thumbs["large"] })
                     .Where(Valid).Take(3).ToArray();
                 for (int i = 0; i < results.Length; i++) results[i].Number = i + 1;
+                if (results.Length == 0) return cached ?? results;
                 Write(path, Encoding.UTF8.GetBytes(serializer.Serialize(results)));
                 File.SetLastWriteTimeUtc(path, now());
                 return results;

@@ -1,6 +1,7 @@
 {
   "Name": "Catppuccin Latte",
   "Light": true,
+  "WallpaperSearch": "pastel",
   "Colors": {
     "Background": "#FFEFF1F5",
     "Surface": "#FFDCE0E8",

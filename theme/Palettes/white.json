@@ -1,6 +1,7 @@
 {
   "Name": "White",
   "Light": true,
+  "WallpaperSearch": "white",
   "Colors": {
     "Background": "#FFFFFFFF",
     "Surface": "#FFECECEC",

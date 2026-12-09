@@ -135,7 +135,7 @@ namespace Nagi.Core.Tests
             var lists = await Task.WhenAll(online.Search(p), online.Search(p));
             var list = lists[0];
             Assert.Equal(new[] { "p1", "p2", "p3" }, list.Select(x => x.Id));
-            Assert.Equal("https://wallhaven.cc/api/v1/search?q=blue%20%26%20gold&categories=110&purity=100&atleast=3840x2160&ratios=16x9&sorting=toplist&order=desc", Assert.Single(requests));
+            Assert.Equal("https://wallhaven.cc/api/v1/search?q=blue%20%26%20gold&categories=110&purity=100&atleast=3840x2160&ratios=16x9&sorting=favorites&order=desc", Assert.Single(requests));
             now = now.AddDays(29);
             Assert.Equal(3, (await online.Search(p)).Length);
             var thumb = await online.FileFor(p.Id, list[0], false);
