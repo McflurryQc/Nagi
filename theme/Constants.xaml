@@ -143,8 +143,6 @@
     <SolidColorBrush x:Key="NagiWarningBrush" Color="{DynamicResource NagiWarningColor}" />
     <!-- Online is the same blue in every palette, so it never reads as away. -->
     <SolidColorBrush x:Key="NagiOnlineBrush" Color="#FF4EA8F5" />
-    <!-- Card fill; Nagi Core makes it solid over a wallpaper. -->
-    <SolidColorBrush x:Key="NagiCardBrush" Color="{DynamicResource NagiInkColor}" Opacity="0.07" />
 
     <!-- Trophy grades keep their metal in every palette. -->
     <LinearGradientBrush x:Key="NagiGradePlatinumBrush" StartPoint="0,0" EndPoint="1,1">
@@ -192,6 +190,7 @@
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 
+    <!-- A card in a ScrollViewer tagged NagiGlassCards: Nagi Core frosts only the cards in view. -->
     <Style x:Key="NagiGlassCardStyle" TargetType="Border">
         <Setter Property="Tag" Value="NagiGlassCard" />
         <Setter Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
