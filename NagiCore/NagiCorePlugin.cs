@@ -267,7 +267,7 @@ namespace Nagi.Core
         private void StartStore(IPlayniteAPI api, Application app, LiveState live, string version)
         {
             var players = new PlayerCountClient(version);
-            store = new StoreScreen(api, live, motion, StoreClient.Web(version), new StoreLists(DataDir),
+            store = new StoreScreen(api, live, StoreClient.Web(version), new StoreLists(DataDir),
                 StorePictures.Web(Path.Combine(DataDir, "Store", "Pictures"), version), () => Settings.Current.StoreCountry, () => steam != null && steam.SignedIn,
                 new StoreWishlist(steam.Connection), id => players.Fetch(id), () => Settings.Current.PlayersOnline, Input,
                 prices, shops, () => Settings.Current.KeyshopPrices);

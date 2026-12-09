@@ -8,7 +8,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Playnite.SDK;
 
@@ -78,7 +77,6 @@ namespace Nagi.Core
         private string offline;
         private string wishlistSummary;
         private Visibility wishlistSlot = Visibility.Collapsed;
-        private ImageSource art;
         private bool active;
         private StorePageModel page;
         private StoreSearchModel search;
@@ -91,7 +89,6 @@ namespace Nagi.Core
         public string WishlistSummary { get => wishlistSummary; set => Set(ref wishlistSummary, value); }
         public Visibility WishlistSlot { get => wishlistSlot; set => Set(ref wishlistSlot, value); }
         public string Offline { get => offline; set => Set(ref offline, value); }
-        public ImageSource Art { get => art; set => Set(ref art, value); }
         public bool Active { get => active; set => Set(ref active, value); }
         public StorePageModel Page { get => page; set => Set(ref page, value); }
         public StoreSearchModel Search { get => search; set => Set(ref search, value); }
@@ -113,17 +110,36 @@ namespace Nagi.Core
         public static string Offline(DateTime savedAt) => Words.Say("Offline: prices from {0}", savedAt.ToString(Words.Say("MMMM d, yyyy"), Words.Culture));
     }
 
-    // The tile a move lands on in the next row: the one nearest the same place on screen.
     public static class StoreGrid
     {
+        internal const double TileWidth = 264;
+        internal const double TileStride = TileWidth + 28;
+
         public static int Nearest(int fromIndex, double fromOffset, int toCount, double toOffset)
         {
             if (toCount <= 0) return 0;
-            var target = fromIndex - fromOffset + toOffset;
+            var target = fromIndex + (toOffset - fromOffset) / TileStride;
             return (int)Math.Max(0, Math.Min(toCount - 1, Math.Round(target)));
         }
 
         public static bool WantsMore(int index, int count, int within = 5) => count > 0 && index >= count - within;
+
+        public static List<StoreGame> TakeUnseen(IEnumerable<StoreGame> games, HashSet<int> shown) =>
+            games.Where(game => shown.Add(game.AppId)).ToList();
+
+        public static async Task<List<StoreGame>> MoreUnseen(StoreRow row, HashSet<int> shown, Func<Task<int>> read,
+            Func<bool> isCurrent)
+        {
+            while (row.More && isCurrent())
+            {
+                var before = row.Games.Count;
+                if (await read() < 0 || !isCurrent()) break;
+                var games = TakeUnseen(row.Games.Skip(before), shown);
+                if (games.Count > 0) return games;
+            }
+
+            return new List<StoreGame>();
+        }
 
         // The rows that may join the shown ones: in the tab's order, each after every row above it has answered, empty
         // ones left out.
@@ -148,18 +164,16 @@ namespace Nagi.Core
         public const string HostName = "NagiStoreHost";
         public const string FocusName = "NagiStoreFocus";
         public const string RowsName = "NagiStoreRows";
-        public const string ArtName = "NagiOverviewArt";
+        public const string RowsScrollName = "NagiStoreRowsScroll";
         public const string ShotsName = "NagiStoreShots";
         public const string PricesListName = "NagiStorePricesList";
         public const string ResultsName = "NagiStoreResults";
         private const int TileDecodeWidth = 420;
-        private const int ArtDecodeWidth = 1280;
-        private const double ArtOpacity = 1.0;
+        private const double RowsFadeStart = 0.88;
         private const double Room = 10;
 
         private readonly IPlayniteAPI api;
         private readonly LiveState live;
-        private readonly MotionPublisher motion;
         private readonly StoreClient client;
         private readonly StoreLists lists;
         private readonly StorePictures pictures;
@@ -167,7 +181,6 @@ namespace Nagi.Core
         private readonly Func<bool> signedIn;
         private readonly Func<bool> keyshops;
         private readonly StoreModel model = new StoreModel();
-        private readonly DispatcherTimer artLater;
         private readonly SemaphoreSlim steam = new SemaphoreSlim(4);
         private readonly HashSet<StoreRow> loading = new HashSet<StoreRow>();
         private Task genreChain = Task.FromResult(0);
@@ -175,7 +188,17 @@ namespace Nagi.Core
         // A tab of genre searches sent back to back gets Nagi turned away (429).
         private static readonly TimeSpan GenreGap = TimeSpan.FromSeconds(1);
 
-        private readonly Dictionary<string, List<StoreRow>> tabRows = new Dictionary<string, List<StoreRow>>();
+        private sealed class TabRows
+        {
+            public TabRows(List<StoreRow> rows) { Rows = rows; }
+
+            public List<StoreRow> Rows { get; }
+            public List<StoreRowView> Views { get; } = new List<StoreRowView>();
+            public HashSet<StoreRow> Placed { get; } = new HashSet<StoreRow>();
+            public HashSet<int> AppIds { get; } = new HashSet<int>();
+        }
+
+        private readonly Dictionary<string, TabRows> tabRows = new Dictionary<string, TabRows>();
         private readonly Dictionary<string, DateTime> tabLoadedAt = new Dictionary<string, DateTime>();
         private readonly HashSet<StoreRow> paging = new HashSet<StoreRow>();
         private readonly HashSet<StoreRow> settled = new HashSet<StoreRow>();
@@ -191,9 +214,8 @@ namespace Nagi.Core
         private int tileIndex;
         private int generation;
         private bool awaitingRefresh;
-        private string artShown;
 
-        public StoreScreen(IPlayniteAPI api, LiveState live, MotionPublisher motion, StoreClient client, StoreLists lists, StorePictures pictures,
+        public StoreScreen(IPlayniteAPI api, LiveState live, StoreClient client, StoreLists lists, StorePictures pictures,
             Func<string> chosenCountry, Func<bool> signedIn, StoreWishlist wishlist, Func<int, Task<int?>> playersOnline, Func<bool> showPlayers, InputRouter input,
             StorePrices prices = null, StoreShops shops = null, Func<bool> keyshops = null)
         {
@@ -202,7 +224,6 @@ namespace Nagi.Core
             Shops = shops;
             this.keyshops = keyshops ?? (() => true);
             this.live = live;
-            this.motion = motion;
             this.client = client;
             this.lists = lists;
             this.pictures = pictures;
@@ -252,12 +273,6 @@ namespace Nagi.Core
                 }
             };
             live.StoreVisibility = Visibility.Collapsed;
-            artLater = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
-            artLater.Tick += (s, e) =>
-            {
-                artLater.Stop();
-                ShowArt();
-            };
         }
 
         public StoreWishlist Wishlist { get; }
@@ -323,7 +338,6 @@ namespace Nagi.Core
             IsShown = shown;
             awaitingRefresh = shown;
             live.StoreVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
-            if (!shown) artLater.Stop();
         }
 
         internal void RefreshAfterSwitch()
@@ -457,7 +471,7 @@ namespace Nagi.Core
             model.WishlistSummary = null;
             model.WishlistSlot = signedIn() ? Visibility.Visible : Visibility.Collapsed;
             if (tabRows.TryGetValue(StoreTabs.Wishlist, out var rows))
-                foreach (var row in rows) settled.Remove(row);
+                foreach (var row in rows.Rows) settled.Remove(row);
             tabRows.Remove(StoreTabs.Wishlist);
             tabLoadedAt.Remove(StoreTabs.Wishlist);
             if (CurrentTab == StoreTabs.Wishlist) model.Rows.Clear();
@@ -484,8 +498,8 @@ namespace Nagi.Core
             {
                 if (tab == StoreTabs.Wishlist) model.WishlistSummary = null;
                 if (tabRows.TryGetValue(tab, out var previousRows))
-                    foreach (var row in previousRows) settled.Remove(row);
-                tabRows[tab] = StoreTabs.Rows(tab, ForYou(), Currency);
+                    foreach (var row in previousRows.Rows) settled.Remove(row);
+                tabRows[tab] = new TabRows(StoreTabs.Rows(tab, ForYou(), Currency));
                 tabLoadedAt[tab] = DateTime.UtcNow;
             }
 
@@ -494,8 +508,7 @@ namespace Nagi.Core
                 rowIndex = 0;
                 tileIndex = 0;
                 model.Rows.Clear();
-                artShown = null;
-                model.Art = null;
+                RowsScroll()?.ScrollToVerticalOffset(0);
             }
 
             Fill(tab, display);
@@ -504,7 +517,7 @@ namespace Nagi.Core
         private void PreloadWishlist()
         {
             if (!IsShown || awaitingRefresh || CurrentTab == StoreTabs.Wishlist || !signedIn()) return;
-            if (tabRows.TryGetValue(StoreTabs.Featured, out var featured) && featured.Any(r => settled.Contains(r) && r.Games.Count > 0))
+            if (tabRows.TryGetValue(StoreTabs.Featured, out var featured) && featured.Rows.Any(r => settled.Contains(r) && r.Games.Count > 0))
                 OpenTab(StoreTabs.Wishlist, changed: false, display: false);
         }
 
@@ -540,7 +553,8 @@ namespace Nagi.Core
 
         private void Fill(string tab, bool display)
         {
-            var rows = tabRows[tab];
+            var state = tabRows[tab];
+            var rows = state.Rows;
             var shownGeneration = generation;
             if (display)
             {
@@ -572,7 +586,7 @@ namespace Nagi.Core
                 {
                     loading.Remove(row);
                     if (done.IsFaulted) NagiLog.Error("Store: " + row.Key + " failed", done.Exception);
-                    if (shownGeneration != generation || !tabRows.TryGetValue(tab, out var currentRows) || currentRows != rows) return;
+                    if (shownGeneration != generation || !tabRows.TryGetValue(tab, out var currentRows) || currentRows != state) return;
                     Settle(row);
                     if (row.Kind == StoreRowKind.WishlistSale && signedIn() && row.Loaded)
                         model.WishlistSummary = StoreText.WishlistSummary(row.Games.Count);
@@ -613,14 +627,26 @@ namespace Nagi.Core
         // Rows join in the tab's order: one waits for those above it, and an empty one is left out.
         private void Place(string tab)
         {
-            var rows = tabRows[tab];
-            foreach (var row in StoreGrid.Joinable(rows, settled, model.Rows.Select(r => r.Row).ToList()))
+            var state = tabRows[tab];
+            var rows = state.Rows;
+            foreach (var row in StoreGrid.Joinable(rows, settled, state.Placed))
             {
+                state.Placed.Add(row);
+                var games = StoreGrid.TakeUnseen(row.Games, state.AppIds);
+                if (games.Count == 0) continue;
                 var view = new StoreRowView(row);
-                foreach (var game in row.Games) view.Tiles.Add(new StoreTile(game, owned.Has(game)));
+                var tiles = games.Select(game => new StoreTile(game, owned.Has(game))).ToList();
+                foreach (var tile in tiles) view.Tiles.Add(tile);
+                state.Views.Add(view);
+                LoadPictures(tiles);
+                if (row.Kind == StoreRowKind.Wishlist || row.Kind == StoreRowKind.WishlistSale) MarkLows(tiles);
+            }
+
+            var hadRows = model.Rows.Count > 0;
+            foreach (var view in state.Views.Skip(model.Rows.Count))
+            {
+                foreach (var tile in view.Tiles) tile.InLibrary = owned.Has(tile.Game);
                 model.Rows.Add(view);
-                LoadPictures(view.Tiles.ToList());
-                if (row.Kind == StoreRowKind.Wishlist || row.Kind == StoreRowKind.WishlistSale) MarkLows(view.Tiles.ToList());
             }
 
             var allSettled = rows.All(settled.Contains);
@@ -628,7 +654,7 @@ namespace Nagi.Core
             else if (allSettled) model.Note = rows.Any(r => r.Loaded) ? Words.Say("Nothing here right now") : Words.Say("Steam's store can't be reached right now");
             var offlineSince = rows.Min(row => row.OfflineSince);
             model.Offline = offlineSince.HasValue ? StoreText.Offline(offlineSince.Value) : null;
-            ShowFocus();
+            if (!hadRows && model.Rows.Count > 0) ShowFocus();
         }
 
         // Wishlist tiles at their historical low, from GG.deals in one request; the tiles never wait for it.
@@ -663,40 +689,45 @@ namespace Nagi.Core
             {
                 var to = rowIndex + (action == NagiAction.MoveDown ? 1 : -1);
                 if (to < 0 || to >= model.Rows.Count) return;
-                tileIndex = StoreGrid.Nearest(tileIndex, FirstVisible(rowIndex), model.Rows[to].Tiles.Count, FirstVisible(to));
+                tileIndex = StoreGrid.Nearest(tileIndex, TileOffset(rowIndex), model.Rows[to].Tiles.Count, TileOffset(to));
                 rowIndex = to;
             }
 
             ShowFocus();
-            MaybeMore();
+            _ = MaybeMore();
         }
 
-        private void MaybeMore()
+        private async Task MaybeMore()
         {
             if (rowIndex >= model.Rows.Count) return;
             var view = model.Rows[rowIndex];
             var row = view.Row;
             if (!row.Pages || !row.More || !row.Loaded || paging.Contains(row) || !StoreGrid.WantsMore(tileIndex, view.Tiles.Count)) return;
+            var tab = CurrentTab;
+            var state = tabRows[tab];
+            var source = catalog;
             paging.Add(row);
-            var shownGeneration = generation;
-            var before = row.Games.Count;
-            Task.Run(() => catalog.More(row)).ContinueWith(done => host?.Dispatcher.BeginInvoke(new Action(() =>
+            try
             {
-                paging.Remove(row);
-                if (shownGeneration != generation) return;
-                var fresh = row.Games.Skip(before).Select(g => new StoreTile(g, owned.Has(g))).ToList();
+                var games = await StoreGrid.MoreUnseen(row, state.AppIds, () => Task.Run(() => source.More(row)),
+                    () => tabRows.TryGetValue(tab, out var current) && current == state);
+                if (games.Count == 0) return;
+                var fresh = games.Select(game => new StoreTile(game, owned.Has(game))).ToList();
                 foreach (var tile in fresh) view.Tiles.Add(tile);
                 LoadPictures(fresh);
-                if (fresh.Count > 0) NagiLog.Info($"Store: {row.Key} now {row.Games.Count} games");
-            })));
+                NagiLog.Info($"Store: {row.Key} now {view.Tiles.Count} games");
+            }
+            catch (Exception error)
+            {
+                NagiLog.Error("Store: " + row.Key + " could not load more games", error);
+            }
+            finally
+            {
+                paging.Remove(row);
+            }
         }
 
-        private double FirstVisible(int row)
-        {
-            var scroller = TileScroller(row);
-            return scroller == null || scroller.ExtentWidth <= 0 || model.Rows[row].Tiles.Count == 0 ? 0
-                : scroller.HorizontalOffset / (scroller.ExtentWidth / model.Rows[row].Tiles.Count);
-        }
+        private double TileOffset(int row) => TileScroller(row)?.HorizontalOffset ?? 0;
 
         private ScrollViewer TileScroller(int row)
         {
@@ -743,42 +774,50 @@ namespace Nagi.Core
             }
 
             BringIntoView();
-            artLater.Stop();
-            artLater.Start();
             FocusMoved?.Invoke();
         }
 
         private void BringIntoView()
         {
             if (host == null || rowIndex >= model.Rows.Count) return;
-            var row = rowIndex;
-            var tile = tileIndex;
+            var focused = Focused();
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (!IsShown) return;
+                if (!IsShown || Focused() != focused) return;
                 var rowsControl = VisualTree.Named<ItemsControl>(host, RowsName);
-                if (!(rowsControl?.ItemContainerGenerator.ContainerFromIndex(row) is FrameworkElement rowElement)) return;
-                rowElement.BringIntoView(new Rect(0, -Room, rowElement.ActualWidth, rowElement.ActualHeight + 2 * Room));
-                var tiles = VisualTree.Descendants(rowElement).OfType<ItemsControl>().FirstOrDefault();
-                if (tiles == null) return;
-                if (!(tiles.ItemContainerGenerator.ContainerFromIndex(tile) is FrameworkElement tileElement))
-                {
-                    ScrollNear(tiles, tile);
-                    tileElement = tiles.ItemContainerGenerator.ContainerFromIndex(tile) as FrameworkElement;
-                }
+                var rowsScroll = RowsScroll();
+                if (rowsScroll == null || rowsControl == null || !(rowsControl.ItemContainerGenerator.ContainerFromIndex(rowIndex) is FrameworkElement row)) return;
 
-                tileElement?.BringIntoView(new Rect(-Room * 4, -Room, tileElement.ActualWidth + Room * 8, tileElement.ActualHeight + 2 * Room));
+                var bounds = row.TransformToAncestor(rowsScroll).TransformBounds(new Rect(row.RenderSize));
+                var visibleBottom = rowsScroll.ViewportHeight * RowsFadeStart;
+                if (bounds.Top < 0) rowsScroll.ScrollToVerticalOffset(rowsScroll.VerticalOffset + bounds.Top - Room);
+                else if (bounds.Bottom > visibleBottom)
+                    rowsScroll.ScrollToVerticalOffset(RowStartAtOrAfter(rowsControl, rowsScroll, rowsScroll.VerticalOffset + bounds.Bottom - visibleBottom));
+
+                var scroll = TileScroller(rowIndex);
+                if (scroll == null) return;
+                var left = tileIndex * StoreGrid.TileStride;
+                var right = left + StoreGrid.TileWidth;
+                if (left < scroll.HorizontalOffset + Room)
+                    scroll.ScrollToHorizontalOffset(Math.Max(0, left - Room));
+                else if (right + Room > scroll.HorizontalOffset + scroll.ViewportWidth)
+                    scroll.ScrollToHorizontalOffset(right + Room - scroll.ViewportWidth);
             }), DispatcherPriority.Loaded);
         }
 
-        // A row's tiles are virtualized: a tile far from the screen has no element until the row scrolls near it.
-        private static void ScrollNear(ItemsControl tiles, int index)
+        private ScrollViewer RowsScroll() => host == null ? null : VisualTree.Named<ScrollViewer>(host, RowsScrollName);
+
+        // Scrolling down stops at a row's start, so the top row never shows cut in half under the tabs.
+        private double RowStartAtOrAfter(ItemsControl rowsControl, ScrollViewer rowsScroll, double offset)
         {
-            var scroll = VisualTree.Descendants(tiles).OfType<ScrollViewer>().FirstOrDefault();
-            if (scroll == null || tiles.Items.Count == 0) return;
-            var stride = scroll.ExtentWidth / tiles.Items.Count;
-            scroll.ScrollToHorizontalOffset(Math.Max(0, index * stride - scroll.ViewportWidth / 2));
-            tiles.UpdateLayout();
+            for (var r = 0; r <= rowIndex; r++)
+            {
+                if (!(rowsControl.ItemContainerGenerator.ContainerFromIndex(r) is FrameworkElement row)) continue;
+                var start = rowsScroll.VerticalOffset + row.TransformToAncestor(rowsScroll).Transform(new Point()).Y - Room;
+                if (start >= offset) return start;
+            }
+
+            return offset;
         }
 
         private void BringResultIntoView(int index)
@@ -819,33 +858,6 @@ namespace Nagi.Core
                 if (list?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement shot)
                     shot.BringIntoView(new Rect(-Room * 4, 0, shot.ActualWidth + Room * 8, shot.ActualHeight));
             }), DispatcherPriority.Loaded);
-        }
-
-        // The focused game's picture behind the section, once the focus settles.
-        private void ShowArt()
-        {
-            var url = Focused()?.Game.Picture;
-            if (url == artShown) return;
-            artShown = url;
-            if (url == null)
-            {
-                model.Art = null;
-                return;
-            }
-
-            var dispatcher = host?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-            pictures.Get(url).ContinueWith(file =>
-            {
-                var picture = file.Status == TaskStatus.RanToCompletion && file.Result != null ? ArtLoader.Decode(file.Result, ArtDecodeWidth) : null;
-                dispatcher.BeginInvoke(new Action(() =>
-                {
-                    if (artShown != url) return;
-                    model.Art = picture;
-                    var image = host == null ? null : VisualTree.Named<FrameworkElement>(host, ArtName);
-                    image?.BeginAnimation(UIElement.OpacityProperty,
-                        motion.Paced(new DoubleAnimation(0, ArtOpacity, motion.Profile.Move) { EasingFunction = motion.MoveEase }));
-                }));
-            });
         }
     }
 }

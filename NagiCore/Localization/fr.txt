@@ -1212,11 +1212,8 @@ En vedette
 Deals
 Aubaines
 
-Top
-Populaires
-
-New & upcoming
-Nouveautés et à venir
+Top & new
+Top et nouveautés
 
 Free
 Gratuit
