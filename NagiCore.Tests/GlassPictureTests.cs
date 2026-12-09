@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Nagi.Core;
 using Xunit;
 
@@ -47,6 +48,16 @@ namespace Nagi.Core.Tests
             var placed = GlassPicture.Place(new Size(240, 360), new Rect(100, 0, 1920, 1080), Stretch.Uniform, HorizontalAlignment.Stretch, VerticalAlignment.Stretch);
 
             Assert.Equal(new Rect(100 + (1920 - 720) / 2.0, 0, 720, 1080), placed);
+        }
+
+        [Fact]
+        public void BlurringPreservesTheColorOfUniformArt()
+        {
+            var pixels = new byte[] { 210, 220, 230, 255 };
+            var picture = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Pbgra32, null, pixels, 4);
+            var result = new byte[4];
+            GlassPicture.Blur(picture).CopyPixels(result, 4, 0);
+            Assert.Equal(pixels, result);
         }
 
         [Fact]

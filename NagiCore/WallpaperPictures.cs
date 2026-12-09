@@ -14,7 +14,7 @@ namespace Nagi.Core
 
         internal void PrepareGlass()
         {
-            if (Frost == null) Frost = GlassPicture.Blur(Image, GlassTone.None);
+            if (Frost == null) Frost = GlassPicture.Blur(Image);
         }
         public WallpaperPicture(BitmapSource image, double luminance) { Image = image; Luminance = luminance; }
     }

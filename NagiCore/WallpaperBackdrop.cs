@@ -127,17 +127,5 @@ namespace Nagi.Core
             ResourceWriter.Set(resources, "NagiWallpaperVeil", shown == null ? 0d : WallpaperPictures.Veil(shown.Luminance, light, level));
             ResourceWriter.Set(resources, "NagiIntroBackdrop", Intro(behindLogo, key.Length == 0 || (!loading && shown == null), !loading && shown != null));
         }
-
-        // Over a picture a faint ink tint vanishes, so cards get a mostly opaque fill of the palette's background.
-        internal static SolidColorBrush Card(FrameworkElement surface) =>
-            Card((Color)surface.FindResource("NagiBackgroundColor"), (Color)surface.FindResource("NagiInkColor"));
-
-        internal static SolidColorBrush Card(Color background, Color ink)
-        {
-            byte Mix(byte b, byte i) => (byte)Math.Round(b * 0.92 + i * 0.08);
-            var brush = new SolidColorBrush(Color.FromArgb(0xB8, Mix(background.R, ink.R), Mix(background.G, ink.G), Mix(background.B, ink.B)));
-            brush.Freeze();
-            return brush;
-        }
     }
 }

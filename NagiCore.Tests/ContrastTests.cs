@@ -5,11 +5,16 @@ using System.Linq;
 using System.Windows.Media;
 using Nagi.Core;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Nagi.Core.Tests
 {
     public class ContrastTests
     {
+        private readonly ITestOutputHelper output;
+
+        public ContrastTests(ITestOutputHelper output) => this.output = output;
+
         private static readonly Color White = Colors.White;
         private static readonly Color Black = Colors.Black;
 
@@ -27,13 +32,6 @@ namespace Nagi.Core.Tests
                 var ratio = Contrast.Ratio(palette.Colors[role], ground);
                 Assert.True(ratio >= Contrast.Text, $"{palette.Id}: {role} on {where} is {ratio:0.00}:1");
             }
-        }
-
-        private static Color ThroughGlass(Palette palette, Color art)
-        {
-            var pixel = new[] { art.B, art.G, art.R, art.A };
-            GlassTone.For(palette).Apply(pixel);
-            return Contrast.Over(palette.Colors["Glass"], Color.FromRgb(pixel[2], pixel[1], pixel[0]));
         }
 
         [Fact]
@@ -74,12 +72,39 @@ namespace Nagi.Core.Tests
 
         [Theory]
         [MemberData(nameof(BundledPalettes))]
-        public void TextIsReadableOnGlassOverWhiteAndBlackArt(string id)
+        public void BothGlassStrengthsKeepTextReadableIncludingAtPeakSheen(string id)
         {
             var palette = Load(id);
+            void Check(string strength, Color tint)
+            {
+                var tone = GlassTone.For(palette, tint);
+                var ink = palette.Colors["Ink"];
+                var peak = Color.FromArgb(tone.SheenPeak, ink.R, ink.G, ink.B);
+                Assert.InRange(tone.SheenPeak, (byte)0, (byte)26);
+                    for (int grey = 0; grey <= 255; grey++)
+                {
+                    var g = (byte)grey;
+                    var pixels = new byte[] { g, g, g, 255 };
+                    tone.Apply(pixels);
+                    var layer = Contrast.Over(tone.Layer, Color.FromRgb(g, g, g));
+                    Assert.InRange(Math.Abs(layer.R - pixels[2]), 0, 1);
+                    Assert.Equal(layer.R, layer.G);
+                    Assert.Equal(layer.R, layer.B);
+                    var ground = Contrast.Over(tint, layer);
+                    AssertText(palette, ground, strength);
+                    AssertText(palette, Contrast.Over(peak, ground), strength + " with sheen");
+                }
+                if (peak.A < 26)
+                {
+                    peak.A++;
+                    var best = Contrast.Over(peak, Contrast.Over(tint, palette.IsLight ? White : Black));
+                    Assert.True(Contrast.Ratio(ink, best) < Contrast.Text || Contrast.Ratio(palette.Colors["MutedInk"], best) < Contrast.Text);
+                }
+                output.WriteLine($"{id} | {strength} | {tone.SheenPeak} | {tone.Low}-{tone.High}");
+            }
 
-            AssertText(palette, ThroughGlass(palette, White), "glass over white art");
-            AssertText(palette, ThroughGlass(palette, Black), "glass over black art");
+            Check("light", palette.Colors["Glass"]);
+            Check("strong", AppearancePublisher.CardGlass(palette));
         }
 
         [Theory]
@@ -98,12 +123,14 @@ namespace Nagi.Core.Tests
         [Fact]
         public void ToneKeepsArtOnTheReadableSideAndLeavesItAloneWhenNoneIsNeeded()
         {
-            var dark = GlassTone.For(Load("nagi"));
-            var light = GlassTone.For(Load("catppuccin-latte"));
+            var nagi = Load("nagi");
+            var latte = Load("catppuccin-latte");
+            var dark = GlassTone.For(nagi, nagi.Colors["Glass"]);
+            var light = GlassTone.For(latte, latte.Colors["Glass"]);
 
             Assert.Equal(0, dark.Low);
-            Assert.InRange(dark.High, 60, 200);
-            Assert.InRange(light.Low, 60, 200);
+            Assert.InRange(dark.High, 1, 254);
+            Assert.InRange(light.Low, 1, 254);
             Assert.Equal(255, light.High);
 
             var pixels = new byte[] { 10, 20, 30, 255, 255, 255, 255, 255 };

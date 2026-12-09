@@ -35,6 +35,16 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SwitchingFromDarkToLightUpdatesTheCardGlassTint()
+        {
+            var (resources, publisher) = NewPublisher();
+            publisher.Apply(new NagiSettings { Palette = "nagi" });
+            Assert.Equal(ColorOf("#C2141820"), resources["NagiCardGlassColor"]);
+            publisher.Apply(new NagiSettings { Palette = "catppuccin-latte" });
+            Assert.Equal(ColorOf("#D9E6E9EF"), resources["NagiCardGlassColor"]);
+        }
+
+        [Fact]
         public void UnknownPaletteFallsBackToNagi()
         {
             var (resources, publisher) = NewPublisher();

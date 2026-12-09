@@ -178,7 +178,7 @@
                             </Grid.RowDefinitions>
 
                             <Grid Height="64" VerticalAlignment="Top" Margin="{DynamicResource NagiTopBarMargin}">
-                                <Border Tag="NagiBackGlass" Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="24,0" HorizontalAlignment="Left">
+                                <Border Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="24,0" HorizontalAlignment="Left">
                                     <TextBlock Tag="{DynamicResource NagiLive}" Text="{Binding Tag.BackLabel, RelativeSource={RelativeSource Self}, StringFormat='‹ {0}'}"
                                                FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
                                 </Border>
@@ -548,7 +548,7 @@
                                                         <DataTemplate>
                                                             <StackPanel Margin="0,0,0,16">
                                                                 <Grid>
-                                                                    <Border Style="{DynamicResource NagiGlassCardStyle}" CornerRadius="22" Padding="28,20,28,22">
+                                                                    <Border Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="22" Padding="28,20,28,22">
                                                                         <StackPanel>
                                                                             <DockPanel>
                                                                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">

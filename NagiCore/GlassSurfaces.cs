@@ -21,6 +21,8 @@ namespace Nagi.Core
     public sealed class GlassSurfaces
     {
         public const string GlassTag = "NagiGlass";
+        internal const string CardTag = "NagiCardGlass";
+        private const string ListTag = "NagiGlassCards";
 
         private const string BackdropName = "NagiBackdrop";
         private const int CacheSize = 32;
@@ -71,13 +73,11 @@ namespace Nagi.Core
         private int followToken;
         private TimeSpan startedAt;
         private string blurring;
-        private int toneVersion;
         private int fadeToken;
         private bool arranging;
         private TimeSpan followUntil;
         private bool following;
         private bool enabled = true;
-        private GlassTone tone = GlassTone.None;
 
         // fullPath turns a path relative to Playnite's library files into a full one.
         public GlassSurfaces(Dispatcher dispatcher, MotionPublisher motion, Func<string, string> fullPath)
@@ -114,19 +114,9 @@ namespace Nagi.Core
             }
         }
 
-        public GlassTone Tone
-        {
-            get => tone;
-            set
-            {
-                if (tone.Equals(value)) return;
-                tone = value;
-                toneVersion++;
-                cache.Clear();
-                unreadable.Clear();
-                Snap();
-            }
-        }
+        public GlassTone LightTone { get; set; } = GlassTone.None;
+
+        public GlassTone CardTone { get; set; } = GlassTone.None;
 
         public void Refresh()
         {
@@ -148,7 +138,7 @@ namespace Nagi.Core
         public void AdoptExisting()
         {
             var found = 0;
-            foreach (var border in VisualTree.InAllWindows().OfType<Border>().Where(IsGlass))
+            foreach (var border in VisualTree.InAllWindows().OfType<Border>().Where(IsTrackedSurface))
             {
                 Track(border);
                 found++;
@@ -185,10 +175,10 @@ namespace Nagi.Core
 
         private void TrackList(ScrollViewer list)
         {
-            if (!Equals(list.Tag, "NagiGlassCards")) return;
+            if (!Equals(list.Tag, ListTag)) return;
             cardLists.GetValue(list, viewer =>
             {
-                var cards = new GlassCardList(viewer, () => Enabled);
+                var cards = new GlassCardList(viewer, () => Enabled, () => CardTone);
                 viewer.IsVisibleChanged += (s, e) => { if (Enabled && viewer.IsVisible) Follow(motion.Profile.Move.TimeSpan); };
                 cardViews.Add(new WeakReference<GlassCardList>(cards));
                 return cards;
@@ -201,19 +191,24 @@ namespace Nagi.Core
             return surfaces.Select(r => r.TryGetTarget(out var b) ? b : null).Where(b => b != null && b.IsLoaded).ToList();
         }
 
-        private const string BackGlassTag = "NagiBackGlass";
-        private const string PageCardTag = "NagiPageGlassCard";
-        private const string OverlayGlassTag = "NagiOverlayGlass";
+        private static bool IsTrackedSurface(Border border) => Equals(border.Tag, GlassTag)
+            || (Equals(border.Tag, CardTag) && !Ancestors(border).OfType<ScrollViewer>().Any(list => Equals(list.Tag, ListTag)));
 
-        private static bool IsGlass(Border border) => border.Tag is string tag
-            && (tag == GlassTag || tag == BackGlassTag || tag == PageCardTag || tag == OverlayGlassTag);
+        private static IEnumerable<FrameworkElement> Ancestors(Border border)
+        {
+            for (var at = VisualTreeHelper.GetParent(border); at != null; at = VisualTreeHelper.GetParent(at))
+                if (at is FrameworkElement element) yield return element;
+        }
+
+        private static FrameworkElement OverlayHost(Border border) =>
+            Ancestors(border).FirstOrDefault(parent => parent.Name == QuickMenu.HostName || parent.Name == PopUps.HostName);
 
         private static bool IsFadeImage(object element) => element.GetType().FullName == "Playnite.Controls.FadeImage";
 
         private void OnBorderSized(object sender, SizeChangedEventArgs e)
         {
             var border = (Border)sender;
-            if (IsGlass(border)) Track(border);
+            if (IsTrackedSurface(border)) Track(border);
         }
 
         private void OnUserControlSized(object sender, SizeChangedEventArgs e)
@@ -244,7 +239,7 @@ namespace Nagi.Core
 
         private void AttachBackdrop(Border border)
         {
-            var found = ResolveBackdrop(border);
+            var found = ResolveBackdrop(border, OverlayHost(border));
             if (found == null || ReferenceEquals(found, backdrop)) return;
 
             if (backdrop != null)
@@ -447,27 +442,22 @@ namespace Nagi.Core
             var path = Unblurred(Target) ?? Unblurred(ahead);
             if (!enabled || path == null || blurring != null) return;
             blurring = path;
-            var version = toneVersion;
-            var toneNow = tone;
-            Task.Run(() => GlassPicture.Blur(path, toneNow)).ContinueWith(t =>
+            Task.Run(() => GlassPicture.Blur(path)).ContinueWith(t =>
             {
                 if (t.IsFaulted) NagiLog.Error("Glass blur failed", t.Exception);
                 var picture = t.IsFaulted ? null : t.Result;
-                dispatcher.BeginInvoke(new Action(() => Blurred(path, version, picture)));
+                dispatcher.BeginInvoke(new Action(() => Blurred(path, picture)));
             });
         }
 
         private string Unblurred(string path) =>
             path != null && !unreadable.Contains(path) && cache.Get(path) == null ? path : null;
 
-        private void Blurred(string path, int version, BitmapSource picture)
+        private void Blurred(string path, BitmapSource picture)
         {
             blurring = null;
-            if (version == toneVersion)
-            {
-                if (picture != null) cache.Add(path, picture);
-                else unreadable.Add(path);
-            }
+            if (picture != null) cache.Add(path, picture);
+            else unreadable.Add(path);
 
             Show();
             Blur();
@@ -619,34 +609,38 @@ namespace Nagi.Core
             var page = visiblePages.LastOrDefault(p => p.IsVisible && Window.GetWindow(p) == Window.GetWindow(border));
             var source = page ?? backdrop;
             var offset = OffsetOf(border, source);
-            if (!enabled || offset == null || border.ActualWidth < 1 || border.ActualHeight < 1 || (page == null && !ReferenceEquals(ResolveBackdrop(border), backdrop)))
+            var host = OverlayHost(border);
+            if (!enabled || offset == null || border.ActualWidth < 1 || border.ActualHeight < 1 || (page == null && !ReferenceEquals(ResolveBackdrop(border, host), backdrop)))
             {
                 border.ClearValue(Border.BackgroundProperty);
                 painted.Remove(border);
                 return;
             }
 
-            var bounds = new Rect(0, 0, border.ActualWidth, border.ActualHeight);
-            var tint = Application.Current?.TryFindResource(Palette.ResourceKey("Glass")) is Color glass ? glass : Colors.Transparent;
             var shift = new TranslateTransform(-offset.Value.X, -offset.Value.Y);
             var behind = new DrawingGroup { Transform = shift };
             if (page == null) behind.Children.Add(scene);
             else behind.Children.Add(new GeometryDrawing(PageGlass.Brush(page), null, new RectangleGeometry(new Rect(page.RenderSize))));
-            if (Equals(border.Tag, OverlayGlassTag)) AddOverlayFills(border, source, behind);
-            var layers = new DrawingGroup { ClipGeometry = new RectangleGeometry(bounds) };
-            layers.Children.Add(behind);
-            var pageCard = Equals(border.Tag, PageCardTag);
-            var fill = pageCard ? WallpaperBackdrop.Card(border) : new SolidColorBrush(tint);
-            layers.Children.Add(new GeometryDrawing(fill, null, new RectangleGeometry(bounds)));
-            if ((pageCard || Equals(border.Tag, BackGlassTag)) && border.TryFindResource("NagiInkColor") is Color ink)
-            {
-                // Keep the surface visible where it extends beyond the art onto a single palette color.
-                var sheen = new LinearGradientBrush(Color.FromArgb(26, ink.R, ink.G, ink.B),
-                    Color.FromArgb(0, ink.R, ink.G, ink.B), new Point(0, 0), new Point(0, 1));
-                layers.Children.Add(new GeometryDrawing(sheen, null, new RectangleGeometry(bounds)));
-            }
+            if (host != null) AddOverlayFills(border, host, source, behind);
+            border.Background = MaterialBrush(border, behind, Equals(border.Tag, CardTag) ? CardTone : LightTone);
+            painted[border] = new Painted { Source = source, At = offset.Value, Shift = shift };
+        }
 
-            border.Background = new DrawingBrush(layers)
+        internal static DrawingBrush MaterialBrush(Border border, DrawingGroup behind, GlassTone tone)
+        {
+            var bounds = new Rect(border.RenderSize);
+            var shape = new RectangleGeometry(bounds);
+            var layers = new DrawingGroup { ClipGeometry = shape };
+            layers.Children.Add(behind);
+            layers.Children.Add(new GeometryDrawing(new SolidColorBrush(tone.Layer), null, shape));
+            var tintKey = Equals(border.Tag, CardTag) ? "NagiCardGlassColor" : "NagiGlassColor";
+            var tint = border.TryFindResource(tintKey) is Color color ? color : Colors.Transparent;
+            layers.Children.Add(new GeometryDrawing(new SolidColorBrush(tint), null, shape));
+            var ink = border.TryFindResource("NagiInkColor") is Color text ? text : Colors.Black;
+            var sheen = new LinearGradientBrush(Color.FromArgb(tone.SheenPeak, ink.R, ink.G, ink.B),
+                Color.FromArgb(0, ink.R, ink.G, ink.B), new Point(0, 0), new Point(0, 1));
+            layers.Children.Add(new GeometryDrawing(sheen, null, shape));
+            return new DrawingBrush(layers)
             {
                 Stretch = Stretch.Fill,
                 ViewboxUnits = BrushMappingMode.Absolute,
@@ -654,7 +648,6 @@ namespace Nagi.Core
                 ViewportUnits = BrushMappingMode.Absolute,
                 Viewport = bounds
             };
-            painted[border] = new Painted { Source = source, At = offset.Value, Shift = shift };
         }
 
         // LayoutUpdated fires after any layout pass in the window and has no sender, so one handler (on the backdrop)
@@ -694,11 +687,10 @@ namespace Nagi.Core
             }
         }
 
-        private static void AddOverlayFills(Border border, FrameworkElement source, DrawingGroup behind)
+        private static void AddOverlayFills(Border border, FrameworkElement host, FrameworkElement source, DrawingGroup behind)
         {
             var fills = new Stack<GeometryDrawing>();
-            for (var parent = VisualTreeHelper.GetParent(border) as FrameworkElement; parent != null;
-                parent = VisualTreeHelper.GetParent(parent) as FrameworkElement)
+            foreach (var parent in Ancestors(border))
             {
                 var brush = (parent as Panel)?.Background ?? (parent as Border)?.Background ?? (parent as Control)?.Background;
                 if (brush != null && brush.Opacity > 0 && !(brush is SolidColorBrush solid && solid.Color.A == 0)
@@ -708,16 +700,16 @@ namespace Nagi.Core
                     fills.Push(new GeometryDrawing(brush, null, new RectangleGeometry(bounds)));
                 }
 
-                if (parent.Name != QuickMenu.HostName && parent.Name != PopUps.HostName) continue;
+                if (parent != host) continue;
                 foreach (var fill in fills) behind.Children.Add(fill);
                 return;
             }
         }
 
-        private static FrameworkElement ResolveBackdrop(Border border)
+        private static FrameworkElement ResolveBackdrop(Border border, FrameworkElement host)
         {
             var found = FindBackdrop(border);
-            if (found != null || !Equals(border.Tag, OverlayGlassTag)) return found;
+            if (found != null || host == null) return found;
             var window = Window.GetWindow(border);
             return window == null ? null : VisualTree.Named<FrameworkElement>(window, BackdropName);
         }

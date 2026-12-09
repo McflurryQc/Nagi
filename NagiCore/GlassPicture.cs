@@ -6,20 +6,20 @@ using System.Windows.Media.Imaging;
 
 namespace Nagi.Core
 {
-    // The background picture behind glass, decoded small from its file, blurred and toned; drawn many times larger, the
+    // The background picture behind glass, decoded small from its file, blurred; drawn many times larger, the
     // small copy is the rest of the blur.
     public static class GlassPicture
     {
         public const int DecodeWidth = 240;
         public const int BlurRadius = 5;
 
-        public static BitmapSource Blur(string path, GlassTone tone)
+        public static BitmapSource Blur(string path)
         {
             var picture = ArtLoader.Decode(path, DecodeWidth);
-            return Blur(picture, tone);
+            return Blur(picture);
         }
 
-        internal static BitmapSource Blur(BitmapSource picture, GlassTone tone)
+        internal static BitmapSource Blur(BitmapSource picture)
         {
             if (picture == null) return null;
             if (picture.PixelWidth > DecodeWidth)
@@ -33,7 +33,6 @@ namespace Nagi.Core
             var pixels = new byte[width * height * 4];
             converted.CopyPixels(pixels, width * 4, 0);
             BoxBlur.Apply(pixels, width, height, BlurRadius);
-            tone.Apply(pixels);
             var blurred = BitmapSource.Create(width, height, 96, 96, PixelFormats.Pbgra32, null, pixels, width * 4);
             blurred.Freeze();
             return blurred;
