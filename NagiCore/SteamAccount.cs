@@ -72,9 +72,20 @@ namespace Nagi.Core
             this.what = what;
         }
 
-        public ImageSource Get(string url, Action<ImageSource> ready)
+        public Task<ImageSource> GetAsync(string url)
         {
             var name = fileNameOf(url);
+            if (name == null) return Task.FromResult<ImageSource>(null);
+            var completion = new TaskCompletionSource<ImageSource>();
+            var cached = Get(url, name, image => completion.SetResult(image));
+            return cached == null ? completion.Task : Task.FromResult(cached);
+        }
+
+        public ImageSource Get(string url, Action<ImageSource> ready) =>
+            Get(url, fileNameOf(url), ready == null ? (Action<ImageSource>)null : image => { if (image != null) ready(image); });
+
+        private ImageSource Get(string url, string name, Action<ImageSource> ready)
+        {
             if (name == null) return null;
             lock (loaded)
             {
@@ -142,7 +153,7 @@ namespace Nagi.Core
                 waiting.Remove(name);
             }
 
-            if (picture == null || callbacks == null || callbacks.Count == 0) return;
+            if (callbacks == null || callbacks.Count == 0) return;
             ui.BeginInvoke(new Action(() =>
             {
                 foreach (var callback in callbacks) callback(picture);

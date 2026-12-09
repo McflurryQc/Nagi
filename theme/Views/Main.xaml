@@ -3000,7 +3000,7 @@
     </DataTemplate>
 
     <!-- The Friends section. Nagi Core fills FriendsModel; IsFocused, MeFocused and ButtonFocused mark focus, which
-         NagiFriendsFocus holds. NagiFriendsGrid's tiles are five to a row. -->
+         NagiFriendsFocus holds. The two groups share the focus list. -->
     <DataTemplate x:Key="NagiFriendsTemplate">
         <Border x:Name="NagiFriendsFocus" Focusable="True" FocusVisualStyle="{x:Null}" Background="Transparent"
                 TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
@@ -3017,18 +3017,18 @@
                             <TextBlock Text="{Binding Title}" Style="{StaticResource NagiOverviewTitleStyle}" />
                             <TextBlock x:Name="Summary" Text="{Binding Summary}" Style="{StaticResource NagiOverviewSummaryStyle}" Margin="0,6,0,0" />
                         </StackPanel>
-                        <Grid x:Name="PlayerCard" Grid.Column="1" VerticalAlignment="Center" MaxWidth="500">
-                            <Border x:Name="MeCard" Style="{DynamicResource NagiGlassStyle}" CornerRadius="36" Padding="8,8,24,8">
+                        <Grid x:Name="PlayerCard" Grid.Column="1" VerticalAlignment="Center">
+                            <Border x:Name="MeCard" Style="{DynamicResource NagiGlassStyle}" Height="84" CornerRadius="42" Padding="14,0,28,0">
                                 <DockPanel>
                                     <ContentControl DockPanel.Dock="Left" Content="{Binding Me}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}"
-                                                    Width="48" Height="48" Focusable="False" IsTabStop="False" />
+                                                    Width="56" Height="56" Focusable="False" IsTabStop="False" />
                                     <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding MyName}" TextTrimming="CharacterEllipsis" FontSize="21" FontWeight="ExtraBold" />
                                         <TextBlock Text="{Binding MyStatus}" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource NagiMutedInkBrush}" />
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
-                            <Border x:Name="MeRing" Style="{StaticResource NagiFriendsRingStyle}" CornerRadius="40" />
+                            <Border x:Name="MeRing" Style="{StaticResource NagiFriendsRingStyle}" CornerRadius="48" />
                         </Grid>
                         <Canvas Grid.Column="1" VerticalAlignment="Bottom">
                             <Border x:Name="StatusList" Canvas.Top="0" Canvas.Right="0" Style="{DynamicResource NagiGlassStyle}" CornerRadius="24" Padding="10" Width="320"
@@ -3083,55 +3083,123 @@
                         </StackPanel>
 
                         <ScrollViewer x:Name="NagiFriendsScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
-                                      Focusable="False" Margin="-8,-8,0,0">
-                            <ItemsControl x:Name="NagiFriendsGrid" ItemsSource="{Binding Tiles}" Focusable="False" Margin="8,8,0,0">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <WrapPanel ItemWidth="345" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid Margin="0,0,20,20" Height="112">
-                                            <Border x:Name="Tile" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="18,0">
-                                                <Border.Background>
-                                                    <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.07" />
-                                                </Border.Background>
-                                                <DockPanel VerticalAlignment="Center">
-                                                    <Grid DockPanel.Dock="Left">
-                                                        <ContentControl Content="{Binding Face}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}"
-                                                                        Width="68" Height="68" Focusable="False" IsTabStop="False" />
-                                                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NagiUnreadBadgeTemplate}" Focusable="False"
-                                                                        IsTabStop="False" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-6,0" />
-                                                    </Grid>
-                                                    <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Name}" FontSize="21" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock x:Name="Line" Text="{Binding Line}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis"
-                                                                   Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,2,0,0" />
-                                                    </StackPanel>
-                                                </DockPanel>
-                                            </Border>
-                                            <Border x:Name="Ring" Style="{StaticResource NagiFriendsRingStyle}" />
-                                        </Grid>
-                                        <DataTemplate.Triggers>
-                                            <DataTrigger Binding="{Binding InGame}" Value="True">
-                                                <Setter TargetName="Line" Property="Foreground" Value="{DynamicResource NagiSuccessBrush}" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding IsOffline}" Value="True">
-                                                <Setter TargetName="Tile" Property="Opacity" Value="0.55" />
-                                            </DataTrigger>
-                                            <MultiDataTrigger>
-                                                <MultiDataTrigger.Conditions>
-                                                    <Condition Binding="{Binding IsFocused}" Value="True" />
-                                                    <Condition Binding="{Binding DataContext.Active, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True" />
-                                                </MultiDataTrigger.Conditions>
-                                                <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
-                                                <Setter TargetName="Tile" Property="Opacity" Value="1" />
-                                            </MultiDataTrigger>
-                                        </DataTemplate.Triggers>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                                      Focusable="False" Margin="-8,-8,-8,0">
+                            <StackPanel Margin="8,8,8,0">
+                                <TextBlock x:Name="OnlineHeading" Text="{Binding OnlineHeading}" FontSize="18" FontWeight="ExtraBold"
+                                           LineHeight="24" LineStackingStrategy="BlockLineHeight" Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,0,0,12" />
+                                <ItemsControl x:Name="NagiFriendsGrid" ItemsSource="{Binding Online}" Margin="0,0,-20,0" Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid x:Name="Cell" Width="329.6" Height="112" Margin="0,0,20,20">
+                                                <Border CornerRadius="{DynamicResource NagiCornerRadius}">
+                                                    <Border.Background>
+                                                        <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.07" />
+                                                    </Border.Background>
+                                                </Border>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="36*" />
+                                                        <ColumnDefinition Width="64*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border x:Name="GameArt" Grid.Column="1" CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="Collapsed">
+                                                        <Border.Background>
+                                                            <ImageBrush ImageSource="{Binding Art}" Stretch="UniformToFill" />
+                                                        </Border.Background>
+                                                        <Border.OpacityMask>
+                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                                <GradientStop Offset="0" Color="Transparent" />
+                                                                <GradientStop Offset="0.6" Color="Black" />
+                                                            </LinearGradientBrush>
+                                                        </Border.OpacityMask>
+                                                    </Border>
+                                                    <DockPanel x:Name="Details" Grid.ColumnSpan="2" Margin="18,0" VerticalAlignment="Center">
+                                                        <Grid DockPanel.Dock="Left">
+                                                            <ContentControl x:Name="Avatar" Content="{Binding Face}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}"
+                                                                            Width="68" Height="68" Focusable="False" IsTabStop="False" />
+                                                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NagiUnreadBadgeTemplate}" Focusable="False"
+                                                                            IsTabStop="False" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-6,0" />
+                                                        </Grid>
+                                                        <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock x:Name="FriendName" Text="{Binding Name}" FontSize="21" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock x:Name="Line" Text="{Binding Line}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis"
+                                                                       Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,2,0,0" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </Grid>
+                                                <Border x:Name="Ring" Style="{StaticResource NagiFriendsRingStyle}" />
+                                            </Grid>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Span}" Value="2">
+                                                    <Setter TargetName="Cell" Property="Width" Value="679.2" />
+                                                    <Setter TargetName="GameArt" Property="Visibility" Value="Visible" />
+                                                    <Setter TargetName="Details" Property="MaxWidth" Value="420" />
+                                                    <Setter TargetName="Details" Property="HorizontalAlignment" Value="Left" />
+                                                    <Setter TargetName="Avatar" Property="Width" Value="64" />
+                                                    <Setter TargetName="Avatar" Property="Height" Value="64" />
+                                                    <Setter TargetName="FriendName" Property="FontSize" Value="22" />
+                                                    <Setter TargetName="Line" Property="FontSize" Value="18" />
+                                                    <Setter TargetName="Line" Property="Foreground" Value="{DynamicResource NagiSuccessBrush}" />
+                                                </DataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsFocused}" Value="True" />
+                                                        <Condition Binding="{Binding DataContext.Active, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                                                </MultiDataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="OfflineHeading" Text="{Binding OfflineHeading}" FontSize="18" FontWeight="ExtraBold"
+                                           LineHeight="24" LineStackingStrategy="BlockLineHeight" Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,0,0,12" />
+                                <ItemsControl x:Name="NagiFriendsOffline" ItemsSource="{Binding Offline}" Margin="0,0,-16,0" Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Width="274.6666666666667" Height="64" Margin="0,0,16,12">
+                                                <Border x:Name="Tile" Opacity="0.55" Padding="12,0" CornerRadius="{DynamicResource NagiCornerRadius}">
+                                                    <Border.Background>
+                                                        <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.07" />
+                                                    </Border.Background>
+                                                    <DockPanel VerticalAlignment="Center">
+                                                        <Grid DockPanel.Dock="Left">
+                                                            <ContentControl Content="{Binding Face}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}"
+                                                                            Width="40" Height="40" Focusable="False" IsTabStop="False" />
+                                                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NagiUnreadBadgeTemplate}" Focusable="False"
+                                                                            IsTabStop="False" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-6,0" />
+                                                        </Grid>
+                                                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock x:Name="Line" Text="{Binding OfflineLine}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                                       Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,2,0,0" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </Border>
+                                                <Border x:Name="Ring" Style="{StaticResource NagiFriendsRingStyle}" />
+                                            </Grid>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding OfflineLine}" Value="{x:Null}">
+                                                    <Setter TargetName="Line" Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsFocused}" Value="True" />
+                                                        <Condition Binding="{Binding DataContext.Active, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                                                    <Setter TargetName="Tile" Property="Opacity" Value="1" />
+                                                </MultiDataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
                         </ScrollViewer>
                     </Grid>
                 </DockPanel>
@@ -3198,6 +3266,21 @@
             </Grid>
         </Border>
         <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding HasOnline}" Value="False">
+                <Setter TargetName="OnlineHeading" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="NagiFriendsGrid" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding HasOffline}" Value="False">
+                <Setter TargetName="OfflineHeading" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="NagiFriendsOffline" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding HasOnline}" Value="True" />
+                    <Condition Binding="{Binding HasOffline}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="OfflineHeading" Property="Margin" Value="0,12,0,12" />
+            </MultiDataTrigger>
             <DataTrigger Binding="{Binding SignedIn}" Value="False">
                 <Setter TargetName="PlayerCard" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
