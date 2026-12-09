@@ -114,29 +114,10 @@
 
     <ControlTemplate x:Key="NagiBackdropTemplate" TargetType="Control">
         <Grid Background="{DynamicResource NagiBackgroundBrush}" ClipToBounds="True">
-            <Border x:Name="PaletteGlow" Tag="{DynamicResource NagiWallpaper}" Opacity="0.14">
-                <Border.Background>
-                    <RadialGradientBrush Center="0.2,0" GradientOrigin="0.2,0" RadiusX="0.9" RadiusY="0.8">
-                        <GradientStop Color="{DynamicResource NagiAccentColor}" Offset="0" />
-                        <GradientStop Color="Transparent" Offset="1" />
-                    </RadialGradientBrush>
-                </Border.Background>
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                            <Trigger Property="Tag" Value="{x:Null}">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </Trigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-            </Border>
             <Control x:Name="WallpaperLayers" Template="{StaticResource NagiWallpaperLayersTemplate}" Focusable="False" />
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="Tag" Value="Palette">
-                <Setter TargetName="PaletteGlow" Property="Visibility" Value="Visible" />
                 <Setter TargetName="WallpaperLayers" Property="Visibility" Value="Collapsed" />
             </Trigger>
         </ControlTemplate.Triggers>
