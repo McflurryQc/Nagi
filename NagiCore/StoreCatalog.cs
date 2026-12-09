@@ -43,9 +43,10 @@ namespace Nagi.Core
     public static class StoreTabs
     {
         public const string Featured = "Featured";
+        public const string TopAndNew = "Top & new";
         public const string Wishlist = "Wishlist";
 
-        public static readonly string[] All = { Featured, "Deals", "Top", "New & upcoming", "Genres", "Free", Wishlist };
+        public static readonly string[] All = { Featured, "Deals", TopAndNew, "Genres", "Free", Wishlist };
 
         // Steam's tag ids (store.steampowered.com/tagdata/populartags).
         public static readonly StoreGenre[] Genres =
@@ -65,9 +66,9 @@ namespace Nagi.Core
             switch (tab)
             {
                 case Featured:
-                    var featured = new List<StoreRow> { Special("featured", "Daily deal & specials", StoreRowKind.Featured), OnSale(), TopSellers(), NewReleases() };
+                    var featured = new List<StoreRow> { Special("featured", "Daily deal & specials", StoreRowKind.Featured), OnSale() };
                     featured.AddRange((forYou ?? new StoreGenre[0]).Take(3).Select(g => Genre(g, Words.Say("For you: {0}", Words.Say(g.Name)), "foryou:")));
-                    featured.AddRange(new[] { MostPlayed(), TopRated(), Upcoming(), FreeToPlay() });
+                    featured.AddRange(new[] { TopSellers(), NewReleases() });
                     return featured;
                 case "Deals":
                     return new List<StoreRow>
@@ -77,10 +78,8 @@ namespace Nagi.Core
                         Search("salereviews", "Best reviewed on sale", "specials=1", g => g.ReviewPercent >= 90 && g.Reviews >= 2000),
                         Search("cheap", Words.Say("Under {0}", currency.Cheap), "specials=1", g => g.PriceCents > 0 && g.PriceCents <= currency.CheapCents, false)
                     };
-                case "Top":
-                    return new List<StoreRow> { TopSellers(), MostPlayed(), TopRated() };
-                case "New & upcoming":
-                    return new List<StoreRow> { NewReleases(), Upcoming() };
+                case TopAndNew:
+                    return new List<StoreRow> { TopSellers(), MostPlayed(), TopRated(), NewReleases(), Upcoming() };
                 case "Genres":
                     return Genres.Select(g => Genre(g, Words.Say(g.Name), "tag:")).ToList();
                 case "Free":

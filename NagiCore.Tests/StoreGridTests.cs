@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Xunit;
 
 namespace Nagi.Core.Tests
@@ -37,11 +38,53 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void TheFirstRowKeepsGamesSharedWithLaterRows()
+        {
+            var first = Row("first", 2);
+            var second = Row("second", 3);
+            var third = Row("third", 3);
+            var rows = new[] { first, second, third };
+            var shown = new HashSet<int>();
+            var games = StoreGrid.Joinable(rows, new HashSet<StoreRow>(rows), new HashSet<StoreRow>())
+                .Select(row => StoreGrid.TakeUnseen(row.Games, shown).Select(game => game.AppId).ToList())
+                .ToList();
+
+            Assert.Equal(new[] { 1, 2 }, games[0]);
+            Assert.Equal(new[] { 3 }, games[1]);
+            Assert.Empty(games[2]);
+            Assert.Equal(3, second.Games.Count);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task APageOfOnlyRepeatsAsksForTheNextPageIfThereIsOne(bool morePages)
+        {
+            var shown = new HashSet<int> { 1, 2, 3 };
+            var row = Row("paged", 1);
+            row.More = true;
+            var pages = new Queue<int[]>();
+            pages.Enqueue(new[] { 2, 3 });
+            if (morePages) pages.Enqueue(new[] { 4, 5 });
+
+            var games = await StoreGrid.MoreUnseen(row, shown, () =>
+            {
+                var page = pages.Dequeue();
+                row.Games.AddRange(page.Select(id => new StoreGame { AppId = id }));
+                row.More = pages.Count > 0;
+                return Task.FromResult(page.Length);
+            }, () => true);
+
+            Assert.Empty(pages);
+            Assert.Equal(morePages ? new[] { 4, 5 } : new int[0], games.Select(game => game.AppId));
+        }
+
+        [Fact]
         public void MovingBetweenRowsKeepsThePlaceOnScreen()
         {
-            Assert.Equal(4, StoreGrid.Nearest(6, 2, 10, 0));
+            Assert.Equal(4, StoreGrid.Nearest(6, 584, 10, 0));
             Assert.Equal(9, StoreGrid.Nearest(12, 0, 10, 0));
-            Assert.Equal(0, StoreGrid.Nearest(1, 3, 10, 0));
+            Assert.Equal(0, StoreGrid.Nearest(1, 876, 10, 0));
             Assert.Equal(0, StoreGrid.Nearest(3, 0, 0, 0));
         }
 

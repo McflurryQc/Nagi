@@ -2662,9 +2662,9 @@
     </DataTemplate>
 
     <DataTemplate x:Key="NagiStoreTileTemplate">
-        <Grid Width="344" Margin="0,0,22,0">
+        <Grid Width="264" Margin="0,0,28,0">
             <StackPanel>
-                <Grid Height="197">
+                <Grid Height="124">
                     <Border CornerRadius="{DynamicResource NagiCornerRadius}">
                         <Border.Background>
                             <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.08" />
@@ -2675,27 +2675,27 @@
                             <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
                         </Border.Background>
                     </Border>
-                    <Border x:Name="Discount" Background="{DynamicResource NagiAccentBrush}" CornerRadius="12" Padding="10,3" Margin="12"
+                    <Border x:Name="Discount" Background="{DynamicResource NagiAccentBrush}" CornerRadius="9" Padding="8,2" Margin="8"
                             HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
-                        <TextBlock Text="{Binding DiscountText}" FontSize="17" FontWeight="ExtraBold" Foreground="{DynamicResource NagiOnFocusBrush}" />
+                        <TextBlock Text="{Binding DiscountText}" FontSize="14" FontWeight="ExtraBold" Foreground="{DynamicResource NagiOnFocusBrush}" />
                     </Border>
-                    <Border x:Name="Owned" Style="{DynamicResource NagiGlassStyle}" CornerRadius="12" Padding="10,3" Margin="12"
+                    <Border x:Name="Owned" Style="{DynamicResource NagiGlassStyle}" CornerRadius="9" Padding="8,2" Margin="8"
                             HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">
-                        <TextBlock Text="{Binding InLibraryText}" FontSize="15" FontWeight="Bold" />
+                        <TextBlock Text="{Binding InLibraryText}" FontSize="13" FontWeight="Bold" />
                     </Border>
-                    <Border x:Name="Low" Background="{DynamicResource NagiSuccessBrush}" CornerRadius="12" Padding="10,3" Margin="12"
+                    <Border x:Name="Low" Background="{DynamicResource NagiSuccessBrush}" CornerRadius="9" Padding="8,2" Margin="8"
                             HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="Collapsed">
-                        <TextBlock Text="{Binding HistoricalLowText}" FontSize="15" FontWeight="ExtraBold" Foreground="{DynamicResource NagiBackgroundBrush}" />
+                        <TextBlock Text="{Binding HistoricalLowText}" FontSize="13" FontWeight="ExtraBold" Foreground="{DynamicResource NagiBackgroundBrush}" />
                     </Border>
+                    <Border x:Name="Ring" Style="{StaticResource NagiFriendsRingStyle}" />
                 </Grid>
-                <TextBlock Text="{Binding Name}" FontSize="19" FontWeight="ExtraBold" Margin="4,12,4,0" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="ExtraBold" Margin="4,8,4,0" TextTrimming="CharacterEllipsis" />
                 <StackPanel Orientation="Horizontal" Margin="4,4,4,0">
-                    <TextBlock x:Name="OldPrice" Text="{Binding OldPrice}" FontSize="17" FontWeight="SemiBold" Margin="0,0,10,0"
+                    <TextBlock x:Name="OldPrice" Text="{Binding OldPrice}" FontSize="16" FontWeight="SemiBold" Margin="0,0,10,0"
                                Foreground="{DynamicResource NagiMutedInkBrush}" TextDecorations="Strikethrough" Visibility="Collapsed" />
-                    <TextBlock Text="{Binding PriceText}" FontSize="17" FontWeight="Bold" />
+                    <TextBlock Text="{Binding PriceText}" FontSize="16" FontWeight="Bold" />
                 </StackPanel>
             </StackPanel>
-            <Border x:Name="Ring" Style="{StaticResource NagiFriendsRingStyle}" Height="197" VerticalAlignment="Top" />
         </Grid>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding HasDiscount}" Value="True">
@@ -2755,7 +2755,8 @@
         <Border x:Name="NagiStoreFocus" Focusable="True" FocusVisualStyle="{x:Null}" Background="Transparent"
                 TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
             <Grid>
-                <Control Template="{StaticResource NagiOverviewBackdrop}" Tag="{Binding Art}" Focusable="False" IsHitTestVisible="False" />
+                <Border Background="{DynamicResource NagiBackgroundBrush}" IsHitTestVisible="False" />
+                <Border Background="{StaticResource NagiOverviewGlowBrush}" Opacity="0.14" IsHitTestVisible="False" />
 
                 <DockPanel Margin="96,140,0,0">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,96,18">
@@ -2786,8 +2787,15 @@
                     <Grid>
                         <TextBlock x:Name="Note" Text="{Binding Note}" FontSize="24" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
                                    MaxWidth="900" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,96,120" />
-                        <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="-10,-10,0,0">
-                            <ItemsControl x:Name="NagiStoreRows" ItemsSource="{Binding Rows}" Focusable="False" Margin="10,10,0,10">
+                        <ScrollViewer x:Name="NagiStoreRowsScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
+                                      Focusable="False" Margin="-10,-10,86,0">
+                            <ScrollViewer.OpacityMask>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="Black" Offset="0.88" />
+                                    <GradientStop Color="Transparent" Offset="1" />
+                                </LinearGradientBrush>
+                            </ScrollViewer.OpacityMask>
+                            <ItemsControl x:Name="NagiStoreRows" ItemsSource="{Binding Rows}" Focusable="False" Margin="10,10,0,128">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Margin="0,0,0,26">

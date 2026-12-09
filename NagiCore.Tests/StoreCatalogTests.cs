@@ -59,22 +59,32 @@ namespace Nagi.Core.Tests
         [Fact]
         public void TabsAndRowsFollowTheSpec()
         {
-            Assert.Equal(new[] { "Featured", "Deals", "Top", "New & upcoming", "Genres", "Free", "Wishlist" }, StoreTabs.All);
-            Assert.DoesNotContain("Wishlist", StoreTabs.Offered(false));
+            Assert.Equal(new[] { "Featured", "Deals", "Top & new", "Genres", "Free", "Wishlist" }, StoreTabs.All);
+            Assert.Equal(StoreTabs.All.Take(5), StoreTabs.Offered(false));
             var currency = StoreCurrencies.For("CA", null);
-            var forYou = new[] { StoreTabs.Genres[2], StoreTabs.Genres[0] };
+            var forYou = new[] { StoreTabs.Genres[2], StoreTabs.Genres[0], StoreTabs.Genres[3], StoreTabs.Genres[1] };
 
-            Assert.Equal(new[] { "featured", "sale", "top", "new", "foryou:122", "foryou:19", "mostplayed", "toprated", "soon", "f2p" },
-                StoreTabs.Rows("Featured", forYou, currency).Select(r => r.Key));
-            Assert.Equal(new[] { "sale", "deep", "salereviews", "cheap" }, StoreTabs.Rows("Deals", null, currency).Select(r => r.Key));
-            Assert.Equal("Under 13 CAD", StoreTabs.Rows("Deals", null, currency)[3].Title);
-            Assert.Equal(new[] { "top", "mostplayed", "toprated" }, StoreTabs.Rows("Top", null, currency).Select(r => r.Key));
-            Assert.Equal(new[] { "new", "soon" }, StoreTabs.Rows("New & upcoming", null, currency).Select(r => r.Key));
-            Assert.Equal(22, StoreTabs.Rows("Genres", null, currency).Count);
-            Assert.All(StoreTabs.Rows("Genres", null, currency), r => Assert.True(r.IsGenre));
-            Assert.Equal(new[] { "freekeep", "f2p" }, StoreTabs.Rows("Free", null, currency).Select(r => r.Key));
-            Assert.Equal(new[] { "wishsale", "wish" }, StoreTabs.Rows("Wishlist", null, currency).Select(r => r.Key));
-            Assert.Equal("For you: RPG", StoreTabs.Rows("Featured", forYou, currency)[4].Title);
+            var featured = StoreTabs.Rows("Featured", forYou, currency);
+            Assert.Equal(new[] { "Daily deal & specials", "On sale", "For you: RPG", "For you: Action", "For you: Strategy", "Top sellers", "New releases" },
+                featured.Select(r => r.Title));
+            Assert.Equal(new[] { "featured", "sale", "foryou:122", "foryou:19", "foryou:9", "top", "new" }, featured.Select(r => r.Key));
+            var deals = StoreTabs.Rows("Deals", null, currency);
+            Assert.Equal(new[] { "On sale", "Deep discounts", "Best reviewed on sale", "Under 13 CAD" }, deals.Select(r => r.Title));
+            Assert.Equal(new[] { "sale", "deep", "salereviews", "cheap" }, deals.Select(r => r.Key));
+            var top = StoreTabs.Rows("Top & new", null, currency);
+            Assert.Equal(new[] { "Top sellers", "Most played", "Top rated", "New releases", "Popular upcoming" }, top.Select(r => r.Title));
+            Assert.Equal(new[] { "top", "mostplayed", "toprated", "new", "soon" }, top.Select(r => r.Key));
+            var genres = StoreTabs.Rows("Genres", null, currency);
+            Assert.Equal(new[] { "Action", "Adventure", "RPG", "Strategy", "Simulation", "Shooter", "Open world", "Survival", "Horror", "Story rich",
+                "Co-op", "Roguelike", "Souls-like", "Metroidvania", "Platformer", "Puzzle", "Racing", "Sports", "Fighting", "City builder", "Cozy", "Indie" },
+                genres.Select(r => r.Title));
+            Assert.All(genres, r => Assert.True(r.IsGenre));
+            var free = StoreTabs.Rows("Free", null, currency);
+            Assert.Equal(new[] { "Free to keep", "Free to play" }, free.Select(r => r.Title));
+            Assert.Equal(new[] { "freekeep", "f2p" }, free.Select(r => r.Key));
+            var wishlist = StoreTabs.Rows("Wishlist", null, currency);
+            Assert.Equal(new[] { "Your wishlist on sale", "Your wishlist" }, wishlist.Select(r => r.Title));
+            Assert.Equal(new[] { "wishsale", "wish" }, wishlist.Select(r => r.Key));
         }
 
         [Fact]
@@ -100,7 +110,7 @@ namespace Nagi.Core.Tests
         public async Task ARowLoadsItsFirstPageWithPicturesThenMore()
         {
             var steam = Steam(page => Enumerable.Range(page * 25 + 1, Math.Min(25, 60 - page * 25)).Select(id => Row(id)), 60);
-            var row = StoreTabs.Rows("Top", null, StoreCurrencies.All[0])[0];
+            var row = StoreTabs.Rows(StoreTabs.TopAndNew, null, StoreCurrencies.All[0])[0];
             var catalog = Catalog(steam);
 
             Assert.True(await catalog.Load(row));
@@ -147,7 +157,7 @@ namespace Nagi.Core.Tests
         {
             var steam = Steam(page => new string[0], 0);
             steam.Down = true;
-            var row = StoreTabs.Rows("Top", null, StoreCurrencies.All[0])[0];
+            var row = StoreTabs.Rows(StoreTabs.TopAndNew, null, StoreCurrencies.All[0])[0];
 
             Assert.False(await Catalog(steam).Load(row));
             Assert.True(row.Failed);
@@ -181,7 +191,7 @@ namespace Nagi.Core.Tests
             steam.Answer = url => url.Contains("GetMostPlayedGames")
                 ? "{\"response\":{\"ranks\":[" + string.Join(",", Enumerable.Range(1, 100).Select(id => "{\"rank\":" + id + ",\"appid\":" + id + "}")) + "]}}"
                 : Items(IdsIn(url));
-            var row = StoreTabs.Rows("Top", null, StoreCurrencies.All[0])[1];
+            var row = StoreTabs.Rows(StoreTabs.TopAndNew, null, StoreCurrencies.All[0])[1];
             var catalog = Catalog(steam);
 
             await catalog.Load(row);
