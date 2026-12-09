@@ -24,14 +24,23 @@ namespace Nagi.Core
         }
     }
 
+    internal interface ISettingsSource
+    {
+        object Values { get; }
+        void Update(SettingRow row, object value);
+    }
+
     public sealed class SettingsModel : Observable
     {
         private SettingsGroup group;
 
-        public SettingsModel(IReadOnlyList<SettingsGroup> groups)
+        public SettingsModel(IReadOnlyList<SettingsGroup> groups, string title = "Nagi settings")
         {
             Groups = groups;
+            Title = Words.Say(title);
         }
+
+        public string Title { get; }
 
         public IReadOnlyList<SettingsGroup> Groups { get; }
 
@@ -43,8 +52,6 @@ namespace Nagi.Core
 
     }
 
-    // Nagi settings over the whole screen (NagiSettingsHost, shown through NagiLive.SettingsVisibility): groups on the left,
-    // the current group's rows on the right. The Quick menu opens it; B goes back to the groups, then closes. Every change goes through the settings store, which saves it and applies it at once.
     public sealed class SettingsScreen
     {
         public const string HostName = "NagiSettingsHost";
@@ -52,8 +59,12 @@ namespace Nagi.Core
         private readonly LiveState live;
         private readonly SettingsStore store;
         private readonly MotionPublisher motion;
-        private readonly List<SettingsGroup> groups;
-        private readonly SettingsModel model;
+        private readonly SettingsModel nagi;
+        private SettingsModel model;
+        private ISettingsSource source;
+        private PlayniteSettingsSource playnite;
+        private IReadOnlyList<SettingsGroup> groups => model.Groups;
+        internal bool RestartPending => model.Groups.SelectMany(g => g.Rows).Any(r => r.ShowRestartNote);
         private readonly StreamingSettings streaming;
         private SettingsGroup devicePage;
         private int deviceReturnRow;
@@ -69,30 +80,33 @@ namespace Nagi.Core
             this.live = live;
             this.store = store;
             this.motion = motion;
-            groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused);
+            source = store;
+            var groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused);
             if (streams != null)
             {
                 streaming = new StreamingSettings(streams, OpenDevice);
                 groups.Insert(groups.Count - 1, streaming.Group);
                 streams.Changed += RefreshStreaming;
             }
-            for (var g = 0; g < groups.Count; g++)
-            {
-                var groupAt = g;
-                groups[g].Pick = new ActionCommand(() => PickGroup(groupAt));
-                for (var r = 0; r < groups[g].Rows.Count; r++)
-                {
-                    var rowAt = r;
-                    groups[g].Rows[r].Pick = new ActionCommand(() => PickRow(groupAt, rowAt));
-                }
-            }
-
-            model = new SettingsModel(groups);
-            store.Changed += (s, e) => Refresh();
+            model = nagi = new SettingsModel(groups);
+            BindRows();
+            store.Changed += (s, e) => { if (model == nagi) Refresh(); };
             RefreshStreaming();
             Refresh();
             ShowFocus();
             live.SettingsVisibility = Visibility.Collapsed;
+        }
+
+        private void BindRows()
+        {
+            for (var g = 0; g < groups.Count; g++)
+            {
+                var groupAt = g;
+                groups[g].Pick = new ActionCommand(() => PickGroup(groupAt));
+                var group = groups[g];
+                foreach (var row in group.AllRows)
+                    row.Pick = new ActionCommand(() => PickRow(groupAt, group.Rows.ToList().IndexOf(row)));
+            }
         }
 
         public event Action Closed;
@@ -106,13 +120,13 @@ namespace Nagi.Core
 
         public StreamingSettings Streaming => streaming;
 
-        public SettingRow Row(string label) => groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.Key == label);
+        public SettingRow Row(string label) => nagi.Groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.Key == label);
 
         // After an entry row's outcome, so its hints and value show the new state.
         public void Refresh(SettingRow row)
         {
             row.Refresh(store.Current);
-            if (IsOpen) FocusMoved?.Invoke();
+            if (IsOpen && model == nagi) FocusMoved?.Invoke();
         }
 
         public HintPlace HintPlace
@@ -132,7 +146,7 @@ namespace Nagi.Core
 
         public string HintAction => inRows && CurrentRow.IsEntry ? CurrentRow.ActionLabel?.Invoke() : null;
 
-        private SettingsGroup CurrentGroup => devicePage ?? groups[groupIndex];
+        private SettingsGroup CurrentGroup => devicePage ?? groups.ElementAtOrDefault(groupIndex);
 
         private SettingRow CurrentRow => CurrentGroup.Rows[rowIndex];
 
@@ -210,14 +224,29 @@ namespace Nagi.Core
             return true;
         }
 
-        public void Open()
+        public void Open() => Open(nagi, store);
+
+        internal void OpenPlaynite()
         {
             if (host == null || IsOpen) return;
+            if (playnite == null) playnite = PlayniteSettingsSource.Find();
+            var catalog = PlayniteSettingsCatalog.Installed(playnite);
+            Open(catalog.Build(), playnite);
+        }
+
+        internal void Open(SettingsModel catalog, ISettingsSource settings)
+        {
+            if (host == null || IsOpen) return;
+            model = catalog;
+            source = settings;
+            if (model != nagi) BindRows();
+            host.Content = model;
             IsOpen = true;
             groupIndex = 0;
             rowIndex = 0;
             inRows = false;
             devicePage = null;
+            Refresh();
             ShowFocus();
             live.SettingsVisibility = Visibility.Visible;
             var fade = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Move) { EasingFunction = motion.MoveEase });
@@ -251,7 +280,7 @@ namespace Nagi.Core
 
         private void EnterRows()
         {
-            if (CurrentGroup.Rows.Count == 0) return;
+            if (CurrentGroup == null || CurrentGroup.Rows.Count == 0) return;
             inRows = true;
             rowIndex = 0;
         }
@@ -261,7 +290,15 @@ namespace Nagi.Core
             var row = CurrentRow;
             if (Equals(value, row.Value)) return;
             if (row.SaveDeviceValue != null) row.SaveDeviceValue(value);
-            else store.Update(s => row.Write(s, value));
+            else
+            {
+                try { source.Update(row, value); }
+                catch (Exception e)
+                {
+                    NagiLog.Error("Settings: could not update " + row.Key, e);
+                }
+                if (model != nagi) Refresh();
+            }
             NagiLog.Info($"Settings: {row.Label} is now {row.ValueText}");
         }
 
@@ -277,7 +314,7 @@ namespace Nagi.Core
 
         private void PickRow(int groupAt, int rowAt)
         {
-            if (!IsOpen) return;
+            if (!IsOpen || rowAt < 0) return;
             devicePage = null;
             groupIndex = groupAt;
             rowIndex = rowAt;
@@ -316,7 +353,7 @@ namespace Nagi.Core
         private void RefreshStreaming()
         {
             if (streaming == null) return;
-            var at = groups.IndexOf(streaming.Group);
+            var at = nagi.Groups.ToList().IndexOf(streaming.Group);
             streaming.AddDevices((row, index) => row.Pick = new ActionCommand(() => PickRow(at, index)));
             foreach (var row in streaming.Group.Rows) row.Refresh(store.Current);
             if (devicePage != null)
@@ -324,12 +361,12 @@ namespace Nagi.Core
                 devicePage.RefreshName();
                 foreach (var row in devicePage.Rows) row.Refresh(store.Current);
             }
-            if (IsOpen && groupIndex == at) ShowFocus();
+            if (IsOpen && model == nagi && groupIndex == at) ShowFocus();
         }
 
         private void ClearEntry(SettingRow row)
         {
-            store.Update(s => row.Write(s, null));
+            source.Update(row, null);
             NagiLog.Info($"Settings: {row.Label} removed, now {row.ValueText}");
         }
 
@@ -348,11 +385,19 @@ namespace Nagi.Core
 
         private void Refresh()
         {
+            var focused = inRows ? CurrentRow : null;
             foreach (var group in groups)
             {
-                foreach (var row in group.Rows) row.Refresh(store.Current);
+                group.RefreshVisibility();
+                foreach (var row in group.Rows) row.Refresh(source.Values);
             }
 
+            if (focused != null)
+            {
+                var index = CurrentGroup.Rows.ToList().IndexOf(focused);
+                rowIndex = index >= 0 ? index : Math.Max(0, CurrentGroup.Rows.Count - 1);
+                inRows = CurrentGroup.Rows.Count > 0;
+            }
             if (IsOpen) FocusMoved?.Invoke();
         }
 
@@ -372,7 +417,7 @@ namespace Nagi.Core
             model.Group = CurrentGroup;
             if (!IsOpen) return;
             FocusMoved?.Invoke();
-            if (!inRows || groups[groupIndex] != streaming?.Group) return;
+            if (!inRows || model == nagi && groups[groupIndex] != streaming?.Group) return;
             var row = CurrentRow;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {

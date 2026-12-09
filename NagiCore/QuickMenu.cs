@@ -710,6 +710,10 @@ namespace Nagi.Core
                 case QuickAction.UpdateLibrary:
                     UpdateLibrary();
                     return;
+                case QuickAction.PlayniteSettings:
+                    returnTo = item.Action;
+                    RunAfterClosing(item.Action);
+                    return;
                 case QuickAction.EditProfile:
                 case QuickAction.Themes:
                 case QuickAction.SwitchProfile:
@@ -731,6 +735,11 @@ namespace Nagi.Core
                     return;
                 case QuickAction.Confirm:
                     if (model.Confirm.Asking.Action == QuickAction.ExitStream) EndStream(model.Confirm.Asking);
+                    else if (model.Confirm.Asking.Action == QuickAction.PlayniteSettings)
+                    {
+                        Close();
+                        host.Dispatcher.BeginInvoke(new Action(PlayniteMain.Restart));
+                    }
                     else RunAfterClosing(model.Confirm.Asking.Action);
                     return;
                 default:
@@ -739,7 +748,23 @@ namespace Nagi.Core
             }
         }
 
-        // Playnite's settings open as a modal window, so actions run once the button that chose them has been handled.
+        internal bool ReturnFromSettings(bool restart)
+        {
+            if (!ResumeFrom(QuickAction.PlayniteSettings)) return false;
+            if (restart)
+            {
+                var tile = model.Tiles.First(t => t.Action == QuickAction.PlayniteSettings);
+                model.Confirm = new QuickConfirm(tile, Words.Say("Restart Playnite now?"), null, new[]
+                {
+                    new QuickItem(QuickAction.Cancel, "Cancel", null, Activate),
+                    new QuickItem(QuickAction.Confirm, "Restart now", null, Activate)
+                });
+                confirmIndex = 0;
+                ShowFocus();
+            }
+            return true;
+        }
+
         private void RunAfterClosing(QuickAction action)
         {
             Close();
@@ -853,7 +878,8 @@ namespace Nagi.Core
                     settings.Open();
                     break;
                 case QuickAction.PlayniteSettings:
-                    if (playnite == null || !playnite.OpenSettings()) NagiLog.Info("Quick menu: Playnite's settings could not be opened");
+                    settings.OpenPlaynite();
+                    if (!settings.IsOpen) ResumeFrom(action);
                     break;
                 case QuickAction.DesktopMode:
                     if (playnite == null || !playnite.SwitchToDesktop()) NagiLog.Info("Quick menu: desktop mode could not be opened");
