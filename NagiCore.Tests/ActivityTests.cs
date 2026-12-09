@@ -111,6 +111,8 @@ namespace Nagi.Core.Tests
             Assert.Equal(12420UL, history.Week);
             var card = GameSessionsCard.For(history, 0, null, Today);
             Assert.Equal("Yesterday, 9:05 PM · 1 h 12 min", card.Lines[0]);
+            Assert.Equal("Yesterday, 9:05 PM", card.Rows[0].Label);
+            Assert.Equal("1 h 12 min", card.Rows[0].Value);
             Assert.Equal("3 h 27 min this week", card.Week);
             Assert.Null(card.Played);
             Assert.Null(card.LastPlayed);
