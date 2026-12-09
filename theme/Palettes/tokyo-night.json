@@ -1,7 +1,11 @@
 {
   "Name": "Tokyo Night",
   "Light": false,
-  "WallpaperSearch": "tokyo",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/ml/wallhaven-mlldj8.jpg",
+    "https://w.wallhaven.cc/full/wq/wallhaven-wqygwx.jpg",
+    "https://w.wallhaven.cc/full/rr/wallhaven-rrkeg7.png"
+  ],
   "Colors": {
     "Background": "#FF1A1B26",
     "Surface": "#FF292E42",

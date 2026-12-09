@@ -1,7 +1,11 @@
 {
   "Name": "Frost",
   "Light": false,
-  "WallpaperSearch": "snow mountains",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/28/wallhaven-28ekym.jpg",
+    "https://w.wallhaven.cc/full/5y/wallhaven-5ymyz7.jpg",
+    "https://w.wallhaven.cc/full/2y/wallhaven-2y7q2y.png"
+  ],
   "Colors": {
     "Background": "#FF16242D",
     "Surface": "#FF1B2D40",

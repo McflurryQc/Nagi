@@ -1,7 +1,11 @@
 {
   "Name": "Retro 82",
   "Light": false,
-  "WallpaperSearch": "synthwave",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/dg/wallhaven-dgww2g.png",
+    "https://w.wallhaven.cc/full/1k/wallhaven-1kjrrg.jpg",
+    "https://w.wallhaven.cc/full/2e/wallhaven-2epvqx.png"
+  ],
   "Colors": {
     "Background": "#FF05182E",
     "Surface": "#FF0A2540",

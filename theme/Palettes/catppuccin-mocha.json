@@ -1,7 +1,11 @@
 {
   "Name": "Catppuccin Mocha",
   "Light": false,
-  "WallpaperSearch": "purple landscape",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/k7/wallhaven-k7q9m7.png",
+    "https://w.wallhaven.cc/full/x8/wallhaven-x8z9yo.jpg",
+    "https://w.wallhaven.cc/full/e7/wallhaven-e76pew.png"
+  ],
   "Colors": {
     "Background": "#FF1E1E2E",
     "Surface": "#FF313244",

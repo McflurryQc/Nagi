@@ -1,7 +1,11 @@
 {
   "Name": "Miasma",
   "Light": false,
-  "WallpaperSearch": "fog",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/wy/wallhaven-wyqdvp.jpg",
+    "https://w.wallhaven.cc/full/3z/wallhaven-3z6wy6.jpg",
+    "https://w.wallhaven.cc/full/kx/wallhaven-kxy19m.jpg"
+  ],
   "Colors": {
     "Background": "#FF222222",
     "Surface": "#FF2C2C2C",

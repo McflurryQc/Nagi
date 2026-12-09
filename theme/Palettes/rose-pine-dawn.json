@@ -1,7 +1,11 @@
 {
   "Name": "Rosé Pine Dawn",
   "Light": true,
-  "WallpaperSearch": "pink sky",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/r2/wallhaven-r29gz1.jpg",
+    "https://w.wallhaven.cc/full/e8/wallhaven-e83wdk.jpg",
+    "https://w.wallhaven.cc/full/zy/wallhaven-zykx5v.png"
+  ],
   "Colors": {
     "Background": "#FFFAF4ED",
     "Surface": "#FFF2E9E1",

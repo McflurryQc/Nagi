@@ -1,7 +1,11 @@
 {
   "Name": "Flexoki Light",
   "Light": true,
-  "WallpaperSearch": "minimalism white",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/6l/wallhaven-6l2rgq.jpg",
+    "https://w.wallhaven.cc/full/l3/wallhaven-l3peqp.png",
+    "https://w.wallhaven.cc/full/qz/wallhaven-qz782q.jpg"
+  ],
   "Colors": {
     "Background": "#FFFFFCF0",
     "Surface": "#FFE6E4D9",

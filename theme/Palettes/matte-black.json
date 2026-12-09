@@ -1,7 +1,11 @@
 {
   "Name": "Matte Black",
   "Light": false,
-  "WallpaperSearch": "dark",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/lm/wallhaven-lmd95y.jpg",
+    "https://w.wallhaven.cc/full/dp/wallhaven-dp19wl.jpg",
+    "https://w.wallhaven.cc/full/g8/wallhaven-g8dm6e.jpg"
+  ],
   "Colors": {
     "Background": "#FF121212",
     "Surface": "#FF1E1E1E",

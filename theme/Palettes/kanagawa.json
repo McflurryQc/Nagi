@@ -1,7 +1,11 @@
 {
   "Name": "Kanagawa",
   "Light": false,
-  "WallpaperSearch": "great wave",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/jx/wallhaven-jx9mzp.png",
+    "https://w.wallhaven.cc/full/13/wallhaven-13jg59.jpg",
+    "https://w.wallhaven.cc/full/wy/wallhaven-wyrqg7.png"
+  ],
   "Colors": {
     "Background": "#FF1F1F28",
     "Surface": "#FF2A2A37",

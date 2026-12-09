@@ -1,7 +1,11 @@
 {
   "Name": "Nord",
   "Light": false,
-  "WallpaperSearch": "mountains",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/9m/wallhaven-9mq26d.jpg",
+    "https://w.wallhaven.cc/full/g7/wallhaven-g7mpj7.jpg",
+    "https://w.wallhaven.cc/full/3l/wallhaven-3lrmm9.jpg"
+  ],
   "Colors": {
     "Background": "#FF2E3440",
     "Surface": "#FF3B4252",

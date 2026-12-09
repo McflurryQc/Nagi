@@ -1,7 +1,11 @@
 {
   "Name": "Lupine",
   "Light": true,
-  "WallpaperSearch": "purple flowers",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/3q/wallhaven-3q9qky.png",
+    "https://w.wallhaven.cc/full/m3/wallhaven-m3dqj8.jpg",
+    "https://w.wallhaven.cc/full/x1/wallhaven-x1kpl3.jpg"
+  ],
   "Colors": {
     "Background": "#FFFAFAFA",
     "Surface": "#FFECECEC",

@@ -1,7 +1,10 @@
 {
   "Name": "Vantablack",
   "Light": false,
-  "WallpaperSearch": "black",
+  "Wallpapers": [
+    "https://w.wallhaven.cc/full/d6/wallhaven-d6o77l.jpg",
+    "https://w.wallhaven.cc/full/m3/wallhaven-m3zjx1.jpg"
+  ],
   "Colors": {
     "Background": "#FF000000",
     "Surface": "#FF1A1A1A",
