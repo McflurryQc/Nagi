@@ -11,17 +11,19 @@ namespace Nagi.Core
     {
         private readonly ScrollViewer list;
         private readonly Func<bool> enabled;
-        private readonly Dictionary<Border, DrawingBrush> painted = new Dictionary<Border, DrawingBrush>();
+        private readonly Func<GlassTone> cardTone;
+        private readonly Dictionary<Border, PaintedCard> painted = new Dictionary<Border, PaintedCard>();
         private readonly HashSet<Border> visible = new HashSet<Border>();
         private FrameworkElement source;
         private Size sourceSize;
         private DrawingGroup scene;
         private bool queued;
 
-        internal GlassCardList(ScrollViewer list, Func<bool> enabled)
+        internal GlassCardList(ScrollViewer list, Func<bool> enabled, Func<GlassTone> cardTone)
         {
             this.list = list;
             this.enabled = enabled;
+            this.cardTone = cardTone;
             list.IsVisibleChanged += (s, e) => Refresh();
             list.ScrollChanged += (s, e) => Queue();
             list.Unloaded += (s, e) => Clear();
@@ -78,7 +80,7 @@ namespace Nagi.Core
             visible.Clear();
             VisualTreeHelper.HitTest(list, null, hit =>
             {
-                if (hit.VisualHit is Border b && Equals(b.Tag, "NagiGlassCard")) visible.Add(b);
+                if (hit.VisualHit is Border b && Equals(b.Tag, GlassSurfaces.CardTag)) visible.Add(b);
                 return HitTestResultBehavior.Continue;
             }, new GeometryHitTestParameters(new RectangleGeometry(new Rect(list.RenderSize))));
             foreach (var old in new List<Border>(painted.Keys))
@@ -97,15 +99,27 @@ namespace Nagi.Core
             {
                 if (!card.IsLoaded || !card.IsVisible) continue;
                 var box = card.TransformToVisual(source).TransformBounds(new Rect(card.RenderSize));
-                if (!painted.TryGetValue(card, out var brush))
+                if (box.Width <= 0 || box.Height <= 0) continue;
+                if (!painted.TryGetValue(card, out var state) || state.Scene != scene || state.Size != card.RenderSize)
                 {
-                    brush = new DrawingBrush { ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.Fill };
-                    painted.Add(card, brush);
-                    card.Background = brush;
+                    state = new PaintedCard { Scene = scene, Size = card.RenderSize };
+                    var behind = new DrawingGroup { Transform = state.Transform };
+                    behind.Children.Add(scene);
+                    card.Background = GlassSurfaces.MaterialBrush(card, behind, cardTone());
+                    painted[card] = state;
                 }
-                if (brush.Drawing != scene) brush.Drawing = scene;
-                if (brush.Viewbox != box) brush.Viewbox = box;
+                var scaleX = state.Size.Width / box.Width;
+                var scaleY = state.Size.Height / box.Height;
+                var mapping = new Matrix(scaleX, 0, 0, scaleY, -box.X * scaleX, -box.Y * scaleY);
+                if (state.Transform.Matrix != mapping) state.Transform.Matrix = mapping;
             }
+        }
+
+        private sealed class PaintedCard
+        {
+            public DrawingGroup Scene;
+            public Size Size;
+            public readonly MatrixTransform Transform = new MatrixTransform();
         }
 
         private FrameworkElement FindSource()
@@ -122,13 +136,12 @@ namespace Nagi.Core
             return null;
         }
 
-        private DrawingGroup Scene(FrameworkElement background)
+        private static DrawingGroup Scene(FrameworkElement background)
         {
             var bounds = new Rect(background.RenderSize);
             var fill = background.Name == "NagiCardBackdrop" ? PageGlass.Brush(background) : new VisualBrush(background) { Stretch = Stretch.Fill };
             var result = new DrawingGroup();
             result.Children.Add(new GeometryDrawing(fill, null, new RectangleGeometry(bounds)));
-            result.Children.Add(new GeometryDrawing(WallpaperBackdrop.Card(list), null, new RectangleGeometry(bounds)));
             return result;
         }
     }

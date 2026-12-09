@@ -308,23 +308,23 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void OnlyOverlayGlassFindsTheNestedWindowBackdropAndPaintsTheHostScrim()
+        public void GlassFollowsTheWindowBackdropOverlayHostAndVisiblePage()
         {
             OnDispatcher(async () =>
             {
                 var fallback = new Style(typeof(Border));
                 fallback.Setters.Add(new Setter(Border.BackgroundProperty, Brushes.SlateGray));
-                var overlay = new Border { Tag = "NagiOverlayGlass", Style = fallback };
+                var overlay = new Border { Tag = GlassSurfaces.GlassTag, Style = fallback };
                 var ordinary = new Border { Tag = GlassSurfaces.GlassTag, Style = fallback, Background = Brushes.Red };
                 var scrim = new SolidColorBrush(Color.FromArgb(96, 0, 0, 0));
                 var overlayGrid = new Grid { Background = scrim, Margin = new Thickness(10) };
                 overlayGrid.Children.Add(overlay);
-                overlayGrid.Children.Add(ordinary);
                 var backdrop = new Grid { Name = "NagiBackdrop" };
                 var view = new Grid();
                 view.Children.Add(backdrop);
                 var root = new Grid { Background = Brushes.White };
                 root.Children.Add(view);
+                root.Children.Add(ordinary);
                 root.Children.Add(new ContentControl { Name = QuickMenu.HostName, Content = overlayGrid });
                 var window = new Window
                 {
@@ -332,13 +332,18 @@ namespace Nagi.Core.Tests
                     WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
                 };
                 var glass = new GlassSurfaces(window.Dispatcher, new MotionPublisher(window.Resources), null);
+                window.Resources["NagiInkColor"] = Colors.White;
+                window.Resources["NagiGlassColor"] = Colors.DarkGray;
+                window.Resources["NagiCardGlassColor"] = Colors.DimGray;
+                glass.LightTone = new GlassTone(0, 170, 26);
+                glass.CardTone = new GlassTone(0, 100, 17);
                 try
                 {
                     window.Show();
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
 
                     var layers = Assert.IsType<DrawingGroup>(Assert.IsType<DrawingBrush>(overlay.Background).Drawing);
-                    Assert.Equal(2, layers.Children.Count);
+                    AssertMaterial(layers, overlay, glass.LightTone, Colors.DarkGray);
                     var behind = Assert.IsType<DrawingGroup>(layers.Children[0]);
                     var fill = Assert.IsType<GeometryDrawing>(behind.Children[1]);
                     Assert.Same(scrim, fill.Brush);
@@ -346,11 +351,79 @@ namespace Nagi.Core.Tests
                     Assert.Equal(2, behind.Children.Count);
                     Assert.Same(Brushes.SlateGray, ordinary.Background);
 
+                    CheckToneChangeKeepsCachedBlur(glass);
+
+                    await CheckPageAndList(root, ordinary, glass, fallback);
                     glass.Enabled = false;
                     Assert.Same(Brushes.SlateGray, overlay.Background);
                 }
                 finally { window.Close(); }
             });
+        }
+
+        private void CheckToneChangeKeepsCachedBlur(GlassSurfaces glass)
+        {
+            var cache = (PictureCache<BitmapSource>)typeof(GlassSurfaces).GetField("cache",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(glass);
+            var path = AddFile("game-art.png");
+            var blur = GlassPicture.Blur(path);
+            Assert.NotNull(blur);
+            cache.Add(path, blur);
+            glass.LightTone = new GlassTone(0, 180, 26);
+            glass.CardTone = new GlassTone(0, 120, 18);
+            glass.Refresh();
+            Assert.Same(blur, cache.Get(path));
+        }
+
+        private static async Task CheckPageAndList(Grid root, Border chip, GlassSurfaces glass, Style fallback)
+        {
+            var page = new Grid { Name = "NagiCardBackdrop", Background = Brushes.White };
+            root.Children.Insert(0, page);
+            var card = new Border { Tag = GlassSurfaces.CardTag, Style = fallback, Height = 90 };
+            var rows = new StackPanel();
+            rows.Children.Add(card);
+            rows.Children.Add(new Border { Height = 240 });
+            var list = new ScrollViewer { Tag = "NagiGlassCards", Margin = new Thickness(30), Content = rows };
+            root.Children.Add(list);
+            await Until(() => card.Background is DrawingBrush && chip.Background is DrawingBrush);
+            var chipLayers = (DrawingGroup)((DrawingBrush)chip.Background).Drawing;
+            var behind = (DrawingGroup)chipLayers.Children[0];
+            Assert.Same(PageGlass.Brush(page), ((GeometryDrawing)Assert.Single(behind.Children)).Brush);
+            AssertMaterial(chipLayers, chip, glass.LightTone, Colors.DarkGray);
+
+            var cardLayers = (DrawingGroup)((DrawingBrush)card.Background).Drawing;
+            AssertMaterial(cardLayers, card, glass.CardTone, Colors.DimGray);
+            var shifted = (DrawingGroup)cardLayers.Children[0];
+            var scene = (DrawingGroup)Assert.Single(shifted.Children);
+            Assert.Same(PageGlass.Brush(page), ((GeometryDrawing)Assert.Single(scene.Children)).Brush);
+            Point Origin() => card.TranslatePoint(new Point(), page);
+            Assert.Equal(new Point(), shifted.Transform.Transform(Origin()));
+            var before = Origin();
+            list.ScrollToVerticalOffset(20);
+            await Until(() => Origin().Y < before.Y && shifted.Transform.Transform(Origin()) == new Point());
+            Assert.Same(cardLayers, ((DrawingBrush)card.Background).Drawing);
+            list.ScrollToEnd();
+            await Until(() => card.Background == Brushes.SlateGray);
+            glass.Refresh();
+            Assert.Same(Brushes.SlateGray, card.Background);
+        }
+
+        private static void AssertMaterial(DrawingGroup layers, Border surface, GlassTone tone, Color tint)
+        {
+            Assert.Equal(4, layers.Children.Count);
+            Brush Fill(int index)
+            {
+                var drawing = Assert.IsType<GeometryDrawing>(layers.Children[index]);
+                Assert.Equal(new Rect(surface.RenderSize), drawing.Geometry.Bounds);
+                return drawing.Brush;
+            }
+            Assert.Equal(tone.Layer, Assert.IsType<SolidColorBrush>(Fill(1)).Color);
+            Assert.Equal(tint, Assert.IsType<SolidColorBrush>(Fill(2)).Color);
+            var sheen = Assert.IsType<LinearGradientBrush>(Fill(3));
+            Assert.Equal(new Point(0, 0), sheen.StartPoint);
+            Assert.Equal(new Point(0, 1), sheen.EndPoint);
+            Assert.Equal(Color.FromArgb(tone.SheenPeak, 255, 255, 255), sheen.GradientStops[0].Color);
+            Assert.Equal(Color.FromArgb(0, 255, 255, 255), sheen.GradientStops[1].Color);
         }
 
         internal static void OnDispatcher(Func<Task> work)

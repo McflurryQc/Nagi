@@ -10,38 +10,46 @@ namespace Nagi.Core
     {
         public static readonly GlassTone None = new GlassTone(0, 255);
 
-        public GlassTone(byte low, byte high)
+        public GlassTone(byte low, byte high, byte sheenPeak = 0)
         {
             Low = low;
             High = high;
+            SheenPeak = sheenPeak;
         }
 
         public byte Low { get; }
 
         public byte High { get; }
 
-        public static GlassTone For(Palette palette)
+        public byte SheenPeak { get; }
+
+        public Color Layer => Low == 0 ? Color.FromArgb((byte)(255 - High), 0, 0, 0) : Color.FromArgb(Low, 255, 255, 255);
+
+        public static GlassTone For(Palette palette, Color tint)
         {
-            var glass = palette.Colors["Glass"];
             var ink = palette.Colors["Ink"];
             var muted = palette.Colors["MutedInk"];
 
+            var dark = Contrast.Luminance(ink) > Contrast.Luminance(palette.Colors["Background"]);
+            var peak = Color.FromArgb(26, ink.R, ink.G, ink.B);
+
             bool Readable(int grey)
             {
-                var ground = Contrast.Over(glass, Color.FromRgb((byte)grey, (byte)grey, (byte)grey));
+                var ground = Contrast.Over(peak, Contrast.Over(tint, Color.FromRgb((byte)grey, (byte)grey, (byte)grey)));
                 return Contrast.Ratio(ink, ground) >= Contrast.Text && Contrast.Ratio(muted, ground) >= Contrast.Text;
             }
 
-            if (Contrast.Luminance(ink) > Contrast.Luminance(palette.Colors["Background"]))
+            while (peak.A > 0 && !Readable(dark ? 0 : 255)) peak.A--;
+            if (dark)
             {
                 var high = 0;
                 while (high < 255 && Readable(high + 1)) high++;
-                return new GlassTone(0, (byte)high);
+                return new GlassTone(0, (byte)high, peak.A);
             }
 
             var low = 255;
             while (low > 0 && Readable(low - 1)) low--;
-            return new GlassTone((byte)low, 255);
+            return new GlassTone((byte)low, 255, peak.A);
         }
 
         // Pixels are premultiplied BGRA, so the floor scales with each pixel's alpha.
@@ -59,11 +67,11 @@ namespace Nagi.Core
             }
         }
 
-        public bool Equals(GlassTone other) => Low == other.Low && High == other.High;
+        public bool Equals(GlassTone other) => Low == other.Low && High == other.High && SheenPeak == other.SheenPeak;
 
         public override bool Equals(object obj) => obj is GlassTone other && Equals(other);
 
-        public override int GetHashCode() => Low << 8 | High;
+        public override int GetHashCode() => Low << 16 | High << 8 | SheenPeak;
 
         public override string ToString() => $"{Low}-{High}";
     }

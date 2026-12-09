@@ -190,16 +190,11 @@
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 
-    <Style x:Key="NagiOverlayGlassStyle" TargetType="Border" BasedOn="{StaticResource NagiGlassStyle}">
-        <Setter Property="Tag" Value="NagiOverlayGlass" />
+    <Style x:Key="NagiCardGlassStyle" TargetType="Border" BasedOn="{StaticResource NagiGlassStyle}">
+        <Setter Property="Tag" Value="NagiCardGlass" />
     </Style>
 
-    <Style x:Key="NagiPageGlassCardStyle" TargetType="Border">
-        <Setter Property="Tag" Value="NagiPageGlassCard" />
-        <Setter Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
-    </Style>
-
-    <Style x:Key="NagiGamePageCardStyle" TargetType="Border" BasedOn="{StaticResource NagiPageGlassCardStyle}">
+    <Style x:Key="NagiGamePageCardStyle" TargetType="Border" BasedOn="{StaticResource NagiCardGlassStyle}">
         <Setter Property="CornerRadius" Value="{DynamicResource NagiCornerRadius}" />
         <Setter Property="Padding" Value="28,24" />
         <Setter Property="Margin" Value="0,0,20,0" />
@@ -213,12 +208,6 @@
         <Setter Property="Margin" Value="12,0" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="CornerRadius" Value="20" />
-    </Style>
-
-    <!-- A card in a ScrollViewer tagged NagiGlassCards: Nagi Core frosts only the cards in view. -->
-    <Style x:Key="NagiGlassCardStyle" TargetType="Border">
-        <Setter Property="Tag" Value="NagiGlassCard" />
-        <Setter Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
     </Style>
 
     <Style x:Key="NagiBadgePillStyle" TargetType="Border" BasedOn="{StaticResource NagiGlassStyle}">

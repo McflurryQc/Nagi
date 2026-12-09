@@ -1953,7 +1953,7 @@
 
     <DataTemplate x:Key="NagiQuickMenuTemplate">
         <Grid x:Name="NagiQuickMenuGrid" Background="{DynamicResource NagiScrimSoftBrush}">
-            <Border x:Name="NagiQuickMenuPanel" Style="{DynamicResource NagiOverlayGlassStyle}" Width="600" Margin="40"
+            <Border x:Name="NagiQuickMenuPanel" Style="{DynamicResource NagiGlassStyle}" Width="600" Margin="40"
                     HorizontalAlignment="Right" VerticalAlignment="Bottom" CornerRadius="28" Padding="25">
                 <Grid TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
                     <Grid.RowDefinitions>
@@ -2728,7 +2728,7 @@
 
     <DataTemplate x:Key="NagiAchievementRowTemplate">
         <Grid Height="80" Margin="0,0,0,10">
-            <Border Style="{DynamicResource NagiGlassCardStyle}" CornerRadius="16" Padding="10,0,22,0">
+            <Border Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="16" Padding="10,0,22,0">
                 <DockPanel VerticalAlignment="Center">
                     <Grid DockPanel.Dock="Left" Width="60" Height="60">
                         <Border x:Name="Placeholder" CornerRadius="10">
@@ -3133,7 +3133,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Grid x:Name="GameRow" Height="64" Margin="0,0,0,8">
-                                            <Border x:Name="Row" Style="{DynamicResource NagiGlassCardStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="14,0,26,0">
+                                            <Border x:Name="Row" Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="14,0,26,0">
                                                 <Grid VerticalAlignment="Center">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="32" />
@@ -3966,7 +3966,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Grid x:Name="Cell" Width="329.6" Height="112" Margin="0,0,20,20">
-                                                <Border Style="{DynamicResource NagiGlassCardStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" />
+                                                <Border Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" />
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="36*" />
@@ -4031,7 +4031,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Grid Width="274.6666666666667" Height="64" Margin="0,0,16,12">
-                                                <Border Style="{DynamicResource NagiGlassCardStyle}" Padding="12,0" CornerRadius="{DynamicResource NagiCornerRadius}">
+                                                <Border Style="{DynamicResource NagiCardGlassStyle}" Padding="12,0" CornerRadius="{DynamicResource NagiCornerRadius}">
                                                     <DockPanel VerticalAlignment="Center">
                                                         <Grid DockPanel.Dock="Left">
                                                             <ContentControl Content="{Binding Face}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}"
@@ -4295,7 +4295,7 @@
                     </StackPanel>
                 </StackPanel>
 
-                <Border Grid.Row="1" Style="{DynamicResource NagiPageGlassCardStyle}" CornerRadius="22" Padding="12">
+                <Border Grid.Row="1" Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="22" Padding="12">
                     <Grid>
                         <ScrollViewer x:Name="NagiChatScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                             <ItemsControl x:Name="NagiChatRows" ItemsSource="{Binding Rows}" Focusable="False" Margin="10,10,10,4">
@@ -4347,7 +4347,7 @@
                     </Grid>
                 </Border>
 
-                <Border Grid.Row="2" Style="{DynamicResource NagiPageGlassCardStyle}" CornerRadius="20" Padding="24,16"
+                <Border Grid.Row="2" Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="20" Padding="24,16"
                         Margin="0,20,0,0" MinHeight="72" MaxHeight="150" ClipToBounds="True" BorderThickness="2">
                     <Border.BorderBrush>
                         <SolidColorBrush Color="{DynamicResource NagiAccentColor}" Opacity="0.7" />
@@ -4360,7 +4360,7 @@
                 </Border>
 
                 <Border Grid.Column="2" Grid.Row="1" Grid.RowSpan="2" VerticalAlignment="Bottom"
-                        Style="{DynamicResource NagiPageGlassCardStyle}" CornerRadius="22" Padding="16">
+                        Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="22" Padding="16">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource NagiSayQuickReplies}" FontSize="14" FontWeight="ExtraBold" Foreground="{DynamicResource NagiMutedInkBrush}"
                                    Margin="4,0,0,12" />
@@ -4423,7 +4423,7 @@
 
     <!-- Nagi Core's PopUp: a card at the top right; NagiPopUpCard slides in and out. A card with an action shows its button. -->
     <DataTemplate x:Key="NagiPopUpTemplate">
-        <Border x:Name="NagiPopUpCard" Style="{DynamicResource NagiOverlayGlassStyle}" CornerRadius="24" Padding="14,14,28,14" MinWidth="340" MaxWidth="520"
+        <Border x:Name="NagiPopUpCard" Style="{DynamicResource NagiGlassStyle}" CornerRadius="24" Padding="14,14,28,14" MinWidth="340" MaxWidth="520"
                 TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
             <StackPanel Orientation="Horizontal">
                 <ContentControl x:Name="Face" Content="{Binding Face}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}" Width="56" Height="56"
@@ -4573,7 +4573,7 @@
                                  the sections, clock and user initial, and moves focus here with Up. -->
                             <Grid x:Name="NagiTopBar" Grid.Row="0" Panel.ZIndex="2" Margin="{DynamicResource NagiTopBarMargin}" Height="64">
                                 <StackPanel x:Name="SectionBar" Tag="{DynamicResource NagiLive}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                    <Border x:Name="BackPill" Tag="NagiBackGlass" Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="24,0" Visibility="Collapsed">
+                                    <Border x:Name="BackPill" Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="24,0" Visibility="Collapsed">
                                         <TextBlock VerticalAlignment="Center" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource NagiInkBrush}"
                                                    Text="{Binding Tag.BackLabel, RelativeSource={RelativeSource AncestorType=StackPanel}, StringFormat='‹ {0}'}" />
                                     </Border>

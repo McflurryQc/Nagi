@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -25,6 +26,7 @@ namespace Nagi.Core
             if (palette != null)
             {
                 foreach (var color in palette.Colors) SetColor(color.Key, color.Value);
+                ResourceWriter.Set(resources, "NagiCardGlassColor", CardGlass(palette));
             }
 
             if (Palette.TryParseColor(settings.Accent, out var accent)) SetColor("Accent", accent);
@@ -32,6 +34,14 @@ namespace Nagi.Core
             ResourceWriter.Set(resources, "NagiCornerSize", (double)settings.Corners);
             _ = Wallpaper?.Apply(settings, palette?.IsLight == true);
             return palette;
+        }
+
+        // The palette's glass halfway to opaque: a lighter card tint would leave muted ink too little contrast, and the
+        // readability tone would then darken away the blur behind it.
+        internal static Color CardGlass(Palette palette)
+        {
+            var glass = palette.Colors["Glass"];
+            return Color.FromArgb((byte)Math.Round((glass.A + 255) / 2.0), glass.R, glass.G, glass.B);
         }
 
         private void SetColor(string role, Color color)
