@@ -7,17 +7,17 @@
     </Style>
 
     <Style x:Key="MainMenuButton" BasedOn="{StaticResource {x:Type ButtonEx}}" TargetType="ButtonEx">
-        <Setter Property="Margin" Value="0,5,0,5" />
-        <Setter Property="Padding" Value="20,3,20,3" />
+        <Setter Property="Margin" Value="0,8,0,8" />
+        <Setter Property="Padding" Value="20,4,20,4" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
     </Style>
 
     <DataTemplate x:Key="MainMenuHeaderTemplate">
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="20,30,40,30">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="16,32,40,32">
             <Image Source="{pmrk:ThemeFile 'Images/applogo_clean.png'}" Height="48"
                    RenderOptions.BitmapScalingMode="Fant" />
-            <TextBlock Text="Playnite" FontSize="36" Style="{DynamicResource TextBlockBaseStyle}"
+            <TextBlock Text="Playnite" Style="{DynamicResource NagiHeadingText}" Foreground="{DynamicResource NagiInkBrush}"
                        Margin="20,0,0,0"/>
         </StackPanel>
     </DataTemplate>
@@ -25,80 +25,80 @@
     <DataTemplate x:Key="MainMenuSettingsButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconSettings}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCSettingsLabel}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCSettingsLabel}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="MainMenuLibUpdateButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconRefreshCw}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCMenuReloadLibrary}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCMenuReloadLibrary}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="MainMenuCancelLibUpdateButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconCircleX}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCMenuCancelLibraryUpdate}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCMenuCancelLibraryUpdate}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="MainMenuExitPlayniteButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconLogOut}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCExitPlaynite}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCExitPlaynite}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="MainMenuSwithDesktopButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconMonitor}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCBackToDesktopMode}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCBackToDesktopMode}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="MainMenuRandomGameButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconDices}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCMenuSelectRandomGame}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCMenuSelectRandomGame}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="MainMenuShutdowButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconPower}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCMenuShutdownSystem}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCMenuShutdownSystem}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="MainMenuSuspendButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconMoon}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCMenuSuspendSystem}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCMenuSuspendSystem}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="MainMenuHibernateButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconMoonStar}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCMenuHibernateSystem}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCMenuHibernateSystem}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
     
     <DataTemplate x:Key="MainMenuRestartButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconRotateCcw}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCMenuRestartSystem}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCMenuRestartSystem}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
@@ -106,66 +106,66 @@
 
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconCircleQuestionMark}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCMenuHelpTitle}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCMenuHelpTitle}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
     
     <DataTemplate x:Key="MainMenuPatreonButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="{DynamicResource LOCMenuPatreonSupport}" VerticalAlignment="Center" />
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCMenuPatreonSupport}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="MainMenuKofiButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="{DynamicResource LOCMenuKofiSupport}" VerticalAlignment="Center" />
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCMenuKofiSupport}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="MainMenuMinimizeButtonTemplate">
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="{DynamicResource LOCMinimize}" VerticalAlignment="Center" />
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCMinimize}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="MainMenuLockSystemButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconLock}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCMenuLockSystem}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCMenuLockSystem}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="MainMenuLogoutUserButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconUserX}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCMenuLogoutUser}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCMenuLogoutUser}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="MainMenuClientsButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconExternalLink}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCMenuOpenClient}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCMenuOpenClient}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="MainMenuToolsButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconWrench}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCMenuTools}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCMenuTools}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="MainMenuExtensionsButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconPuzzle}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCExtensions}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCExtensions}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 </ResourceDictionary>

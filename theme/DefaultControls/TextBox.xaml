@@ -7,10 +7,11 @@
         <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
         <Setter Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
-        <Setter Property="Padding" Value="12,5,12,5" />
+        <Setter Property="Padding" Value="12,4,12,4" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="FontSize" Value="{DynamicResource FontSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource NagiTextBody}" />
+        <Setter Property="FontWeight" Value="Regular" />
         <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
         <Setter Property="Template">
             <Setter.Value>

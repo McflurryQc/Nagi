@@ -6,7 +6,7 @@
         <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
-        <Setter Property="Padding" Value="5,5,12,5" />
+        <Setter Property="Padding" Value="4,4,12,4" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Template">
@@ -22,10 +22,9 @@
                             <Border Background="{DynamicResource NagiBackgroundBrush}"
                                     VerticalAlignment="Center"
                                     BorderThickness="2" BorderBrush="{DynamicResource NagiSurfaceBrush}"
-                                    Grid.Column="0" Margin="0,0,10,0" Width="24" Height="24">
+                                    Grid.Column="0" Margin="0,0,8,0" Width="24" Height="24">
                                 <Viewbox x:Name="CheckIcon" Visibility="Collapsed">
-                                    <TextBlock Text="b" FontFamily="Marlett" Foreground="{DynamicResource NagiInkBrush}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Path Data="{DynamicResource NagiIconCheck}" Style="{DynamicResource NagiIconStyle}" />
                                 </Viewbox>
                             </Border>
                             <TextBlock Style="{DynamicResource TextBlockBaseStyle}"

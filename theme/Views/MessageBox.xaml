@@ -3,23 +3,24 @@
 
     <Style x:Key="MessageBoxBorder" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource NagiScrimBrush}" />
-        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="CornerRadius" Value="{DynamicResource NagiCornerRadius}" />
     </Style>
 
     <Style x:Key="MessageBoxCaptionText" BasedOn="{StaticResource TextBlockBaseStyle}" TargetType="TextBlock" >
         <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
-        <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="FontSize" Value="26" />
-        <Setter Property="Margin" Value="0,0,0,15" />
+        <Setter Property="FontWeight" Value="ExtraBold" />
+        <Setter Property="FontSize" Value="{DynamicResource NagiTextHeading}" />
+        <Setter Property="Margin" Value="0,0,0,16" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="TextAlignment" Value="Left" />
     </Style>
 
     <Style x:Key="MessageBoxMessageText" BasedOn="{StaticResource TextBlockBaseStyle}" TargetType="TextBlock" >
+        <Setter Property="FontWeight" Value="Regular" />
     </Style>
 
     <Style x:Key="MessageBoxButton" BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
-        <Setter Property="Margin" Value="5" />
+        <Setter Property="Margin" Value="8" />
         <Setter Property="MinWidth" Value="150" />
         <Setter Property="BorderThickness" Value="2" />
         <Setter Property="BorderBrush" Value="{DynamicResource NagiMutedInkBrush}" />

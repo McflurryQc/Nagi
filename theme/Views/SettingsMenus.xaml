@@ -7,24 +7,24 @@
     
     <Style x:Key="SettingsSectionBorder" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource NagiScrimBrush}" />
-        <Setter Property="CornerRadius" Value="3" />
-        <Setter Property="Margin" Value="0,0,20,0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource NagiCornerRadius}" />
+        <Setter Property="Margin" Value="0,0,16,0" />
     </Style>
 
     <Style x:Key="SettingsMenuButton" BasedOn="{StaticResource {x:Type ButtonEx}}" TargetType="ButtonEx">
-        <Setter Property="Margin" Value="0,5,0,5" />
-        <Setter Property="Padding" Value="20,3,20,3" />
+        <Setter Property="Margin" Value="0,8,0,8" />
+        <Setter Property="Padding" Value="20,4,20,4" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
     </Style>
 
     <DataTemplate x:Key="SettingsMenuHeaderTemplate">
         <TextBlock Text="{DynamicResource LOCSettingsLabel}"
-                   FontSize="36" Style="{DynamicResource TextBlockBaseStyle}"
-                   Margin="20,30,40,30" />
+                   Style="{DynamicResource NagiHeadingText}" Foreground="{DynamicResource NagiInkBrush}"
+                   Margin="24,32,40,32" />
     </DataTemplate>
 
-    <Thickness x:Key="SettingsSectionItemSpacing">0,10,10,10</Thickness>
+    <Thickness x:Key="SettingsSectionItemSpacing">0,8,8,8</Thickness>
     
     <Style x:Key="SettingsSectionSlider" TargetType="SliderEx" BasedOn="{StaticResource {x:Type SliderEx}}">
         <Setter Property="Width" Value="300" />
@@ -61,8 +61,7 @@
                                     BorderThickness="2" BorderBrush="{DynamicResource NagiSurfaceBrush}"
                                     Grid.Column="1" Width="26" Height="26">
                                 <Viewbox x:Name="CheckIcon" Visibility="Collapsed">
-                                    <TextBlock Text="b" FontFamily="Marlett" Foreground="{DynamicResource NagiInkBrush}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Path Data="{DynamicResource NagiIconCheck}" Style="{DynamicResource NagiIconStyle}" />
                                 </Viewbox>
                             </Border>
                             <Border x:Name="BorderFocus"
@@ -105,48 +104,48 @@
     <DataTemplate x:Key="SettingsMenuGeneralButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconSlidersHorizontal}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCSettingsFSSectionGeneral}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCSettingsFSSectionGeneral}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="SettingsMenuVisualsButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconPalette}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCSettingsFSSectionVisuals}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCSettingsFSSectionVisuals}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="SettingsMenuAudioButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconVolume2}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCSettingsFSSectionAudio}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCSettingsFSSectionAudio}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="SettingsMenuLayoutButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconLayoutGrid}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCSettingsFSSectionLayout}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCSettingsFSSectionLayout}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="SettingsMenuMenusButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconMenu}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCSettingsFSSectionMenus}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCSettingsFSSectionMenus}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="SettingsMenuInputButtonTemplate">
         <StackPanel Orientation="Horizontal">
             <Path Data="{DynamicResource NagiIconGamepad2}" Style="{DynamicResource NagiInlineIconStyle}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Text="{DynamicResource LOCSettingsFSSection}" VerticalAlignment="Center" />
+                       VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{DynamicResource LOCSettingsFSSection}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 </ResourceDictionary>

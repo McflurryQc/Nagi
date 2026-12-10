@@ -13,7 +13,7 @@
                     <Grid>
                         <Border x:Name="Fill" Height="64" MinWidth="160" CornerRadius="32" Padding="32,0" Background="#24FFFFFF">
                             <ContentPresenter x:Name="Label" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                              TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontSize="22"
+                                              TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontSize="{DynamicResource NagiTextBody}"
                                               TextElement.FontWeight="ExtraBold" TextElement.Foreground="{DynamicResource NagiInkBrush}" />
                         </Border>
                         <Border x:Name="Ring" Margin="-6" CornerRadius="38" Visibility="Collapsed"
@@ -43,6 +43,11 @@
                           KeyboardNavigation.DirectionalNavigation="Contained"
                           KeyboardNavigation.TabNavigation="Cycle"
                           KeyboardNavigation.ControlTabNavigation="Cycle">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="0" MinWidth="{DynamicResource NagiScreenEdge}" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="0" MinWidth="{DynamicResource NagiScreenEdge}" />
+                        </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
@@ -50,7 +55,7 @@
                             <RowDefinition Height="80" />
                         </Grid.RowDefinitions>
 
-                        <Grid x:Name="NagiCardBackdrop" Grid.RowSpan="4" Background="{DynamicResource NagiBackgroundBrush}">
+                        <Grid x:Name="NagiCardBackdrop" Grid.ColumnSpan="3" Grid.RowSpan="4" Background="{DynamicResource NagiBackgroundBrush}">
                             <Border Opacity="0.35">
                                 <Border.Background>
                                     <RadialGradientBrush Center="0.6,0.35" GradientOrigin="0.6,0.35" RadiusX="0.8" RadiusY="0.9">
@@ -76,22 +81,26 @@
 
                         <Image x:Name="PART_ImageCover" Visibility="Collapsed" />
 
-                        <StackPanel Tag="{DynamicResource NagiLive}" Grid.Row="1" HorizontalAlignment="Center" Margin="160,0"
+                        <StackPanel Tag="{DynamicResource NagiLive}" Grid.Row="1" HorizontalAlignment="Center" Grid.Column="1"
                                     Visibility="{Binding Tag.RunningPlayniteVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}">
-                            <TextBlock x:Name="PART_TextStatus" TextWrapping="Wrap" TextAlignment="Center"
-                                       FontFamily="{DynamicResource NagiFont}" FontSize="44" FontWeight="ExtraBold"
+                            <TextBlock x:Name="PART_TextStatus" TextWrapping="Wrap" TextAlignment="Center" Style="{DynamicResource NagiHeadingText}"
                                        Foreground="{DynamicResource NagiInkBrush}">
                                 <TextBlock.Effect>
                                     <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
                                 </TextBlock.Effect>
                             </TextBlock>
-                            <StackPanel x:Name="PART_PanelActionButtons" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,36,0,0" />
+                            <StackPanel x:Name="PART_PanelActionButtons" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,32,0,0" />
                         </StackPanel>
 
                         <!-- Nagi Core sets this layer's DataContext to the view's model, shows it and finds the buttons by name. -->
-                        <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiRunning" Grid.RowSpan="4" Visibility="{Binding Tag.RunningVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
+                        <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiRunning" Grid.ColumnSpan="3" Grid.RowSpan="4" Visibility="{Binding Tag.RunningVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                               Focusable="True" FocusVisualStyle="{x:Null}"
                               TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0" MinWidth="{DynamicResource NagiScreenEdge}" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="0" MinWidth="{DynamicResource NagiScreenEdge}" />
+                            </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="*" />
                                 <RowDefinition Height="Auto" />
@@ -99,8 +108,8 @@
                                 <RowDefinition Height="80" />
                             </Grid.RowDefinitions>
 
-                            <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="160,0">
-                                <TextBlock x:Name="Title" Text="{Binding Name}" FontSize="76" FontWeight="ExtraBold" TextAlignment="Center"
+                            <StackPanel Grid.Row="1" HorizontalAlignment="Center" Grid.Column="1">
+                                <TextBlock x:Name="Title" Text="{Binding Name}" Style="{DynamicResource NagiTitleText}" TextAlignment="Center"
                                            TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="190" LineHeight="92"
                                            LineStackingStrategy="BlockLineHeight" HorizontalAlignment="Center">
                                     <TextBlock.Effect>
@@ -119,7 +128,7 @@
                                     <Border x:Name="NagiRunningProgress" Width="128" HorizontalAlignment="Left" CornerRadius="2"
                                             Background="{DynamicResource NagiInkBrush}" />
                                 </Border>
-                                <TextBlock Text="{Binding Status}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                <TextBlock Text="{Binding Status}" Style="{DynamicResource NagiBodyText}" HorizontalAlignment="Center"
                                            Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,24,0,0" />
                                 <StackPanel x:Name="Actions" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,40,0,0">
                                     <Button x:Name="NagiRunningMain" Style="{DynamicResource NagiMainActionStyle}" Content="{Binding MainText}" />
@@ -127,8 +136,8 @@
                                 </StackPanel>
                             </StackPanel>
 
-                            <ItemsControl Grid.Row="3" ItemsSource="{DynamicResource NagiHints}" Focusable="False" HorizontalAlignment="Right"
-                                          VerticalAlignment="Center" Margin="0,0,72,0" ItemsPanel="{DynamicResource NagiHintsPanel}"
+                            <ItemsControl Grid.Row="3" Grid.ColumnSpan="3" ItemsSource="{DynamicResource NagiHints}" Focusable="False" HorizontalAlignment="Right"
+                                          VerticalAlignment="Bottom" Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{DynamicResource NagiHintsPanel}"
                                           ItemTemplate="{DynamicResource NagiHintTemplate}" />
                         </Grid>
                     </Grid>
