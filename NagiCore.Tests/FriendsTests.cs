@@ -516,6 +516,24 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void ComingBackToAnUnchangedFriendsKeepsItsTiles()
+        {
+            var steam = new SteamAccount(null, Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()));
+            var library = new SteamLibraryIndex(() => Array.Empty<Game>(), path => path);
+            var screen = new FriendsScreen(new LiveState(), steam, new FriendsOnGames(steam, library), library);
+            var rebuilds = 0;
+            screen.Model.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(FriendsModel.Tiles)) rebuilds++; };
+
+            screen.Show(true);
+            screen.RefreshAfterSwitch();
+            screen.Show(false);
+            screen.Show(true);
+            screen.RefreshAfterSwitch();
+
+            Assert.Equal(1, rebuilds);
+        }
+
+        [Fact]
         public void AProfileRefillKeepsTheSameGameFocusedAtItsNewIndex()
         {
             var first = Guid.NewGuid();
