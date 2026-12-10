@@ -224,14 +224,14 @@ namespace Nagi.Core
         }
     }
 
-    public enum GamePageTab { Overview, About, Trophies, Timeline }
+    public enum GamePageTab { Overview, About, Trophies, Captures, Timeline }
 
     public static class PageTabs
     {
         public static IReadOnlyList<GamePageTab> For(bool timeline) =>
             timeline
-                ? new[] { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies, GamePageTab.Timeline }
-                : new[] { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies };
+                ? new[] { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies, GamePageTab.Captures, GamePageTab.Timeline }
+                : new[] { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies, GamePageTab.Captures };
 
         public static string Label(GamePageTab tab)
         {
@@ -240,6 +240,7 @@ namespace Nagi.Core
                 case GamePageTab.Overview: return Words.Say("Overview");
                 case GamePageTab.About: return Words.Say("About");
                 case GamePageTab.Trophies: return Words.Say("Achievements");
+                case GamePageTab.Captures: return Words.Say("Captures");
                 case GamePageTab.Timeline: return Words.Say("Timeline");
                 default: throw new ArgumentOutOfRangeException(nameof(tab));
             }

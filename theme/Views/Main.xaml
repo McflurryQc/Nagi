@@ -1687,8 +1687,6 @@
         </Setter>
     </Style>
 
-    <!-- The card after a game. Nagi Core sets the model, marks the focused button through Tag and fades NagiSessionCardPanel.
-         View captures is a placeholder until captures exist. -->
     <Storyboard x:Key="NagiTrailerBarIn">
         <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2" />
     </Storyboard>
@@ -1747,6 +1745,8 @@
         </Grid>
     </DataTemplate>
 
+    <!-- The card after a game. Nagi Core sets the model, marks the focused button through Tag and fades NagiSessionCardPanel.
+         View captures is dimmed while the session left no capture. -->
     <DataTemplate x:Key="NagiSessionCardTemplate">
         <Grid Background="{DynamicResource NagiScrimBrush}" TextElement.FontFamily="{DynamicResource NagiFont}"
               TextElement.Foreground="{DynamicResource NagiInkBrush}">
@@ -1788,8 +1788,18 @@
                     <StackPanel Orientation="Horizontal" Margin="0,32,0,0">
                         <Button x:Name="NagiSessionMain" Style="{StaticResource NagiSessionButtonStyle}" Content="{Binding MainLabel}"
                                 Tag="{Binding MainFocused}" />
-                        <Button x:Name="NagiSessionCaptures" Style="{StaticResource NagiSessionButtonStyle}" Content="{DynamicResource NagiSayViewCaptures}"
-                                IsEnabled="False" Opacity="0.45" Margin="8,0,0,0" />
+                        <Button x:Name="NagiSessionCaptures" Content="{Binding CapturesLabel}" Tag="{Binding CapturesFocused}" Margin="8,0,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource NagiSessionButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasCaptures}" Value="False">
+                                            <Setter Property="IsEnabled" Value="False" />
+                                            <Setter Property="Opacity" Value="0.45" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
                         <Button x:Name="NagiSessionPlayAgain" Style="{StaticResource NagiSessionButtonStyle}" Content="{DynamicResource NagiSayPlayAgain}"
                                 Tag="{Binding AgainFocused}" Margin="8,0,0,0" />
                     </StackPanel>
@@ -3421,6 +3431,46 @@
                               ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
             </DockPanel>
         </Grid>
+    </DataTemplate>
+
+    <!-- One capture over the whole page (CaptureViewerModel): the picture, or a clip's still with a play mark; A plays a
+         clip in the trailer player. -->
+    <DataTemplate x:Key="NagiCaptureViewerTemplate">
+        <Grid Background="Black">
+            <Image Source="{Binding Picture}" Stretch="Uniform" />
+            <Border x:Name="Play" Width="128" Height="128" CornerRadius="64" Background="#99000000" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Visibility="Collapsed">
+                <Path Data="{DynamicResource NagiIconPlay}" Stroke="White" StrokeThickness="2" StrokeLineJoin="Round" Stretch="Uniform" Width="48" Height="48"
+                      Margin="8,0,0,0" />
+            </Border>
+            <TextBlock Text="{Binding FailedText}" Style="{DynamicResource NagiHeadingText}" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Grid VerticalAlignment="Bottom">
+                <Border IsHitTestVisible="False">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#00000000" Offset="0" />
+                            <GradientStop Color="#B3000000" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <DockPanel Margin="96,96,96,32">
+                    <ItemsControl DockPanel.Dock="Right" ItemsSource="{DynamicResource NagiHints}" ItemsPanel="{DynamicResource NagiHintsPanel}"
+                                  ItemTemplate="{DynamicResource NagiHintTemplate}" VerticalAlignment="Bottom" Focusable="False" />
+                    <StackPanel>
+                        <TextBlock Text="{Binding GameName}" Style="{DynamicResource NagiHeadingText}" Foreground="White" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="{Binding Shown.DateText}" Style="{DynamicResource NagiBodyText}" Foreground="White" />
+                            <TextBlock Text="{Binding CountText}" Style="{DynamicResource NagiBodyText}" Foreground="White" Opacity="0.7" Margin="24,0,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+            </Grid>
+        </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Shown.IsClip}" Value="True">
+                <Setter TargetName="Play" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
     <!-- The Store section. Nagi Core fills StoreModel; IsFocused marks the focused tile, NagiStoreFocus holds keyboard

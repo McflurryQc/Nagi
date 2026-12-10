@@ -110,6 +110,18 @@ namespace Nagi.Core
                 FocusContent();
                 ShowHints();
             };
+            sessionCard.CapturesRequested += (gameId, newest) =>
+            {
+                if (playnite == null) return;
+                if (page.IsOpen)
+                {
+                    page.ShowCaptures(newest);
+                    return;
+                }
+
+                page.OpenNextOnCapture(newest);
+                if (playnite.OpenDetails(gameId)) restoreOnActivate = true;
+            };
             input.Listen(Handle, button => ScreenInFront() && (Current != NagiScreen.Library || button == PadButton.View || button == PadButton.Start));
             Publish();
         }

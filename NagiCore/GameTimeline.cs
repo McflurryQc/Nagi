@@ -13,6 +13,9 @@ namespace Nagi.Core
 
         public List<Trophy> Unlocks { get; } = new List<Trophy>();
 
+        // Oldest first.
+        public List<Capture> Captures { get; } = new List<Capture>();
+
         // Days back to the next older entry (day or library line), when far enough apart for a "later" line.
         public int? GapBelow { get; set; }
 
@@ -42,7 +45,8 @@ namespace Nagi.Core
         public const ulong ShortSession = 60;
         public const ulong ShortDay = 30 * 60;
 
-        public static GameHistory Build(IEnumerable<PlaySession> sessions, IEnumerable<Trophy> trophies, ulong totalPlaytime, DateTime? added)
+        public static GameHistory Build(IEnumerable<PlaySession> sessions, IEnumerable<Trophy> trophies, ulong totalPlaytime, DateTime? added,
+            IEnumerable<Capture> captures = null)
         {
             var byDate = new Dictionary<DateTime, TimelineDay>();
             TimelineDay DayOf(DateTime date)
@@ -61,7 +65,11 @@ namespace Nagi.Core
             foreach (var trophy in trophies ?? Enumerable.Empty<Trophy>())
                 if (trophy != null && trophy.Unlocked && trophy.UnlockedAt.HasValue) DayOf(Local(trophy.UnlockedAt.Value).Date).Unlocks.Add(trophy);
 
+            foreach (var capture in captures ?? Enumerable.Empty<Capture>())
+                if (capture != null && capture.Taken.Year >= 1990) DayOf(capture.Taken.Date).Captures.Add(capture);
+
             var days = byDate.Values.OrderByDescending(d => d.Date).ToList();
+            foreach (var day in days) day.Captures.Sort((a, b) => a.Taken.CompareTo(b.Taken));
             foreach (var day in days) day.Unlocks.Sort((a, b) => a.UnlockedAt.Value != b.UnlockedAt.Value ? a.UnlockedAt.Value.CompareTo(b.UnlockedAt.Value) : a.Order.CompareTo(b.Order));
 
             if (days.Count > 0)
@@ -72,7 +80,7 @@ namespace Nagi.Core
                 oldest.FirstPlayed = oldest.PlayedSeconds.HasValue && recorded + slack >= totalPlaytime;
             }
 
-            days.RemoveAll(d => d.Unlocks.Count == 0 && !d.FirstPlayed && (d.PlayedSeconds ?? 0) < ShortDay);
+            days.RemoveAll(d => d.Unlocks.Count == 0 && d.Captures.Count == 0 && !d.FirstPlayed && (d.PlayedSeconds ?? 0) < ShortDay);
             var firstTrophy = days.LastOrDefault(d => d.Unlocks.Count > 0);
             if (firstTrophy != null) firstTrophy.FirstTrophy = true;
 
@@ -116,6 +124,8 @@ namespace Nagi.Core
 
         public static string UnlockedText(TimelineDay day) =>
             day.Unlocks.Count > 0 ? Words.Count(day.Unlocks.Count, "Unlocked {0} achievement", "Unlocked {0} achievements") : null;
+
+        public static string CapturedText(TimelineDay day) => day.Captures.Count > 0 ? CaptureText.Count(day.Captures.Count) : null;
 
         private static DateTime Local(DateTime time) => time.Kind == DateTimeKind.Utc ? time.ToLocalTime() : time;
     }

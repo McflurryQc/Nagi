@@ -64,12 +64,14 @@ namespace Nagi.Core
 
         public GamePageModel(HomeGame info, string backLabel, IList<GameFact> facts, IList<GameFact> allFacts, bool hasDescription,
             Action<GamePageTab> pickTab, TrophyTabModel trophies = null, IReadOnlyList<GamePageTab> tabs = null,
-            TimelineTabModel timeline = null, GamePageShots screenshots = null)
+            TimelineTabModel timeline = null, GamePageShots screenshots = null, CapturesTabModel captures = null, CaptureViewerModel captureViewer = null)
         {
             Info = info;
             Trophies = trophies ?? new TrophyTabModel();
             Timeline = timeline ?? new TimelineTabModel();
             Screenshots = screenshots ?? new GamePageShots();
+            Captures = captures ?? new CapturesTabModel();
+            CaptureViewer = captureViewer ?? new CaptureViewerModel();
             TabOrder = tabs ?? PageTabs.For(false);
             BackLabel = backLabel;
             InstallText = Core.InstallText.For(info.Game.IsInstalled, info.Game.InstallSize);
@@ -106,6 +108,8 @@ namespace Nagi.Core
         public TimelineTabModel Timeline { get; }
         public IReadOnlyList<GamePageTab> TabOrder { get; }
         public GamePageShots Screenshots { get; }
+        public CapturesTabModel Captures { get; }
+        public CaptureViewerModel CaptureViewer { get; }
 
         public GameSessionsCard Sessions
         {
@@ -163,12 +167,14 @@ namespace Nagi.Core
                 foreach (var item in Tabs) item.IsCurrent = item.Tab == value;
                 Notify(nameof(IsAbout));
                 Notify(nameof(IsTrophies));
+                Notify(nameof(IsCaptures));
                 Notify(nameof(IsTimeline));
             }
         }
 
         public bool IsAbout => tab == GamePageTab.About;
         public bool IsTrophies => tab == GamePageTab.Trophies;
+        public bool IsCaptures => tab == GamePageTab.Captures;
         public bool IsTimeline => tab == GamePageTab.Timeline;
     }
 
@@ -190,7 +196,17 @@ namespace Nagi.Core
 
         private string[] ActionNames => ActionsFor(model?.Info.TrailerPath != null);
 
-        public TrailerPlayer Trailer { get; set; }
+        private TrailerPlayer trailer;
+
+        public TrailerPlayer Trailer
+        {
+            get => trailer;
+            set
+            {
+                trailer = value;
+                captureViewer.Player = value;
+            }
+        }
 
         // About's facts column in the theme; the description stops short of it.
         private const double AboutFactsWidth = 520;
@@ -221,6 +237,11 @@ namespace Nagi.Core
         private Trophy nextTrophy;
         private readonly TrophyTab trophyTab;
         private readonly TimelineTab timelineTab;
+        private readonly CapturePictures capturePictures = new CapturePictures();
+        private readonly CapturesTab capturesTab;
+        private readonly CaptureViewer captureViewer;
+        private Task<IReadOnlyList<Capture>> pageCaptures;
+        private string nextCapture;
 
         internal GamePage(IPlayniteAPI api, ResourceDictionary resources, LiveState live, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings,
             GameScreenshotSources screenshotSources, StorePictures storePictures)
@@ -236,13 +257,20 @@ namespace Nagi.Core
             entrance = new TextEntrance(motion);
             var icons = new TrophyPictures();
             trophyTab = new TrophyTab(icons);
-            timelineTab = new TimelineTab(icons);
+            timelineTab = new TimelineTab(icons, null, capturePictures);
             timelineTab.FocusMoved += () => FocusMoved?.Invoke();
             timelineTab.LeftDays += () => FocusAction(actionIndex);
             trophyTab.Model.PropertyChanged += (s, e) => ShowLargeTrophy(e.PropertyName);
             timelineTab.Model.PropertyChanged += (s, e) => ShowLargeTrophy(e.PropertyName);
             trophyTab.FocusMoved += () => FocusMoved?.Invoke();
             trophyTab.LeftList += () => FocusAction(actionIndex);
+            capturesTab = new CapturesTab(capturePictures);
+            captureViewer = new CaptureViewer(capturePictures);
+            capturesTab.FocusMoved += () => FocusMoved?.Invoke();
+            capturesTab.LeftGrid += () => FocusAction(actionIndex);
+            capturesTab.Opened += (items, at) => captureViewer.Open(items, at, model?.Info.Name, capturesTab.FocusAt);
+            timelineTab.CaptureOpened += (items, at) => captureViewer.Open(items, at, model?.Info.Name, timelineTab.FocusCapture);
+            captureViewer.Changed += () => FocusMoved?.Invoke();
         }
 
         public event Action FocusMoved;
@@ -250,8 +278,10 @@ namespace Nagi.Core
         public bool IsOpen => details != null && details.IsVisible && model != null;
 
         public HintPlace HintPlace =>
-            model?.Tab == GamePageTab.About ? HintPlace.GamePageAbout
+            captureViewer.IsOpen ? captureViewer.HintPlace
+            : model?.Tab == GamePageTab.About ? HintPlace.GamePageAbout
             : model?.Tab == GamePageTab.Trophies && trophyTab.HintPlace != HintPlace.None ? trophyTab.HintPlace
+            : model?.Tab == GamePageTab.Captures && capturesTab.HintPlace != HintPlace.None ? capturesTab.HintPlace
             : model?.Tab == GamePageTab.Timeline && timelineTab.HintPlace != HintPlace.None ? timelineTab.HintPlace
             : model?.Screenshots.Zone == GamePageZone.Viewer ? HintPlace.StoreShot
             : model?.Screenshots.Zone == GamePageZone.Shots ? HintPlace.GamePageShot
@@ -286,6 +316,8 @@ namespace Nagi.Core
             details.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
             trophyTab.Attach(details);
             timelineTab.Attach(details, motion);
+            capturesTab.Attach(details, motion);
+            captureViewer.Attach(details.Dispatcher);
             api.Database.Games.ItemUpdated += (s, e) =>
             {
                 var shown = model?.Info.Game.Id;
@@ -298,7 +330,7 @@ namespace Nagi.Core
         private bool InFront => IsOpen && window.IsActive && !playnite.GameStatusOpen;
 
         public bool Owns(PadButton button) => InFront && button != PadButton.Guide
-            && (button != PadButton.B || model.Screenshots.ViewerOpen);
+            && (button != PadButton.B || model.Screenshots.ViewerOpen || captureViewer.IsOpen);
 
         // Playnite handles B unless an overlay on the page takes it. Guide opens the Quick menu.
         public bool Handle(NagiInput input)
@@ -306,6 +338,8 @@ namespace Nagi.Core
             if (!InFront) return false;
             var press = input.Kind == InputKind.Press;
             var acts = press || input.Kind == InputKind.Repeat;
+            if (captureViewer.IsOpen) return captureViewer.Handle(input);
+            if (model.Tab == GamePageTab.Captures && capturesTab.Handle(input)) return true;
             if (model.Tab == GamePageTab.Trophies && trophyTab.Handle(input)) return true;
             if (model.Tab == GamePageTab.Timeline && timelineTab.Handle(input)) return true;
             if (model.Tab == GamePageTab.Overview && HandleShots(input)) return true;
@@ -341,6 +375,8 @@ namespace Nagi.Core
         {
             if (!IsOpen) return;
             if (model.Tab == GamePageTab.Trophies && trophyTab.InList) VisualTree.Named<FrameworkElement>(details, TrophyTab.FocusName)?.Focus();
+            else if (captureViewer.IsOpen) FocusMoved?.Invoke();
+            else if (model.Tab == GamePageTab.Captures && capturesTab.InGrid) capturesTab.TakeFocus();
             else if (model.Tab == GamePageTab.Timeline && timelineTab.InDays) timelineTab.TakeFocus();
             else if (model.Screenshots.Zone == GamePageZone.Shots) FocusShot();
             else if (model.Screenshots.ViewerOpen) FocusMoved?.Invoke();
@@ -360,9 +396,13 @@ namespace Nagi.Core
             opened++;
             trophyTab.Start(nextTrophy);
             timelineTab.Start();
+            capturesTab.Start(nextCapture);
+            capturePictures.Clear();
+            pageCaptures = null;
             var built = Build(id);
             nextTab = GamePageTab.Overview;
             nextTrophy = null;
+            nextCapture = null;
             if (!built) return;
             previousBackLabel = live.BackLabel;
             live.BackLabel = model.BackLabel;
@@ -376,11 +416,30 @@ namespace Nagi.Core
             FocusAction(0);
         }
 
+        // The open page goes to its Captures tab, read again for what the last session saved, with this capture focused.
+        public void ShowCaptures(string path)
+        {
+            if (model == null) return;
+            pageCaptures = null;
+            var wasInGrid = capturesTab.InGrid;
+            capturesTab.Start(path);
+            if (wasInGrid) FocusAction(actionIndex);
+            if (model.Tab == GamePageTab.Captures) capturesTab.Show(PageCaptures());
+            else ShowTab(GamePageTab.Captures);
+        }
+
         // The tab the page opens on next, and the trophy focused there; Overview otherwise.
         public void OpenNextOn(GamePageTab tab, Trophy trophy)
         {
             nextTab = tab;
             nextTrophy = trophy;
+        }
+
+        // The Captures tab with this capture focused, when the page opens next.
+        public void OpenNextOnCapture(string path)
+        {
+            nextTab = GamePageTab.Captures;
+            nextCapture = path;
         }
 
         public PlayerCounts Counts { get; set; }
@@ -397,7 +456,9 @@ namespace Nagi.Core
             gameHistory = null;
             glide?.Stop();
             glide = null;
+            captureViewer.Close();
             model = null;
+            pageCaptures = null;
             countRefresh?.Stop();
             Counts?.Leave(PlayerCounts.Page);
         }
@@ -426,7 +487,7 @@ namespace Nagi.Core
             var source = GameFactSource.From(game);
             var previous = model;
             model = new GamePageModel(info, previous?.BackLabel ?? backLabel(), GameFacts.Card(source), GameFacts.About(source),
-                !string.IsNullOrWhiteSpace(game.Description), ShowTab, trophyTab.Model, tabs, timelineTab.Model, previous?.Screenshots)
+                !string.IsNullOrWhiteSpace(game.Description), ShowTab, trophyTab.Model, tabs, timelineTab.Model, previous?.Screenshots, capturesTab.Model, captureViewer.Model)
             {
                 Tab = tab,
                 Description = DescriptionImages.WithoutImages(game.Description),
@@ -434,6 +495,7 @@ namespace Nagi.Core
             };
             ShowLargeTrophy(nameof(TrophyTabModel.Detail));
             if (tab == GamePageTab.Timeline) ShowTimeline();
+            if (tab == GamePageTab.Captures) capturesTab.Show(PageCaptures());
             page.DataContext = model;
             if (model.IsAbout) LoadDescription(model);
             var scroller = VisualTree.Named<ScrollViewer>(details, ScrollName);
@@ -602,12 +664,22 @@ namespace Nagi.Core
             var achievements = addons?.Achievements;
             var playtime = game.Playtime;
             var added = game.Added;
+            var captures = PageCaptures();
             timelineTab.Show(() =>
             {
                 var played = sessions?.For(game.Id);
                 var trophies = achievements?.For(game.Id)?.Trophies;
-                return new TimelineRead(GameTimeline.Build(played, trophies, playtime, added), sessions != null, achievements != null);
+                var taken = captures.Status == TaskStatus.Faulted ? null : captures.Result;
+                return new TimelineRead(GameTimeline.Build(played, trophies, playtime, added, taken), sessions != null, achievements != null);
             });
+        }
+
+        // The game's captures, read once per page for the Captures tab and the timeline.
+        private Task<IReadOnlyList<Capture>> PageCaptures()
+        {
+            if (pageCaptures != null) return pageCaptures;
+            pageCaptures = Task.Run(CaptureIndex.Reader(api, model.Info.Game));
+            return pageCaptures;
         }
 
         private void StepTab(int step) => ShowTab(PageTabs.Step(model.TabOrder, model.Tab, step));
@@ -637,6 +709,8 @@ namespace Nagi.Core
             if (model.IsAbout) LoadDescription(model);
             if (tab == GamePageTab.Timeline) ShowTimeline();
             else timelineTab.TabLeft();
+            if (tab == GamePageTab.Captures) capturesTab.Show(PageCaptures());
+            else capturesTab.TabLeft();
             glide?.Reset();
             if (wasInShots) FocusAction(0);
             else FocusMoved?.Invoke();

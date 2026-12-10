@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,10 +11,13 @@ using Playnite.SDK;
 
 namespace Nagi.Core
 {
+    public enum SessionButton { Main, Captures, Again }
+
     public sealed class SessionCardModel : Observable
     {
         private string trophies;
-        private bool mainFocused = true;
+        private SessionButton focused = SessionButton.Main;
+        private IReadOnlyList<Capture> captures = new Capture[0];
 
         public SessionCardModel(GameSession session, ulong totalSeconds)
         {
@@ -43,19 +47,58 @@ namespace Nagi.Core
 
         public bool TrophiesGained => trophies != null && trophies.StartsWith("+", StringComparison.Ordinal);
 
-        public bool MainFocused
+        public SessionButton Focused
         {
-            get => mainFocused;
+            get => focused;
             set
             {
-                Set(ref mainFocused, value);
+                Set(ref focused, value);
+                Notify(nameof(MainFocused));
+                Notify(nameof(CapturesFocused));
                 Notify(nameof(AgainFocused));
             }
         }
 
-        public bool AgainFocused => !mainFocused;
+        public bool MainFocused => focused == SessionButton.Main;
+        public bool CapturesFocused => focused == SessionButton.Captures;
+        public bool AgainFocused => focused == SessionButton.Again;
 
-        public string FocusedLabel => mainFocused ? MainLabel : SessionText.PlayAgainLabel;
+        // The session's captures, newest first; View captures works only with some.
+        public IReadOnlyList<Capture> Captures
+        {
+            get => captures;
+            set
+            {
+                Set(ref captures, value ?? new Capture[0]);
+                Notify(nameof(HasCaptures));
+                Notify(nameof(CapturesLabel));
+            }
+        }
+
+        public bool HasCaptures => captures.Count > 0;
+        public string CapturesLabel => HasCaptures ? Words.Say("View captures ({0})", captures.Count) : Words.Say("View captures");
+
+        public string FocusedLabel => focused == SessionButton.Main ? MainLabel : focused == SessionButton.Captures ? "View captures" : SessionText.PlayAgainLabel;
+
+        // Left and Right along the buttons, past View captures while it has nothing to show.
+        public void Step(int by)
+        {
+            var next = (int)focused;
+            do next += by;
+            while (next == (int)SessionButton.Captures && !HasCaptures);
+            if (next >= (int)SessionButton.Main && next <= (int)SessionButton.Again) Focused = (SessionButton)next;
+        }
+    }
+
+    public static class SessionCaptures
+    {
+        // Game Bar saves a clip a moment after its hotkey, so the window runs a little past the game's end.
+        public static IReadOnlyList<Capture> During(IEnumerable<Capture> captures, DateTime ended, ulong elapsedSeconds)
+        {
+            var from = ended.AddSeconds(-(double)elapsedSeconds).AddMinutes(-1);
+            var to = ended.AddMinutes(2);
+            return captures.Where(c => c.Taken >= from && c.Taken <= to).OrderByDescending(c => c.Taken).ToList();
+        }
     }
 
     // The card after a game (NagiSessionCardHost). Each start the player makes from Nagi is followed from Playnite's
@@ -114,6 +157,9 @@ namespace Nagi.Core
 
         public event Action FocusMoved;
 
+        // View captures: the game, and the newest capture of the session.
+        public event Action<Guid, string> CapturesRequested;
+
         public bool IsOpen { get; private set; }
 
         public string ActionLabel => model?.FocusedLabel;
@@ -153,6 +199,7 @@ namespace Nagi.Core
             pending.Remove(gameId);
             var wasStarted = started.Remove(gameId);
             session.ElapsedSeconds = elapsedSeconds;
+            session.Ended = DateTime.Now;
             var skip = wasStarted ? GameSession.Skip(cancelled, elapsedSeconds) : "it never started";
             NagiLog.Info($"Session: {session.Name} from {session.Origin}, {elapsedSeconds} s, trophies before {session.TrophiesBefore?.ToString() ?? "unknown"}"
                 + (skip == null ? "" : "; no card: " + skip));
@@ -179,12 +226,13 @@ namespace Nagi.Core
             {
                 case NagiAction.MoveLeft:
                 case NagiAction.MoveRight:
-                    model.MainFocused = input.Action == NagiAction.MoveLeft;
+                    model.Step(input.Action == NagiAction.MoveRight ? 1 : -1);
                     FocusMoved?.Invoke();
                     break;
                 case NagiAction.Confirm:
                     if (!press) break;
                     if (model.MainFocused) Close();
+                    else if (model.CapturesFocused) ViewCaptures();
                     else PlayAgain();
                     break;
                 case NagiAction.Back:
@@ -228,6 +276,7 @@ namespace Nagi.Core
             live.SessionCardVisibility = Visibility.Visible;
             Animate(true);
             ReadTrophies();
+            ReadCaptures(game);
             trophyCheck.Start();
             autoClose.Start();
             NagiLog.Info($"Session card: {model.Name} {model.Length}, total {model.Total}, main action {model.MainLabel}");
@@ -251,6 +300,35 @@ namespace Nagi.Core
                     NagiLog.Info($"Session card: new trophies {text}");
                 }));
             });
+        }
+
+        private void ReadCaptures(Playnite.SDK.Models.Game game)
+        {
+            var session = shown;
+            if (game == null || session?.Ended == null) return;
+            var card = model;
+            var ended = session.Ended.Value;
+            Task.Run(CaptureIndex.Reader(api, game)).ContinueWith(read =>
+            {
+                if (read.Status != TaskStatus.RanToCompletion) return;
+                var taken = SessionCaptures.During(read.Result, ended, session.ElapsedSeconds);
+                window.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (card != model || taken.Count == 0) return;
+                    card.Captures = taken;
+                    NagiLog.Info($"Session card: {taken.Count} captures");
+                }));
+            });
+        }
+
+        private void ViewCaptures()
+        {
+            if (!model.HasCaptures) return;
+            var id = shown.GameId;
+            var newest = model.Captures[0].Path;
+            NagiLog.Info("Session card: captures of " + shown.Name);
+            Close();
+            CapturesRequested?.Invoke(id, newest);
         }
 
         private void PlayAgain()

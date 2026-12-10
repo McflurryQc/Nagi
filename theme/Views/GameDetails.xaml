@@ -533,6 +533,75 @@
                                     </DockPanel>
                                 </Grid>
 
+                                <!-- Captures: the game's screenshots and clips, newest first. Nagi Core fills Captures (CapturesTabModel), moves
+                                     focus into NagiGamePageCapturesFocus with Down and glides NagiGamePageCapturesScroll to the focused row. -->
+                                <Grid x:Name="CapturesTab" Visibility="Collapsed">
+                                    <StackPanel x:Name="NoCaptures" Visibility="Collapsed">
+                                        <TextBlock Text="{Binding Captures.EmptyTitle}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" />
+                                        <TextBlock Text="{Binding Captures.EmptyText}" Style="{DynamicResource NagiBodyText}" FontWeight="Regular" TextWrapping="Wrap" MaxWidth="900"
+                                                   HorizontalAlignment="Left" Margin="0,8,0,0" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                    </StackPanel>
+                                    <Border x:Name="NagiGamePageCapturesFocus" Focusable="True" FocusVisualStyle="{x:Null}" Background="Transparent" Visibility="Collapsed">
+                                        <ScrollViewer x:Name="NagiGamePageCapturesScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
+                                                      Focusable="False" Margin="-8,-8,-8,0">
+                                            <ItemsControl x:Name="NagiGamePageCapturesList" ItemsSource="{Binding Captures.Items}" Focusable="False" Margin="8,8,8,240">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Columns="4" VerticalAlignment="Top" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Margin="0,0,24,24">
+                                                            <Grid Height="226">
+                                                                <Border CornerRadius="{DynamicResource NagiCornerRadius}">
+                                                                    <Border.Background>
+                                                                        <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.08" />
+                                                                    </Border.Background>
+                                                                    <Path x:Name="Film" Data="{DynamicResource NagiIconFilm}" Stroke="{DynamicResource NagiMutedInkBrush}" StrokeThickness="2"
+                                                                          Stretch="Uniform" Width="40" Height="40" Visibility="Collapsed" />
+                                                                </Border>
+                                                                <Border CornerRadius="{DynamicResource NagiCornerRadius}">
+                                                                    <Border.Background>
+                                                                        <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
+                                                                    </Border.Background>
+                                                                </Border>
+                                                                <Border x:Name="ClipMark" CornerRadius="{DynamicResource NagiPillRadius}" Background="#99000000" Padding="10,4,12,4"
+                                                                        HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12" Visibility="Collapsed">
+                                                                    <StackPanel Orientation="Horizontal">
+                                                                        <Path Data="{DynamicResource NagiIconPlay}" Stroke="White" StrokeThickness="2" Stretch="Uniform" Width="14" Height="14"
+                                                                              VerticalAlignment="Center" />
+                                                                        <TextBlock Text="{Binding LengthText}" Style="{DynamicResource NagiCaptionText}" Foreground="White" Margin="6,0,0,0"
+                                                                                   VerticalAlignment="Center" />
+                                                                    </StackPanel>
+                                                                </Border>
+                                                                <Border x:Name="Ring" Style="{DynamicResource NagiFriendsRingStyle}" />
+                                                            </Grid>
+                                                            <TextBlock Text="{Binding DateText}" Style="{DynamicResource NagiLabelText}" Margin="4,10,0,0"
+                                                                       Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                                        </StackPanel>
+                                                        <DataTemplate.Triggers>
+                                                            <DataTrigger Binding="{Binding IsClip}" Value="True">
+                                                                <Setter TargetName="ClipMark" Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                            <MultiDataTrigger>
+                                                                <MultiDataTrigger.Conditions>
+                                                                    <Condition Binding="{Binding IsClip}" Value="True" />
+                                                                    <Condition Binding="{Binding HasPicture}" Value="False" />
+                                                                </MultiDataTrigger.Conditions>
+                                                                <Setter TargetName="Film" Property="Visibility" Value="Visible" />
+                                                            </MultiDataTrigger>
+                                                            <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                                                                <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </DataTemplate.Triggers>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Grid>
+
                                 <!-- Timeline: the game's days, newest first. Nagi Core fills Timeline (TimelineTabModel), moves focus into
                                      NagiGamePageTimelineFocus with Down and glides NagiGamePageTimelineScroll to the focused day. -->
                                 <Grid x:Name="TimelineTab" Visibility="Collapsed">
@@ -557,6 +626,10 @@
                                                                                                Foreground="{DynamicResource NagiMutedInkBrush}" />
                                                                                     <TextBlock x:Name="Unlocked" Text="{Binding UnlockedText}" Style="{DynamicResource NagiLabelText}"
                                                                                                Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                                                                    <TextBlock x:Name="BeforeCaptured" Text="  ·  " Style="{DynamicResource NagiLabelText}"
+                                                                                               Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                                                                    <TextBlock x:Name="Captured" Text="{Binding CapturedText}" Style="{DynamicResource NagiLabelText}"
+                                                                                               Foreground="{DynamicResource NagiMutedInkBrush}" />
                                                                                 </StackPanel>
                                                                                 <StackPanel Orientation="Horizontal">
                                                                                     <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" VerticalAlignment="Center" />
@@ -568,10 +641,11 @@
                                                                                 </StackPanel>
                                                                             </DockPanel>
                                                                             <Grid x:Name="NagiTimelineRow" ClipToBounds="True" Margin="-8,8,-8,0">
-                                                                                <ItemsControl ItemsSource="{Binding Icons}" Focusable="False" Margin="8" HorizontalAlignment="Left">
-                                                                                    <ItemsControl.RenderTransform>
-                                                                                        <TranslateTransform X="{Binding RowShift}" />
-                                                                                    </ItemsControl.RenderTransform>
+                                                                                <StackPanel Orientation="Horizontal" Margin="8" HorizontalAlignment="Left">
+                                                                                <StackPanel.RenderTransform>
+                                                                                    <TranslateTransform X="{Binding RowShift}" />
+                                                                                </StackPanel.RenderTransform>
+                                                                                <ItemsControl ItemsSource="{Binding Icons}" Focusable="False">
                                                                                     <ItemsControl.ItemsPanel>
                                                                                         <ItemsPanelTemplate>
                                                                                             <StackPanel Orientation="Horizontal" />
@@ -606,7 +680,59 @@
                                                                                         </DataTemplate>
                                                                                     </ItemsControl.ItemTemplate>
                                                                                 </ItemsControl>
+                                                                                <ItemsControl ItemsSource="{Binding Captures}" Focusable="False">
+                                                                                    <ItemsControl.ItemsPanel>
+                                                                                        <ItemsPanelTemplate>
+                                                                                            <StackPanel Orientation="Horizontal" />
+                                                                                        </ItemsPanelTemplate>
+                                                                                    </ItemsControl.ItemsPanel>
+                                                                                    <ItemsControl.ItemTemplate>
+                                                                                        <DataTemplate>
+                                                                                            <Grid Width="150" Height="84" Margin="0,0,16,0">
+                                                                                                <Border CornerRadius="{DynamicResource NagiCornerRadiusInner}">
+                                                                                                    <Border.Background>
+                                                                                                        <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.1" />
+                                                                                                    </Border.Background>
+                                                                                                    <Path x:Name="Film" Data="{DynamicResource NagiIconFilm}" Stroke="{DynamicResource NagiMutedInkBrush}" StrokeThickness="2"
+                                                                                                          Stretch="Uniform" Width="28" Height="28" Visibility="Collapsed" />
+                                                                                                </Border>
+                                                                                                <Border CornerRadius="{DynamicResource NagiCornerRadiusInner}">
+                                                                                                    <Border.Background>
+                                                                                                        <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
+                                                                                                    </Border.Background>
+                                                                                                </Border>
+                                                                                                <Border x:Name="ClipMark" CornerRadius="10" Background="#99000000" Width="20" Height="20" Margin="6"
+                                                                                                        HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="Collapsed">
+                                                                                                    <Path Data="{DynamicResource NagiIconPlay}" Stroke="White" StrokeThickness="2" Stretch="Uniform" Width="9" Height="9"
+                                                                                                          Margin="1,0,0,0" />
+                                                                                                </Border>
+                                                                                                <Border x:Name="Ring" Style="{DynamicResource NagiFriendsRingStyle}" CornerRadius="{DynamicResource NagiCornerRadiusInner}" />
+                                                                                            </Grid>
+                                                                                            <DataTemplate.Triggers>
+                                                                                                <DataTrigger Binding="{Binding IsClip}" Value="True">
+                                                                                                    <Setter TargetName="ClipMark" Property="Visibility" Value="Visible" />
+                                                                                                </DataTrigger>
+                                                                                                <MultiDataTrigger>
+                                                                                                    <MultiDataTrigger.Conditions>
+                                                                                                        <Condition Binding="{Binding IsClip}" Value="True" />
+                                                                                                        <Condition Binding="{Binding HasPicture}" Value="False" />
+                                                                                                    </MultiDataTrigger.Conditions>
+                                                                                                    <Setter TargetName="Film" Property="Visibility" Value="Visible" />
+                                                                                                </MultiDataTrigger>
+                                                                                                <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                                                                                                    <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                                                                                                </DataTrigger>
+                                                                                            </DataTemplate.Triggers>
+                                                                                        </DataTemplate>
+                                                                                    </ItemsControl.ItemTemplate>
+                                                                                </ItemsControl>
+                                                                                </StackPanel>
                                                                             </Grid>
+                                                                            <DockPanel x:Name="FocusedCapture" Margin="0,8,0,0" Visibility="Collapsed">
+                                                                                <TextBlock DockPanel.Dock="Right" Text="{Binding FocusedCapture.TimeText}" Style="{DynamicResource NagiLabelText}"
+                                                                                           Margin="24,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                                                                <TextBlock Text="{Binding FocusedCapture.KindText}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" />
+                                                                            </DockPanel>
                                                                             <StackPanel x:Name="FocusedTrophy" Margin="0,8,0,0" Visibility="Collapsed">
                                                                                 <DockPanel>
                                                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
@@ -643,7 +769,18 @@
                                                                 <DataTrigger Binding="{Binding Milestone}" Value="{x:Null}">
                                                                     <Setter TargetName="Milestone" Property="Visibility" Value="Collapsed" />
                                                                 </DataTrigger>
-                                                                <DataTrigger Binding="{Binding HasIcons}" Value="False">
+                                                                <DataTrigger Binding="{Binding CapturedText}" Value="{x:Null}">
+                                                                    <Setter TargetName="Captured" Property="Visibility" Value="Collapsed" />
+                                                                    <Setter TargetName="BeforeCaptured" Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                                <MultiDataTrigger>
+                                                                    <MultiDataTrigger.Conditions>
+                                                                        <Condition Binding="{Binding PlayedText}" Value="{x:Null}" />
+                                                                        <Condition Binding="{Binding UnlockedText}" Value="{x:Null}" />
+                                                                    </MultiDataTrigger.Conditions>
+                                                                    <Setter TargetName="BeforeCaptured" Property="Visibility" Value="Collapsed" />
+                                                                </MultiDataTrigger>
+                                                                <DataTrigger Binding="{Binding HasRow}" Value="False">
                                                                     <Setter TargetName="NagiTimelineRow" Property="Visibility" Value="Collapsed" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding GapText}" Value="{x:Null}">
@@ -658,11 +795,18 @@
                                                                 <MultiDataTrigger>
                                                                     <MultiDataTrigger.Conditions>
                                                                         <Condition Binding="{Binding IsFocused}" Value="True" />
-                                                                        <Condition Binding="{Binding HasIcons}" Value="True" />
+                                                                        <Condition Binding="{Binding HasRow}" Value="True" />
                                                                     </MultiDataTrigger.Conditions>
                                                                     <Setter TargetName="FocusedTrophy" Property="Visibility" Value="Visible" />
+                                                                    <Setter TargetName="FocusedCapture" Property="Visibility" Value="Visible" />
                                                                     <Setter TargetName="DayRing" Property="Opacity" Value="0.4" />
                                                                 </MultiDataTrigger>
+                                                                <DataTrigger Binding="{Binding Focused}" Value="{x:Null}">
+                                                                    <Setter TargetName="FocusedTrophy" Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding FocusedCapture}" Value="{x:Null}">
+                                                                    <Setter TargetName="FocusedCapture" Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
                                                             </DataTemplate.Triggers>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
@@ -681,6 +825,9 @@
                             <ItemsControl Grid.Row="3" Grid.ColumnSpan="3" ItemsSource="{DynamicResource NagiHints}" Focusable="False" HorizontalAlignment="Right"
                                           VerticalAlignment="Bottom" Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{DynamicResource NagiHintsPanel}"
                                           ItemTemplate="{DynamicResource NagiHintTemplate}" />
+                            <ContentPresenter Grid.ColumnSpan="3" Grid.RowSpan="4" Panel.ZIndex="3" Content="{Binding CaptureViewer}"
+                                              ContentTemplate="{DynamicResource NagiCaptureViewerTemplate}"
+                                              Visibility="{Binding DataContext.CaptureViewer.IsOpen, ElementName=NagiGamePage, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}" />
                             <ContentPresenter Grid.ColumnSpan="3" Grid.RowSpan="4" Panel.ZIndex="2" Content="{Binding Screenshots}"
                                               ContentTemplate="{DynamicResource NagiScreenshotViewerTemplate}"
                                               Visibility="{Binding DataContext.Screenshots.ViewerOpen, ElementName=NagiGamePage, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}" />
@@ -765,6 +912,16 @@
                         <DataTrigger Binding="{Binding DataContext.IsTimeline, ElementName=NagiGamePage}" Value="True">
                             <Setter TargetName="Overview" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="TimelineTab" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.IsCaptures, ElementName=NagiGamePage}" Value="True">
+                            <Setter TargetName="Overview" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="CapturesTab" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.Captures.HasItems, ElementName=NagiGamePage}" Value="True">
+                            <Setter TargetName="NagiGamePageCapturesFocus" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.Captures.IsEmpty, ElementName=NagiGamePage}" Value="True">
+                            <Setter TargetName="NoCaptures" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.Timeline.HasDays, ElementName=NagiGamePage}" Value="True">
                             <Setter TargetName="NagiGamePageTimelineFocus" Property="Visibility" Value="Visible" />

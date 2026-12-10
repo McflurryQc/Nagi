@@ -36,26 +36,38 @@ namespace Nagi.Core
         private int at;
         private double rowWidth = 1400;
 
+        // A capture thumbnail: 150 px wide and the gap.
+        public const double CapturePitch = 166;
+
         public TimelineDayView(TimelineDay day, DateTime today)
         {
             Day = day;
             Title = GameTimeline.Title(day.Date, today);
             PlayedText = GameTimeline.PlayedText(day);
             UnlockedText = GameTimeline.UnlockedText(day);
+            CapturedText = GameTimeline.CapturedText(day);
             var milestones = new List<string>();
             if (day.FirstPlayed) milestones.Add(Words.Say("First played"));
             if (day.FirstTrophy) milestones.Add(Words.Say("First achievement"));
             Milestone = milestones.Count > 0 ? string.Join(" · ", milestones) : null;
             Icons = day.Unlocks.Select(t => new TrophyRow(t, false)).ToList();
+            Captures = day.Captures.Select(c => new CaptureItem(c, today)).ToList();
         }
 
         public TimelineDay Day { get; }
         public string Title { get; }
         public string PlayedText { get; }
         public string UnlockedText { get; }
+        public string CapturedText { get; }
         public string Milestone { get; }
         public IReadOnlyList<TrophyRow> Icons { get; }
         public bool HasIcons => Icons.Count > 0;
+        public IReadOnlyList<CaptureItem> Captures { get; }
+        public bool HasCaptures => Captures.Count > 0;
+
+        // Trophies, then captures, along one row.
+        public int RowCount => Icons.Count + Captures.Count;
+        public bool HasRow => RowCount > 0;
         public string GapText { get; set; }
         public bool IconsRequested { get; set; }
 
@@ -75,12 +87,14 @@ namespace Nagi.Core
             get => at;
             set
             {
-                Set(ref at, Math.Max(0, Math.Min(Icons.Count - 1, value)));
+                Set(ref at, Math.Max(0, Math.Min(RowCount - 1, value)));
                 ShowIcon();
             }
         }
 
         public TrophyRow Focused => at < Icons.Count ? Icons[at] : null;
+
+        public CaptureItem FocusedCapture => at >= Icons.Count && at - Icons.Count < Captures.Count ? Captures[at - Icons.Count] : null;
 
         public string FocusedTime => Focused?.Trophy.UnlockedAt?.ToLocalTime().ToString("t", Words.Culture);
 
@@ -99,16 +113,22 @@ namespace Nagi.Core
         {
             get
             {
-                var wanted = at * IconPitch - (rowWidth - IconPitch) / 2;
-                var most = Math.Max(0, Icons.Count * IconPitch - rowWidth);
+                var wanted = Offset(at) + Pitch(at) / 2 - rowWidth / 2;
+                var most = Math.Max(0, Offset(RowCount) - rowWidth);
                 return -Math.Max(0, Math.Min(most, wanted));
             }
         }
 
+        private double Offset(int index) => Math.Min(index, Icons.Count) * IconPitch + Math.Max(0, index - Icons.Count) * CapturePitch;
+
+        private double Pitch(int index) => index < Icons.Count ? IconPitch : CapturePitch;
+
         private void ShowIcon()
         {
             for (var i = 0; i < Icons.Count; i++) Icons[i].IsFocused = isFocused && i == at;
+            for (var i = 0; i < Captures.Count; i++) Captures[i].IsFocused = isFocused && Icons.Count + i == at;
             Notify(nameof(Focused));
+            Notify(nameof(FocusedCapture));
             Notify(nameof(FocusedTime));
             Notify(nameof(RowShift));
         }
@@ -163,6 +183,7 @@ namespace Nagi.Core
         private const double FocusTop = 0.12;
 
         private readonly TrophyPictures icons;
+        private readonly CapturePictures pictures;
         private readonly Func<DateTime> now;
         private FrameworkElement details;
         private Dispatcher dispatcher;
@@ -173,9 +194,10 @@ namespace Nagi.Core
         private int build;
         private bool asked;
 
-        public TimelineTab(TrophyPictures icons = null, Func<DateTime> now = null)
+        public TimelineTab(TrophyPictures icons = null, Func<DateTime> now = null, CapturePictures pictures = null)
         {
             this.icons = icons ?? new TrophyPictures();
+            this.pictures = pictures;
             this.now = now ?? (() => DateTime.Now);
         }
 
@@ -186,6 +208,9 @@ namespace Nagi.Core
         // Asks the page to put focus back on its actions.
         public event Action LeftDays;
 
+        // A on a capture: the day's captures, and which one.
+        public event Action<IReadOnlyList<CaptureItem>, int> CaptureOpened;
+
         public bool InDays => Model.InDays;
 
         public int Focus => focus;
@@ -193,6 +218,7 @@ namespace Nagi.Core
         public HintPlace HintPlace =>
             Model.HasDetail ? HintPlace.TrophyDetail
             : !Model.InDays || FocusedDay == null ? HintPlace.None
+            : FocusedDay.FocusedCapture != null ? HintPlace.GamePageTimelineCapture
             : FocusedDay.Icons.Count > 1 ? HintPlace.GamePageTimelineTrophies
             : FocusedDay.Icons.Count == 1 ? HintPlace.GamePageTimelineTrophy
             : HintPlace.GamePageTimeline;
@@ -292,7 +318,7 @@ namespace Nagi.Core
                 case NagiAction.MoveLeft:
                 case NagiAction.MoveRight:
                     if (!Model.InDays) return false;
-                    if (acts && FocusedDay != null && FocusedDay.HasIcons)
+                    if (acts && FocusedDay != null && FocusedDay.HasRow)
                     {
                         var before = FocusedDay.At;
                         FocusedDay.At += input.Action == NagiAction.MoveRight ? 1 : -1;
@@ -302,7 +328,9 @@ namespace Nagi.Core
                     return true;
                 case NagiAction.Confirm:
                     if (!Model.InDays) return false;
-                    if (press && FocusedDay?.Focused != null)
+                    if (press && FocusedDay?.FocusedCapture is CaptureItem capture)
+                        CaptureOpened?.Invoke(FocusedDay.Captures, FocusedDay.Captures.ToList().IndexOf(capture));
+                    else if (press && FocusedDay?.Focused != null)
                     {
                         Model.Detail = FocusedDay.Focused;
                         FocusMoved?.Invoke();
@@ -319,6 +347,16 @@ namespace Nagi.Core
                 default:
                     return false;
             }
+        }
+
+        // Back from the viewer on the capture it last showed.
+        public void FocusCapture(int index)
+        {
+            var day = FocusedDay;
+            if (day == null) return;
+            day.At = day.Icons.Count + index;
+            TakeFocus();
+            FocusMoved?.Invoke();
         }
 
         public void TakeFocus()
@@ -342,7 +380,7 @@ namespace Nagi.Core
         {
             days = read.History.Days;
             var today = now();
-            if (!read.HasSessions && !read.HasTrophies)
+            if (!read.HasSessions && !read.HasTrophies && days.Count == 0)
             {
                 Model.Note = Words.Say("Install GameActivity for play sessions and Playnite Achievements for achievements to see this game's days here.");
                 Model.State = TimelineState.NoAddons;
@@ -396,9 +434,10 @@ namespace Nagi.Core
             for (var i = from; i <= to; i++)
             {
                 var day = Model.Days[i];
-                if (day.IconsRequested || !day.HasIcons) continue;
+                if (day.IconsRequested || !day.HasRow) continue;
                 day.IconsRequested = true;
-                icons.Load(day.Icons.ToList(), dispatcher);
+                if (day.HasIcons) icons.Load(day.Icons.ToList(), dispatcher);
+                if (day.HasCaptures && pictures != null) CaptureLoads.Pictures(pictures, day.Captures, dispatcher);
             }
         }
 
