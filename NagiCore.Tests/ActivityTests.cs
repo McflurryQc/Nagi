@@ -95,56 +95,44 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void GameHistoryListsFourSessionsAndTotalsTheWholeLocalWeek()
+        public void HighlightCombinesOnlyEventsInsideOneSessionIncludingAcrossMidnight()
         {
-            var game = new Game("Game") { Id = Guid.NewGuid() };
-            var other = new Game("Other") { Id = Guid.NewGuid() };
-            Write(game, new PlaySession(Today.AddDays(-7).AddHours(23), 5000),
-                new PlaySession(Today.AddDays(-6), 3600), new PlaySession(Today.AddDays(-5), 1800),
-                new PlaySession(Today.AddDays(-4), 1800), new PlaySession(Today.AddDays(-3), 900),
-                new PlaySession(Today.AddDays(-1).AddHours(21).AddMinutes(5), 4320),
-                new PlaySession(Today.AddHours(1), 59), new PlaySession(Today.AddDays(1), 5000));
-            Write(other, new PlaySession(Today, 5000));
-            var history = ActivityHistory.ForGame(new PlaySessions(folder), game.Id, Today);
+            var start = Today.AddMinutes(-10);
+            var sessions = new[] { new PlaySession(start, 1200) };
+            var trophy = new Trophy { Name = "First steps", Unlocked = true, UnlockedAt = start.AddMinutes(2).ToUniversalTime() };
+            var shot = new Capture("mine.jpg", CaptureKind.Screenshot, Today);
+            var earlier = new Trophy { Name = "Earlier", Unlocked = true, UnlockedAt = start.ToUniversalTime() };
+            var clip = new Capture("session.mp4", CaptureKind.Clip, start);
+            var card = GameHighlight.For(new[] { trophy, earlier }, new[] { shot, clip }, sessions, Today);
+            Assert.Same(trophy, card.Unlock.Trophy);
+            Assert.Equal("2 captures · 2 achievements", card.Detail);
+            Assert.Equal("Today", card.Date);
+            Assert.Null(card.Preview);
+            Assert.Equal("20 min this week", card.Week);
 
-            Assert.Equal(new ulong[] { 4320, 900, 1800, 1800 }, history.Sessions.Select(s => s.Seconds));
-            Assert.Equal(12420UL, history.Week);
-            var card = GameSessionsCard.For(history, 0, null, Today);
-            Assert.Equal("Yesterday, 9:05 PM · 1 h 12 min", card.Lines[0]);
-            Assert.Equal("Yesterday, 9:05 PM", card.Rows[0].Label);
-            Assert.Equal("1 h 12 min", card.Rows[0].Value);
-            Assert.Equal("3 h 27 min this week", card.Week);
-            Assert.Null(card.Played);
-            Assert.Null(card.LastPlayed);
+            var later = new Capture("clip.mp4", CaptureKind.Clip, Today.AddHours(1));
+            card = GameHighlight.For(new[] { trophy }, new[] { shot, later }, sessions, Today);
+            Assert.Null(card.Unlock);
+            Assert.Equal("Your latest clip", card.Headline);
+            Assert.Equal("1 capture", card.Detail);
+            Assert.Same(later, card.Preview.Capture);
+            trophy.UnlockedAt = later.Taken.AddMinutes(1).ToUniversalTime();
+            card = GameHighlight.For(new[] { trophy }, new[] { later }, null, Today);
+            Assert.Equal("1 achievement", card.Detail);
+            Assert.Same(trophy, card.Unlock.Trophy);
         }
 
         [Fact]
-        public void OlderGameSessionsKeepTheCardWithoutAWeekLine()
+        public void HighlightChartGroupsAllSessionsByLocalDayAndDistinguishesMissingHistory()
         {
-            var game = new Game("Old Game") { Id = Guid.NewGuid() };
-            Write(game, new PlaySession(Today.AddDays(-60), 120));
-            var history = ActivityHistory.ForGame(new PlaySessions(folder), game.Id, Today);
-
-            var card = GameSessionsCard.For(history, 0, null, Today);
-            Assert.Single(card.Lines);
-            Assert.Null(card.Week);
-        }
-
-        [Fact]
-        public void MissingGameSessionsUsePlaynitePlaytime()
-        {
-            var game = new Game("Game") { Id = Guid.NewGuid() };
-            foreach (var source in new[] { null, new PlaySessions(folder) })
-            {
-                var history = ActivityHistory.ForGame(source, game.Id, Today);
-                var card = GameSessionsCard.For(history, 52 * 3600, Today.AddDays(-1), Today);
-                Assert.Empty(card.Lines);
-                Assert.Null(card.Week);
-                Assert.Equal("52 h played", card.Played);
-                Assert.Equal("Last played yesterday", card.LastPlayed);
-                Assert.Equal("30 s played", GameSessionsCard.For(history, 30, null, Today).Played);
-                Assert.Null(GameSessionsCard.For(history, 0, null, Today));
-            }
+            var sessions = new[] { new PlaySession(Today.AddDays(-7), 600), new PlaySession(Today.AddDays(-6), 120),
+                new PlaySession(Today, 60), new PlaySession(Today, 540), new PlaySession(Today, 20) };
+            var card = GameHighlight.For(new[] { new Trophy { Unlocked = true }, new Trophy { UnlockedAt = Today } }, null, sessions, Today);
+            Assert.Equal(new ulong[] { 120, 0, 0, 0, 0, 0, 600 }, card.Days.Select(d => d.Seconds));
+            Assert.Equal("12 min this week", card.Headline);
+            Assert.Equal("2 sessions today", card.Detail);
+            Assert.Equal(7, GameHighlight.For(null, null, Array.Empty<PlaySession>(), Today).Days.Count);
+            Assert.Equal("Weekly activity unavailable", GameHighlight.For(null, null, null, Today).Headline);
         }
 
         [Fact]

@@ -127,18 +127,6 @@ namespace Nagi.Core
         }
     }
 
-    public sealed class GameActivityHistory
-    {
-        internal GameActivityHistory(IReadOnlyList<PlaySession> sessions, ulong week)
-        {
-            Sessions = sessions;
-            Week = week;
-        }
-
-        public IReadOnlyList<PlaySession> Sessions { get; }
-        public ulong Week { get; }
-    }
-
     public sealed class ActivityHistory
     {
         internal const ulong ListedMinimumSeconds = 15 * 60;
@@ -175,17 +163,6 @@ namespace Nagi.Core
         internal static ActivityHistory Unavailable(ActivityHistoryState state, IReadOnlyList<ActivityGame> games = null) =>
             new ActivityHistory(state, Array.Empty<ActivitySession>(), DateTime.MinValue, games ?? Array.Empty<ActivityGame>());
 
-        public static GameActivityHistory ForGame(PlaySessions source, Guid gameId, DateTime now)
-        {
-            var weekStart = now.Date.AddDays(-6);
-            var tomorrow = now.Date.AddDays(1);
-            var sessions = (source?.For(gameId) ?? Array.Empty<PlaySession>())
-                .Where(s => s.Seconds >= 60 && s.Start < tomorrow).ToArray();
-            var week = sessions.Where(s => s.Start >= weekStart).Aggregate(0UL, (sum, s) => AddSeconds(sum, s.Seconds));
-            var newest = sessions.OrderByDescending(s => s.Start.ToUniversalTime()).Take(4).ToArray();
-            return new GameActivityHistory(newest, week);
-        }
-
         public static ActivityHistory Read(PlaySessions source, IReadOnlyList<ActivityGame> games, DateTime today)
         {
             if (source == null) return Unavailable(ActivityHistoryState.MissingAddon, games);
@@ -221,6 +198,6 @@ namespace Nagi.Core
                 .Select(group => new ActivityTile(group.First().Game, group.Aggregate(0UL, (sum, s) => AddSeconds(sum, s.Seconds)), kind))
                 .OrderByDescending(tile => tile.Seconds).ToArray();
 
-        private static ulong AddSeconds(ulong total, ulong seconds) => seconds > ulong.MaxValue - total ? ulong.MaxValue : total + seconds;
+        internal static ulong AddSeconds(ulong total, ulong seconds) => seconds > ulong.MaxValue - total ? ulong.MaxValue : total + seconds;
     }
 }

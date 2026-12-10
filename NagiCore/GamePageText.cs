@@ -6,39 +6,6 @@ using Playnite.SDK.Models;
 
 namespace Nagi.Core
 {
-    public sealed class GameSessionsCard
-    {
-        private GameSessionsCard(IReadOnlyList<GameFact> rows, string week, string played, string lastPlayed)
-        {
-            Rows = rows;
-            Lines = rows.Select(row => row.Label + " · " + row.Value).ToArray();
-            Week = week;
-            Played = played;
-            LastPlayed = lastPlayed;
-        }
-
-        public string Title => Words.Say("YOUR SESSIONS");
-        public IReadOnlyList<string> Lines { get; }
-        public IReadOnlyList<GameFact> Rows { get; }
-        public string Week { get; }
-        public string Played { get; }
-        public string LastPlayed { get; }
-
-        public static GameSessionsCard For(GameActivityHistory history, ulong playtime, DateTime? lastPlayed, DateTime now)
-        {
-            if (history?.Sessions.Count > 0)
-            {
-                var lines = history.Sessions.Select(s => new GameFact(ActivitySession.When(s.Start, now), MetaText.Duration(s.Seconds)));
-                var week = history.Week > 0 ? Words.Say("{0} this week", MetaText.Duration(history.Week)) : null;
-                return new GameSessionsCard(lines.ToArray(), week, null, null);
-            }
-
-            if (playtime == 0) return null;
-            var played = MetaText.PlayedTime(playtime) ?? Words.Say("{0} s played", playtime);
-            return new GameSessionsCard(Array.Empty<GameFact>(), null, played, MetaText.LastPlayed(lastPlayed, now));
-        }
-    }
-
     internal static class GameTrophyText
     {
         public static string Grades(TrophySet set)
