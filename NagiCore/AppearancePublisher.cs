@@ -71,7 +71,8 @@ namespace Nagi.Core
         internal static Color LightGlass(Palette palette)
         {
             var glass = palette.Colors["Glass"];
-            return Color.FromArgb((byte)Math.Round(glass.A * 0.75), glass.R, glass.G, glass.B);
+            var alpha = Math.Round(Math.Min(glass.A * 0.75, 255 * 0.42));
+            return Color.FromArgb((byte)alpha, glass.R, glass.G, glass.B);
         }
 
         internal static Color CardGlass(Palette palette) => palette.Colors["Glass"];

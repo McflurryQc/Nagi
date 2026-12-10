@@ -25,6 +25,8 @@ namespace Nagi.Core
         private const string ListTag = "NagiGlassCards";
 
         private const string BackdropName = "NagiBackdrop";
+        private const string CardBackdropName = "NagiCardBackdrop";
+        private const string LocalBackdropName = "NagiGlassBackdrop";
         private const int CacheSize = 32;
 
         // FadeImage loads a picture on its own task before crossfading; if no crossfade is seen by then, the glass moves on.
@@ -53,6 +55,7 @@ namespace Nagi.Core
         private readonly RectangleGeometry groundShape = new RectangleGeometry();
         private readonly DrawingGroup ground = new DrawingGroup();
         private readonly DrawingGroup scene = new DrawingGroup();
+        private readonly DrawingGroup art = new DrawingGroup();
         private readonly DrawingGroup current = new DrawingGroup();
         private readonly DrawingGroup next = new DrawingGroup { Opacity = 0 };
         private readonly DrawingGroup overlays = new DrawingGroup();
@@ -90,8 +93,9 @@ namespace Nagi.Core
             this.fullPath = fullPath;
             ground.Children.Add(new GeometryDrawing(groundBrush, null, groundShape));
             scene.Children.Add(ground);
-            scene.Children.Add(current);
-            scene.Children.Add(next);
+            art.Children.Add(current);
+            art.Children.Add(next);
+            scene.Children.Add(art);
             scene.Children.Add(overlays);
             startLimit = new DispatcherTimer(StartLimit, DispatcherPriority.Normal, (s, e) => Start(), dispatcher);
             startLimit.Stop();
@@ -166,14 +170,14 @@ namespace Nagi.Core
                 found++;
             }
 
-            foreach (var grid in VisualTree.InAllWindows().OfType<Grid>().Where(g => g.Name == "NagiCardBackdrop")) WatchPage(grid);
+            foreach (var grid in VisualTree.InAllWindows().OfType<Grid>()) WatchPage(grid);
             foreach (var list in VisualTree.InAllWindows().OfType<ScrollViewer>()) TrackList(list);
             NagiLog.Info($"Glass: {found} surfaces on screen at start");
         }
 
         private void WatchPage(Grid grid)
         {
-            if (grid.Name != "NagiCardBackdrop") return;
+            if (grid.Name != CardBackdropName && grid.Name != LocalBackdropName) return;
             grid.IsVisibleChanged -= OnPageVisibility;
             grid.IsVisibleChanged += OnPageVisibility;
             grid.Loaded -= OnPageLoaded;
@@ -214,7 +218,18 @@ namespace Nagi.Core
         }
 
         private static bool IsTrackedSurface(Border border) => Equals(border.Tag, GlassTag)
+            || IsLocalBackdrop(border.Tag)
             || (Equals(border.Tag, CardTag) && !Ancestors(border).OfType<ScrollViewer>().Any(list => Equals(list.Tag, ListTag)));
+
+        private static bool IsLocalBackdrop(object tag) => tag is Grid grid && grid.Name == LocalBackdropName;
+
+        private static Grid LocalBackdrop(Border border)
+        {
+            var tag = Equals(border.Tag, CardTag)
+                ? Ancestors(border).OfType<ItemsControl>().FirstOrDefault()?.Tag
+                : border.Tag;
+            return IsLocalBackdrop(tag) ? (Grid)tag : null;
+        }
 
         private static IEnumerable<FrameworkElement> Ancestors(Border border)
         {
@@ -363,6 +378,7 @@ namespace Nagi.Core
             {
                 if (layer.Children.FirstOrDefault() is ImageDrawing drawing) PlacePicture(layer, drawing);
             }
+            UpdateArtMask();
             Rearrange();
         }
 
@@ -489,8 +505,9 @@ namespace Nagi.Core
         {
             var token = ++fadeToken;
             Settle();
-            if (picture == null) next.Children.Add(ground);
-            else
+            // The incoming frame includes the ground so transparent or uncovered pixels also replace the old art.
+            next.Children.Add(ground);
+            if (picture != null)
             {
                 var layer = new DrawingGroup();
                 var drawing = new ImageDrawing { ImageSource = tone.Toned(picture) };
@@ -498,6 +515,7 @@ namespace Nagi.Core
                 PlacePicture(layer, drawing);
                 layer.Children.Add(drawing);
                 next.Children.Add(layer);
+                UpdateArtMask();
             }
             shown = path;
             shownKnown = true;
@@ -531,11 +549,11 @@ namespace Nagi.Core
             followLimit.Stop();
             if (next.Children.Count == 0) return;
             current.Children.Clear();
-            foreach (var drawing in next.Children.ToList())
+            if (next.Children.Count > 1)
             {
-                next.Children.Remove(drawing);
-                current.Children.Add(drawing);
+                foreach (var drawing in next.Children) current.Children.Add(drawing);
             }
+            next.Children.Clear();
 
             next.BeginAnimation(DrawingGroup.OpacityProperty, null);
             next.Opacity = 0;
@@ -554,22 +572,27 @@ namespace Nagi.Core
                 image?.HorizontalAlignment ?? HorizontalAlignment.Center, image?.VerticalAlignment ?? VerticalAlignment.Center);
 
             // The holder moves with the slow zoom, while the outer frame clips it in screen coordinates.
+            for (DependencyObject at = front; at != null && at != backdrop; at = VisualTreeHelper.GetParent(at))
+            {
+                if (at is FrameworkElement element && element.ClipToBounds) slot.Intersect(BoundsOf(element));
+            }
+            layer.ClipGeometry = new RectangleGeometry(slot);
+        }
+
+        // Mask the blend once, so the old art contributes nothing when the incoming frame reaches full opacity.
+        private void UpdateArtMask()
+        {
             Drawing mask = null;
             Rect maskBounds = Rect.Empty;
             for (DependencyObject at = front; at != null && at != backdrop; at = VisualTreeHelper.GetParent(at))
             {
-                if (!(at is FrameworkElement element)) continue;
-                if (element.ClipToBounds) slot.Intersect(BoundsOf(element));
-                if (element.OpacityMask == null) continue;
-
-                // The art fade covers the frame, including while Home's picture zooms inside it.
+                if (!(at is FrameworkElement element) || element.OpacityMask == null) continue;
                 maskBounds = BoundsOf(element);
                 var fade = new DrawingGroup { OpacityMask = element.OpacityMask };
                 fade.Children.Add(mask ?? new GeometryDrawing(Brushes.White, null, new RectangleGeometry(maskBounds)));
                 mask = fade;
             }
-            layer.ClipGeometry = new RectangleGeometry(slot);
-            layer.OpacityMask = mask == null ? null : new DrawingBrush(mask)
+            art.OpacityMask = mask == null ? null : new DrawingBrush(mask)
             {
                 ViewportUnits = BrushMappingMode.Absolute,
                 Viewport = maskBounds
@@ -627,9 +650,18 @@ namespace Nagi.Core
             foreach (var weak in cardViews) if (weak.TryGetTarget(out var cards)) cards.Refresh();
         }
 
+        private Grid VisiblePageBackdrop(Border border)
+        {
+            // The linked backdrop also serves the back and status pills above the Store detail template.
+            var usesStoreBackdrop = border.Name == "BackPill"
+                || (border.TemplatedParent as FrameworkElement)?.Name == "NagiStatusPill";
+            return visiblePages.LastOrDefault(page => page.IsVisible && Window.GetWindow(page) == Window.GetWindow(border)
+                && (page.Name == CardBackdropName || usesStoreBackdrop));
+        }
+
         private void Paint(Border border)
         {
-            var page = visiblePages.LastOrDefault(p => p.IsVisible && Window.GetWindow(p) == Window.GetWindow(border));
+            var page = LocalBackdrop(border) ?? VisiblePageBackdrop(border);
             var source = page ?? backdrop;
             var offset = OffsetOf(border, source);
             var host = OverlayHost(border);

@@ -43,7 +43,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(ColorOf("#64141820"), resources["NagiLightGlassColor"]);
             publisher.Apply(new NagiSettings { Palette = "catppuccin-latte" });
             Assert.Equal(ColorOf("#B3E6E9EF"), resources["NagiCardGlassColor"]);
-            Assert.Equal(ColorOf("#86E6E9EF"), resources["NagiLightGlassColor"]);
+            Assert.Equal(ColorOf("#6BE6E9EF"), resources["NagiLightGlassColor"]);
         }
 
         [Fact]

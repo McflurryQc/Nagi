@@ -5,10 +5,7 @@ using System.Windows.Media.Imaging;
 
 namespace Nagi.Core
 {
-    // Only the parts of a blur too bright (too dark, on a light palette) for text through glass are leaned toward the
-    // palette's background, each by just enough that ink and muted ink keep 4.5:1 through every tint. The amount depends
-    // on a pixel's brightest channel: brightness is monotonic in every channel, so the grey of that channel is the
-    // worst pixel that shares it. Darker parts of the picture, and the plain background, are left as they are.
+    // Tone the blur toward the palette background only as much as ink and muted ink need for 4.5:1 through both tints.
     public sealed class GlassTone : IEquatable<GlassTone>
     {
         public static readonly GlassTone None = new GlassTone(Colors.Black, false, new byte[256]);
@@ -36,23 +33,48 @@ namespace Nagi.Core
             var background = palette.Colors["Background"];
             var light = Contrast.Luminance(ink) < Contrast.Luminance(background);
 
-            bool Readable(Color ground) => tints.All(tint =>
+            var backgroundMean = Contrast.WeightedRgb(background.R, background.G, background.B);
+            var textLuminance = Math.Max(
+                Contrast.Luminance(Contrast.Over(ink, Colors.White)),
+                Contrast.Luminance(Contrast.Over(muted, Colors.White)));
+            var minimumLightLuminance = Contrast.Text * (textLuminance + 0.05) - 0.05;
+
+            bool Readable(byte key, int amount)
             {
-                var through = Contrast.Over(tint, ground);
-                return Contrast.Ratio(ink, through) >= Contrast.Text && Contrast.Ratio(muted, through) >= Contrast.Text;
-            });
+                if (light)
+                {
+                    // Linearizing the weighted sRGB mean gives a lower luminance bound. This preserves the color of
+                    // saturated art better than using its darkest channel. Leave one level for compositing rounding.
+                    var groundMean = (backgroundMean * amount + key * (255 - amount)) / 255;
+                    return tints.All(tint =>
+                    {
+                        var tintMean = Contrast.WeightedRgb(tint.R, tint.G, tint.B);
+                        var mean = (tintMean * tint.A + groundMean * (255 - tint.A)) / 255;
+                        var grey = (byte)Math.Max(0, Math.Floor(mean - 1));
+                        return Contrast.Luminance(Color.FromRgb(grey, grey, grey)) >= minimumLightLuminance;
+                    });
+                }
+
+                // The brightest channel still gives an upper bound for dark palettes.
+                var neutral = Color.FromRgb(key, key, key);
+                var ground = Contrast.Over(Color.FromArgb((byte)amount, background.R, background.G, background.B), neutral);
+                return tints.All(tint =>
+                {
+                    var through = Contrast.Over(tint, ground);
+                    return Contrast.Ratio(ink, through) >= Contrast.Text && Contrast.Ratio(muted, through) >= Contrast.Text;
+                });
+            }
 
             var lift = new byte[256];
             for (var key = 0; key < 256; key++)
             {
-                var grey = Color.FromRgb((byte)key, (byte)key, (byte)key);
                 // Leaning toward the background only adds contrast with the ink, so the least readable amount is a
                 // binary search; the Themes screen builds a tone on every palette it previews.
                 int low = 0, high = 255;
                 while (low < high)
                 {
                     var amount = (low + high) / 2;
-                    if (Readable(Contrast.Over(Color.FromArgb((byte)amount, background.R, background.G, background.B), grey))) high = amount;
+                    if (Readable((byte)key, amount)) high = amount;
                     else low = amount + 1;
                 }
                 lift[key] = (byte)low;
@@ -78,8 +100,9 @@ namespace Nagi.Core
                 var b = pixels[i];
                 var g = pixels[i + 1];
                 var r = pixels[i + 2];
-                var channel = LightPalette ? Math.Min(r, Math.Min(g, b)) : Math.Max(r, Math.Max(g, b));
-                var amount = lift[Math.Min(255, (channel * 255 + alpha / 2) / alpha)];
+                var key = LightPalette ? (int)(Contrast.WeightedRgb(r, g, b) * 255 / alpha + 0.5)
+                    : (Math.Max(r, Math.Max(g, b)) * 255 + alpha / 2) / alpha;
+                var amount = lift[Math.Min(255, key)];
                 if (amount == 0) continue;
                 pixels[i] = Lean(b, Background.B, alpha, amount);
                 pixels[i + 1] = Lean(g, Background.G, alpha, amount);

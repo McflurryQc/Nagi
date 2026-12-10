@@ -6,41 +6,6 @@
 
     <BooleanToVisibilityConverter x:Key="NagiGamePageShown" />
 
-    <!-- Chips and the round button sit straight on the art: a light ink tint, not glass, which follows Home's art only. -->
-    <Style x:Key="NagiGamePageChipStyle" TargetType="Border">
-        <Setter Property="Height" Value="34" />
-        <Setter Property="CornerRadius" Value="19" />
-        <Setter Property="Padding" Value="16,0" />
-        <Setter Property="Margin" Value="0,0,8,0" />
-        <Setter Property="Background" Value="#24FFFFFF" />
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource NagiInkBrush}" />
-        <Setter Property="TextElement.FontFamily" Value="{DynamicResource NagiFont}" />
-        <Setter Property="TextElement.FontSize" Value="{DynamicResource NagiTextLabel}" />
-        <Setter Property="TextElement.FontWeight" Value="ExtraBold" />
-    </Style>
-
-    <Style x:Key="NagiGamePageRoundStyle" TargetType="Button">
-        <Setter Property="Focusable" Value="True" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Grid>
-                        <Border Width="64" Height="64" CornerRadius="{DynamicResource NagiIconButtonRadius}" Background="#24FFFFFF">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <Border x:Name="Ring" Margin="-6" CornerRadius="38" Visibility="Collapsed"
-                                BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsFocused" Value="True">
-                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
 
     <!-- Playnite's own buttons, shown when Nagi Core is not there to put Nagi's in their place. -->
     <Style x:Key="NagiGamePagePlayniteButtonStyle" TargetType="ButtonEx">
@@ -230,7 +195,7 @@
                                 <!-- Nagi Core plays the page's entrance on these parts: the title first, the facts just after. -->
                                 <StackPanel x:Name="NagiInfoTitle">
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                                        <Border x:Name="Badge" Style="{StaticResource NagiGamePageChipStyle}" Width="34" Padding="0">
+                                        <Border x:Name="Badge" Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0" Width="34" Padding="0">
                                             <Grid Width="20" Height="20">
                                                 <Path x:Name="BadgeLogo" Data="{Binding Info.Badge}" Style="{DynamicResource NagiPlatformIconStyle}"
                                                       Width="20" Height="20" />
@@ -239,36 +204,20 @@
                                                 </Viewbox>
                                             </Grid>
                                         </Border>
-                                        <Border Style="{StaticResource NagiGamePageChipStyle}">
-                                            <TextBlock Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold" Text="{Binding InstallText}" VerticalAlignment="Center" />
+                                        <Border Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0">
+                                            <TextBlock Text="{Binding InstallText}" VerticalAlignment="Center" />
                                         </Border>
-                                        <Border x:Name="Players" Style="{StaticResource NagiGamePageChipStyle}" Padding="12,0">
+                                        <Border x:Name="Players" Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0" Padding="12,0">
                                             <StackPanel Orientation="Horizontal">
                                                 <Viewbox Width="18" Height="18" VerticalAlignment="Center">
                                                     <Path Data="{DynamicResource NagiIconUsers}" Style="{DynamicResource NagiIconStyle}" />
                                                 </Viewbox>
-                                                <TextBlock Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold" Text="{Binding Info.Players}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Info.Players}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </Border>
-                                        <Border x:Name="PlayingNow" Padding="0" Background="Transparent">
-                                            <Border.Style>
-                                                <Style TargetType="Border" BasedOn="{StaticResource NagiGamePageChipStyle}">
-                                                    <Setter Property="TextElement.Foreground" Value="{DynamicResource NagiSuccessBrush}" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding Info.PlayingNow}" Value="{x:Null}">
-                                                            <Setter Property="Visibility" Value="Collapsed" />
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding Info.PlayingNow.HasCount}" Value="False">
-                                                            <Setter Property="Opacity" Value="0" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Border.Style>
-                                            <Grid>
-                                                <Border CornerRadius="19" Background="{DynamicResource NagiSuccessBrush}" Opacity="0.18" />
-                                                <ContentControl Content="{Binding Info.PlayingNow}" ContentTemplate="{DynamicResource NagiPlayingNowTemplate}"
-                                                                Focusable="False" IsTabStop="False" VerticalAlignment="Center" Margin="16,0" />
-                                            </Grid>
+                                        <Border x:Name="PlayingNow" Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0">
+                                            <ContentControl Content="{Binding Info.PlayingNow}" ContentTemplate="{DynamicResource NagiPlayingNowTemplate}"
+                                                            Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
                                         </Border>
                                     </StackPanel>
                                     <TextBlock x:Name="Name" Text="{Binding Info.Name}" Style="{DynamicResource NagiTitleText}"
@@ -293,11 +242,11 @@
                                             <ScaleTransform ScaleX="0.875" ScaleY="0.875" />
                                         </StackPanel.LayoutTransform>
                                         <Button x:Name="NagiGamePageMain" Style="{DynamicResource NagiMainActionStyle}" Content="{Binding Info.MainAction}" />
-                                        <Button x:Name="NagiGamePageTrailer" Style="{StaticResource NagiGamePageRoundStyle}" Margin="16,0,0,0"
+                                        <Button x:Name="NagiGamePageTrailer" Style="{DynamicResource NagiGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
                                                 Visibility="{Binding Info.TrailerVisibility}" AutomationProperties.Name="{DynamicResource NagiSayTrailer}">
                                             <Path Data="{DynamicResource NagiIconFilm}" Style="{DynamicResource NagiIconStyle}" />
                                         </Button>
-                                        <Button x:Name="NagiGamePageGameMenu" Style="{StaticResource NagiGamePageRoundStyle}" Margin="16,0,0,0"
+                                        <Button x:Name="NagiGamePageGameMenu" Style="{DynamicResource NagiGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
                                                 AutomationProperties.Name="{DynamicResource NagiSayGameSettings}">
                                             <Path Data="{DynamicResource NagiIconSettings}" Style="{DynamicResource NagiIconStyle}" />
                                         </Button>
@@ -312,8 +261,7 @@
                                     <!-- LB and RB change tabs; the tabs never take focus, but a click picks one. -->
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Button Style="{DynamicResource NagiFilterChipStyle}" Content="{Binding Label}" Command="{Binding Pick}"
-                                                    Focusable="False" Height="40" FontSize="{DynamicResource NagiTextLabel}" Padding="16,0" />
+                                            <Button Style="{DynamicResource NagiShelfChipStyle}" Command="{Binding Pick}" Focusable="False" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -955,6 +903,12 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.Info.Players, ElementName=NagiGamePage}" Value="{x:Null}">
                             <Setter TargetName="Players" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.Info.PlayingNow, ElementName=NagiGamePage}" Value="{x:Null}">
+                            <Setter TargetName="PlayingNow" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.Info.PlayingNow.HasCount, ElementName=NagiGamePage}" Value="False">
+                            <Setter TargetName="PlayingNow" Property="Opacity" Value="0" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.Info.HasLogo, ElementName=NagiGamePage}" Value="True">
                             <Setter TargetName="Name" Property="Visibility" Value="Collapsed" />

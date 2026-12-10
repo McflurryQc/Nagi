@@ -103,6 +103,21 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void LightGlassKeepsSaturatedArtVisibleOnALightPalette()
+        {
+            var palette = Load("catppuccin-latte");
+            var tint = AppearancePublisher.LightGlass(palette);
+            Assert.Equal(107, tint.A);
+
+            var pixels = new byte[] { 225, 180, 90, 255 };
+            var tone = GlassTone.For(palette, tint, AppearancePublisher.CardGlass(palette));
+            tone.Apply(pixels);
+            var through = Contrast.Over(tint, Color.FromRgb(pixels[2], pixels[1], pixels[0]));
+            Assert.True(through.B - through.R >= 30, $"The glass washed out the blue art to {through}.");
+            AssertText(palette, through, "light glass over blue art");
+        }
+
+        [Fact]
         public void ToneLeavesDarkArtAloneAndLeansOnlyBrightArtOnADarkPalette()
         {
             var nagi = Load("nagi");
