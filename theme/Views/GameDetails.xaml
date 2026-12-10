@@ -131,8 +131,7 @@
                                     </Style>
                                 </Control.Style>
                             </Control>
-                            <Grid Width="1248" Height="702" HorizontalAlignment="Right" VerticalAlignment="Top" ClipToBounds="True"
-                                  OpacityMask="{DynamicResource NagiArtMask}">
+                            <Grid Style="{DynamicResource NagiFixedGameArtFrameStyle}">
                                 <FadeImage x:Name="PART_ImageBackground" Stretch="UniformToFill" />
                             </Grid>
                         </Grid>

@@ -67,6 +67,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(18, settings.Corners);
             Assert.Equal(MotionStyle.Fluid, settings.Motion);
             Assert.False(settings.PerformanceMode);
+            Assert.False(settings.FullScreenGameArt);
             Assert.True(settings.Clock);
             Assert.Equal(TabSource.Nagi, settings.TabSource);
             Assert.Equal("JumpBackIn", settings.DefaultShelf);
@@ -77,6 +78,28 @@ namespace Nagi.Core.Tests
             Assert.True(settings.InterfaceSounds);
             Assert.True(settings.StartupSound);
             Assert.True(settings.Timeline);
+        }
+
+        [Fact]
+        public void FullScreenGameArtSwitchUsesTheProfileAndDefaultsToOffInOlderFiles()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"Corners\":12}");
+            var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
+            store.Load();
+            var look = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Look");
+            var row = look.Rows.Single(setting => setting.Label == "Display game art full screen");
+            row.Refresh(store.Current);
+
+            Assert.False(store.Current.FullScreenGameArt);
+            Assert.Equal(false, row.DefaultValue);
+            ((ISettingsSource)store).Update(row, row.Stepped(1));
+            Assert.True(store.Current.FullScreenGameArt);
+
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.False(store.Current.FullScreenGameArt);
+            store.SwitchTo(FilePath);
+            Assert.True(store.Current.FullScreenGameArt);
         }
 
         [Fact]

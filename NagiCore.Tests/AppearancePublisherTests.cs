@@ -82,6 +82,23 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void PublishesFullScreenGameArtWhenTheSettingChanges()
+        {
+            var (resources, publisher) = NewPublisher();
+            var settings = new NagiSettings();
+            publisher.Apply(settings);
+            Assert.False((bool)resources["NagiFullScreenGameArt"]);
+
+            settings.FullScreenGameArt = true;
+            publisher.Apply(settings);
+            Assert.True((bool)resources["NagiFullScreenGameArt"]);
+
+            settings.FullScreenGameArt = false;
+            publisher.Apply(settings);
+            Assert.False((bool)resources["NagiFullScreenGameArt"]);
+        }
+
+        [Fact]
         public void PublishesTheCornerRadius()
         {
             var (resources, publisher) = NewPublisher();

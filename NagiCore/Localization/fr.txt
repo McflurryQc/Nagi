@@ -248,6 +248,12 @@ Mode performance
 Solid panels instead of blurred glass, for streaming or older PCs.
 Des panneaux pleins au lieu du verre flouté, pour le streaming ou les PC plus anciens.
 
+Display game art full screen
+Afficher l’image du jeu en plein écran
+
+Fill the screen with the selected game's artwork.
+Remplir l’écran avec l’image du jeu sélectionné.
+
 Clock
 Horloge
 

@@ -413,6 +413,8 @@ namespace Nagi.Core
                         Options<MotionStyle>("Fluid", "Calm", "Snappy", "Reduced")),
                     SettingRow.Switch("Performance mode", "Solid panels instead of blurred glass, for streaming or older PCs.",
                         s => s.PerformanceMode, (s, v) => s.PerformanceMode = v),
+                    SettingRow.Switch("Display game art full screen", "Fill the screen with the selected game's artwork.",
+                        s => s.FullScreenGameArt, (s, v) => s.FullScreenGameArt = v),
                     SettingRow.Switch("Clock", "Show the time in the top bar.", s => s.Clock, (s, v) => s.Clock = v),
                     SettingRow.Switch("Controller battery", "Show the controller's charge in the top bar.", s => s.ControllerBattery,
                         (s, v) => s.ControllerBattery = v),
