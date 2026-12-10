@@ -173,7 +173,8 @@ namespace Nagi.Core
                 shell.Streams = streams;
                 trailer = new TrailerPlayer(live, new MusicHold(api), () => Settings.Current.ButtonStyle);
                 shell.Trailer = trailer;
-                pauser = new GamePauser(running, () => Settings.Current.PauseOnGuide, id => api.Database.Games.Get(id)?.InstallDirectory);
+                running.InstallFolder = id => api.Database.Games.Get(id)?.InstallDirectory;
+                pauser = new GamePauser(running, () => Settings.Current.PauseOnGuide);
                 shell.Pauser = pauser;
                 quickMenu.Pauser = pauser;
                 runningView.Pauser = pauser;
