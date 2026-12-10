@@ -304,19 +304,7 @@
                 <RowDefinition Height="25*" />
             </Grid.RowDefinitions>
             <Grid x:Name="NagiHomeArtFades" Grid.Column="1">
-                <Grid.OpacityMask>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                        <GradientStop Color="Transparent" Offset="0" />
-                        <GradientStop Color="Black" Offset="0.48" />
-                    </LinearGradientBrush>
-                </Grid.OpacityMask>
-                <Grid x:Name="NagiArtFrame" ClipToBounds="True">
-                    <Grid.OpacityMask>
-                        <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
-                            <GradientStop Color="Transparent" Offset="0" />
-                            <GradientStop Color="Black" Offset="0.52" />
-                        </LinearGradientBrush>
-                    </Grid.OpacityMask>
+                <Grid x:Name="NagiArtFrame" ClipToBounds="True" OpacityMask="{DynamicResource NagiArtMask}">
                     <Grid x:Name="NagiArtZoom" RenderTransformOrigin="0.5,0.5">
                         <Grid.RenderTransform>
                             <ScaleTransform ScaleX="1" ScaleY="1" />
@@ -2899,21 +2887,8 @@
                         </Style>
                     </Control.Style>
                 </Control>
-                <Grid Grid.Column="1" ClipToBounds="True">
-                    <Grid.OpacityMask>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                            <GradientStop Color="Transparent" Offset="0" />
-                            <GradientStop Color="Black" Offset="0.48" />
-                        </LinearGradientBrush>
-                    </Grid.OpacityMask>
-                    <Image Source="{Binding Art}" Stretch="UniformToFill">
-                        <Image.OpacityMask>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Color="Black" Offset="0.38" />
-                                <GradientStop Color="Transparent" Offset="1" />
-                            </LinearGradientBrush>
-                        </Image.OpacityMask>
-                    </Image>
+                <Grid Grid.Column="1" ClipToBounds="True" OpacityMask="{DynamicResource NagiArtMask}">
+                    <Image Source="{Binding Art}" Stretch="UniformToFill" />
                     <Rectangle Fill="{DynamicResource NagiBackgroundBrush}" Opacity="0.6" />
                 </Grid>
             </Grid>
@@ -3545,21 +3520,9 @@
                      IsFocused mark focus; Zone Viewer shows one screenshot on the whole screen. -->
                 <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiStorePage" DataContext="{Binding Page}" Visibility="{Binding Tag.StorePageVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}">
                     <Control Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" IsHitTestVisible="False" />
-                    <Grid Width="1248" Height="702" HorizontalAlignment="Right" VerticalAlignment="Top" ClipToBounds="True">
-                        <Grid.OpacityMask>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                <GradientStop Color="Transparent" Offset="0" />
-                                <GradientStop Color="Black" Offset="0.48" />
-                            </LinearGradientBrush>
-                        </Grid.OpacityMask>
-                        <Image Source="{Binding Background}" Stretch="UniformToFill">
-                            <Image.OpacityMask>
-                                <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
-                                    <GradientStop Color="Transparent" Offset="0" />
-                                    <GradientStop Color="Black" Offset="0.52" />
-                                </LinearGradientBrush>
-                            </Image.OpacityMask>
-                        </Image>
+                    <Grid Width="1248" Height="702" HorizontalAlignment="Right" VerticalAlignment="Top" ClipToBounds="True"
+                          OpacityMask="{DynamicResource NagiArtMask}">
+                        <Image Source="{Binding Background}" Stretch="UniformToFill" />
                     </Grid>
 
                     <DockPanel Margin="96,150,96,0">
@@ -4517,19 +4480,7 @@
                                         <ColumnDefinition Width="65*" />
                                     </Grid.ColumnDefinitions>
                                     <Grid x:Name="NagiLibraryArtFades" Grid.Column="1">
-                                        <Grid.OpacityMask>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                <GradientStop Color="Transparent" Offset="0" />
-                                                <GradientStop Color="Black" Offset="0.48" />
-                                            </LinearGradientBrush>
-                                        </Grid.OpacityMask>
-                                        <Grid x:Name="NagiLibraryArtFrame" ClipToBounds="True">
-                                            <Grid.OpacityMask>
-                                                <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
-                                                    <GradientStop Color="Transparent" Offset="0" />
-                                                    <GradientStop Color="Black" Offset="0.52" />
-                                                </LinearGradientBrush>
-                                            </Grid.OpacityMask>
+                                        <Grid x:Name="NagiLibraryArtFrame" ClipToBounds="True" OpacityMask="{DynamicResource NagiArtMask}">
                                             <FadeImage x:Name="PART_ImageBackground" Stretch="UniformToFill"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        Width="{Binding ActualWidth, ElementName=NagiLibraryArtFrame}"
