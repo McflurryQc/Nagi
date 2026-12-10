@@ -383,10 +383,52 @@
     <sys:Double x:Key="NagiSpace4">32</sys:Double>
     <sys:Double x:Key="NagiSpace6">48</sys:Double>
     <sys:Double x:Key="NagiSpace8">64</sys:Double>
-    <Thickness x:Key="NagiScreenMargin">72</Thickness>
+
+    <Style x:Key="NagiDisplayText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource NagiTextDisplay}" />
+        <Setter Property="FontWeight" Value="ExtraBold" />
+    </Style>
+
+    <Style x:Key="NagiTitleText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource NagiTextTitle}" />
+        <Setter Property="FontWeight" Value="ExtraBold" />
+    </Style>
+
+    <Style x:Key="NagiHeadingText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource NagiTextHeading}" />
+        <Setter Property="FontWeight" Value="ExtraBold" />
+    </Style>
+
+    <Style x:Key="NagiBodyText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource NagiTextBody}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style x:Key="NagiLabelText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource NagiTextLabel}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style x:Key="NagiCaptionText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource NagiTextCaption}" />
+        <Setter Property="FontWeight" Value="ExtraBold" />
+    </Style>
+
+    <Thickness x:Key="NagiScreenMargin">96</Thickness>
+    <sys:Double x:Key="NagiScreenEdge">96</sys:Double>
+    <Thickness x:Key="NagiHintsMargin">0,0,96,32</Thickness>
+    <sys:Double x:Key="NagiOverviewTop">140</sys:Double>
+    <Thickness x:Key="NagiOverviewMargin">96,140,96,0</Thickness>
     <Thickness x:Key="NagiTopBarMargin">56,28,56,0</Thickness>
 
     <CornerRadius x:Key="NagiCornerRadius">18</CornerRadius>
+    <CornerRadius x:Key="NagiCornerRadiusInner">10</CornerRadius>
     <sys:Double x:Key="NagiCornerSize">18</sys:Double>
     <!-- WPF turns a radius above half the height into an ellipse, so a pill's radius is half its own height. -->
     <sys:Double x:Key="NagiPillHeight">44</sys:Double>
