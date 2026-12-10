@@ -16,23 +16,30 @@ namespace Nagi.Core
         private bool isFocused;
         private int unread;
         private ImageSource art;
+        private string line;
+        private string offlineLine;
 
         public FriendTile(SteamFriend friend, FriendFace face, DateTime now)
         {
             Friend = friend;
             Face = face;
-            Line = FriendsText.StateLine(friend, now);
-            OfflineLine = IsOffline ? FriendsText.OfflineLine(friend, now) : null;
+            Age(now);
         }
 
         public SteamFriend Friend { get; }
         public FriendFace Face { get; }
         public string Name => Face.Name;
-        public string Line { get; }
+        public string Line { get => line; private set => Set(ref line, value); }
         public bool InGame => Friend.InGame;
         public bool IsOffline => !Friend.IsOnline;
         public int Span => InGame ? 2 : 1;
-        public string OfflineLine { get; }
+        public string OfflineLine { get => offlineLine; private set => Set(ref offlineLine, value); }
+
+        internal void Age(DateTime now)
+        {
+            Line = FriendsText.StateLine(Friend, now);
+            OfflineLine = IsOffline ? FriendsText.OfflineLine(Friend, now) : null;
+        }
         public ImageSource Art { get => art; set => Set(ref art, value); }
 
         public int Unread
@@ -310,6 +317,7 @@ namespace Nagi.Core
         private readonly FriendTileArt tileArt;
         private readonly PictureCache<Task<ImageSource>> profileBackgrounds = new PictureCache<Task<ImageSource>>(32);
         private readonly FriendsModel model = new FriendsModel();
+        internal FriendsModel Model => model;
         private ContentControl host;
         private FrameworkElement focusElement;
         private FriendsFocus focus = FriendsFocus.Tile;
@@ -391,10 +399,21 @@ namespace Nagi.Core
             if (!shown) Close();
         }
 
+        // Rebuilding every tile is what made Friends slow to slide in, so an unchanged list keeps its tiles and only their
+        // times and unread marks move on.
         internal void RefreshAfterSwitch()
         {
             awaitingRefresh = false;
-            Refresh(true);
+            if (shownSignature == null || shownSignature != CurrentSignature())
+            {
+                Refresh(true);
+                return;
+            }
+
+            var now = DateTime.Now;
+            foreach (var tile in model.Tiles) tile.Age(now);
+            ShowUnread();
+            ShowFocus();
         }
 
         // Coming from another section the template may not be applied yet, so the focus waits for it.
@@ -650,9 +669,9 @@ namespace Nagi.Core
         private void Refresh(bool force)
         {
             if (awaitingRefresh || (!IsShown && !force)) return;
-            var friends = steam.SignedIn ? steam.Friends.List() : new List<SteamFriend>();
+            var friends = Friends();
             var state = steam.Connection.State;
-            var signature = Signature(friends, state, steam.Connection.ChosenStatus);
+            var signature = Signature(friends);
             if (!force && signature == shownSignature)
             {
                 if (model.ProfileOpen)
@@ -707,8 +726,16 @@ namespace Nagi.Core
             foreach (var tile in model.Tiles) tile.Unread = steam.Chat.Unread(tile.Friend.SteamId);
         }
 
-        private static string Signature(List<SteamFriend> friends, SteamState state, int chosen) =>
-            state + "|" + chosen + "|" + string.Join(";", friends.Select(f => f.SteamId + ":" + f.Name + ":" + f.State + ":" + f.StateKnown + ":" + f.AppId + ":" + f.GameName + ":" + f.AvatarUrl + ":" + f.LastOnline?.Ticks));
+        private List<SteamFriend> Friends() => steam.SignedIn ? steam.Friends.List() : new List<SteamFriend>();
+
+        private string CurrentSignature() => Signature(Friends());
+
+        private string Signature(List<SteamFriend> friends)
+        {
+            var self = steam.SignedIn ? steam.Friends.Self() : null;
+            return steam.SignedIn + "|" + steam.Friends.HasList + "|" + steam.Connection.State + "|" + steam.Connection.ChosenStatus + "|" + self?.Name + ":" + self?.AvatarUrl + "|"
+                + string.Join(";", friends.Select(f => f.SteamId + ":" + f.Name + ":" + f.State + ":" + f.StateKnown + ":" + f.AppId + ":" + f.GameName + ":" + f.AvatarUrl + ":" + f.LastOnline?.Ticks));
+        }
 
         private void ShowFocus()
         {
