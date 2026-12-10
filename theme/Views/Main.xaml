@@ -212,13 +212,13 @@
                                     <DataTemplate>
                                         <Grid>
                                             <Grid.RowDefinitions>
-                                                <RowDefinition Height="32" />
+                                                <RowDefinition Height="40" />
                                                 <RowDefinition Height="253" />
                                                 <RowDefinition Height="32" />
                                             </Grid.RowDefinitions>
                                             <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" Foreground="{DynamicResource NagiMutedInkBrush}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
                                             <ListBox x:Name="NagiActivityShelf" Grid.Row="1" Margin="-8,-12,0,-10" ItemsSource="{Binding Tiles}" Style="{StaticResource NagiActivityShelfStyle}" />
-                                            <ContentPresenter Grid.Row="2" Content="{Binding}" ContentTemplate="{StaticResource NagiFocusLineTemplate}" VerticalAlignment="Top" Margin="0,8,0,0" />
+                                            <ContentPresenter Grid.Row="2" Content="{Binding}" ContentTemplate="{StaticResource NagiFocusLineTemplate}" VerticalAlignment="Top" Margin="0,4,0,0" />
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
