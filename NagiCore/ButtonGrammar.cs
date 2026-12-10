@@ -14,6 +14,7 @@ namespace Nagi.Core
     public static class ButtonGrammar
     {
         public const int HoldMs = 500;
+        public const int FastRepeatMs = 50;
 
         public static NagiAction ActionFor(PadButton button)
         {
@@ -51,7 +52,7 @@ namespace Nagi.Core
         {
             if (heldMs < 400) return 0;
             if (heldMs < 600) return 1 + (int)((heldMs - 400) / 100);
-            return 3 + (int)((heldMs - 600) / 50);
+            return 3 + (int)((heldMs - 600) / FastRepeatMs);
         }
 
         public static PadButton FromController(ControllerInput input)

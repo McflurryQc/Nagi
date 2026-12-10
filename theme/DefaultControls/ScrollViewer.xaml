@@ -113,5 +113,4 @@
         </Setter>
     </Style>
 
-    <Style TargetType="ScrollViewerEx" BasedOn="{StaticResource {x:Type ScrollViewer}}" />
 </ResourceDictionary>

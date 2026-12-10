@@ -682,8 +682,8 @@
                                               Visibility="{Binding DataContext.Screenshots.ViewerOpen, ElementName=NagiGamePage, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}" />
                         </Grid>
 
-                        <ScrollViewerEx x:Name="PART_ScrollHtmlDescription" Grid.Row="2" Grid.Column="1"
-                                        CustomScrollAmount="42" VerticalScrollBarVisibility="Hidden" Focusable="False">
+                        <ScrollViewer x:Name="PART_ScrollHtmlDescription" Grid.Row="2" Grid.Column="1"
+                                      VerticalScrollBarVisibility="Hidden" Focusable="False">
                             <Grid>
                                 <Grid.Resources>
                                     <Style TargetType="HtmlTextView">
@@ -699,7 +699,7 @@
                                 <HtmlTextView x:Name="AboutDescription" Visibility="Collapsed" PartialLoadEnabled="False"
                                               TemplatePath="{ThemeFile 'DescriptionView.html'}" HtmlText="{Binding DataContext.Description, ElementName=NagiGamePage}" />
                             </Grid>
-                        </ScrollViewerEx>
+                        </ScrollViewer>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger SourceName="NagiGamePage" Property="Visibility" Value="Visible">

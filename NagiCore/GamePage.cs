@@ -314,7 +314,7 @@ namespace Nagi.Core
                     break;
                 case NagiAction.MoveUp:
                 case NagiAction.MoveDown:
-                    if (acts && model.Tab == GamePageTab.About) glide?.Step(input.Action == NagiAction.MoveDown ? 1 : -1);
+                    if (acts && model.Tab == GamePageTab.About) glide?.Step(input.Action == NagiAction.MoveDown ? 1 : -1, !press);
                     break;
                 case NagiAction.Confirm:
                     if (press) Activate(actionIndex);
@@ -680,7 +680,7 @@ namespace Nagi.Core
             this.motion = motion;
         }
 
-        public void Step(int direction)
+        public void Step(int direction, bool repeating = false)
         {
             var from = scroller.VerticalOffset;
             if (Math.Abs(target - from) > scroller.ViewportHeight) target = from;
@@ -692,8 +692,12 @@ namespace Nagi.Core
                 return;
             }
 
-            var glide = motion.Paced(new DoubleAnimation(from, target, motion.Profile.Move) { EasingFunction = motion.MoveEase });
-            scroller.BeginAnimation(OffsetProperty, glide);
+            // A held direction restarts the glide every repeat: an ease-out would surge and slow each time, while a linear
+            // glide over two repeat intervals settles at one steady speed.
+            var glide = repeating
+                ? new DoubleAnimation(from, target, new Duration(TimeSpan.FromMilliseconds(2 * ButtonGrammar.FastRepeatMs)))
+                : new DoubleAnimation(from, target, motion.Profile.Move) { EasingFunction = motion.MoveEase };
+            scroller.BeginAnimation(OffsetProperty, motion.Paced(glide));
         }
 
         public void GlideTo(double offset)
