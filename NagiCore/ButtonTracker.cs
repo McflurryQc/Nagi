@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Nagi.Core
 {
-    public enum InputKind { Press, Repeat, Hold, Release }
+    public enum InputKind { Press, Repeat, Release }
 
     public enum InputSource { Controller, Keyboard }
 
@@ -40,18 +40,12 @@ namespace Nagi.Core
             public double Since;
             public bool Taken;
             public int Repeats;
-            public bool HoldSent;
         }
 
         private readonly Dictionary<PadButton, Held> held = new Dictionary<PadButton, Held>();
         private readonly Func<NagiInput, bool> deliver;
-        private readonly Func<PadButton, bool> owned;
 
-        public ButtonTracker(Func<NagiInput, bool> deliver, Func<PadButton, bool> owned)
-        {
-            this.deliver = deliver;
-            this.owned = owned;
-        }
+        public ButtonTracker(Func<NagiInput, bool> deliver) => this.deliver = deliver;
 
         public bool AnyHeld => held.Count > 0;
 
@@ -62,9 +56,7 @@ namespace Nagi.Core
 
             var state = new Held { Source = source, Since = nowMs };
             held[button] = state;
-            state.Taken = ButtonGrammar.HoldActionFor(button) != NagiAction.None
-                ? owned(button)
-                : deliver(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Press, source));
+            state.Taken = deliver(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Press, source));
             return state.Taken;
         }
 
@@ -75,8 +67,6 @@ namespace Nagi.Core
 
             Tick(nowMs, false);
             held.Remove(button);
-            if (ButtonGrammar.HoldActionFor(button) != NagiAction.None && !state.HoldSent)
-                deliver(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Press, source));
             deliver(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Release, source));
             return state.Taken;
         }
@@ -92,13 +82,6 @@ namespace Nagi.Core
                 var button = pair.Key;
                 var state = pair.Value;
                 var heldMs = nowMs - state.Since;
-                var holdAction = ButtonGrammar.HoldActionFor(button);
-                if (holdAction != NagiAction.None && !state.HoldSent && heldMs >= ButtonGrammar.HoldMs)
-                {
-                    state.HoldSent = true;
-                    deliver(new NagiInput(button, holdAction, InputKind.Hold, state.Source));
-                }
-
                 if (!repeat || !state.Taken || !ButtonGrammar.Repeats(button)) continue;
                 var due = ButtonGrammar.RepeatsDue(heldMs);
                 if (state.Repeats >= due) continue;

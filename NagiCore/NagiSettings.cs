@@ -46,6 +46,7 @@ namespace Nagi.Core
         public HltbTimes HltbTimes { get; set; } = HltbTimes.MainStory;
         public bool PlayersOnline { get; set; } = true;
         public bool Timeline { get; set; } = true;
+        public bool PauseOnGuide { get; set; } = true;
         public bool FriendOnlinePopUps { get; set; }
         public bool FriendGamePopUps { get; set; } = true;
         public bool FriendMessagePopUps { get; set; } = true;

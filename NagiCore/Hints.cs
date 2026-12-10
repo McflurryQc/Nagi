@@ -118,9 +118,9 @@ namespace Nagi.Core
                     return new List<Hint>
                     {
                         On(PadButton.A, "Open"), On(PadButton.X, "Game settings"), On(PadButton.Y, "Search"), Tabs("Filters"),
-                        On(PadButton.Start, "Sort"), On(PadButton.View, "Home")
+                        On(PadButton.View, "Sort")
                     };
-                case HintPlace.LibraryEmpty: return new List<Hint> { Tabs("Filters"), On(PadButton.Start, "Sort"), On(PadButton.View, "Home") };
+                case HintPlace.LibraryEmpty: return new List<Hint> { Tabs("Filters"), On(PadButton.View, "Sort") };
                 case HintPlace.LibrarySort: return new List<Hint> { On(PadButton.A, "Sort"), On(PadButton.B, "Back") };
                 case HintPlace.LibraryRail: return new List<Hint> { On(PadButton.A, "Jump"), On(PadButton.B, "Back") };
                 case HintPlace.TopBar:
@@ -159,19 +159,19 @@ namespace Nagi.Core
                 case HintPlace.WallpaperPicker: return new List<Hint> { On(PadButton.A, "Use"), On(PadButton.B, "Back") };
                 case HintPlace.ThemesEditing: return new List<Hint> { On(PadButton.A, "Keep"), On(PadButton.B, "Cancel") };
                 case HintPlace.Friends: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.X, "Message"), On(PadButton.View, "Home") };
-                case HintPlace.Trophies: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.Start, "Sort"), On(PadButton.View, "Home") };
+                case HintPlace.Trophies: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.View, "Sort") };
                 case HintPlace.TrophiesEmpty: return new List<Hint> { On(PadButton.View, "Home") };
                 case HintPlace.Activity: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.View, "Home") };
                 case HintPlace.ActivityEmpty: return new List<Hint> { On(PadButton.View, "Home") };
                 case HintPlace.TrophiesOrder: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
                 case HintPlace.AchievementsPage:
                 case HintPlace.AchievementsPageHidden:
-                    hints = new List<Hint> { On(PadButton.A, "Details"), On(PadButton.X, "Game page"), On(PadButton.Start, "Show"), On(PadButton.B, "Back") };
+                    hints = new List<Hint> { On(PadButton.A, "Details"), On(PadButton.X, "Game page"), On(PadButton.View, "Show"), On(PadButton.B, "Back") };
                     if (place == HintPlace.AchievementsPageHidden) hints.Insert(2, On(PadButton.Y, "Reveal"));
                     return hints;
                 case HintPlace.GamePageTrophies:
                 case HintPlace.GamePageTrophiesHidden:
-                    hints = new List<Hint> { On(PadButton.A, "Details"), On(PadButton.Start, "Show"), Tabs("Tabs"), On(PadButton.B, "Back") };
+                    hints = new List<Hint> { On(PadButton.A, "Details"), On(PadButton.View, "Show"), Tabs("Tabs"), On(PadButton.B, "Back") };
                     if (place == HintPlace.GamePageTrophiesHidden) hints.Insert(1, On(PadButton.Y, "Reveal"));
                     return hints;
                 case HintPlace.GamePageTimelineCapture:
@@ -209,7 +209,7 @@ namespace Nagi.Core
                 case HintPlace.FriendProfileFailed: return new List<Hint> { On(PadButton.A, "Try again"), On(PadButton.X, "Message"), On(PadButton.B, "Back") };
                 case HintPlace.SteamSignIn: return new List<Hint> { On(PadButton.B, "Cancel") };
                 case HintPlace.SteamSignInFailed: return new List<Hint> { On(PadButton.A, "Try again"), On(PadButton.B, "Cancel") };
-                case HintPlace.ChatKeys: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.Start, "Send"), On(PadButton.View, "Open in Steam"), On(PadButton.B, "Back") };
+                case HintPlace.ChatKeys: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.View, "Open in Steam"), On(PadButton.B, "Back") };
                 case HintPlace.ChatReplies: return new List<Hint> { On(PadButton.A, "Send"), On(PadButton.View, "Open in Steam"), On(PadButton.B, "Back") };
                 case HintPlace.ChatMessages: return new List<Hint> { On(PadButton.LB, "Older"), On(PadButton.RB, "Newer"), On(PadButton.B, "Back") };
                 case HintPlace.ChatRetry: return new List<Hint> { On(PadButton.A, "Send again"), On(PadButton.B, "Back") };

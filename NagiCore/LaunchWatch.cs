@@ -17,9 +17,9 @@ namespace Nagi.Core
 {
     public static class LaunchText
     {
-        public static string Status(bool starting, string source)
+        public static string Status(bool starting, string source, PauseState pause = PauseState.None)
         {
-            if (!starting) return Words.Say("Running");
+            if (!starting) return pause == PauseState.Paused ? Words.Say("Paused") : pause == PauseState.Muted ? Words.Say("Muted") : Words.Say("Running");
             return string.IsNullOrWhiteSpace(source) ? Words.Say("Starting…") : Words.Say("Starting through {0}…", source);
         }
 

@@ -48,6 +48,7 @@ namespace Nagi.Core
         private StoreShops shops;
         private PopUps popUps;
         private readonly RunningGames running = new RunningGames();
+        private GamePauser pauser;
         private readonly HashSet<Guid> playing = new HashSet<Guid>();
 
         public override Guid Id => PluginId;
@@ -172,6 +173,15 @@ namespace Nagi.Core
                 shell.Streams = streams;
                 trailer = new TrailerPlayer(live, new MusicHold(api), () => Settings.Current.ButtonStyle);
                 shell.Trailer = trailer;
+                pauser = new GamePauser(running, () => Settings.Current.PauseOnGuide, id => api.Database.Games.Get(id)?.InstallDirectory);
+                shell.Pauser = pauser;
+                quickMenu.Pauser = pauser;
+                runningView.Pauser = pauser;
+                pauser.Changed += () =>
+                {
+                    quickMenu.RefreshStatus();
+                    runningView.Refresh();
+                };
                 home.Trailer = trailer;
                 page.Trailer = trailer;
                 trailer.Closed += shell.ShowHintsNow;
@@ -199,6 +209,8 @@ namespace Nagi.Core
                 shell.UseTrophies(new TrophiesScreen(api, live, trophies));
                 StartStore(api, app, live, version, storeClient, storePictures);
                 shell.UseActivity(new ActivityScreen(api, live, motion, glass.Follow));
+                shell.Running = running;
+                Input.Listen(shell.HandleGuide, shell.OwnsGuide);
                 sounds = new SoundBoard(Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId, "Audio"), api.Paths.ConfigurationPath);
                 sounds.Apply(Settings.Current);
                 var overTrailer = false;
@@ -224,6 +236,7 @@ namespace Nagi.Core
                 };
                 Settings.Changed += (s, e) =>
                 {
+                    if (!Settings.Current.PauseOnGuide) pauser.Resume("Pause games on Guide was turned off");
                     publishDisplay(Settings.Current);
                     var effective = streams.Effective(Settings.Current);
                     effectiveCoverSize = effective.CoverSize;
@@ -490,6 +503,7 @@ namespace Nagi.Core
             shell?.AfterGame();
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
+                pauser?.Stopped(args.Game.Id);
                 page?.RefreshAction();
                 sessionCard?.Stopped(args.Game.Id, args.ElapsedSeconds, cancelled);
             }));
@@ -498,6 +512,7 @@ namespace Nagi.Core
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
         {
             if (!active) return;
+            if (pauser != null) Application.Current?.Dispatcher.Invoke(new Action(pauser.Stop));
             shell?.Streams?.Dispose();
             steam?.Connection.Stop();
             settingsWatcher?.Dispose();

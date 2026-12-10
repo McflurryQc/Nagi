@@ -6,7 +6,7 @@ namespace Nagi.Core.Tests
     public class PressSoundsTests
     {
         private static InterfaceSound Sound(PadButton button, InputKind kind = InputKind.Press, bool quickMenuOpen = false) =>
-            PressSounds.For(new NagiInput(button, kind == InputKind.Hold ? ButtonGrammar.HoldActionFor(button) : ButtonGrammar.ActionFor(button), kind, InputSource.Controller), quickMenuOpen);
+            PressSounds.For(new NagiInput(button, ButtonGrammar.ActionFor(button), kind, InputSource.Controller), quickMenuOpen);
 
         [Theory]
         [InlineData(PadButton.Up)]
@@ -36,22 +36,16 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void GuideOpeningTheQuickMenuPlaysThePanelAndClosingItGoesBack()
+        public void StartOpeningTheQuickMenuPlaysThePanelAndClosingItGoesBack()
         {
-            Assert.Equal(InterfaceSound.Panel, Sound(PadButton.Guide, quickMenuOpen: true));
-            Assert.Equal(InterfaceSound.Back, Sound(PadButton.Guide, quickMenuOpen: false));
-        }
-
-        [Fact]
-        public void HoldingStartOpensTheQuickMenuWithThePanel()
-        {
-            Assert.Equal(InterfaceSound.Panel, Sound(PadButton.Start, InputKind.Hold, true));
+            Assert.Equal(InterfaceSound.Panel, Sound(PadButton.Start, quickMenuOpen: true));
+            Assert.Equal(InterfaceSound.Back, Sound(PadButton.Start, quickMenuOpen: false));
         }
 
         [Theory]
         [InlineData(PadButton.X)]
         [InlineData(PadButton.Y)]
-        [InlineData(PadButton.Start)]
+        [InlineData(PadButton.Guide)]
         [InlineData(PadButton.View)]
         public void OtherButtonsAreSilent(PadButton button)
         {

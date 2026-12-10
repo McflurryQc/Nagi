@@ -171,6 +171,14 @@ namespace Nagi.Core
 
     public static class QuickMenuText
     {
+        // "Playing · 1 h 12 min", or "Paused" or "Muted" in its place while Nagi holds the game.
+        public static string RunningStatus(PauseState pause, TimeSpan? elapsed)
+        {
+            if (!elapsed.HasValue) return pause == PauseState.Paused ? Words.Say("Paused") : pause == PauseState.Muted ? Words.Say("Muted") : Words.Say("Playing");
+            var time = MetaText.Duration((ulong)elapsed.Value.TotalSeconds);
+            return pause == PauseState.Paused ? Words.Say("Paused · {0}", time) : pause == PauseState.Muted ? Words.Say("Muted · {0}", time) : Words.Say("Playing · {0}", time);
+        }
+
         // In Nagi's language; Windows only sets the clock's format.
         public static string DateText(DateTime now) =>
             now.ToString("ddd", Words.Culture) + " " + now.ToString(Words.Culture.DateTimeFormat.MonthDayPattern, Words.Culture);
@@ -252,7 +260,7 @@ namespace Nagi.Core
     }
 
     // The Quick menu (NagiQuickMenuHost, shown through NagiLive.QuickMenuVisibility): a panel from the right with the clock,
-    // the running game, settings and power. Guide or holding Start opens it; B or Guide closes it. Focus is drawn from
+    // the running game, settings and power. Start opens it; B or Start closes it. Focus is drawn from
     // IsFocused, so the screen under it keeps its own focus and gets it back as it was.
     public sealed class QuickMenu
     {
@@ -422,14 +430,14 @@ namespace Nagi.Core
             return true;
         }
 
-        public bool Owns(PadButton button) => IsOpen || (button == PadButton.Guide || button == PadButton.Start) && available();
+        public bool Owns(PadButton button) => IsOpen || button == PadButton.Start && available();
 
         public bool Handle(NagiInput input)
         {
             if (!IsOpen)
             {
                 if (input.Action != NagiAction.QuickMenu || !available()) return false;
-                if (input.Kind == InputKind.Press || input.Kind == InputKind.Hold)
+                if (input.Kind == InputKind.Press)
                 {
                     if (host != null) Open();
                     else settings.Open();
@@ -438,7 +446,7 @@ namespace Nagi.Core
                 return true;
             }
 
-            var press = input.Kind == InputKind.Press || input.Kind == InputKind.Hold;
+            var press = input.Kind == InputKind.Press;
             if (!press && input.Kind != InputKind.Repeat) return true;
             if (ending) return true;
             if (input.Action == NagiAction.QuickMenu)
@@ -630,7 +638,7 @@ namespace Nagi.Core
             return true;
         }
 
-        private void Close()
+        public void Close()
         {
             if (!IsOpen) return;
             IsOpen = false;
@@ -670,11 +678,18 @@ namespace Nagi.Core
             follow?.Invoke(profile.Move.TimeSpan);
         }
 
+        public GamePauser Pauser { get; set; }
+
+        public void RefreshStatus()
+        {
+            if (IsOpen) ShowTime();
+        }
+
         private void ShowTime()
         {
             var now = DateTime.Now;
             var elapsed = running.Elapsed(runningId);
-            model.RunningStatus = elapsed.HasValue ? Words.Say("Playing · {0}", MetaText.Duration((ulong)elapsed.Value.TotalSeconds)) : Words.Say("Playing");
+            model.RunningStatus = QuickMenuText.RunningStatus(Pauser?.State ?? PauseState.None, elapsed);
             model.Time = TopBar.ClockText(now, TopBar.WindowsCulture());
             model.Date = QuickMenuText.DateText(now);
         }

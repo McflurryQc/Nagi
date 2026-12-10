@@ -18,9 +18,9 @@ namespace Nagi.Core.Tests
         [InlineData(PadButton.RB, NagiAction.NextTab)]
         [InlineData(PadButton.LT, NagiAction.PreviousSection)]
         [InlineData(PadButton.RT, NagiAction.NextSection)]
-        [InlineData(PadButton.Start, NagiAction.SortFilter)]
+        [InlineData(PadButton.Start, NagiAction.QuickMenu)]
         [InlineData(PadButton.View, NagiAction.SwitchScreen)]
-        [InlineData(PadButton.Guide, NagiAction.QuickMenu)]
+        [InlineData(PadButton.Guide, NagiAction.Guide)]
         [InlineData(PadButton.L3, NagiAction.JumpToFirst)]
         [InlineData(PadButton.R3, NagiAction.LetterJump)]
         [InlineData(PadButton.Right, NagiAction.MoveRight)]
@@ -41,10 +41,11 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void HoldingStartOpensTheQuickMenu()
+        public void StartOpensTheQuickMenuAndGuideIsItsOwn()
         {
-            Assert.Equal(NagiAction.QuickMenu, ButtonGrammar.HoldActionFor(PadButton.Start));
-            Assert.Equal(NagiAction.None, ButtonGrammar.HoldActionFor(PadButton.A));
+            Assert.Equal(NagiAction.QuickMenu, ButtonGrammar.ActionFor(PadButton.Start));
+            Assert.Equal(NagiAction.Guide, ButtonGrammar.ActionFor(PadButton.Guide));
+            Assert.Equal(NagiAction.SwitchScreen, ButtonGrammar.ActionFor(PadButton.View));
         }
 
         [Theory]
@@ -112,7 +113,7 @@ namespace Nagi.Core.Tests
             public bool Takes = true;
             public bool Listening = true;
 
-            public ButtonTracker Tracker() => new ButtonTracker(i => { Seen.Add(i); return Takes; }, b => Listening);
+            public ButtonTracker Tracker() => new ButtonTracker(i => { Seen.Add(i); return Listening && Takes; });
 
             public string[] Log => Seen.Select(i => $"{i.Button} {i.Kind} {i.Action}").ToArray();
         }
@@ -183,19 +184,16 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void TappingStartSortsAndHoldingItOpensTheQuickMenu()
+        public void StartActsOnPress()
         {
             var screen = new Screen();
             var tracker = screen.Tracker();
 
             Assert.True(tracker.Down(PadButton.Start, InputSource.Controller, 0));
-            Assert.Empty(screen.Seen);
-            tracker.Up(PadButton.Start, InputSource.Controller, 200);
-            tracker.Down(PadButton.Start, InputSource.Controller, 1000);
             tracker.Tick(1600);
             tracker.Up(PadButton.Start, InputSource.Controller, 1700);
 
-            Assert.Equal(new[] { "Start Press SortFilter", "Start Release SortFilter", "Start Hold QuickMenu", "Start Release SortFilter" }, screen.Log);
+            Assert.Equal(new[] { "Start Press QuickMenu", "Start Release QuickMenu" }, screen.Log);
         }
 
         [Fact]
@@ -218,7 +216,7 @@ namespace Nagi.Core.Tests
             Assert.True(tracker.Up(PadButton.Guide, InputSource.Controller, 90));
             Assert.False(tracker.Up(PadButton.Guide, InputSource.Controller, 95));
 
-            Assert.Equal(new[] { "Guide Press QuickMenu", "Guide Release QuickMenu" }, screen.Log);
+            Assert.Equal(new[] { "Guide Press Guide", "Guide Release Guide" }, screen.Log);
         }
 
         [Fact]
@@ -232,7 +230,7 @@ namespace Nagi.Core.Tests
             tracker.Tick(2000);
 
             Assert.False(tracker.AnyHeld);
-            Assert.Empty(screen.Seen);
+            Assert.Equal(new[] { "Start Press QuickMenu" }, screen.Log);
         }
     }
 }
