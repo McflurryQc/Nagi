@@ -80,6 +80,7 @@ namespace Nagi.Core
         private bool enabled = true;
         private GlassTone tone = GlassTone.None;
         private readonly ConditionalWeakTable<ImageDrawing, BitmapSource> untoned = new ConditionalWeakTable<ImageDrawing, BitmapSource>();
+        private int toneVersion;
 
         // fullPath turns a path relative to Playnite's library files into a full one.
         public GlassSurfaces(Dispatcher dispatcher, MotionPublisher motion, Func<string, string> fullPath)
@@ -123,11 +124,20 @@ namespace Nagi.Core
             {
                 tone = value ?? GlassTone.None;
                 PageGlass.Tone.Use(tone);
+                var version = ++toneVersion;
                 foreach (var drawing in current.Children.Concat(next.Children).OfType<DrawingGroup>().SelectMany(l => l.Children.OfType<ImageDrawing>()))
                 {
-                    if (untoned.TryGetValue(drawing, out var picture)) drawing.ImageSource = tone.Toned(picture);
+                    if (untoned.TryGetValue(drawing, out var picture)) Retone(drawing, picture, tone, version);
                 }
             }
+        }
+
+        // Toning goes over every pixel of the picture, some forty milliseconds: the Themes screen changes palette on the
+        // move, so it is done off the UI thread and the newest palette wins.
+        private async void Retone(ImageDrawing drawing, BitmapSource picture, GlassTone wanted, int version)
+        {
+            var toned = await Task.Run(() => wanted.Toned(picture));
+            if (version == toneVersion) drawing.ImageSource = toned;
         }
 
         public void Refresh()
