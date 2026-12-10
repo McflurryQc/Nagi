@@ -11,7 +11,6 @@ namespace Nagi.Core
     {
         private readonly ScrollViewer list;
         private readonly Func<bool> enabled;
-        private readonly Func<GlassTone> cardTone;
         private readonly Dictionary<Border, PaintedCard> painted = new Dictionary<Border, PaintedCard>();
         private readonly HashSet<Border> visible = new HashSet<Border>();
         private FrameworkElement source;
@@ -19,11 +18,10 @@ namespace Nagi.Core
         private DrawingGroup scene;
         private bool queued;
 
-        internal GlassCardList(ScrollViewer list, Func<bool> enabled, Func<GlassTone> cardTone)
+        internal GlassCardList(ScrollViewer list, Func<bool> enabled)
         {
             this.list = list;
             this.enabled = enabled;
-            this.cardTone = cardTone;
             list.IsVisibleChanged += (s, e) => Refresh();
             list.ScrollChanged += (s, e) => Queue();
             list.Unloaded += (s, e) => Clear();
@@ -105,7 +103,7 @@ namespace Nagi.Core
                     state = new PaintedCard { Scene = scene, Size = card.RenderSize };
                     var behind = new DrawingGroup { Transform = state.Transform };
                     behind.Children.Add(scene);
-                    card.Background = GlassSurfaces.MaterialBrush(card, behind, cardTone());
+                    card.Background = GlassSurfaces.MaterialBrush(card, behind);
                     painted[card] = state;
                 }
                 var scaleX = state.Size.Width / box.Width;
@@ -139,7 +137,7 @@ namespace Nagi.Core
         private static DrawingGroup Scene(FrameworkElement background)
         {
             var bounds = new Rect(background.RenderSize);
-            var fill = background.Name == "NagiCardBackdrop" ? PageGlass.Brush(background) : new VisualBrush(background) { Stretch = Stretch.Fill };
+            var fill = PageGlass.Brush(background);
             var result = new DrawingGroup();
             result.Children.Add(new GeometryDrawing(fill, null, new RectangleGeometry(bounds)));
             return result;

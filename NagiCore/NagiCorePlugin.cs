@@ -191,7 +191,7 @@ namespace Nagi.Core
                 StartFriends(api, app, live, settingsScreen);
                 shell.UseTrophies(new TrophiesScreen(api, live, trophies));
                 StartStore(api, app, live, version, storeClient, storePictures);
-                shell.UseActivity(new ActivityScreen(api, live, motion));
+                shell.UseActivity(new ActivityScreen(api, live, motion, glass.Follow));
                 sounds = new SoundBoard(Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId, "Audio"), api.Paths.ConfigurationPath);
                 sounds.Apply(Settings.Current);
                 Input.Delivering += sounds.Delivering;
@@ -366,8 +366,7 @@ namespace Nagi.Core
         {
             motion.Apply(settings);
             var palette = appearance.Apply(settings);
-            glass.LightTone = palette == null ? GlassTone.None : GlassTone.For(palette, palette.Colors["Glass"]);
-            glass.CardTone = palette == null ? GlassTone.None : GlassTone.For(palette, AppearancePublisher.CardGlass(palette));
+            glass.Tone = palette == null ? GlassTone.None : GlassTone.For(palette, AppearancePublisher.LightGlass(palette), AppearancePublisher.CardGlass(palette));
             glass.Enabled = !settings.PerformanceMode;
             glass.Refresh();
             NagiLog.Info($"Appearance: palette {palette?.Id ?? "none"} (asked {settings.Palette}), accent {(settings.Accent.Length > 0 ? settings.Accent : "from palette")}, corners {settings.Corners}, glass {(glass.Enabled ? "blurred" : "solid")}");

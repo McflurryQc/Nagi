@@ -333,17 +333,16 @@ namespace Nagi.Core.Tests
                 };
                 var glass = new GlassSurfaces(window.Dispatcher, new MotionPublisher(window.Resources), null);
                 window.Resources["NagiInkColor"] = Colors.White;
-                window.Resources["NagiGlassColor"] = Colors.DarkGray;
+                window.Resources["NagiLightGlassColor"] = Colors.DarkGray;
                 window.Resources["NagiCardGlassColor"] = Colors.DimGray;
-                glass.LightTone = new GlassTone(0, 170, 26);
-                glass.CardTone = new GlassTone(0, 100, 17);
+                glass.Tone = new GlassTone(Colors.Black, false, Enumerable.Range(0, 256).Select(k => (byte)(k / 2)).ToArray());
                 try
                 {
                     window.Show();
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
 
                     var layers = Assert.IsType<DrawingGroup>(Assert.IsType<DrawingBrush>(overlay.Background).Drawing);
-                    AssertMaterial(layers, overlay, glass.LightTone, Colors.DarkGray);
+                    AssertMaterial(layers, overlay, Colors.DarkGray);
                     var behind = Assert.IsType<DrawingGroup>(layers.Children[0]);
                     var fill = Assert.IsType<GeometryDrawing>(behind.Children[1]);
                     Assert.Same(scrim, fill.Brush);
@@ -369,8 +368,7 @@ namespace Nagi.Core.Tests
             var blur = GlassPicture.Blur(path);
             Assert.NotNull(blur);
             cache.Add(path, blur);
-            glass.LightTone = new GlassTone(0, 180, 26);
-            glass.CardTone = new GlassTone(0, 120, 18);
+            glass.Tone = new GlassTone(Colors.Black, false, Enumerable.Range(0, 256).Select(k => (byte)(k / 3)).ToArray());
             glass.Refresh();
             Assert.Same(blur, cache.Get(path));
         }
@@ -389,10 +387,11 @@ namespace Nagi.Core.Tests
             var chipLayers = (DrawingGroup)((DrawingBrush)chip.Background).Drawing;
             var behind = (DrawingGroup)chipLayers.Children[0];
             Assert.Same(PageGlass.Brush(page), ((GeometryDrawing)Assert.Single(behind.Children)).Brush);
-            AssertMaterial(chipLayers, chip, glass.LightTone, Colors.DarkGray);
+            Assert.Same(PageGlass.Tone, Assert.IsType<Border>(PageGlass.Brush(page).Visual).Effect);
+            AssertMaterial(chipLayers, chip, Colors.DarkGray);
 
             var cardLayers = (DrawingGroup)((DrawingBrush)card.Background).Drawing;
-            AssertMaterial(cardLayers, card, glass.CardTone, Colors.DimGray);
+            AssertMaterial(cardLayers, card, Colors.DimGray);
             var shifted = (DrawingGroup)cardLayers.Children[0];
             var scene = (DrawingGroup)Assert.Single(shifted.Children);
             Assert.Same(PageGlass.Brush(page), ((GeometryDrawing)Assert.Single(scene.Children)).Brush);
@@ -408,22 +407,16 @@ namespace Nagi.Core.Tests
             Assert.Same(Brushes.SlateGray, card.Background);
         }
 
-        private static void AssertMaterial(DrawingGroup layers, Border surface, GlassTone tone, Color tint)
+        private static void AssertMaterial(DrawingGroup layers, Border surface, Color tint)
         {
-            Assert.Equal(4, layers.Children.Count);
+            Assert.Equal(2, layers.Children.Count);
             Brush Fill(int index)
             {
                 var drawing = Assert.IsType<GeometryDrawing>(layers.Children[index]);
                 Assert.Equal(new Rect(surface.RenderSize), drawing.Geometry.Bounds);
                 return drawing.Brush;
             }
-            Assert.Equal(tone.Layer, Assert.IsType<SolidColorBrush>(Fill(1)).Color);
-            Assert.Equal(tint, Assert.IsType<SolidColorBrush>(Fill(2)).Color);
-            var sheen = Assert.IsType<LinearGradientBrush>(Fill(3));
-            Assert.Equal(new Point(0, 0), sheen.StartPoint);
-            Assert.Equal(new Point(0, 1), sheen.EndPoint);
-            Assert.Equal(Color.FromArgb(tone.SheenPeak, 255, 255, 255), sheen.GradientStops[0].Color);
-            Assert.Equal(Color.FromArgb(0, 255, 255, 255), sheen.GradientStops[1].Color);
+            Assert.Equal(tint, Assert.IsType<SolidColorBrush>(Fill(1)).Color);
         }
 
         internal static void OnDispatcher(Func<Task> work)

@@ -346,12 +346,14 @@ namespace Nagi.Core
         private ActivityRefresh refresh;
         private bool shown;
         private readonly MotionPublisher motion;
+        private readonly Action<TimeSpan> follow;
 
-        public ActivityScreen(IPlayniteAPI api, LiveState live, MotionPublisher motion)
+        public ActivityScreen(IPlayniteAPI api, LiveState live, MotionPublisher motion, Action<TimeSpan> follow = null)
         {
             this.api = api;
             this.live = live;
             this.motion = motion;
+            this.follow = follow;
         }
 
         public Func<Guid, bool> OpenGame { get; set; }
@@ -607,11 +609,13 @@ namespace Nagi.Core
             var current = shelfShift.Y;
             shelfShift.BeginAnimation(TranslateTransform.YProperty, null);
             shelfShift.Y = target;
-            if (animate && motion.Profile.Slide && Math.Abs(current - target) > 0.5)
+            var slide = animate && motion.Profile.Slide && Math.Abs(current - target) > 0.5;
+            if (slide)
                 shelfShift.BeginAnimation(TranslateTransform.YProperty, motion.Paced(new DoubleAnimation(current, target, motion.Profile.Move)
                 {
                     EasingFunction = motion.MoveEase, FillBehavior = FillBehavior.Stop
                 }));
+            follow?.Invoke(slide ? motion.Profile.Move.TimeSpan : TimeSpan.Zero);
         }
 
         private void Move(NagiAction action, bool repeating = false)
