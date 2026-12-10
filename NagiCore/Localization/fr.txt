@@ -1077,6 +1077,18 @@ Se déconnecter de Steam? Nagi oublie cette connexion et Steam y met fin.
 Sign in with the Steam app on your phone to see your friends in Nagi.
 Connectez-vous avec l'application Steam de votre téléphone pour voir vos amis dans Nagi.
 
+Use Steam avatar and name
+Utiliser l’avatar et le nom Steam
+
+Use your Steam picture and display name for this profile.
+Utilisez votre image et votre nom Steam pour ce profil.
+
+Show Steam status ring
+Afficher l’anneau de statut Steam
+
+Show your Steam status around your profile icon in the top bar and Quick menu.
+Affichez votre statut Steam autour de votre icône de profil dans la barre du haut et le menu rapide.
+
 Friend comes online
 Un ami se connecte
 

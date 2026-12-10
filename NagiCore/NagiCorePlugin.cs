@@ -147,7 +147,7 @@ namespace Nagi.Core
                     Publish(appearance, glass, motion, topBar, hints, effective);
                 };
                 var themesScreen = new ThemesScreen(live, Settings, motion, palettes, publishDisplay,
-                    () => profiles.SignedIn?.Name, () => home?.ThemePreview(), wallpaperSources, wallhaven);
+                    () => profiles.DisplayName, () => home?.ThemePreview(), wallpaperSources, wallhaven);
                 settingsScreen.ThemesRequested += themesScreen.Open;
                 themesScreen.LeftSettings += settingsScreen.Close;
                 var keyEntry = new SquareKeyEntry(api, Settings, steamGridDb, settingsScreen);
@@ -164,7 +164,7 @@ namespace Nagi.Core
                     wallpaperSources.Shuffle(target, wallpaperRandom);
                 };
                 var quickMenu = new QuickMenu(api, live, motion, running, settingsScreen, () => shell != null && shell.NagiInFront,
-                    () => profiles.SignedIn?.Name, streams: streams, profiles: profilesScreen, themes: themesScreen, follow: glass.Follow);
+                    () => profiles.DisplayName, streams: streams, profiles: profilesScreen, themes: themesScreen, follow: glass.Follow);
                 launch = new LaunchWatch(api, app.Dispatcher);
                 runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 sessionCard = new SessionCard(api, live, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);
@@ -420,7 +420,7 @@ namespace Nagi.Core
                 motion.AdoptExisting();
                 motion.UseDisplay(Application.Current.MainWindow);
                 hints.ClaimPlaynitePrompts();
-                profiles.Attach(Settings, Application.Current.Resources, Application.Current.Dispatcher);
+                profiles.Attach(Settings, Application.Current.Resources, Application.Current.Dispatcher, steam);
                 appearance.Wallpaper.RefreshDisplay(Settings.Current);
                 sounds.Preload();
                 sounds.Apply(Settings.Current);
