@@ -164,7 +164,7 @@
 
     <!-- A smoothstep sampled into stops: a straight ramp shows a line where it starts. The curve is fully clear well before
          the frame's left edge and past its bottom, or bright art shows where the frame ends. -->
-    <RadialGradientBrush x:Key="NagiArtMask" Center="1.05,0.35" GradientOrigin="1.05,0.35" RadiusX="0.78" RadiusY="0.64">
+    <RadialGradientBrush x:Key="NagiArtMask" Center="1,0.24" GradientOrigin="1,0.24" RadiusX="0.93" RadiusY="0.69">
         <GradientStop Color="#FF000000" Offset="0.5" />
         <GradientStop Color="#F8000000" Offset="0.55" />
         <GradientStop Color="#E5000000" Offset="0.6" />
