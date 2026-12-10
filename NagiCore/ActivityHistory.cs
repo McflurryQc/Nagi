@@ -141,6 +141,9 @@ namespace Nagi.Core
 
     public sealed class ActivityHistory
     {
+        internal const ulong ListedMinimumSeconds = 15 * 60;
+        internal const int ListedCount = 10;
+
         private ActivityHistory(ActivityHistoryState state, ActivitySession[] sessions, DateTime weekStart, IReadOnlyList<ActivityGame> games)
         {
             State = state;
@@ -153,7 +156,9 @@ namespace Nagi.Core
             ThisWeek = RankGames(sessions.Where(s => s.Start >= weekStart), ActivityShelfKind.ThisWeek);
             Week = ThisWeek.Aggregate(0UL, (sum, tile) => AddSeconds(sum, tile.Seconds));
             Month = MostPlayed.Aggregate(0UL, (sum, tile) => AddSeconds(sum, tile.Seconds));
-            Longest = sessions.OrderByDescending(s => s.Seconds).ToArray();
+            var listed = sessions.Where(s => s.Seconds > ListedMinimumSeconds).ToArray();
+            Recent = listed.Take(ListedCount).ToArray();
+            Longest = listed.OrderByDescending(s => s.Seconds).Take(ListedCount).ToArray();
         }
 
         public ActivityHistoryState State { get; }
@@ -161,6 +166,7 @@ namespace Nagi.Core
         public IReadOnlyList<ActivityTile> AllTime { get; }
         public IReadOnlyList<ActivityTile> MostPlayed { get; }
         public IReadOnlyList<ActivityTile> ThisWeek { get; }
+        public IReadOnlyList<ActivitySession> Recent { get; }
         public IReadOnlyList<ActivitySession> Longest { get; }
         public int GamesPlayed { get; }
         public ulong Week { get; }

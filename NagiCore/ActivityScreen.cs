@@ -207,7 +207,7 @@ namespace Nagi.Core
             Rows[0].Update(snapshot?.ThisWeek);
             Rows[1].Update(snapshot?.MostPlayed);
             Rows[2].Update(snapshot?.AllTime);
-            Lists[0].Update(snapshot?.Sessions, now);
+            Lists[0].Update(snapshot?.Recent, now);
             Lists[1].Update(snapshot?.Longest, now);
             AvailableRows = Rows.Where(row => row.Tiles.Count > 0).ToArray();
             AvailableLists = Lists.Where(list => list.Lines.Count > 0).ToArray();
