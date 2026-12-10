@@ -9,10 +9,12 @@ namespace Nagi.Core.Tests
         [InlineData(60, 60)]
         [InlineData(120, 120)]
         [InlineData(144, 144)]
-        [InlineData(240, 144)]
+        [InlineData(165, 82)]
+        [InlineData(240, 120)]
+        [InlineData(360, 120)]
         [InlineData(0, 60)]
         [InlineData(1, 60)]
-        public void PacesAtTheScreenRateUpTo144(int displayHz, int paced)
+        public void PacesAtTheScreenRateOrAnEvenFractionOfItUpTo144(int displayHz, int paced)
         {
             Assert.Equal(paced, DisplayRate.PacingFor(displayHz));
         }
