@@ -467,7 +467,9 @@ namespace Nagi.Core.Tests
                 screen.Open();
                 Assert.Equal("Choose your theme", model.Title);
                 Press(NagiAction.MoveRight);
-                Assert.Equal("night", shownPalette);
+                Assert.True(model.Palettes[1].IsFocused);
+                Assert.NotEqual("night", shownPalette);
+                await Until(() => shownPalette == "night");
                 Assert.Equal("nagi", store.Current.Palette);
                 Press(NagiAction.Back);
                 Assert.False(screen.IsOpen);

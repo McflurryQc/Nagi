@@ -157,6 +157,32 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void AFlickReleasedDuringASlowFrameMovesOnce()
+        {
+            var screen = new Screen();
+            var tracker = screen.Tracker();
+
+            tracker.Down(PadButton.Right, InputSource.Controller, 0);
+            tracker.Up(PadButton.Right, InputSource.Controller, 900);
+
+            Assert.Equal(new[] { "Right Press MoveRight", "Right Release MoveRight" }, screen.Log);
+        }
+
+        [Fact]
+        public void ALateTickRepeatsOnceInsteadOfCatchingUp()
+        {
+            var screen = new Screen();
+            var tracker = screen.Tracker();
+
+            tracker.Down(PadButton.Right, InputSource.Controller, 0);
+            tracker.Tick(900);
+            tracker.Tick(910);
+            tracker.Tick(950);
+
+            Assert.Equal(2, screen.Seen.Count(i => i.Kind == InputKind.Repeat));
+        }
+
+        [Fact]
         public void TappingStartSortsAndHoldingItOpensTheQuickMenu()
         {
             var screen = new Screen();

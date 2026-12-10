@@ -73,7 +73,7 @@ namespace Nagi.Core
             if (!held.TryGetValue(button, out var state)) return false;
             if (state.Source != source) return state.Taken;
 
-            Tick(nowMs);
+            Tick(nowMs, false);
             held.Remove(button);
             if (ButtonGrammar.HoldActionFor(button) != NagiAction.None && !state.HoldSent)
                 deliver(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Press, source));
@@ -81,7 +81,11 @@ namespace Nagi.Core
             return state.Taken;
         }
 
-        public void Tick(double nowMs)
+        public void Tick(double nowMs) => Tick(nowMs, true);
+
+        // Times are read when an event is handled, so after a slow frame they run late: a release fires no repeats and a
+        // late tick fires one, dropping the rest, or a single flick would move several places.
+        private void Tick(double nowMs, bool repeat)
         {
             foreach (var pair in held.ToList())
             {
@@ -95,13 +99,11 @@ namespace Nagi.Core
                     deliver(new NagiInput(button, holdAction, InputKind.Hold, state.Source));
                 }
 
-                if (!state.Taken || !ButtonGrammar.Repeats(button)) continue;
+                if (!repeat || !state.Taken || !ButtonGrammar.Repeats(button)) continue;
                 var due = ButtonGrammar.RepeatsDue(heldMs);
-                while (state.Repeats < due && held.ContainsKey(button))
-                {
-                    state.Repeats++;
-                    deliver(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Repeat, state.Source));
-                }
+                if (state.Repeats >= due) continue;
+                state.Repeats = due;
+                deliver(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Repeat, state.Source));
             }
         }
 
