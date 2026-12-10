@@ -162,10 +162,19 @@
         <GradientStop Color="Black" Offset="0.6" />
     </LinearGradientBrush>
 
-    <RadialGradientBrush x:Key="NagiArtMask" Center="1,0.42" GradientOrigin="1,0.42" RadiusX="1" RadiusY="0.58">
-        <GradientStop Color="Black" Offset="0.62" />
-        <GradientStop Color="#99000000" Offset="0.8" />
-        <GradientStop Color="Transparent" Offset="1" />
+    <!-- A smoothstep sampled into stops: a straight ramp shows a line where it starts. -->
+    <RadialGradientBrush x:Key="NagiArtMask" Center="1.2,0.38" GradientOrigin="1.2,0.38" RadiusX="1.25" RadiusY="0.66">
+        <GradientStop Color="#FF000000" Offset="0.5" />
+        <GradientStop Color="#F8000000" Offset="0.55" />
+        <GradientStop Color="#E5000000" Offset="0.6" />
+        <GradientStop Color="#C8000000" Offset="0.65" />
+        <GradientStop Color="#A5000000" Offset="0.7" />
+        <GradientStop Color="#80000000" Offset="0.75" />
+        <GradientStop Color="#5A000000" Offset="0.8" />
+        <GradientStop Color="#37000000" Offset="0.85" />
+        <GradientStop Color="#1B000000" Offset="0.9" />
+        <GradientStop Color="#07000000" Offset="0.95" />
+        <GradientStop Color="#00000000" Offset="1" />
     </RadialGradientBrush>
 
     <FontFamily x:Key="NagiFont">./Fonts/#Manrope</FontFamily>

@@ -364,14 +364,17 @@ namespace Nagi.Core
         private static void Publish(AppearancePublisher appearance, GlassSurfaces glass, MotionPublisher motion, TopBar topBar, HintBar hints,
             NagiSettings settings)
         {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             motion.Apply(settings);
             var palette = appearance.Apply(settings);
+            var resourcesMs = watch.ElapsedMilliseconds;
             glass.Tone = palette == null ? GlassTone.None : GlassTone.For(palette, AppearancePublisher.LightGlass(palette), AppearancePublisher.CardGlass(palette));
             glass.Enabled = !settings.PerformanceMode;
             glass.Refresh();
-            NagiLog.Info($"Appearance: palette {palette?.Id ?? "none"} (asked {settings.Palette}), accent {(settings.Accent.Length > 0 ? settings.Accent : "from palette")}, corners {settings.Corners}, glass {(glass.Enabled ? "blurred" : "solid")}");
+            var glassMs = watch.ElapsedMilliseconds - resourcesMs;
             topBar.Apply(settings);
             hints.Apply(settings);
+            NagiLog.Info($"Appearance: palette {palette?.Id ?? "none"} (asked {settings.Palette}), accent {(settings.Accent.Length > 0 ? settings.Accent : "from palette")}, corners {settings.Corners}, glass {(glass.Enabled ? "blurred" : "solid")} in {watch.ElapsedMilliseconds} ms (resources {resourcesMs}, glass {glassMs})");
         }
 
         private static void TranslateTheme(Application app)
