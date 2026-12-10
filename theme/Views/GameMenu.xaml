@@ -5,17 +5,17 @@
          and ring on the focused row; icons follow the row's text colour. -->
     <Style x:Key="GameMenuButton" TargetType="ButtonEx">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Margin" Value="6,5,6,5" />
+        <Setter Property="Margin" Value="8,8,8,8" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ButtonEx">
                     <Grid>
-                        <Border x:Name="Fill" Height="56" CornerRadius="16" Padding="20,0" Background="Transparent"
+                        <Border x:Name="Fill" Height="56" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="20,0" Background="Transparent"
                                 TextElement.Foreground="{DynamicResource NagiInkBrush}" TextElement.FontFamily="{DynamicResource NagiFont}"
-                                TextElement.FontSize="19" TextElement.FontWeight="Bold">
+                                TextElement.FontSize="{DynamicResource NagiTextBody}" TextElement.FontWeight="SemiBold">
                             <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left" />
                         </Border>
-                        <Border x:Name="Ring" Margin="-5" CornerRadius="21" BorderThickness="3"
+                        <Border x:Name="Ring" Margin="-5" CornerRadius="{DynamicResource NagiCornerRadiusInner}" BorderThickness="3"
                                 BorderBrush="{DynamicResource NagiAccentBrush}" Visibility="Collapsed" />
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -43,7 +43,7 @@
     <Style x:Key="GameMenuBorder" TargetType="Border">
         <Setter Property="CornerRadius" Value="{DynamicResource NagiCornerRadius}" />
         <Setter Property="Width" Value="480" />
-        <Setter Property="Padding" Value="14,0,14,12" />
+        <Setter Property="Padding" Value="12,0,12,12" />
         <Setter Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource NagiGlassBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -53,9 +53,9 @@
         <Setter Property="VerticalAlignment" Value="Bottom" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="Padding" Value="26,24,26,18" />
+        <Setter Property="Padding" Value="24,24,24,16" />
         <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
-        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontSize" Value="{DynamicResource NagiTextBody}" />
         <Setter Property="FontWeight" Value="ExtraBold" />
         <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
     </Style>
@@ -70,7 +70,7 @@
                 <Path Data="{DynamicResource NagiIconPlay}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
-            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
@@ -80,7 +80,7 @@
                 <Path Data="{DynamicResource NagiIconDownload}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
-            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
@@ -90,7 +90,7 @@
                 <Path Data="{DynamicResource NagiIconHeart}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
-            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
@@ -100,7 +100,7 @@
                 <Path Data="{DynamicResource NagiIconEyeOff}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
-            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
@@ -110,7 +110,7 @@
                 <Path Data="{DynamicResource NagiIconSun}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
-            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
@@ -120,7 +120,7 @@
                 <Path Data="{DynamicResource NagiIconTrash2}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
-            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
@@ -130,7 +130,7 @@
                 <Path Data="{DynamicResource NagiIconPackageX}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
-            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
@@ -138,7 +138,7 @@
         <StackPanel Orientation="Horizontal">
             <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
             </Grid>
-            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
@@ -148,7 +148,7 @@
                 <Path Data="{DynamicResource NagiIconCircleCheck}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
-            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
@@ -158,7 +158,7 @@
                 <Path Data="{DynamicResource NagiIconPencil}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
-            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 
@@ -168,7 +168,7 @@
                 <Path Data="{DynamicResource NagiIconPuzzle}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
-            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
         </StackPanel>
     </DataTemplate>
 </ResourceDictionary>

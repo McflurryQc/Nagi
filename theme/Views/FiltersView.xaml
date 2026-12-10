@@ -6,12 +6,12 @@
         <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
-        <Setter Property="Padding" Value="6,5,6,5" />
+        <Setter Property="Padding" Value="4,4,4,4" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="BorderBrush" Value="{x:Null}" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Margin" Value="15,5,15,5" />
+        <Setter Property="Margin" Value="16,8,16,8" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -61,15 +61,15 @@
     </Style>
 
     <Style x:Key="FilterItemtSelectionStyle" TargetType="CheckBoxEx" BasedOn="{StaticResource {x:Type CheckBoxEx}}">
-        <Setter Property="Margin" Value="15,5,15,5" />
+        <Setter Property="Margin" Value="16,8,16,8" />
     </Style>
 
     <Style x:Key="FilterPanelCheckBoxEx" TargetType="CheckBoxEx" BasedOn="{StaticResource {x:Type CheckBoxEx}}">
-        <Setter Property="Margin" Value="15,5,15,5" />
+        <Setter Property="Margin" Value="16,8,16,8" />
     </Style>
 
     <Style x:Key="FilterPanelButtonEx" TargetType="ButtonEx" BasedOn="{StaticResource {x:Type ButtonEx}}">
-        <Setter Property="Margin" Value="15,5,15,5" />
+        <Setter Property="Margin" Value="16,8,16,8" />
         <Setter Property="BorderThickness" Value="2" />
         <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
         <Style.Triggers>
@@ -80,15 +80,15 @@
     </Style>
 
     <Style x:Key="FilterPanelComboBoxEx" TargetType="ComboBoxEx" BasedOn="{StaticResource {x:Type ComboBoxEx}}">
-        <Setter Property="Margin" Value="15,5,15,5" />
+        <Setter Property="Margin" Value="16,8,16,8" />
     </Style>
 
     <Style x:Key="FilterPanelText" TargetType="TextBlock" BasedOn="{StaticResource TextBlockBaseStyle}">
-        <Setter Property="Margin" Value="15,20,15,5" />
+        <Setter Property="Margin" Value="16,16,16,8" />
     </Style>
 
     <Style x:Key="FilterPanelFilterPresetActionButton" TargetType="ButtonEx" BasedOn="{StaticResource {x:Type ButtonEx}}">
-        <Setter Property="Margin" Value="15,5,15,5" />
+        <Setter Property="Margin" Value="16,8,16,8" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
 

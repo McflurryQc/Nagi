@@ -9,11 +9,11 @@
                                 Width="{DynamicResource FilterPanelWidth}"
                                 x:Name="PART_MenuHost">
                         <ButtonEx BorderThickness="2" DockPanel.Dock="Top"
-                                  Margin="15,5,15,5"
+                                  Margin="16,8,16,8"
                                   x:Name="PART_ButtonBack">
                             <Button.Content>
                                 <StackPanel Orientation="Horizontal">
-                                    <Viewbox Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <Viewbox Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,8,0">
                                         <Path Data="{DynamicResource NagiIconChevronLeft}" Style="{DynamicResource NagiInlineIconStyle}" />
                                     </Viewbox>
                                     <TextBlock Text="{DynamicResource LOCFilters}"

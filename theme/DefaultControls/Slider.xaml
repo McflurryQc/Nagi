@@ -43,7 +43,7 @@
                         <Border Height="6" VerticalAlignment="Center" HorizontalAlignment="Left"
                                 Background="{DynamicResource NagiAccentBrush}" 
                                 Width="{Binding ActualWidth, ElementName=ButtonDecrease}" />
-                        <Track Grid.Row="1" x:Name="PART_Track" Margin="0,3,0,3" >
+                        <Track Grid.Row="1" x:Name="PART_Track" Margin="0,4,0,4" >
                             <Track.Thumb>
                                 <Thumb Width="8" Foreground="{TemplateBinding Foreground}"
                                        Style="{DynamicResource SliderThumb}"/>

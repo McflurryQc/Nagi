@@ -11,17 +11,17 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBoxEx">
                     <Border Background="{TemplateBinding Background}"
-                            Margin="10,0,10,0">
+                            Margin="8,0,8,0">
                         <TextBlock Style="{DynamicResource TextBlockBaseStyle}"
                                    FontFamily="{DynamicResource NagiFont}"
                                    x:Name="TextContent">
                             <Grid>
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Visibility="Hidden"/>
+                                <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding Name}" Visibility="Hidden"/>
                                 <StackPanel>
-                                    <TextBlock Text="{Binding Name}" HorizontalAlignment="Center"
+                                    <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding Name}" HorizontalAlignment="Center"
                                                Foreground="{TemplateBinding Foreground}" />
-                                    <TextBlock Text="&#x25CF;" Style="{DynamicResource TextBlockBaseStyle}"                                               
-                                               FontSize="12"
+                                    <TextBlock Text="&#x25CF;"
+                                               Style="{DynamicResource NagiCaptionText}" Foreground="{DynamicResource NagiInkBrush}"
                                                HorizontalAlignment="Center"
                                                x:Name="SelectionBullet" Visibility="Hidden"/>
                                 </StackPanel>                                
