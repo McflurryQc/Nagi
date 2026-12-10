@@ -72,6 +72,37 @@ namespace Nagi.Core.Tests
 
         [Theory]
         [MemberData(nameof(BundledPalettes))]
+        public void FullScreenArtVeilKeepsTextReadable(string id)
+        {
+            var palette = Load(id);
+            var veil = AppearancePublisher.GameArtVeil(palette);
+            var artColors = new[] { White, Black, Colors.Red, Colors.Lime, Colors.Blue, Colors.Yellow, Colors.Cyan, Colors.Magenta };
+
+            var ink = AppearancePublisher.GameArtForeground(palette, veil, fullScreen: true, muted: false);
+            var muted = AppearancePublisher.GameArtForeground(palette, veil, fullScreen: true, muted: true);
+
+            if (palette.IsLight)
+            {
+                Assert.InRange(veil.A, 1, 153);
+                Assert.Equal(palette.Colors["Ink"], AppearancePublisher.GameArtForeground(palette, veil, fullScreen: false, muted: false));
+                Assert.Equal(palette.Colors["MutedInk"], AppearancePublisher.GameArtForeground(palette, veil, fullScreen: false, muted: true));
+            }
+            else
+            {
+                Assert.Equal(palette.Colors["Ink"], ink);
+                Assert.Equal(palette.Colors["MutedInk"], muted);
+            }
+
+            foreach (var art in artColors)
+            {
+                var ground = Contrast.Over(veil, art);
+                Assert.True(Contrast.Ratio(ink, ground) >= Contrast.Text, $"{id}: ink over {art}");
+                Assert.True(Contrast.Ratio(muted, ground) >= Contrast.Text, $"{id}: muted ink over {art}");
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(BundledPalettes))]
         public void BothGlassStrengthsKeepTextReadableOverAnyPictureAndLeaveTheBackgroundAlone(string id)
         {
             var palette = Load(id);

@@ -302,6 +302,17 @@
                     </FadeImage>
                 </Grid>
             </Grid>
+            <Border Grid.ColumnSpan="2" Grid.RowSpan="2" VerticalAlignment="Bottom" Height="880"
+                    Style="{DynamicResource NagiGameArtVeilStyle}" DataContext="{Binding Art}">
+                <Border.OpacityMask>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#00000000" Offset="0" />
+                        <GradientStop Color="#FF000000" Offset="0.17" />
+                        <GradientStop Color="#FF000000" Offset="0.38" />
+                        <GradientStop Color="#00000000" Offset="0.60" />
+                    </LinearGradientBrush>
+                </Border.OpacityMask>
+            </Border>
         </Grid>
     </DataTemplate>
 
@@ -2236,13 +2247,13 @@
             <StackPanel x:Name="NagiInfoFacts">
                 <StackPanel x:Name="HistoryLine" Orientation="Horizontal" Margin="0,24,0,0">
                     <Grid x:Name="PlatformIcon" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center">
-                        <Path x:Name="Logo" Data="{Binding Badge}" Style="{DynamicResource NagiPlatformIconStyle}" Width="22" Height="22" />
+                        <Path x:Name="Logo" Data="{Binding Badge}" Style="{DynamicResource NagiPlatformIconStyle}" Fill="{DynamicResource NagiGameArtInkBrush}" Width="22" Height="22" />
                         <Viewbox x:Name="Outline" Visibility="Collapsed">
-                            <Path Data="{Binding Badge}" Style="{DynamicResource NagiIconStyle}" />
+                            <Path Data="{Binding Badge}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiGameArtInkBrush}" />
                         </Viewbox>
                     </Grid>
                     <TextBlock Text="{Binding History}" Style="{DynamicResource NagiBodyText}"
-                               Foreground="{DynamicResource NagiMutedInkBrush}" VerticalAlignment="Center" />
+                               Foreground="{DynamicResource NagiGameArtMutedInkBrush}" VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel x:Name="Badges" Orientation="Horizontal" Height="44" Margin="0,16,0,0">
                     <Border x:Name="Achievements" Style="{DynamicResource NagiBadgePillStyle}" Margin="0,0,8,0">
@@ -2523,13 +2534,13 @@
                             TextElement.FontSize="{DynamicResource NagiTextLabel}" TextElement.FontFamily="{DynamicResource NagiFont}"
                             TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource NagiInkBrush}">
                     <Grid x:Name="PlatformIcon" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center">
-                        <Path x:Name="Logo" Data="{Binding Info.Badge}" Style="{DynamicResource NagiPlatformIconStyle}" Width="22" Height="22" />
+                        <Path x:Name="Logo" Data="{Binding Info.Badge}" Style="{DynamicResource NagiPlatformIconStyle}" Fill="{DynamicResource NagiGameArtInkBrush}" Width="22" Height="22" />
                         <Viewbox x:Name="Outline" Visibility="Collapsed">
-                            <Path Data="{Binding Info.Badge}" Style="{DynamicResource NagiIconStyle}" />
+                            <Path Data="{Binding Info.Badge}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiGameArtInkBrush}" />
                         </Viewbox>
                     </Grid>
                     <TextBlock Text="{Binding Info.History}" Margin="0,0,20,0" Style="{DynamicResource NagiBodyText}"
-                               Foreground="{DynamicResource NagiMutedInkBrush}" VerticalAlignment="Center" />
+                               Foreground="{DynamicResource NagiGameArtMutedInkBrush}" VerticalAlignment="Center" />
                     <Border x:Name="Achievements" Style="{DynamicResource NagiBadgePillStyle}" Height="36" CornerRadius="18" Padding="16,0" Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path x:Name="Cup" Data="{DynamicResource NagiIconTrophy}" Style="{DynamicResource NagiIconStyle}"
@@ -3634,6 +3645,17 @@
                         <Grid Style="{DynamicResource NagiFixedGameArtFrameStyle}">
                             <Image Source="{Binding Background}" Stretch="UniformToFill" />
                         </Grid>
+                        <Border Style="{DynamicResource NagiGameArtVeilStyle}" DataContext="{Binding Background}">
+                            <Border.OpacityMask>
+                                <LinearGradientBrush MappingMode="Absolute" StartPoint="112,0" EndPoint="560,0">
+                                    <LinearGradientBrush.Transform>
+                                        <TranslateTransform X="{Binding ActualWidth, ElementName=StoreDetailContent}" />
+                                    </LinearGradientBrush.Transform>
+                                    <GradientStop Color="#FF000000" Offset="0" />
+                                    <GradientStop Color="#00000000" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.OpacityMask>
+                        </Border>
                     </Grid>
 
                     <DockPanel Margin="{DynamicResource NagiOverviewMargin}">
@@ -3650,7 +3672,7 @@
                             </ItemsControl>
                         </ScrollViewer>
 
-                        <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top">
+                        <StackPanel x:Name="StoreDetailContent" HorizontalAlignment="Left" VerticalAlignment="Top">
                             <StackPanel Orientation="Horizontal">
                                 <Border x:Name="ReviewsChip" Style="{DynamicResource NagiCompactBadgePillStyle}" Tag="{Binding ElementName=NagiGlassBackdrop}" Margin="0,0,12,12">
                                     <TextBlock Text="{Binding Reviews}" VerticalAlignment="Center" />
@@ -3667,24 +3689,24 @@
                             </StackPanel>
                             <Image x:Name="PageLogo" Source="{Binding Logo}" MaxWidth="640" MaxHeight="140" Stretch="Uniform" HorizontalAlignment="Left"
                                    RenderOptions.BitmapScalingMode="HighQuality" />
-                            <TextBlock x:Name="PageName" Text="{Binding Name}" Style="{DynamicResource NagiTitleText}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                            <TextBlock x:Name="PageName" Text="{Binding Name}" Style="{DynamicResource NagiTitleText}" Foreground="{DynamicResource NagiGameArtInkBrush}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                        LineHeight="70" LineStackingStrategy="BlockLineHeight" MaxHeight="140" Visibility="Collapsed">
                                 <TextBlock.Effect>
                                     <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
                                 </TextBlock.Effect>
                             </TextBlock>
                             <TextBlock x:Name="Facts" Text="{Binding Facts}" Style="{DynamicResource NagiBodyText}" Margin="0,16,0,0"
-                                       Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                       Foreground="{DynamicResource NagiGameArtMutedInkBrush}" />
                             <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
                                 <Border x:Name="PageDiscount" Background="{DynamicResource NagiAccentBrush}" CornerRadius="{DynamicResource NagiPillRadius}" Padding="12,4" Margin="0,0,16,0"
                                         VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Discount}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" Foreground="{DynamicResource NagiOnFocusBrush}" />
                                 </Border>
                                 <TextBlock x:Name="PageOldPrice" Text="{Binding OldPrice}" Style="{DynamicResource NagiBodyText}" Margin="0,0,12,0"
-                                           Foreground="{DynamicResource NagiMutedInkBrush}" TextDecorations="Strikethrough" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding Price}" Style="{DynamicResource NagiHeadingText}" VerticalAlignment="Center" />
+                                           Foreground="{DynamicResource NagiGameArtMutedInkBrush}" TextDecorations="Strikethrough" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Price}" Style="{DynamicResource NagiHeadingText}" Foreground="{DynamicResource NagiGameArtInkBrush}" VerticalAlignment="Center" />
                                 <TextBlock x:Name="SaleEnds" Text="{Binding SaleEnds}" Style="{DynamicResource NagiLabelText}" Margin="20,0,0,0"
-                                           Foreground="{DynamicResource NagiMutedInkBrush}" VerticalAlignment="Center" />
+                                           Foreground="{DynamicResource NagiGameArtMutedInkBrush}" VerticalAlignment="Center" />
                                 <Grid x:Name="Verdict" Height="38" Margin="20,0,0,0" VerticalAlignment="Center">
                                     <Border x:Name="VerdictFill" CornerRadius="19" Background="{DynamicResource NagiSuccessBrush}" Opacity="0.2" />
                                     <StackPanel Orientation="Horizontal" Margin="16,0" VerticalAlignment="Center"
@@ -3705,9 +3727,9 @@
                                     </ItemsControl.ItemsPanel>
                                 </ItemsControl>
                                 <TextBlock Text="{Binding Prices.Credit}" Style="{DynamicResource NagiCaptionText}" FontWeight="Regular" Margin="0,8,0,0"
-                                           Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                           Foreground="{DynamicResource NagiGameArtMutedInkBrush}" />
                             </StackPanel>
-                            <TextBlock x:Name="Description" Text="{Binding Description}" Style="{DynamicResource NagiBodyText}" FontWeight="Regular" TextWrapping="Wrap" TextTrimming="WordEllipsis"
+                            <TextBlock x:Name="Description" Text="{Binding Description}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiGameArtInkBrush}" FontWeight="Regular" TextWrapping="Wrap" TextTrimming="WordEllipsis"
                                        MaxWidth="860" MaxHeight="78" LineHeight="26" LineStackingStrategy="BlockLineHeight" Margin="0,16,0,0" HorizontalAlignment="Left" />
                             <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
                                 <Grid>
@@ -4606,6 +4628,9 @@
                                                    Width="{Binding ActualWidth, ElementName=NagiLibraryArtFrame}"
                                                    Height="{Binding ActualHeight, ElementName=NagiLibraryArtFrame}" />
                                     </Grid>
+                                    <Border Grid.ColumnSpan="2" VerticalAlignment="Top" Height="400"
+                                            Style="{DynamicResource NagiGameArtVeilStyle}" OpacityMask="{DynamicResource NagiUpperGameArtVeilMask}"
+                                            DataContext="{Binding Source, ElementName=PART_ImageBackground}" />
                                 </Grid>
                                 <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiHomeArt" Focusable="False" IsTabStop="False"
                                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"

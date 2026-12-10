@@ -32,6 +32,10 @@ namespace Nagi.Core
                 foreach (var color in palette.Colors) SetColor(next, color.Key, color.Value);
                 next["NagiLightGlassColor"] = LightGlass(palette);
                 next["NagiCardGlassColor"] = CardGlass(palette);
+                var artVeil = GameArtVeil(palette);
+                SetColor(next, "GameArtVeil", artVeil);
+                SetColor(next, "GameArtInk", GameArtForeground(palette, artVeil, settings.FullScreenGameArt, muted: false));
+                SetColor(next, "GameArtMutedInk", GameArtForeground(palette, artVeil, settings.FullScreenGameArt, muted: true));
             }
 
             if (Palette.TryParseColor(settings.Accent, out var accent)) SetColor(next, "Accent", accent);
@@ -76,6 +80,58 @@ namespace Nagi.Core
         }
 
         internal static Color CardGlass(Palette palette) => palette.Colors["Glass"];
+
+        internal static Color GameArtVeil(Palette palette)
+        {
+            var tint = palette.Colors["Scrim"];
+            if (palette.IsLight)
+            {
+                tint.A = 146;
+                return tint;
+            }
+
+            var ink = palette.Colors["Ink"];
+            var mutedInk = palette.Colors["MutedInk"];
+
+            for (var alpha = 196; alpha < byte.MaxValue; alpha++)
+            {
+                tint.A = (byte)alpha;
+                var overWhite = Contrast.Over(tint, Colors.White);
+                var overBlack = Contrast.Over(tint, Colors.Black);
+                if (Contrast.Ratio(ink, overWhite) >= Contrast.Text && Contrast.Ratio(mutedInk, overWhite) >= Contrast.Text
+                    && Contrast.Ratio(ink, overBlack) >= Contrast.Text && Contrast.Ratio(mutedInk, overBlack) >= Contrast.Text)
+                {
+                    return tint;
+                }
+            }
+
+            tint.A = byte.MaxValue;
+            return tint;
+        }
+
+        internal static Color GameArtForeground(Palette palette, Color veil, bool fullScreen, bool muted)
+        {
+            var ink = palette.Colors[muted ? "MutedInk" : "Ink"];
+            if (!fullScreen || !palette.IsLight) return ink;
+
+            var darkestGround = Contrast.Over(veil, Colors.Black);
+            ink = Contrast.Over(ink, palette.Colors["Background"]);
+            var minimumRatio = muted ? Contrast.Text : 5.5;
+
+            // Find the darkest-art-safe shade while keeping the palette's hue.
+            for (var strength = 255; strength > 0; strength--)
+            {
+                ink.A = (byte)strength;
+                var shade = Contrast.Over(ink, Colors.Black);
+                if (Contrast.Luminance(shade) < Contrast.Luminance(darkestGround)
+                    && Contrast.Ratio(shade, darkestGround) >= minimumRatio)
+                {
+                    return shade;
+                }
+            }
+
+            return Colors.Black;
+        }
 
         private static void SetColor(ResourceDictionary into, string role, Color color)
         {

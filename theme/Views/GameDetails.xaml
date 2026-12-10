@@ -47,9 +47,9 @@
                 <ColumnDefinition Width="132" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}"
+            <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiGameArtMutedInkBrush}"
                        VerticalAlignment="Top" Margin="0,4,0,0" />
-            <TextBlock Grid.Column="1" Text="{Binding Value}" Style="{DynamicResource NagiBodyText}" TextWrapping="Wrap"
+            <TextBlock Grid.Column="1" Text="{Binding Value}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiGameArtInkBrush}" TextWrapping="Wrap"
                        TextTrimming="CharacterEllipsis" MaxHeight="48" />
         </Grid>
     </DataTemplate>
@@ -98,6 +98,21 @@
                             </Control>
                             <Grid Style="{DynamicResource NagiFixedGameArtFrameStyle}">
                                 <FadeImage x:Name="PART_ImageBackground" Stretch="UniformToFill" />
+                            </Grid>
+                            <Border VerticalAlignment="Top" Height="400" Style="{DynamicResource NagiGameArtVeilStyle}"
+                                    OpacityMask="{DynamicResource NagiUpperGameArtVeilMask}"
+                                    DataContext="{Binding Source, ElementName=PART_ImageBackground}" />
+                            <Grid Visibility="{Binding DataContext.IsAbout, ElementName=NagiGamePage, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
+                                <!-- Full strength begins at y=490, where both About viewports start. -->
+                                <Border Margin="0,390,0,0" Style="{DynamicResource NagiGameArtVeilStyle}"
+                                        DataContext="{Binding Source, ElementName=PART_ImageBackground}">
+                                    <Border.OpacityMask>
+                                        <LinearGradientBrush MappingMode="Absolute" StartPoint="0,0" EndPoint="0,100">
+                                            <GradientStop Color="#00000000" Offset="0" />
+                                            <GradientStop Color="#FF000000" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.OpacityMask>
+                                </Border>
                             </Grid>
                         </Grid>
 
@@ -235,7 +250,7 @@
                                 </StackPanel>
                                 <StackPanel x:Name="NagiInfoFacts">
                                     <TextBlock Text="{Binding Info.Meta}" Style="{DynamicResource NagiBodyText}"
-                                               Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,8,0,0" />
+                                               Foreground="{DynamicResource NagiGameArtMutedInkBrush}" Margin="0,8,0,0" />
                                     <!-- Nagi Core finds these by name, moves focus between them and runs them. -->
                                     <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                                         <StackPanel.LayoutTransform>
@@ -477,7 +492,7 @@
                                 <!-- About: the description (Playnite's, laid over this column) at the left, the facts at the right. -->
                                 <Grid x:Name="About" Visibility="Collapsed">
                                     <TextBlock x:Name="NoDescription" Text="{DynamicResource NagiSayNoDescription}" Style="{DynamicResource NagiBodyText}" FontWeight="Regular"
-                                               Foreground="{DynamicResource NagiMutedInkBrush}" Visibility="Collapsed" />
+                                               Foreground="{DynamicResource NagiGameArtMutedInkBrush}" Visibility="Collapsed" />
                                     <ScrollViewer Width="520" HorizontalAlignment="Right" VerticalScrollBarVisibility="Hidden" Focusable="False">
                                         <ItemsControl ItemsSource="{Binding AllFacts}" Focusable="False"
                                                       ItemTemplate="{StaticResource NagiGamePageFactTemplate}" />
@@ -869,7 +884,7 @@
                                     </Style>
                                 </Grid.Resources>
                                 <HtmlTextView x:Name="PART_HtmlDescription" />
-                                <HtmlTextView x:Name="AboutDescription" Visibility="Collapsed" PartialLoadEnabled="False"
+                                <HtmlTextView x:Name="AboutDescription" Tag="{DynamicResource NagiFullScreenGameArt}" Visibility="Collapsed" PartialLoadEnabled="False"
                                               TemplatePath="{ThemeFile 'DescriptionView.html'}" HtmlText="{Binding DataContext.Description, ElementName=NagiGamePage}" />
                             </Grid>
                         </ScrollViewer>
@@ -925,6 +940,10 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.Info.HasFriendRows, ElementName=NagiGamePage}" Value="False">
                             <Setter TargetName="FriendsCard" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Tag, ElementName=AboutDescription}" Value="True">
+                            <Setter TargetName="AboutDescription" Property="HtmlForeground" Value="{DynamicResource NagiGameArtInkColor}" />
+                            <Setter TargetName="AboutDescription" Property="LinkForeground" Value="{DynamicResource NagiGameArtInkColor}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.IsAbout, ElementName=NagiGamePage}" Value="True">
                             <Setter TargetName="Overview" Property="Visibility" Value="Collapsed" />
