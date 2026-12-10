@@ -200,8 +200,8 @@
                             <GradientStop Color="Transparent" Offset="1" />
                         </LinearGradientBrush>
                     </Grid.OpacityMask>
-                    <Canvas ClipToBounds="True">
-                        <StackPanel x:Name="NagiActivityContent" Width="{Binding ActualWidth, ElementName=NagiActivityViewport}">
+                    <Canvas ClipToBounds="True" Margin="-16,0,0,0">
+                        <StackPanel x:Name="NagiActivityContent" Canvas.Left="16" Width="{Binding ActualWidth, ElementName=NagiActivityViewport}">
                             <ItemsControl x:Name="NagiActivityShelves" ItemsSource="{Binding Rows}" Focusable="False">
                                 <ItemsControl.ItemContainerStyle>
                                     <Style TargetType="ContentPresenter">
