@@ -18,6 +18,24 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SteamProfileSwitchesStartOffAndWorkIndependently()
+        {
+            var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Friends").Rows;
+            var identity = rows.Single(r => r.Key == "Use Steam avatar and name");
+            var ring = rows.Single(r => r.Key == "Show Steam status ring");
+            var settings = new NagiSettings();
+            Assert.Equal(false, identity.ValueIn(settings));
+            Assert.Equal(false, ring.ValueIn(settings));
+            ring.Write(settings, true);
+            Assert.True(settings.ShowSteamStatusRing);
+            Assert.False(settings.UseSteamProfile);
+            identity.Write(settings, true);
+            ring.Write(settings, false);
+            Assert.True(settings.UseSteamProfile);
+            Assert.False(settings.ShowSteamStatusRing);
+        }
+
+        [Fact]
         public void TheGamesGroupListsTimelineAfterPlayersOnline()
         {
             var games = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Games");

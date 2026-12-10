@@ -12,10 +12,10 @@ namespace Nagi.Core
     {
         private bool isFocused;
 
-        public ProfileTile(ProfileRecord profile, AvatarView avatar, string line)
+        public ProfileTile(ProfileRecord profile, AvatarView avatar, string line, string displayName = null)
         {
             Profile = profile;
-            Name = profile?.Name ?? Words.Say("Add profile");
+            Name = displayName ?? profile?.Name ?? Words.Say("Add profile");
             Avatar = avatar;
             Line = line;
         }
@@ -384,7 +384,7 @@ namespace Nagi.Core
         private void BuildTiles(Guid? focus)
         {
             var now = DateTime.Now;
-            var tiles = keeper.Store.Profiles.Select(p => new ProfileTile(p, keeper.ViewOf(p), keeper.LastPlayed(p, now))).ToList();
+            var tiles = keeper.Store.Profiles.Select(p => new ProfileTile(p, keeper.ViewOf(p), keeper.LastPlayed(p, now), p == keeper.SignedIn ? keeper.DisplayName : null)).ToList();
             if (ProfileRules.CanAdd(tiles.Count)) tiles.Add(new ProfileTile(null, null, null));
             model.Tiles = tiles;
             tileIndex = Math.Max(0, tiles.FindIndex(t => t.Profile != null && t.Profile.Id == focus));

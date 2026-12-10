@@ -47,6 +47,8 @@ namespace Nagi.Core
         public bool PlayersOnline { get; set; } = true;
         public bool Timeline { get; set; } = true;
         public bool PauseOnGuide { get; set; } = true;
+        public bool UseSteamProfile { get; set; }
+        public bool ShowSteamStatusRing { get; set; }
         public bool FriendOnlinePopUps { get; set; }
         public bool FriendGamePopUps { get; set; } = true;
         public bool FriendMessagePopUps { get; set; } = true;

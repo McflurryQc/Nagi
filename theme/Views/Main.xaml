@@ -553,27 +553,39 @@
         </Viewbox>
     </DataTemplate>
 
+    <Style x:Key="NagiHeaderAvatarStyle" TargetType="ContentControl">
+        <Setter Property="Content" Value="{DynamicResource NagiProfileAvatar}" />
+        <Setter Property="ContentTemplate" Value="{DynamicResource NagiFriendFaceTemplate}" />
+        <Setter Property="Width" Value="56" />
+        <Setter Property="Height" Value="56" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Content.Ring, RelativeSource={RelativeSource Self}}" Value="None">
+                <Setter Property="ContentTemplate" Value="{StaticResource NagiAvatarTemplate}" />
+            </DataTrigger>
+            <Trigger Property="Content" Value="{x:Null}">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ContentControl">
+                            <Border Background="{DynamicResource NagiAccentBrush}" CornerRadius="28">
+                                <TextBlock Text="{DynamicResource NagiUserInitial}" FontWeight="ExtraBold" FontSize="22"
+                                           Foreground="{DynamicResource NagiOnFocusBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="NagiAvatarStyle" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Width" Value="52" />
-        <Setter Property="Height" Value="52" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
-                        <Ellipse>
-                            <Ellipse.Fill>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="{DynamicResource NagiAccentColor}" Offset="0" />
-                                    <GradientStop Color="#FF1A1F2B" Offset="1" />
-                                </LinearGradientBrush>
-                            </Ellipse.Fill>
-                        </Ellipse>
-                        <TextBlock Text="{DynamicResource NagiUserInitial}" FontFamily="{DynamicResource NagiFont}" FontSize="20"
-                                   FontWeight="ExtraBold" Foreground="{DynamicResource NagiBackgroundBrush}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        <ContentControl Content="{DynamicResource NagiProfileAvatar}" ContentTemplate="{StaticResource NagiAvatarTemplate}"
-                                        Focusable="False" IsTabStop="False" />
+                        <ContentControl Style="{StaticResource NagiHeaderAvatarStyle}" />
                         <Ellipse x:Name="Ring" Margin="-4" StrokeThickness="3" Stroke="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -585,7 +597,6 @@
             </Setter.Value>
         </Setter>
     </Style>
-
     <Style x:Key="NagiCoverStyle" TargetType="Button">
         <Setter Property="Width" Value="{DynamicResource NagiHomeTileWidth}" />
         <Setter Property="Height" Value="276" />
@@ -1994,15 +2005,7 @@
                                         Background="Transparent" HorizontalContentAlignment="Stretch"
                                         IsHitTestVisible="{Binding DataContext.HasProfile, ElementName=NagiQuickMenuGrid}">
                                     <DockPanel>
-                                        <Grid Width="52" Height="52" Margin="0,0,16,0">
-                                            <Border CornerRadius="26" Background="{DynamicResource NagiAccentBrush}">
-                                                <TextBlock Text="{DynamicResource NagiUserInitial}" FontSize="22" FontWeight="ExtraBold"
-                                                           Foreground="{DynamicResource NagiOnFocusBrush}"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                            </Border>
-                                            <ContentControl Content="{DynamicResource NagiProfileAvatar}" ContentTemplate="{StaticResource NagiAvatarTemplate}"
-                                                            Focusable="False" IsTabStop="False" />
-                                        </Grid>
+                                        <ContentControl Style="{StaticResource NagiHeaderAvatarStyle}" Margin="0,0,16,0" />
                                         <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
                                             <TextBlock Text="{Binding DataContext.UserName, ElementName=NagiQuickMenuGrid}"
                                                        Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />

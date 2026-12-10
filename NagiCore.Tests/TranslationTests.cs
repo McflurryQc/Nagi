@@ -75,6 +75,8 @@ namespace Nagi.Core.Tests
             "Main display",
             "Restart now",
             RunningViewModel.ReturnLabel, RunningViewModel.BackLabel, RunningViewModel.CancelLabel,
+            "Use Steam avatar and name", "Use your Steam picture and display name for this profile.",
+            "Show Steam status ring", "Show your Steam status around your profile icon in the top bar and Quick menu.",
             SessionText.CloseLabel, SessionText.PlayAgainLabel, ProfileText.NotPlayed, SettingsCatalog.Thanks,
             SettingsCatalog.SquareTilesNeedAKey, "Key added", "Using the SteamGridDB add-on's key", "No key",
             "Main story", "+ Extras", "Completionist", "main", "extras", "completionist", "finish the main story", "finish Extras",

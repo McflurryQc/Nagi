@@ -12,8 +12,16 @@ using Playnite.SDK.Models;
 
 namespace Nagi.Core
 {
-    public sealed class AvatarView
+    public sealed class AvatarView : Observable
     {
+        private FriendRing ring;
+
+        public FriendRing Ring
+        {
+            get => ring;
+            internal set => Set(ref ring, value);
+        }
+
         public AvatarView(string letter, Brush background, ImageSource picture)
         {
             Letter = letter;
@@ -41,6 +49,13 @@ namespace Nagi.Core
         private Dispatcher dispatcher;
         private SettingsStore settings;
         private bool madeFirst;
+        private SteamAccount steam;
+        private AvatarView localAvatar;
+        private AvatarView displayedAvatar;
+        private string avatarUrl;
+        private ImageSource steamPicture;
+
+        public string DisplayName { get; private set; }
 
         public ProfileKeeper(IPlayniteAPI api, string dataFolder, string sharedSettings)
         {
@@ -104,12 +119,16 @@ namespace Nagi.Core
 
         // Once Playnite's library is loaded: its favorite flags are the last signed-in profile's (a favorite changed in
         // desktop mode stays with that profile), then the player's changes follow the signed-in profile.
-        public void Attach(SettingsStore store, ResourceDictionary appResources, Dispatcher uiDispatcher)
+        public void Attach(SettingsStore store, ResourceDictionary appResources, Dispatcher uiDispatcher, SteamAccount steamAccount)
         {
             settings = store;
             resources = appResources;
             dispatcher = uiDispatcher;
             if (!Enabled) return;
+            steam = steamAccount;
+            steam.Connection.Changed += RefreshAppearance;
+            steam.Connection.LoginChanged += RefreshAppearance;
+            store.Changed += (s, e) => RefreshAppearance();
             var profile = Store.SignedIn;
             profile.Favorites = api.Database.Games.Where(g => g.Favorite).Select(g => g.Id).ToList();
             var last = madeFirst ? api.Database.Games.Where(g => g.LastActivity != null).OrderByDescending(g => g.LastActivity).FirstOrDefault() : null;
@@ -239,7 +258,8 @@ namespace Nagi.Core
             }
         }
 
-        public AvatarView ViewOf(ProfileRecord profile) => ViewOf(profile.Name, AvatarChoice.Parse(profile.Avatar));
+        public AvatarView ViewOf(ProfileRecord profile) => profile == SignedIn && displayedAvatar != null
+            ? displayedAvatar : ViewOf(profile.Name, AvatarChoice.Parse(profile.Avatar));
 
         public AvatarView ViewOf(string name, AvatarChoice avatar)
         {
@@ -281,8 +301,38 @@ namespace Nagi.Core
         {
             var profile = SignedIn;
             if (resources == null || profile == null) return;
-            ResourceWriter.Set(resources, "NagiProfileAvatar", ViewOf(profile));
-            ResourceWriter.Set(resources, "NagiProfileName", profile.Name);
+            localAvatar = ViewOf(profile.Name, AvatarChoice.Parse(profile.Avatar));
+            RefreshAppearance();
+        }
+
+        private void RefreshAppearance()
+        {
+            var profile = SignedIn;
+            if (localAvatar == null || profile == null) return;
+            var linked = steam.SignedIn && string.Equals(Path.GetDirectoryName(steam.Connection.Login.FilePath),
+                Path.GetDirectoryName(Store.SettingsPath(profile.Id)), StringComparison.OrdinalIgnoreCase);
+            var self = linked && settings.Current.UseSteamProfile ? steam.Friends.Self() : null;
+            DisplayName = self?.Name ?? profile.Name;
+            var url = self?.AvatarUrl;
+            if (avatarUrl != url)
+            {
+                avatarUrl = url;
+                steamPicture = steam.Avatars.Get(url, image =>
+                {
+                    if (url != avatarUrl) return;
+                    steamPicture = image;
+                    RefreshAppearance();
+                });
+            }
+
+            if (steamPicture == null) displayedAvatar = localAvatar;
+            else if (displayedAvatar?.Picture != steamPicture)
+                displayedAvatar = new AvatarView(ProfileRules.Initial(DisplayName), localAvatar.Background, steamPicture);
+
+            displayedAvatar.Ring = linked && settings.Current.ShowSteamStatusRing && steam.Connection.IsOnline
+                ? FriendFace.RingOfStatus(steam.Connection.ChosenStatus) : FriendRing.None;
+            ResourceWriter.Set(resources, "NagiProfileAvatar", displayedAvatar);
+            ResourceWriter.Set(resources, "NagiProfileName", DisplayName);
         }
     }
 }
