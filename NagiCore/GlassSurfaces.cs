@@ -78,6 +78,8 @@ namespace Nagi.Core
         private TimeSpan followUntil;
         private bool following;
         private bool enabled = true;
+        private GlassTone tone = GlassTone.None;
+        private readonly ConditionalWeakTable<ImageDrawing, BitmapSource> untoned = new ConditionalWeakTable<ImageDrawing, BitmapSource>();
 
         // fullPath turns a path relative to Playnite's library files into a full one.
         public GlassSurfaces(Dispatcher dispatcher, MotionPublisher motion, Func<string, string> fullPath)
@@ -114,9 +116,19 @@ namespace Nagi.Core
             }
         }
 
-        public GlassTone LightTone { get; set; } = GlassTone.None;
-
-        public GlassTone CardTone { get; set; } = GlassTone.None;
+        public GlassTone Tone
+        {
+            get => tone;
+            set
+            {
+                tone = value ?? GlassTone.None;
+                PageGlass.Tone.Use(tone);
+                foreach (var drawing in current.Children.Concat(next.Children).OfType<DrawingGroup>().SelectMany(l => l.Children.OfType<ImageDrawing>()))
+                {
+                    if (untoned.TryGetValue(drawing, out var picture)) drawing.ImageSource = tone.Toned(picture);
+                }
+            }
+        }
 
         public void Refresh()
         {
@@ -178,7 +190,7 @@ namespace Nagi.Core
             if (!Equals(list.Tag, ListTag)) return;
             cardLists.GetValue(list, viewer =>
             {
-                var cards = new GlassCardList(viewer, () => Enabled, () => CardTone);
+                var cards = new GlassCardList(viewer, () => Enabled);
                 viewer.IsVisibleChanged += (s, e) => { if (Enabled && viewer.IsVisible) Follow(motion.Profile.Move.TimeSpan); };
                 cardViews.Add(new WeakReference<GlassCardList>(cards));
                 return cards;
@@ -310,7 +322,7 @@ namespace Nagi.Core
             ground.Children.Clear();
             var backdropBase = children.FirstOrDefault(c => c.Name == "NagiBackdropBase");
             var glassBase = children.FirstOrDefault(c => c.Name == "NagiGlassBase") ?? backdropBase;
-            Brush baseBrush = glassBase == null ? groundBrush : (Brush)new VisualBrush(glassBase) { Stretch = Stretch.Fill };
+            Brush baseBrush = glassBase == null ? groundBrush : (Brush)PageGlass.Brush(glassBase);
             ground.Children.Add(new GeometryDrawing(baseBrush, null, groundShape));
             overlays.Children.Clear();
             foreach (var child in children.Skip(frontAt + 1).Where(c => c != backdropBase && c != glassBase && c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0))
@@ -471,7 +483,8 @@ namespace Nagi.Core
             else
             {
                 var layer = new DrawingGroup();
-                var drawing = new ImageDrawing { ImageSource = picture };
+                var drawing = new ImageDrawing { ImageSource = tone.Toned(picture) };
+                untoned.Add(drawing, picture);
                 PlacePicture(layer, drawing);
                 layer.Children.Add(drawing);
                 next.Children.Add(layer);
@@ -622,24 +635,19 @@ namespace Nagi.Core
             if (page == null) behind.Children.Add(scene);
             else behind.Children.Add(new GeometryDrawing(PageGlass.Brush(page), null, new RectangleGeometry(new Rect(page.RenderSize))));
             if (host != null) AddOverlayFills(border, host, source, behind);
-            border.Background = MaterialBrush(border, behind, Equals(border.Tag, CardTag) ? CardTone : LightTone);
+            border.Background = MaterialBrush(border, behind);
             painted[border] = new Painted { Source = source, At = offset.Value, Shift = shift };
         }
 
-        internal static DrawingBrush MaterialBrush(Border border, DrawingGroup behind, GlassTone tone)
+        internal static DrawingBrush MaterialBrush(Border border, DrawingGroup behind)
         {
             var bounds = new Rect(border.RenderSize);
             var shape = new RectangleGeometry(bounds);
             var layers = new DrawingGroup { ClipGeometry = shape };
             layers.Children.Add(behind);
-            layers.Children.Add(new GeometryDrawing(new SolidColorBrush(tone.Layer), null, shape));
-            var tintKey = Equals(border.Tag, CardTag) ? "NagiCardGlassColor" : "NagiGlassColor";
+            var tintKey = Equals(border.Tag, CardTag) ? "NagiCardGlassColor" : "NagiLightGlassColor";
             var tint = border.TryFindResource(tintKey) is Color color ? color : Colors.Transparent;
             layers.Children.Add(new GeometryDrawing(new SolidColorBrush(tint), null, shape));
-            var ink = border.TryFindResource("NagiInkColor") is Color text ? text : Colors.Black;
-            var sheen = new LinearGradientBrush(Color.FromArgb(tone.SheenPeak, ink.R, ink.G, ink.B),
-                Color.FromArgb(0, ink.R, ink.G, ink.B), new Point(0, 0), new Point(0, 1));
-            layers.Children.Add(new GeometryDrawing(sheen, null, shape));
             return new DrawingBrush(layers)
             {
                 Stretch = Stretch.Fill,

@@ -26,6 +26,7 @@ namespace Nagi.Core
             if (palette != null)
             {
                 foreach (var color in palette.Colors) SetColor(color.Key, color.Value);
+                ResourceWriter.Set(resources, "NagiLightGlassColor", LightGlass(palette));
                 ResourceWriter.Set(resources, "NagiCardGlassColor", CardGlass(palette));
             }
 
@@ -36,13 +37,15 @@ namespace Nagi.Core
             return palette;
         }
 
-        // The palette's glass halfway to opaque: a lighter card tint would leave muted ink too little contrast, and the
-        // readability tone would then darken away the blur behind it.
-        internal static Color CardGlass(Palette palette)
+        // The tone keeps text readable wherever the art is too bright, so the tints only carry the palette's color: cards
+        // take the palette's glass, and chrome floating over the scene a clearer version of it.
+        internal static Color LightGlass(Palette palette)
         {
             var glass = palette.Colors["Glass"];
-            return Color.FromArgb((byte)Math.Round((glass.A + 255) / 2.0), glass.R, glass.G, glass.B);
+            return Color.FromArgb((byte)Math.Round(glass.A * 0.75), glass.R, glass.G, glass.B);
         }
+
+        internal static Color CardGlass(Palette palette) => palette.Colors["Glass"];
 
         private void SetColor(string role, Color color)
         {

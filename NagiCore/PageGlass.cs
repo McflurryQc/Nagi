@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Shapes;
@@ -11,6 +12,11 @@ namespace Nagi.Core
         private static readonly ConditionalWeakTable<FrameworkElement, VisualBrush> samples =
             new ConditionalWeakTable<FrameworkElement, VisualBrush>();
 
+        private static GlassToneEffect tone;
+
+        // One effect serves every page, so a palette change retones them all at once.
+        internal static GlassToneEffect Tone => tone ?? (tone = new GlassToneEffect());
+
         internal static VisualBrush Brush(FrameworkElement backdrop) => samples.GetValue(backdrop, Create);
 
         private static VisualBrush Create(FrameworkElement backdrop)
@@ -19,17 +25,17 @@ namespace Nagi.Core
             var small = new Rectangle
             {
                 Fill = new VisualBrush(backdrop) { Stretch = Stretch.Fill },
-                Effect = new BlurEffect { Radius = 5, RenderingBias = RenderingBias.Performance },
-                CacheMode = new BitmapCache()
+                Effect = new BlurEffect { Radius = 5, RenderingBias = RenderingBias.Performance }
             };
-            var brush = new VisualBrush(small) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute };
+            var toned = new Border { Child = small, Effect = Tone, CacheMode = new BitmapCache() };
+            var brush = new VisualBrush(toned) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute };
             void Resize()
             {
-                small.Width = backdrop.ActualWidth / 4;
-                small.Height = backdrop.ActualHeight / 4;
-                var bounds = new Rect(0, 0, small.Width, small.Height);
-                small.Measure(bounds.Size);
-                small.Arrange(bounds);
+                var bounds = new Rect(0, 0, backdrop.ActualWidth / 4, backdrop.ActualHeight / 4);
+                toned.Width = bounds.Width;
+                toned.Height = bounds.Height;
+                toned.Measure(bounds.Size);
+                toned.Arrange(bounds);
                 brush.Viewbox = bounds;
             }
             Resize();

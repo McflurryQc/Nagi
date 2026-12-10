@@ -72,41 +72,62 @@ namespace Nagi.Core.Tests
 
         [Theory]
         [MemberData(nameof(BundledPalettes))]
-        public void BothGlassStrengthsKeepTextReadableIncludingAtPeakSheen(string id)
+        public void BothGlassStrengthsKeepTextReadableOverAnyPictureAndLeaveTheBackgroundAlone(string id)
         {
             var palette = Load(id);
-            void Check(string strength, Color tint)
+            var background = palette.Colors["Background"];
+            var tints = new[] { AppearancePublisher.LightGlass(palette), AppearancePublisher.CardGlass(palette) };
+            var tone = GlassTone.For(palette, tints);
+
+            Color Toned(Color pixel, byte alpha = 255)
             {
-                var tone = GlassTone.For(palette, tint);
-                var ink = palette.Colors["Ink"];
-                var peak = Color.FromArgb(tone.SheenPeak, ink.R, ink.G, ink.B);
-                Assert.InRange(tone.SheenPeak, (byte)0, (byte)26);
-                    for (int grey = 0; grey <= 255; grey++)
-                {
-                    var g = (byte)grey;
-                    var pixels = new byte[] { g, g, g, 255 };
-                    tone.Apply(pixels);
-                    var layer = Contrast.Over(tone.Layer, Color.FromRgb(g, g, g));
-                    Assert.InRange(Math.Abs(layer.R - pixels[2]), 0, 1);
-                    Assert.Equal(layer.R, layer.G);
-                    Assert.Equal(layer.R, layer.B);
-                    var ground = Contrast.Over(tint, layer);
-                    AssertText(palette, ground, strength);
-                    AssertText(palette, Contrast.Over(peak, ground), strength + " with sheen");
-                }
-                if (peak.A < 26)
-                {
-                    peak.A++;
-                    var best = Contrast.Over(peak, Contrast.Over(tint, palette.IsLight ? White : Black));
-                    Assert.True(Contrast.Ratio(ink, best) < Contrast.Text || Contrast.Ratio(palette.Colors["MutedInk"], best) < Contrast.Text);
-                }
-                output.WriteLine($"{id} | {strength} | {tone.SheenPeak} | {tone.Low}-{tone.High}");
+                var pixels = new byte[] { (byte)(pixel.B * alpha / 255), (byte)(pixel.G * alpha / 255), (byte)(pixel.R * alpha / 255), alpha };
+                tone.Apply(pixels);
+                return Color.FromArgb(alpha, (byte)(pixels[2] * 255 / alpha), (byte)(pixels[1] * 255 / alpha), (byte)(pixels[0] * 255 / alpha));
             }
 
-            Check("light", palette.Colors["Glass"]);
-            Check("strong", AppearancePublisher.CardGlass(palette));
+            var random = new Random(id.GetHashCode());
+            var pictures = Enumerable.Range(0, 256).Select(g => Color.FromRgb((byte)g, (byte)g, (byte)g))
+                .Concat(Enumerable.Range(0, 3000).Select(i => Color.FromRgb((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256))));
+            foreach (var picture in pictures)
+            {
+                var toned = Toned(picture);
+                foreach (var tint in tints) AssertText(palette, Contrast.Over(tint, toned), $"tint {tint} over {picture}");
+            }
+
+            var plain = Toned(background);
+            Assert.InRange(Math.Abs(plain.R - background.R) + Math.Abs(plain.G - background.G) + Math.Abs(plain.B - background.B), 0, 3);
+
+            var untouched = Enumerable.Range(0, 256).Count(key => tone.Lift(key) == 0);
+            output.WriteLine($"{id} | keys left alone {untouched}/256 | lift at the worst key {tone.Lift(palette.IsLight ? 0 : 255)}/255");
         }
 
+        [Fact]
+        public void ToneLeavesDarkArtAloneAndLeansOnlyBrightArtOnADarkPalette()
+        {
+            var nagi = Load("nagi");
+            var latte = Load("catppuccin-latte");
+            var dark = GlassTone.For(nagi, AppearancePublisher.LightGlass(nagi), AppearancePublisher.CardGlass(nagi));
+            var light = GlassTone.For(latte, AppearancePublisher.LightGlass(latte), AppearancePublisher.CardGlass(latte));
+
+            Assert.Equal(0, dark.Lift(0));
+            Assert.InRange(dark.Lift(255), 1, 254);
+            Assert.Equal(0, light.Lift(255));
+            Assert.InRange(light.Lift(0), 1, 254);
+            for (var key = 1; key < 256; key++) Assert.True(dark.Lift(key) >= dark.Lift(key - 1));
+
+            var pixels = new byte[] { 10, 20, 30, 255, 255, 255, 255, 255, 0, 0, 0, 0 };
+            GlassTone.None.Apply(pixels);
+            Assert.Equal(new byte[] { 10, 20, 30, 255, 255, 255, 255, 255, 0, 0, 0, 0 }, pixels);
+            dark.Apply(pixels);
+            Assert.Equal(new byte[] { 10, 20, 30, 255 }, pixels.Take(4));
+            Assert.True(pixels[4] < 255);
+            Assert.Equal(new byte[] { 0, 0, 0, 0 }, pixels.Skip(8));
+
+            var table = new byte[256 * 4];
+            dark.Table.CopyPixels(table, 256 * 4, 0);
+            Assert.Equal(Enumerable.Range(0, 256).Select(key => dark.Lift(key)), Enumerable.Range(0, 256).Select(key => table[key * 4 + 2]));
+        }
         [Theory]
         [MemberData(nameof(BundledPalettes))]
         public void AccentStandsOutOnSolidGrounds(string id)
@@ -118,28 +139,6 @@ namespace Nagi.Core.Tests
                 var ratio = Contrast.Ratio(palette.Colors["Accent"], palette.Colors[ground]);
                 Assert.True(ratio >= 3, $"{palette.Id}: accent on {ground} is {ratio:0.00}:1");
             }
-        }
-
-        [Fact]
-        public void ToneKeepsArtOnTheReadableSideAndLeavesItAloneWhenNoneIsNeeded()
-        {
-            var nagi = Load("nagi");
-            var latte = Load("catppuccin-latte");
-            var dark = GlassTone.For(nagi, nagi.Colors["Glass"]);
-            var light = GlassTone.For(latte, latte.Colors["Glass"]);
-
-            Assert.Equal(0, dark.Low);
-            Assert.InRange(dark.High, 1, 254);
-            Assert.InRange(light.Low, 1, 254);
-            Assert.Equal(255, light.High);
-
-            var pixels = new byte[] { 10, 20, 30, 255, 255, 255, 255, 255 };
-            GlassTone.None.Apply(pixels);
-            Assert.Equal(new byte[] { 10, 20, 30, 255, 255, 255, 255, 255 }, pixels);
-
-            dark.Apply(pixels);
-            Assert.Equal(dark.High, pixels[4]);
-            Assert.Equal(255, pixels[7]);
         }
     }
 }

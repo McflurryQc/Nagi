@@ -27,6 +27,7 @@
     <None Include="extension.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="icon.png" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Localization\*.txt" LogicalName="Nagi.Core.Localization.%(Filename).txt" />
+    <EmbeddedResource Include="Shaders\*.ps" LogicalName="Nagi.Core.Shaders.%(Filename).ps" />
   </ItemGroup>
 
 </Project>

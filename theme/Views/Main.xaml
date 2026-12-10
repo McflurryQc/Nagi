@@ -155,10 +155,7 @@
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
                                 <Grid Height="72">
-                                    <Border Margin="0,4" CornerRadius="14" Padding="14,0,20,0">
-                                        <Border.Background>
-                                            <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.07" />
-                                        </Border.Background>
+                                    <Border Style="{DynamicResource NagiCardGlassStyle}" Margin="0,4" CornerRadius="14" Padding="14,0,20,0">
                                         <Grid VerticalAlignment="Center">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="32" />
