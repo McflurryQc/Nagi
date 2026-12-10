@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 
 namespace Nagi.Core
 {
@@ -254,6 +255,8 @@ namespace Nagi.Core
         private int catalogueVersion;
         private bool viewportQueued;
         private bool bringFocus;
+        private DispatcherTimer paletteRest;
+        private const int PaletteRestMs = 140;
         private const double RingRoom = 12;
         public const string ThemeScrollName = "NagiThemeScroll";
         public const string PickerScrollName = "NagiWallpaperScroll";
@@ -408,7 +411,7 @@ namespace Nagi.Core
             if (next.Mode == ThemesMode.List && (was.Mode != ThemesMode.List || next.Palette != was.Palette))
             {
                 trial.Palette = palettes[next.Palette].Id;
-                preview(trial);
+                QueuePalettePreview();
             }
             if (was.Mode == ThemesMode.Picker || next.Mode == ThemesMode.Picker)
             {
@@ -417,8 +420,33 @@ namespace Nagi.Core
             }
         }
 
+        // Publishing a palette restyles the whole screen, which takes a moment: while focus runs through the list the ring
+        // moves at once and only the palette it rests on is previewed.
+        private void QueuePalettePreview()
+        {
+            if (paletteRest == null)
+            {
+                paletteRest = new DispatcherTimer(DispatcherPriority.Input, host.Dispatcher) { Interval = TimeSpan.FromMilliseconds(PaletteRestMs) };
+                paletteRest.Tick += (s, e) =>
+                {
+                    paletteRest.Stop();
+                    if (IsOpen) preview(trial);
+                };
+            }
+            paletteRest.Stop();
+            paletteRest.Start();
+        }
+
+        private bool CancelPalettePreview()
+        {
+            var pending = paletteRest?.IsEnabled == true;
+            paletteRest?.Stop();
+            return pending;
+        }
+
         private void Apply()
         {
+            var pending = CancelPalettePreview();
             var chosen = palettes[focus.Palette].Id;
             if (chosen != store.Current.Palette)
                 store.Update(s =>
@@ -426,6 +454,7 @@ namespace Nagi.Core
                     s.Palette = chosen;
                     s.Wallpaper = "";
                 });
+            else if (pending) preview(trial);
             trial = store.Current.Clone();
             OpenPicker();
         }
@@ -602,6 +631,7 @@ namespace Nagi.Core
         {
             if (focus.Mode == ThemesMode.Editing) StopEditing(false);
             if (model.IsCustomizeStep) EndPicker();
+            CancelPalettePreview();
             preview(store.Current);
             IsOpen = false;
             live.ThemesVisibility = Visibility.Collapsed;
