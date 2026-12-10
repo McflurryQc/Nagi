@@ -2109,14 +2109,32 @@ Impossible d’ouvrir la page de ce jeu.
 {0} this week
 {0} cette semaine
 
-YOUR SESSIONS
-VOS SESSIONS
+LATEST HIGHLIGHT
+DERNIER FAIT SAILLANT
+
+Your latest clip
+Votre dernier clip
+
+Your latest screenshot
+Votre dernière capture d’écran
+
+{0} achievement
+{0} succès
+
+{0} achievements
+{0} succès
+
+Weekly activity unavailable
+Activité hebdomadaire indisponible
+
+{0} session today
+{0} session aujourd’hui
+
+{0} sessions today
+{0} sessions aujourd’hui
 
 SCREENSHOTS
 CAPTURES D’ÉCRAN
-
-{0} s played
-{0} s de jeu
 
 {0} played in the last 30 days
 {0} de jeu dans les 30 derniers jours

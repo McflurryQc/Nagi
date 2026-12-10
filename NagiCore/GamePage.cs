@@ -57,7 +57,7 @@ namespace Nagi.Core
         private BeatCard beat;
         private GamePageTab tab;
         private TrophyRow largeTrophy;
-        private GameSessionsCard sessions;
+        private GameHighlight highlight;
         private string trophyGrades;
         private string trophyLastUnlock;
         private string description;
@@ -111,18 +111,18 @@ namespace Nagi.Core
         public CapturesTabModel Captures { get; }
         public CaptureViewerModel CaptureViewer { get; }
 
-        public GameSessionsCard Sessions
+        public GameHighlight Highlight
         {
-            get => sessions;
+            get => highlight;
             internal set
             {
-                Set(ref sessions, value);
-                Notify(nameof(HasSessions));
+                Set(ref highlight, value);
+                Notify(nameof(HasHighlight));
                 Notify(nameof(HasOverviewCards));
             }
         }
 
-        public bool HasSessions => sessions != null;
+        public bool HasHighlight => highlight != null;
         public string TrophyGrades { get => trophyGrades; internal set => Set(ref trophyGrades, value); }
         public string TrophyLastUnlock { get => trophyLastUnlock; internal set => Set(ref trophyLastUnlock, value); }
 
@@ -156,7 +156,7 @@ namespace Nagi.Core
         }
 
         public bool HasCards => beat != null || HasFacts || Info.Trophies != null || Info.HasFriendRows;
-        public bool HasOverviewCards => HasSessions || beat != null || Info.Trophies != null || Info.HasFriendRows;
+        public bool HasOverviewCards => HasHighlight || beat != null || Info.Trophies != null || Info.HasFriendRows;
 
         public GamePageTab Tab
         {
@@ -227,7 +227,7 @@ namespace Nagi.Core
         private Func<string> backLabel;
         private FrameworkElement details;
         private GamePageModel model;
-        private GameActivityHistory gameHistory;
+        private readonly TrophyPictures icons = new TrophyPictures();
         private string previousBackLabel;
         private int opened;
         private int actionIndex;
@@ -255,7 +255,6 @@ namespace Nagi.Core
             this.screenshotSources = screenshotSources;
             this.storePictures = storePictures;
             entrance = new TextEntrance(motion);
-            var icons = new TrophyPictures();
             trophyTab = new TrophyTab(icons);
             timelineTab = new TimelineTab(icons, null, capturePictures);
             timelineTab.FocusMoved += () => FocusMoved?.Invoke();
@@ -454,7 +453,6 @@ namespace Nagi.Core
             opened++;
             if (model != null) live.BackLabel = previousBackLabel;
             previousBackLabel = null;
-            gameHistory = null;
             glide?.Stop();
             glide = null;
             captureViewer.Close();
@@ -492,7 +490,7 @@ namespace Nagi.Core
             {
                 Tab = tab,
                 Description = DescriptionImages.WithoutImages(game.Description),
-                Sessions = GameSessionsCard.For(gameHistory, game.Playtime, game.LastActivity, DateTime.Now)
+                Highlight = previous?.Highlight
             };
             ShowLargeTrophy(nameof(TrophyTabModel.Detail));
             if (tab == GamePageTab.Timeline) ShowTimeline();
@@ -502,7 +500,6 @@ namespace Nagi.Core
             var scroller = VisualTree.Named<ScrollViewer>(details, ScrollName);
             if (glide == null && scroller != null) glide = new ScrollGlide(scroller, motion);
             ReadAddons(model);
-            ReadSessions(model);
             Friends?.Apply(info);
             Counts?.Show(PlayerCounts.Page, info);
             if (countRefresh == null)
@@ -532,6 +529,7 @@ namespace Nagi.Core
             {
                 NagiLog.Info("Game page: no HowLongToBeat or Playnite Achievements data");
                 trophyTab.Use(null);
+                ReadHighlight(shown, null);
                 return;
             }
 
@@ -548,29 +546,32 @@ namespace Nagi.Core
                     shown.TrophyGrades = GameTrophyText.Grades(set);
                     shown.TrophyLastUnlock = TrophyText.LastUnlock(set?.LastUnlock, DateTime.Now);
                     trophyTab.Use(set);
+                    ReadHighlight(shown, set);
                     shown.Beat = BeatCard.For(times, settings().HltbTimes, game.Playtime);
                     NagiLog.Info($"Game page: {game.Name} cards: times {(shown.Beat != null ? "yes" : "no")}, facts {(shown.HasFacts ? "yes" : "no")}, trophies {(trophies != null ? trophies.Text : "no")}");
                 }));
             }).ContinueWith(t => NagiLog.Error("Game page: add-on data failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
         }
 
-        private void ReadSessions(GamePageModel shown)
+        private async void ReadHighlight(GamePageModel shown, TrophySet set)
         {
-            var source = addons?.Sessions;
-            if (source == null) return;
-            var game = shown.Info.Game;
-            var id = game.Id;
-            var now = DateTime.Now;
-            Task.Run(() =>
+            var captures = PageCaptures();
+            try
             {
-                var history = ActivityHistory.ForGame(source, id, now);
-                details.Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    if (shown != model) return;
-                    gameHistory = history;
-                    shown.Sessions = GameSessionsCard.For(history, game.Playtime, game.LastActivity, now);
-                }));
-            }).ContinueWith(t => NagiLog.Error("Game page: session history failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+                var source = addons?.Sessions;
+                var id = shown.Info.Game.Id;
+                var history = await Task.Run(() => source != null && source.Read(id, out var sessions) == PlaySessionFileState.Readable
+                    ? sessions : null);
+                IReadOnlyList<Capture> media = null;
+                try { media = await captures; }
+                catch (Exception e) { NagiLog.Error("Game page: personal captures unavailable", e); }
+                if (shown != model) return;
+                var card = GameHighlight.For(set?.Trophies, media, history, DateTime.Now);
+                shown.Highlight = card;
+                if (card.Unlock != null) icons.Load(new[] { card.Unlock }, details.Dispatcher);
+                if (card.Preview != null) card.Preview.Picture = await capturePictures.Tile(card.Preview.Capture);
+            }
+            catch (Exception e) { NagiLog.Error("Game page: highlight unavailable", e); }
         }
 
         private void LoadShots(GamePageShots shots, Game game, int openedAs)
