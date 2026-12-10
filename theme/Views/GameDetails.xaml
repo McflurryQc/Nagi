@@ -199,9 +199,29 @@
                                         </StackPanel>
                                     </Button>
                                     <Button Tag="{DynamicResource NagiLive}" Style="{DynamicResource NagiStatusPillStyle}" Focusable="False" Margin="0,0,8,0"
-                                            Visibility="{Binding Tag.ClockVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}">
-                                        <TextBlock Text="{Binding Tag.ClockText, RelativeSource={RelativeSource AncestorType=Button}}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
-                                                   Foreground="{DynamicResource NagiInkBrush}" />
+                                            Visibility="{Binding Tag.StatusVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" DataContext="{DynamicResource NagiControllerBattery}">
+                                                <StackPanel.Style>
+                                                    <Style TargetType="StackPanel">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Visible}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Tag.ClockVisibility, RelativeSource={RelativeSource AncestorType=Button}}" Value="Visible">
+                                                                <Setter Property="Margin" Value="0,0,16,0" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </StackPanel.Style>
+                                                <ContentControl Content="{Binding}" ContentTemplate="{DynamicResource NagiControllerBatteryTemplate}"
+                                                                Focusable="False" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Tag.ClockText, RelativeSource={RelativeSource AncestorType=Button}}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
+                                                       Foreground="{DynamicResource NagiInkBrush}" VerticalAlignment="Center"
+                                                       Visibility="{Binding Tag.ClockVisibility, RelativeSource={RelativeSource AncestorType=Button}, FallbackValue=Collapsed}" />
+                                        </StackPanel>
                                     </Button>
                                     <Button Style="{DynamicResource NagiAvatarStyle}" Focusable="False" />
                                 </StackPanel>

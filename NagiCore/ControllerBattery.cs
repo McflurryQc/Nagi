@@ -101,7 +101,7 @@ namespace Nagi.Core
         }
     }
 
-    // The status pill's battery: read every 10 seconds off the UI thread while Nagi is in front on Home or Library.
+    // The status pill's battery: read every 10 seconds off the UI thread while a Nagi screen is in front.
     public sealed class ControllerBattery
     {
         public const string ResourceName = "NagiControllerBattery";
