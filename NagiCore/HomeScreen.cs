@@ -109,6 +109,8 @@ namespace Nagi.Core
         // Details opens Playnite's own view; the shell gives focus back when it closes.
         public event Action HandedToPlaynite;
 
+        public TrailerPlayer Trailer { get; set; }
+
         public event Action ShelfHintsChanged;
 
         public bool OnActions => onActions;
@@ -233,7 +235,7 @@ namespace Nagi.Core
             {
                 case NagiAction.MoveLeft:
                 case NagiAction.MoveRight:
-                    actionIndex = Math.Max(0, Math.Min(ActionNames.Length - 1, actionIndex + (input.Action == NagiAction.MoveRight ? 1 : -1)));
+                    actionIndex = Math.Max(0, Math.Min(Actions.Length - 1, actionIndex + (input.Action == NagiAction.MoveRight ? 1 : -1)));
                     FocusAction(actionIndex);
                     break;
                 case NagiAction.MoveDown:
@@ -243,16 +245,24 @@ namespace Nagi.Core
                     if (press) FocusCover(index);
                     break;
                 case NagiAction.Confirm:
-                    if (press) Activate(HomeActions.Order[actionIndex]);
+                    if (press) Activate(Actions[Math.Min(actionIndex, Actions.Length - 1)]);
                     break;
             }
 
             return true;
         }
 
-        private static readonly string[] ActionNames = { "NagiHomeMainAction", "NagiHomeDetails", "NagiHomeGameMenu" };
+        // The actions of the game whose text shows: Trailer only when it has one.
+        private HomeAction[] Actions => HomeActions.For(model.Info?.TrailerPath != null);
 
-        private void FocusAction(int at) => VisualTree.Named<Control>(host, ActionNames[at])?.Focus();
+        private int ActionAt(string name) => Array.FindIndex(Actions, action => HomeActions.NameOf(action) == name);
+
+        private void FocusAction(int at)
+        {
+            var actions = Actions;
+            actionIndex = Math.Max(0, Math.Min(actions.Length - 1, at));
+            VisualTree.Named<Control>(host, HomeActions.NameOf(actions[actionIndex]))?.Focus();
+        }
 
         private void Activate(HomeAction action)
         {
@@ -270,6 +280,14 @@ namespace Nagi.Core
                     if (playnite != null && playnite.OpenDetails(game.Id)) HandedToPlaynite?.Invoke();
                     NagiLog.Info("Home: details of " + game.Name);
                     break;
+                case HomeAction.Trailer:
+                    var trailer = model.Info?.TrailerPath;
+                    if (trailer != null && Trailer != null)
+                    {
+                        var at = actionIndex;
+                        Trailer.Open(trailer, game.Name, () => FocusAction(at));
+                    }
+                    break;
                 case HomeAction.GameMenu:
                     if (playnite != null && playnite.OpenGameMenu(game.Id))
                         host.Dispatcher.BeginInvoke(new Action(() => FocusAction(actionIndex)), DispatcherPriority.ContextIdle);
@@ -281,10 +299,10 @@ namespace Nagi.Core
         private void OnClicked(object sender, RoutedEventArgs e)
         {
             if (!(e.OriginalSource is FrameworkElement element)) return;
-            var at = Array.IndexOf(ActionNames, element.Name);
+            var at = ActionAt(element.Name);
             if (at < 0) return;
             actionIndex = at;
-            Activate(HomeActions.Order[at]);
+            Activate(Actions[at]);
         }
 
         private void EndHeldMove(NagiInput input)
@@ -624,7 +642,7 @@ namespace Nagi.Core
         private void OnFocused(object sender, RoutedEventArgs e)
         {
             if (!(e.OriginalSource is FrameworkElement element)) return;
-            var action = Array.IndexOf(ActionNames, element.Name);
+            var action = ActionAt(element.Name);
             onActions = action >= 0;
             if (onActions) actionIndex = action;
             if (!(element.DataContext is HomeGame game)) return;
@@ -692,6 +710,7 @@ namespace Nagi.Core
         private void ShowText(HomeGame game)
         {
             var version = ++textVersion;
+            if (game != null) game.TrailerPath = GameTrailer.PathFor(api, game.Game);
             PrepareText(game);
             Friends?.Apply(game);
             Counts?.Show(PlayerCounts.Home, game, model.Games.Select(g => g.Game).ToList(), game == null ? -1 : model.Games.IndexOf(game));
