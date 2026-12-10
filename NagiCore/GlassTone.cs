@@ -46,9 +46,16 @@ namespace Nagi.Core
             for (var key = 0; key < 256; key++)
             {
                 var grey = Color.FromRgb((byte)key, (byte)key, (byte)key);
-                var amount = 0;
-                while (amount < 255 && !Readable(Contrast.Over(Color.FromArgb((byte)amount, background.R, background.G, background.B), grey))) amount++;
-                lift[key] = (byte)amount;
+                // Leaning toward the background only adds contrast with the ink, so the least readable amount is a
+                // binary search; the Themes screen builds a tone on every palette it previews.
+                int low = 0, high = 255;
+                while (low < high)
+                {
+                    var amount = (low + high) / 2;
+                    if (Readable(Contrast.Over(Color.FromArgb((byte)amount, background.R, background.G, background.B), grey))) high = amount;
+                    else low = amount + 1;
+                }
+                lift[key] = (byte)low;
             }
 
             // A sampled key can land a step off its true value, so each step also covers its worse neighbour.
