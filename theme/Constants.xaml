@@ -162,7 +162,7 @@
         <GradientStop Color="Black" Offset="0.6" />
     </LinearGradientBrush>
 
-    <RadialGradientBrush x:Key="NagiArtMask" Center="1,0" GradientOrigin="1,0" RadiusX="1.02" RadiusY="1.04">
+    <RadialGradientBrush x:Key="NagiArtMask" Center="1,0.42" GradientOrigin="1,0.42" RadiusX="1" RadiusY="0.58">
         <GradientStop Color="Black" Offset="0.62" />
         <GradientStop Color="#99000000" Offset="0.8" />
         <GradientStop Color="Transparent" Offset="1" />
