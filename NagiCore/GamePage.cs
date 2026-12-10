@@ -180,7 +180,17 @@ namespace Nagi.Core
         public const string PageName = "NagiGamePage";
         public const string ScrollName = "PART_ScrollHtmlDescription";
         public const string ShotsName = "NagiGamePageShots";
-        private static readonly string[] ActionNames = { "NagiGamePageMain", "NagiGamePageGameMenu" };
+        private const string MainName = "NagiGamePageMain";
+        private const string TrailerName = "NagiGamePageTrailer";
+        private const string GameMenuName = "NagiGamePageGameMenu";
+        private static readonly string[] WithTrailer = { MainName, TrailerName, GameMenuName };
+        private static readonly string[] WithoutTrailer = { MainName, GameMenuName };
+
+        public static string[] ActionsFor(bool hasTrailer) => hasTrailer ? WithTrailer : WithoutTrailer;
+
+        private string[] ActionNames => ActionsFor(model?.Info.TrailerPath != null);
+
+        public TrailerPlayer Trailer { get; set; }
 
         // About's facts column in the theme; the description stops short of it.
         private const double AboutFactsWidth = 520;
@@ -247,7 +257,10 @@ namespace Nagi.Core
             : model?.Screenshots.Zone == GamePageZone.Shots ? HintPlace.GamePageShot
             : HintPlace.GamePage;
 
-        public string ActionLabel => actionIndex == 0 ? model?.Info.MainAction : HintSets.GameSettings;
+        public string ActionLabel => LabelFor(ActionNames[Math.Min(actionIndex, ActionNames.Length - 1)]);
+
+        private string LabelFor(string action) =>
+            action == MainName ? model?.Info.MainAction : action == TrailerName ? "Trailer" : HintSets.GameSettings;
 
         public bool Attach(Window mainWindow, PlayniteMain playniteMain, AddonData addonData, Func<string> back)
         {
@@ -306,7 +319,7 @@ namespace Nagi.Core
                     if (press) StepTab(input.Action == NagiAction.NextTab ? 1 : -1);
                     break;
                 case NagiAction.GameMenu:
-                    if (press) Activate(1);
+                    if (press) Activate(GameMenuName);
                     break;
                 case NagiAction.MoveLeft:
                 case NagiAction.MoveRight:
@@ -317,7 +330,7 @@ namespace Nagi.Core
                     if (acts && model.Tab == GamePageTab.About) glide?.Step(input.Action == NagiAction.MoveDown ? 1 : -1, !press);
                     break;
                 case NagiAction.Confirm:
-                    if (press) Activate(actionIndex);
+                    if (press) Activate(ActionNames[Math.Min(actionIndex, ActionNames.Length - 1)]);
                     break;
             }
 
@@ -402,7 +415,11 @@ namespace Nagi.Core
             var tabs = PageTabs.For(settings().Timeline);
             var tab = model?.Tab ?? nextTab;
             if (!tabs.Contains(tab)) tab = GamePageTab.Overview;
-            var info = new HomeGame(game, key => details.TryFindResource(key) as Geometry) { LogoPath = HomeGame.LogoPathFor(api, game) };
+            var info = new HomeGame(game, key => details.TryFindResource(key) as Geometry)
+            {
+                LogoPath = HomeGame.LogoPathFor(api, game),
+                TrailerPath = GameTrailer.PathFor(api, game)
+            };
             info.RefreshMeta(DateTime.Now);
             info.RefreshAction();
             info.LoadLogo();
@@ -632,11 +649,20 @@ namespace Nagi.Core
             FocusMoved?.Invoke();
         }
 
-        private void Activate(int action)
+        private void Activate(string action)
         {
             var game = model?.Info.Game;
             if (game == null) return;
-            if (action == 1)
+            if (action == TrailerName)
+            {
+                var trailer = model.Info.TrailerPath;
+                if (trailer == null || Trailer == null) return;
+                var at = actionIndex;
+                Trailer.Open(trailer, game.Name, () => FocusAction(at));
+                return;
+            }
+
+            if (action == GameMenuName)
             {
                 if (playnite.OpenGameMenu(game.Id)) Focus();
                 NagiLog.Info("Game page: game menu of " + game.Name);
@@ -660,7 +686,7 @@ namespace Nagi.Core
                 FocusAction(at);
             }
             else actionIndex = at;
-            Activate(at);
+            Activate(element.Name);
         }
     }
 

@@ -116,6 +116,8 @@ namespace Nagi.Core
 
         public ControllerBattery Battery { get; set; }
 
+        public TrailerPlayer Trailer { get; set; }
+
         public void UseFriends(FriendsScreen friendsScreen, SteamSignInScreen signInScreen, ChatScreen chatScreen)
         {
             friends = friendsScreen;
@@ -235,6 +237,7 @@ namespace Nagi.Core
             page.Attach(window, playnite, addons, () => Current == NagiScreen.Friends ? Words.Say("Library") : TopBar.Name(Current));
             runningView.Attach(window, playnite);
             sessionCard.Attach(window, addons);
+            Trailer?.Attach(window);
             profiles.Attach(window);
             friends?.Attach(window);
             signIn?.Attach(window);

@@ -21,9 +21,17 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void TheMainActionComesFirstThenDetailsThenGameSettings()
+        public void TheMainActionComesFirstThenDetailsThenTrailerThenGameSettings()
         {
-            Assert.Equal(new[] { HomeAction.Main, HomeAction.Details, HomeAction.GameMenu }, HomeActions.Order);
+            Assert.Equal(new[] { HomeAction.Main, HomeAction.Details, HomeAction.Trailer, HomeAction.GameMenu }, HomeActions.For(true));
+            Assert.Equal(new[] { HomeAction.Main, HomeAction.Details, HomeAction.GameMenu }, HomeActions.For(false));
+        }
+
+        [Fact]
+        public void EachActionHasTheNameTheThemeUses()
+        {
+            Assert.Equal(new[] { "NagiHomeMainAction", "NagiHomeDetails", "NagiHomeTrailer", "NagiHomeGameMenu" },
+                HomeActions.For(true).Select(HomeActions.NameOf));
         }
 
         [Theory]

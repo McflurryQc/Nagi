@@ -37,6 +37,7 @@ namespace Nagi.Core
         private string meta;
         private TrophyCount trophies;
         private string mainAction;
+        private string trailerPath;
         private HltbShown hltb;
         private PlayingNowShown playingNow;
 
@@ -217,6 +218,21 @@ namespace Nagi.Core
             private set => Set(ref mainAction, value);
         }
 
+        // Extra Metadata Loader's trailer, looked up when the selection settles; null hides the Trailer button.
+        public string TrailerPath
+        {
+            get => trailerPath;
+            set
+            {
+                if (trailerPath == value) return;
+                trailerPath = value;
+                Notify(nameof(TrailerPath));
+                Notify(nameof(TrailerVisibility));
+            }
+        }
+
+        public Visibility TrailerVisibility => trailerPath == null ? Visibility.Collapsed : Visibility.Visible;
+
         public void RefreshMeta(DateTime now) =>
             Meta = MetaText.For(Game.Playtime, Local(Game.LastActivity), Local(Game.Added), now);
 
@@ -309,11 +325,25 @@ namespace Nagi.Core
         }
     }
 
-    public enum HomeAction { Main, Details, GameMenu }
+    public enum HomeAction { Main, Details, Trailer, GameMenu }
 
     public static class HomeActions
     {
-        public static readonly HomeAction[] Order = { HomeAction.Main, HomeAction.Details, HomeAction.GameMenu };
+        private static readonly HomeAction[] WithTrailer = { HomeAction.Main, HomeAction.Details, HomeAction.Trailer, HomeAction.GameMenu };
+        private static readonly HomeAction[] WithoutTrailer = { HomeAction.Main, HomeAction.Details, HomeAction.GameMenu };
+
+        public static HomeAction[] For(bool hasTrailer) => hasTrailer ? WithTrailer : WithoutTrailer;
+
+        public static string NameOf(HomeAction action)
+        {
+            switch (action)
+            {
+                case HomeAction.Details: return "NagiHomeDetails";
+                case HomeAction.Trailer: return "NagiHomeTrailer";
+                case HomeAction.GameMenu: return "NagiHomeGameMenu";
+                default: return "NagiHomeMainAction";
+            }
+        }
 
         public static string MainLabel(bool running, bool installed) => Words.Say(MainLabelEnglish(running, installed));
 

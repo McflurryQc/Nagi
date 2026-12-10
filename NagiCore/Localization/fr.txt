@@ -2291,3 +2291,12 @@ Déplacez-vous pour prévisualiser un thème, choisissez-en un, puis personnalis
 
 {0} {1}
 {0} {1}
+
+Trailer
+Bande-annonce
+
+This trailer can't be played
+Impossible de lire cette bande-annonce
+
+10 s
+10 s

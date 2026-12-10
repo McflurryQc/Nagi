@@ -29,6 +29,7 @@ namespace Nagi.Core
         private RunningView runningView;
         private LaunchWatch launch;
         private SessionCard sessionCard;
+        private TrailerPlayer trailer;
         private SoundBoard sounds;
         private ProfileKeeper profiles;
         private ProfilesScreen profilesScreen;
@@ -169,6 +170,11 @@ namespace Nagi.Core
                 shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
                     library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current)), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen);
                 shell.Streams = streams;
+                trailer = new TrailerPlayer(live, new MusicHold(api), () => Settings.Current.ButtonStyle);
+                shell.Trailer = trailer;
+                home.Trailer = trailer;
+                page.Trailer = trailer;
+                trailer.Closed += shell.ShowHintsNow;
                 UseStreamSetup(api, streams, settingsScreen);
                 if (settingsScreen.Streaming != null)
                     settingsScreen.Streaming.Profiles = () => profiles.Enabled ? (IReadOnlyList<ProfileRecord>)profiles.Store.Profiles : new ProfileRecord[0];
@@ -187,6 +193,7 @@ namespace Nagi.Core
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
                 Input.Listen(themesScreen.Handle, themesScreen.Owns);
                 Input.Listen(profilesScreen.Handle, profilesScreen.Owns);
+                Input.Listen(trailer.Handle, trailer.Owns);
                 intro.Listen(Input);
                 StartFriends(api, app, live, settingsScreen);
                 shell.UseTrophies(new TrophiesScreen(api, live, trophies));
@@ -194,8 +201,13 @@ namespace Nagi.Core
                 shell.UseActivity(new ActivityScreen(api, live, motion, glass.Follow));
                 sounds = new SoundBoard(Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId, "Audio"), api.Paths.ConfigurationPath);
                 sounds.Apply(Settings.Current);
+                var overTrailer = false;
+                Input.Delivering += input => overTrailer = trailer.IsOpen;
                 Input.Delivering += sounds.Delivering;
-                Input.Delivered += (input, taken) => sounds.Delivered(input, taken, quickMenu.IsOpen);
+                Input.Delivered += (input, taken) =>
+                {
+                    if (!overTrailer) sounds.Delivered(input, taken, quickMenu.IsOpen);
+                };
                 Input.PassedToPlaynite += sounds.PassedToPlaynite;
                 ResourceWriter.Set(app.Resources, "NagiCoreNoticeVisibility", Visibility.Collapsed);
                 publishDisplay(Settings.Current);
@@ -446,6 +458,7 @@ namespace Nagi.Core
             var game = args.Game;
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
+                trailer?.Close("a game is starting");
                 if (shell != null) sessionCard?.Starting(game.Id, game.Name, shell.Origin);
             }));
         }

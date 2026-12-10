@@ -1689,6 +1689,64 @@
 
     <!-- The card after a game. Nagi Core sets the model, marks the focused button through Tag and fades NagiSessionCardPanel.
          View captures is a placeholder until captures exist. -->
+    <Storyboard x:Key="NagiTrailerBarIn">
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2" />
+    </Storyboard>
+    <Storyboard x:Key="NagiTrailerBarOut">
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.6" />
+    </Storyboard>
+
+    <!-- The trailer over the whole window. Nagi Core finds NagiTrailerVideo by name and plays it. -->
+    <DataTemplate x:Key="NagiTrailerTemplate">
+        <Grid Background="Black">
+            <MediaElement x:Name="NagiTrailerVideo" LoadedBehavior="Manual" UnloadedBehavior="Close" Stretch="Uniform"
+                          IsHitTestVisible="False" />
+            <Grid VerticalAlignment="Bottom" Visibility="{Binding BarVisibility}">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding BarShown}" Value="True">
+                                <DataTrigger.EnterActions><BeginStoryboard Storyboard="{StaticResource NagiTrailerBarIn}" /></DataTrigger.EnterActions>
+                                <DataTrigger.ExitActions><BeginStoryboard Storyboard="{StaticResource NagiTrailerBarOut}" /></DataTrigger.ExitActions>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
+                <Border IsHitTestVisible="False">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#00000000" Offset="0" />
+                            <GradientStop Color="#B3000000" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <StackPanel Margin="96,96,96,32">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" Style="{DynamicResource NagiBodyText}" Foreground="White"
+                                   VerticalAlignment="Bottom" />
+                        <TextBlock Text="{Binding Name}" Style="{DynamicResource NagiHeadingText}" Foreground="White" TextTrimming="CharacterEllipsis"
+                                   Margin="0,0,32,0" />
+                    </DockPanel>
+                    <Grid Height="4" Margin="0,16,0,24">
+                        <Rectangle Fill="White" Opacity="0.25" RadiusX="2" RadiusY="2" />
+                        <Rectangle Fill="{DynamicResource NagiAccentBrush}" RadiusX="2" RadiusY="2" RenderTransformOrigin="0,0.5">
+                            <Rectangle.RenderTransform>
+                                <ScaleTransform ScaleX="{Binding Progress}" />
+                            </Rectangle.RenderTransform>
+                        </Rectangle>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Hints}" ItemsPanel="{DynamicResource NagiHintsPanel}" ItemTemplate="{DynamicResource NagiHintTemplate}"
+                                  HorizontalAlignment="Right" Focusable="False" />
+                </StackPanel>
+            </Grid>
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding FailedVisibility}">
+                <TextBlock Text="{Binding FailedText}" Style="{DynamicResource NagiHeadingText}" Foreground="White" HorizontalAlignment="Center" />
+                <ItemsControl ItemsSource="{Binding Hints}" ItemsPanel="{DynamicResource NagiHintsPanel}" ItemTemplate="{DynamicResource NagiHintTemplate}"
+                              HorizontalAlignment="Center" Focusable="False" Margin="-32,24,0,0" />
+            </StackPanel>
+        </Grid>
+    </DataTemplate>
+
     <DataTemplate x:Key="NagiSessionCardTemplate">
         <Grid Background="{DynamicResource NagiScrimBrush}" TextElement.FontFamily="{DynamicResource NagiFont}"
               TextElement.Foreground="{DynamicResource NagiInkBrush}">
@@ -2207,6 +2265,10 @@
                 <StackPanel Orientation="Horizontal" Margin="0,32,0,0">
                     <Button x:Name="NagiHomeMainAction" Style="{StaticResource NagiMainActionStyle}" Content="{Binding MainAction}" />
                     <Button x:Name="NagiHomeDetails" Style="{StaticResource NagiGlassButtonStyle}" Content="{DynamicResource NagiSayDetails}" Margin="16,0,0,0" />
+                    <Button x:Name="NagiHomeTrailer" Style="{StaticResource NagiGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
+                            Visibility="{Binding TrailerVisibility}" AutomationProperties.Name="{DynamicResource NagiSayTrailer}">
+                        <Path Data="{DynamicResource NagiIconFilm}" Style="{DynamicResource NagiIconStyle}" />
+                    </Button>
                     <Button x:Name="NagiHomeGameMenu" Style="{StaticResource NagiGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
                             AutomationProperties.Name="{DynamicResource NagiSayGameSettings}">
                         <Path Data="{DynamicResource NagiIconSettings}" Style="{DynamicResource NagiIconStyle}" />
@@ -4770,6 +4832,10 @@
                         <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiSignInHost" Focusable="False" IsTabStop="False"
                                         Visibility="{Binding Tag.SignInVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiSignInTemplate}" />
+
+                        <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiTrailerHost" Panel.ZIndex="60" Focusable="False" IsTabStop="False"
+                                        Visibility="{Binding Tag.TrailerVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
+                                        ContentTemplate="{DynamicResource NagiTrailerTemplate}" />
 
                         <!-- Pop-ups never take focus: Nagi Core shows them here, and only a card that names its own button takes that button. -->
                         <Grid Panel.ZIndex="50" Margin="{DynamicResource NagiScreenMargin}" IsHitTestVisible="False">

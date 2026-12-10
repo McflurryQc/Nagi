@@ -274,6 +274,10 @@
                                             <ScaleTransform ScaleX="0.875" ScaleY="0.875" />
                                         </StackPanel.LayoutTransform>
                                         <Button x:Name="NagiGamePageMain" Style="{DynamicResource NagiMainActionStyle}" Content="{Binding Info.MainAction}" />
+                                        <Button x:Name="NagiGamePageTrailer" Style="{StaticResource NagiGamePageRoundStyle}" Margin="8,0,0,0"
+                                                Visibility="{Binding Info.TrailerVisibility}" AutomationProperties.Name="{DynamicResource NagiSayTrailer}">
+                                            <Path Data="{DynamicResource NagiIconFilm}" Style="{DynamicResource NagiIconStyle}" />
+                                        </Button>
                                         <Button x:Name="NagiGamePageGameMenu" Style="{StaticResource NagiGamePageRoundStyle}" Margin="8,0,0,0"
                                                 AutomationProperties.Name="{DynamicResource NagiSayGameSettings}">
                                             <Path Data="{DynamicResource NagiIconSettings}" Style="{DynamicResource NagiIconStyle}" />
