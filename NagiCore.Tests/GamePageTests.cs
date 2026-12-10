@@ -238,21 +238,23 @@ namespace Nagi.Core.Tests
         public void TabsStepWithoutWrapping()
         {
             var tabs = PageTabs.For(false);
-            Assert.Equal(new[] { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies }, tabs);
+            Assert.Equal(new[] { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies, GamePageTab.Captures }, tabs);
             Assert.Equal(GamePageTab.About, PageTabs.Step(tabs, GamePageTab.Overview, 1));
             Assert.Equal(GamePageTab.Trophies, PageTabs.Step(tabs, GamePageTab.About, 1));
-            Assert.Equal(GamePageTab.Trophies, PageTabs.Step(tabs, GamePageTab.Trophies, 1));
+            Assert.Equal(GamePageTab.Captures, PageTabs.Step(tabs, GamePageTab.Trophies, 1));
+            Assert.Equal(GamePageTab.Captures, PageTabs.Step(tabs, GamePageTab.Captures, 1));
             Assert.Equal(GamePageTab.Overview, PageTabs.Step(tabs, GamePageTab.Overview, -1));
             Assert.Equal(GamePageTab.Overview, PageTabs.Step(tabs, GamePageTab.About, -1));
         }
 
         [Fact]
-        public void TimelineComesAfterTrophiesWhileItsSwitchIsOn()
+        public void TimelineComesAfterCapturesWhileItsSwitchIsOn()
         {
             var tabs = PageTabs.For(true);
-            Assert.Equal(GamePageTab.Timeline, PageTabs.Step(tabs, GamePageTab.Trophies, 1));
+            Assert.Equal(GamePageTab.Captures, PageTabs.Step(tabs, GamePageTab.Trophies, 1));
+            Assert.Equal(GamePageTab.Timeline, PageTabs.Step(tabs, GamePageTab.Captures, 1));
             Assert.Equal(GamePageTab.Timeline, PageTabs.Step(tabs, GamePageTab.Timeline, 1));
-            Assert.Equal(GamePageTab.Trophies, PageTabs.Step(tabs, GamePageTab.Timeline, -1));
+            Assert.Equal(GamePageTab.Captures, PageTabs.Step(tabs, GamePageTab.Timeline, -1));
             Assert.True(new NagiSettings().Timeline);
         }
 

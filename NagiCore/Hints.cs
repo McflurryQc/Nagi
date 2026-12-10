@@ -23,7 +23,7 @@ namespace Nagi.Core
         public string Label => Words.Say(English);
     }
 
-    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickMusic, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, ProfileName, ProfileAvatar, QuickMenuProfile, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileGame, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, GamePageTimeline, GamePageTimelineTrophy, GamePageTimelineTrophies, TrophyDetail, TrophyDetailHidden, Store, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults, StorePrices, StorePricesGgDeals, Activity, ActivityEmpty, SettingsInfo, SettingsOpen, AchievementsPage, AchievementsPageHidden, GamePageShot, WallpaperPicker, Trailer, TrailerPaused, TrailerFailed }
+    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickMusic, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, ProfileName, ProfileAvatar, QuickMenuProfile, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileGame, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, GamePageTimeline, GamePageTimelineTrophy, GamePageTimelineTrophies, TrophyDetail, TrophyDetailHidden, Store, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults, StorePrices, StorePricesGgDeals, Activity, ActivityEmpty, SettingsInfo, SettingsOpen, AchievementsPage, AchievementsPageHidden, GamePageShot, WallpaperPicker, Trailer, TrailerPaused, TrailerFailed, GamePageCapture, CaptureViewer, CaptureViewerClip, GamePageTimelineCapture }
 
     public static class ButtonLabels
     {
@@ -174,6 +174,8 @@ namespace Nagi.Core
                     hints = new List<Hint> { On(PadButton.A, "Details"), On(PadButton.Start, "Show"), Tabs("Tabs"), On(PadButton.B, "Back") };
                     if (place == HintPlace.GamePageTrophiesHidden) hints.Insert(1, On(PadButton.Y, "Reveal"));
                     return hints;
+                case HintPlace.GamePageTimelineCapture:
+                    return new List<Hint> { On(PadButton.A, "Open"), new Hint(UpDown, "Days"), Tabs("Tabs"), On(PadButton.B, "Back") };
                 case HintPlace.GamePageTimeline:
                 case HintPlace.GamePageTimelineTrophy:
                 case HintPlace.GamePageTimelineTrophies:
@@ -185,6 +187,10 @@ namespace Nagi.Core
                 case HintPlace.StorePage: return new List<Hint> { On(PadButton.A, action ?? "Select"), On(PadButton.B, "Back") };
                 case HintPlace.StorePageWishlist: return new List<Hint> { On(PadButton.A, action ?? "Select"), On(PadButton.Y, "Wishlist"), On(PadButton.B, "Back") };
                 case HintPlace.StoreShot: return new List<Hint> { new Hint(LeftRight, "Browse"), On(PadButton.B, "Back") };
+                case HintPlace.GamePageCapture:
+                    return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.X, GameSettings), Tabs("Tabs"), On(PadButton.B, "Back") };
+                case HintPlace.CaptureViewer: return new List<Hint> { new Hint(LeftRight, "Browse"), On(PadButton.B, "Back") };
+                case HintPlace.CaptureViewerClip: return new List<Hint> { On(PadButton.A, "Play"), new Hint(LeftRight, "Browse"), On(PadButton.B, "Back") };
                 case HintPlace.Trailer: return new List<Hint> { On(PadButton.A, "Pause"), new Hint(LeftRight, "10 s"), On(PadButton.B, "Back") };
                 case HintPlace.TrailerPaused: return new List<Hint> { On(PadButton.A, "Resume"), new Hint(LeftRight, "10 s"), On(PadButton.B, "Back") };
                 case HintPlace.TrailerFailed: return new List<Hint> { On(PadButton.B, "Back") };

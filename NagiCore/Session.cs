@@ -54,6 +54,7 @@ namespace Nagi.Core
         public SessionOrigin Origin { get; }
         public int? TrophiesBefore { get; set; }
         public ulong ElapsedSeconds { get; set; }
+        public DateTime? Ended { get; set; }
 
         // Why the session gets no card, or null when it does.
         public static string Skip(bool cancelled, ulong elapsedSeconds)

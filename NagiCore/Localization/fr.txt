@@ -2300,3 +2300,30 @@ Impossible de lire cette bande-annonce
 
 10 s
 10 s
+
+Screenshot
+Capture d’écran
+
+Clip
+Clip
+
+This capture can't be shown
+Impossible d’afficher cette capture
+
+No captures yet
+Aucune capture pour l’instant
+
+Take a screenshot with Steam (F12) or Xbox Game Bar (Win + Alt + Print Screen).
+Prenez une capture avec Steam (F12) ou la Xbox Game Bar (Win + Alt + Impr. écran).
+
+{0} capture
+{0} capture
+
+{0} captures
+{0} captures
+
+Captures
+Captures
+
+View captures ({0})
+Voir les captures ({0})
