@@ -10,8 +10,10 @@ namespace Nagi.Core
         public const int Fallback = 60;
         public const int Max = 144;
 
-        // WPF animates at 60 fps unless a timeline asks for more, so Nagi asks for the screen's rate, up to Max.
-        public static int PacingFor(int displayHz) => displayHz <= 1 ? Fallback : Math.Min(Max, displayHz);
+        // WPF animates at 60 fps unless a timeline asks for more, so Nagi asks for the screen's rate, up to Max. Above Max it
+        // takes an even fraction of the screen's rate: 144 fps on a 240 Hz screen would move two frames and hold the third.
+        public static int PacingFor(int displayHz) =>
+            displayHz <= 1 ? Fallback : displayHz / (int)Math.Ceiling(displayHz / (double)Max);
 
         internal static int WidthOf(Window window) => Mode(window, out var mode) ? Math.Max(1, mode.PelsWidth) : (int)SystemParameters.PrimaryScreenWidth;
 
