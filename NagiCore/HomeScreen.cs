@@ -39,7 +39,7 @@ namespace Nagi.Core
         private const double CoverGap = 24;
         private const double CoverWidth = 184;
         private const double SquareSide = 276;
-        private const double ShelfInset = 72;
+        private const double ShelfInset = 96;
         private const int CoverDecodeWidth = 400;
         private const int SquareDecodeWidth = 560;
         private const int ThemePreviewArtWidth = 1280;

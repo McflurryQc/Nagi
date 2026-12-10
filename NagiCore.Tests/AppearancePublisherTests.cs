@@ -68,6 +68,19 @@ namespace Nagi.Core.Tests
             Assert.Equal(ColorOf("#FF2E3440"), (Color)resources["NagiBackgroundColor"]);
         }
 
+        [Theory]
+        [InlineData(0, 0)]
+        [InlineData(8, 0)]
+        [InlineData(18, 10)]
+        public void PublishesTheInnerCornerRadius(int corners, int expected)
+        {
+            var (resources, publisher) = NewPublisher();
+
+            publisher.Apply(new NagiSettings { Corners = corners });
+
+            Assert.Equal(new CornerRadius(expected), resources["NagiCornerRadiusInner"]);
+        }
+
         [Fact]
         public void PublishesTheCornerRadius()
         {

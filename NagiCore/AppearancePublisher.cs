@@ -36,6 +36,7 @@ namespace Nagi.Core
 
             if (Palette.TryParseColor(settings.Accent, out var accent)) SetColor(next, "Accent", accent);
             next["NagiCornerRadius"] = new CornerRadius(settings.Corners);
+            next["NagiCornerRadiusInner"] = new CornerRadius(Math.Max(0, settings.Corners - 8));
             next["NagiCornerSize"] = (double)settings.Corners;
             Publish(next);
             _ = Wallpaper?.Apply(settings, palette?.IsLight == true);
