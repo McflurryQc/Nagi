@@ -265,7 +265,7 @@
     </DataTemplate>
 
     <DataTemplate x:Key="NagiHomeArtTemplate">
-        <Grid ClipToBounds="True">
+        <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="35*" />
                 <ColumnDefinition Width="65*" />
@@ -274,34 +274,32 @@
                 <RowDefinition Height="75*" />
                 <RowDefinition Height="25*" />
             </Grid.RowDefinitions>
-            <Grid x:Name="NagiHomeArtFades" Grid.Column="1">
-                <Grid x:Name="NagiArtFrame" ClipToBounds="True" OpacityMask="{DynamicResource NagiArtMask}">
-                    <Grid x:Name="NagiArtZoom" RenderTransformOrigin="0.5,0.5">
-                        <Grid.RenderTransform>
-                            <ScaleTransform ScaleX="1" ScaleY="1" />
-                        </Grid.RenderTransform>
-                        <!-- FadeImage's own blur did not take effect on a bound source, so the cover fallback is blurred here. -->
-                        <FadeImage Source="{Binding Art}" Tag="{DynamicResource NagiWallpaper}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   Width="{Binding ActualWidth, ElementName=NagiArtFrame}" Height="{Binding ActualHeight, ElementName=NagiArtFrame}">
-                            <FadeImage.Style>
-                                <Style TargetType="FadeImage">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ArtIsCover}" Value="True">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Setter Property="Effect">
-                                                <Setter.Value>
-                                                    <BlurEffect Radius="60" KernelType="Gaussian" RenderingBias="Performance" />
-                                                </Setter.Value>
-                                            </Setter>
-                                        </DataTrigger>
-                                        <Trigger Property="Tag" Value="{x:Null}">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </FadeImage.Style>
-                        </FadeImage>
-                    </Grid>
+            <Grid x:Name="NagiArtFrame" Style="{DynamicResource NagiColumnGameArtFrameStyle}">
+                <Grid x:Name="NagiArtZoom" RenderTransformOrigin="0.5,0.5">
+                    <Grid.RenderTransform>
+                        <ScaleTransform ScaleX="1" ScaleY="1" />
+                    </Grid.RenderTransform>
+                    <!-- FadeImage's own blur did not take effect on a bound source, so the cover fallback is blurred here. -->
+                    <FadeImage Source="{Binding Art}" Tag="{DynamicResource NagiWallpaper}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Width="{Binding ActualWidth, ElementName=NagiArtFrame}" Height="{Binding ActualHeight, ElementName=NagiArtFrame}">
+                        <FadeImage.Style>
+                            <Style TargetType="FadeImage">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ArtIsCover}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Setter Property="Effect">
+                                            <Setter.Value>
+                                                <BlurEffect Radius="60" KernelType="Gaussian" RenderingBias="Performance" />
+                                            </Setter.Value>
+                                        </Setter>
+                                    </DataTrigger>
+                                    <Trigger Property="Tag" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </FadeImage.Style>
+                    </FadeImage>
                 </Grid>
             </Grid>
         </Grid>
@@ -2939,9 +2937,19 @@
                         </Style>
                     </Control.Style>
                 </Control>
-                <Grid Grid.Column="1" ClipToBounds="True" OpacityMask="{DynamicResource NagiArtMask}">
+                <Grid Style="{DynamicResource NagiColumnGameArtFrameStyle}">
                     <Image Source="{Binding Art}" Stretch="UniformToFill" />
-                    <Rectangle Fill="{DynamicResource NagiBackgroundBrush}" Opacity="0.6" />
+                    <Rectangle Fill="{DynamicResource NagiBackgroundBrush}" Opacity="0.6">
+                        <Rectangle.Style>
+                            <Style TargetType="Rectangle">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Art}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Rectangle.Style>
+                    </Rectangle>
                 </Grid>
             </Grid>
             <DockPanel Margin="{DynamicResource NagiOverviewMargin}">
@@ -3624,8 +3632,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <Control Grid.RowSpan="2" Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" IsHitTestVisible="False" />
-                    <Grid Grid.RowSpan="2" Width="1248" Height="702" HorizontalAlignment="Right" VerticalAlignment="Top" ClipToBounds="True"
-                          OpacityMask="{DynamicResource NagiArtMask}">
+                    <Grid Grid.RowSpan="2" Style="{DynamicResource NagiFixedGameArtFrameStyle}">
                         <Image Source="{Binding Background}" Stretch="UniformToFill" />
                     </Grid>
 
@@ -4584,22 +4591,21 @@
                                         </Style>
                                     </Control.Style>
                                 </Control>
-                                <Grid x:Name="NagiLibraryArt" Height="420" VerticalAlignment="Top" Tag="{DynamicResource NagiLive}"
+                                <Grid x:Name="NagiLibraryArt" Tag="{DynamicResource NagiLive}"
                                       Visibility="{Binding Tag.LibraryVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="35*" />
                                         <ColumnDefinition Width="65*" />
                                     </Grid.ColumnDefinitions>
-                                    <Grid x:Name="NagiLibraryArtFades" Grid.Column="1">
-                                        <Grid x:Name="NagiLibraryArtFrame" ClipToBounds="True" OpacityMask="{DynamicResource NagiArtMask}">
-                                            <FadeImage x:Name="PART_ImageBackground" Stretch="UniformToFill"
-                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                       Width="{Binding ActualWidth, ElementName=NagiLibraryArtFrame}"
-                                                       Height="{Binding ActualHeight, ElementName=NagiLibraryArtFrame}" />
-                                        </Grid>
+                                    <Grid x:Name="NagiLibraryArtFrame" Style="{DynamicResource NagiLibraryGameArtFrameStyle}">
+                                        <FadeImage x:Name="PART_ImageBackground" Stretch="UniformToFill"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Width="{Binding ActualWidth, ElementName=NagiLibraryArtFrame}"
+                                                   Height="{Binding ActualHeight, ElementName=NagiLibraryArtFrame}" />
                                     </Grid>
                                 </Grid>
                                 <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiHomeArt" Focusable="False" IsTabStop="False"
+                                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                                 Visibility="{Binding Tag.HomeVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                                 ContentTemplate="{DynamicResource NagiHomeArtTemplate}" />
                             </Grid>

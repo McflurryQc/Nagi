@@ -19,6 +19,7 @@ namespace Nagi.Core.Tests
         {
             "Choose", "Veil", "Shuffle my wallpapers", "Low", "Normal", "High",
             "Wallpaper behind the logo", "Show your wallpaper behind the start-up logo.", "Use",
+            "Display game art full screen", "Fill the screen with the selected game's artwork.",
             "General",
             "Language",
             "Choose the language Playnite uses.",
