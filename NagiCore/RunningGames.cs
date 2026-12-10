@@ -8,12 +8,14 @@ using System.Runtime.InteropServices;
 
 namespace Nagi.Core
 {
-    // Resume and Close act on the process Playnite started for the game. A launcher that hands the game to another
-    // process leaves nothing to act on, and they then do nothing.
+    // Resume and Close act on the game's window: the one of the process Playnite reported, of its children, or of a
+    // program in the game's folder when a launcher handed the game on.
     public sealed class RunningGames
     {
         private const int RestoreWindow = 9;
         private const int CloseGraceMs = 5000;
+
+        private static readonly int Self = Process.GetCurrentProcess().Id;
 
         private readonly Dictionary<Guid, int> processes = new Dictionary<Guid, int>();
 
@@ -42,60 +44,36 @@ namespace Nagi.Core
             if (Current == gameId) Current = null;
         }
 
-        public int ProcessWithWindow(Guid gameId)
+        // Where the game's install folder is, to find its window when the reported process has none.
+        public Func<Guid, string> InstallFolder { get; set; }
+
+        public IntPtr WindowOf(Guid gameId)
         {
-            if (!processes.TryGetValue(gameId, out var processId)) return 0;
-            try
-            {
-                using (var process = Process.GetProcessById(processId)) return process.MainWindowHandle != IntPtr.Zero ? processId : 0;
-            }
-            catch (Exception e) when (e is ArgumentException || e is InvalidOperationException)
-            {
-                return 0;
-            }
+            processes.TryGetValue(gameId, out var processId);
+            return GameWindow.Find(processId, InstallFolder?.Invoke(gameId), Self);
         }
 
         public bool Resume(Guid gameId)
         {
             BeforeTouch?.Invoke(gameId);
-            if (!processes.TryGetValue(gameId, out var processId)) return Missing(gameId, "no process was reported");
-            try
-            {
-                using (var process = Process.GetProcessById(processId))
-                {
-                    var window = process.MainWindowHandle;
-                    if (window == IntPtr.Zero) return Missing(gameId, "process " + processId + " has no window");
-                    if (IsIconic(window)) ShowWindow(window, RestoreWindow);
-                    SetForegroundWindow(window);
-                    NagiLog.Info("Home: resumed " + gameId + " in process " + processId);
-                    return true;
-                }
-            }
-            catch (ArgumentException)
-            {
-                processes.Remove(gameId);
-                return Missing(gameId, "process " + processId + " has ended");
-            }
+            var window = WindowOf(gameId);
+            if (window == IntPtr.Zero) return Missing(gameId, processes.TryGetValue(gameId, out var reported)
+                ? "no window of process " + reported + " or of its folder" : "no process was reported");
+            if (IsIconic(window)) ShowWindowAsync(window, RestoreWindow);
+            SetForegroundWindow(window);
+            NagiLog.Info("Home: resumed " + gameId + " in process " + GameWindow.ProcessOf(window));
+            return true;
         }
 
-        public bool CanResume(Guid gameId)
-        {
-            if (!processes.TryGetValue(gameId, out var processId)) return false;
-            try
-            {
-                using (var process = Process.GetProcessById(processId)) return process.MainWindowHandle != IntPtr.Zero;
-            }
-            catch (Exception e) when (e is ArgumentException || e is InvalidOperationException)
-            {
-                return false;
-            }
-        }
+        public bool CanResume(Guid gameId) => WindowOf(gameId) != IntPtr.Zero;
 
         // Asks the game's window to close as Alt+F4 would, and ends the process if it is still there after a grace period.
         public bool Close(Guid gameId)
         {
             BeforeTouch?.Invoke(gameId);
-            if (!processes.TryGetValue(gameId, out var processId)) return Missing(gameId, "no process was reported");
+            var shown = GameWindow.ProcessOf(WindowOf(gameId));
+            if (shown == 0 && !processes.TryGetValue(gameId, out shown)) return Missing(gameId, "no process was reported");
+            var processId = shown;
             try
             {
                 var process = Process.GetProcessById(processId);
@@ -121,7 +99,6 @@ namespace Nagi.Core
             }
             catch (ArgumentException)
             {
-                processes.Remove(gameId);
                 return Missing(gameId, "process " + processId + " has ended");
             }
         }
@@ -136,7 +113,7 @@ namespace Nagi.Core
         private static extern bool SetForegroundWindow(IntPtr window);
 
         [DllImport("user32.dll")]
-        private static extern bool ShowWindow(IntPtr window, int command);
+        private static extern bool ShowWindowAsync(IntPtr window, int command);
 
         [DllImport("user32.dll")]
         private static extern bool IsIconic(IntPtr window);

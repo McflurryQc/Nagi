@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Threading;
 
 namespace Nagi.Core
 {
@@ -13,22 +15,29 @@ namespace Nagi.Core
         // A game's first seconds: launchers and splash windows come and go, and Playnite may come back in front.
         private static readonly TimeSpan StartingTime = TimeSpan.FromSeconds(5);
 
+        // Playnite coming up over a game often loses the front for a moment and takes it back: nothing is paused until it
+        // has stayed in front.
+        private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(300);
+
+        // A frozen window that Windows still talks to (in front, being activated) hangs whoever talks to it, Playnite
+        // included: the game is minimized first and frozen only once it is.
+        private static readonly TimeSpan Parking = TimeSpan.FromMilliseconds(450);
+
         private readonly RunningGames running;
         private readonly Func<bool> enabled;
-        private readonly Func<Guid, string> installFolder;
         private readonly AppMute mute = new AppMute();
-        private readonly int self = Process.GetCurrentProcess().Id;
-        private WinEventProc foregroundChanged;
-        private IntPtr hook;
-        private int lastForeground;
+        private IntPtr playniteWindow;
+        private DispatcherTimer settle;
+        private DispatcherTimer parking;
+        private int parked;
+        private IntPtr parkedWindow;
         private Guid pausedGame;
         private int frozen;
 
-        public GamePauser(RunningGames running, Func<bool> enabled, Func<Guid, string> installFolder)
+        public GamePauser(RunningGames running, Func<bool> enabled)
         {
             this.running = running;
             this.enabled = enabled;
-            this.installFolder = installFolder;
             running.BeforeTouch = gameId => Resume("Nagi acts on the game");
         }
 
@@ -38,14 +47,26 @@ namespace Nagi.Core
 
         public void Attach(Window window)
         {
-            window.Activated += (s, e) => Pause();
-            window.Deactivated += (s, e) => Resume("Playnite left the front");
-            foregroundChanged = (hookHandle, kind, shown, objectId, childId, thread, time) =>
+            playniteWindow = new WindowInteropHelper(window).Handle;
+            settle = new DispatcherTimer(DispatcherPriority.Normal, window.Dispatcher) { Interval = Settle };
+            settle.Tick += (s, e) =>
             {
-                GetWindowThreadProcessId(shown, out var owner);
-                if (owner != 0 && owner != self) lastForeground = owner;
+                settle.Stop();
+                if (window.IsActive) Pause();
             };
-            hook = SetWinEventHook(ForegroundEvent, ForegroundEvent, IntPtr.Zero, foregroundChanged, 0, 0, OutOfContext);
+            parking = new DispatcherTimer(DispatcherPriority.Normal, window.Dispatcher) { Interval = Parking };
+            parking.Tick += (s, e) =>
+            {
+                parking.Stop();
+                Freeze();
+            };
+            window.Activated += (s, e) => settle.Start();
+            window.Deactivated += (s, e) =>
+            {
+                settle.Stop();
+                if (State != PauseState.None) NagiLog.Info("Pause: front taken by " + Describe(GetForegroundWindow()));
+                Resume("Playnite left the front");
+            };
         }
 
         public void Pause()
@@ -53,7 +74,8 @@ namespace Nagi.Core
             if (State != PauseState.None || !enabled()) return;
             var game = running.Current;
             if (game == null || running.Elapsed(game.Value) < StartingTime) return;
-            var process = Target(game.Value);
+            var window = running.WindowOf(game.Value);
+            var process = GameWindow.ProcessOf(window);
             if (process == 0)
             {
                 NagiLog.Info("Pause: no window of " + game + " to pause");
@@ -65,21 +87,57 @@ namespace Nagi.Core
             var why = executable != null && GamePause.HasAntiCheat(executable) ? "anti-cheat next to it"
                 : GamePause.IsOnline(family) ? "it is online" : null;
             mute.Mute(family);
+            pausedGame = game.Value;
+            State = PauseState.Muted;
+            NagiLog.Info($"Pause: {Path.GetFileName(executable ?? process.ToString())} muted, {mute.Count} sound sessions" +
+                         (why != null ? ", not frozen: " + why : ", minimizing it"));
             if (why == null)
             {
-                if (GamePause.Suspend(process)) frozen = process;
-                else why = "Windows would not let Nagi freeze it";
+                parked = process;
+                parkedWindow = window;
+                ShowWindowAsync(window, MinimizeWithoutActivating);
+                parking.Start();
             }
 
-            pausedGame = game.Value;
-            State = frozen != 0 ? PauseState.Paused : PauseState.Muted;
-            NagiLog.Info($"Pause: {Path.GetFileName(executable ?? process.ToString())} " +
-                         (frozen != 0 ? "frozen" : "only muted, " + why) + $", {mute.Count} sound sessions muted");
             Changed?.Invoke();
+        }
+
+        private void Freeze()
+        {
+            if (State != PauseState.Muted || parked == 0) return;
+            var process = parked;
+            parked = 0;
+            var front = GetForegroundWindow();
+            if (!IsIconic(parkedWindow) || front != playniteWindow)
+            {
+                NagiLog.Info("Pause: not frozen, " + (IsIconic(parkedWindow) ? "Playnite is not in front: " + Describe(front) : "the game did not stay minimized"));
+                return;
+            }
+
+            if (!GamePause.Suspend(process))
+            {
+                NagiLog.Info("Pause: not frozen, Windows would not let Nagi freeze it");
+                return;
+            }
+
+            frozen = process;
+            State = PauseState.Paused;
+            NagiLog.Info("Pause: frozen");
+            Changed?.Invoke();
+        }
+
+        private static string Describe(IntPtr window)
+        {
+            if (window == IntPtr.Zero) return "no window";
+            var owner = GameWindow.ProcessOf(window);
+            return Path.GetFileName(GamePause.ExecutableOf(owner) ?? "process " + owner);
         }
 
         public void Resume(string reason)
         {
+            settle?.Stop();
+            parking?.Stop();
+            parked = 0;
             if (State == PauseState.None) return;
             if (frozen != 0 && !GamePause.Resume(frozen)) NagiLog.Info("Pause: could not unfreeze process " + frozen);
             frozen = 0;
@@ -98,21 +156,6 @@ namespace Nagi.Core
         public void Stop()
         {
             Resume("Playnite is closing");
-            if (hook != IntPtr.Zero) UnhookWinEvent(hook);
-            hook = IntPtr.Zero;
-        }
-
-        // The process Playnite reported when it has a window; otherwise the window in front before Playnite, when it
-        // belongs to the game's install folder (a launcher reported instead of the game).
-        private int Target(Guid gameId)
-        {
-            var reported = running.ProcessWithWindow(gameId);
-            if (reported != 0) return reported;
-            var candidate = lastForeground;
-            var folder = installFolder(gameId);
-            if (candidate == 0 || string.IsNullOrEmpty(folder)) return 0;
-            var executable = GamePause.ExecutableOf(candidate);
-            return IsInside(executable, folder) ? candidate : 0;
         }
 
         public static bool IsInside(string file, string folder)
@@ -129,18 +172,15 @@ namespace Nagi.Core
             }
         }
 
-        private const uint ForegroundEvent = 3;
-        private const uint OutOfContext = 0;
-
-        private delegate void WinEventProc(IntPtr hook, uint kind, IntPtr window, int objectId, int childId, uint thread, uint time);
+        private const int MinimizeWithoutActivating = 7;
 
         [DllImport("user32.dll")]
-        private static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventProc callback, uint process, uint thread, uint flags);
+        private static extern bool ShowWindowAsync(IntPtr window, int command);
 
         [DllImport("user32.dll")]
-        private static extern bool UnhookWinEvent(IntPtr hook);
+        private static extern bool IsIconic(IntPtr window);
 
         [DllImport("user32.dll")]
-        private static extern uint GetWindowThreadProcessId(IntPtr window, out int processId);
+        private static extern IntPtr GetForegroundWindow();
     }
 }

@@ -135,8 +135,16 @@ namespace Nagi.Core
         public RunningGames Running { get; set; }
 
         // Guide in a game brings Playnite up, and the same press reaches Nagi a moment later: it must not send the player
-        // straight back.
+        // straight back. Playnite also comes up for every Guide press it sees while in the back, so Nagi acts on the
+        // release, once Playnite has seen the press while in front.
         private static readonly TimeSpan GuideEcho = TimeSpan.FromMilliseconds(600);
+        private static readonly TimeSpan ComingUp = TimeSpan.FromSeconds(1);
+        private bool guideEcho;
+
+        // Playnite handles the Guide button after Nagi and comes up again when it sees it while in the back: the game is
+        // given the front once Playnite is done with the press.
+        private static readonly TimeSpan GuideHandedOver = TimeSpan.FromMilliseconds(150);
+        private DispatcherTimer backToGame;
         private static readonly TimeSpan GameSettled = TimeSpan.FromSeconds(5);
         private DateTime broughtUp;
 
@@ -220,12 +228,20 @@ namespace Nagi.Core
         public void Start(Window mainWindow, AddonData addons)
         {
             window = mainWindow;
+            backToGame = new DispatcherTimer(DispatcherPriority.Normal, window.Dispatcher) { Interval = GuideHandedOver };
+            backToGame.Tick += (s, e) => BackToGame();
             topBarElement = VisualTree.Named<FrameworkElement>(window, TopBar.ElementName);
             var list = VisualTree.Named<ListBox>(window, LibraryListName);
             if (list != null) libraryFocus = new LibraryFocus(list, () => Current == NagiScreen.Library && window.IsActive && !page.IsOpen && !RunningViewOpen);
             window.Activated += (s, e) =>
             {
                 if (!(GameBehind() is Guid game)) return;
+                if (DateTime.Now - broughtUp < ComingUp)
+                {
+                    FocusContent();
+                    return;
+                }
+
                 broughtUp = DateTime.Now;
                 restoreOnActivate = false;
                 CloseEverything();
@@ -459,18 +475,42 @@ namespace Nagi.Core
 
         public bool OwnsGuide(PadButton button) => button == PadButton.Guide;
 
+        private void BackToGame()
+        {
+            backToGame.Stop();
+            if (window == null || !window.IsActive || !(Running?.Current is Guid game)) return;
+            CloseEverything();
+            NagiLog.Info("Guide: back to the game");
+            if (Running.Resume(game)) return;
+            NagiLog.Info("Guide: Home");
+            if (Current != NagiScreen.Home) Show(NagiScreen.Home, 0);
+            else FocusContent();
+            ShowHints();
+        }
+
         // Guide swaps between the running game and Nagi; with no game it goes Home from anywhere.
         public bool HandleGuide(NagiInput input)
         {
             if (input.Action != NagiAction.Guide) return false;
-            if (input.Kind != InputKind.Press || window == null || !window.IsActive) return true;
-            if (DateTime.Now - broughtUp < GuideEcho) return true;
+            if (input.Kind == InputKind.Press)
+            {
+                guideEcho = window == null || !window.IsActive || DateTime.Now - broughtUp < GuideEcho;
+                return true;
+            }
+
+            if (input.Kind != InputKind.Release || window == null || !window.IsActive) return true;
+            if (guideEcho)
+            {
+                guideEcho = false;
+                return true;
+            }
+
             if (runningView.IsStarting) return true;
             if (Running?.Current is Guid game && Running.CanResume(game))
             {
-                CloseEverything();
-                NagiLog.Info("Guide: back to the game");
-                if (Running.Resume(game)) return true;
+                backToGame.Stop();
+                backToGame.Start();
+                return true;
             }
 
             CloseEverything();
