@@ -319,9 +319,6 @@ namespace Nagi.Core
                 case NagiAction.SwitchScreen:
                     if (press) OpenInSteam();
                     return true;
-                case NagiAction.SortFilter:
-                    if (press) SendDraft();
-                    return true;
                 case NagiAction.GameMenu:
                     Erase();
                     return true;

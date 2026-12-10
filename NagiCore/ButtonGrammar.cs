@@ -8,12 +8,11 @@ namespace Nagi.Core
     public enum NagiAction
     {
         None, Confirm, Back, GameMenu, Search, PreviousTab, NextTab, PreviousSection, NextSection, SortFilter, SwitchScreen,
-        QuickMenu, JumpToFirst, LetterJump, MoveUp, MoveDown, MoveLeft, MoveRight
+        QuickMenu, JumpToFirst, LetterJump, MoveUp, MoveDown, MoveLeft, MoveRight, Guide
     }
 
     public static class ButtonGrammar
     {
-        public const int HoldMs = 500;
         public const int FastRepeatMs = 50;
 
         public static NagiAction ActionFor(PadButton button)
@@ -28,9 +27,9 @@ namespace Nagi.Core
                 case PadButton.RB: return NagiAction.NextTab;
                 case PadButton.LT: return NagiAction.PreviousSection;
                 case PadButton.RT: return NagiAction.NextSection;
-                case PadButton.Start: return NagiAction.SortFilter;
+                case PadButton.Start: return NagiAction.QuickMenu;
                 case PadButton.View: return NagiAction.SwitchScreen;
-                case PadButton.Guide: return NagiAction.QuickMenu;
+                case PadButton.Guide: return NagiAction.Guide;
                 case PadButton.L3: return NagiAction.JumpToFirst;
                 case PadButton.R3: return NagiAction.LetterJump;
                 case PadButton.Up: return NagiAction.MoveUp;
@@ -40,9 +39,6 @@ namespace Nagi.Core
                 default: return NagiAction.None;
             }
         }
-
-        // A button with a hold action acts on release (a tap) or once held for HoldMs, never on press.
-        public static NagiAction HoldActionFor(PadButton button) => button == PadButton.Start ? NagiAction.QuickMenu : NagiAction.None;
 
         public static bool Repeats(PadButton button) =>
             button == PadButton.Up || button == PadButton.Down || button == PadButton.Left || button == PadButton.Right;

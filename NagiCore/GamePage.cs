@@ -340,7 +340,8 @@ namespace Nagi.Core
             var acts = press || input.Kind == InputKind.Repeat;
             if (captureViewer.IsOpen) return captureViewer.Handle(input);
             if (model.Tab == GamePageTab.Captures && capturesTab.Handle(input)) return true;
-            if (model.Tab == GamePageTab.Trophies && trophyTab.Handle(input)) return true;
+            if (model.Tab == GamePageTab.Trophies && trophyTab.Handle(input.Action == NagiAction.SwitchScreen
+                ? new NagiInput(input.Button, NagiAction.SortFilter, input.Kind, input.Source) : input)) return true;
             if (model.Tab == GamePageTab.Timeline && timelineTab.Handle(input)) return true;
             if (model.Tab == GamePageTab.Overview && HandleShots(input)) return true;
             switch (input.Action)

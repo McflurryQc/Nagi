@@ -627,8 +627,9 @@ namespace Nagi.Core
             ShowFocus();
         }
 
-        private void Close(bool leaveSettings)
+        public void Close(bool leaveSettings)
         {
+            if (!IsOpen) return;
             if (focus.Mode == ThemesMode.Editing) StopEditing(false);
             if (model.IsCustomizeStep) EndPicker();
             CancelPalettePreview();

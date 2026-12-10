@@ -122,13 +122,23 @@ namespace Nagi.Core
                 page.OpenNextOnCapture(newest);
                 if (playnite.OpenDetails(gameId)) restoreOnActivate = true;
             };
-            input.Listen(Handle, button => ScreenInFront() && (Current != NagiScreen.Library || button == PadButton.View || button == PadButton.Start));
+            input.Listen(Handle, button => ScreenInFront() && (Current != NagiScreen.Library || button == PadButton.View));
             Publish();
         }
 
         public ControllerBattery Battery { get; set; }
 
         public TrailerPlayer Trailer { get; set; }
+
+        public GamePauser Pauser { get; set; }
+
+        public RunningGames Running { get; set; }
+
+        // Guide in a game brings Playnite up, and the same press reaches Nagi a moment later: it must not send the player
+        // straight back.
+        private static readonly TimeSpan GuideEcho = TimeSpan.FromMilliseconds(600);
+        private static readonly TimeSpan GameSettled = TimeSpan.FromSeconds(5);
+        private DateTime broughtUp;
 
         public void UseFriends(FriendsScreen friendsScreen, SteamSignInScreen signInScreen, ChatScreen chatScreen)
         {
@@ -215,6 +225,18 @@ namespace Nagi.Core
             if (list != null) libraryFocus = new LibraryFocus(list, () => Current == NagiScreen.Library && window.IsActive && !page.IsOpen && !RunningViewOpen);
             window.Activated += (s, e) =>
             {
+                if (!(GameBehind() is Guid game)) return;
+                broughtUp = DateTime.Now;
+                restoreOnActivate = false;
+                CloseEverything();
+                NagiLog.Info("Guide: Home over the running game");
+                if (Current != NagiScreen.Home) Show(NagiScreen.Home, 0);
+                home.Select(game);
+                FocusContent();
+                ShowHints();
+            };
+            window.Activated += (s, e) =>
+            {
                 if (!restoreOnActivate || RunningViewOpen) return;
                 restoreOnActivate = false;
                 FocusContent();
@@ -250,6 +272,7 @@ namespace Nagi.Core
             runningView.Attach(window, playnite);
             sessionCard.Attach(window, addons);
             Trailer?.Attach(window);
+            Pauser?.Attach(window);
             profiles.Attach(window);
             friends?.Attach(window);
             signIn?.Attach(window);
@@ -434,9 +457,57 @@ namespace Nagi.Core
             else FocusLibrary();
         }
 
+        public bool OwnsGuide(PadButton button) => button == PadButton.Guide;
+
+        // Guide swaps between the running game and Nagi; with no game it goes Home from anywhere.
+        public bool HandleGuide(NagiInput input)
+        {
+            if (input.Action != NagiAction.Guide) return false;
+            if (input.Kind != InputKind.Press || window == null || !window.IsActive) return true;
+            if (DateTime.Now - broughtUp < GuideEcho) return true;
+            if (runningView.IsStarting) return true;
+            if (Running?.Current is Guid game && Running.CanResume(game))
+            {
+                CloseEverything();
+                NagiLog.Info("Guide: back to the game");
+                if (Running.Resume(game)) return true;
+            }
+
+            CloseEverything();
+            NagiLog.Info("Guide: Home");
+            if (Current != NagiScreen.Home) Show(NagiScreen.Home, 0);
+            else FocusContent();
+            ShowHints();
+            return true;
+        }
+
+        // A game that runs with its own window, past its first seconds, behind Playnite.
+        private Guid? GameBehind()
+        {
+            var game = Running?.Current;
+            if (game == null || runningView.IsStarting || (Running.Elapsed(game.Value) ?? TimeSpan.Zero) < GameSettled || !Running.CanResume(game.Value)) return null;
+            return game;
+        }
+
+        private void CloseEverything()
+        {
+            Trailer?.Close("Guide");
+            signIn?.Close(false);
+            themes.Close(false);
+            settings.Close();
+            profiles.Close();
+            quickMenu.Close();
+            chat?.Close();
+            sessionCard.Close();
+            if (page.IsOpen) playnite?.CloseDetails();
+            if (RunningViewOpen) playnite?.CloseRunningView();
+        }
+
         private bool Handle(NagiInput input)
         {
             if (!ScreenInFront()) return false;
+            if (input.Action == NagiAction.SwitchScreen && (Current == NagiScreen.Library || Current == NagiScreen.Trophies) && !InTopBar())
+                input = new NagiInput(input.Button, NagiAction.SortFilter, input.Kind, input.Source);
             if (OnAchievementsPage) return trophies.Handle(input);
             var acts = input.Kind == InputKind.Press || input.Kind == InputKind.Repeat;
             switch (input.Action)

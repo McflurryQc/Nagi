@@ -539,7 +539,7 @@ namespace Nagi.Core
             if (IsOpen) FocusMoved?.Invoke();
         }
 
-        private void Close()
+        public void Close()
         {
             if (!IsOpen) return;
             IsOpen = false;

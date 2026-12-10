@@ -339,7 +339,7 @@ namespace Nagi.Core
             api.StartGame(id);
         }
 
-        private void Close()
+        public void Close()
         {
             if (!IsOpen) return;
             IsOpen = false;

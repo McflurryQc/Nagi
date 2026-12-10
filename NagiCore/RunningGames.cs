@@ -19,12 +19,19 @@ namespace Nagi.Core
 
         private readonly ConcurrentDictionary<Guid, DateTime> starts = new ConcurrentDictionary<Guid, DateTime>();
 
+        // Asked before Nagi brings the game up or closes it, so a paused game is given back first.
+        public Action<Guid> BeforeTouch { get; set; }
+
+        // The game that started last and still runs.
+        public Guid? Current { get; private set; }
+
         public TimeSpan? Elapsed(Guid gameId) => starts.TryGetValue(gameId, out var start)
             ? TimeSpan.FromSeconds(Math.Max(0, (DateTime.UtcNow - start).TotalSeconds)) : (TimeSpan?)null;
 
         public void Started(Guid gameId, int processId)
         {
             starts[gameId] = DateTime.UtcNow;
+            Current = gameId;
             if (processId > 0) processes[gameId] = processId;
         }
 
@@ -32,10 +39,25 @@ namespace Nagi.Core
         {
             processes.Remove(gameId);
             starts.TryRemove(gameId, out _);
+            if (Current == gameId) Current = null;
+        }
+
+        public int ProcessWithWindow(Guid gameId)
+        {
+            if (!processes.TryGetValue(gameId, out var processId)) return 0;
+            try
+            {
+                using (var process = Process.GetProcessById(processId)) return process.MainWindowHandle != IntPtr.Zero ? processId : 0;
+            }
+            catch (Exception e) when (e is ArgumentException || e is InvalidOperationException)
+            {
+                return 0;
+            }
         }
 
         public bool Resume(Guid gameId)
         {
+            BeforeTouch?.Invoke(gameId);
             if (!processes.TryGetValue(gameId, out var processId)) return Missing(gameId, "no process was reported");
             try
             {
@@ -72,6 +94,7 @@ namespace Nagi.Core
         // Asks the game's window to close as Alt+F4 would, and ends the process if it is still there after a grace period.
         public bool Close(Guid gameId)
         {
+            BeforeTouch?.Invoke(gameId);
             if (!processes.TryGetValue(gameId, out var processId)) return Missing(gameId, "no process was reported");
             try
             {

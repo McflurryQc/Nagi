@@ -211,6 +211,11 @@ namespace Nagi.Core
             }
         }
 
+        public void CloseDetails()
+        {
+            if (DetailsOpen && detailsVisible?.CanWrite == true) detailsVisible.SetValue(viewModel, false, null);
+        }
+
         public bool OpenDetails(Guid gameId)
         {
             var entry = Select(gameId);

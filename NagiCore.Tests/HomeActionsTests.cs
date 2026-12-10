@@ -36,11 +36,9 @@ namespace Nagi.Core.Tests
 
         [Theory]
         [InlineData(PadButton.A, NagiAction.Confirm, InputKind.Press, HomeAction.Main)]
-        [InlineData(PadButton.A, NagiAction.Confirm, InputKind.Hold, null)]
         [InlineData(PadButton.A, NagiAction.Confirm, InputKind.Repeat, null)]
         [InlineData(PadButton.A, NagiAction.Confirm, InputKind.Release, null)]
         [InlineData(PadButton.X, NagiAction.GameMenu, InputKind.Press, HomeAction.Details)]
-        [InlineData(PadButton.X, NagiAction.GameMenu, InputKind.Hold, null)]
         [InlineData(PadButton.X, NagiAction.GameMenu, InputKind.Repeat, null)]
         [InlineData(PadButton.X, NagiAction.GameMenu, InputKind.Release, null)]
         public void ShelfActionsOnlyRunOnPress(PadButton button, NagiAction action, InputKind kind, HomeAction? expected)
@@ -56,7 +54,7 @@ namespace Nagi.Core.Tests
             {
                 if (HomeActions.ForShelfInput(input) == HomeAction.Main) activations++;
                 return true;
-            }, _ => true);
+            });
 
             tracker.Down(PadButton.A, InputSource.Controller, 0);
             tracker.Tick(1000);

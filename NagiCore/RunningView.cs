@@ -13,6 +13,7 @@ namespace Nagi.Core
     // cancels; once it runs it offers Return to game and Back.
     public sealed class RunningViewModel : Observable
     {
+        private PauseState pause;
         public const string ReturnLabel = "Return to game";
         public const string BackLabel = "Back";
         public const string CancelLabel = "Cancel";
@@ -38,7 +39,17 @@ namespace Nagi.Core
 
         public bool IsStarting => !started;
 
-        public string Status => LaunchText.Status(!started, Source);
+        public string Status => LaunchText.Status(!started, Source, Pause);
+
+        public PauseState Pause
+        {
+            get => pause;
+            set
+            {
+                Set(ref pause, value);
+                Notify(nameof(Status));
+            }
+        }
 
         // Return to game needs a running game whose window Nagi can bring forward; a launcher's hand-off leaves none.
         public bool CanReturn => started && reachable;
@@ -197,9 +208,14 @@ namespace Nagi.Core
         }), DispatcherPriority.ContextIdle);
 
         // The game finished starting, or its window may have opened since the view last looked.
+        public GamePauser Pauser { get; set; }
+
+        public bool IsStarting => IsOpen && model != null && model.IsStarting;
+
         public void Refresh()
         {
             if (!IsOpen) return;
+            model.Pause = Pauser?.State ?? PauseState.None;
             var game = api.Database.Games.Get(model.GameId);
             var wasStarting = model.IsStarting;
             var changed = model.Update(game?.IsRunning == true, running.CanResume(model.GameId));
@@ -225,6 +241,7 @@ namespace Nagi.Core
 
                 model = new RunningViewModel(id, game.Name, ArtLoader.DecodeLogo(HomeGame.LogoPathFor(api, game)), launch.SourceFor(id));
                 model.Update(game.IsRunning, running.CanResume(id));
+                model.Pause = Pauser?.State ?? PauseState.None;
                 var layer = VisualTree.Named<FrameworkElement>(status, LayerName);
                 if (layer != null) layer.DataContext = model;
                 actionIndex = 0;

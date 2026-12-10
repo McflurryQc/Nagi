@@ -437,6 +437,8 @@ namespace Nagi.Core
                     SettingRow.Switch("Players online", "How many people play a Steam game right now.", s => s.PlayersOnline, (s, v) => s.PlayersOnline = v),
                     SettingRow.Switch("Timeline", "The game page's day-by-day history, from GameActivity and Playnite Achievements.", s => s.Timeline,
                         (s, v) => s.Timeline = v),
+                    SettingRow.Switch("Pause games on Guide", "Mutes the game and freezes it while Nagi is in front. Online games are only muted.",
+                        s => s.PauseOnGuide, (s, v) => s.PauseOnGuide = v),
                     SettingRow.Entry("SteamGridDB key", "Your free API key from steamgriddb.com, for square tiles.",
                         s => KeyStatus(keySource(s)), s => SquareKeys.OwnKey(s) != null, s => s.SteamGridDbKey = "")),
                 new SettingsGroup("Friends",

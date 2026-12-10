@@ -174,6 +174,9 @@ namespace Nagi.Core
         // After a game the shelf's order changes (the game just played comes first); the selection follows the game.
         public void Reload() => Load(model.Selected?.Game.Id, index);
 
+        // Home on this game's cover, when its shelf holds it.
+        public void Select(Guid gameId) => Load(gameId, index);
+
         public void RefreshActions()
         {
             model.Info?.RefreshAction();
@@ -216,7 +219,7 @@ namespace Nagi.Core
             if (input.Action == NagiAction.Back && input.Kind == InputKind.Press) FocusCover(index);
             var direction = input.Action == NagiAction.MoveLeft || input.Action == NagiAction.MoveRight;
             if (direction && input.Kind == InputKind.Release) EndHeldMove(input);
-            if (input.Kind == InputKind.Release || input.Kind == InputKind.Hold || !direction) return true;
+            if (input.Kind == InputKind.Release || !direction) return true;
             if (input.Kind == InputKind.Press)
             {
                 heldFrom = index;

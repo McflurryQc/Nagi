@@ -147,8 +147,9 @@ namespace Nagi.Core
             return true;
         }
 
-        private void Close(bool approved)
+        public void Close(bool approved)
         {
+            if (!IsOpen) return;
             signIn?.Cancel();
             signIn = null;
             IsOpen = false;

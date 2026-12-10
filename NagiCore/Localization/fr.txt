@@ -2327,3 +2327,18 @@ Captures
 
 View captures ({0})
 Voir les captures ({0})
+
+Pause games on Guide
+Mettre les jeux en pause avec Guide
+
+Mutes the game and freezes it while Nagi is in front. Online games are only muted.
+Coupe le son du jeu et le fige tant que Nagi est au premier plan. Les jeux en ligne sont seulement mis en sourdine.
+
+Paused
+En pause
+
+Paused · {0}
+En pause · {0}
+
+Muted · {0}
+Muet · {0}

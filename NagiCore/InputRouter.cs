@@ -44,7 +44,7 @@ namespace Nagi.Core
 
         public InputRouter(Dispatcher dispatcher)
         {
-            tracker = new ButtonTracker(Deliver, button => listeners.Exists(l => l.Owns(button)));
+            tracker = new ButtonTracker(Deliver);
             timer = new DispatcherTimer(DispatcherPriority.Input, dispatcher) { Interval = TimeSpan.FromMilliseconds(10) };
             timer.Tick += (s, e) => Tick();
             InputManager.Current.PreProcessInput += OnPreProcessInput;
@@ -208,7 +208,7 @@ namespace Nagi.Core
 
         private bool Deliver(NagiInput input)
         {
-            if ((input.Kind == InputKind.Press || input.Kind == InputKind.Hold) && logged.Add(input.Button + " " + input.Kind))
+            if (input.Kind == InputKind.Press && logged.Add(input.Button + " " + input.Kind))
                 NagiLog.Info("Input: first " + input);
             Delivering?.Invoke(input);
             var taken = false;
