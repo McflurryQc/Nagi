@@ -126,21 +126,9 @@
                                     </Style>
                                 </Control.Style>
                             </Control>
-                            <Grid Width="1248" Height="702" HorizontalAlignment="Right" VerticalAlignment="Top" ClipToBounds="True">
-                                <Grid.OpacityMask>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                        <GradientStop Color="Transparent" Offset="0" />
-                                        <GradientStop Color="Black" Offset="0.48" />
-                                    </LinearGradientBrush>
-                                </Grid.OpacityMask>
-                                <FadeImage x:Name="PART_ImageBackground" Stretch="UniformToFill">
-                                    <FadeImage.OpacityMask>
-                                        <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
-                                            <GradientStop Color="Transparent" Offset="0" />
-                                            <GradientStop Color="Black" Offset="0.60" />
-                                        </LinearGradientBrush>
-                                    </FadeImage.OpacityMask>
-                                </FadeImage>
+                            <Grid Width="1248" Height="702" HorizontalAlignment="Right" VerticalAlignment="Top" ClipToBounds="True"
+                                  OpacityMask="{DynamicResource NagiArtMask}">
+                                <FadeImage x:Name="PART_ImageBackground" Stretch="UniformToFill" />
                             </Grid>
                         </Grid>
 

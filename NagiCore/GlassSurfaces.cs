@@ -552,7 +552,7 @@ namespace Nagi.Core
                 if (element.ClipToBounds) slot.Intersect(BoundsOf(element));
                 if (element.OpacityMask == null) continue;
 
-                // Both art fades cover the same frame, including while Home's picture zooms inside it.
+                // The art fade covers the frame, including while Home's picture zooms inside it.
                 maskBounds = BoundsOf(element);
                 var fade = new DrawingGroup { OpacityMask = element.OpacityMask };
                 fade.Children.Add(mask ?? new GeometryDrawing(Brushes.White, null, new RectangleGeometry(maskBounds)));
