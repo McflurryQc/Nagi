@@ -299,7 +299,7 @@ namespace Nagi.Core
             if (Battery != null)
             {
                 Battery.Changed += BatteryChanged;
-                Battery.Start(window, () => window.IsActive && ScreenInFront());
+                Battery.Start(window, () => NagiInFront && !RunningViewOpen);
             }
 
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0);
