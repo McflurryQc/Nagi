@@ -151,7 +151,7 @@ namespace Nagi.Core.Tests
         public void RealizedTilesReadCoversOnDemandAndReuseThemAcrossRefreshes()
         {
             var game = new Game("Game") { Id = Guid.NewGuid(), CoverImage = "cover.png" };
-            Write(game, new PlaySession(Today, 120));
+            Write(game, new PlaySession(Today, 1020));
             var games = ActivityGame.Capture(new[] { game }, file => Path.Combine(folder, file));
             var source = new PlaySessions(folder);
             var history = ActivityHistory.Read(source, games, Today);
@@ -246,23 +246,39 @@ namespace Nagi.Core.Tests
             var oldest = new Game("Oldest") { Id = Guid.NewGuid() };
             var expired = new Game("Expired") { Id = Guid.NewGuid() };
             var other = new Game("Other") { Id = Guid.NewGuid() };
-            Write(current, new PlaySession(Today, 120), new PlaySession(Today.AddDays(-6), 180), new PlaySession(Today.AddDays(-10), 600));
-            Write(other, new PlaySession(Today.AddHours(1), 240));
-            Write(earlier, new PlaySession(Today.AddDays(-7), 600), new PlaySession(Today.AddDays(-8), 300));
-            Write(oldest, new PlaySession(Today.AddDays(-29), 300));
-            Write(expired, new PlaySession(Today.AddDays(-30), 900));
+            Write(current, new PlaySession(Today, 1020), new PlaySession(Today.AddDays(-6), 1080), new PlaySession(Today.AddDays(-10), 1500));
+            Write(other, new PlaySession(Today.AddHours(1), 1140));
+            Write(earlier, new PlaySession(Today.AddDays(-7), 1500), new PlaySession(Today.AddDays(-8), 1200));
+            Write(oldest, new PlaySession(Today.AddDays(-29), 1200));
+            Write(expired, new PlaySession(Today.AddDays(-30), 1800));
 
             var all = ActivityGame.Capture(new[] { current, earlier, oldest, expired, other });
             var source = new PlaySessions(folder);
             var snapshot = ActivityHistory.Read(source, all, Today);
 
             Assert.Equal(new[] { current.Id, other.Id }, snapshot.ThisWeek.Select(tile => tile.GameId));
-            Assert.Equal(new[] { "5 min", "4 min" }, snapshot.ThisWeek.Select(tile => tile.Caption));
-            Assert.Equal(540UL, snapshot.Week);
+            Assert.Equal(new[] { "35 min", "19 min" }, snapshot.ThisWeek.Select(tile => tile.Caption));
+            Assert.Equal(3240UL, snapshot.Week);
             Assert.Equal(4, snapshot.GamesPlayed);
             Assert.Equal(new[] { earlier.Id, current.Id, earlier.Id, oldest.Id, other.Id, current.Id, current.Id },
                 snapshot.Longest.Select(session => session.GameId));
-            Assert.Equal(new ulong[] { 600, 600, 300, 300, 240, 180, 120 }, snapshot.Longest.Select(session => session.Seconds));
+            Assert.Equal(new ulong[] { 1500, 1500, 1200, 1200, 1140, 1080, 1020 }, snapshot.Longest.Select(session => session.Seconds));
+        }
+
+        [Fact]
+        public void SessionListsKeepTheTenNewestAndLongestOverFifteenMinutes()
+        {
+            var game = new Game("Long") { Id = Guid.NewGuid() };
+            var sessions = Enumerable.Range(1, 12).Select(day => new PlaySession(Today.AddDays(-day), (ulong)(900 + day * 60))).ToList();
+            sessions.Add(new PlaySession(Today, 900));
+            sessions.Add(new PlaySession(Today.AddHours(1), 600));
+            Write(game, sessions.ToArray());
+
+            var snapshot = ActivityHistory.Read(new PlaySessions(folder), ActivityGame.Capture(new[] { game }), Today);
+
+            Assert.Equal(Enumerable.Range(1, 10).Select(day => (ulong)(900 + day * 60)), snapshot.Recent.Select(s => s.Seconds));
+            Assert.Equal(Enumerable.Range(3, 10).Reverse().Select(day => (ulong)(900 + day * 60)), snapshot.Longest.Select(s => s.Seconds));
+            Assert.Equal(14, snapshot.Sessions.Count);
         }
 
         [Theory]
@@ -293,7 +309,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(Visibility.Collapsed, model.ListsVisibility);
             Assert.All(model.Lists, list => Assert.Equal(Visibility.Collapsed, list.Visibility));
 
-            Write(game, new PlaySession(Today.AddHours(15).AddMinutes(44), 90), new PlaySession(Today.AddDays(-8), 180));
+            Write(game, new PlaySession(Today.AddHours(15).AddMinutes(44), 990), new PlaySession(Today.AddDays(-8), 1080));
             model.Show(ActivityHistory.Read(source, ActivityGame.Capture(new[] { game }), Today), Today);
             Assert.Equal("1 game played in the last 30 days", model.Summary);
             Assert.Equal(Visibility.Visible, model.SummaryVisibility);
@@ -304,11 +320,11 @@ namespace Nagi.Core.Tests
             Assert.All(model.Lists, list => Assert.Equal(Visibility.Visible, list.Visibility));
 
             var recent = model.Lists[0].Lines;
-            Assert.Equal(new ulong[] { 90, 180 }, recent.Select(line => line.Session.Seconds));
-            Assert.Equal(new ulong[] { 180, 90 }, model.Lists[1].Lines.Select(line => line.Session.Seconds));
+            Assert.Equal(new ulong[] { 990, 1080 }, recent.Select(line => line.Session.Seconds));
+            Assert.Equal(new ulong[] { 1080, 990 }, model.Lists[1].Lines.Select(line => line.Session.Seconds));
             Assert.Equal("Game", recent[0].Name);
             Assert.Equal("Today, 3:44 PM", recent[0].When);
-            Assert.Equal("1 min", recent[0].Duration);
+            Assert.Equal("16 min", recent[0].Duration);
             Assert.Null(recent[0].Cover);
 
             Write(other, new PlaySession(Today.AddDays(-9), 240));
@@ -320,7 +336,7 @@ namespace Nagi.Core.Tests
         public void NavigationEntersListsClampsAcrossAndReturnsToTheCovers()
         {
             var game = new Game("Game") { Id = Guid.NewGuid(), Playtime = 900 };
-            Write(game, new PlaySession(Today.AddHours(2), 90), new PlaySession(Today.AddHours(1), 120), new PlaySession(Today, 180));
+            Write(game, new PlaySession(Today.AddHours(2), 990), new PlaySession(Today.AddHours(1), 1020), new PlaySession(Today, 1080));
             var history = ActivityHistory.Read(new PlaySessions(folder), ActivityGame.Capture(new[] { game }), Today);
             var model = new ActivityModel();
             model.Show(history, Today);
@@ -362,8 +378,8 @@ namespace Nagi.Core.Tests
         public void RefreshRestoresTheSessionInsteadOfAnotherLineFromTheSameGame()
         {
             var game = new Game("Game") { Id = Guid.NewGuid() };
-            var first = new PlaySession(Today.AddDays(-8), 90);
-            var second = new PlaySession(Today.AddDays(-9), 120);
+            var first = new PlaySession(Today.AddDays(-8), 990);
+            var second = new PlaySession(Today.AddDays(-9), 1020);
             var games = ActivityGame.Capture(new[] { game });
             var source = new PlaySessions(folder);
             var model = new ActivityModel();
@@ -381,7 +397,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(1, model.FocusedIndex);
             Assert.Equal(second.Start, model.FocusedList.Lines[model.FocusedIndex].Session.Start);
 
-            Write(game, new PlaySession(Today.AddDays(-7), 180), first, second);
+            Write(game, new PlaySession(Today.AddDays(-7), 1080), first, second);
             model.Show(ActivityHistory.Read(source, games, Today), Today);
             Assert.Equal(2, model.FocusedIndex);
             Assert.Equal(second.Start, model.FocusedList.Lines[model.FocusedIndex].Session.Start);
