@@ -147,6 +147,7 @@
     <SolidColorBrush x:Key="NagiGradeBronzeBrush" Color="#FFCD8E5E" />
     <SolidColorBrush x:Key="NagiGoodPriceBrush" Color="#FF94E9AF" />
     <SolidColorBrush x:Key="NagiPriceElsewhereBrush" Color="#FFB794F6" />
+    <SolidColorBrush x:Key="NagiPriceElsewhereFillBrush" Color="#FF3C2955" />
 
     <LinearGradientBrush x:Key="NagiFadeInMask" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="Transparent" Offset="0" />
@@ -269,6 +270,16 @@
         <Setter Property="Height" Value="44" />
         <Setter Property="CornerRadius" Value="{DynamicResource NagiPillRadius}" />
         <Setter Property="Padding" Value="20,0" />
+        <Setter Property="TextElement.FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="TextElement.FontSize" Value="{DynamicResource NagiTextLabel}" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource NagiInkBrush}" />
+    </Style>
+
+    <Style x:Key="NagiCompactBadgePillStyle" TargetType="Border" BasedOn="{StaticResource NagiBadgePillStyle}">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="Padding" Value="16,0" />
     </Style>
 
     <Style x:Key="NagiPlatformIconStyle" TargetType="Path">

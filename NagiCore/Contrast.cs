@@ -16,7 +16,10 @@ namespace Nagi.Core
         }
 
         public static double Luminance(Color color) =>
-            0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
+            WeightedRgb(Linear(color.R), Linear(color.G), Linear(color.B));
+
+        internal static double WeightedRgb(double red, double green, double blue) =>
+            0.2126 * red + 0.7152 * green + 0.0722 * blue;
 
         public static double Ratio(Color text, Color ground)
         {

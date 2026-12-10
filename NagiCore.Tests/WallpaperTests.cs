@@ -357,7 +357,64 @@ namespace Nagi.Core.Tests
                     Assert.Same(Brushes.SlateGray, overlay.Background);
                 }
                 finally { window.Close(); }
+                CheckMaskedCrossfade(glass);
             });
+        }
+
+        private static void CheckMaskedCrossfade(GlassSurfaces glass)
+        {
+            var front = new Image();
+            var frame = new Grid { OpacityMask = new SolidColorBrush(Colors.White) { Opacity = 0.5 } };
+            frame.Children.Add(front);
+            var backdrop = new Grid();
+            backdrop.Children.Add(frame);
+            var size = new Size(16, 16);
+            backdrop.Measure(size);
+            backdrop.Arrange(new Rect(size));
+
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            System.Reflection.FieldInfo Field(string name) => typeof(GlassSurfaces).GetField(name, flags);
+            void Invoke(string name, params object[] arguments) =>
+                typeof(GlassSurfaces).GetMethod(name, flags).Invoke(glass, arguments);
+            glass.Tone = GlassTone.None;
+            Field("front").SetValue(glass, front);
+            Field("backdrop").SetValue(glass, backdrop);
+            ((RectangleGeometry)Field("groundShape").GetValue(glass)).Rect = new Rect(size);
+            var scene = (DrawingGroup)Field("scene").GetValue(glass);
+            var next = (DrawingGroup)Field("next").GetValue(glass);
+
+            BitmapSource Picture(byte shade) => BitmapSource.Create(
+                1, 1, 96, 96, PixelFormats.Pbgra32, null, new byte[] { shade, shade, shade, 255 }, 4);
+            int Shade()
+            {
+                var visual = new DrawingVisual();
+                using (var drawing = visual.RenderOpen()) drawing.DrawDrawing(scene);
+                var pixels = new RenderTargetBitmap(16, 16, 96, 96, PixelFormats.Pbgra32);
+                pixels.Render(visual);
+                var pixel = new byte[4];
+                pixels.CopyPixels(new Int32Rect(8, 8, 1, 1), pixel, 4, 0);
+                return pixel[0];
+            }
+
+            Invoke("Crossfade", Picture(240), "old", TimeSpan.Zero, false);
+            Assert.InRange(Shade(), 119, 121);
+            Invoke("Crossfade", Picture(120), "new", TimeSpan.FromSeconds(1), true);
+            next.Opacity = 0.5;
+            Assert.InRange(Shade(), 89, 91);
+            next.Opacity = 1;
+            var endingShade = Shade();
+            Invoke("Settle");
+            var settledShade = Shade();
+            Assert.InRange(settledShade, 59, 61);
+            Assert.Equal(settledShade, endingShade);
+
+            Invoke("Crossfade", null, null, TimeSpan.FromSeconds(1), true);
+            next.Opacity = 0.5;
+            Assert.InRange(Shade(), 29, 31);
+            next.Opacity = 1;
+            Assert.Equal(0, Shade());
+            Invoke("Settle");
+            Assert.Equal(0, Shade());
         }
 
         private void CheckToneChangeKeepsCachedBlur(GlassSurfaces glass)
