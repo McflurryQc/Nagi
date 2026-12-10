@@ -123,6 +123,8 @@
     <SolidColorBrush x:Key="NagiSurfaceBrush" Color="{DynamicResource NagiSurfaceColor}" />
     <SolidColorBrush x:Key="NagiInkBrush" Color="{DynamicResource NagiInkColor}" />
     <SolidColorBrush x:Key="NagiMutedInkBrush" Color="{DynamicResource NagiMutedInkColor}" />
+    <SolidColorBrush x:Key="NagiGameArtInkBrush" Color="{DynamicResource NagiInkColor}" />
+    <SolidColorBrush x:Key="NagiGameArtMutedInkBrush" Color="{DynamicResource NagiMutedInkColor}" />
     <SolidColorBrush x:Key="NagiAccentBrush" Color="{DynamicResource NagiAccentColor}" />
     <SolidColorBrush x:Key="NagiFocusBrush" Color="{DynamicResource NagiFocusColor}" />
     <SolidColorBrush x:Key="NagiOnFocusBrush" Color="{DynamicResource NagiOnFocusColor}" />
@@ -178,6 +180,31 @@
     </RadialGradientBrush>
 
     <sys:Boolean x:Key="NagiFullScreenGameArt">False</sys:Boolean>
+
+    <Style x:Key="NagiGameArtVeilStyle" TargetType="Border">
+        <Setter Property="Tag" Value="{DynamicResource NagiFullScreenGameArt}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Background" Value="{DynamicResource NagiGameArtVeilBrush}" />
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding}" Value="">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <LinearGradientBrush x:Key="NagiUpperGameArtVeilMask" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00000000" Offset="0.20" />
+        <GradientStop Color="#FF000000" Offset="0.52" />
+        <GradientStop Color="#FF000000" Offset="0.79" />
+        <GradientStop Color="#00000000" Offset="1" />
+    </LinearGradientBrush>
 
     <Style x:Key="NagiGameArtFrameStyle" TargetType="Grid">
         <Setter Property="Tag" Value="{DynamicResource NagiFullScreenGameArt}" />
