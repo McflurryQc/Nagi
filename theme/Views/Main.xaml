@@ -939,13 +939,20 @@
                 <ContentControl Content="{Binding Group.About}" Style="{StaticResource NagiAboutPartStyle}">
                     <ContentControl.ContentTemplate>
                         <DataTemplate>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,32">
+                            <Grid Margin="0,0,0,32" HorizontalAlignment="Left">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
                                 <Control Style="{DynamicResource NagiMarkStyle}" Width="120" Height="120" VerticalAlignment="Center" />
-                                <StackPanel Margin="32,0,0,0" VerticalAlignment="Center">
-                                    <ContentControl Style="{DynamicResource NagiWordmarkStyle}" />
-                                    <TextBlock Text="{Binding Version}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,4,0,0" />
-                                </StackPanel>
-                            </StackPanel>
+                                <ContentControl Grid.Column="1" Style="{DynamicResource NagiWordmarkStyle}" Margin="32,0,0,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Grid.Row="1" Text="{Binding Version}" Style="{DynamicResource NagiBodyText}"
+                                           Foreground="{DynamicResource NagiMutedInkBrush}" Margin="32,0,0,0" />
+                            </Grid>
                         </DataTemplate>
                     </ContentControl.ContentTemplate>
                 </ContentControl>
@@ -5012,11 +5019,11 @@
                                     </Style>
                                 </Control.Style>
                             </Control>
-                            <StackPanel x:Name="NagiIntroLockup" Orientation="Horizontal" Opacity="0"
-                                        HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Control Style="{DynamicResource NagiMarkStyle}" Width="120" Height="120" VerticalAlignment="Center" />
-                                <ContentControl Style="{DynamicResource NagiWordmarkStyle}" Content="{DynamicResource NagiSayTagline}"
-                                                Margin="32,0,0,0" VerticalAlignment="Center" />
+                            <StackPanel x:Name="NagiIntroLockup" Opacity="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Rectangle Style="{DynamicResource NagiBrushMarkStyle}" Width="164" Height="129" />
+                                <Grid x:Name="NagiIntroWordmark" Margin="0,16,0,0" Width="208" Height="98">
+                                    <Rectangle Style="{DynamicResource NagiCursiveStyle}" />
+                                </Grid>
                             </StackPanel>
                         </Grid>
                     </Grid>

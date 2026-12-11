@@ -387,7 +387,7 @@ namespace Nagi.Core
 
         public const string Thanks =
             "Playnite by Josef Nemec, which Nagi lives in. Selene by Matthew Silva, which showed the way. " +
-            "Manrope and Zen Kaku Gothic New for the letters and the mark, Lucide and Simple Icons for the icons, " +
+            "Manrope for the letters, Lucide and Simple Icons for the icons, " +
             "and the people behind Catppuccin, Tokyo Night, Nord, Gruvbox, Rosé Pine, Kanagawa and Everforest for the palettes.";
 
         public const string SquareTilesNeedAKey = "Needs a SteamGridDB key (Games) for square art; until then tiles show the top of each cover.";
