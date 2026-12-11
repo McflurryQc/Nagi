@@ -39,6 +39,14 @@ namespace Nagi.Core
             }
 
             if (Palette.TryParseColor(settings.Accent, out var accent)) SetColor(next, "Accent", accent);
+            if (palette != null)
+            {
+                var ink = palette.Colors["Ink"];
+                var text = $"#{ink.R:X2}{ink.G:X2}{ink.B:X2}";
+                next["NagiReleaseNotesCss"] =
+                    $"body, p, div, li, blockquote, pre, table, h1, h2, h3, h4, h5, h6 {{ color: {text}; font-family: Manrope, 'Segoe UI'; }} "
+                    + $"p {{ font-size: 16px; }} li {{ font-size: 16px; }} a {{ color: {text}; text-decoration: underline; }}";
+            }
             next["NagiCornerRadius"] = new CornerRadius(settings.Corners);
             next["NagiCornerRadiusInner"] = new CornerRadius(Math.Max(0, settings.Corners - 8));
             next["NagiCornerSize"] = (double)settings.Corners;

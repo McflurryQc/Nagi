@@ -4979,6 +4979,15 @@
                         <DataTrigger Binding="{Binding Tag.SectionsVisibility, ElementName=SectionBar}" Value="Collapsed">
                             <Setter TargetName="BackPill" Property="Visibility" Value="Visible" />
                         </DataTrigger>
+                        <DataTrigger Binding="{Binding Visibility, ElementName=PART_ElemFilters}" Value="Visible">
+                            <Setter TargetName="NagiLibraryView" Property="Panel.ZIndex" Value="2" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Visibility, ElementName=PART_ElemFiltersAdditional}" Value="Visible">
+                            <Setter TargetName="NagiLibraryView" Property="Panel.ZIndex" Value="2" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Visibility, ElementName=PART_ContentFilterItems}" Value="Visible">
+                            <Setter TargetName="NagiLibraryView" Property="Panel.ZIndex" Value="2" />
+                        </DataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

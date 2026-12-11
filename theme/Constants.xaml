@@ -65,7 +65,7 @@
         <GradientStop Color="{DynamicResource NagiScrimColor}" Offset="0.8"/>
     </LinearGradientBrush>
     
-    <SolidColorBrush x:Key="WarningBrush" Color="#ff6b6b" />
+    <SolidColorBrush x:Key="WarningBrush" Color="{DynamicResource NagiWarningColor}" />
 
     <!-- Nagi Core replaces these at runtime with the active palette, accent, corners and motion.
          Views use the Nagi*Brush keys: a brush built from a Nagi*Color resource keeps the color it first resolved. -->
@@ -657,14 +657,17 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContentControl">
-                    <Grid MinWidth="30" Height="30">
-                        <Border CornerRadius="15" Background="{DynamicResource NagiSurfaceBrush}" />
-                        <Border CornerRadius="15" Background="{DynamicResource NagiInkBrush}" Opacity="0.14" />
-                        <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
-                                   FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold" FontSize="13"
-                                   Foreground="{DynamicResource NagiInkBrush}" Margin="7,0"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Grid>
+                    <!-- Playnite hosts some prompts at 22 px. Scale the full cap to fit those slots. -->
+                    <Viewbox StretchDirection="DownOnly">
+                        <Grid MinWidth="30" Height="30">
+                            <Border CornerRadius="15" Background="{DynamicResource NagiSurfaceBrush}" />
+                            <Border CornerRadius="15" Background="{DynamicResource NagiInkBrush}" Opacity="0.14" />
+                            <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                       FontFamily="{DynamicResource NagiFont}" FontWeight="ExtraBold" FontSize="13"
+                                       Foreground="{DynamicResource NagiInkBrush}" Margin="7,0"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                    </Viewbox>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
