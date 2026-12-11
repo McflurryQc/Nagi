@@ -302,17 +302,23 @@
                     </FadeImage>
                 </Grid>
             </Grid>
-            <Border Grid.ColumnSpan="2" Grid.RowSpan="2" VerticalAlignment="Bottom" Height="880"
-                    Style="{DynamicResource NagiGameArtVeilStyle}" DataContext="{Binding Art}">
-                <Border.OpacityMask>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#00000000" Offset="0" />
-                        <GradientStop Color="#FF000000" Offset="0.17" />
-                        <GradientStop Color="#FF000000" Offset="0.38" />
-                        <GradientStop Color="#00000000" Offset="0.60" />
-                    </LinearGradientBrush>
-                </Border.OpacityMask>
-            </Border>
+            <Grid Grid.ColumnSpan="2" Grid.RowSpan="2" VerticalAlignment="Bottom" Height="880"
+                  IsHitTestVisible="False" OpacityMask="{DynamicResource NagiLeftGameArtVeilMask}">
+                <Border Style="{DynamicResource NagiGameArtVeilStyle}" DataContext="{Binding Art}">
+                    <Border.OpacityMask>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#00000000" Offset="0" />
+                            <GradientStop Color="#28000000" Offset="0.06" />
+                            <GradientStop Color="#B8000000" Offset="0.14" />
+                            <GradientStop Color="#FF000000" Offset="0.21" />
+                            <GradientStop Color="#FF000000" Offset="0.38" />
+                            <GradientStop Color="#AF000000" Offset="0.47" />
+                            <GradientStop Color="#3F000000" Offset="0.59" />
+                            <GradientStop Color="#00000000" Offset="0.70" />
+                        </LinearGradientBrush>
+                    </Border.OpacityMask>
+                </Border>
+            </Grid>
         </Grid>
     </DataTemplate>
 
@@ -2267,12 +2273,8 @@
                         <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
                     </TextBlock.Effect>
                 </TextBlock>
-                <Image x:Name="NagiHomeLogo" Source="{Binding Logo}" Visibility="Collapsed" HorizontalAlignment="Left"
-                       Width="{Binding LogoWidth}" Height="{Binding LogoHeight}" VerticalAlignment="Bottom" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality">
-                    <Image.Effect>
-                        <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
-                    </Image.Effect>
-                </Image>
+                <Image x:Name="NagiHomeLogo" Style="{DynamicResource NagiGameLogoStyle}" Source="{Binding Logo}" Visibility="Collapsed" HorizontalAlignment="Left"
+                       Width="{Binding LogoWidth}" Height="{Binding LogoHeight}" VerticalAlignment="Bottom" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
             </Grid>
             <StackPanel x:Name="NagiInfoFacts">
                 <StackPanel x:Name="HistoryLine" Orientation="Horizontal" Margin="0,24,0,0">
@@ -2553,12 +2555,8 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="1" x:Name="NagiLibraryInfo" Margin="0,116,0,0" VerticalAlignment="Top">
                 <Grid x:Name="NagiInfoTitle" Width="420" Height="112" HorizontalAlignment="Left">
-                    <Image x:Name="BandLogo" Source="{Binding Info.Logo}" Visibility="Collapsed" Width="{Binding Info.BandLogoWidth}" Height="{Binding Info.BandLogoHeight}"
-                           Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom" RenderOptions.BitmapScalingMode="HighQuality">
-                        <Image.Effect>
-                            <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="24" ShadowDepth="0" Opacity="0.7" />
-                        </Image.Effect>
-                    </Image>
+                    <Image x:Name="BandLogo" Style="{DynamicResource NagiGameLogoStyle}" Source="{Binding Info.Logo}" Visibility="Collapsed" Width="{Binding Info.BandLogoWidth}" Height="{Binding Info.BandLogoHeight}"
+                           Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom" RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock x:Name="BandName" Text="{Binding Info.Name}"
                                Style="{DynamicResource NagiTitleText}" Foreground="{DynamicResource NagiInkBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Bottom">
@@ -3742,7 +3740,7 @@
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
-                            <Image x:Name="PageLogo" Source="{Binding Logo}" MaxWidth="640" MaxHeight="140" Stretch="Uniform" HorizontalAlignment="Left"
+                            <Image x:Name="PageLogo" Style="{DynamicResource NagiGameLogoStyle}" Source="{Binding Logo}" MaxWidth="640" MaxHeight="140" Stretch="Uniform" HorizontalAlignment="Left"
                                    RenderOptions.BitmapScalingMode="HighQuality" />
                             <TextBlock x:Name="PageName" Text="{Binding Name}" Style="{DynamicResource NagiTitleText}" Foreground="{DynamicResource NagiGameArtInkBrush}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                        LineHeight="70" LineStackingStrategy="BlockLineHeight" MaxHeight="140" Visibility="Collapsed">
@@ -4683,9 +4681,11 @@
                                                    Width="{Binding ActualWidth, ElementName=NagiLibraryArtFrame}"
                                                    Height="{Binding ActualHeight, ElementName=NagiLibraryArtFrame}" />
                                     </Grid>
-                                    <Border Grid.ColumnSpan="2" VerticalAlignment="Top" Height="400"
-                                            Style="{DynamicResource NagiGameArtVeilStyle}" OpacityMask="{DynamicResource NagiUpperGameArtVeilMask}"
-                                            DataContext="{Binding Source, ElementName=PART_ImageBackground}" />
+                                    <Grid Grid.ColumnSpan="2" VerticalAlignment="Top" Height="400"
+                                          IsHitTestVisible="False" OpacityMask="{DynamicResource NagiLeftGameArtVeilMask}">
+                                        <Border Style="{DynamicResource NagiGameArtVeilStyle}" OpacityMask="{DynamicResource NagiUpperGameArtVeilMask}"
+                                                DataContext="{Binding Source, ElementName=PART_ImageBackground}" />
+                                    </Grid>
                                 </Grid>
                                 <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiHomeArt" Focusable="False" IsTabStop="False"
                                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"

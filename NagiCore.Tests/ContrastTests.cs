@@ -138,7 +138,7 @@ namespace Nagi.Core.Tests
         {
             var palette = Load("catppuccin-latte");
             var tint = AppearancePublisher.LightGlass(palette);
-            Assert.Equal(107, tint.A);
+            Assert.Equal(87, tint.A);
 
             var pixels = new byte[] { 225, 180, 90, 255 };
             var tone = GlassTone.For(palette, tint, AppearancePublisher.CardGlass(palette));

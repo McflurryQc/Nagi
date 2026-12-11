@@ -32,6 +32,9 @@ namespace Nagi.Core
                 foreach (var color in palette.Colors) SetColor(next, color.Key, color.Value);
                 next["NagiLightGlassColor"] = LightGlass(palette);
                 next["NagiCardGlassColor"] = CardGlass(palette);
+                next["NagiGameLogoShadowColor"] = palette.IsLight ? Colors.Black : palette.Colors["Background"];
+                next["NagiGameLogoShadowRadius"] = palette.IsLight ? 12d : 32d;
+                next["NagiGameLogoShadowOpacity"] = palette.IsLight ? 1d : 0.7d;
                 var artVeil = GameArtVeil(palette);
                 SetColor(next, "GameArtVeil", artVeil);
                 SetColor(next, "GameArtInk", GameArtForeground(palette, artVeil, settings.FullScreenGameArt, muted: false));
@@ -83,7 +86,8 @@ namespace Nagi.Core
         internal static Color LightGlass(Palette palette)
         {
             var glass = palette.Colors["Glass"];
-            var alpha = Math.Round(Math.Min(glass.A * 0.75, 255 * 0.42));
+            var opacityLimit = palette.IsLight ? 0.34 : 0.42;
+            var alpha = Math.Round(Math.Min(glass.A * 0.75, 255 * opacityLimit));
             return Color.FromArgb((byte)alpha, glass.R, glass.G, glass.B);
         }
 
