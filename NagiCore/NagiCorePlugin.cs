@@ -171,6 +171,15 @@ namespace Nagi.Core
                 shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
                     library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current)), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen);
                 shell.Streams = streams;
+                shell.EditImages = id =>
+                {
+                    var game = api.Database.Games.Get(id);
+                    var window = app.MainWindow;
+                    var host = window == null ? null : VisualTree.Named<Grid>(window, "NagiGameImagePickerHost");
+                    if (game != null && host != null)
+                        new GameImagePicker(window, host, Input, game, new GameImageSave(api, squares), steamGridDb,
+                            keys.KeyFor(Settings.Current), Settings.Current.SquareTiles, shell.FocusContent).ShowPicker();
+                };
                 trailer = new TrailerPlayer(live, new MusicHold(api), () => Settings.Current.ButtonStyle);
                 shell.Trailer = trailer;
                 running.InstallFolder = id => api.Database.Games.Get(id)?.InstallDirectory;

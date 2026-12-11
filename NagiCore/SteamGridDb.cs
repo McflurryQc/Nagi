@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
@@ -171,21 +172,21 @@ namespace Nagi.Core
             http.DefaultRequestHeaders.UserAgent.ParseAdd("Nagi/" + version);
         }
 
-        public async Task<WebAnswer> Ask(string path, string key)
+        public async Task<WebAnswer> Ask(string path, string key, CancellationToken cancel = default(CancellationToken))
         {
             using (var request = new HttpRequestMessage(HttpMethod.Get, Api + path))
             {
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
-                using (var response = await http.SendAsync(request).ConfigureAwait(false))
+                using (var response = await http.SendAsync(request, cancel).ConfigureAwait(false))
                 {
                     return new WebAnswer((int)response.StatusCode, await response.Content.ReadAsStringAsync().ConfigureAwait(false));
                 }
             }
         }
 
-        public async Task<byte[]> Download(string url)
+        public async Task<byte[]> Download(string url, CancellationToken cancel = default(CancellationToken))
         {
-            using (var response = await http.GetAsync(url).ConfigureAwait(false))
+            using (var response = await http.GetAsync(url, cancel).ConfigureAwait(false))
             {
                 response.EnsureSuccessStatusCode();
                 return await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);

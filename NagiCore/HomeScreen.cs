@@ -292,8 +292,8 @@ namespace Nagi.Core
                     }
                     break;
                 case HomeAction.GameMenu:
-                    if (playnite != null && playnite.OpenGameMenu(game.Id))
-                        host.Dispatcher.BeginInvoke(new Action(() => FocusAction(actionIndex)), DispatcherPriority.ContextIdle);
+                    playnite?.OpenGameMenu(game.Id, () =>
+                        host.Dispatcher.BeginInvoke(new Action(() => FocusAction(actionIndex)), DispatcherPriority.ContextIdle));
                     NagiLog.Info("Home: game menu of " + game.Name);
                     break;
             }

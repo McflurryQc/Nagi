@@ -300,8 +300,10 @@ namespace Nagi.Core
             var item = list.SelectedItem;
             if (!(LibraryFocus.IdOf(item) is Guid id) || playnite == null) return;
             NagiLog.Info("Library: game menu of " + NameOf(item));
-            if (!playnite.OpenGameMenu(id)) return;
-            if (list.Items.Contains(item)) list.Dispatcher.BeginInvoke(new Action(() => LibraryFocus.Bring(list, item)), DispatcherPriority.ContextIdle);
+            playnite.OpenGameMenu(id, () =>
+            {
+                if (list.Items.Contains(item)) list.Dispatcher.BeginInvoke(new Action(() => LibraryFocus.Bring(list, item)), DispatcherPriority.ContextIdle);
+            });
         }
 
         public void Apply(NagiSettings current)
