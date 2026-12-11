@@ -1,9 +1,12 @@
+using System;
+using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
@@ -12,14 +15,115 @@ namespace Nagi.Core
     internal static class NativeFullscreenDialogs
     {
         private const string WindowNamespace = "Playnite.FullscreenApp.Windows";
+        private const string KeyboardKeysStyle = "TextInputKeysBorder";
+        private static readonly string[] KeyboardPanelStyles =
+        {
+            KeyboardKeysStyle, "TextInputOptionsBorder"
+        };
         private static bool releaseNotesFontRegistered;
 
-        public static void Attach()
+        public static void Attach(GlassSurfaces glass, InputRouter input)
         {
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler(OnWindowLoaded));
+            EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
+                new RoutedEventHandler((sender, args) =>
+                {
+                    var window = (Window)sender;
+                    if (window.GetType().FullName != WindowNamespace + ".TextInputWindow") return;
+
+                    // The keyboard receives the release of the press that opened it.
+                    input.Forget();
+
+                    var styles = KeyboardPanelStyles.Select(key => window.TryFindResource(key)).OfType<Style>().ToArray();
+                    var panels = VisualTree.Descendants(window).OfType<Border>().Where(panel => styles.Contains(panel.Style)).ToArray();
+                    foreach (var panel in panels)
+                        glass.TrackModalSurface(panel);
+
+                    var keys = panels.FirstOrDefault(panel => ReferenceEquals(panel.Style, window.TryFindResource(KeyboardKeysStyle)));
+                    StyleKeyboard(window, keys, glass);
+                }));
             EventManager.RegisterClassHandler(typeof(CheckBox), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler(OnCheckBoxLoaded));
+        }
+
+        private static void StyleKeyboard(Window window, Border keysPanel, GlassSurfaces glass)
+        {
+            var input = VisualTree.Named<TextBox>(window, "TextInputText");
+            if (input == null || keysPanel == null) return;
+
+            input.SetBinding(FrameworkElement.WidthProperty, new Binding(nameof(FrameworkElement.ActualWidth)) { Source = keysPanel });
+            input.TextChanged += LimitKeyboardInput;
+            if (input.Template?.FindName("NagiKeyboardInputSurface", input) is Border surface)
+                glass.TrackModalSurface(surface);
+
+            var keys = VisualTree.Named<Grid>(keysPanel, "GridInput");
+            if (keys?.Parent is StackPanel panel) AddKeyboardPaste(window, input, keys, panel);
+        }
+
+        private static void LimitKeyboardInput(object sender, TextChangedEventArgs args)
+        {
+            var input = (TextBox)sender;
+            var length = input.MaxLength;
+            var text = input.Text;
+            if (length == 0 || text.Length <= length) return;
+
+            if (char.IsHighSurrogate(text[length - 1]) && char.IsLowSurrogate(text[length])) length--;
+            var limited = text.Substring(0, length);
+
+            // On-screen keys write directly to Playnite's model, bypassing MaxLength and the binding's source update.
+            var binding = input.GetBindingExpression(TextBox.TextProperty);
+            if (binding?.ResolvedSource != null && binding.ResolvedSourcePropertyName == "InputText")
+                TypeDescriptor.GetProperties(binding.ResolvedSource)["InputText"]?.SetValue(binding.ResolvedSource, limited);
+            if (input.Text != limited) input.SetCurrentValue(TextBox.TextProperty, limited);
+        }
+
+        private static void AddKeyboardPaste(Window window, TextBox input, Grid keys, StackPanel panel)
+        {
+            var capsShortcut = window.InputBindings.OfType<InputBinding>().FirstOrDefault(binding =>
+                BindingOperations.GetBinding(binding, InputBinding.CommandProperty)?.Path?.Path == "ToggleCapsCommand");
+            var caps = keys.Children.OfType<Button>().FirstOrDefault(button =>
+                BindingOperations.GetBinding(button, Button.CommandProperty)?.Path?.Path == "ToggleCapsCommand");
+            var space = keys.Children.OfType<Button>().FirstOrDefault(button =>
+                BindingOperations.GetBinding(button, Button.CommandProperty)?.Path?.Path == "AddSpaceCommand");
+            if (capsShortcut == null || !(caps?.Content is StackPanel capsContent) || space == null
+                || Grid.GetColumnSpan(space) < 4) return;
+
+            var glyph = capsContent.Children.OfType<ContentControl>().FirstOrDefault();
+            if (glyph == null) return;
+
+            var paste = new ActionCommand(() =>
+            {
+                if (!input.IsKeyboardFocusWithin) input.Select(input.Text.Length, 0);
+                input.Paste();
+            });
+            var pasteText = Words.Say("Paste");
+            var label = new TextBlock { Text = pasteText, VerticalAlignment = VerticalAlignment.Center };
+            label.SetResourceReference(TextBlock.FontSizeProperty, "NagiTextLabel");
+            label.SetResourceReference(TextBlock.ForegroundProperty, "NagiInkBrush");
+            var hint = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(16, 4, 16, 14)
+            };
+            capsContent.Children.Remove(glyph);
+            hint.Children.Add(glyph);
+            hint.Children.Add(label);
+            panel.Children.Add(hint);
+
+            // Playnite's button type handles the native controller confirm gesture.
+            var pasteKey = (Button)Activator.CreateInstance(caps.GetType());
+            pasteKey.Style = caps.Style;
+            pasteKey.Command = paste;
+            pasteKey.Content = pasteText;
+            var spaceWidth = Grid.GetColumnSpan(space) - 2;
+            Grid.SetColumnSpan(space, spaceWidth);
+            Grid.SetRow(pasteKey, Grid.GetRow(space));
+            Grid.SetColumn(pasteKey, Grid.GetColumn(space) + spaceWidth);
+            Grid.SetColumnSpan(pasteKey, 2);
+            keys.Children.Add(pasteKey);
+            capsShortcut.Command = paste;
         }
 
         private static void OnWindowLoaded(object sender, RoutedEventArgs args)

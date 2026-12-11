@@ -26,14 +26,46 @@
     </Style>
 
     <Style x:Key="TextInputTextbox" BasedOn="{StaticResource {x:Type TextBox}}" TargetType="TextBox">
-        <Setter Property="Margin" Value="0,0,0,48" />
-        <Setter Property="FontSize" Value="{DynamicResource NagiTextBody}" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,0,0,16" />
+        <Setter Property="MinHeight" Value="52" />
+        <Setter Property="MaxWidth" Value="1200" />
+        <Setter Property="MaxLength" Value="2048" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Hidden" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="CaretBrush" Value="{DynamicResource NagiInkBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource NagiGlassBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="NagiKeyboardInputSurface" Background="{DynamicResource NagiSurfaceBrush}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{DynamicResource NagiCornerRadius}" Padding="{TemplateBinding Padding}">
+                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False" VerticalAlignment="Center"
+                                      HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style x:Key="TextInputOptionsBorder" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource NagiGlassBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource NagiCornerRadius}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Child.Visibility, RelativeSource={RelativeSource Self}}" Value="Collapsed">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
 
     <Style x:Key="TextInputKeysBorder" TargetType="Border">

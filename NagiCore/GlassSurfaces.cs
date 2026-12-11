@@ -22,6 +22,7 @@ namespace Nagi.Core
     {
         public const string GlassTag = "NagiGlass";
         internal const string CardTag = "NagiCardGlass";
+        internal const string ModalTag = "NagiModalGlass";
         private const string ListTag = "NagiGlassCards";
 
         private const string BackdropName = "NagiBackdrop";
@@ -218,6 +219,7 @@ namespace Nagi.Core
         }
 
         private static bool IsTrackedSurface(Border border) => Equals(border.Tag, GlassTag)
+            || Equals(border.Tag, ModalTag)
             || IsLocalBackdrop(border.Tag)
             || (Equals(border.Tag, CardTag) && !Ancestors(border).OfType<ScrollViewer>().Any(list => Equals(list.Tag, ListTag)));
 
@@ -274,8 +276,15 @@ namespace Nagi.Core
             Paint(border);
         }
 
+        internal void TrackModalSurface(Border border)
+        {
+            border.Tag = ModalTag;
+            Track(border);
+        }
+
         private void AttachBackdrop(Border border)
         {
+            if (Equals(border.Tag, ModalTag)) return;
             var found = ResolveBackdrop(border, OverlayHost(border));
             if (found == null || ReferenceEquals(found, backdrop)) return;
 
@@ -650,35 +659,40 @@ namespace Nagi.Core
             foreach (var weak in cardViews) if (weak.TryGetTarget(out var cards)) cards.Refresh();
         }
 
-        private Grid VisiblePageBackdrop(Border border)
+        private Grid VisiblePageBackdrop(Border border, bool modal)
         {
             // The linked backdrop also serves the back and status pills above the Store detail template.
             var usesStoreBackdrop = border.Name == "BackPill"
                 || (border.TemplatedParent as FrameworkElement)?.Name == "NagiStatusPill";
-            return visiblePages.LastOrDefault(page => page.IsVisible && Window.GetWindow(page) == Window.GetWindow(border)
+            var window = modal ? Application.Current.MainWindow : Window.GetWindow(border);
+            return visiblePages.LastOrDefault(page => page.IsVisible && Window.GetWindow(page) == window
                 && (page.Name == CardBackdropName || usesStoreBackdrop));
         }
 
         private void Paint(Border border)
         {
-            var page = LocalBackdrop(border) ?? VisiblePageBackdrop(border);
+            var modal = Equals(border.Tag, ModalTag);
+            var page = LocalBackdrop(border) ?? VisiblePageBackdrop(border, modal);
             var source = page ?? backdrop;
-            var offset = OffsetOf(border, source);
-            var host = OverlayHost(border);
-            if (!enabled || offset == null || border.ActualWidth < 1 || border.ActualHeight < 1 || (page == null && !ReferenceEquals(ResolveBackdrop(border, host), backdrop)))
+            var placement = enabled ? Placement(border, source, modal) : null;
+            var host = modal ? null : OverlayHost(border);
+            if (placement == null || border.ActualWidth < 1 || border.ActualHeight < 1
+                || (!modal && page == null && !ReferenceEquals(ResolveBackdrop(border, host), backdrop)))
             {
                 border.ClearValue(Border.BackgroundProperty);
                 painted.Remove(border);
                 return;
             }
 
-            var shift = new TranslateTransform(-offset.Value.X, -offset.Value.Y);
-            var behind = new DrawingGroup { Transform = shift };
+            var transform = new MatrixTransform(placement.Value);
+            var behind = new DrawingGroup { Transform = transform };
             if (page == null) behind.Children.Add(scene);
             else behind.Children.Add(new GeometryDrawing(PageGlass.Brush(page), null, new RectangleGeometry(new Rect(page.RenderSize))));
-            if (host != null) AddOverlayFills(border, host, source, behind);
+            if (modal && border.TryFindResource("NagiScrimSoftBrush") is Brush scrim)
+                behind.Children.Add(new GeometryDrawing(scrim, null, new RectangleGeometry(new Rect(source.RenderSize))));
+            else if (host != null) AddOverlayFills(border, host, source, behind);
             border.Background = MaterialBrush(border, behind);
-            painted[border] = new Painted { Source = source, At = offset.Value, Shift = shift };
+            painted[border] = new Painted { Source = source, Transform = transform, Modal = modal };
         }
 
         internal static DrawingBrush MaterialBrush(Border border, DrawingGroup behind)
@@ -717,19 +731,35 @@ namespace Nagi.Core
         {
             foreach (var border in LiveSurfaces())
             {
-                if (!painted.TryGetValue(border, out var at) || !(OffsetOf(border, at.Source) is Point now) || now == at.At) continue;
-                at.At = now;
-                at.Shift.X = -now.X;
-                at.Shift.Y = -now.Y;
+                if (painted.TryGetValue(border, out var at)
+                    && Placement(border, at.Source, at.Modal) is Matrix now && now != at.Transform.Matrix)
+                    at.Transform.Matrix = now;
             }
         }
 
-        private static Point? OffsetOf(Border border, FrameworkElement source)
+        private static Matrix? Placement(Border border, FrameworkElement source, bool modal)
         {
             if (source == null || !border.IsLoaded || !source.IsLoaded) return null;
             try
             {
-                return border.TransformToVisual(source).Transform(new Point(0, 0));
+                if (!modal)
+                {
+                    var offset = border.TransformToVisual(source).Transform(new Point(0, 0));
+                    return new Matrix(1, 0, 0, 1, -offset.X, -offset.Y);
+                }
+
+                // Modal surfaces can use a separate window or Viewbox, so account for both scale and position.
+                var width = source.ActualWidth;
+                var height = source.ActualHeight;
+                if (width < 1 || height < 1) return null;
+                var sharedRoot = PresentationSource.FromVisual(source) == PresentationSource.FromVisual(border);
+                var toPanel = sharedRoot ? source.TransformToVisual(border) : null;
+                Point Map(Point point) => toPanel?.Transform(point) ?? border.PointFromScreen(source.PointToScreen(point));
+                var origin = Map(new Point());
+                var x = (Map(new Point(width, 0)) - origin) / width;
+                var y = (Map(new Point(0, height)) - origin) / height;
+                var matrix = new Matrix(x.X, x.Y, y.X, y.Y, origin.X, origin.Y);
+                return matrix.HasInverse ? matrix : (Matrix?)null;
             }
             catch (InvalidOperationException)
             {
@@ -788,8 +818,8 @@ namespace Nagi.Core
         private sealed class Painted
         {
             public FrameworkElement Source;
-            public Point At;
-            public TranslateTransform Shift;
+            public MatrixTransform Transform;
+            public bool Modal;
         }
     }
 }
