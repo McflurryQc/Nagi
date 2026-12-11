@@ -317,8 +317,10 @@ namespace Nagi.Core
         public event Action<Guid, Trophy> GameRequested;
 
         public event Action FocusMoved;
+        public event Action PageClosed;
 
         public bool IsShown { get; private set; }
+        internal bool CanOpenGame => host != null && store.Availability == TrophyAvailability.Ready;
 
         public bool AtTop => !model.SortOpen && (focus == TrophiesFocus.Latest || !model.HasLatest && gameIndex == 0 || !model.HasGames);
 
@@ -394,7 +396,11 @@ namespace Nagi.Core
                 switch (input.Action)
                 {
                     case NagiAction.Back:
-                        if (press) ClosePage();
+                        if (press)
+                        {
+                            ClosePage();
+                            PageClosed?.Invoke();
+                        }
                         break;
                     case NagiAction.GameMenu:
                         if (press) GameRequested?.Invoke(Page.GameId, null);
@@ -436,9 +442,21 @@ namespace Nagi.Core
             }
         }
 
-        private void OpenPage(TrophySet set, Trophy focusRow)
+        internal bool OpenGame(Guid gameId)
         {
-            if (focus == TrophiesFocus.Games) rememberedGame = set.GameId;
+            var game = api.Database.Games.Get(gameId);
+            if (game == null) return false;
+
+            var cached = store.All.FirstOrDefault(set => set.GameId == gameId);
+            OpenPage(cached ?? new TrophySet(game.Id, game.Name, Array.Empty<Trophy>()), null, rememberGame: false);
+            if (cached == null) Task.Run(() => store.For(gameId));
+            Focus();
+            return true;
+        }
+
+        private void OpenPage(TrophySet set, Trophy focusRow, bool rememberGame = true)
+        {
+            if (rememberGame && focus == TrophiesFocus.Games) rememberedGame = set.GameId;
             var game = api?.Database.Games.Get(set.GameId);
             var background = string.IsNullOrEmpty(game?.BackgroundImage) ? null : api.Database.GetFullFilePath(game.BackgroundImage);
             var page = new AchievementsPageModel(set, pageTab.Model) { UseWallpaper = background == null || host == null };
@@ -536,6 +554,7 @@ namespace Nagi.Core
             var availability = store.Availability;
             if (availability != TrophyAvailability.Ready)
             {
+                UpdatePage(null);
                 Clear(availability == TrophyAvailability.Missing
                     ? Words.Say("Achievements come from the Playnite Achievements add-on. Install it from Playnite's add-ons to see yours here.")
                     : Words.Say("This version of Playnite Achievements isn't supported yet"));
@@ -544,6 +563,7 @@ namespace Nagi.Core
 
             if (!store.HasRead)
             {
+                if (Page != null) UpdatePage(store.All.FirstOrDefault(set => set.GameId == Page.GameId));
                 Clear(Words.Say("Reading achievements…"));
                 return;
             }
@@ -551,6 +571,7 @@ namespace Nagi.Core
             var sets = store.All;
             if (sets.Count == 0)
             {
+                UpdatePage(null);
                 Clear(Words.Say("No achievements yet: play a game that has some, or wait for the check to finish"));
                 return;
             }
@@ -564,7 +585,6 @@ namespace Nagi.Core
 
         private void Clear(string note)
         {
-            UpdatePage(null);
             shownSets = null;
             model.Note = note;
             model.HasTotals = false;

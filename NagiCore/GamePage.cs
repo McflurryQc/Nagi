@@ -234,6 +234,7 @@ namespace Nagi.Core
         private ScrollGlide glide;
         private DispatcherTimer countRefresh;
         private GamePageTab nextTab = GamePageTab.Overview;
+        private string nextAction;
         private Trophy nextTrophy;
         private readonly TrophyTab trophyTab;
         private readonly TimelineTab timelineTab;
@@ -403,6 +404,8 @@ namespace Nagi.Core
             nextTab = GamePageTab.Overview;
             nextTrophy = null;
             nextCapture = null;
+            var action = nextAction;
+            nextAction = null;
             if (!built) return;
             previousBackLabel = live.BackLabel;
             live.BackLabel = model.BackLabel;
@@ -413,7 +416,7 @@ namespace Nagi.Core
             details.BeginAnimation(UIElement.OpacityProperty, fade);
             var page = VisualTree.Named<FrameworkElement>(details, PageName);
             if (page != null) entrance.Play(page);
-            FocusAction(0);
+            FocusAction(Array.IndexOf(ActionNames, action));
         }
 
         // The open page goes to its Captures tab, read again for what the last session saved, with this capture focused.
@@ -433,6 +436,20 @@ namespace Nagi.Core
         {
             nextTab = tab;
             nextTrophy = trophy;
+        }
+
+        internal Action RememberForReopen(Guid gameId)
+        {
+            var tab = model.Tab;
+            var action = ActionNames[Math.Min(actionIndex, ActionNames.Length - 1)];
+            return () =>
+            {
+                OpenNextOn(tab, null);
+                nextAction = action;
+                if (playnite.OpenDetails(gameId)) return;
+                OpenNextOn(GamePageTab.Overview, null);
+                nextAction = null;
+            };
         }
 
         // The Captures tab with this capture focused, when the page opens next.

@@ -82,6 +82,8 @@ namespace Nagi.Core
         public event Action GameMenuClosed;
 
         internal Action<Guid> EditImages { get; set; }
+        internal Func<bool> CanOpenAchievements { get; set; }
+        internal Action<Guid, Action> OpenAchievements { get; set; }
         internal bool GameMenuPending => gameMenuPending;
         internal InputRouter GameMenuInput { get; set; }
 
@@ -259,16 +261,26 @@ namespace Nagi.Core
                 {
                     var entry = Select(gameId);
                     if (entry == null || openGameMenu == null || !openGameMenu.CanExecute(null)) return;
-                    var editRequested = false;
-                    Action requestEdit = () => editRequested = true;
-                    var openWithImages = PrepareGameMenu(entry, requestEdit);
-                    FocusGameMenu(5, openWithImages == null ? requestEdit : null);
-                    if (openWithImages == null) openGameMenu.Execute(null);
-                    else openWithImages();
+                    Action afterMenu = null;
+                    var restoreFocus = true;
+                    Action requestEdit = EditImages == null ? (Action)null : () =>
+                        afterMenu = () => EditImages?.Invoke(gameId);
+                    Action requestAchievements = OpenAchievements == null || CanOpenAchievements?.Invoke() != true ? (Action)null : () =>
+                    {
+                        restoreFocus = false;
+                        afterMenu = () => OpenAchievements(gameId, afterClose);
+                    };
+
+                    Func<object, IList, FrameworkElement, bool> extraRows = null;
+                    if (requestEdit != null || requestAchievements != null)
+                        extraRows = (model, rows, resourceHost) => AddGameMenuRows(model, rows, resourceHost, requestEdit, requestAchievements);
+                    var openPrepared = extraRows == null ? null : PrepareGameMenu(entry, extraRows);
+                    FocusGameMenu(5, openPrepared == null ? extraRows : null);
+                    if (openPrepared == null) openGameMenu.Execute(null);
+                    else openPrepared();
                     GameMenuClosed?.Invoke();
-                    afterClose?.Invoke();
-                    if (editRequested)
-                        window.Dispatcher.BeginInvoke(new Action(() => EditImages?.Invoke(gameId)), DispatcherPriority.ContextIdle);
+                    if (restoreFocus) afterClose?.Invoke();
+                    if (afterMenu != null) window.Dispatcher.BeginInvoke(afterMenu, DispatcherPriority.ContextIdle);
                 }
                 finally
                 {
@@ -277,9 +289,8 @@ namespace Nagi.Core
             }), DispatcherPriority.Background);
         }
 
-        private Action PrepareGameMenu(object entry, Action requestEdit)
+        private Action PrepareGameMenu(object entry, Func<object, IList, FrameworkElement, bool> addRows)
         {
-            if (EditImages == null) return null;
             try
             {
                 var type = viewModel.GetType();
@@ -294,7 +305,7 @@ namespace Nagi.Core
                 var model = Activator.CreateInstance(modelType, factory, viewModel, game, editor);
                 var open = modelType.GetMethod("OpenView", Type.EmptyTypes);
                 var rows = modelType.GetProperty("GameItems")?.GetValue(model) as IList;
-                if (open == null || !AddEditImages(model, rows, window, requestEdit)) return null;
+                if (open == null || !addRows(model, rows, window)) return null;
                 return () => open.Invoke(model, null);
             }
             catch (Exception error) when (error is ReflectionTypeLoadException || error is MissingMemberException ||
@@ -305,17 +316,17 @@ namespace Nagi.Core
             }
         }
 
-        private void FocusGameMenu(int tries, Action addEditAfterOpen) => Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+        private void FocusGameMenu(int tries, Func<object, IList, FrameworkElement, bool> addRows) => Application.Current.Dispatcher.BeginInvoke(new Action(() =>
         {
             var menu = Application.Current.Windows.Cast<Window>().FirstOrDefault(w => w.GetType().Name == "GameMenuWindow" && w.IsVisible);
             if (menu == null)
             {
-                if (tries > 0) FocusGameMenu(tries - 1, addEditAfterOpen);
+                if (tries > 0) FocusGameMenu(tries - 1, addRows);
                 return;
             }
 
             if (!(menu.FindName("PART_ItemsHost") is ItemsControl items)) return;
-            if (addEditAfterOpen != null && items.ItemsSource is IList rows && AddEditImages(menu.DataContext, rows, menu, addEditAfterOpen))
+            if (addRows != null && items.ItemsSource is IList rows && addRows(menu.DataContext, rows, menu))
                 CollectionViewSource.GetDefaultView(rows).Refresh();
             AttachMenuInput(menu, items);
             void FocusFirst()
@@ -389,36 +400,63 @@ namespace Nagi.Core
             };
         }
 
-        private bool AddEditImages(object model, IList rows, FrameworkElement resourceHost, Action requestEdit)
+        internal static bool AddGameMenuRows(object model, IList rows, FrameworkElement resourceHost,
+            Action requestEdit, Action requestAchievements)
         {
-            if (EditImages == null || rows == null || rows.Count == 0 || rows.IsReadOnly || rows.IsFixedSize) return false;
+            if (rows == null || rows.Count == 0 || rows.IsReadOnly || rows.IsFixedSize) return false;
             var close = model?.GetType().GetProperty("CloseCommand")?.GetValue(model) as ICommand;
             if (close == null) return false;
-            try
+            var rowType = rows[0].GetType();
+            var template = rowType.GetProperty("Template");
+
+            int FindRow(string key)
             {
-                var command = new RelayCommand(() =>
+                var target = resourceHost.TryFindResource(key);
+                if (target == null) return -1;
+                for (var i = 0; i < rows.Count; i++)
+                    if (ReferenceEquals(template?.GetValue(rows[i]), target)) return i;
+                return -1;
+            }
+
+            bool Insert(string label, string key, Action request, int position)
+            {
+                try
                 {
-                    requestEdit();
-                    close.Execute(null);
-                });
-                var rowType = rows[0].GetType();
-                var template = rowType.GetProperty("Template");
-                var fieldsTemplate = resourceHost.TryFindResource("GameMenuSetFieldsTemplate");
-                var nativeRows = rows.Cast<object>().ToList();
-                var fields = fieldsTemplate == null ? -1 : nativeRows.FindIndex(item => ReferenceEquals(template?.GetValue(item), fieldsTemplate));
-                var extensionsTemplate = resourceHost.TryFindResource("GameMenuExtensionsTemplate");
-                var extensions = extensionsTemplate == null ? -1 : nativeRows.FindIndex(item => ReferenceEquals(template?.GetValue(item), extensionsTemplate));
-                var position = fields >= 0 ? fields + 1 : extensions >= 0 ? extensions : rows.Count;
-                var row = Activator.CreateInstance(rowType, command, Words.Say("Edit images"));
-                template?.SetValue(row, resourceHost.TryFindResource("NagiEditImagesMenuTemplate"));
-                rows.Insert(position, row);
-                return true;
+                    var command = new RelayCommand(() =>
+                    {
+                        request();
+                        close.Execute(null);
+                    });
+                    var row = Activator.CreateInstance(rowType, command, label);
+                    template?.SetValue(row, resourceHost.TryFindResource(key));
+                    rows.Insert(position, row);
+                    return true;
+                }
+                catch (Exception error)
+                {
+                    NagiLog.Info("Game menu: could not add " + key + " (" + error.GetType().Name + ")");
+                    return false;
+                }
             }
-            catch (Exception error)
+
+            var added = false;
+            if (requestAchievements != null)
             {
-                NagiLog.Info("Game menu: could not add Edit images (" + error.GetType().Name + ")");
-                return false;
+                var play = FindRow("GameMenuPlayButtonTemplate");
+                if (play < 0) play = FindRow("GameMenuInstallButtonTemplate");
+                if (play >= 0)
+                    added = Insert(Words.Say("Achievements"), "NagiGameMenuAchievementsTemplate", requestAchievements, play + 1);
             }
+
+            if (requestEdit != null)
+            {
+                var fields = FindRow("GameMenuSetFieldsTemplate");
+                var extensions = FindRow("GameMenuExtensionsTemplate");
+                var position = fields >= 0 ? fields + 1 : extensions >= 0 ? extensions : rows.Count;
+                added |= Insert(Words.Say("Edit images"), "NagiEditImagesMenuTemplate", requestEdit, position);
+            }
+
+            return added;
         }
 
         private object Select(Guid gameId)

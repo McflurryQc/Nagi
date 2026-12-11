@@ -2314,6 +2314,10 @@
                             Visibility="{Binding TrailerVisibility}" AutomationProperties.Name="{DynamicResource NagiSayTrailer}">
                         <Path Data="{DynamicResource NagiIconFilm}" Style="{DynamicResource NagiIconStyle}" />
                     </Button>
+                    <Button x:Name="NagiHomeAchievements" Style="{StaticResource NagiGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
+                            AutomationProperties.Name="{DynamicResource NagiSayAchievements}" ToolTip="{DynamicResource NagiSayAchievements}">
+                        <Path Data="{DynamicResource NagiIconTrophy}" Style="{DynamicResource NagiIconStyle}" />
+                    </Button>
                     <Button x:Name="NagiHomeGameMenu" Style="{StaticResource NagiGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
                             AutomationProperties.Name="{DynamicResource NagiSayGameSettings}">
                         <Path Data="{DynamicResource NagiIconSettings}" Style="{DynamicResource NagiIconStyle}" />
@@ -2324,6 +2328,9 @@
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Badge}" Value="{x:Null}">
                 <Setter TargetName="PlatformIcon" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding HasAchievements}" Value="False">
+                <Setter TargetName="NagiHomeAchievements" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
             <DataTrigger Binding="{Binding BadgeIsOutline}" Value="True">
                 <Setter TargetName="Logo" Property="Visibility" Value="Collapsed" />
