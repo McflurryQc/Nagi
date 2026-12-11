@@ -331,12 +331,24 @@
                     </Style.Triggers>
                 </Style>
             </StackPanel.Style>
-            <ContentControl Style="{DynamicResource NagiKeyCapStyle}" Content="{Binding Key}" />
+            <Grid>
+                <ContentControl Style="{DynamicResource NagiKeyCapStyle}" Content="{Binding Key}" />
+                <Grid x:Name="HoldRing" Width="38" Height="38" Margin="-4" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                    <Ellipse Stroke="{DynamicResource NagiInkBrush}" StrokeThickness="2" Opacity="0.24" />
+                    <Ellipse Stroke="{DynamicResource NagiAccentBrush}" StrokeThickness="2" StrokeDashArray="{Binding HoldDash}"
+                             StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5">
+                        <Ellipse.RenderTransform><RotateTransform Angle="-90" /></Ellipse.RenderTransform>
+                    </Ellipse>
+                </Grid>
+            </Grid>
             <ContentControl x:Name="SecondKey" Style="{DynamicResource NagiKeyCapStyle}" Content="{Binding SecondKey}" Margin="8,0,0,0" />
             <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiLabelText}"
                        Foreground="{DynamicResource NagiMutedInkBrush}" VerticalAlignment="Center" Margin="12,0,0,0" />
         </StackPanel>
         <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding HoldDash, FallbackValue={x:Null}}" Value="{x:Null}">
+                <Setter TargetName="HoldRing" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding SecondKey}" Value="{x:Null}">
                 <Setter TargetName="SecondKey" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
@@ -2573,9 +2585,27 @@
             <!-- More chips than fit scroll sideways; Nagi Core brings the selected one into view. LB and RB change chips; the
                  chips never take focus, but a click picks one. -->
             <DockPanel Grid.Column="1" Margin="-8,304,0,0" VerticalAlignment="Top">
-                <TextBlock x:Name="NagiLibrarySortLabel" DockPanel.Dock="Right" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}"
-                           AutomationProperties.Name="{Binding SortLabel}" Margin="24,0,0,0" VerticalAlignment="Center"><Run
-                    Text="{Binding SortPrefix, Mode=OneWay}" /><Run Text="{Binding SortOrder, Mode=OneWay}" Foreground="{DynamicResource NagiInkBrush}" /></TextBlock>
+                <Button x:Name="NagiLibrarySortLabel" DockPanel.Dock="Right" Command="{Binding OpenSort}" Cursor="Hand" FocusVisualStyle="{x:Null}" IsTabStop="False"
+                        AutomationProperties.Name="{Binding SortLabel}" Margin="24,0,0,0" VerticalAlignment="Center">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Pill" Background="Transparent" CornerRadius="{DynamicResource NagiPillRadius}" Padding="10,5">
+                                <TextBlock x:Name="Label" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}"><Run
+                                    Text="{Binding SortPrefix, Mode=OneWay}" /><Run x:Name="Order" Text="{Binding SortOrder, Mode=OneWay}" Foreground="{DynamicResource NagiInkBrush}" /></TextBlock>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Label" Property="TextDecorations" Value="Underline" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Pill" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
+                                    <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                                    <Setter TargetName="Order" Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
                 <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Padding="8">
                     <ItemsControl x:Name="NagiLibraryChips" ItemsSource="{Binding Chips}" Focusable="False" HorizontalAlignment="Left">
                         <ItemsControl.ItemsPanel>

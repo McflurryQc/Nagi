@@ -128,6 +128,7 @@ namespace Nagi.Core
                 Input = new InputRouter(app.Dispatcher);
                 topBar = new TopBar(app.Resources, live, app.Dispatcher);
                 hints = new HintBar(app.Resources, live);
+                Input.HoldProgressChanged += hints.SetHoldProgress;
                 steam = new SteamAccount(app.Dispatcher, DataDir);
                 trophies = new TrophyStore(() => TrophySource.Find(api), action => app.Dispatcher.BeginInvoke(action));
                 trophySetup = new TrophySetup(api, trophies, Path.Combine(DataDir, "trophy-setup.txt"),

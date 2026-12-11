@@ -15,9 +15,7 @@ namespace Nagi.Core
 {
     public enum NagiScreen { Home, Library, Friends, Trophies, Store, Activity }
 
-    // Which screen shows, and the top bar above it. Library is Playnite's own list: there Nagi claims View, LT, RT, LB, RB,
-    // Up from the first row and the top bar's buttons, and Playnite keeps the rest. The theme shows each screen through
-    // NagiLive.HomeVisibility, NagiLive.LibraryVisibility and NagiLive.FriendsVisibility.
+    // Which screen shows, and the top bar above it. Library uses Playnite's own game list with Nagi's shortcuts.
     public sealed class NagiShell
     {
         public const string LibraryListName = "PART_ListGameItems";
@@ -122,6 +120,7 @@ namespace Nagi.Core
                 page.OpenNextOnCapture(newest);
                 if (playnite.OpenDetails(gameId)) restoreOnActivate = true;
             };
+            input.CanHoldView = () => Current == NagiScreen.Library && ScreenInFront() && library.CanHoldView;
             input.Listen(Handle, button => ScreenInFront() && (Current != NagiScreen.Library || button == PadButton.View));
             Publish();
         }
@@ -269,6 +268,7 @@ namespace Nagi.Core
             {
                 playnite.EditImages = EditImages;
                 playnite.GameMenuInput = input;
+                playnite.SearchClosed += input.Forget;
                 playnite.GameMenuClosed += () =>
                 {
                     input.Forget();
@@ -550,7 +550,8 @@ namespace Nagi.Core
         private bool Handle(NagiInput input)
         {
             if (!ScreenInFront()) return false;
-            if (input.Action == NagiAction.SwitchScreen && (Current == NagiScreen.Library || Current == NagiScreen.Trophies) && !InTopBar())
+            if (input.Action == NagiAction.SwitchScreen && !InTopBar()
+                && (Current == NagiScreen.Trophies || Current == NagiScreen.Library && library.InSortOrRail))
                 input = new NagiInput(input.Button, NagiAction.SortFilter, input.Kind, input.Source);
             if (OnAchievementsPage) return trophies.Handle(input);
             var acts = input.Kind == InputKind.Press || input.Kind == InputKind.Repeat;
@@ -568,7 +569,7 @@ namespace Nagi.Core
             if (InTopBar()) return HandleTopBar(input, acts);
             if (input.Action == NagiAction.MoveUp && acts && AtTopOfContent())
             {
-                FocusTopBar();
+                if (Current != NagiScreen.Library || library.InSortLabel || !library.FocusSortLabel()) FocusTopBar();
                 return true;
             }
 
@@ -593,6 +594,8 @@ namespace Nagi.Core
                     MoveInTopBar(1);
                     break;
                 case NagiAction.MoveDown:
+                    if (Current != NagiScreen.Library || !library.FocusSortLabel()) ReturnToContent();
+                    break;
                 case NagiAction.Back:
                     ReturnToContent();
                     break;

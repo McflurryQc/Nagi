@@ -1,16 +1,21 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace Nagi.Core
 {
-    public sealed class Hint
+    public sealed class Hint : Observable
     {
-        public Hint(string key, string label, string secondKey = null)
+        private double holdProgress;
+
+        public Hint(string key, string label, string secondKey = null, PadButton holdButton = PadButton.None)
         {
             Key = key;
             English = label;
             SecondKey = secondKey;
+            HoldButton = holdButton;
         }
 
         public string Key { get; }
@@ -21,6 +26,17 @@ namespace Nagi.Core
         public string English { get; }
 
         public string Label => Words.Say(English);
+
+        internal PadButton HoldButton { get; }
+        public DoubleCollection HoldDash { get; private set; }
+
+        internal void SetHoldProgress(double progress)
+        {
+            if (holdProgress == progress) return;
+            holdProgress = progress;
+            HoldDash = progress > 0 ? TrophyCount.DashFor(progress, size: 38, thickness: 2) : null;
+            Notify(nameof(HoldDash));
+        }
     }
 
     public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickMusic, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, ProfileName, ProfileAvatar, QuickMenuProfile, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileGame, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, GamePageTimeline, GamePageTimelineTrophy, GamePageTimelineTrophies, TrophyDetail, TrophyDetailHidden, Store, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults, StorePrices, StorePricesGgDeals, Activity, ActivityEmpty, SettingsInfo, SettingsOpen, AchievementsPage, AchievementsPageHidden, GamePageShot, WallpaperPicker, Trailer, TrailerPaused, TrailerFailed, GamePageCapture, CaptureViewer, CaptureViewerClip, GamePageTimelineCapture }
@@ -100,6 +116,7 @@ namespace Nagi.Core
         {
             Hint On(PadButton button, string label) => new Hint(ButtonLabels.For(button, style), label);
             Hint Tabs(string label) => new Hint(ButtonLabels.For(PadButton.LB, style), label, ButtonLabels.For(PadButton.RB, style));
+            Hint HoldView() => new Hint(ButtonLabels.For(PadButton.View, style), "Home / hold to sort", holdButton: PadButton.View);
 
             List<Hint> hints;
             switch (place)
@@ -110,6 +127,7 @@ namespace Nagi.Core
                     {
                         hints.Add(On(PadButton.A, action));
                         hints.Add(On(PadButton.X, "Details"));
+                        hints.Add(On(PadButton.Y, GameSettings));
                     }
                     hints.Add(Tabs("Shelves"));
                     hints.Add(On(PadButton.View, "Library"));
@@ -117,10 +135,11 @@ namespace Nagi.Core
                 case HintPlace.Library:
                     return new List<Hint>
                     {
-                        On(PadButton.A, "Open"), On(PadButton.X, "Game settings"), On(PadButton.Y, "Search"), Tabs("Filters"),
-                        On(PadButton.View, "Sort")
+                        On(PadButton.A, "Open"), On(PadButton.X, "Search"), On(PadButton.Y, GameSettings), Tabs("Filters"),
+                        HoldView()
                     };
-                case HintPlace.LibraryEmpty: return new List<Hint> { Tabs("Filters"), On(PadButton.View, "Sort") };
+                case HintPlace.LibraryEmpty:
+                    return new List<Hint> { On(PadButton.X, "Search"), Tabs("Filters"), HoldView() };
                 case HintPlace.LibrarySort: return new List<Hint> { On(PadButton.A, "Sort"), On(PadButton.B, "Back") };
                 case HintPlace.LibraryRail: return new List<Hint> { On(PadButton.A, "Jump"), On(PadButton.B, "Back") };
                 case HintPlace.TopBar:
@@ -239,6 +258,7 @@ namespace Nagi.Core
         private readonly LiveState live;
         private readonly HintList hints = new HintList();
         private ButtonStyle style;
+        private bool reducedMotion;
         private HintPlace place;
         private bool canReset;
         private string action;
@@ -254,6 +274,7 @@ namespace Nagi.Core
         public void Apply(NagiSettings settings)
         {
             style = settings.ButtonStyle;
+            reducedMotion = settings.Motion == MotionStyle.Reduced;
             foreach (var button in ButtonLabels.Published) ResourceWriter.Set(resources, "NagiKey" + button, ButtonLabels.For(button, style));
             Publish();
         }
@@ -263,6 +284,13 @@ namespace Nagi.Core
         public void ClaimPlaynitePrompts()
         {
             foreach (var button in ButtonLabels.Published) ResourceWriter.Set(resources, ButtonLabels.PlaynitePromptKey(button), KeyCap(button));
+        }
+
+        internal void SetHoldProgress(PadButton button, double progress)
+        {
+            if (button == PadButton.None) return;
+            var hint = hints.OfType<Hint>().FirstOrDefault(item => item.HoldButton == button);
+            hint?.SetHoldProgress(reducedMotion && progress > 0 ? 1 : progress);
         }
 
         private static DataTemplate KeyCap(PadButton button)

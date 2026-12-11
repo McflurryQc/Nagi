@@ -25,6 +25,7 @@ namespace Nagi.Core
         private readonly PropertyInfo detailsVisible;
         private readonly ICommand toggleDetails;
         private readonly ICommand openGameMenu;
+        private readonly ICommand openSearch;
         private readonly ICommand closeGameStatus;
         private readonly IEnumerable entries;
         private readonly object gamesView;
@@ -45,6 +46,7 @@ namespace Nagi.Core
             detailsVisible = type.GetProperty("GameDetailsVisible");
             toggleDetails = type.GetProperty("ToggleGameDetailsCommand")?.GetValue(viewModel, null) as ICommand;
             openGameMenu = type.GetProperty("OpenGameMenuCommand")?.GetValue(viewModel, null) as ICommand;
+            openSearch = type.GetProperty("OpenSearchCommand")?.GetValue(viewModel, null) as ICommand;
             closeGameStatus = type.GetProperty("CloseGameStatusCommand")?.GetValue(viewModel, null) as ICommand;
             gamesView = type.GetProperty("GamesView")?.GetValue(viewModel, null);
             entries = gamesView?.GetType().GetProperty("Items")?.GetValue(gamesView, null) as IEnumerable;
@@ -73,6 +75,8 @@ namespace Nagi.Core
         public event Action DetailsClosed;
 
         public event Action SortChanged;
+
+        public event Action SearchClosed;
 
         // The game menu is modal: OpenGameMenu returns once it has closed.
         public event Action GameMenuClosed;
@@ -230,6 +234,17 @@ namespace Nagi.Core
             if (entry == null || toggleDetails == null || !toggleDetails.CanExecute(entry)) return false;
             toggleDetails.Execute(entry);
             return true;
+        }
+
+        public void OpenSearch()
+        {
+            // Finish handling the opening press before Playnite's search enters its modal loop.
+            window.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (openSearch?.CanExecute(null) != true) return;
+                openSearch.Execute(null);
+                SearchClosed?.Invoke();
+            }), DispatcherPriority.Background);
         }
 
         public void OpenGameMenu(Guid gameId, Action afterClose)

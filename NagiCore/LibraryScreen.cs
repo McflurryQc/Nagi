@@ -23,6 +23,10 @@ namespace Nagi.Core
         private string sortOrder;
         private bool sortOpen;
 
+        public LibraryModel(Action openSort) => OpenSort = new ActionCommand(openSort);
+
+        public ICommand OpenSort { get; }
+
         public ObservableCollection<FilterChip> Chips { get; } = new ObservableCollection<FilterChip>();
 
         public ObservableCollection<SortOption> SortOptions { get; } = new ObservableCollection<SortOption>();
@@ -141,6 +145,7 @@ namespace Nagi.Core
         public const string HostName = "NagiLibraryHost";
         public const string InfoName = "NagiLibraryInfo";
         public const string ChipsName = "NagiLibraryChips";
+        private const string SortLabelName = "NagiLibrarySortLabel";
         private const string TilePanelType = "FullscreenTilePanel";
         private const double Edge = 96;
         private const double ListTop = 196;
@@ -152,7 +157,7 @@ namespace Nagi.Core
         private readonly MotionPublisher motion;
         private readonly TextEntrance entrance;
         private readonly Func<NagiSettings> settings;
-        private readonly LibraryModel model = new LibraryModel();
+        private readonly LibraryModel model;
         private ListBox list;
         private ContentControl host;
         private AddonData addons;
@@ -175,6 +180,7 @@ namespace Nagi.Core
             this.api = api;
             this.resources = resources;
             this.motion = motion;
+            model = new LibraryModel(OpenSort);
             entrance = new TextEntrance(motion);
             this.settings = settings;
         }
@@ -244,22 +250,35 @@ namespace Nagi.Core
 
         private bool InGrid => list != null && Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(list, focused);
 
-        // Up from the grid's first row, or from a filter with no games, goes on to the top bar.
-        public bool AtTop => InGrid && (list.Items.Count == 0 || InFirstRow());
+        internal bool CanHoldView => InGrid && !model.SortOpen;
+
+        internal bool InSortOrRail => model.SortOpen || InRail;
+
+        internal bool InSortLabel => Keyboard.FocusedElement is ButtonBase button && button.Name == SortLabelName;
+
+        internal bool FocusSortLabel() => VisualTree.Named<ButtonBase>(host, SortLabelName)?.Focus() == true;
+
+        public bool AtTop => !model.SortOpen && (InSortLabel || InGrid && (list.Items.Count == 0 || InFirstRow()));
 
         public HintPlace HintPlace =>
-            model.SortOpen ? HintPlace.LibrarySort
+            model.SortOpen || InSortLabel ? HintPlace.LibrarySort
             : InRail ? HintPlace.LibraryRail
             : list.Items.Count > 0 ? HintPlace.Library : HintPlace.LibraryEmpty;
 
-        // In the sort list and the letter rail Nagi takes every button; in the grid LB, RB, Start, L3, R3 and X (Playnite's X
-        // plays, the grammar's opens the game menu; its L3 opens filter presets), and Playnite keeps the rest.
+        // Nagi owns input in the sort list and letter rail. In the grid, Playnite keeps the bindings Nagi leaves unhandled.
         public bool Handle(NagiInput input)
         {
             if (list == null) return false;
             var acts = input.Kind == InputKind.Press || input.Kind == InputKind.Repeat;
             if (model.SortOpen) return HandleSort(input, acts);
             if (InRail) return HandleRail(input, acts);
+            if (InSortLabel)
+            {
+                if (input.Kind == InputKind.Press && input.Action == NagiAction.Confirm) OpenSort();
+                else if (acts && (input.Action == NagiAction.MoveDown || input.Action == NagiAction.Back)) FocusGrid();
+                return true;
+            }
+
             if (!InGrid) return false;
             switch (input.Action)
             {
@@ -277,7 +296,10 @@ namespace Nagi.Core
                     if (input.Kind == InputKind.Press) OpenSort();
                     return true;
                 case NagiAction.GameMenu:
-                    if (input.Kind == InputKind.Press) list.Dispatcher.BeginInvoke(new Action(OpenGameMenu));
+                    if (input.Kind == InputKind.Press) playnite?.OpenSearch();
+                    return true;
+                case NagiAction.Search:
+                    if (input.Kind == InputKind.Press) OpenGameMenu();
                     return true;
             }
 

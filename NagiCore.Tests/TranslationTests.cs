@@ -83,7 +83,7 @@ namespace Nagi.Core.Tests
             "Main story", "+ Extras", "Completionist", "main", "extras", "completionist", "finish the main story", "finish Extras",
             "Developer", "Publisher", "Released", "Genres", "Developers", "Publishers", "Features", "Platforms", "Library",
             "Tabs", "View", "Nagi's", "Playnite's presets",
-            "Play", "Resume", "Install", "Details",
+            "Play", "Resume", "Install", "Details", HintSets.GameSettings,
             "Sets Home's shelves and Library's filters. Playnite's presets are those marked 'Show in fullscreen'.",
             "Recent", "Installed", "Favorites", "Unplayed", "Your library is empty.", "No games are installed.",
             "No favorites yet. Mark a game as a favorite in its game menu.", "You have played every game.", "No games match this filter.",

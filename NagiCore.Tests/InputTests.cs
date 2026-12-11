@@ -113,7 +113,8 @@ namespace Nagi.Core.Tests
             public bool Takes = true;
             public bool Listening = true;
 
-            public ButtonTracker Tracker() => new ButtonTracker(i => { Seen.Add(i); return Listening && Takes; });
+            public ButtonTracker Tracker(Func<bool> canHoldView = null) =>
+                new ButtonTracker(i => { Seen.Add(i); return Listening && Takes; }, canHoldView);
 
             public string[] Log => Seen.Select(i => $"{i.Button} {i.Kind} {i.Action}").ToArray();
         }
@@ -202,6 +203,109 @@ namespace Nagi.Core.Tests
             var screen = new Screen { Listening = false };
 
             Assert.False(screen.Tracker().Down(PadButton.Start, InputSource.Controller, 0));
+        }
+
+        [Theory]
+        [InlineData(InputSource.Controller)]
+        [InlineData(InputSource.Keyboard)]
+        public void LibraryViewTapSwitchesOnRelease(InputSource source)
+        {
+            var screen = new Screen();
+            var tracker = screen.Tracker(() => true);
+            var progress = new List<double>();
+            tracker.HoldProgressChanged += (button, fraction) => progress.Add(fraction);
+
+            Assert.True(tracker.Down(PadButton.View, source, 0));
+            tracker.Tick(150);
+            Assert.Empty(screen.Seen);
+            Assert.True(tracker.Up(PadButton.View, source, 180));
+
+            Assert.Equal(new[] { "View Press SwitchScreen" }, screen.Log);
+            Assert.Equal(new[] { 0.25, 0.0 }, progress);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void LibraryViewHoldOpensSortOnceEvenWhenTheTimerIsLate(bool tickBeforeRelease)
+        {
+            var screen = new Screen();
+            var tracker = screen.Tracker(() => true);
+            var progress = new List<double>();
+            tracker.HoldProgressChanged += (button, fraction) =>
+            {
+                Assert.Equal(PadButton.View, button);
+                progress.Add(fraction);
+            };
+
+            Assert.True(tracker.Down(PadButton.View, InputSource.Controller, 0));
+            Assert.True(tracker.Down(PadButton.View, InputSource.Keyboard, 100));
+            Assert.True(tracker.Up(PadButton.View, InputSource.Keyboard, 200));
+            tracker.Tick(300);
+            tracker.Tick(599);
+            Assert.Empty(screen.Seen);
+
+            if (tickBeforeRelease)
+            {
+                tracker.Tick(600);
+                tracker.Tick(740);
+                Assert.Equal(new[] { "View Press SortFilter" }, screen.Log);
+            }
+
+            Assert.True(tracker.Up(PadButton.View, InputSource.Controller, 800));
+            Assert.Equal(new[] { "View Press SortFilter" }, screen.Log);
+            Assert.Equal(new[] { 0.5, 599.0 / 600, 0.0 }, progress);
+        }
+
+        [Fact]
+        public void LeavingTheGridCancelsItsViewGesture()
+        {
+            var screen = new Screen();
+            var inGrid = true;
+            var tracker = screen.Tracker(() => inGrid);
+            var progress = new List<double>();
+            tracker.HoldProgressChanged += (button, fraction) => progress.Add(fraction);
+
+            tracker.Down(PadButton.View, InputSource.Controller, 0);
+            tracker.Tick(30);
+            inGrid = false;
+            tracker.Tick(50);
+            inGrid = true;
+            tracker.Tick(800);
+            Assert.True(tracker.Up(PadButton.View, InputSource.Controller, 900));
+            Assert.Empty(screen.Seen);
+            Assert.Equal(new[] { 0.05, 0.0 }, progress);
+        }
+
+        [Fact]
+        public void ForgetClearsPendingHoldProgress()
+        {
+            var screen = new Screen();
+            var tracker = screen.Tracker(() => true);
+            var progress = new List<double>();
+            tracker.HoldProgressChanged += (button, fraction) => progress.Add(fraction);
+
+            tracker.Down(PadButton.View, InputSource.Controller, 0);
+            tracker.Tick(300);
+            tracker.Forget();
+
+            Assert.Empty(screen.Seen);
+            Assert.Equal(new[] { 0.5, 0.0 }, progress);
+        }
+
+        [Fact]
+        public void ViewFromHomeDoesNotBecomeAHoldWhenLibraryOpens()
+        {
+            var screen = new Screen();
+            var inGrid = false;
+            var tracker = screen.Tracker(() => inGrid);
+
+            tracker.Down(PadButton.View, InputSource.Controller, 0);
+            inGrid = true;
+            tracker.Tick(800);
+            tracker.Up(PadButton.View, InputSource.Controller, 900);
+
+            Assert.Equal(new[] { "View Press SwitchScreen", "View Release SwitchScreen" }, screen.Log);
         }
 
         [Fact]
