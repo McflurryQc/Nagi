@@ -161,6 +161,75 @@ namespace Nagi.Core.Tests
             Assert.Equal(1, searches);
         }
 
+        [Fact]
+        public async Task SteamPinBypassesAutomaticAndUsesItsOwnCache()
+        {
+            KnownSteam();
+            var source = Sources(_ => new StoreDetails { Screenshots = new[] { Image } });
+            await source.Read(game, "ca");
+            var choice = ScreenshotChoice.Pin(ScreenshotSource.Steam, "99");
+
+            Assert.Equal(new[] { Image }, await source.RequestFor(game, "ca", choice: choice).Images);
+            Assert.Equal(new[] { Image }, await Sources().Read(game, "ca"));
+            Assert.Equal(new[] { "steam:42:ca", "steam:99:ca" }, calls);
+            Assert.Contains("\"Source\":\"steam\"", Saved());
+        }
+
+        [Fact]
+        public async Task IgdbPinUsesTheExactEntryEvenWhenTheTitleDiffers()
+        {
+            KnownSteam();
+            var source = Sources(igdb: (_, __) =>
+                "{\"Data\":{\"name\":\"Remake\",\"screenshots\":[{\"image_id\":\"sc42\"}]}}");
+            var choice = ScreenshotChoice.Pin(ScreenshotSource.Igdb, "88");
+
+            Assert.Equal(new[] { IgdbImage }, await source.RequestFor(game, "ca", choice: choice).Images);
+            Assert.Equal(new[] { "game/88" }, calls);
+        }
+
+        [Fact]
+        public async Task UnavailablePinCanRetryAndHiddenSkipsProviders()
+        {
+            KnownSteam();
+            var source = Sources();
+            var choice = ScreenshotChoice.Pin(ScreenshotSource.Steam, "99");
+
+            Assert.Empty(await source.RequestFor(game, "ca", choice: choice).Images);
+            Assert.Empty(await source.RequestFor(game, "ca", refresh: true).Images);
+            Assert.Empty(await source.RequestFor(game, "ca", choice: ScreenshotChoice.Hidden).Images);
+            Assert.Empty(await source.Read(game, "ca"));
+            Assert.Equal(new[] { "steam:99:ca", "steam:99:ca" }, calls);
+        }
+
+        [Fact]
+        public async Task LateResultsCannotReplaceARefreshedCache()
+        {
+            KnownSteam();
+            var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var late = new TaskCompletionSource<StoreDetails>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var count = 0;
+            var source = new GameScreenshotSources(folder, folder, (_, __) =>
+            {
+                if (System.Threading.Interlocked.Increment(ref count) != 1)
+                    return Task.FromResult(new StoreDetails { Screenshots = new[] { Image + "?new" } });
+                started.SetResult(true);
+                return late.Task;
+            }, _ => Task.FromResult<int?>(null), (_, __) => Task.FromResult("{}"), () => now);
+
+            var first = source.RequestFor(game, "ca");
+            await started.Task;
+            Assert.Same(first, source.RequestFor(game, "ca"));
+            var refreshed = source.RequestFor(game, "ca", refresh: true);
+            Assert.Equal(new[] { Image + "?new" }, await refreshed.Images);
+            late.SetResult(new StoreDetails { Screenshots = new[] { Image } });
+            await first.Images;
+
+            Assert.False(source.IsCurrent(first));
+            Assert.True(source.IsCurrent(refreshed));
+            Assert.Equal(new[] { Image + "?new" }, await source.Read(game, "ca"));
+            Assert.Equal(2, count);
+        }
+
         private void KnownSteam()
         {
             game.PluginId = SteamAppIds.SteamLibrary;

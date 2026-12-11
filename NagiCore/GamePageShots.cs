@@ -28,6 +28,16 @@ namespace Nagi.Core
         internal int ShotIndex => shotIndex;
         internal StoreShot FocusedShot => Zone == GamePageZone.Actions ? null : Shots[shotIndex];
 
+        internal bool BeginLookup(bool loading)
+        {
+            var restoreFocus = Zone != GamePageZone.Actions;
+            ReturnToActions();
+            IsLoading = loading;
+            shots.Clear();
+            Notify(nameof(HasShots));
+            return restoreFocus;
+        }
+
         internal void Show(StoreShot[] found)
         {
             foreach (var shot in found) shots.Add(shot);

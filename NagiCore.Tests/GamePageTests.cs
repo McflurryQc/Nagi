@@ -70,6 +70,35 @@ namespace Nagi.Core.Tests
             Assert.All(shots.Shots, shot => Assert.False(shot.IsFocused));
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ChangingSourceReturnsFromTheViewerAndClearsTheOldSelection(bool loading)
+        {
+            var shots = WithShots();
+            Press(shots, NagiAction.MoveDown);
+            Press(shots, NagiAction.MoveRight);
+            Press(shots, NagiAction.Confirm);
+            var old = shots.FocusedShot;
+
+            Assert.True(shots.BeginLookup(loading));
+            Assert.False(old.IsFocused);
+            Assert.False(shots.HasShots);
+            Assert.False(shots.ViewerOpen);
+            Assert.Null(shots.Viewed);
+            Assert.Equal(loading, shots.IsLoading);
+            Assert.Equal(GamePageZone.Actions, shots.Zone);
+            Assert.False(Press(shots, NagiAction.MoveDown));
+
+            if (loading)
+            {
+                var replacement = new StoreShot("new");
+                shots.Show(new[] { replacement });
+                Assert.True(Press(shots, NagiAction.MoveDown));
+                Assert.Same(replacement, shots.FocusedShot);
+            }
+        }
+
         private static GamePageShots WithShots()
         {
             var shots = new GamePageShots();

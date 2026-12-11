@@ -289,6 +289,16 @@
         </StackPanel>
     </DataTemplate>
 
+    <DataTemplate x:Key="NagiScreenshotSourceMenuTemplate">
+        <StackPanel Orientation="Horizontal">
+            <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
+                <Path Data="{DynamicResource NagiIconSearch}" Style="{DynamicResource NagiIconStyle}"
+                      Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+            </Grid>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
+        </StackPanel>
+    </DataTemplate>
+
     <DataTemplate x:Key="GameMenuExtensionsTemplate">
         <StackPanel Orientation="Horizontal">
             <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">

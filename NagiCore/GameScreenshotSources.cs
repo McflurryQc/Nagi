@@ -25,13 +25,17 @@ namespace Nagi.Core
         private readonly string extensionsData;
         private readonly string cacheFolder;
         private readonly Func<DateTime> now;
-        private readonly Dictionary<Guid, Task<string[]>> pending = new Dictionary<Guid, Task<string[]>>();
+        private readonly ScreenshotChoices choices;
+        private readonly object gate = new object();
+        private readonly Dictionary<Guid, Request> pending = new Dictionary<Guid, Request>();
+        private readonly Dictionary<Guid, long> generations = new Dictionary<Guid, long>();
 
         internal GameScreenshotSources(string dataDir, string extensionsData,
             Func<int, string, Task<StoreDetails>> steamDetails, Func<string, Task<int?>> steamByName,
             Func<string, string, Task<string>> igdbRequest, Func<DateTime> now = null)
         {
             cacheFolder = Path.Combine(dataDir, "GameScreenshots");
+            choices = new ScreenshotChoices(dataDir);
             this.extensionsData = extensionsData;
             this.steamDetails = steamDetails;
             this.steamByName = steamByName;
@@ -60,52 +64,131 @@ namespace Nagi.Core
 
         internal Task<string[]> Read(Guid id, string name, int? appId, bool maySearch, string country)
         {
-            lock (pending)
+            lock (gate) return Start(id, name, appId, maySearch, country).Images;
+        }
+
+        internal ScreenshotChoice Choice(Guid id)
+        {
+            lock (gate) return choices.Get(id);
+        }
+
+        internal Request RequestFor(Game game, string country, bool refresh = false, ScreenshotChoice choice = null)
+        {
+            lock (gate)
             {
-                if (!pending.TryGetValue(id, out var task))
-                    pending[id] = task = Task.Run(() => Resolve(id, name, appId, maySearch, country));
-                return task;
+                if (choice != null && !choices.Save(game.Id, choice)) return null;
+                return Start(game.Id, game.Name, SteamAppIds.Known(game), SteamAppIds.MaySearch(game), country, refresh || choice != null);
             }
         }
 
-        private async Task<string[]> Resolve(Guid id, string name, int? knownId, bool maySearch, string country)
+        internal bool IsCurrent(Request request)
         {
-            try
+            lock (gate) return request.Generation == Generation(request.GameId);
+        }
+
+        private long Generation(Guid id) => generations.TryGetValue(id, out var generation) ? generation : 0;
+
+        private Request Start(Guid id, string name, int? knownId, bool maySearch, string country, bool refresh = false)
+        {
+            var choice = choices.Get(id);
+            var generation = Generation(id);
+            var automatic = choice.Source == ScreenshotSource.Automatic;
+            var path = Path.Combine(cacheFolder, id + (automatic ? ".json" : ".pinned.json"));
+            if (refresh)
             {
-                var key = StoreMatch.ExactName(name);
-                var path = Path.Combine(cacheFolder, id + ".json");
-                var saved = Load(path);
-                var age = now() - (saved?.SavedAt ?? DateTime.MinValue);
-                if (saved?.Urls != null && saved.Name == key && age >= TimeSpan.Zero && age < Fresh)
-                    return saved.Urls;
-
-                var urls = await Steam(knownId, country).ConfigureAwait(false);
-                var source = "steam";
-                if (urls.Length == 0)
+                generations[id] = ++generation;
+                pending.Remove(id);
+                if (choice.Source != ScreenshotSource.Hidden)
                 {
-                    urls = ExtraMetadata(id, key);
-                    source = "extra-metadata-loader";
+                    try { File.Delete(path); }
+                    catch (Exception e) { NagiLog.Error("Could not clear screenshot results", e); }
                 }
-
-                if (urls.Length == 0 && maySearch && key.Length > 0)
-                {
-                    urls = await SearchSteam(name, knownId, country).ConfigureAwait(false);
-                    source = "steam-search";
-                }
-
-                if (urls.Length == 0 && key.Length > 0)
-                {
-                    urls = await Igdb(name, key).ConfigureAwait(false);
-                    source = "igdb";
-                }
-
-                Save(path, new SavedShots { Name = key, Source = urls.Length == 0 ? "none" : source, Urls = urls, SavedAt = now() });
-                return urls;
             }
-            finally
+
+            if (choice.Source == ScreenshotSource.Hidden)
+                return new Request(id, generation, choice, Task.FromResult(Array.Empty<string>()));
+            if (pending.TryGetValue(id, out var request)) return request;
+
+            var images = Task.Run(async () =>
             {
-                lock (pending) pending.Remove(id);
+                try { return await Resolve(id, generation, path, choice, name, knownId, maySearch, country, refresh).ConfigureAwait(false); }
+                finally
+                {
+                    lock (gate)
+                    {
+                        if (generation == Generation(id)) pending.Remove(id);
+                    }
+                }
+            });
+            return pending[id] = new Request(id, generation, choice, images);
+        }
+
+        private async Task<string[]> Resolve(Guid id, long generation, string path, ScreenshotChoice choice,
+            string name, int? knownId, bool maySearch, string country, bool refresh)
+        {
+            var automatic = choice.Source == ScreenshotSource.Automatic;
+            var key = automatic ? StoreMatch.ExactName(name) : choice.Key;
+            var saved = refresh ? null : Load(path);
+            var age = now() - (saved?.SavedAt ?? DateTime.MinValue);
+            if (saved?.Urls != null && saved.Name == key && age >= TimeSpan.Zero && age < Fresh)
+                return saved.Urls;
+
+            string[] urls;
+            string source;
+            if (choice.Source == ScreenshotSource.Steam)
+            {
+                urls = await Steam(choice.Id, country).ConfigureAwait(false);
+                source = "steam";
             }
+            else if (choice.Source == ScreenshotSource.Igdb)
+            {
+                try { urls = await IgdbGame(choice.Id, null).ConfigureAwait(false); }
+                catch (Exception e)
+                {
+                    NagiLog.Error("Game page: pinned IGDB screenshots failed", e);
+                    urls = Array.Empty<string>();
+                }
+                source = "igdb";
+            }
+            else
+            {
+                var result = await Automatic(id, name, key, knownId, maySearch, country).ConfigureAwait(false);
+                urls = result.Urls;
+                source = result.Source;
+            }
+
+            lock (gate)
+            {
+                if (generation == Generation(id) && (automatic || urls.Length > 0))
+                    Save(path, new SavedShots { Name = key, Source = urls.Length == 0 ? "none" : source, Urls = urls, SavedAt = now() });
+            }
+            return urls;
+        }
+
+        private async Task<SavedShots> Automatic(Guid id, string name, string key,
+            int? knownId, bool maySearch, string country)
+        {
+            var urls = await Steam(knownId, country).ConfigureAwait(false);
+            var source = "steam";
+            if (urls.Length == 0)
+            {
+                urls = ExtraMetadata(id, key);
+                source = "extra-metadata-loader";
+            }
+
+            if (urls.Length == 0 && maySearch && key.Length > 0)
+            {
+                urls = await SearchSteam(name, knownId, country).ConfigureAwait(false);
+                source = "steam-search";
+            }
+
+            if (urls.Length == 0 && key.Length > 0)
+            {
+                urls = await Igdb(name, key).ConfigureAwait(false);
+                source = "igdb";
+            }
+
+            return new SavedShots { Urls = urls, Source = source };
         }
 
         private async Task<string[]> Steam(int? appId, string country)
@@ -169,18 +252,23 @@ namespace Nagi.Core
                 var id = SteamWeb.Number(SteamWeb.At(match, "id"));
                 if (id <= 0) return Array.Empty<string>();
 
-                var data = IgdbData(await igdbRequest(IgdbApi + "game/" + id.ToString(CultureInfo.InvariantCulture), null).ConfigureAwait(false));
-                var returnedName = SteamWeb.At(data, "name") as string;
-                if (returnedName != null && StoreMatch.ExactName(returnedName) != key) return Array.Empty<string>();
-                return Images(SteamWeb.At(data, "screenshots_expanded"), "image_id")
-                    .Concat(Images(SteamWeb.At(data, "screenshots"), "image_id"))
-                    .Where(image => Regex.IsMatch(image, @"\A[a-zA-Z0-9_]+\z"))
-                    .Distinct().Take(12).Select(image => IgdbImages + image + ".jpg").ToArray();
+                return await IgdbGame(id, key).ConfigureAwait(false);
             }
             catch (Exception)
             {
                 return Array.Empty<string>();
             }
+        }
+
+        private async Task<string[]> IgdbGame(long id, string key)
+        {
+            var data = IgdbData(await igdbRequest(IgdbApi + "game/" + id.ToString(CultureInfo.InvariantCulture), null).ConfigureAwait(false));
+            var returnedName = SteamWeb.At(data, "name") as string;
+            if (key != null && returnedName != null && StoreMatch.ExactName(returnedName) != key) return Array.Empty<string>();
+            return Images(SteamWeb.At(data, "screenshots_expanded"), "image_id")
+                .Concat(Images(SteamWeb.At(data, "screenshots"), "image_id"))
+                .Where(image => Regex.IsMatch(image, @"\A[a-zA-Z0-9_]+\z"))
+                .Distinct().Take(12).Select(image => IgdbImages + image + ".jpg").ToArray();
         }
 
         private static object IgdbData(string json)
@@ -232,6 +320,22 @@ namespace Nagi.Core
             public string Source { get; set; }
             public string[] Urls { get; set; }
             public DateTime SavedAt { get; set; }
+        }
+
+        internal sealed class Request
+        {
+            internal Request(Guid gameId, long generation, ScreenshotChoice choice, Task<string[]> images)
+            {
+                GameId = gameId;
+                Generation = generation;
+                Choice = choice;
+                Images = images;
+            }
+
+            internal Guid GameId { get; }
+            internal long Generation { get; }
+            internal ScreenshotChoice Choice { get; }
+            internal Task<string[]> Images { get; }
         }
     }
 }

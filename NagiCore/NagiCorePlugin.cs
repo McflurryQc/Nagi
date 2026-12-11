@@ -183,6 +183,9 @@ namespace Nagi.Core
                         new GameImagePicker(window, host, Input, game, new GameImageSave(api, squares), steamGridDb,
                             keys.KeyFor(Settings.Current), Settings.Current.SquareTiles, shell.FocusContent).ShowPicker();
                 };
+                shell.OpenScreenshotSource = (id, menu) => ScreenshotSourceMenu.Open(menu, Input, api,
+                    api.Database.Games.Get(id), screenshotSources,
+                    () => StoreCurrencies.For(Settings.Current.StoreCountry, StoreCurrencies.WindowsRegion()).Country, page.RefreshScreenshots);
                 trailer = new TrailerPlayer(live, new MusicHold(api), () => hints.Style);
                 hints.StyleChanged += trailer.RefreshHints;
                 shell.Trailer = trailer;

@@ -2489,3 +2489,42 @@ Aucune image modifiée
 
 Paste
 Coller
+
+Screenshot source
+Source des captures d’écran
+
+Steam AppID
+AppID Steam
+
+IGDB game ID
+Identifiant IGDB
+
+Hide screenshots
+Masquer les captures d’écran
+
+Refresh screenshots
+Actualiser les captures d’écran
+
+Steam · {0}
+Steam · {0}
+
+IGDB · {0}
+IGDB · {0}
+
+Screenshots hidden
+Captures d’écran masquées
+
+Enter the numeric ID of the game whose screenshots you want to use.
+Entrez l’identifiant numérique du jeu dont vous voulez afficher les captures d’écran.
+
+Enter a valid positive game ID.
+Entrez un identifiant de jeu valide et supérieur à zéro.
+
+Could not save the screenshot source.
+Impossible d’enregistrer la source des captures d’écran.
+
+Looking up screenshots…
+Recherche des captures d’écran…
+
+No screenshots available for this source.
+Aucune capture d’écran disponible pour cette source.
