@@ -244,7 +244,7 @@ namespace Nagi.Core
             Search.ResultRequested += tile => Page.Open(tile, Country);
             Page.Changed += () =>
             {
-                if (model.Page != Page.Model) live.BackLabel = Words.Say("Store");
+                if (model.Page != Page.Model) live.BackLabel = PageBackLabel;
                 model.Page = Page.Model;
                 BringShotIntoView(Page.ShotIndex);
                 FocusMoved?.Invoke();
@@ -260,7 +260,7 @@ namespace Nagi.Core
             };
             AllPrices.Closed += () =>
             {
-                live.BackLabel = Words.Say("Store");
+                live.BackLabel = PageBackLabel;
                 model.AllPrices = null;
                 FocusMoved?.Invoke();
             };
@@ -268,6 +268,14 @@ namespace Nagi.Core
             {
                 live.BackLabel = null;
                 model.Page = null;
+                if (IsFromFriends)
+                {
+                    IsFromFriends = false;
+                    live.StoreVisibility = Visibility.Collapsed;
+                    FriendPageClosed?.Invoke();
+                    return;
+                }
+
                 Search.Resume();
                 if (CurrentTab == StoreTabs.Wishlist && !tabRows.ContainsKey(StoreTabs.Wishlist)) OpenTab(tabIndex, false);
                 else
@@ -296,6 +304,12 @@ namespace Nagi.Core
         public event Action FocusMoved;
 
         public bool IsShown { get; private set; }
+
+        internal bool IsFromFriends { get; private set; }
+
+        internal event Action FriendPageClosed;
+
+        private string PageBackLabel => IsFromFriends ? Words.Say("Friends") : Words.Say("Store");
 
         public StoreModel Model => model;
 
@@ -335,6 +349,26 @@ namespace Nagi.Core
                 model.Active = focusElement.IsKeyboardFocusWithin;
                 Search.Model.Active = model.Active;
             };
+        }
+
+        internal void OpenFromFriend(RecentGameRow row)
+        {
+            AllPrices.Close();
+            Page.Close();
+            Search.Close();
+            BuildOwned();
+            IsFromFriends = true;
+            live.StoreVisibility = Visibility.Visible;
+            var tile = new StoreTile(new StoreGame { AppId = row.AppId, Name = row.Name }, false) { Picture = row.Picture };
+            Page.Open(tile, Country, loadOffer: true);
+            Focus();
+        }
+
+        internal void CloseFriendPage()
+        {
+            if (!IsFromFriends) return;
+            AllPrices.Close();
+            Page.Close();
         }
 
         public void Show(bool shown)
@@ -400,7 +434,7 @@ namespace Nagi.Core
             {
                 host?.Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (!IsShown) return;
+                    if (!IsShown && !IsFromFriends) return;
                     FindFocusElement();
                     if (focusElement != null) Focus();
                 }), DispatcherPriority.Loaded);
@@ -843,7 +877,7 @@ namespace Nagi.Core
             if (host == null || index < 0) return;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (!IsShown) return;
+                if (!IsShown && !IsFromFriends) return;
                 var list = VisualTree.Named<ScrollViewer>(host, PricesListName);
                 var offers = list == null ? null : VisualTree.Descendants(list).OfType<ItemsControl>().FirstOrDefault();
                 if (offers?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement offer)
@@ -856,7 +890,7 @@ namespace Nagi.Core
             if (host == null || index < 0) return;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (!IsShown) return;
+                if (!IsShown && !IsFromFriends) return;
                 var shots = VisualTree.Named<ScrollViewer>(host, ShotsName);
                 var list = shots == null ? null : VisualTree.Descendants(shots).OfType<ItemsControl>().FirstOrDefault();
                 if (list?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement shot)

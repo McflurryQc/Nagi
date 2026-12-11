@@ -98,20 +98,34 @@ namespace Nagi.Core
         private string viewedCount;
         private StorePriceView prices;
         private bool showAllPrices;
+        private bool showOffer;
 
-        public StorePageModel(StoreTile tile)
+        public StorePageModel(StoreTile tile, bool showOffer = true)
         {
             Tile = tile;
+            this.showOffer = showOffer;
         }
 
-        public StoreTile Tile { get; }
+        public StoreTile Tile { get; private set; }
         public StoreGame Game => Tile.Game;
         public string Name => Game.Name;
-        public string Price => Tile.PriceText;
+        public string Price => showOffer ? Tile.PriceText : null;
         public string OldPrice => Tile.OldPrice;
         public bool HasOldPrice => Tile.HasOldPrice;
         public string Discount => Tile.DiscountText;
         public bool HasDiscount => Tile.HasDiscount;
+
+        internal void SetOffer(StoreGame offer)
+        {
+            Tile = new StoreTile(offer, Tile.InLibrary);
+            showOffer = true;
+            Notify(nameof(Name));
+            Notify(nameof(Price));
+            Notify(nameof(OldPrice));
+            Notify(nameof(HasOldPrice));
+            Notify(nameof(Discount));
+            Notify(nameof(HasDiscount));
+        }
         public ObservableCollection<StoreShot> Shots { get; } = new ObservableCollection<StoreShot>();
         public ImageSource Logo { get => logo; set => Set(ref logo, value); }
         public ImageSource Background { get => background; set => Set(ref background, value); }
@@ -283,9 +297,9 @@ namespace Nagi.Core
             }
         }
 
-        public void Open(StoreTile tile, string country)
+        public void Open(StoreTile tile, string country, bool loadOffer = false)
         {
-            var model = new StorePageModel(tile) { Background = tile.Picture, Facts = tile.Game.Release };
+            var model = new StorePageModel(tile, showOffer: !loadOffer) { Background = tile.Picture, Facts = tile.Game.Release };
             Model = model;
             opened++;
             currency = StoreCurrencies.For(country, null);
@@ -301,7 +315,7 @@ namespace Nagi.Core
             NagiLog.Info($"Store page: {tile.Game.AppId}, {Main}");
             Changed?.Invoke();
             Picture($"{StoreItems.Assets}steam/apps/{model.Game.AppId}/logo.png", LogoDecodeWidth, picture => model.Logo = picture);
-            LoadDetails(model, country, opened);
+            LoadDetails(model, country, opened, loadOffer);
             LoadCheck(model, opened);
         }
 
@@ -310,6 +324,7 @@ namespace Nagi.Core
             if (Model == null) return;
             var model = Model;
             Model = null;
+            opened++;
             live.StorePageVisibility = Visibility.Collapsed;
             Closed?.Invoke(model);
         }
@@ -458,7 +473,7 @@ namespace Nagi.Core
             });
         }
 
-        private void LoadDetails(StorePageModel model, string country, int openedAs)
+        private void LoadDetails(StorePageModel model, string country, int openedAs, bool loadOffer)
         {
             var game = model.Game;
             client.Details(game.AppId, country).ContinueWith(task =>
@@ -491,13 +506,19 @@ namespace Nagi.Core
 
             client.Items(new[] { game.AppId }, country, true).ContinueWith(task =>
             {
-                var found = task.Status == TaskStatus.RanToCompletion ? task.Result?.FirstOrDefault() : null;
+                var found = task.Status == TaskStatus.RanToCompletion ? task.Result?.FirstOrDefault(item => item.AppId == game.AppId) : null;
                 if (found == null) return;
                 dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (opened != openedAs) return;
                     model.Reviews = model.Reviews ?? StorePageText.Reviews(found.ReviewPercent, found.Reviews);
                     model.SaleEnds = model.SaleEnds ?? StorePageText.SaleEnds(found.SaleEnds);
+                    if (!loadOffer) return;
+                    model.SetOffer(found);
+                    Main = StorePageText.Main(found, ownedGame(found) != null);
+                    model.MainLabel = StorePageText.Label(Main);
+                    Changed?.Invoke();
+                    LoadCheck(model, openedAs);
                 }));
             });
 

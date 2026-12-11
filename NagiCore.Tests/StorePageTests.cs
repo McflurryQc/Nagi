@@ -16,6 +16,26 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void APageOpenedFromActivityShowsPricesWhenTheOfferArrives()
+        {
+            var game = new StoreGame { AppId = 100, Name = "Friend's game" };
+            var page = new StorePageModel(new StoreTile(game, false), showOffer: false);
+
+            Assert.Equal(game.Name, page.Name);
+            Assert.Null(page.Price);
+            Assert.Equal(StoreMainButton.ViewInSteam, StorePageText.Main(page.Game, false));
+
+            var offer = new StoreGame { AppId = game.AppId, Name = game.Name, Price = "$9.99", OldPrice = "$19.99", Discount = 50 };
+            page.SetOffer(offer);
+
+            Assert.Same(offer, page.Game);
+            Assert.Equal("$9.99", page.Price);
+            Assert.Equal("$19.99", page.OldPrice);
+            Assert.Equal("-50%", page.Discount);
+            Assert.Equal(StoreMainButton.BuyInSteam, StorePageText.Main(page.Game, false));
+        }
+
+        [Fact]
         public void ReviewsUseSteamsWords()
         {
             Assert.Null(StorePageText.ReviewWords(100, 9));

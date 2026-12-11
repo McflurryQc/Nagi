@@ -4288,7 +4288,7 @@
                                                 <DataTrigger Binding="{Binding InLibrary}" Value="True">
                                                     <Setter TargetName="LibraryTag" Property="Visibility" Value="Visible" />
                                                 </DataTrigger>
-                                                <DataTrigger Binding="{Binding InLibrary}" Value="False">
+                                                <DataTrigger Binding="{Binding CanOpen}" Value="False">
                                                     <Setter TargetName="Row" Property="Opacity" Value="0.62" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding IsFocused}" Value="True">
