@@ -47,6 +47,22 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void ReleaseNotesTextAndLinksFollowTheActiveInk()
+        {
+            var (resources, publisher) = NewPublisher();
+
+            publisher.Apply(new NagiSettings { Palette = "nagi" });
+            var dark = (string)resources["NagiReleaseNotesCss"];
+            Assert.Contains("h6 { color: #F4F5F7;", dark);
+            Assert.Contains("a { color: #F4F5F7; text-decoration: underline; }", dark);
+
+            publisher.Apply(new NagiSettings { Palette = "catppuccin-latte" });
+            var light = (string)resources["NagiReleaseNotesCss"];
+            Assert.Contains("h6 { color: #4C4F69;", light);
+            Assert.Contains("a { color: #4C4F69; text-decoration: underline; }", light);
+        }
+
+        [Fact]
         public void UnknownPaletteFallsBackToNagi()
         {
             var (resources, publisher) = NewPublisher();

@@ -111,6 +111,7 @@ namespace Nagi.Core
                 var live = new LiveState();
                 ResourceWriter.Set(app.Resources, "NagiLive", live);
                 appearance = new AppearancePublisher(app.Resources, palettes);
+                NativeFullscreenDialogs.Attach();
                 var streams = new StreamDevices(new StreamDeviceStore(DataDir), app.Dispatcher);
                 motion = new MotionPublisher(app.Resources);
                 appearance.Wallpaper = new WallpaperBackdrop(app.Resources, wallpaperSources.Pictures, motion, async key =>

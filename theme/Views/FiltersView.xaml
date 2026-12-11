@@ -6,17 +6,18 @@
         <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
-        <Setter Property="Padding" Value="4,4,4,4" />
+        <Setter Property="Padding" Value="12,8" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="BorderBrush" Value="{x:Null}" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="MinHeight" Value="44" />
         <Setter Property="Margin" Value="16,8,16,8" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid Background="{TemplateBinding Background}">
-                        <DockPanel Margin="{TemplateBinding Padding}">
+                    <Border x:Name="Row" Background="{TemplateBinding Background}" BorderBrush="Transparent"
+                            BorderThickness="1" CornerRadius="{DynamicResource NagiPillRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <DockPanel>
                             <Viewbox Width="20" Height="20" DockPanel.Dock="Right" VerticalAlignment="Center">
                                 <Path Data="{DynamicResource NagiIconChevronRight}" Style="{DynamicResource NagiInlineIconStyle}"
                                       Stroke="{TemplateBinding Foreground}" />
@@ -30,29 +31,19 @@
                             </TextBlock>
                         </DockPanel>
 
-                        <Border BorderThickness="{TemplateBinding BorderThickness}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                x:Name="BorderStandard" />
-
-                        <Border x:Name="BorderFocus" Margin="-3"
-                                SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                                BorderBrush="{DynamicResource NagiAccentBrush}"
-                                BorderThickness="3" Visibility="Hidden" />
-                    </Grid>
+                    </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsFocused" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource NagiBackgroundBrush}" />
-                            <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
-                            <Setter Property="Visibility" Value="Hidden" TargetName="BorderStandard" />
-                        </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource NagiBackgroundBrush}" />
-                            <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
-                            <Setter Property="Visibility" Value="Hidden" TargetName="BorderStandard" />
+                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource NagiBackgroundBrush}" />
                         </Trigger>
                         <Trigger Property="Tag" Value="{StaticResource True}">
                             <Setter Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        </Trigger>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
+                            <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -61,21 +52,31 @@
     </Style>
 
     <Style x:Key="FilterItemtSelectionStyle" TargetType="CheckBoxEx" BasedOn="{StaticResource {x:Type CheckBoxEx}}">
+        <Setter Property="Template" Value="{DynamicResource NagiNativeChoiceTemplate}" />
+        <Setter Property="MinHeight" Value="44" />
         <Setter Property="Margin" Value="16,8,16,8" />
     </Style>
 
     <Style x:Key="FilterPanelCheckBoxEx" TargetType="CheckBoxEx" BasedOn="{StaticResource {x:Type CheckBoxEx}}">
+        <Setter Property="Template" Value="{DynamicResource NagiNativeChoiceTemplate}" />
+        <Setter Property="MinHeight" Value="44" />
         <Setter Property="Margin" Value="16,8,16,8" />
     </Style>
 
     <Style x:Key="FilterPanelButtonEx" TargetType="ButtonEx" BasedOn="{StaticResource {x:Type ButtonEx}}">
+        <Setter Property="Template" Value="{DynamicResource NagiNativeButtonTemplate}" />
+        <Setter Property="MinHeight" Value="44" />
         <Setter Property="Margin" Value="16,8,16,8" />
-        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
         <Style.Triggers>
-            <Trigger Property="Tag" Value="{StaticResource True}">
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="Tag" Value="{StaticResource True}" />
+                    <Condition Property="IsFocused" Value="False" />
+                </MultiTrigger.Conditions>
                 <Setter Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
-            </Trigger>
+            </MultiTrigger>
         </Style.Triggers>
     </Style>
 
@@ -88,25 +89,27 @@
     </Style>
 
     <Style x:Key="FilterPanelFilterPresetActionButton" TargetType="ButtonEx" BasedOn="{StaticResource {x:Type ButtonEx}}">
+        <Setter Property="Template" Value="{DynamicResource NagiNativeButtonTemplate}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Margin" Value="16,8,16,8" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
 
     <DataTemplate x:Key="FilterPanelAddPresetTemplate">
         <Viewbox Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <Path Data="{DynamicResource NagiIconPlus}" Style="{DynamicResource NagiIconStyle}" />
+            <Path Data="{DynamicResource NagiIconPlus}" Style="{DynamicResource NagiInlineIconStyle}" />
         </Viewbox>
     </DataTemplate>
 
     <DataTemplate x:Key="FilterPanelRenamePresetTemplate">
         <Viewbox Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <Path Data="{DynamicResource NagiIconPencil}" Style="{DynamicResource NagiIconStyle}" />
+            <Path Data="{DynamicResource NagiIconPencil}" Style="{DynamicResource NagiInlineIconStyle}" />
         </Viewbox>
     </DataTemplate>
 
     <DataTemplate x:Key="FilterPanelRemovePresetTemplate">
         <Viewbox Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <Path Data="{DynamicResource NagiIconTrash2}" Style="{DynamicResource NagiIconStyle}" />
+            <Path Data="{DynamicResource NagiIconTrash2}" Style="{DynamicResource NagiInlineIconStyle}" />
         </Viewbox>
     </DataTemplate>
 
@@ -114,7 +117,9 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Filters}">
-                    <Border Background="{DynamicResource NagiScrimBrush}"
+                    <Border Background="{DynamicResource NagiSurfaceBrush}"
+                            BorderBrush="{DynamicResource NagiGlassBorderBrush}" BorderThickness="1"
+                            CornerRadius="{DynamicResource NagiCornerRadius}"
                             MinWidth="{DynamicResource FilterPanelWidth}">
                         <ItemsControlEx x:Name="PART_ItemsHost" Focusable="False"
                                         KeyboardNavigation.DirectionalNavigation="Once">

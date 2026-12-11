@@ -65,4 +65,49 @@
 
     <Style TargetType="CheckBoxEx" BasedOn="{StaticResource {x:Type CheckBox}}">
     </Style>
+
+    <ControlTemplate x:Key="NagiNativeChoiceTemplate" TargetType="CheckBox">
+        <Border x:Name="Row" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+                CornerRadius="{DynamicResource NagiPillRadius}" Padding="{TemplateBinding Padding}">
+            <DockPanel>
+                <Border DockPanel.Dock="Left" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center"
+                        CornerRadius="4" BorderThickness="1"
+                        BorderBrush="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}">
+                    <Viewbox x:Name="Check" Width="16" Height="16" Visibility="Hidden">
+                        <Path Data="{DynamicResource NagiIconCheck}"
+                              Style="{DynamicResource NagiInlineIconStyle}" />
+                    </Viewbox>
+                </Border>
+                <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True" />
+            </DockPanel>
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Row" Property="Background" Value="{DynamicResource NagiBackgroundBrush}" />
+            </Trigger>
+            <Trigger Property="IsFocused" Value="True">
+                <Setter TargetName="Row" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
+                <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Row" Property="Opacity" Value="0.55" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
+    <Style x:Key="NagiNativeChoice" TargetType="CheckBox">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource NagiTextBody}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+        <Setter Property="Margin" Value="4" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Template" Value="{StaticResource NagiNativeChoiceTemplate}" />
+    </Style>
 </ResourceDictionary>
