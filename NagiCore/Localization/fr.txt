@@ -476,8 +476,8 @@ Code source, problèmes et versions, dans votre navigateur.
 Version {0}
 Version {0}
 
-Playnite by Josef Nemec, which Nagi lives in. Selene by Matthew Silva, which showed the way. Manrope and Zen Kaku Gothic New for the letters and the mark, Lucide and Simple Icons for the icons, and the people behind Catppuccin, Tokyo Night, Nord, Gruvbox, Rosé Pine, Kanagawa and Everforest for the palettes.
-Playnite de Josef Nemec, où vit Nagi. Selene de Matthew Silva, qui a montré la voie. Manrope et Zen Kaku Gothic New pour les lettres et la marque, Lucide et Simple Icons pour les icônes, et les personnes derrière Catppuccin, Tokyo Night, Nord, Gruvbox, Rosé Pine, Kanagawa et Everforest pour les palettes.
+Playnite by Josef Nemec, which Nagi lives in. Selene by Matthew Silva, which showed the way. Manrope for the letters, Lucide and Simple Icons for the icons, and the people behind Catppuccin, Tokyo Night, Nord, Gruvbox, Rosé Pine, Kanagawa and Everforest for the palettes.
+Playnite de Josef Nemec, où vit Nagi. Selene de Matthew Silva, qui a montré la voie. Manrope pour les lettres, Lucide et Simple Icons pour les icônes, et les personnes derrière Catppuccin, Tokyo Night, Nord, Gruvbox, Rosé Pine, Kanagawa et Everforest pour les palettes.
 
 # Hints
 
@@ -1070,9 +1070,6 @@ EN COURS
 
 SORT BY
 TRIER PAR
-
-FULLSCREEN FOR PLAYNITE
-PLEIN ÉCRAN POUR PLAYNITE
 
 HOW LONG TO BEAT
 HOW LONG TO BEAT

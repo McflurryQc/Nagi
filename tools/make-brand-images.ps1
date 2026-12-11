@@ -6,8 +6,16 @@ $constants = Join-Path $ThemeDir 'Constants.xaml'
 $context = New-Object Windows.Markup.ParserContext
 $context.BaseUri = New-Object Uri $constants
 $resources = [Windows.Markup.XamlReader]::Load([IO.File]::OpenRead($constants), $context)
-$glyph = [regex]::Match([IO.File]::ReadAllText((Join-Path $ThemeDir 'Media.xaml')), 'x:Key="NagiGlyph">([^<]+)<').Groups[1].Value
-$resources['NagiGlyph'] = [Windows.Media.Geometry]::Parse($glyph)
+
+function Add-ImageMask([string]$Key, [string]$File) {
+    $image = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $ThemeDir $File))
+    $mask = New-Object Windows.Media.ImageBrush $image
+    $mask.Stretch = 'Uniform'
+    $resources[$Key] = $mask.PSObject.BaseObject
+}
+
+Add-ImageMask 'NagiBrushMarkMask' 'Images\nagi-brush-mark.png'
+Add-ImageMask 'NagiCursiveMask' 'Images\nagi-wordmark.png'
 
 function Save-Png([Windows.FrameworkElement]$Element, [double]$Width, [double]$Height, [double]$Scale, [string]$Path) {
     $Element.Resources.MergedDictionaries.Add($resources)

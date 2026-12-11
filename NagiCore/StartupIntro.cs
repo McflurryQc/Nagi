@@ -50,9 +50,11 @@ namespace Nagi.Core
     {
         public const string HostName = "NagiIntro";
         public const string LockupName = "NagiIntroLockup";
+        private const string WordmarkName = "NagiIntroWordmark";
 
         // From the start of the fade in to the start of the fade out.
-        public static readonly TimeSpan Hold = TimeSpan.FromSeconds(1.3);
+        public static readonly TimeSpan Hold = TimeSpan.FromSeconds(1.55);
+        private const double EntranceSpeed = 0.85;
         private const double StartScale = 0.94;
 
         private readonly LiveState live;
@@ -121,14 +123,30 @@ namespace Nagi.Core
             if (!(VisualTree.Named<FrameworkElement>(host, LockupName) is FrameworkElement lockup)) return;
             var profile = motion.Profile;
             lockup.BeginAnimation(UIElement.OpacityProperty,
-                motion.Paced(new DoubleAnimation(0, 1, profile.Scene) { EasingFunction = motion.MoveEase }));
+                motion.Paced(new DoubleAnimation(0, 1, profile.Scene) { EasingFunction = motion.MoveEase, SpeedRatio = EntranceSpeed }));
             if (!profile.Slide) return;
             var scale = new ScaleTransform(StartScale, StartScale);
             lockup.RenderTransformOrigin = new Point(0.5, 0.5);
             lockup.RenderTransform = scale;
-            var grow = motion.Paced(new DoubleAnimation(StartScale, 1, profile.Scene) { EasingFunction = motion.MoveEase });
+            var grow = motion.Paced(new DoubleAnimation(StartScale, 1, profile.Scene) { EasingFunction = motion.MoveEase, SpeedRatio = EntranceSpeed });
             scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+            if (VisualTree.Named<FrameworkElement>(lockup, WordmarkName) is FrameworkElement wordmark)
+                RevealWordmark(wordmark, profile);
+        }
+
+        private void RevealWordmark(FrameworkElement wordmark, MotionProfile profile)
+        {
+            const double edgeWidth = 0.14;
+            var sweep = new TranslateTransform(-edgeWidth, 0);
+            wordmark.OpacityMask = new LinearGradientBrush(Colors.Black, Colors.Transparent, 0)
+            {
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(edgeWidth, 0),
+                RelativeTransform = sweep
+            };
+            sweep.BeginAnimation(TranslateTransform.XProperty,
+                motion.Paced(new DoubleAnimation(-edgeWidth, 1, profile.Scene) { BeginTime = profile.TextDelay, SpeedRatio = EntranceSpeed }));
         }
 
         private void FadeAway(string why)

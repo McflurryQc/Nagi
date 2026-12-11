@@ -84,11 +84,6 @@ The sounds in `theme\Audio` are Nagi's own, synthesized by `tools\sounds.ps1`, a
 - `theme\Fonts\Manrope-*.ttf`: Manrope, https://github.com/googlefonts/manrope, Copyright 2018 The Manrope Project
   Authors, SIL Open Font License 1.1 (full text in `theme\Fonts\Manrope-OFL.txt`). The static Regular, Medium,
   SemiBold, Bold and ExtraBold files, unmodified.
-- `NagiGlyph` in `theme\Media.xaml`: the outline of 凪 (U+51EA) from Zen Kaku Gothic New Bold,
-  https://github.com/googlefonts/zen-kakugothic, Copyright 2022 The Zen Kaku Gothic Project Authors, SIL Open Font
-  License 1.1 (full text in `theme\Fonts\ZenKakuGothicNew-OFL.txt`). Converted to path geometry by
-  `tools\make-glyph.ps1`; no font file ships. `NagiCore\icon.png` draws the same outline, made by
-  `tools\make-brand-images.ps1`.
 
 ## Icons
 
