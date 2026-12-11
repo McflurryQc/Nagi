@@ -216,6 +216,7 @@ namespace Nagi.Core
         public void ShowHintsNow() => ShowHints();
 
         internal Action<Guid> EditImages { get; set; }
+        internal bool GameMenuPending => playnite?.GameMenuPending == true;
 
         public NagiScreen Current { get; private set; } = NagiScreen.Library;
 
