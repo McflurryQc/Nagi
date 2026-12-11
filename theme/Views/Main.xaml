@@ -4926,6 +4926,8 @@
                                         Visibility="{Binding Tag.TrailerVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiTrailerTemplate}" />
 
+                        <Grid x:Name="NagiGameImagePickerHost" Panel.ZIndex="70" Visibility="Collapsed" />
+
                         <!-- Pop-ups never take focus: Nagi Core shows them here, and only a card that names its own button takes that button. -->
                         <Grid Panel.ZIndex="50" Margin="{DynamicResource NagiScreenMargin}" IsHitTestVisible="False">
                             <ContentControl x:Name="NagiPopUpHost" Focusable="False" IsTabStop="False"

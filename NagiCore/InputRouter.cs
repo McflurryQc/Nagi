@@ -83,6 +83,8 @@ namespace Nagi.Core
         // Submit, and only Escape, the arrows, PageUp/PageDown, Tab and Home still act as buttons.
         public ITextEntry TextEntry { get; set; }
 
+        internal Window InputWindow { get; set; }
+
         // A modal window of Playnite's takes the releases of the buttons that opened it; they are no longer held.
         public void Forget() => tracker.Forget();
 
@@ -180,14 +182,14 @@ namespace Nagi.Core
             return button != PadButton.None;
         }
 
-        // PreProcessInput sees every window of the application: Playnite's own windows over the main one (its text entry
-        // and keyboard, message boxes, the game menu) keep their buttons.
-        private static bool InOtherWindow()
+        // Playnite's dialogs keep their input unless Nagi explicitly handles the active modal.
+        private bool InOtherWindow()
         {
+            if (InputWindow?.IsActive == true) return false;
             var main = Application.Current?.MainWindow;
             if (main == null || !(Keyboard.FocusedElement is DependencyObject focused)) return false;
             var window = Window.GetWindow(focused);
-            return window != null && window != main;
+            return window != null && window != main && window != InputWindow;
         }
 
         private static bool Typing() => Keyboard.FocusedElement is TextBoxBase || Keyboard.FocusedElement is PasswordBox;

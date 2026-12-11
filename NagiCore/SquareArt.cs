@@ -108,8 +108,14 @@ namespace Nagi.Core
 
         private bool Active => on && key != null && !refused;
 
+        internal string ManualPath(Guid id) => Path.Combine(folder, "Picked", id + ".png");
+
+        internal void ManualChanged(Guid id) => Arrived?.Invoke(id);
+
         public string FileFor(Guid id)
         {
+            var picked = ManualPath(id);
+            if (File.Exists(picked)) return picked;
             foreach (var extension in new[] { ".jpg", ".png" })
             {
                 var path = Path.Combine(folder, id + extension);

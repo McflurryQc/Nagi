@@ -216,6 +216,8 @@ namespace Nagi.Core
 
         public void ShowHintsNow() => ShowHints();
 
+        internal Action<Guid> EditImages { get; set; }
+
         public NagiScreen Current { get; private set; } = NagiScreen.Library;
 
         public StreamDevices Streams { get; set; }
@@ -265,6 +267,8 @@ namespace Nagi.Core
             playnite = PlayniteMain.For(window);
             if (playnite != null)
             {
+                playnite.EditImages = EditImages;
+                playnite.GameMenuInput = input;
                 playnite.GameMenuClosed += () =>
                 {
                     input.Forget();
@@ -456,7 +460,7 @@ namespace Nagi.Core
             }), DispatcherPriority.ContextIdle);
         }
 
-        private void FocusContent()
+        internal void FocusContent()
         {
             if (runningView.IsOpen) runningView.Focus();
             else if (page.IsOpen) page.Focus();

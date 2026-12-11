@@ -2378,3 +2378,87 @@ En pause · {0}
 
 Muted · {0}
 Muet · {0}
+
+Edit images
+Modifier les images
+
+Add a SteamGridDB key in Nagi settings under Games.
+Ajoutez une clé SteamGridDB sous Jeux dans les paramètres Nagi.
+
+Looking for the game on SteamGridDB…
+Recherche du jeu sur SteamGridDB…
+
+SteamGridDB has no match for this game.
+SteamGridDB n’a trouvé aucune correspondance pour ce jeu.
+
+Choose a game
+Choisir un jeu
+
+Select the matching game on SteamGridDB.
+Sélectionnez le jeu correspondant sur SteamGridDB.
+
+Step {0} of {1}
+Étape {0} sur {1}
+
+Loading images…
+Chargement des images…
+
+Retry
+Réessayer
+
+No images on this page.
+Aucune image sur cette page.
+
+Selected
+Sélectionnée
+
+Image {0}
+Image {0}
+
+Preview unavailable
+Aperçu indisponible
+
+Current
+Actuelle
+
+Previous page
+Page précédente
+
+Next page
+Page suivante
+
+Review images
+Vérifier les images
+
+Replace image
+Remplacer l’image
+
+No current image
+Aucune image actuelle
+
+Apply
+Appliquer
+
+Applying images…
+Application des images…
+
+The images could not be applied. Try again.
+Impossible d’appliquer les images. Réessayez.
+
+Cover
+Jaquette
+
+Background
+Arrière-plan
+
+Icon
+Icône
+
+Logo
+Logo
+
+Square cover
+Jaquette carrée
+
+No image changes
+Aucune image modifiée

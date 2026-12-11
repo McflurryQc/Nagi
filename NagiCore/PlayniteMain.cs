@@ -1,12 +1,16 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
+using Playnite.SDK;
 using Playnite.SDK.Models;
 
 namespace Nagi.Core
@@ -29,6 +33,7 @@ namespace Nagi.Core
         private readonly PropertyInfo sortDirection;
         internal LibraryUpdate LibraryUpdate { get; }
         private FrameworkElement gameStatus;
+        private bool gameMenuPending;
 
         private PlayniteMain(Window window, object viewModel)
         {
@@ -71,6 +76,9 @@ namespace Nagi.Core
 
         // The game menu is modal: OpenGameMenu returns once it has closed.
         public event Action GameMenuClosed;
+
+        internal Action<Guid> EditImages { get; set; }
+        internal InputRouter GameMenuInput { get; set; }
 
         public bool DetailsOpen => detailsVisible?.GetValue(viewModel, null) is bool open && open;
 
@@ -224,29 +232,178 @@ namespace Nagi.Core
             return true;
         }
 
-        public bool OpenGameMenu(Guid gameId)
+        public void OpenGameMenu(Guid gameId, Action afterClose)
         {
-            if (Select(gameId) == null || openGameMenu == null || !openGameMenu.CanExecute(null)) return false;
-            FocusGameMenu(5);
-            openGameMenu.Execute(null);
-            GameMenuClosed?.Invoke();
-            return true;
+            if (gameMenuPending) return;
+            gameMenuPending = true;
+            // ShowDialog starts a nested dispatcher loop. Finish processing the opening press before entering it.
+            window.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    var entry = Select(gameId);
+                    if (entry == null || openGameMenu == null || !openGameMenu.CanExecute(null)) return;
+                    var editRequested = false;
+                    Action requestEdit = () => editRequested = true;
+                    var openWithImages = PrepareGameMenu(entry, requestEdit);
+                    FocusGameMenu(5, openWithImages == null ? requestEdit : null);
+                    if (openWithImages == null) openGameMenu.Execute(null);
+                    else openWithImages();
+                    GameMenuClosed?.Invoke();
+                    afterClose?.Invoke();
+                    if (editRequested)
+                        window.Dispatcher.BeginInvoke(new Action(() => EditImages?.Invoke(gameId)), DispatcherPriority.ContextIdle);
+                }
+                finally
+                {
+                    gameMenuPending = false;
+                }
+            }), DispatcherPriority.Background);
         }
 
-        // The game menu is modal and opens while Nagi is still handling the button press, so it comes up with the
-        // window itself focused and no row lit; its first row takes focus once it shows.
-        private static void FocusGameMenu(int tries) => Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+        private Action PrepareGameMenu(object entry, Action requestEdit)
+        {
+            if (EditImages == null) return null;
+            try
+            {
+                var type = viewModel.GetType();
+                var assembly = type.Assembly;
+                // Prepare Playnite's ordinary menu view model before its window binds the rows.
+                var modelType = assembly.GetType("Playnite.FullscreenApp.ViewModels.GameMenuViewModel");
+                var factoryType = assembly.GetType("Playnite.FullscreenApp.Windows.GameMenuWindowFactory");
+                var game = entry.GetType().GetProperty("Game")?.GetValue(entry) as Game;
+                var editor = type.GetProperty("GamesEditor")?.GetValue(viewModel);
+                if (modelType == null || factoryType == null || game == null || editor == null) return null;
+                var factory = Activator.CreateInstance(factoryType);
+                var model = Activator.CreateInstance(modelType, factory, viewModel, game, editor);
+                var open = modelType.GetMethod("OpenView", Type.EmptyTypes);
+                var rows = modelType.GetProperty("GameItems")?.GetValue(model) as IList;
+                if (open == null || !AddEditImages(model, rows, window, requestEdit)) return null;
+                return () => open.Invoke(model, null);
+            }
+            catch (Exception error) when (error is ReflectionTypeLoadException || error is MissingMemberException ||
+                error is TargetInvocationException || error is ArgumentException || error is MemberAccessException)
+            {
+                NagiLog.Info("Game menu: could not prepare the native menu (" + error.GetType().Name + ")");
+                return null;
+            }
+        }
+
+        private void FocusGameMenu(int tries, Action addEditAfterOpen) => Application.Current.Dispatcher.BeginInvoke(new Action(() =>
         {
             var menu = Application.Current.Windows.Cast<Window>().FirstOrDefault(w => w.GetType().Name == "GameMenuWindow" && w.IsVisible);
             if (menu == null)
             {
-                if (tries > 0) FocusGameMenu(tries - 1);
+                if (tries > 0) FocusGameMenu(tries - 1, addEditAfterOpen);
                 return;
             }
 
-            if (Keyboard.FocusedElement is DependencyObject focused && !(focused is Window) && Window.GetWindow(focused) == menu) return;
-            menu.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+            if (!(menu.FindName("PART_ItemsHost") is ItemsControl items)) return;
+            if (addEditAfterOpen != null && items.ItemsSource is IList rows && AddEditImages(menu.DataContext, rows, menu, addEditAfterOpen))
+                CollectionViewSource.GetDefaultView(rows).Refresh();
+            AttachMenuInput(menu, items);
+            void FocusFirst()
+            {
+                if (!menu.IsVisible || items.IsKeyboardFocusWithin) return;
+                menu.UpdateLayout();
+                var first = MenuRows(items).FirstOrDefault();
+                if (first == null) return;
+                FocusManager.SetFocusedElement(menu, first);
+                Keyboard.Focus(first);
+            }
+            menu.Activated += (s, e) => FocusFirst();
+            menu.Dispatcher.BeginInvoke(new Action(FocusFirst), DispatcherPriority.ContextIdle);
         }), DispatcherPriority.ApplicationIdle);
+
+        private static IEnumerable<ButtonBase> MenuRows(ItemsControl items) =>
+            VisualTree.Descendants(items).OfType<ButtonBase>()
+                .Where(button => button.IsVisible && button.IsEnabled && button.Focusable && button.Command != null);
+
+        private void AttachMenuInput(Window menu, ItemsControl items)
+        {
+            var input = GameMenuInput;
+            if (input == null) return;
+            var close = menu.DataContext?.GetType().GetProperty("CloseCommand")?.GetValue(menu.DataContext) as ICommand;
+            input.Forget();
+            input.InputWindow = menu;
+            var subscription = input.Listen(press =>
+            {
+                if (!menu.IsActive) return false;
+                if (press.Kind == InputKind.Release) return true;
+
+                var rows = MenuRows(items).ToList();
+                var index = rows.FindIndex(button => button.IsKeyboardFocusWithin);
+                if (index < 0) index = rows.IndexOf(FocusManager.GetFocusedElement(menu) as ButtonBase);
+                switch (press.Button)
+                {
+                    case PadButton.Up:
+                        if (rows.Count > 0) Keyboard.Focus(rows[index < 0 ? 0 : Math.Max(0, index - 1)]);
+                        break;
+                    case PadButton.Down:
+                        if (rows.Count > 0) Keyboard.Focus(rows[Math.Min(rows.Count - 1, index + 1)]);
+                        break;
+                    case PadButton.A when press.Kind == InputKind.Press:
+                        if (index >= 0)
+                        {
+                            var row = rows[index];
+                            menu.Dispatcher.BeginInvoke(new Action(() =>
+                            {
+                                if (menu.IsActive && row.Command.CanExecute(row.CommandParameter))
+                                    row.Command.Execute(row.CommandParameter);
+                            }), DispatcherPriority.Input);
+                        }
+                        else if (rows.Count > 0) Keyboard.Focus(rows[0]);
+                        break;
+                    case PadButton.B when press.Kind == InputKind.Press:
+                        menu.Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            if (!menu.IsActive) return;
+                            if (close != null && close.CanExecute(null)) close.Execute(null);
+                            else menu.Close();
+                        }), DispatcherPriority.Input);
+                        break;
+                }
+                return true;
+            }, _ => menu.IsActive);
+            menu.Closed += (s, e) =>
+            {
+                subscription.Dispose();
+                if (input.InputWindow == menu) input.InputWindow = null;
+                input.Forget();
+            };
+        }
+
+        private bool AddEditImages(object model, IList rows, FrameworkElement resourceHost, Action requestEdit)
+        {
+            if (EditImages == null || rows == null || rows.Count == 0 || rows.IsReadOnly || rows.IsFixedSize) return false;
+            var close = model?.GetType().GetProperty("CloseCommand")?.GetValue(model) as ICommand;
+            if (close == null) return false;
+            try
+            {
+                var command = new RelayCommand(() =>
+                {
+                    requestEdit();
+                    close.Execute(null);
+                });
+                var rowType = rows[0].GetType();
+                var template = rowType.GetProperty("Template");
+                var fieldsTemplate = resourceHost.TryFindResource("GameMenuSetFieldsTemplate");
+                var nativeRows = rows.Cast<object>().ToList();
+                var fields = fieldsTemplate == null ? -1 : nativeRows.FindIndex(item => ReferenceEquals(template?.GetValue(item), fieldsTemplate));
+                var extensionsTemplate = resourceHost.TryFindResource("GameMenuExtensionsTemplate");
+                var extensions = extensionsTemplate == null ? -1 : nativeRows.FindIndex(item => ReferenceEquals(template?.GetValue(item), extensionsTemplate));
+                var position = fields >= 0 ? fields + 1 : extensions >= 0 ? extensions : rows.Count;
+                var row = Activator.CreateInstance(rowType, command, Words.Say("Edit images"));
+                template?.SetValue(row, resourceHost.TryFindResource("NagiEditImagesMenuTemplate"));
+                rows.Insert(position, row);
+                return true;
+            }
+            catch (Exception error)
+            {
+                NagiLog.Info("Game menu: could not add Edit images (" + error.GetType().Name + ")");
+                return false;
+            }
+        }
 
         private object Select(Guid gameId)
         {

@@ -4,6 +4,8 @@
     <!-- Playnite builds the game menu from these keys. Rows take the Quick menu's look: a quiet fill, the focus colour
          and ring on the focused row; icons follow the row's text colour. -->
     <Style x:Key="GameMenuButton" TargetType="ButtonEx">
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="IsTabStop" Value="True" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Margin" Value="8,8,8,8" />
         <Setter Property="Template">
@@ -156,6 +158,121 @@
         <StackPanel Orientation="Horizontal">
             <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
                 <Path Data="{DynamicResource NagiIconPencil}" Style="{DynamicResource NagiIconStyle}"
+                      Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+            </Grid>
+            <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
+        </StackPanel>
+    </DataTemplate>
+
+    <Style x:Key="NagiImagePickerButtonStyle" TargetType="Button">
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+        <Setter Property="Margin" Value="5,2" />
+        <Setter Property="Padding" Value="17,7" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiPillRadius}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <Border x:Name="Ring" Margin="-3" CornerRadius="{DynamicResource NagiPillRadius}"
+                                BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="3"
+                                Visibility="Collapsed" IsHitTestVisible="False" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="NagiImagePickerMatchStyle" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+        <Setter Property="Margin" Value="0,2,9,2" />
+        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Fill" Background="Transparent"
+                            CornerRadius="{DynamicResource NagiPillRadius}" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="NagiImagePickerGalleryStyle" TargetType="Button" BasedOn="{StaticResource NagiImagePickerButtonStyle}">
+        <Setter Property="Margin" Value="5" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="NagiImagePickerArtworkFocusStyle" TargetType="Border">
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="BorderThickness" Value="3" />
+        <Setter Property="CornerRadius" Value="{DynamicResource NagiCornerRadiusInner}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="NagiImagePickerArtStyle" TargetType="Button" BasedOn="{StaticResource NagiImagePickerButtonStyle}">
+        <Setter Property="Margin" Value="5" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Frame" Background="Transparent"
+                            BorderBrush="Transparent" BorderThickness="3"
+                            CornerRadius="{DynamicResource NagiCornerRadiusInner}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource NagiFocusBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Geometry x:Key="NagiIconImage">M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M11 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0z M21 16l-5-5L6 21</Geometry>
+
+    <DataTemplate x:Key="NagiEditImagesMenuTemplate">
+        <StackPanel Orientation="Horizontal">
+            <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
+                <Path Data="{DynamicResource NagiIconImage}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
             <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />

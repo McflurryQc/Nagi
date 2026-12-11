@@ -740,7 +740,7 @@ namespace Nagi.Core
 
             if (action == GameMenuName)
             {
-                if (playnite.OpenGameMenu(game.Id)) Focus();
+                playnite.OpenGameMenu(game.Id, Focus);
                 NagiLog.Info("Game page: game menu of " + game.Name);
                 return;
             }
