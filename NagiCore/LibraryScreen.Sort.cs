@@ -10,7 +10,7 @@ using Playnite.SDK.Models;
 
 namespace Nagi.Core
 {
-    // Start opens the sort list over Library. The chosen order is Playnite's own, except HowLongToBeat, a custom sort Nagi
+    // Holding View opens the sort list over Library. The chosen order is Playnite's own, except HowLongToBeat, a custom sort Nagi
     // keeps on Playnite's list: Playnite drops it whenever it sorts again (a filter applied, a game changed), so it is put
     // back each time.
     public sealed partial class LibraryScreen
@@ -80,7 +80,7 @@ namespace Nagi.Core
 
         private void OpenSort()
         {
-            if (model.SortOptions.Count == 0) return;
+            if (model.SortOpen || model.SortOptions.Count == 0) return;
             sortIndex = Math.Max(0, model.SortOptions.ToList().FindIndex(o => o.IsCurrent));
             model.SortOpen = true;
             list.Dispatcher.BeginInvoke(new Action(FocusSortOption), DispatcherPriority.Loaded);

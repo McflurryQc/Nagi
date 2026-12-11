@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Windows;
 using Nagi.Core;
 using Xunit;
 
@@ -57,8 +58,8 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(HintPlace.Library, "A Open", "X Game settings", "Y Search", "LB RB Filters", "⧉ Sort")]
-        [InlineData(HintPlace.LibraryEmpty, "LB RB Filters", "⧉ Sort")]
+        [InlineData(HintPlace.Library, "A Open", "X Search", "Y Game settings", "LB RB Filters", "⧉ Home / hold to sort")]
+        [InlineData(HintPlace.LibraryEmpty, "X Search", "LB RB Filters", "⧉ Home / hold to sort")]
         [InlineData(HintPlace.Friends, "A Open", "X Message", "⧉ Home")]
         [InlineData(HintPlace.Trophies, "A Open", "⧉ Sort")]
         [InlineData(HintPlace.AchievementsPage, "A Details", "X Game page", "⧉ Show", "B Back")]
@@ -73,9 +74,9 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(true, false, "A Play", "X Details", "LB RB Shelves", "⧉ Library")]
-        [InlineData(true, true, "A Resume", "X Details", "LB RB Shelves", "⧉ Library")]
-        [InlineData(false, false, "A Install", "X Details", "LB RB Shelves", "⧉ Library")]
+        [InlineData(true, false, "A Play", "X Details", "Y Game settings", "LB RB Shelves", "⧉ Library")]
+        [InlineData(true, true, "A Resume", "X Details", "Y Game settings", "LB RB Shelves", "⧉ Library")]
+        [InlineData(false, false, "A Install", "X Details", "Y Game settings", "LB RB Shelves", "⧉ Library")]
         public void HomeShelfHintsFollowTheSelectedGame(bool installed, bool running, params string[] expected)
         {
             var game = new HomeGame(new Playnite.SDK.Models.Game { IsInstalled = installed, IsRunning = running }, _ => null);
@@ -95,9 +96,34 @@ namespace Nagi.Core.Tests
         [Fact]
         public void EmptyLibraryHintsUseTheChosenButtonStyle()
         {
-            var filter = HintSets.For(HintPlace.LibraryEmpty, ButtonStyle.PlayStation)[0];
+            var filter = HintSets.For(HintPlace.LibraryEmpty, ButtonStyle.PlayStation).Single(h => h.Label == "Filters");
             Assert.Equal("L1", filter.Key);
             Assert.Equal("R1", filter.SecondKey);
+        }
+
+        [Theory]
+        [InlineData(HintPlace.Library, MotionStyle.Fluid, 0.5)]
+        [InlineData(HintPlace.LibraryEmpty, MotionStyle.Reduced, 1.0)]
+        public void HoldProgressOnlyAffectsTheLibraryViewHint(HintPlace place, MotionStyle motion, double visibleFraction)
+        {
+            var resources = new ResourceDictionary();
+            var bar = new HintBar(resources, new LiveState());
+            bar.Apply(new NagiSettings { ButtonStyle = ButtonStyle.Nintendo, Motion = motion });
+            bar.Show(place);
+            var hints = (HintList)resources["NagiHints"];
+            var view = hints.OfType<Hint>().Single(hint => hint.HoldButton == PadButton.View);
+            Assert.Equal("−", view.Key);
+            Assert.Null(view.HoldDash);
+
+            bar.SetHoldProgress(PadButton.View, 0.5);
+            Assert.Equal(visibleFraction, view.HoldDash[0] / view.HoldDash[1], 6);
+            Assert.All(hints.OfType<Hint>().Where(hint => hint != view), hint => Assert.Null(hint.HoldDash));
+
+            bar.SetHoldProgress(PadButton.View, 0);
+            Assert.Null(view.HoldDash);
+            bar.Show(HintPlace.HomeShelf, nextAction: "Play");
+            bar.SetHoldProgress(PadButton.View, 0.5);
+            Assert.All(hints.OfType<Hint>(), hint => Assert.Null(hint.HoldDash));
         }
 
         [Fact]

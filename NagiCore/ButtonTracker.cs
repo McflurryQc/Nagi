@@ -34,20 +34,32 @@ namespace Nagi.Core
     // source event was taken by Nagi, so its own copy can be kept from Playnite.
     public sealed class ButtonTracker
     {
+        private const int ViewHoldMs = 600;
+
         private sealed class Held
         {
             public InputSource Source;
             public double Since;
             public bool Taken;
             public int Repeats;
+            public bool ViewGesture;
+            public bool ViewResolved;
         }
 
         private readonly Dictionary<PadButton, Held> held = new Dictionary<PadButton, Held>();
         private readonly Func<NagiInput, bool> deliver;
 
-        public ButtonTracker(Func<NagiInput, bool> deliver) => this.deliver = deliver;
+        private readonly Func<bool> canHoldView;
+
+        public ButtonTracker(Func<NagiInput, bool> deliver, Func<bool> canHoldView = null)
+        {
+            this.deliver = deliver;
+            this.canHoldView = canHoldView;
+        }
 
         public bool AnyHeld => held.Count > 0;
+
+        internal event Action<PadButton, double> HoldProgressChanged;
 
         public bool Down(PadButton button, InputSource source, double nowMs)
         {
@@ -56,7 +68,8 @@ namespace Nagi.Core
 
             var state = new Held { Source = source, Since = nowMs };
             held[button] = state;
-            state.Taken = deliver(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Press, source));
+            state.ViewGesture = button == PadButton.View && canHoldView?.Invoke() == true;
+            state.Taken = state.ViewGesture || deliver(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Press, source));
             return state.Taken;
         }
 
@@ -65,24 +78,28 @@ namespace Nagi.Core
             if (!held.TryGetValue(button, out var state)) return false;
             if (state.Source != source) return state.Taken;
 
-            Tick(nowMs, false);
             held.Remove(button);
-            deliver(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Release, source));
+            if (state.ViewGesture) ResolveView(state, nowMs, released: true);
+            else deliver(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Release, source));
             return state.Taken;
         }
 
-        public void Tick(double nowMs) => Tick(nowMs, true);
-
         // Times are read when an event is handled, so after a slow frame they run late: a release fires no repeats and a
         // late tick fires one, dropping the rest, or a single flick would move several places.
-        private void Tick(double nowMs, bool repeat)
+        public void Tick(double nowMs)
         {
             foreach (var pair in held.ToList())
             {
                 var button = pair.Key;
                 var state = pair.Value;
+                if (state.ViewGesture)
+                {
+                    ResolveView(state, nowMs, released: false);
+                    continue;
+                }
+
                 var heldMs = nowMs - state.Since;
-                if (!repeat || !state.Taken || !ButtonGrammar.Repeats(button)) continue;
+                if (!state.Taken || !ButtonGrammar.Repeats(button)) continue;
                 var due = ButtonGrammar.RepeatsDue(heldMs);
                 if (state.Repeats >= due) continue;
                 state.Repeats = due;
@@ -90,7 +107,36 @@ namespace Nagi.Core
             }
         }
 
+        private void ResolveView(Held state, double nowMs, bool released)
+        {
+            if (state.ViewResolved) return;
+            if (!canHoldView())
+            {
+                state.ViewResolved = true;
+                HoldProgressChanged?.Invoke(PadButton.View, 0);
+                return;
+            }
+
+            var fraction = Math.Max(0, nowMs - state.Since) / ViewHoldMs;
+            var longPress = fraction >= 1;
+            if (!longPress && !released)
+            {
+                HoldProgressChanged?.Invoke(PadButton.View, fraction);
+                return;
+            }
+
+            state.ViewResolved = true;
+            HoldProgressChanged?.Invoke(PadButton.View, 0);
+            var action = longPress ? NagiAction.SortFilter : NagiAction.SwitchScreen;
+            deliver(new NagiInput(PadButton.View, action, InputKind.Press, state.Source));
+        }
+
         // Focus left Playnite: ups would never arrive, so every button counts as let go without acting.
-        public void Forget() => held.Clear();
+        public void Forget()
+        {
+            var pendingHold = held.TryGetValue(PadButton.View, out var view) && view.ViewGesture && !view.ViewResolved;
+            held.Clear();
+            if (pendingHold) HoldProgressChanged?.Invoke(PadButton.View, 0);
+        }
     }
 }

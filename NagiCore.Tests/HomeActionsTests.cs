@@ -41,6 +41,9 @@ namespace Nagi.Core.Tests
         [InlineData(PadButton.X, NagiAction.GameMenu, InputKind.Press, HomeAction.Details)]
         [InlineData(PadButton.X, NagiAction.GameMenu, InputKind.Repeat, null)]
         [InlineData(PadButton.X, NagiAction.GameMenu, InputKind.Release, null)]
+        [InlineData(PadButton.Y, NagiAction.Search, InputKind.Press, HomeAction.GameMenu)]
+        [InlineData(PadButton.Y, NagiAction.Search, InputKind.Repeat, null)]
+        [InlineData(PadButton.Y, NagiAction.Search, InputKind.Release, null)]
         public void ShelfActionsOnlyRunOnPress(PadButton button, NagiAction action, InputKind kind, HomeAction? expected)
         {
             Assert.Equal(expected, HomeActions.ForShelfInput(new NagiInput(button, action, kind, InputSource.Controller)));

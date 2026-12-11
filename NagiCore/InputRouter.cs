@@ -44,7 +44,8 @@ namespace Nagi.Core
 
         public InputRouter(Dispatcher dispatcher)
         {
-            tracker = new ButtonTracker(Deliver);
+            tracker = new ButtonTracker(Deliver, () => CanHoldView?.Invoke() == true);
+            tracker.HoldProgressChanged += (button, progress) => HoldProgressChanged?.Invoke(button, progress);
             timer = new DispatcherTimer(DispatcherPriority.Input, dispatcher) { Interval = TimeSpan.FromMilliseconds(10) };
             timer.Tick += (s, e) => Tick();
             InputManager.Current.PreProcessInput += OnPreProcessInput;
@@ -56,6 +57,7 @@ namespace Nagi.Core
         // B on any controller, read directly: it arrives whichever window has the focus, so a press Playnite also hears
         // comes twice. Only for screens that act on it while Playnite's window is not active.
         public event Action PadBackPressed;
+        internal event Action<PadButton, double> HoldProgressChanged;
 
         // Around every input offered to the screens; Delivered says whether one took it, after it acted on it.
         public event Action<NagiInput> Delivering;
@@ -84,6 +86,7 @@ namespace Nagi.Core
         public ITextEntry TextEntry { get; set; }
 
         internal Window InputWindow { get; set; }
+        internal Func<bool> CanHoldView { get; set; }
 
         // A modal window of Playnite's takes the releases of the buttons that opened it; they are no longer held.
         public void Forget() => tracker.Forget();

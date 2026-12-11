@@ -475,6 +475,9 @@ Filtres
 Sort
 Trier
 
+Home / hold to sort
+Accueil / maintenir pour trier
+
 Jump
 Aller
 

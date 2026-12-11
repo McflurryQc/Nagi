@@ -356,6 +356,7 @@ namespace Nagi.Core
             {
                 case NagiAction.Confirm: return HomeAction.Main;
                 case NagiAction.GameMenu: return HomeAction.Details;
+                case NagiAction.Search: return HomeAction.GameMenu;
                 default: return null;
             }
         }

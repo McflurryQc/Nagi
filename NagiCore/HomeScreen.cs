@@ -163,13 +163,13 @@ namespace Nagi.Core
             return true;
         }
 
-        public void Focus() => host.Dispatcher.BeginInvoke(new Action(() =>
+        public void Focus(DispatcherPriority priority = DispatcherPriority.Loaded) => host.Dispatcher.BeginInvoke(new Action(() =>
         {
             SlideShelf(false);
             if (model.Games.Count == 0) VisualTree.Named<FrameworkElement>(host, EmptyName)?.Focus();
             else if (onActions) FocusAction(actionIndex);
             else FocusCover(index);
-        }), DispatcherPriority.Loaded);
+        }), priority);
 
         // After a game the shelf's order changes (the game just played comes first); the selection follows the game.
         public void Reload() => Load(model.Selected?.Game.Id, index);
@@ -292,8 +292,7 @@ namespace Nagi.Core
                     }
                     break;
                 case HomeAction.GameMenu:
-                    playnite?.OpenGameMenu(game.Id, () =>
-                        host.Dispatcher.BeginInvoke(new Action(() => FocusAction(actionIndex)), DispatcherPriority.ContextIdle));
+                    playnite?.OpenGameMenu(game.Id, () => Focus(DispatcherPriority.ContextIdle));
                     NagiLog.Info("Home: game menu of " + game.Name);
                     break;
             }
