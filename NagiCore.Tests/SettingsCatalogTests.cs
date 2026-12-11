@@ -159,7 +159,7 @@ namespace Nagi.Core.Tests
 
             Assert.Equal(ButtonStyle.Nintendo, style.Stepped(1));
             Assert.Equal(ButtonStyle.PlayStation, style.Stepped(-1));
-            Assert.Equal(ButtonStyle.Xbox, style.Activated());
+            Assert.Equal(ButtonStyle.Automatic, style.Activated());
         }
 
         [Fact]

@@ -5,6 +5,58 @@ using Xunit;
 
 namespace Nagi.Core.Tests
 {
+    public class AutomaticHintTests
+    {
+        [Theory]
+        [InlineData("DualSense Wireless Controller", null, ButtonStyle.PlayStation)]
+        [InlineData("Wireless Controller", @"\\?\HID#VID_054C&PID_09CC", ButtonStyle.PlayStation)]
+        [InlineData("Pro Controller", @"\\?\hid#vid_057e&pid_2009", ButtonStyle.Nintendo)]
+        [InlineData("Nintendo Switch Pro Controller", null, ButtonStyle.Nintendo)]
+        [InlineData("Xbox 360 Controller", null, ButtonStyle.Xbox)]
+        [InlineData(null, null, ButtonStyle.Xbox)]
+        public void ControllerFamilyFollowsTheReportedDevice(string name, string path, ButtonStyle style)
+        {
+            Assert.Equal(style, InputPrompts.ControllerStyle(name, path));
+        }
+
+        [Fact]
+        public void AutomaticUpdatesPublishedPromptsAndKeepsAnActiveHold()
+        {
+            var resources = new ResourceDictionary();
+            var bar = new HintBar(resources, new LiveState());
+            bar.Show(HintPlace.Library);
+            bar.SetHoldProgress(PadButton.View, 0.5);
+            bar.ObserveInput(null);
+
+            var hints = Assert.IsType<HintList>(resources["NagiHints"]);
+            var view = hints.OfType<Hint>().Single(item => item.HoldButton == PadButton.View);
+            Assert.Equal("V", view.Key);
+            Assert.NotNull(view.HoldDash);
+            Assert.Equal("V", resources["NagiKeyView"]);
+
+            bar.ObserveInput(ButtonStyle.PlayStation);
+            Assert.Equal("✕", resources["NagiKeyA"]);
+            bar.ObserveInput(ButtonStyle.Nintendo);
+            Assert.Equal("ZL", resources["NagiKeyLT"]);
+            bar.Apply(new NagiSettings { ButtonStyle = ButtonStyle.Xbox });
+            bar.ObserveInput(null);
+            Assert.Equal("A", resources["NagiKeyA"]);
+            bar.Apply(new NagiSettings());
+            Assert.Equal("M", resources["NagiKeyX"]);
+        }
+
+        [Fact]
+        public void KeyboardCapsMatchTheRoutesTheyAdvertise()
+        {
+            var buttons = new[] { PadButton.X, PadButton.Y, PadButton.LB, PadButton.RB, PadButton.View, PadButton.R3 };
+            foreach (var button in buttons)
+            {
+                var key = (System.Windows.Input.Key)System.Enum.Parse(typeof(System.Windows.Input.Key), ButtonLabels.For(button, null));
+                Assert.Equal(button, ButtonGrammar.FromKey(key, System.Windows.Input.ModifierKeys.None));
+            }
+        }
+    }
+
     public class HintTests
     {
         [Fact]

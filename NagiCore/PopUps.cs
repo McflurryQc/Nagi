@@ -12,7 +12,7 @@ using System.Windows.Threading;
 
 namespace Nagi.Core
 {
-    public sealed class PopUp
+    public sealed class PopUp : Observable
     {
         public PopUp(string key, FriendFace face, string title, string line, PadButton button = PadButton.None, string action = null, Action act = null)
         {
@@ -34,7 +34,8 @@ namespace Nagi.Core
         public PadButton Button { get; }
         public string ActionLabel { get; }
         public Action Act { get; }
-        public string ButtonCap { get; set; }
+        private string buttonCap;
+        public string ButtonCap { get => buttonCap; set => Set(ref buttonCap, value); }
         public bool HasAction => Button != PadButton.None;
     }
 
@@ -108,10 +109,10 @@ namespace Nagi.Core
         public bool Show(PopUp popUp)
         {
             if (host == null || !InFront()) return false;
-            if (popUp.HasAction) popUp.ButtonCap = host.TryFindResource("NagiKey" + popUp.Button) as string;
             if (ChangesInPlace(Showing, popUp))
             {
                 shown = popUp;
+                RefreshHint();
                 host.Content = popUp;
                 stay.Stop();
                 stay.Start();
@@ -137,6 +138,11 @@ namespace Nagi.Core
         public bool Owns(PadButton button) => TakesButton(Showing, button);
 
         private PopUp Showing => showing && !leaving ? shown : null;
+
+        internal void RefreshHint()
+        {
+            if (shown?.HasAction == true) shown.ButtonCap = host.TryFindResource("NagiKey" + shown.Button) as string;
+        }
 
         public static bool ChangesInPlace(PopUp onScreen, PopUp next) => onScreen != null && onScreen.Key == next.Key;
 
@@ -165,6 +171,7 @@ namespace Nagi.Core
             showing = true;
             leaving = false;
             shown = next;
+            RefreshHint();
             host.Content = next;
             host.Visibility = Visibility.Visible;
             host.Dispatcher.BeginInvoke(new Action(() => Animate(true)), DispatcherPriority.Loaded);

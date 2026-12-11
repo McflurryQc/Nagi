@@ -121,6 +121,9 @@ namespace Nagi.Core
                 Margin = new Thickness(16, 4, 16, 14)
             };
             capsContent.Children.Remove(glyph);
+            glyph.ContentTemplate = null;
+            glyph.SetResourceReference(FrameworkElement.StyleProperty, "NagiKeyCapStyle");
+            glyph.SetResourceReference(ContentControl.ContentProperty, "NagiKeyKeyboardPaste");
             hint.Children.Add(glyph);
             hint.Children.Add(label);
             panel.Children.Add(hint);
@@ -137,6 +140,7 @@ namespace Nagi.Core
             Grid.SetColumnSpan(pasteKey, 2);
             keys.Children.Add(pasteKey);
             capsShortcut.Command = paste;
+            window.InputBindings.Add(new KeyBinding(paste, Key.V, ModifierKeys.Control));
         }
 
         private static void OnWindowLoaded(object sender, RoutedEventArgs args)

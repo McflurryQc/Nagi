@@ -693,7 +693,7 @@
                     <Grid>
                         <Border Height="64" CornerRadius="32" Padding="12,0,36,0" Background="{DynamicResource NagiInkBrush}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource NagiBackgroundBrush}">
+                                <Border MinWidth="38" Height="38" CornerRadius="19" Padding="8,0" Background="{DynamicResource NagiBackgroundBrush}">
                                     <TextBlock Text="{DynamicResource NagiKeyA}" FontFamily="{DynamicResource NagiFont}" FontSize="16"
                                                FontWeight="ExtraBold" Foreground="{DynamicResource NagiInkBrush}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -3776,7 +3776,7 @@
                                 <Grid>
                                     <Border Height="64" CornerRadius="32" Padding="12,0,36,0" Background="{DynamicResource NagiInkBrush}">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource NagiBackgroundBrush}">
+                                            <Border MinWidth="38" Height="38" CornerRadius="19" Padding="8,0" Background="{DynamicResource NagiBackgroundBrush}">
                                                 <TextBlock Text="{DynamicResource NagiKeyA}" FontSize="16" FontWeight="ExtraBold" Foreground="{DynamicResource NagiInkBrush}"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Border>

@@ -425,6 +425,27 @@ Style des boutons
 The button names in hints.
 Le nom des boutons dans les indications.
 
+Automatic
+Automatique
+
+Enter
+Entrée
+
+Esc
+Échap
+
+PgUp
+Pg préc.
+
+PgDn
+Pg suiv.
+
+Tab
+Tab
+
+Ctrl+V
+Ctrl+V
+
 Xbox
 Xbox
 

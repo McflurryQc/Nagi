@@ -82,7 +82,7 @@ namespace Nagi.Core
 
         private readonly LiveState live;
         private readonly MusicHold music;
-        private readonly Func<ButtonStyle> style;
+        private readonly Func<ButtonStyle?> style;
         private DispatcherTimer clock;
         private DispatcherTimer barHide;
         private DispatcherTimer openWatch;
@@ -96,7 +96,7 @@ namespace Nagi.Core
         private bool opened;
         private bool paused;
 
-        public TrailerPlayer(LiveState live, MusicHold music, Func<ButtonStyle> style)
+        public TrailerPlayer(LiveState live, MusicHold music, Func<ButtonStyle?> style)
         {
             this.live = live;
             this.music = music;
@@ -269,7 +269,7 @@ namespace Nagi.Core
             }
             catch (InvalidOperationException) { }
             model.Failed = true;
-            model.Hints = HintSets.For(HintPlace.TrailerFailed, style());
+            RefreshHints();
             failClose.Start();
         }
 
@@ -298,10 +298,17 @@ namespace Nagi.Core
             ShowTime();
         }
 
+        internal void RefreshHints()
+        {
+            if (model == null) return;
+            var place = model.Failed ? HintPlace.TrailerFailed : paused ? HintPlace.TrailerPaused : HintPlace.Trailer;
+            model.Hints = HintSets.For(place, style());
+        }
+
         private void ShowBar()
         {
             if (model == null) return;
-            model.Hints = HintSets.For(paused ? HintPlace.TrailerPaused : HintPlace.Trailer, style());
+            RefreshHints();
             model.BarShown = true;
             barHide.Stop();
             if (!paused) barHide.Start();
