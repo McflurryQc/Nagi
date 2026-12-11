@@ -325,14 +325,20 @@ namespace Nagi.Core
         }
     }
 
-    public enum HomeAction { Main, Details, Trailer, GameMenu }
+    public enum HomeAction { Main, Details, Trailer, Achievements, GameMenu }
 
     public static class HomeActions
     {
         private static readonly HomeAction[] WithTrailer = { HomeAction.Main, HomeAction.Details, HomeAction.Trailer, HomeAction.GameMenu };
-        private static readonly HomeAction[] WithoutTrailer = { HomeAction.Main, HomeAction.Details, HomeAction.GameMenu };
+        private static readonly HomeAction[] WithAchievements = { HomeAction.Main, HomeAction.Details, HomeAction.Achievements, HomeAction.GameMenu };
+        private static readonly HomeAction[] WithTrailerAndAchievements = { HomeAction.Main, HomeAction.Details, HomeAction.Trailer, HomeAction.Achievements, HomeAction.GameMenu };
+        private static readonly HomeAction[] Basic = { HomeAction.Main, HomeAction.Details, HomeAction.GameMenu };
 
-        public static HomeAction[] For(bool hasTrailer) => hasTrailer ? WithTrailer : WithoutTrailer;
+        public static HomeAction[] For(bool hasTrailer, bool hasAchievements)
+        {
+            if (hasTrailer) return hasAchievements ? WithTrailerAndAchievements : WithTrailer;
+            return hasAchievements ? WithAchievements : Basic;
+        }
 
         public static string NameOf(HomeAction action)
         {
@@ -340,6 +346,7 @@ namespace Nagi.Core
             {
                 case HomeAction.Details: return "NagiHomeDetails";
                 case HomeAction.Trailer: return "NagiHomeTrailer";
+                case HomeAction.Achievements: return "NagiHomeAchievements";
                 case HomeAction.GameMenu: return "NagiHomeGameMenu";
                 default: return "NagiHomeMainAction";
             }

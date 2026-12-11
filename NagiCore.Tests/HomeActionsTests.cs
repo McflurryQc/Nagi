@@ -21,17 +21,19 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void TheMainActionComesFirstThenDetailsThenTrailerThenGameSettings()
+        public void TheOptionalActionsKeepTheirOrderBeforeGameSettings()
         {
-            Assert.Equal(new[] { HomeAction.Main, HomeAction.Details, HomeAction.Trailer, HomeAction.GameMenu }, HomeActions.For(true));
-            Assert.Equal(new[] { HomeAction.Main, HomeAction.Details, HomeAction.GameMenu }, HomeActions.For(false));
+            Assert.Equal(new[] { HomeAction.Main, HomeAction.Details, HomeAction.Trailer, HomeAction.Achievements, HomeAction.GameMenu }, HomeActions.For(true, true));
+            Assert.Equal(new[] { HomeAction.Main, HomeAction.Details, HomeAction.Achievements, HomeAction.GameMenu }, HomeActions.For(false, true));
+            Assert.Equal(new[] { HomeAction.Main, HomeAction.Details, HomeAction.Trailer, HomeAction.GameMenu }, HomeActions.For(true, false));
+            Assert.Equal(new[] { HomeAction.Main, HomeAction.Details, HomeAction.GameMenu }, HomeActions.For(false, false));
         }
 
         [Fact]
         public void EachActionHasTheNameTheThemeUses()
         {
-            Assert.Equal(new[] { "NagiHomeMainAction", "NagiHomeDetails", "NagiHomeTrailer", "NagiHomeGameMenu" },
-                HomeActions.For(true).Select(HomeActions.NameOf));
+            Assert.Equal(new[] { "NagiHomeMainAction", "NagiHomeDetails", "NagiHomeTrailer", "NagiHomeAchievements", "NagiHomeGameMenu" },
+                HomeActions.For(true, true).Select(HomeActions.NameOf));
         }
 
         [Theory]

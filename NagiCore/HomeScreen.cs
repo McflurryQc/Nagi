@@ -74,7 +74,7 @@ namespace Nagi.Core
         private readonly RunningGames running;
         private PlayniteMain playnite;
         private bool onActions;
-        private int actionIndex;
+        private HomeAction focusedAction;
         private readonly Func<NagiSettings> settings;
         private HltbReader hltb;
         private List<ShelfTab> tabs = new List<ShelfTab>();
@@ -108,6 +108,7 @@ namespace Nagi.Core
 
         // Details opens Playnite's own view; the shell gives focus back when it closes.
         public event Action HandedToPlaynite;
+        public event Action<Guid> AchievementsRequested;
 
         public TrailerPlayer Trailer { get; set; }
 
@@ -167,9 +168,12 @@ namespace Nagi.Core
         {
             SlideShelf(false);
             if (model.Games.Count == 0) VisualTree.Named<FrameworkElement>(host, EmptyName)?.Focus();
-            else if (onActions) FocusAction(actionIndex);
+            else if (onActions) FocusAction(focusedAction);
             else FocusCover(index);
         }), priority);
+
+        internal void FocusAchievements() => host.Dispatcher.BeginInvoke(
+            new Action(() => FocusAction(HomeAction.Achievements)), DispatcherPriority.Loaded);
 
         // After a game the shelf's order changes (the game just played comes first); the selection follows the game.
         public void Reload() => Load(model.Selected?.Game.Id, index);
@@ -209,8 +213,7 @@ namespace Nagi.Core
             {
                 if (input.Kind == InputKind.Press && model.Games.Count > 0)
                 {
-                    actionIndex = 0;
-                    FocusAction(actionIndex);
+                    FocusAction(HomeAction.Main);
                 }
 
                 return true;
@@ -238,8 +241,10 @@ namespace Nagi.Core
             {
                 case NagiAction.MoveLeft:
                 case NagiAction.MoveRight:
-                    actionIndex = Math.Max(0, Math.Min(Actions.Length - 1, actionIndex + (input.Action == NagiAction.MoveRight ? 1 : -1)));
-                    FocusAction(actionIndex);
+                    var actions = Actions;
+                    var at = Array.IndexOf(actions, focusedAction);
+                    var next = at + (input.Action == NagiAction.MoveRight ? 1 : -1);
+                    FocusAction(actions[Math.Max(0, Math.Min(actions.Length - 1, next))]);
                     break;
                 case NagiAction.MoveDown:
                     FocusCover(index);
@@ -248,23 +253,21 @@ namespace Nagi.Core
                     if (press) FocusCover(index);
                     break;
                 case NagiAction.Confirm:
-                    if (press) Activate(Actions[Math.Min(actionIndex, Actions.Length - 1)]);
+                    if (press && Actions.Contains(focusedAction)) Activate(focusedAction);
                     break;
             }
 
             return true;
         }
 
-        // The actions of the game whose text shows: Trailer only when it has one.
-        private HomeAction[] Actions => HomeActions.For(model.Info?.TrailerPath != null);
+        private HomeAction[] Actions => HomeActions.For(model.Info?.TrailerPath != null, model.Info?.HasAchievements == true);
 
         private int ActionAt(string name) => Array.FindIndex(Actions, action => HomeActions.NameOf(action) == name);
 
-        private void FocusAction(int at)
+        private void FocusAction(HomeAction action)
         {
-            var actions = Actions;
-            actionIndex = Math.Max(0, Math.Min(actions.Length - 1, at));
-            VisualTree.Named<Control>(host, HomeActions.NameOf(actions[actionIndex]))?.Focus();
+            focusedAction = Actions.Contains(action) ? action : HomeAction.Main;
+            VisualTree.Named<Control>(host, HomeActions.NameOf(focusedAction))?.Focus();
         }
 
         private void Activate(HomeAction action)
@@ -287,9 +290,11 @@ namespace Nagi.Core
                     var trailer = model.Info?.TrailerPath;
                     if (trailer != null && Trailer != null)
                     {
-                        var at = actionIndex;
-                        Trailer.Open(trailer, game.Name, () => FocusAction(at));
+                        Trailer.Open(trailer, game.Name, () => FocusAction(HomeAction.Trailer));
                     }
+                    break;
+                case HomeAction.Achievements:
+                    if (model.Info?.HasAchievements == true) AchievementsRequested?.Invoke(model.Info.Game.Id);
                     break;
                 case HomeAction.GameMenu:
                     playnite?.OpenGameMenu(game.Id, () => Focus(DispatcherPriority.ContextIdle));
@@ -303,8 +308,8 @@ namespace Nagi.Core
             if (!(e.OriginalSource is FrameworkElement element)) return;
             var at = ActionAt(element.Name);
             if (at < 0) return;
-            actionIndex = at;
-            Activate(Actions[at]);
+            focusedAction = Actions[at];
+            Activate(focusedAction);
         }
 
         private void EndHeldMove(NagiInput input)
@@ -646,7 +651,7 @@ namespace Nagi.Core
             if (!(e.OriginalSource is FrameworkElement element)) return;
             var action = ActionAt(element.Name);
             onActions = action >= 0;
-            if (onActions) actionIndex = action;
+            if (onActions) focusedAction = Actions[action];
             if (!(element.DataContext is HomeGame game)) return;
             var focused = model.Games.IndexOf(game);
             if (focused >= 0 && focused != index) Select(focused, false);

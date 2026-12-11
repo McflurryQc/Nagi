@@ -55,6 +55,7 @@ namespace Nagi.Core
         private SteamSignInScreen signIn;
         private ChatScreen chat;
         private TrophiesScreen trophies;
+        private Action returnFromAchievements;
         private StoreScreen store;
         private ActivityScreen activity;
 
@@ -177,11 +178,47 @@ namespace Nagi.Core
             trophies = trophiesScreen;
             refresh[NagiScreen.Trophies] = trophies.RefreshAfterSwitch;
             trophies.FocusMoved += ShowHints;
+            home.AchievementsRequested += gameId => OpenAchievements(gameId, home.FocusAchievements);
+            trophies.PageClosed += () =>
+            {
+                var restore = returnFromAchievements;
+                returnFromAchievements = null;
+                restore?.Invoke();
+            };
             trophies.GameRequested += (gameId, _) =>
             {
                 if (playnite == null) return;
                 page.OpenNextOn(GamePageTab.Overview, null);
                 if (playnite.OpenDetails(gameId)) restoreOnActivate = true;
+            };
+        }
+
+        private void OpenAchievements(Guid gameId, Action afterClose)
+        {
+            if (trophies?.CanOpenGame != true)
+            {
+                afterClose?.Invoke();
+                return;
+            }
+
+            var previous = Current;
+            var reopenPage = page.IsOpen ? page.RememberForReopen(gameId) : null;
+            if (reopenPage != null) playnite.CloseDetails();
+            if (Current != NagiScreen.Trophies) Show(NagiScreen.Trophies, 0);
+
+            if (!trophies.OpenGame(gameId))
+            {
+                if (Current != previous) Show(previous, 0);
+                reopenPage?.Invoke();
+                afterClose?.Invoke();
+                return;
+            }
+
+            returnFromAchievements = () =>
+            {
+                if (Current != previous) Show(previous, 0);
+                reopenPage?.Invoke();
+                afterClose?.Invoke();
             };
         }
 
@@ -275,6 +312,8 @@ namespace Nagi.Core
             if (playnite != null)
             {
                 playnite.EditImages = EditImages;
+                playnite.CanOpenAchievements = () => trophies?.CanOpenGame == true;
+                playnite.OpenAchievements = OpenAchievements;
                 playnite.GameMenuInput = input;
                 playnite.SearchClosed += input.Forget;
                 playnite.GameMenuClosed += () =>
@@ -356,6 +395,7 @@ namespace Nagi.Core
         private void Show(NagiScreen screen, int direction)
         {
             if (screen == NagiScreen.Home && !homeReady) return;
+            returnFromAchievements = null;
             prewarm?.Stop();
             CancelRefresh();
             store?.CloseFriendPage();

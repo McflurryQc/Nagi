@@ -682,6 +682,7 @@
     <sys:String x:Key="NagiSayDetails">Details</sys:String>
     <sys:String x:Key="NagiSayGameSettings">Game settings</sys:String>
     <sys:String x:Key="NagiSayTrailer">Trailer</sys:String>
+    <sys:String x:Key="NagiSayAchievements">Achievements</sys:String>
     <sys:String x:Key="NagiSayHome">Home</sys:String>
     <sys:String x:Key="NagiSayThemePreviewNote">Moving previews a theme; choose one, then customize it.</sys:String>
     <sys:String x:Key="NagiSayHowLongToBeat">HOW LONG TO BEAT</sys:String>
