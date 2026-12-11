@@ -93,7 +93,7 @@ namespace Nagi.Core.Tests
             "Music", "Themes", "Edit profile", "Palette, accent, corners", "Update library", "Find new and removed games", "Pause", "Track",
             "Switch profile", "Return to game", "Close game", "Volume", "Output", "Nagi settings", "Look, screens, controls",
             "Playnite settings", "Audio, input, libraries", "Sleep", "Restart", "Shut down", "Desktop", "Exit Playnite", "Cancel", "Exit stream", "OK",
-            "Open game page", "Installed [game]", "Mute", "Unmute", "Invisible", "Not signed in", "Sign out", "Reply", "Other shops", "Keyshops", "Lowest ever",
+            "Open game page", "Open Store page", "Installed [game]", "Mute", "Unmute", "Invisible", "Not signed in", "Sign out", "Reply", "Other shops", "Keyshops", "Lowest ever",
             "Streaming", "Connection", "Setup needed",
             "Checking Vibepollo…", "Not streaming", "Multiple devices connected", "Streaming device could not be identified",
             "Vibepollo rejected the token", "Vibepollo certificate needs checking", "Vibepollo client list could not be read",

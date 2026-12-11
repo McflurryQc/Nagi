@@ -92,13 +92,16 @@ namespace Nagi.Core
         {
             Name = game.Name;
             Line = FriendsText.Hours(game.TwoWeeksMinutes);
+            AppId = game.AppId;
             GameId = gameId;
         }
 
         public string Name { get; }
         public string Line { get; }
+        public int AppId { get; }
         public Guid? GameId { get; }
         public bool InLibrary => GameId.HasValue;
+        public bool CanOpen => InLibrary || AppId > 0;
         public bool ShowName => Picture == null;
         public bool IsFocused { get => isFocused; internal set => Set(ref isFocused, value); }
 
@@ -164,16 +167,17 @@ namespace Nagi.Core
             get => recent;
             set
             {
-                var previousGame = FocusedGameId;
+                var previous = FocusedGame;
                 if (HasGameFocused) recent[focusIndex].IsFocused = false;
                 recent = value;
 
                 var next = -1;
                 for (var i = 0; i < recent.Count; i++)
                 {
-                    if (!recent[i].InLibrary) continue;
+                    if (!recent[i].CanOpen) continue;
                     if (next < 0) next = i;
-                    if (recent[i].GameId != previousGame) continue;
+                    if (previous == null || (previous.AppId > 0
+                        ? recent[i].AppId != previous.AppId : recent[i].GameId != previous.GameId)) continue;
                     next = i;
                     break;
                 }
@@ -187,9 +191,10 @@ namespace Nagi.Core
         public bool HasRecent => recent.Count > 0;
         public int FocusIndex => focusIndex;
         public bool HasGameFocused => focusIndex >= 0;
-        public Guid? FocusedGameId => HasGameFocused ? recent[focusIndex].GameId : null;
+        public RecentGameRow FocusedGame => HasGameFocused ? recent[focusIndex] : null;
         public HintPlace HintPlace => Failed ? HintPlace.FriendProfileFailed
-            : HasGameFocused ? HintPlace.FriendProfileGame : HintPlace.FriendProfile;
+            : !HasGameFocused ? HintPlace.FriendProfile
+            : FocusedGame.InLibrary ? HintPlace.FriendProfileGame : HintPlace.FriendProfileStoreGame;
 
         public void MoveFocus(bool down)
         {
@@ -197,7 +202,7 @@ namespace Nagi.Core
             var direction = down ? 1 : -1;
             for (var i = focusIndex + direction; i >= 0 && i < recent.Count; i += direction)
             {
-                if (!recent[i].InLibrary) continue;
+                if (!recent[i].CanOpen) continue;
                 recent[focusIndex].IsFocused = false;
                 SetFocus(i);
                 return;
@@ -349,6 +354,7 @@ namespace Nagi.Core
         public event Action<ulong> ChatRequested;
 
         public event Action<Guid> GameRequested;
+        public event Action<RecentGameRow> StoreGameRequested;
 
         public event Action FocusMoved;
 
@@ -526,6 +532,7 @@ namespace Nagi.Core
             if (action == NagiAction.MoveUp || action == NagiAction.MoveDown)
             {
                 profile.MoveFocus(action == NagiAction.MoveDown);
+                FocusMoved?.Invoke();
                 return;
             }
 
@@ -546,7 +553,11 @@ namespace Nagi.Core
                         FillProfile(profile);
                         FocusMoved?.Invoke();
                     }
-                    else if (profile.FocusedGameId is Guid gameId) GameRequested?.Invoke(gameId);
+                    else if (profile.FocusedGame is RecentGameRow game)
+                    {
+                        if (game.GameId is Guid gameId) GameRequested?.Invoke(gameId);
+                        else StoreGameRequested?.Invoke(game);
+                    }
                     break;
             }
         }

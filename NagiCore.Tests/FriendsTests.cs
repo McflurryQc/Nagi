@@ -452,20 +452,22 @@ namespace Nagi.Core.Tests
             model.SetTiles(FriendOrder.Sort(friends).Select(friend => new FriendTile(friend, new FriendFace(friend, null), DateTime.Now)));
 
         [Fact]
-        public void ProfileFocusSkipsGamesOutsideTheLibrary()
+        public void ProfileFocusMovesBetweenStoreAndLibraryGamesAndSkipsRowsWithoutADestination()
         {
             var profile = new FriendProfileView(null)
             {
-                Recent = new[] { ProfileRow(), ProfileRow(Guid.NewGuid()), ProfileRow(), ProfileRow(Guid.NewGuid()), ProfileRow() }
+                Recent = new[] { ProfileRow(), ProfileRow(appId: 101), ProfileRow(), ProfileRow(Guid.NewGuid(), 102), ProfileRow() }
             };
 
             Assert.Equal(1, profile.FocusIndex);
             Assert.True(profile.HasGameFocused);
             Assert.True(profile.Recent[1].IsFocused);
+            Assert.Equal(HintPlace.FriendProfileStoreGame, profile.HintPlace);
 
             profile.MoveFocus(true);
             profile.MoveFocus(true);
             Assert.Equal(3, profile.FocusIndex);
+            Assert.Equal(HintPlace.FriendProfileGame, profile.HintPlace);
             Assert.Same(profile.Recent[3], Assert.Single(profile.Recent, row => row.IsFocused));
 
             profile.MoveFocus(false);
@@ -475,7 +477,7 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void AProfileWithoutLibraryGamesHasOnlyMessageAndBackHints()
+        public void AProfileWithoutActionableGamesHasOnlyMessageAndBackHints()
         {
             var profile = new FriendProfileView(null) { Recent = new[] { ProfileRow() } };
 
@@ -499,10 +501,11 @@ namespace Nagi.Core.Tests
             var gameId = Guid.NewGuid();
             var profile = new FriendProfileView(null)
             {
-                Recent = new[] { ProfileRow(Guid.NewGuid()), ProfileRow(), ProfileRow(gameId) }
+                Recent = new[] { ProfileRow(Guid.NewGuid()), ProfileRow(), ProfileRow(gameId, 102) }
             };
             var requested = new List<Guid>();
             screen.GameRequested += requested.Add;
+            screen.StoreGameRequested += _ => Assert.Fail("The Library match should take priority");
 
             screen.HandleProfile(profile, NagiAction.MoveDown, true);
             screen.HandleProfile(profile, NagiAction.Confirm, false);
@@ -513,6 +516,29 @@ namespace Nagi.Core.Tests
             var hints = HintSets.For(profile.HintPlace, ButtonStyle.Xbox);
             Assert.Equal(new[] { "A", "X", "B" }, hints.Select(hint => hint.Key));
             Assert.Equal(new[] { "Open game page", "Message", "Back" }, hints.Select(hint => hint.English));
+        }
+
+        [Fact]
+        public void ConfirmRequestsTheFocusedStoreGame()
+        {
+            var steam = new SteamAccount(null, Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()));
+            var library = new SteamLibraryIndex(() => Array.Empty<Game>(), path => path);
+            var screen = new FriendsScreen(new LiveState(), steam, new FriendsOnGames(steam, library), library);
+            var row = ProfileRow(appId: 102);
+            var profile = new FriendProfileView(null) { Recent = new[] { ProfileRow(appId: 101), row } };
+            var requested = new List<RecentGameRow>();
+            screen.StoreGameRequested += requested.Add;
+            screen.GameRequested += _ => Assert.Fail("The game has no Library match");
+
+            screen.HandleProfile(profile, NagiAction.MoveDown, true);
+            screen.HandleProfile(profile, NagiAction.Confirm, false);
+            screen.HandleProfile(profile, NagiAction.Confirm, true);
+
+            Assert.Same(row, Assert.Single(requested));
+            Assert.Same(row, profile.FocusedGame);
+            var hints = HintSets.For(profile.HintPlace, ButtonStyle.Xbox);
+            Assert.Equal(new[] { "A", "X", "B" }, hints.Select(hint => hint.Key));
+            Assert.Equal(new[] { "Open Store page", "Message", "Back" }, hints.Select(hint => hint.English));
         }
 
         [Fact]
@@ -537,12 +563,11 @@ namespace Nagi.Core.Tests
         public void AProfileRefillKeepsTheSameGameFocusedAtItsNewIndex()
         {
             var first = Guid.NewGuid();
-            var second = Guid.NewGuid();
-            var oldRow = ProfileRow(second);
+            var oldRow = ProfileRow(appId: 102);
             var profile = new FriendProfileView(null) { Recent = new[] { ProfileRow(first), oldRow } };
             profile.MoveFocus(true);
 
-            profile.Recent = new[] { ProfileRow(first), ProfileRow(), ProfileRow(second) };
+            profile.Recent = new[] { ProfileRow(first), ProfileRow(appId: 101), ProfileRow(appId: 102) };
 
             Assert.Equal(2, profile.FocusIndex);
             Assert.False(oldRow.IsFocused);
@@ -555,7 +580,8 @@ namespace Nagi.Core.Tests
             Assert.Equal(-1, profile.FocusIndex);
         }
 
-        private static RecentGameRow ProfileRow(Guid? gameId = null) => new RecentGameRow(new RecentGame(), gameId);
+        private static RecentGameRow ProfileRow(Guid? gameId = null, int appId = 0) =>
+            new RecentGameRow(new RecentGame { AppId = appId }, gameId);
 
         [Fact]
         public void APopUpWaitingWithTheSameKeyGivesWayToTheNewerOne()

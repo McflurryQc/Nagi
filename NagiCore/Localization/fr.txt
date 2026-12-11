@@ -1236,6 +1236,9 @@ DEUX DERNIÈRES SEMAINES
 In your Library
 Dans votre bibliothèque
 
+Open Store page
+Ouvrir la page dans la boutique
+
 Open game page
 Ouvrir la page du jeu
 

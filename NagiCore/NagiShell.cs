@@ -163,6 +163,7 @@ namespace Nagi.Core
                 page.OpenNextOn(GamePageTab.Overview, null);
                 if (playnite.OpenDetails(gameId)) restoreOnActivate = true;
             };
+            friends.StoreGameRequested += game => store?.OpenFromFriend(game);
             signIn.FocusMoved += ShowHints;
             signIn.Closed += approved =>
             {
@@ -189,6 +190,12 @@ namespace Nagi.Core
             store = storeScreen;
             refresh[NagiScreen.Store] = store.RefreshAfterSwitch;
             store.FocusMoved += ShowHints;
+            store.FriendPageClosed += () =>
+            {
+                if (window?.IsActive == true) FocusContent();
+                else restoreOnActivate = true;
+                ShowHints();
+            };
             store.Page.PlayRequested += gameId =>
             {
                 if (playnite == null) return;
@@ -351,6 +358,7 @@ namespace Nagi.Core
             if (screen == NagiScreen.Home && !homeReady) return;
             prewarm?.Stop();
             CancelRefresh();
+            store?.CloseFriendPage();
             Current = screen;
             Publish();
             var delay = direction == 0 ? TimeSpan.Zero : SlideIn(screen, direction);
@@ -422,6 +430,7 @@ namespace Nagi.Core
             else if (sessionCard.IsOpen) hints.Show(HintPlace.SessionCard, false, sessionCard.ActionLabel);
             else if (runningView.IsOpen) hints.Show(HintPlace.RunningGame, false, runningView.ActionLabel);
             else if (page.IsOpen) hints.Show(page.HintPlace, false, page.ActionLabel);
+            else if (store?.IsFromFriends == true) hints.Show(store.HintPlace, false, store.HintAction);
             else if (!OnAchievementsPage && InTopBar()) hints.Show(Battery != null && Battery.IsOpen ? HintPlace.TopBarCard : HintPlace.TopBar);
             else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf,
                 nextAction: home.OnActions ? null : home.ShelfActionLabel);
@@ -471,6 +480,7 @@ namespace Nagi.Core
         private void FocusScreen()
         {
             if (Current == NagiScreen.Home) home.Focus();
+            else if (store?.IsFromFriends == true) store.Focus();
             else if (Current == NagiScreen.Friends) friends?.Focus();
             else if (Current == NagiScreen.Trophies) trophies?.Focus();
             else if (Current == NagiScreen.Store) store?.Focus();
@@ -544,6 +554,7 @@ namespace Nagi.Core
             quickMenu.Close();
             chat?.Close();
             sessionCard.Close();
+            store?.CloseFriendPage();
             if (page.IsOpen) playnite?.CloseDetails();
             if (RunningViewOpen) playnite?.CloseRunningView();
         }
@@ -551,6 +562,7 @@ namespace Nagi.Core
         private bool Handle(NagiInput input)
         {
             if (!ScreenInFront()) return false;
+            if (store?.IsFromFriends == true) return store.Handle(input);
             if (input.Action == NagiAction.SwitchScreen && !InTopBar()
                 && (Current == NagiScreen.Trophies || Current == NagiScreen.Library && library.InSortOrRail))
                 input = new NagiInput(input.Button, NagiAction.SortFilter, input.Kind, input.Source);
