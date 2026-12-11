@@ -111,7 +111,6 @@ namespace Nagi.Core
                 var live = new LiveState();
                 ResourceWriter.Set(app.Resources, "NagiLive", live);
                 appearance = new AppearancePublisher(app.Resources, palettes);
-                NativeFullscreenDialogs.Attach();
                 var streams = new StreamDevices(new StreamDeviceStore(DataDir), app.Dispatcher);
                 motion = new MotionPublisher(app.Resources);
                 appearance.Wallpaper = new WallpaperBackdrop(app.Resources, wallpaperSources.Pictures, motion, async key =>
@@ -126,6 +125,7 @@ namespace Nagi.Core
                 intro = new StartupIntro(live, motion, Settings.Current.StartupLogo);
                 glass = new GlassSurfaces(app.Dispatcher, motion, path => api.Database.GetFullFilePath(path));
                 Input = new InputRouter(app.Dispatcher);
+                NativeFullscreenDialogs.Attach(glass, Input);
                 topBar = new TopBar(app.Resources, live, app.Dispatcher);
                 hints = new HintBar(app.Resources, live);
                 Input.HoldProgressChanged += hints.SetHoldProgress;

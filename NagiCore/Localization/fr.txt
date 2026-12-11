@@ -2465,3 +2465,6 @@ Jaquette carrée
 
 No image changes
 Aucune image modifiée
+
+Paste
+Coller
