@@ -16,13 +16,18 @@ namespace Nagi.Core
     {
         private const string WindowNamespace = "Playnite.FullscreenApp.Windows";
         private const string KeyboardKeysStyle = "TextInputKeysBorder";
+        private static readonly string[] GameMenuPanelStyles =
+        {
+            "GameMenuBorder", "ItemSelectionBorder", "ExtensionsBorder", "MessageBoxBorder",
+            "GameClientsBorder", "SoftwareToolsBorder"
+        };
         private static readonly string[] KeyboardPanelStyles =
         {
             KeyboardKeysStyle, "TextInputOptionsBorder"
         };
         private static bool releaseNotesFontRegistered;
 
-        public static void Attach(GlassSurfaces glass, InputRouter input)
+        public static void Attach(GlassSurfaces glass, InputRouter input, Func<bool> gameMenuPending)
         {
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler(OnWindowLoaded));
@@ -30,18 +35,26 @@ namespace Nagi.Core
                 new RoutedEventHandler((sender, args) =>
                 {
                     var window = (Window)sender;
-                    if (window.GetType().FullName != WindowNamespace + ".TextInputWindow") return;
+                    var type = window.GetType();
+                    if (type.Namespace != WindowNamespace) return;
+
+                    var isKeyboard = type.Name == "TextInputWindow";
+                    if (!isKeyboard && type.Name != "GameMenuWindow" && !gameMenuPending()) return;
 
                     // The keyboard receives the release of the press that opened it.
-                    input.Forget();
+                    if (isKeyboard) input.Forget();
 
-                    var styles = KeyboardPanelStyles.Select(key => window.TryFindResource(key)).OfType<Style>().ToArray();
+                    // Playnite closes the parent menu before it opens a selector or confirmation.
+                    var styleKeys = isKeyboard ? KeyboardPanelStyles : GameMenuPanelStyles;
+                    var styles = styleKeys.Select(key => window.TryFindResource(key)).OfType<Style>().ToArray();
                     var panels = VisualTree.Descendants(window).OfType<Border>().Where(panel => styles.Contains(panel.Style)).ToArray();
                     foreach (var panel in panels)
                         glass.TrackModalSurface(panel);
-
-                    var keys = panels.FirstOrDefault(panel => ReferenceEquals(panel.Style, window.TryFindResource(KeyboardKeysStyle)));
-                    StyleKeyboard(window, keys, glass);
+                    if (isKeyboard)
+                    {
+                        var keys = panels.FirstOrDefault(panel => ReferenceEquals(panel.Style, window.TryFindResource(KeyboardKeysStyle)));
+                        StyleKeyboard(window, keys, glass);
+                    }
                 }));
             EventManager.RegisterClassHandler(typeof(CheckBox), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler(OnCheckBoxLoaded));

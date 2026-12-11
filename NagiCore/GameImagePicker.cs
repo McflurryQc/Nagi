@@ -32,7 +32,7 @@ namespace Nagi.Core
         private readonly ContentControl body = new ContentControl { Focusable = false };
         private readonly StackPanel footer = new StackPanel { Orientation = Orientation.Horizontal };
         private readonly StackPanel paging = new StackPanel { Orientation = Orientation.Horizontal };
-        private readonly Border surface = new Border { BorderThickness = new Thickness(1) };
+        private readonly Border surface = new Border { Tag = GlassSurfaces.ModalTag };
         private readonly Dictionary<GameImageKind, GameImageChoice> selected = new Dictionary<GameImageKind, GameImageChoice>();
         private readonly Dictionary<Tuple<GameImageKind, int>, GameImagePage> pages =
             new Dictionary<Tuple<GameImageKind, int>, GameImagePage>();
@@ -147,13 +147,10 @@ namespace Nagi.Core
             KeyboardNavigation.SetDirectionalNavigation(panel, KeyboardNavigationMode.Contained);
             KeyboardNavigation.SetTabNavigation(panel, KeyboardNavigationMode.Cycle);
             surface.Child = panel;
-            surface.SetResourceReference(Border.BackgroundProperty, "NagiSurfaceBrush");
-            surface.SetResourceReference(Border.BorderBrushProperty, "NagiGlassBorderBrush");
+            surface.SetResourceReference(FrameworkElement.StyleProperty, "NagiGlassStyle");
             surface.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadius");
-            var scrim = new Grid { Background = Brushes.Transparent };
-            var shade = new Border { Opacity = 0.62 };
-            shade.SetResourceReference(Border.BackgroundProperty, "NagiScrimBrush");
-            scrim.Children.Add(shade);
+            var scrim = new Grid();
+            scrim.SetResourceReference(Panel.BackgroundProperty, "NagiScrimSoftBrush");
             var stage = new Grid { Width = 1920, Height = 1080 };
             surface.HorizontalAlignment = HorizontalAlignment.Center;
             surface.VerticalAlignment = VerticalAlignment.Center;

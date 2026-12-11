@@ -82,6 +82,7 @@ namespace Nagi.Core
         public event Action GameMenuClosed;
 
         internal Action<Guid> EditImages { get; set; }
+        internal bool GameMenuPending => gameMenuPending;
         internal InputRouter GameMenuInput { get; set; }
 
         public bool DetailsOpen => detailsVisible?.GetValue(viewModel, null) is bool open && open;
