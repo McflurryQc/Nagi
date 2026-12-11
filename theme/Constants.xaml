@@ -199,10 +199,35 @@
         </Style.Triggers>
     </Style>
 
+    <LinearGradientBrush x:Key="NagiLeftGameArtVeilMask" MappingMode="Absolute" StartPoint="744,0" EndPoint="1184,0">
+        <GradientStop Color="#FF000000" Offset="0" />
+        <GradientStop Color="#E5000000" Offset="0.2" />
+        <GradientStop Color="#A5000000" Offset="0.4" />
+        <GradientStop Color="#5A000000" Offset="0.6" />
+        <GradientStop Color="#1B000000" Offset="0.8" />
+        <GradientStop Color="#00000000" Offset="1" />
+    </LinearGradientBrush>
+
+    <Style x:Key="NagiGameLogoStyle" TargetType="Image">
+        <Setter Property="Effect">
+            <Setter.Value>
+                <DropShadowEffect Color="{DynamicResource NagiGameLogoShadowColor}" BlurRadius="{DynamicResource NagiGameLogoShadowRadius}"
+                                  Opacity="{DynamicResource NagiGameLogoShadowOpacity}" ShadowDepth="0" />
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Color x:Key="NagiGameLogoShadowColor">#141820</Color>
+    <sys:Double x:Key="NagiGameLogoShadowRadius">32</sys:Double>
+    <sys:Double x:Key="NagiGameLogoShadowOpacity">0.7</sys:Double>
+
     <LinearGradientBrush x:Key="NagiUpperGameArtVeilMask" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#00000000" Offset="0.20" />
+        <GradientStop Color="#00000000" Offset="0.12" />
+        <GradientStop Color="#28000000" Offset="0.22" />
+        <GradientStop Color="#BC000000" Offset="0.38" />
         <GradientStop Color="#FF000000" Offset="0.52" />
         <GradientStop Color="#FF000000" Offset="0.79" />
+        <GradientStop Color="#B8000000" Offset="0.87" />
+        <GradientStop Color="#2D000000" Offset="0.96" />
         <GradientStop Color="#00000000" Offset="1" />
     </LinearGradientBrush>
 

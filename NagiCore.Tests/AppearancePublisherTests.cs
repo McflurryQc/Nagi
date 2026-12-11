@@ -35,15 +35,21 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void SwitchingFromDarkToLightUpdatesBothGlassTints()
+        public void SwitchingFromDarkToLightUpdatesGlassTintsAndLogoShadow()
         {
             var (resources, publisher) = NewPublisher();
             publisher.Apply(new NagiSettings { Palette = "nagi" });
             Assert.Equal(ColorOf("#85141820"), resources["NagiCardGlassColor"]);
             Assert.Equal(ColorOf("#64141820"), resources["NagiLightGlassColor"]);
+            Assert.Equal(resources["NagiBackgroundColor"], resources["NagiGameLogoShadowColor"]);
+            Assert.Equal(32d, resources["NagiGameLogoShadowRadius"]);
+            Assert.Equal(0.7d, resources["NagiGameLogoShadowOpacity"]);
             publisher.Apply(new NagiSettings { Palette = "catppuccin-latte" });
             Assert.Equal(ColorOf("#B3E6E9EF"), resources["NagiCardGlassColor"]);
-            Assert.Equal(ColorOf("#6BE6E9EF"), resources["NagiLightGlassColor"]);
+            Assert.Equal(ColorOf("#57E6E9EF"), resources["NagiLightGlassColor"]);
+            Assert.Equal(Colors.Black, resources["NagiGameLogoShadowColor"]);
+            Assert.Equal(12d, resources["NagiGameLogoShadowRadius"]);
+            Assert.Equal(1d, resources["NagiGameLogoShadowOpacity"]);
         }
 
         [Fact]
