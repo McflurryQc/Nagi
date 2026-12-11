@@ -62,8 +62,9 @@ namespace Nagi.Core
 
         // Playnite reads controllers through SDL 2, which by default names a Nintendo controller's face buttons by their
         // printed letters, so those stay A, B, X, Y and only the shoulders, triggers and menu buttons change.
-        public static string For(PadButton button, ButtonStyle style)
+        public static string For(PadButton button, ButtonStyle? style)
         {
+            if (!style.HasValue) return KeyboardLabel(button);
             if (style == ButtonStyle.PlayStation)
             {
                 switch (button)
@@ -102,6 +103,27 @@ namespace Nagi.Core
                 default: return button.ToString();
             }
         }
+
+        private static string KeyboardLabel(PadButton button)
+        {
+            switch (button)
+            {
+                case PadButton.A: return Words.Say("Enter");
+                case PadButton.B: return Words.Say("Esc");
+                case PadButton.X: return "M";
+                case PadButton.Y: return "F";
+                case PadButton.LB: return "Q";
+                case PadButton.RB: return "E";
+                case PadButton.LT: return Words.Say("PgUp");
+                case PadButton.RT: return Words.Say("PgDn");
+                case PadButton.Start: return Words.Say("Tab");
+                case PadButton.View: return "V";
+                case PadButton.L3: return Words.Say("Home");
+                case PadButton.R3: return "J";
+                case PadButton.Guide: return "G";
+                default: return button.ToString();
+            }
+        }
     }
 
     // Only buttons that act where focus is. Section switching shows in the top bar itself, so it is not repeated here.
@@ -112,7 +134,7 @@ namespace Nagi.Core
         public const string GameSettings = "Game settings";
 
         // On the game page A reads as the focused action ("Play", "Resume", "Game settings").
-        public static IList<Hint> For(HintPlace place, ButtonStyle style, bool canReset = false, string action = null)
+        public static IList<Hint> For(HintPlace place, ButtonStyle? style, bool canReset = false, string action = null)
         {
             Hint On(PadButton button, string label) => new Hint(ButtonLabels.For(button, style), label);
             Hint Tabs(string label) => new Hint(ButtonLabels.For(PadButton.LB, style), label, ButtonLabels.For(PadButton.RB, style));
@@ -257,11 +279,15 @@ namespace Nagi.Core
         private readonly ResourceDictionary resources;
         private readonly LiveState live;
         private readonly HintList hints = new HintList();
-        private ButtonStyle style;
+        private ButtonStyle preference = ButtonStyle.Automatic;
+        private ButtonStyle? inputStyle = ButtonStyle.Xbox;
+        private double holdProgress;
         private bool reducedMotion;
         private HintPlace place;
         private bool canReset;
         private string action;
+        internal ButtonStyle? Style { get; private set; } = ButtonStyle.Xbox;
+        internal event System.Action StyleChanged;
 
         public HintBar(ResourceDictionary resources, LiveState live)
         {
@@ -273,10 +299,30 @@ namespace Nagi.Core
 
         public void Apply(NagiSettings settings)
         {
-            style = settings.ButtonStyle;
+            preference = settings.ButtonStyle;
             reducedMotion = settings.Motion == MotionStyle.Reduced;
-            foreach (var button in ButtonLabels.Published) ResourceWriter.Set(resources, "NagiKey" + button, ButtonLabels.For(button, style));
+            if (!UpdateStyle()) Publish();
+        }
+
+        internal void ObserveInput(ButtonStyle? style)
+        {
+            if (inputStyle == style) return;
+            inputStyle = style;
+            UpdateStyle();
+        }
+
+        private bool UpdateStyle()
+        {
+            var next = InputPrompts.Effective(preference, inputStyle);
+            if (next == Style) return false;
+            Style = next;
+            foreach (var button in ButtonLabels.Published)
+                ResourceWriter.Set(resources, "NagiKey" + button, ButtonLabels.For(button, Style));
+            ResourceWriter.Set(resources, "NagiKeyKeyboardPaste", Style.HasValue
+                ? ButtonLabels.For(PadButton.R3, Style) : Words.Say("Ctrl+V"));
             Publish();
+            StyleChanged?.Invoke();
+            return true;
         }
 
         // With its Button Prompts setting on PlayStation, Playnite puts its default theme's prompt templates over the
@@ -289,6 +335,7 @@ namespace Nagi.Core
         internal void SetHoldProgress(PadButton button, double progress)
         {
             if (button == PadButton.None) return;
+            holdProgress = progress;
             var hint = hints.OfType<Hint>().FirstOrDefault(item => item.HoldButton == button);
             hint?.SetHoldProgress(reducedMotion && progress > 0 ? 1 : progress);
         }
@@ -307,6 +354,7 @@ namespace Nagi.Core
         {
             if (next == place && reset == canReset && nextAction == action) return;
             place = next;
+            if (place != HintPlace.Library) holdProgress = 0;
             canReset = reset;
             action = nextAction;
             Publish();
@@ -314,7 +362,8 @@ namespace Nagi.Core
 
         private void Publish()
         {
-            hints.ReplaceAll(HintSets.For(place, style, canReset, action));
+            hints.ReplaceAll(HintSets.For(place, Style, canReset, action));
+            if (holdProgress > 0) SetHoldProgress(PadButton.View, holdProgress);
             live.PlayniteHintsVisibility = place == HintPlace.None ? Visibility.Visible : Visibility.Collapsed;
         }
     }

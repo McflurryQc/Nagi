@@ -129,6 +129,7 @@ namespace Nagi.Core
                 topBar = new TopBar(app.Resources, live, app.Dispatcher);
                 hints = new HintBar(app.Resources, live);
                 Input.HoldProgressChanged += hints.SetHoldProgress;
+                Input.PromptInput += hints.ObserveInput;
                 steam = new SteamAccount(app.Dispatcher, DataDir);
                 trophies = new TrophyStore(() => TrophySource.Find(api), action => app.Dispatcher.BeginInvoke(action));
                 trophySetup = new TrophySetup(api, trophies, Path.Combine(DataDir, "trophy-setup.txt"),
@@ -182,7 +183,8 @@ namespace Nagi.Core
                         new GameImagePicker(window, host, Input, game, new GameImageSave(api, squares), steamGridDb,
                             keys.KeyFor(Settings.Current), Settings.Current.SquareTiles, shell.FocusContent).ShowPicker();
                 };
-                trailer = new TrailerPlayer(live, new MusicHold(api), () => Settings.Current.ButtonStyle);
+                trailer = new TrailerPlayer(live, new MusicHold(api), () => hints.Style);
+                hints.StyleChanged += trailer.RefreshHints;
                 shell.Trailer = trailer;
                 running.InstallFolder = id => api.Database.Games.Get(id)?.InstallDirectory;
                 pauser = new GamePauser(running, () => Settings.Current.PauseOnGuide);
@@ -291,6 +293,7 @@ namespace Nagi.Core
             Input.Listen(chat.Handle, chat.Owns);
             friendsScreen.ChatRequested += chat.Open;
             popUps = new PopUps(app.Dispatcher, motion, () => shell.NagiInFront && playing.Count == 0 && !signInScreen.IsOpen, glass.Follow);
+            hints.StyleChanged += popUps.RefreshHint;
             new FriendActivity(steam, onGames, popUps, () => Settings.Current, app.Dispatcher) { OpenChat = chat.Open };
             Input.Listen(popUps.Handle, popUps.Owns);
             steam.Chat.Changed += () => topBar.ShowUnread(steam.SignedIn ? steam.Chat.UnreadFriends : 0);

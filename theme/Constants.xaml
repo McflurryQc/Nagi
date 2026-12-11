@@ -598,6 +598,7 @@
     <sys:String x:Key="NagiKeyView">⧉</sys:String>
     <sys:String x:Key="NagiKeyL3">LS</sys:String>
     <sys:String x:Key="NagiKeyR3">RS</sys:String>
+    <sys:String x:Key="NagiKeyKeyboardPaste">RS</sys:String>
     <x:Array x:Key="NagiHints" Type="sys:Object" />
     <!-- Nagi Core's FriendFace: a Steam friend's picture, else the first letter of their name, inside a ring for their
          state (green in a game, blue online, yellow away or busy, muted invisible); offline has no ring.

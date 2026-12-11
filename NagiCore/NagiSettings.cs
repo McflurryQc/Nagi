@@ -10,7 +10,7 @@ namespace Nagi.Core
 
     public enum HltbTimes { MainStory, MainExtras, MainExtrasCompletionist, Completionist, Off }
 
-    public enum ButtonStyle { Xbox, PlayStation, Nintendo }
+    public enum ButtonStyle { Xbox, PlayStation, Nintendo, Automatic }
 
     public enum TabSource { Nagi, Playnite }
 
@@ -62,7 +62,7 @@ namespace Nagi.Core
         // Sealed with Secret for the Windows user, shared by every profile; empty when no key was added.
         public string GgDealsKey { get; set; } = "";
         public string IsThereAnyDealKey { get; set; } = "";
-        public ButtonStyle ButtonStyle { get; set; } = ButtonStyle.Xbox;
+        public ButtonStyle ButtonStyle { get; set; } = ButtonStyle.Automatic;
         public bool InterfaceSounds { get; set; } = true;
         public bool StartupSound { get; set; } = true;
 

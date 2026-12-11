@@ -30,6 +30,7 @@ namespace Nagi.Core
     public sealed class InputRouter : IDisposable
     {
         private const double PointerMoveSlack = 3;
+        private const double PlayniteKeyCopyMs = 300;
 
         private readonly ButtonTracker tracker;
         private readonly List<Listener> listeners = new List<Listener>();
@@ -37,6 +38,10 @@ namespace Nagi.Core
         private readonly DispatcherTimer timer;
         private readonly Stopwatch clock = Stopwatch.StartNew();
         private readonly XInputWatch pads;
+        private readonly object controllerManager;
+        private readonly EventInfo controllerChanged;
+        private readonly EventHandler<OnControllerButtonStateChangedArgs> onControllerChanged;
+        private readonly Dictionary<Key, double> keyCopies = new Dictionary<Key, double>();
         private KeyEventArgs lastControllerArgs;
         private bool lastControllerTaken;
         private bool pointerHidden;
@@ -48,6 +53,16 @@ namespace Nagi.Core
             tracker.HoldProgressChanged += (button, progress) => HoldProgressChanged?.Invoke(button, progress);
             timer = new DispatcherTimer(DispatcherPriority.Input, dispatcher) { Interval = TimeSpan.FromMilliseconds(10) };
             timer.Tick += (s, e) => Tick();
+            pointerAt = PointerOnScreen();
+            var playnite = PlayniteSettingsSource.Application;
+            controllerManager = playnite?.GetType().GetProperty("GameController")?.GetValue(playnite);
+            controllerChanged = controllerManager?.GetType().GetEvent("ButtonChanged");
+            if (controllerChanged?.EventHandlerType == typeof(EventHandler<OnControllerButtonStateChangedArgs>))
+            {
+                onControllerChanged = ObservePlayniteController;
+                controllerChanged.AddEventHandler(controllerManager, onControllerChanged);
+            }
+            else NagiLog.Info("Input: Playnite controller identity unavailable for automatic prompts");
             InputManager.Current.PreProcessInput += OnPreProcessInput;
             if (Application.Current != null) Application.Current.Deactivated += (s, e) => tracker.Forget();
             pads = new XInputWatch((button, down) => dispatcher.BeginInvoke(new Action(() => FromWatch(button, down))));
@@ -58,6 +73,15 @@ namespace Nagi.Core
         // comes twice. Only for screens that act on it while Playnite's window is not active.
         public event Action PadBackPressed;
         internal event Action<PadButton, double> HoldProgressChanged;
+        internal event Action<ButtonStyle?> PromptInput;
+
+        private void ObservePlayniteController(object sender, OnControllerButtonStateChangedArgs args)
+        {
+            if (args.State != ControllerInputState.Pressed || args.Button == ControllerInput.None ||
+                Keyboard.PrimaryDevice.ActiveSource == null) return;
+            var controller = args.Controller;
+            PromptInput?.Invoke(InputPrompts.ControllerStyle(controller?.Name, controller?.Path));
+        }
 
         // Around every input offered to the screens; Delivered says whether one took it, after it acted on it.
         public event Action<NagiInput> Delivering;
@@ -94,6 +118,7 @@ namespace Nagi.Core
         public void Dispose()
         {
             InputManager.Current.PreProcessInput -= OnPreProcessInput;
+            if (onControllerChanged != null) controllerChanged.RemoveEventHandler(controllerManager, onControllerChanged);
             timer.Stop();
             pads.Dispose();
         }
@@ -103,7 +128,7 @@ namespace Nagi.Core
             var input = e.StagingItem.Input;
             if (input is MouseEventArgs mouse)
             {
-                ShowPointerIfMoved(mouse);
+                ObserveMouse(mouse);
                 return;
             }
 
@@ -120,14 +145,20 @@ namespace Nagi.Core
 
         private bool Take(KeyEventArgs key)
         {
-            if (InOtherWindow()) return false;
+            var otherWindow = InOtherWindow();
             if (ControllerButton(key, out var button, out var down))
             {
                 if (!ReferenceEquals(key, lastControllerArgs))
                 {
                     lastControllerArgs = key;
-                    HidePointer();
-                    lastControllerTaken = Route(button, down, InputSource.Controller);
+                    if (down)
+                    {
+                        var copy = InputPrompts.PlayniteKeyCopy(button);
+                        if (copy != Key.None) keyCopies[copy] = clock.Elapsed.TotalMilliseconds;
+                        if (onControllerChanged == null) PromptInput?.Invoke(ButtonStyle.Xbox);
+                    }
+                    if (!otherWindow) HidePointer();
+                    lastControllerTaken = !otherWindow && Route(button, down, InputSource.Controller);
                 }
 
                 return lastControllerTaken;
@@ -136,8 +167,10 @@ namespace Nagi.Core
             var preview = key.RoutedEvent == Keyboard.PreviewKeyDownEvent || key.RoutedEvent == Keyboard.PreviewKeyUpEvent;
             if (!preview) return false;
             var pressed = key.Key == Key.System ? key.SystemKey : key.Key;
-            if (Typing() && pressed != Key.Escape) return false;
             var keyDown = key.RoutedEvent == Keyboard.PreviewKeyDownEvent;
+            if (keyDown && pressed != Key.None && !key.IsRepeat && !IsPlayniteKeyCopy(pressed))
+                PromptInput?.Invoke(null);
+            if (otherWindow || (Typing() && pressed != Key.Escape)) return false;
             var entry = TextEntry;
             if (entry != null && entry.Active) return TakeTyping(entry, pressed, keyDown);
             var keyButton = ButtonGrammar.FromKey(pressed, Keyboard.Modifiers);
@@ -230,15 +263,29 @@ namespace Nagi.Core
             Mouse.OverrideCursor = Cursors.None;
         }
 
-        // Layout changes raise mouse moves too; only a real move of the pointer shows it again.
-        private void ShowPointerIfMoved(MouseEventArgs mouse)
+        // Playnite sends navigation copies as window messages. They do not change the physical key state.
+        private bool IsPlayniteKeyCopy(Key key) =>
+            keyCopies.TryGetValue(key, out var sent) && clock.Elapsed.TotalMilliseconds - sent <= PlayniteKeyCopyMs
+            && GetAsyncKeyState(KeyInterop.VirtualKeyFromKey(key)) >= 0;
+
+        // Layout changes raise mouse moves too. Require pointer travel, a click or a scroll.
+        private void ObserveMouse(MouseEventArgs mouse)
         {
-            if (!pointerHidden || mouse.RoutedEvent != Mouse.PreviewMouseMoveEvent) return;
+            var clickOrScroll = mouse.RoutedEvent == Mouse.PreviewMouseDownEvent || mouse.RoutedEvent == Mouse.PreviewMouseWheelEvent;
+            if (!clickOrScroll && mouse.RoutedEvent != Mouse.PreviewMouseMoveEvent) return;
             var now = PointerOnScreen();
-            if (Math.Abs(now.X - pointerAt.X) <= PointerMoveSlack && Math.Abs(now.Y - pointerAt.Y) <= PointerMoveSlack) return;
-            pointerHidden = false;
-            Mouse.OverrideCursor = null;
+            if (!clickOrScroll && Math.Abs(now.X - pointerAt.X) <= PointerMoveSlack && Math.Abs(now.Y - pointerAt.Y) <= PointerMoveSlack) return;
+            pointerAt = now;
+            if (pointerHidden)
+            {
+                pointerHidden = false;
+                Mouse.OverrideCursor = null;
+            }
+            PromptInput?.Invoke(null);
         }
+
+        [DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(int key);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct NativePoint

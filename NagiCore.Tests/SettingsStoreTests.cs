@@ -74,7 +74,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(CoverSize.Medium, settings.CoverSize);
             Assert.Equal(LibrarySort.LastPlayed, settings.DefaultSort);
             Assert.Equal(HltbTimes.MainStory, settings.HltbTimes);
-            Assert.Equal(ButtonStyle.Xbox, settings.ButtonStyle);
+            Assert.Equal(ButtonStyle.Automatic, settings.ButtonStyle);
             Assert.True(settings.InterfaceSounds);
             Assert.True(settings.StartupSound);
             Assert.True(settings.Timeline);

@@ -62,6 +62,7 @@ namespace Nagi.Core.Tests
             "Measure install sizes on update",
             "Measure installed games when refreshing libraries.",
             "Automatic backups",
+            "Automatic",
             "Back up your Playnite data automatically.",
             "Backup frequency",
             "Choose how often Playnite creates a backup.",
