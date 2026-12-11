@@ -77,6 +77,32 @@ namespace Nagi.Core.Tests
             });
         }
 
+        [Fact]
+        public void ScreenshotSourceFollowsEditImagesAndKeepsTheParentMenuOpen()
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var edit = new DataTemplate();
+                var source = new DataTemplate();
+                var fields = new DataTemplate();
+                var host = new Border();
+                host.Resources["GameMenuSetFieldsTemplate"] = fields;
+                host.Resources["NagiEditImagesMenuTemplate"] = edit;
+                host.Resources["NagiScreenshotSourceMenuTemplate"] = source;
+                var rows = new List<MenuRow> { new MenuRow(null, "Edit fields") { Template = fields } };
+                var opened = false;
+                var closed = false;
+                var model = new { CloseCommand = new RelayCommand(() => closed = true) };
+
+                Assert.True(PlayniteMain.AddGameMenuRows(model, rows, host, () => { }, null, () => opened = true));
+                Assert.Equal(new[] { fields, edit, source }, rows.Select(row => row.Template));
+                rows[2].Command.Execute(null);
+                Assert.True(opened);
+                Assert.False(closed);
+                return Task.CompletedTask;
+            });
+        }
+
         public sealed class MenuRow
         {
             public MenuRow(ICommand command, string label)

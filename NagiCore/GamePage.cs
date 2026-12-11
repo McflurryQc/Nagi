@@ -230,6 +230,7 @@ namespace Nagi.Core
         private readonly TrophyPictures icons = new TrophyPictures();
         private string previousBackLabel;
         private int opened;
+        private GameScreenshotSources.Request shotRequest;
         private int actionIndex;
         private ScrollGlide glide;
         private DispatcherTimer countRefresh;
@@ -409,7 +410,8 @@ namespace Nagi.Core
             if (!built) return;
             previousBackLabel = live.BackLabel;
             live.BackLabel = model.BackLabel;
-            LoadShots(model.Screenshots, model.Info.Game, opened);
+            var country = StoreCurrencies.For(settings().StoreCountry, StoreCurrencies.WindowsRegion()).Country;
+            RefreshScreenshots(screenshotSources.RequestFor(model.Info.Game, country));
             actionIndex = 0;
             details.Opacity = 0;
             var fade = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Move) { EasingFunction = motion.MoveEase });
@@ -591,11 +593,17 @@ namespace Nagi.Core
             catch (Exception e) { NagiLog.Error("Game page: highlight unavailable", e); }
         }
 
-        private void LoadShots(GamePageShots shots, Game game, int openedAs)
+        internal void RefreshScreenshots(GameScreenshotSources.Request request)
         {
-            shots.IsLoading = true;
-            var country = StoreCurrencies.For(settings().StoreCountry, StoreCurrencies.WindowsRegion()).Country;
-            screenshotSources.Read(game, country).ContinueWith(task =>
+            if (model?.Info.Game.Id != request.GameId || !screenshotSources.IsCurrent(request)) return;
+            var openedAs = opened;
+            shotRequest = request;
+            var shots = model.Screenshots;
+            var hidden = request.Choice.Source == ScreenshotSource.Hidden;
+            if (shots.BeginLookup(!hidden)) FocusAction(actionIndex);
+            if (hidden) return;
+
+            request.Images.ContinueWith(task =>
             {
                 if (task.IsFaulted) NagiLog.Error("Game page: screenshots failed", task.Exception);
                 var found = task.Status == TaskStatus.RanToCompletion
@@ -603,10 +611,10 @@ namespace Nagi.Core
                     : Array.Empty<StoreShot>();
                 details.Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (opened != openedAs) return;
+                    if (!IsShownScreenshotRequest(openedAs, request)) return;
                     shots.Show(found);
                     foreach (var shot in found)
-                        LoadShotPicture(shot, StorePage.ShotDecodeWidth, openedAs, picture =>
+                        LoadShotPicture(shot, StorePage.ShotDecodeWidth, openedAs, request, picture =>
                         {
                             shot.Picture = picture;
                             if (shots.ViewerOpen && shots.FocusedShot == shot && shots.Viewed == null) shots.Viewed = picture;
@@ -615,7 +623,10 @@ namespace Nagi.Core
             }, TaskScheduler.Default);
         }
 
-        private void LoadShotPicture(StoreShot shot, int width, int openedAs, Action<ImageSource> show)
+        private bool IsShownScreenshotRequest(int openedAs, GameScreenshotSources.Request request) =>
+            opened == openedAs && shotRequest == request && screenshotSources.IsCurrent(request);
+
+        private void LoadShotPicture(StoreShot shot, int width, int openedAs, GameScreenshotSources.Request request, Action<ImageSource> show)
         {
             storePictures.Decode(shot.Url, width).ContinueWith(task =>
             {
@@ -623,7 +634,7 @@ namespace Nagi.Core
                 if (task.Status != TaskStatus.RanToCompletion || task.Result == null) return;
                 details.Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (opened == openedAs) show(task.Result);
+                    if (IsShownScreenshotRequest(openedAs, request)) show(task.Result);
                 }));
             }, TaskScheduler.Default);
         }
@@ -644,7 +655,7 @@ namespace Nagi.Core
             else
             {
                 var shot = shots.FocusedShot;
-                LoadShotPicture(shot, StorePage.ViewerDecodeWidth, opened, picture =>
+                LoadShotPicture(shot, StorePage.ViewerDecodeWidth, opened, shotRequest, picture =>
                 {
                     if (shots.ViewerOpen && shots.FocusedShot == shot) shots.Viewed = picture;
                 });

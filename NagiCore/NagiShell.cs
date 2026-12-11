@@ -260,6 +260,7 @@ namespace Nagi.Core
         public void ShowHintsNow() => ShowHints();
 
         internal Action<Guid> EditImages { get; set; }
+        internal Action<Guid, Window> OpenScreenshotSource { get; set; }
         internal bool GameMenuPending => playnite?.GameMenuPending == true;
 
         public NagiScreen Current { get; private set; } = NagiScreen.Library;
@@ -312,6 +313,7 @@ namespace Nagi.Core
             if (playnite != null)
             {
                 playnite.EditImages = EditImages;
+                playnite.OpenScreenshotSource = OpenScreenshotSource;
                 playnite.CanOpenAchievements = () => trophies?.CanOpenGame == true;
                 playnite.OpenAchievements = OpenAchievements;
                 playnite.GameMenuInput = input;

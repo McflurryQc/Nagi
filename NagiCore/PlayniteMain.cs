@@ -82,6 +82,7 @@ namespace Nagi.Core
         public event Action GameMenuClosed;
 
         internal Action<Guid> EditImages { get; set; }
+        internal Action<Guid, Window> OpenScreenshotSource { get; set; }
         internal Func<bool> CanOpenAchievements { get; set; }
         internal Action<Guid, Action> OpenAchievements { get; set; }
         internal bool GameMenuPending => gameMenuPending;
@@ -265,6 +266,12 @@ namespace Nagi.Core
                     var restoreFocus = true;
                     Action requestEdit = EditImages == null ? (Action)null : () =>
                         afterMenu = () => EditImages?.Invoke(gameId);
+                    Action requestScreenshots = OpenScreenshotSource == null ? (Action)null : () =>
+                    {
+                        var menu = Application.Current.Windows.OfType<Window>()
+                            .FirstOrDefault(candidate => candidate.IsActive && candidate.GetType().Name == "GameMenuWindow");
+                        if (menu != null) OpenScreenshotSource(gameId, menu);
+                    };
                     Action requestAchievements = OpenAchievements == null || CanOpenAchievements?.Invoke() != true ? (Action)null : () =>
                     {
                         restoreFocus = false;
@@ -272,8 +279,8 @@ namespace Nagi.Core
                     };
 
                     Func<object, IList, FrameworkElement, bool> extraRows = null;
-                    if (requestEdit != null || requestAchievements != null)
-                        extraRows = (model, rows, resourceHost) => AddGameMenuRows(model, rows, resourceHost, requestEdit, requestAchievements);
+                    if (requestEdit != null || requestAchievements != null || requestScreenshots != null)
+                        extraRows = (model, rows, resourceHost) => AddGameMenuRows(model, rows, resourceHost, requestEdit, requestAchievements, requestScreenshots);
                     var openPrepared = extraRows == null ? null : PrepareGameMenu(entry, extraRows);
                     FocusGameMenu(5, openPrepared == null ? extraRows : null);
                     if (openPrepared == null) openGameMenu.Execute(null);
@@ -401,7 +408,7 @@ namespace Nagi.Core
         }
 
         internal static bool AddGameMenuRows(object model, IList rows, FrameworkElement resourceHost,
-            Action requestEdit, Action requestAchievements)
+            Action requestEdit, Action requestAchievements, Action requestScreenshots = null)
         {
             if (rows == null || rows.Count == 0 || rows.IsReadOnly || rows.IsFixedSize) return false;
             var close = model?.GetType().GetProperty("CloseCommand")?.GetValue(model) as ICommand;
@@ -418,14 +425,14 @@ namespace Nagi.Core
                 return -1;
             }
 
-            bool Insert(string label, string key, Action request, int position)
+            bool Insert(string label, string key, Action request, int position, bool closeMenu = true)
             {
                 try
                 {
                     var command = new RelayCommand(() =>
                     {
                         request();
-                        close.Execute(null);
+                        if (closeMenu) close.Execute(null);
                     });
                     var row = Activator.CreateInstance(rowType, command, label);
                     template?.SetValue(row, resourceHost.TryFindResource(key));
@@ -448,12 +455,18 @@ namespace Nagi.Core
                     added = Insert(Words.Say("Achievements"), "NagiGameMenuAchievementsTemplate", requestAchievements, play + 1);
             }
 
-            if (requestEdit != null)
+            if (requestEdit != null || requestScreenshots != null)
             {
                 var fields = FindRow("GameMenuSetFieldsTemplate");
                 var extensions = FindRow("GameMenuExtensionsTemplate");
                 var position = fields >= 0 ? fields + 1 : extensions >= 0 ? extensions : rows.Count;
-                added |= Insert(Words.Say("Edit images"), "NagiEditImagesMenuTemplate", requestEdit, position);
+                if (requestEdit != null && Insert(Words.Say("Edit images"), "NagiEditImagesMenuTemplate", requestEdit, position))
+                {
+                    added = true;
+                    position++;
+                }
+                if (requestScreenshots != null)
+                    added |= Insert(Words.Say("Screenshot source"), "NagiScreenshotSourceMenuTemplate", requestScreenshots, position, false);
             }
 
             return added;
