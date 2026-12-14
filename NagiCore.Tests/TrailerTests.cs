@@ -50,13 +50,6 @@ namespace Nagi.Core.Tests
             Assert.Equal(new[] { "Back" }, HintSets.For(HintPlace.TrailerFailed, ButtonStyle.Xbox).Select(h => h.English));
         }
 
-        [Fact]
-        public void TheGamePageShowsTrailerBetweenPlayAndGameSettings()
-        {
-            Assert.Equal(new[] { "NagiGamePageMain", "NagiGamePageTrailer", "NagiGamePageGameMenu" }, GamePage.ActionsFor(true));
-            Assert.Equal(new[] { "NagiGamePageMain", "NagiGamePageGameMenu" }, GamePage.ActionsFor(false));
-        }
-
         private sealed class Settings
         {
             public bool VideoIsPlaying { get; set; }

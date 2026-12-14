@@ -168,7 +168,7 @@ namespace Nagi.Core
                 case HintPlace.HomeActions: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
                 case HintPlace.TopBarCard: return new List<Hint> { On(PadButton.B, "Close") };
                 case HintPlace.GamePageShot:
-                    return new List<Hint> { On(PadButton.A, "View"), On(PadButton.X, GameSettings), Tabs("Tabs"), On(PadButton.B, "Back") };
+                    return new List<Hint> { On(PadButton.A, action == "Trailer" ? "Trailer" : "View"), On(PadButton.X, GameSettings), Tabs("Tabs"), On(PadButton.B, "Back") };
                 case HintPlace.GamePage:
                 case HintPlace.GamePageAbout:
                     hints = new List<Hint> { On(PadButton.A, action ?? "Select"), Tabs("Tabs"), On(PadButton.B, "Back") };

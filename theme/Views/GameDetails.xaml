@@ -245,10 +245,6 @@
                                             <ScaleTransform ScaleX="0.875" ScaleY="0.875" />
                                         </StackPanel.LayoutTransform>
                                         <Button x:Name="NagiGamePageMain" Style="{DynamicResource NagiMainActionStyle}" Content="{Binding Info.MainAction}" />
-                                        <Button x:Name="NagiGamePageTrailer" Style="{DynamicResource NagiGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
-                                                Visibility="{Binding Info.TrailerVisibility}" AutomationProperties.Name="{DynamicResource NagiSayTrailer}">
-                                            <Path Data="{DynamicResource NagiIconFilm}" Style="{DynamicResource NagiIconStyle}" />
-                                        </Button>
                                         <Button x:Name="NagiGamePageGameMenu" Style="{DynamicResource NagiGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
                                                 AutomationProperties.Name="{DynamicResource NagiSayGameSettings}">
                                             <Path Data="{DynamicResource NagiIconSettings}" Style="{DynamicResource NagiIconStyle}" />
@@ -465,18 +461,22 @@
                                         <TextBlock Text="{Binding Title}" Style="{StaticResource NagiGamePageCardTitleStyle}" />
                                         <ScrollViewer x:Name="NagiGamePageShots" Focusable="True" FocusVisualStyle="{x:Null}" MinHeight="200"
                                                       HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="-8,4,-96,0">
-                                            <ItemsControl ItemsSource="{Binding Shots}" ItemTemplate="{DynamicResource NagiScreenshotTemplate}" Focusable="False" Margin="8">
-                                                <ItemsControl.ItemContainerStyle>
-                                                    <Style TargetType="ContentPresenter">
-                                                        <Setter Property="Margin" Value="0,0,8,0" />
-                                                    </Style>
-                                                </ItemsControl.ItemContainerStyle>
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <StackPanel Orientation="Horizontal" />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                            </ItemsControl>
+                                            <StackPanel Orientation="Horizontal" Margin="8">
+                                                <Button x:Name="NagiGamePageTrailer" Style="{DynamicResource NagiTrailerTileStyle}" Margin="0,0,32,0"
+                                                        Visibility="{Binding HasTrailer, Converter={StaticResource NagiGamePageShown}}" />
+                                                <ItemsControl ItemsSource="{Binding Shots}" ItemTemplate="{DynamicResource NagiScreenshotTemplate}" Focusable="False">
+                                                    <ItemsControl.ItemContainerStyle>
+                                                        <Style TargetType="ContentPresenter">
+                                                            <Setter Property="Margin" Value="0,0,8,0" />
+                                                        </Style>
+                                                    </ItemsControl.ItemContainerStyle>
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Orientation="Horizontal" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                </ItemsControl>
+                                            </StackPanel>
                                         </ScrollViewer>
                                     </StackPanel>
                                 </StackPanel>
@@ -896,7 +896,7 @@
                         </Trigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding DataContext.Screenshots.HasShots, ElementName=NagiGamePage}" Value="False" />
+                                <Condition Binding="{Binding DataContext.Screenshots.HasMedia, ElementName=NagiGamePage}" Value="False" />
                                 <Condition Binding="{Binding DataContext.Screenshots.IsLoading, ElementName=NagiGamePage}" Value="False" />
                             </MultiDataTrigger.Conditions>
                             <Setter TargetName="ShotsRow" Property="Visibility" Value="Collapsed" />
