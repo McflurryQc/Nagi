@@ -70,6 +70,8 @@ namespace Nagi.Core
 
         public ProfileRecord SignedIn => Enabled ? Store.SignedIn : null;
 
+        internal bool NeedsFirstSetup => SignedIn?.NeedsSetup == true;
+
         public bool AskAtStart => Enabled && Store.Profiles.Count >= 2;
 
         public event Action SignedInChanged;
@@ -81,7 +83,7 @@ namespace Nagi.Core
             if (load == ProfilesLoad.Unreadable) return sharedSettings;
             if (load == ProfilesLoad.Damaged) NagiLog.Info("Profiles: the damaged profiles file was moved to " + Store.SetAside + "; starting as on the first time");
             Enabled = true;
-            if (Store.Profiles.Count == 0) MakeFirst();
+            if (Store.Profiles.Count == 0) MakeFirst(load == ProfilesLoad.Missing && !File.Exists(sharedSettings));
             if (Store.SignedIn == null)
             {
                 Store.SignedInId = Store.Profiles[0].Id;
@@ -94,12 +96,13 @@ namespace Nagi.Core
 
         public string SharedSettings => Enabled ? sharedSettings : null;
 
-        private void MakeFirst()
+        private void MakeFirst(bool needsSetup)
         {
             var read = Task.Run(() => QuickMenuText.WindowsDisplayName());
             var display = read.Wait(DisplayNameLimit) && !read.IsFaulted ? read.Result : null;
             var name = ProfileRules.FirstName(QuickMenuText.PlayerName(display, Environment.UserName));
             var first = Store.Add(name, AvatarChoice.Color(0), DateTime.Now);
+            first.NeedsSetup = needsSetup;
             madeFirst = true;
             Store.SignedInId = first.Id;
             var target = Store.SettingsPath(first.Id);
@@ -230,6 +233,14 @@ namespace Nagi.Core
             Store.Save();
             if (profile.Id == Store.SignedInId) Publish();
             NagiLog.Info($"Profiles: edited {profile.Name} ({profile.Avatar})");
+        }
+
+        internal bool CompleteFirstSetup(ProfileRecord profile, string name, AvatarChoice avatar)
+        {
+            if (!Store.CompleteSetup(profile, name, avatar)) return false;
+            Publish();
+            NagiLog.Info("Profiles: first profile setup completed");
+            return true;
         }
 
         public void Remove(ProfileRecord profile)

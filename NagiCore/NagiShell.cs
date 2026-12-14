@@ -35,6 +35,7 @@ namespace Nagi.Core
         private readonly HintBar hints;
         private readonly SettingsScreen settings;
         private readonly ThemesScreen themes;
+        private readonly WizardPreferences wizardPreferences;
         private readonly QuickMenu quickMenu;
         private readonly MotionPublisher motion;
         private readonly GamePage page;
@@ -62,7 +63,7 @@ namespace Nagi.Core
 
         public NagiShell(LiveState live, InputRouter input, HomeScreen home, LibraryScreen library, TopBar topBar, HintBar hints,
             SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion, GamePage page, RunningView runningView, SessionCard sessionCard, ProfilesScreen profiles,
-            ThemesScreen themes)
+            ThemesScreen themes, WizardPreferences wizardPreferences)
         {
             refreshTimer.Tick += (s, e) => RefreshCurrent();
             this.live = live;
@@ -78,9 +79,11 @@ namespace Nagi.Core
             this.sessionCard = sessionCard;
             this.profiles = profiles;
             this.themes = themes;
+            this.wizardPreferences = wizardPreferences;
             this.input = input;
             topBar.Picked += Switch;
             settings.FocusMoved += ShowHints;
+            wizardPreferences.FocusMoved += ShowHints;
             themes.FocusMoved += ShowHints;
             themes.Closed += () =>
             {
@@ -338,6 +341,7 @@ namespace Nagi.Core
             home.ShelfHintsChanged += ShowHints;
             settings.Attach(window);
             themes.Attach(window);
+            wizardPreferences.Attach(window);
             quickMenu.Attach(window, playnite);
             page.Attach(window, playnite, addons, () => Current == NagiScreen.Friends ? Words.Say("NagiCoreTextLibrary") : TopBar.Name(Current));
             runningView.Attach(window, playnite);
@@ -465,7 +469,8 @@ namespace Nagi.Core
 
         private void ShowHints()
         {
-            if (signIn != null && signIn.IsOpen) hints.Show(signIn.HintPlace);
+            if (wizardPreferences.IsOpen) hints.Show(HintPlace.WizardPreferences, nextAction: wizardPreferences.HintAction);
+            else if (signIn != null && signIn.IsOpen) hints.Show(signIn.HintPlace);
             else if (profiles.IsOpen) hints.Show(profiles.HintPlace);
             else if (themes.IsOpen) hints.Show(themes.HintPlace);
             else if (settings.IsOpen) hints.Show(settings.HintPlace, settings.CanReset, settings.HintAction);
@@ -522,7 +527,10 @@ namespace Nagi.Core
 
         internal void FocusContent()
         {
-            if (runningView.IsOpen) runningView.Focus();
+            if (wizardPreferences.IsOpen) wizardPreferences.Focus();
+            else if (profiles.IsFirstSetupOpen) profiles.Focus();
+            else if (themes.IsFirstSetupOpen) themes.Focus();
+            else if (runningView.IsOpen) runningView.Focus();
             else if (page.IsOpen) page.Focus();
             else FocusScreen();
         }
@@ -538,7 +546,7 @@ namespace Nagi.Core
             else FocusLibrary();
         }
 
-        public bool OwnsGuide(PadButton button) => button == PadButton.Guide;
+        public bool OwnsGuide(PadButton button) => button == PadButton.Guide && !profiles.IsFirstSetupOpen && !themes.IsFirstSetupOpen && !wizardPreferences.IsOpen;
 
         private void BackToGame()
         {

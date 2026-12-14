@@ -194,7 +194,21 @@ namespace Nagi.Core
             internal set { Set(ref customize, value); Notify(nameof(IsThemeStep)); Notify(nameof(Title)); }
         }
         public bool IsThemeStep => !IsCustomizeStep;
-        public string Title => IsThemeStep ? Words.Say("NagiCoreTextChooseYourTheme") : Words.Say("NagiCoreTextCustomize") + " · " + FocusedPalette.Name;
+        public string Title => IsThemeStep ? Words.Say("NagiCoreTextChooseYourTheme") :
+            FirstSetup ? Words.Say("NagiCoreTextChooseYourWallpaper") : Words.Say("NagiCoreTextCustomize") + " · " + FocusedPalette.Name;
+        private bool firstSetup;
+        public bool FirstSetup
+        {
+            get => firstSetup;
+            internal set { Set(ref firstSetup, value); Notify(nameof(Title)); }
+        }
+
+        private string setupProblem;
+        public string SetupProblem
+        {
+            get => setupProblem;
+            internal set => Set(ref setupProblem, value);
+        }
         private PaletteItem focusedPalette;
         public PaletteItem FocusedPalette { get => focusedPalette; internal set => Set(ref focusedPalette, value); }
         public IReadOnlyList<ThemeTile> FirstTileRow => Tiles.Take(3).ToList();
@@ -244,6 +258,7 @@ namespace Nagi.Core
         private readonly List<ThemeTile> tiles;
         private readonly ThemesModel model;
         private ContentControl host;
+        private Func<string, string, bool> finishSetup;
         private ThemesFocus focus;
         private NagiSettings trial;
         private readonly IReadOnlyList<Palette> paletteList;
@@ -310,8 +325,11 @@ namespace Nagi.Core
 
         public bool IsOpen { get; private set; }
 
+        internal bool IsFirstSetupOpen => IsOpen && model.FirstSetup;
+
         public HintPlace HintPlace =>
-            focus.Mode == ThemesMode.Picker ? HintPlace.WallpaperPicker : focus.Mode == ThemesMode.Editing ? HintPlace.ThemesEditing : focus.Mode == ThemesMode.Tiles ? HintPlace.ThemesTile : HintPlace.ThemesList;
+            focus.Mode == ThemesMode.Picker ? HintPlace.WallpaperPicker : focus.Mode == ThemesMode.Editing ? HintPlace.ThemesEditing :
+            focus.Mode == ThemesMode.Tiles ? HintPlace.ThemesTile : model.FirstSetup ? HintPlace.WizardTheme : HintPlace.ThemesList;
 
         public bool Attach(DependencyObject root)
         {
@@ -330,9 +348,18 @@ namespace Nagi.Core
 
         public bool Owns(PadButton button) => IsOpen;
 
-        public void Open()
+        public void Open() => Open(null);
+
+        internal bool OpenFirstSetup(Func<string, string, bool> finish) => Open(finish);
+
+        internal void Focus() => host?.Focus();
+
+        private bool Open(Func<string, string, bool> finish)
         {
-            if (host == null || IsOpen || palettes.Count == 0) return;
+            if (host == null || IsOpen || palettes.Count == 0) return false;
+            finishSetup = finish;
+            model.FirstSetup = finish != null;
+            model.SetupProblem = null;
             IsOpen = true;
             trial = store.Current.Clone();
             focus = new ThemesFocus(ThemesMode.List, Math.Max(0, palettes.FindIndex(p => p.Id == store.Current.Palette)), 0);
@@ -342,9 +369,11 @@ namespace Nagi.Core
             Refresh();
             ShowFocus();
             live.ThemesVisibility = Visibility.Visible;
+            if (model.FirstSetup) Focus();
             var fade = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Move) { EasingFunction = motion.MoveEase });
             host.BeginAnimation(UIElement.OpacityProperty, fade);
             NagiLog.Info($"Themes: opened on {palettes[focus.Palette].Id} for {model.Heading}");
+            return true;
         }
 
         public bool Handle(NagiInput input)
@@ -355,7 +384,7 @@ namespace Nagi.Core
             switch (input.Action)
             {
                 case NagiAction.QuickMenu:
-                    if (press) Close(true);
+                    if (press && !model.FirstSetup) Close(true);
                     return true;
                 case NagiAction.Back:
                     if (!press) return true;
@@ -363,7 +392,7 @@ namespace Nagi.Core
                     else if (model.IsCustomizeStep) EndPicker();
                     else
                     {
-                        Close(false);
+                        if (!model.FirstSetup) Close(false);
                         return true;
                     }
 
@@ -383,7 +412,7 @@ namespace Nagi.Core
                     var dy = input.Action == NagiAction.MoveDown ? 1 : input.Action == NagiAction.MoveUp ? -1 : 0;
                     if (focus.Mode == ThemesMode.Picker)
                     {
-                        if (dx > 0 && model.Picker?.AtRowEnd == true)
+                        if (!model.FirstSetup && dx > 0 && model.Picker?.AtRowEnd == true)
                             MoveTo(new ThemesFocus(ThemesMode.Tiles, focus.Palette, 0));
                         else model.Picker?.Move(dx, dy);
                         break;
@@ -411,6 +440,7 @@ namespace Nagi.Core
             if (next.Mode == ThemesMode.List && (was.Mode != ThemesMode.List || next.Palette != was.Palette))
             {
                 trial.Palette = palettes[next.Palette].Id;
+                if (model.FirstSetup) trial.Wallpaper = trial.Palette == store.Current.Palette ? store.Current.Wallpaper : "";
                 QueuePalettePreview();
             }
             if (was.Mode == ThemesMode.Picker || next.Mode == ThemesMode.Picker)
@@ -448,6 +478,14 @@ namespace Nagi.Core
         {
             var pending = CancelPalettePreview();
             var chosen = palettes[focus.Palette].Id;
+            if (model.FirstSetup)
+            {
+                trial.Palette = chosen;
+                preview(trial);
+                OpenPicker();
+                return;
+            }
+
             if (chosen != store.Current.Palette)
                 store.Update(s =>
                 {
@@ -523,17 +561,33 @@ namespace Nagi.Core
             Refresh();
             pickerBackdrop = new WallpaperBackdrop(host.Resources, sources?.Pictures ?? new WallpaperPictures(), motion,
                 key => sources?.LocalPath(sources.Resolve(key)?.Path) ?? Task.FromResult<string>(null));
-            model.Picker = new WallpaperPicker(paletteList, store.Current.Palette, store.Current.Wallpaper, own, games,
-                online, PreviewWallpaper, key =>
-                {
-                    store.Update(s => s.Wallpaper = key);
-                    trial = store.Current.Clone();
-                    Close(true);
-                }, path => sources?.LocalPath(path) ?? Task.FromResult(path));
+            model.Picker = new WallpaperPicker(paletteList, trial.Palette, trial.Wallpaper, own, games,
+                online, PreviewWallpaper, UseWallpaper, path => sources?.LocalPath(path) ?? Task.FromResult(path));
             model.Picker.Changed += PickerChanged;
             model.Picker.Clicked += FocusGrid;
             QueueViewport(true);
             ShowFocus();
+        }
+
+        private void UseWallpaper(string key)
+        {
+            if (model.FirstSetup)
+            {
+                if (!finishSetup(trial.Palette, key))
+                {
+                    model.SetupProblem = Words.Say("NagiCoreTextWizardLookSaveFailed");
+                    return;
+                }
+
+                finishSetup = null;
+                model.FirstSetup = false;
+                Close(false);
+                return;
+            }
+
+            store.Update(s => s.Wallpaper = key);
+            trial = store.Current.Clone();
+            Close(true);
         }
 
         private void FocusGrid()
@@ -607,7 +661,8 @@ namespace Nagi.Core
             model.Preview.ShowsSection = false;
             model.IsCustomizeStep = false;
             focus = new ThemesFocus(ThemesMode.List, focus.Palette, 0);
-            trial = store.Current.Clone();
+            if (model.FirstSetup) model.SetupProblem = null;
+            else trial = store.Current.Clone();
             Refresh();
             ShowFocus();
         }
@@ -622,14 +677,14 @@ namespace Nagi.Core
 
         private void PickTile(int at)
         {
-            if (!IsOpen || model.Picker == null || focus.Mode == ThemesMode.Editing) return;
+            if (!IsOpen || model.FirstSetup || model.Picker == null || focus.Mode == ThemesMode.Editing) return;
             MoveTo(new ThemesFocus(ThemesMode.Tiles, focus.Palette, at));
             ShowFocus();
         }
 
         public void Close(bool leaveSettings)
         {
-            if (!IsOpen) return;
+            if (!IsOpen || model.FirstSetup) return;
             if (focus.Mode == ThemesMode.Editing) StopEditing(false);
             if (model.IsCustomizeStep) EndPicker();
             CancelPalettePreview();

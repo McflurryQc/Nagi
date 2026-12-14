@@ -88,6 +88,38 @@ namespace Nagi.Core
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
+        internal bool SaveAppearance(string palette, string wallpaper) => SaveProfileSettings(settings =>
+        {
+            settings.Palette = palette;
+            settings.Wallpaper = wallpaper;
+        });
+
+        internal bool SaveFirstRunPreferences(NagiSettings draft) => SaveProfileSettings(settings =>
+        {
+            settings.FullScreenGameArt = draft.FullScreenGameArt;
+            settings.Motion = draft.Motion;
+            settings.CoverSize = draft.CoverSize;
+            settings.InterfaceSounds = draft.InterfaceSounds;
+        });
+
+        private bool SaveProfileSettings(Action<NagiSettings> change)
+        {
+            var settings = Current.Clone();
+            change(settings);
+            Normalize(settings);
+            var properties = OwnProperties;
+            var text = Serialize(settings, properties);
+            savedText = Save(filePath, text, savedText);
+            if (text != savedText) return false;
+
+            if (text != Serialize(Current, properties))
+            {
+                Current = settings;
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
+            return true;
+        }
+
         private NagiSettings Read()
         {
             var settings = new NagiSettings();

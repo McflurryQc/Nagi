@@ -5,6 +5,8 @@ using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Nagi.Core;
 using Xunit;
 
@@ -87,6 +89,89 @@ namespace Nagi.Core.Tests
             thread.Start();
             thread.Join();
             Assert.Null(failure);
+        }
+
+        [Fact]
+        public void ControllerCanReachImportAndSaveAnInitial()
+        {
+            var settings = Path.Combine(folder, "settings.json");
+            var keeper = new ProfileKeeper(null, folder, settings);
+            keeper.Begin();
+            Exception failure = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    var screen = new ProfilesScreen(null, new LiveState(), new MotionPublisher(new ResourceDictionary()), keeper);
+                    var host = new ContentControl { Name = ProfilesScreen.HostName };
+                    var window = new Window { Content = host, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+                    window.Show();
+                    try
+                    {
+                        Assert.True(screen.Attach(window));
+                        Assert.True(screen.OpenFirstSetup());
+                        var model = (ProfilesModel)host.Content;
+                        screen.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+                        Assert.Equal(ProfileStep.Avatar, model.Step);
+                        Assert.Equal(AvatarChoice.Colors, model.Avatars.Count);
+                        Assert.True(model.Avatars[0].IsFocused);
+
+                        screen.Handle(new NagiInput(PadButton.Up, NagiAction.MoveUp, InputKind.Press, InputSource.Controller));
+                        Assert.True(model.ImportPicture.IsFocused);
+                        screen.Handle(new NagiInput(PadButton.Down, NagiAction.MoveDown, InputKind.Press, InputSource.Controller));
+                        screen.Handle(new NagiInput(PadButton.Down, NagiAction.MoveDown, InputKind.Press, InputSource.Controller));
+                        var chosen = model.Avatars[ProfilesScreen.AvatarColumns];
+                        Assert.True(chosen.IsFocused);
+                        Assert.False(model.ImportPicture.IsFocused);
+
+                        screen.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+                        var reloaded = NewStore();
+                        Assert.Equal(ProfilesLoad.Loaded, reloaded.Load(Now));
+                        Assert.Equal(chosen.Choice.ToString(), reloaded.SignedIn.Avatar);
+                        Assert.True(reloaded.SignedIn.NeedsAppearanceSetup);
+                    }
+                    finally { window.Close(); }
+                }
+                catch (Exception e) { failure = e; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            Assert.Null(failure);
+        }
+
+        [Fact]
+        public void GamerpicsComeFromTheLocalSeleneTheme()
+        {
+            Assert.Empty(AvatarArt.Gamerpics(folder));
+            var installed = Path.Combine(folder, "Themes", "Fullscreen", "Selene_a98e0027-fa6a-4f5e-a087-bad8d69f2443", "Avatars");
+            Directory.CreateDirectory(installed);
+            foreach (var name in new[] { "00001-00002.jpg", "00001-00001.jpg", "local.gif", "local.png" })
+                File.WriteAllText(Path.Combine(installed, name), "");
+            Assert.Equal(new[] { "00001-00001.jpg", "00001-00002.jpg" },
+                AvatarArt.Gamerpics(folder).Select(Path.GetFileName));
+        }
+
+        [Fact]
+        public void ImportedAvatarSurvivesRemovalOfTheSourceAndInvalidImagesAreRejected()
+        {
+            Directory.CreateDirectory(folder);
+            var source = Path.Combine(folder, "photo.png");
+            var avatars = NewStore().AvatarsFolder;
+            File.WriteAllText(source, "This is not an image.");
+            Assert.Null(AvatarArt.Import(source, avatars));
+            Assert.False(Directory.Exists(avatars));
+
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(40, 80, 96, 96, PixelFormats.Gray8, null, new byte[40 * 80], 40)));
+            using (var file = File.Create(source))
+                encoder.Save(file);
+            var choice = AvatarArt.Import(source, avatars);
+            Assert.True(choice.HasValue);
+            File.Delete(source);
+            var result = new ProfileKeeper(null, folder, null).ViewOf("Mia", choice.Value).Picture as BitmapSource;
+            Assert.NotNull(result);
+            Assert.Equal(result.PixelWidth, result.PixelHeight);
         }
 
         [Fact]
@@ -232,6 +317,80 @@ namespace Nagi.Core.Tests
 
             Assert.Empty(store.Profiles);
             Assert.False(Directory.Exists(Path.GetDirectoryName(settings)));
+        }
+
+        [Fact]
+        public void FreshProfileSetupStaysPendingAcrossRestarts()
+        {
+            var settingPath = Path.Combine(folder, "settings.json");
+            var first = new ProfileKeeper(null, folder, settingPath);
+            first.Begin();
+            Assert.True(first.NeedsFirstSetup);
+            var id = first.SignedIn.Id;
+
+            var restarted = new ProfileKeeper(null, folder, settingPath);
+            restarted.Begin();
+            Assert.True(restarted.NeedsFirstSetup);
+            Assert.Equal(id, restarted.SignedIn.Id);
+            Assert.Single(restarted.Store.Profiles);
+        }
+
+        [Fact]
+        public void FinishingFirstProfilePersistsTheNameAndAvatarTogether()
+        {
+            var store = NewStore();
+            var first = store.Add("Player", AvatarChoice.Color(0), Now);
+            store.SignedInId = first.Id;
+            first.NeedsSetup = true;
+            Assert.True(store.Save());
+
+            var blockedTempFile = store.FilePath + ".tmp";
+            Directory.CreateDirectory(blockedTempFile);
+            Assert.False(store.CompleteSetup(first, "Mia", AvatarChoice.Color(3)));
+            Assert.True(first.NeedsSetup);
+            Assert.Equal("Player", first.Name);
+            Assert.Equal("color:0", first.Avatar);
+
+            Directory.Delete(blockedTempFile);
+            Assert.True(store.CompleteSetup(first, "  Mia  ", AvatarChoice.Color(3)));
+            var restarted = NewStore();
+            Assert.Equal(ProfilesLoad.Loaded, restarted.Load(Now));
+            Assert.Single(restarted.Profiles);
+            Assert.Equal(first.Id, restarted.SignedIn.Id);
+            Assert.False(restarted.SignedIn.NeedsSetup);
+            Assert.True(restarted.SignedIn.NeedsAppearanceSetup);
+            Assert.Equal("Mia", restarted.SignedIn.Name);
+            Assert.Equal("color:3", restarted.SignedIn.Avatar);
+
+            Assert.True(restarted.CompleteAppearanceSetup());
+            var finished = NewStore();
+            Assert.Equal(ProfilesLoad.Loaded, finished.Load(Now));
+            Assert.False(finished.SignedIn.NeedsAppearanceSetup);
+            Assert.True(finished.SignedIn.NeedsPreferencesSetup);
+
+            Directory.CreateDirectory(blockedTempFile);
+            Assert.False(finished.CompletePreferencesSetup());
+            Assert.True(finished.SignedIn.NeedsPreferencesSetup);
+            Directory.Delete(blockedTempFile);
+            Assert.True(finished.CompletePreferencesSetup());
+            Assert.Equal(ProfilesLoad.Loaded, finished.Load(Now));
+            Assert.False(finished.SignedIn.NeedsPreferencesSetup);
+        }
+
+        [Fact]
+        public void ExistingProfileWithoutSetupFlagSkipsTheWizard()
+        {
+            var id = Guid.NewGuid();
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, ProfileStore.FileName),
+                $"{{\"SignedInId\":\"{id}\",\"Profiles\":[{{\"Id\":\"{id}\",\"Name\":\"Mia\",\"Avatar\":\"color:3\"}}]}}");
+            var keeper = new ProfileKeeper(null, folder, Path.Combine(folder, "settings.json"));
+            keeper.Begin();
+
+            Assert.Equal(id, keeper.SignedIn.Id);
+            Assert.False(keeper.NeedsFirstSetup);
+            Assert.False(keeper.SignedIn.NeedsAppearanceSetup);
+            Assert.False(keeper.SignedIn.NeedsPreferencesSetup);
         }
     }
 }

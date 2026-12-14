@@ -5,7 +5,6 @@
     <sys:String x:Key="NagiSayAchievements">Succès</sys:String>
     <sys:String x:Key="NagiSayBack">Retour</sys:String>
     <sys:String x:Key="NagiSayChooseAvatar">Choisir un avatar</sys:String>
-    <sys:String x:Key="NagiSayCoreNeeded">Installez l’extension Nagi Core pour accéder à l’accueil, aux paramètres Nagi et aux autres fonctionnalités.</sys:String>
     <sys:String x:Key="NagiSayDetails">Détails</sys:String>
     <sys:String x:Key="NagiSayGameSettings">Paramètres du jeu</sys:String>
     <sys:String x:Key="NagiSayHome">Accueil</sys:String>
@@ -41,4 +40,22 @@
     <sys:String x:Key="NagiSayTrophies">SUCCÈS</sys:String>
     <sys:String x:Key="NagiSayWhoIsPlaying">Qui joue?</sys:String>
     <sys:String x:Key="NagiSayYouPlayed">VOUS AVEZ JOUÉ</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupTitle">Configurer Nagi Core</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupDescription">Nagi Core est l’extension Playnite qui gère l’accueil, les profils et les réglages de Nagi.</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupInstallTitle">Installer Nagi Core</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupInstall">Téléchargez le fichier .pext de Nagi Core depuis la page des versions de Nagi. Ouvrez le fichier et confirmez l’installation dans Playnite.</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupEnableTitle">Déjà installé?</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupEnable">Dans Playnite en mode bureau, appuyez sur F9 pour ouvrir les extensions. Dans Installées → Générique, sélectionnez Nagi Core, cochez Activée, puis choisissez Enregistrer.</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupRestart">Redémarrez Playnite, puis appuyez sur F11 en mode bureau pour revenir en plein écran.</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupDownload">Ouvrir la page des versions de Nagi</sys:String>
+    <sys:String x:Key="NagiSayCheckingAddons">Vérification des extensions requises…</sys:String>
+    <sys:String x:Key="NagiSayRequiredAddonsTitle">Configurer les extensions requises</sys:String>
+    <sys:String x:Key="NagiSayInstallAddon">Installer l’extension</sys:String>
+    <sys:String x:Key="NagiSayRequiredAddonsRestart">Redémarrez Playnite après ces changements, puis revenez en mode plein écran. Nagi vérifiera les extensions de nouveau.</sys:String>
+    <sys:String x:Key="NagiSayFirstProfileNameHelp">Gardez le nom suggéré ou choisissez le nom qui s’affichera dans Nagi.</sys:String>
+    <sys:String x:Key="NagiSayWizardPaletteHelp">Choisissez une palette pour prévisualiser ses couleurs, puis confirmez-la pour voir les fonds d’écran assortis.</sys:String>
+    <sys:String x:Key="NagiSayWizardWallpaperHelp">Choisissez un fond d’écran ou gardez l’arrière-plan uni. Revenez en arrière pour choisir une autre palette.</sys:String>
+    <sys:String x:Key="NagiSayWizardPreferencesTitle">Illustrations et réglages</sys:String>
+    <sys:String x:Key="NagiSayWizardPreferencesHelp">Choisissez l’apparence et le comportement de Nagi. Vous pourrez modifier ces choix dans les réglages de Nagi.</sys:String>
+    <sys:String x:Key="NagiSayWizardSelected">Sélectionné</sys:String>
 </ResourceDictionary>

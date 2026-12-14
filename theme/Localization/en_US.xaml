@@ -5,7 +5,6 @@
     <sys:String x:Key="NagiSayAchievements">Achievements</sys:String>
     <sys:String x:Key="NagiSayBack">Back</sys:String>
     <sys:String x:Key="NagiSayChooseAvatar">Choose an avatar</sys:String>
-    <sys:String x:Key="NagiSayCoreNeeded">Nagi Core is needed for the full experience. Install the Nagi Core add-on to get Home, Nagi settings and the rest.</sys:String>
     <sys:String x:Key="NagiSayDetails">Details</sys:String>
     <sys:String x:Key="NagiSayGameSettings">Game settings</sys:String>
     <sys:String x:Key="NagiSayHome">Home</sys:String>
@@ -41,4 +40,22 @@
     <sys:String x:Key="NagiSayTrophies">ACHIEVEMENTS</sys:String>
     <sys:String x:Key="NagiSayWhoIsPlaying">Who's playing?</sys:String>
     <sys:String x:Key="NagiSayYouPlayed">YOU PLAYED</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupTitle">Set up Nagi Core</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupDescription">Nagi Core is the Playnite add-on that powers your Home screen, profiles, and theme settings.</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupInstallTitle">Install Nagi Core</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupInstall">Download the Nagi Core .pext file from Nagi Releases. Open the file and confirm the installation in Playnite.</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupEnableTitle">Already installed?</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupEnable">In Playnite Desktop, press F9 to open Add-ons. Under Installed → Generic, select Nagi Core, tick Enabled, and choose Save.</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupRestart">Restart Playnite, then press F11 in Desktop mode to return to Fullscreen.</sys:String>
+    <sys:String x:Key="NagiSayCoreSetupDownload">Open Nagi Releases</sys:String>
+    <sys:String x:Key="NagiSayCheckingAddons">Checking required add-ons…</sys:String>
+    <sys:String x:Key="NagiSayRequiredAddonsTitle">Set up required add-ons</sys:String>
+    <sys:String x:Key="NagiSayInstallAddon">Install add-on</sys:String>
+    <sys:String x:Key="NagiSayRequiredAddonsRestart">Restart Playnite after making these changes, then return to Fullscreen. Nagi will check the add-ons again.</sys:String>
+    <sys:String x:Key="NagiSayFirstProfileNameHelp">Keep the suggested name or choose the name you want to see in Nagi.</sys:String>
+    <sys:String x:Key="NagiSayWizardPaletteHelp">Choose a palette to preview its colors, then confirm it to see matching wallpapers.</sys:String>
+    <sys:String x:Key="NagiSayWizardWallpaperHelp">Choose a wallpaper or keep the plain backdrop. Go back to choose a different palette.</sys:String>
+    <sys:String x:Key="NagiSayWizardPreferencesTitle">Game art and settings</sys:String>
+    <sys:String x:Key="NagiSayWizardPreferencesHelp">Choose how Nagi looks and feels. You can change these choices later in Nagi settings.</sys:String>
+    <sys:String x:Key="NagiSayWizardSelected">Selected</sys:String>
 </ResourceDictionary>

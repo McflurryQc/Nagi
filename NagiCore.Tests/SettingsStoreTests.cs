@@ -58,6 +58,55 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void FirstLookSavesPaletteAndWallpaperTogetherAndCanRetry()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"Corners\":12}");
+            var store = NewStore();
+            var temp = FilePath + ".tmp";
+            Directory.CreateDirectory(temp);
+            Assert.False(store.SaveAppearance("nord", "file:lake.png"));
+            Assert.Equal("nagi", store.Current.Palette);
+            Assert.Empty(store.Current.Wallpaper);
+
+            Directory.Delete(temp);
+            Assert.True(store.SaveAppearance("nord", "file:lake.png"));
+            var reloaded = NewStore();
+            Assert.Equal("nord", reloaded.Current.Palette);
+            Assert.Equal("file:lake.png", reloaded.Current.Wallpaper);
+            Assert.Equal(12, reloaded.Current.Corners);
+        }
+
+        [Fact]
+        public void WizardPreferencesPreserveTheSelectedPaletteAndWallpaper()
+        {
+            var store = NewStore();
+            Assert.True(store.SaveAppearance("nord", "file:lake.png"));
+            var draft = new NagiSettings
+            {
+                FullScreenGameArt = true,
+                Motion = MotionStyle.Reduced,
+                CoverSize = CoverSize.Small,
+                InterfaceSounds = false
+            };
+            var temp = FilePath + ".tmp";
+            Directory.CreateDirectory(temp);
+            Assert.False(store.SaveFirstRunPreferences(draft));
+            Assert.False(store.Current.FullScreenGameArt);
+            Assert.True(store.Current.InterfaceSounds);
+            Directory.Delete(temp);
+
+            Assert.True(store.SaveFirstRunPreferences(draft));
+            var reloaded = NewStore().Current;
+            Assert.True(reloaded.FullScreenGameArt);
+            Assert.Equal(MotionStyle.Reduced, reloaded.Motion);
+            Assert.Equal(CoverSize.Small, reloaded.CoverSize);
+            Assert.False(reloaded.InterfaceSounds);
+            Assert.Equal("nord", reloaded.Palette);
+            Assert.Equal("file:lake.png", reloaded.Wallpaper);
+        }
+
+        [Fact]
         public void DefaultsMatchTheSpecs()
         {
             var settings = new NagiSettings();

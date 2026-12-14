@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using Microsoft.Win32;
 using Playnite.SDK;
 
 namespace Nagi.Core
@@ -39,6 +42,7 @@ namespace Nagi.Core
     {
         private bool isFocused;
         private string label;
+        private ActionCommand activate;
 
         public ProfileChoice(string label, AvatarView avatar = null, AvatarChoice avatarChoice = default(AvatarChoice))
         {
@@ -49,6 +53,13 @@ namespace Nagi.Core
 
         public AvatarView Avatar { get; }
         public AvatarChoice Choice { get; }
+        public Visibility LabelVisibility { get; internal set; } = Visibility.Visible;
+
+        public ActionCommand Activate
+        {
+            get => activate;
+            internal set => Set(ref activate, value);
+        }
 
         public string Label
         {
@@ -73,6 +84,7 @@ namespace Nagi.Core
         private string stepTitle;
         private string problem;
         private bool canRemove;
+        private bool firstSetup;
         private bool confirming;
         private string confirmTitle;
 
@@ -91,6 +103,18 @@ namespace Nagi.Core
         public Visibility PickerVisibility => step == ProfileStep.Picker ? Visibility.Visible : Visibility.Collapsed;
         public Visibility NameVisibility => step == ProfileStep.Name ? Visibility.Visible : Visibility.Collapsed;
         public Visibility AvatarStepVisibility => step == ProfileStep.Avatar ? Visibility.Visible : Visibility.Collapsed;
+
+        public bool FirstSetup
+        {
+            get => firstSetup;
+            internal set
+            {
+                Set(ref firstSetup, value);
+                Notify(nameof(FirstSetupVisibility));
+            }
+        }
+
+        public Visibility FirstSetupVisibility => FirstSetup ? Visibility.Visible : Visibility.Collapsed;
 
         public IReadOnlyList<ProfileTile> Tiles
         {
@@ -140,12 +164,28 @@ namespace Nagi.Core
             set => Set(ref avatars, value);
         }
 
-        private string avatarsFolder;
+        public ProfileChoice ImportPicture { get; } = new ProfileChoice(Words.Say("NagiCoreTextUseYourOwnPicture"));
+        public ProfileChoice PreviousAvatars { get; } = new ProfileChoice(Words.Say("NagiCoreTextPreviousPage"));
+        public ProfileChoice NextAvatars { get; } = new ProfileChoice(Words.Say("NagiCoreTextNextPage"));
 
-        public string AvatarsFolder
+        private string avatarPageLabel;
+        public string AvatarPageLabel
         {
-            get => avatarsFolder;
-            set => Set(ref avatarsFolder, value);
+            get => avatarPageLabel;
+            internal set
+            {
+                Set(ref avatarPageLabel, value);
+                Notify(nameof(AvatarPageVisibility));
+            }
+        }
+
+        public Visibility AvatarPageVisibility => AvatarPageLabel == null ? Visibility.Collapsed : Visibility.Visible;
+
+        private string avatarHelp;
+        public string AvatarHelp
+        {
+            get => avatarHelp;
+            internal set => Set(ref avatarHelp, value);
         }
 
         public bool Confirming
@@ -173,6 +213,7 @@ namespace Nagi.Core
     {
         public const string HostName = "NagiProfilesHost";
         public const int AvatarColumns = 6;
+        private const int AvatarsPerPage = AvatarColumns * 3;
 
         private readonly IPlayniteAPI api;
         private readonly LiveState live;
@@ -186,6 +227,12 @@ namespace Nagi.Core
         private int tileIndex;
         private int nameIndex;
         private int avatarIndex;
+        private int avatarPage;
+        private IReadOnlyList<string> gamerpics = Array.Empty<string>();
+        private List<AvatarChoice> ownAvatars = new List<AvatarChoice>();
+        private int AvatarPageCount => (gamerpics.Count + ownAvatars.Count + AvatarsPerPage - 1) / AvatarsPerPage;
+        private bool importFocused;
+        private bool choosingFile;
         private int confirmIndex;
         private ProfileRecord editing;
         private bool adding;
@@ -208,6 +255,8 @@ namespace Nagi.Core
 
         public bool IsOpen { get; private set; }
 
+        internal bool IsFirstSetupOpen => IsOpen && model.FirstSetup;
+
         public HintPlace HintPlace
         {
             get
@@ -215,8 +264,8 @@ namespace Nagi.Core
                 if (model.Confirming) return HintPlace.QuickConfirm;
                 switch (model.Step)
                 {
-                    case ProfileStep.Name: return HintPlace.ProfileName;
-                    case ProfileStep.Avatar: return HintPlace.ProfileAvatar;
+                    case ProfileStep.Name: return model.FirstSetup ? HintPlace.FirstProfileName : HintPlace.ProfileName;
+                    case ProfileStep.Avatar: return AvatarPageCount > 1 ? HintPlace.ProfileAvatarPages : HintPlace.ProfileAvatar;
                     default: return FocusedTile?.IsAdd == true ? HintPlace.WhoIsPlayingAdd : HintPlace.WhoIsPlaying;
                 }
             }
@@ -239,10 +288,24 @@ namespace Nagi.Core
 
         public bool Owns(PadButton button) => IsOpen;
 
+        internal bool OpenFirstSetup()
+        {
+            if (host == null || !keeper.NeedsFirstSetup) return false;
+            atStart = false;
+            directEdit = true;
+            model.Confirming = false;
+            model.FirstSetup = true;
+            model.NameField.Activate = new ActionCommand(AskName);
+            model.Next.Activate = new ActionCommand(NameDone);
+            StartSteps(keeper.SignedIn);
+            ShowScreen(true);
+            return true;
+        }
+
         public void OpenEditor()
         {
             var profile = keeper.SignedIn;
-            if (profile == null || host == null) return;
+            if (profile == null || host == null || IsFirstSetupOpen) return;
             atStart = false;
             directEdit = true;
             model.Confirming = false;
@@ -252,7 +315,7 @@ namespace Nagi.Core
 
         public void Open(bool start)
         {
-            if (host == null || !keeper.Enabled) return;
+            if (host == null || !keeper.Enabled || IsFirstSetupOpen) return;
             directEdit = false;
             atStart = start;
             touched = false;
@@ -268,12 +331,16 @@ namespace Nagi.Core
             IsOpen = true;
             live.ProfilesVisibility = Visibility.Visible;
             Animate(true, instant);
+            if (model.FirstSetup) Focus();
             ShowFocus();
         }
+
+        internal void Focus() => host?.Focus();
 
         public bool Handle(NagiInput input)
         {
             if (!IsOpen) return false;
+            if (choosingFile) return true;
             var press = input.Kind == InputKind.Press;
             if (!press && input.Kind != InputKind.Repeat) return true;
             touched = true;
@@ -325,7 +392,7 @@ namespace Nagi.Core
                     else Ask();
                     break;
                 case NagiAction.Back:
-                    if (press) BackToPicker(editing?.Id);
+                    if (press && !model.FirstSetup) BackToPicker(editing?.Id);
                     break;
             }
         }
@@ -338,6 +405,18 @@ namespace Nagi.Core
                 case NagiAction.MoveDown:
                 case NagiAction.MoveLeft:
                 case NagiAction.MoveRight:
+                    if (importFocused)
+                    {
+                        if (action == NagiAction.MoveDown) importFocused = false;
+                        ShowFocus();
+                        break;
+                    }
+                    if (action == NagiAction.MoveUp && avatarIndex < AvatarColumns)
+                    {
+                        importFocused = true;
+                        ShowFocus();
+                        break;
+                    }
                     var count = model.Avatars.Count;
                     var rows = Enumerable.Range(0, (count + AvatarColumns - 1) / AvatarColumns)
                         .Select(r => Math.Min(AvatarColumns, count - r * AvatarColumns)).ToList();
@@ -350,11 +429,17 @@ namespace Nagi.Core
                     ShowFocus();
                     break;
                 case NagiAction.Confirm:
-                    if (press) Finish(model.Avatars[avatarIndex].Choice);
+                    if (press && importFocused) host.Dispatcher.BeginInvoke(new Action(ChoosePicture));
+                    else if (press) model.Avatars[avatarIndex].Activate.Execute(null);
+                    break;
+                case NagiAction.PreviousTab:
+                case NagiAction.NextTab:
+                    if (press) MoveAvatarPage(action == NagiAction.NextTab ? 1 : -1);
                     break;
                 case NagiAction.Back:
                     if (!press) break;
                     model.Step = ProfileStep.Name;
+                    model.Problem = null;
                     nameIndex = 1;
                     ShowFocus();
                     break;
@@ -411,12 +496,12 @@ namespace Nagi.Core
             editing = profile;
             adding = profile == null;
             name = profile?.Name ?? "";
-            model.StepTitle = Words.Say(adding ? "NagiCoreTextAddProfile" : "NagiCoreTextEditProfile");
+            model.StepTitle = Words.Say(model.FirstSetup ? "NagiCoreTextCreateFirstProfile" : adding ? "NagiCoreTextAddProfile" : "NagiCoreTextEditProfile");
             model.Problem = null;
             model.CanRemove = !adding && ProfileRules.CanRemove(profile.Id, keeper.Store.SignedInId, keeper.Store.Profiles.Count);
             ShowName();
             model.Step = ProfileStep.Name;
-            nameIndex = adding || directEdit ? 0 : 1;
+            nameIndex = !model.FirstSetup && (adding || directEdit) ? 0 : 1;
             ShowFocus();
             if (adding) host.Dispatcher.BeginInvoke(new Action(AskName));
         }
@@ -459,20 +544,118 @@ namespace Nagi.Core
             }
         }
 
-        private void ShowAvatars()
+        private void ShowAvatars(AvatarChoice? focus = null)
         {
-            var current = editing == null ? AvatarChoice.Color(keeper.Store.Profiles.Count % AvatarChoice.Colors) : AvatarChoice.Parse(editing.Avatar);
-            var choices = Enumerable.Range(0, AvatarChoice.Colors).Select(i => AvatarChoice.Color(i))
-                .Concat(keeper.Pictures().Select(AvatarChoice.OfPicture)).ToList();
-            model.Avatars = choices.Select(c => new ProfileChoice(null, keeper.ViewOf(name, c), c)).ToList();
-            model.AvatarsFolder = Words.Say("NagiCoreTextPicturesPNGOrJPGIn0ShowHereToo", keeper.Store.AvatarsFolder);
-            avatarIndex = Math.Max(0, choices.FindIndex(c => c.ToString() == current.ToString()));
+            var current = focus ?? (editing != null && !model.FirstSetup ? AvatarChoice.Parse(editing.Avatar) : default(AvatarChoice?));
+            gamerpics = AvatarArt.Gamerpics(api?.Paths?.ConfigurationPath);
+            ownAvatars = keeper.Pictures().Select(AvatarChoice.OfPicture)
+                .Concat(Enumerable.Range(0, AvatarChoice.Colors).Select(AvatarChoice.Color)).ToList();
+            var index = current.HasValue ? ownAvatars.FindIndex(item => item.ToString() == current.Value.ToString()) : -1;
+            var start = index < 0 ? 0 : gamerpics.Count + index;
+            model.AvatarHelp = Words.Say(gamerpics.Count > 0 ? "NagiCoreTextSeleneAvatarHelp" : "NagiCoreTextNoSeleneAvatarHelp");
+            model.ImportPicture.Activate = new ActionCommand(ChoosePicture);
+            model.PreviousAvatars.Activate = new ActionCommand(() => MoveAvatarPage(-1));
+            model.NextAvatars.Activate = new ActionCommand(() => MoveAvatarPage(1));
             model.Step = ProfileStep.Avatar;
+            ShowAvatarPage(start / AvatarsPerPage, start % AvatarsPerPage);
+        }
+
+        private void MoveAvatarPage(int direction)
+        {
+            if (!IsOpen || model.Step != ProfileStep.Avatar || choosingFile || AvatarPageCount < 2) return;
+            ShowAvatarPage((avatarPage + direction + AvatarPageCount) % AvatarPageCount, 0);
+        }
+
+        private void ShowAvatarPage(int page, int focus)
+        {
+            avatarPage = page;
+            var start = page * AvatarsPerPage;
+            var count = Math.Min(AvatarsPerPage, gamerpics.Count + ownAvatars.Count - start);
+            model.Avatars = Enumerable.Range(start, count).Select(index => index < gamerpics.Count
+                ? GamerpicTile(gamerpics[index], index + 1)
+                : OwnAvatarTile(ownAvatars[index - gamerpics.Count])).ToList();
+            model.AvatarPageLabel = AvatarPageCount > 1 ? Words.Say("NagiCoreTextAvatarPage0Of1", page + 1, AvatarPageCount) : null;
+            avatarIndex = Math.Min(focus, count - 1);
+            importFocused = false;
             ShowFocus();
+        }
+
+        private ProfileChoice GamerpicTile(string path, int number) =>
+            new ProfileChoice(Words.Say("NagiCoreTextXboxGamerpic0", number),
+                new AvatarView(ProfileRules.Initial(name), keeper.ColorBrush(0), ArtLoader.Decode(path, 160)))
+            {
+                LabelVisibility = Visibility.Hidden,
+                Activate = new ActionCommand(() =>
+                {
+                    if (!IsOpen || model.Step != ProfileStep.Avatar || choosingFile) return;
+                    var picture = AvatarArt.Import(path, keeper.Store.AvatarsFolder);
+                    if (picture.HasValue) Finish(picture.Value);
+                    else model.Problem = Words.Say("NagiCoreTextAvatarImportFailed");
+                })
+            };
+
+        private ProfileChoice OwnAvatarTile(AvatarChoice choice)
+        {
+            var label = Words.Say("NagiCoreTextAvatarInitial0", choice.ColorIndex + 1);
+            if (choice.IsPicture)
+            {
+                var fileName = Path.GetFileNameWithoutExtension(choice.Picture);
+                label = Guid.TryParseExact(fileName, "N", out _) ? Words.Say("NagiCoreTextCustomPicture") : fileName;
+            }
+
+            return new ProfileChoice(label, keeper.ViewOf(name, choice), choice)
+            {
+                Activate = new ActionCommand(() =>
+                {
+                    if (IsOpen && model.Step == ProfileStep.Avatar && !choosingFile) Finish(choice);
+                })
+            };
+        }
+
+        private void ChoosePicture()
+        {
+            if (!IsOpen || model.Step != ProfileStep.Avatar || choosingFile) return;
+            importFocused = true;
+            model.Problem = null;
+            ShowFocus();
+            var picker = new OpenFileDialog
+            {
+                Title = Words.Say("NagiCoreTextUseYourOwnPicture"),
+                Filter = Words.Say("NagiCoreTextAvatarPictureFiles") + "|*.png;*.jpg;*.jpeg",
+                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)
+            };
+            choosingFile = true;
+            try
+            {
+                if (picker.ShowDialog(Window.GetWindow(host)) != true) return;
+                var picture = AvatarArt.Import(picker.FileName, keeper.Store.AvatarsFolder);
+                if (picture.HasValue) ShowAvatars(picture);
+                else model.Problem = Words.Say("NagiCoreTextAvatarImportFailed");
+            }
+            finally
+            {
+                choosingFile = false;
+                Focus();
+            }
         }
 
         private void Finish(AvatarChoice avatar)
         {
+            if (model.FirstSetup)
+            {
+                if (!keeper.CompleteFirstSetup(editing, name, avatar))
+                {
+                    model.Problem = Words.Say("NagiCoreTextFirstProfileSaveFailed");
+                    return;
+                }
+
+                model.FirstSetup = false;
+                model.NameField.Activate = null;
+                model.Next.Activate = null;
+                Close();
+                return;
+            }
+
             ProfileRecord profile;
             if (editing == null) profile = keeper.Add(name, avatar);
             else
@@ -533,15 +716,26 @@ namespace Nagi.Core
             var names = NameItems();
             foreach (var item in new[] { model.NameField, model.Next, model.Remove })
                 item.IsFocused = !model.Confirming && model.Step == ProfileStep.Name && names.IndexOf(item) == nameIndex;
-            for (var i = 0; i < model.Avatars.Count; i++) model.Avatars[i].IsFocused = model.Step == ProfileStep.Avatar && i == avatarIndex;
+            model.ImportPicture.IsFocused = model.Step == ProfileStep.Avatar && importFocused;
+            for (var i = 0; i < model.Avatars.Count; i++)
+                model.Avatars[i].IsFocused = model.Step == ProfileStep.Avatar && !importFocused && i == avatarIndex;
+            if (IsOpen && model.Step == ProfileStep.Avatar && !importFocused)
+                host.Dispatcher.BeginInvoke(new Action(ShowFocusedAvatar), DispatcherPriority.Loaded);
             model.Cancel.IsFocused = model.Confirming && confirmIndex == 0;
             model.ConfirmRemove.IsFocused = model.Confirming && confirmIndex == 1;
             if (IsOpen) FocusMoved?.Invoke();
         }
 
+        private void ShowFocusedAvatar()
+        {
+            if (!IsOpen || model.Step != ProfileStep.Avatar || importFocused) return;
+            var grid = VisualTree.Named<ItemsControl>(host, "NagiAvatarGrid");
+            (grid?.ItemContainerGenerator.ContainerFromIndex(avatarIndex) as FrameworkElement)?.BringIntoView();
+        }
+
         public void Close()
         {
-            if (!IsOpen) return;
+            if (!IsOpen || IsFirstSetupOpen) return;
             IsOpen = false;
             Animate(false, false);
             Closed?.Invoke();
