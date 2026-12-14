@@ -51,6 +51,50 @@ namespace Nagi.Core.Tests
             Assert.True(shots.Shots[0].IsFocused);
         }
 
+        [Fact]
+        public void TrailerLeadsTheMediaRowAndTheViewerBrowsesOnlyScreenshots()
+        {
+            var shots = WithShots();
+            shots.SetTrailer("VideoTrailer.mp4");
+            var opened = 0;
+
+            Assert.True(Press(shots, NagiAction.MoveDown));
+            Assert.True(shots.TrailerFocused);
+            Press(shots, NagiAction.Confirm, playTrailer: () => opened++);
+            Assert.Equal(1, opened);
+            Assert.True(shots.TrailerFocused);
+            Assert.False(shots.ViewerOpen);
+
+            Press(shots, NagiAction.MoveRight);
+            Assert.True(shots.Shots[0].IsFocused);
+            Press(shots, NagiAction.Confirm);
+            Press(shots, NagiAction.MoveLeft);
+            Assert.True(shots.ViewerOpen);
+            Assert.Equal("1 / 3", shots.ViewedCount);
+            Press(shots, NagiAction.Back);
+            Press(shots, NagiAction.MoveLeft);
+            Assert.True(shots.TrailerFocused);
+        }
+
+        [Fact]
+        public void HidingScreenshotsKeepsTheTrailerAvailableAndFocused()
+        {
+            var shots = WithShots();
+            shots.SetTrailer("VideoTrailer.mp4");
+            Press(shots, NagiAction.MoveDown);
+
+            Assert.False(shots.BeginLookup(false));
+            Assert.True(shots.TrailerFocused);
+            Assert.True(shots.HasMedia);
+            Assert.False(shots.HasShots);
+            Press(shots, NagiAction.MoveRight);
+            Assert.True(shots.TrailerFocused);
+
+            shots.SetTrailer(null);
+            Assert.False(shots.HasMedia);
+            Assert.Equal(GamePageZone.Actions, shots.Zone);
+        }
+
         [Theory]
         [InlineData(false, NagiAction.NextTab, GamePageTab.About)]
         [InlineData(false, NagiAction.PreviousTab, GamePageTab.Overview)]
@@ -106,8 +150,8 @@ namespace Nagi.Core.Tests
             return shots;
         }
 
-        private static bool Press(GamePageShots shots, NagiAction action, Action<int> stepTab = null) =>
-            shots.Handle(new NagiInput(PadButton.None, action, InputKind.Press, InputSource.Controller), stepTab);
+        private static bool Press(GamePageShots shots, NagiAction action, Action<int> stepTab = null, Action playTrailer = null) =>
+            shots.Handle(new NagiInput(PadButton.None, action, InputKind.Press, InputSource.Controller), stepTab, playTrailer);
     }
 
     public class GamePageTests
@@ -314,6 +358,7 @@ namespace Nagi.Core.Tests
         public void ScreenshotHintsOfferViewAndGameSettings()
         {
             Assert.Equal(new[] { "A View", "X Game settings", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageShot, ButtonStyle.Xbox, null));
+            Assert.Equal(new[] { "A Trailer", "X Game settings", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageShot, ButtonStyle.Xbox, "Trailer"));
         }
     }
 }

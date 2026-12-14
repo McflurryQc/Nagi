@@ -3453,6 +3453,40 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
+    <Style x:Key="NagiTrailerTileStyle" TargetType="Button">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="AutomationProperties.Name" Value="{DynamicResource NagiSayTrailer}" />
+        <Setter Property="Margin" Value="0,0,24,0" />
+        <Setter Property="Width" Value="320" />
+        <Setter Property="Height" Value="180" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" />
+                        <Border CornerRadius="{DynamicResource NagiCornerRadius}">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{Binding TrailerPicture}" Stretch="UniformToFill" />
+                            </Border.Background>
+                        </Border>
+                        <Border Width="56" Height="56" CornerRadius="28" Background="#CC000000"
+                                BorderBrush="#BFFFFFFF" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Path Data="{DynamicResource NagiIconPlay}" Fill="White" Stretch="Uniform"
+                                  Width="21" Height="21" Margin="3,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Border x:Name="TrailerRing" Style="{StaticResource NagiFriendsRingStyle}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding TrailerFocused}" Value="True">
+                            <Setter TargetName="TrailerRing" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <DataTemplate x:Key="NagiScreenshotTemplate">
         <Grid Width="320" Height="180" Margin="0,0,24,0">
             <Border CornerRadius="{DynamicResource NagiCornerRadius}">
@@ -3699,32 +3733,7 @@
                         <ScrollViewer x:Name="NagiStoreShots" DockPanel.Dock="Bottom" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
                                       Focusable="False" Margin="-10,0,-96,0">
                             <StackPanel Orientation="Horizontal" Margin="10">
-                                <Button x:Name="StoreTrailerButton" Command="{Binding PlayTrailer}" Focusable="False" IsTabStop="False"
-                                        AutomationProperties.Name="{DynamicResource NagiSayTrailer}" Margin="0,0,24,0" Width="320" Height="180">
-                                    <Button.Template>
-                                        <ControlTemplate TargetType="Button">
-                                            <Grid>
-                                                <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" />
-                                                <Border CornerRadius="{DynamicResource NagiCornerRadius}">
-                                                    <Border.Background>
-                                                        <ImageBrush ImageSource="{Binding TrailerPicture}" Stretch="UniformToFill" />
-                                                    </Border.Background>
-                                                </Border>
-                                                <Border Width="56" Height="56" CornerRadius="28" Background="#CC000000"
-                                                        BorderBrush="#BFFFFFFF" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                    <Path Data="{DynamicResource NagiIconPlay}" Fill="White" Stretch="Uniform"
-                                                          Width="21" Height="21" Margin="3,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                </Border>
-                                                <Border x:Name="TrailerRing" Style="{StaticResource NagiFriendsRingStyle}" />
-                                            </Grid>
-                                            <ControlTemplate.Triggers>
-                                                <DataTrigger Binding="{Binding TrailerFocused}" Value="True">
-                                                    <Setter TargetName="TrailerRing" Property="Visibility" Value="Visible" />
-                                                </DataTrigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Button.Template>
-                                </Button>
+                                <Button x:Name="StoreTrailerButton" Style="{StaticResource NagiTrailerTileStyle}" Command="{Binding PlayTrailer}" />
                                 <ItemsControl ItemsSource="{Binding Shots}" ItemTemplate="{StaticResource NagiScreenshotTemplate}" Focusable="False">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>

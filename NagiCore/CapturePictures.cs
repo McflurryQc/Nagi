@@ -28,6 +28,8 @@ namespace Nagi.Core
 
         public Task<ImageSource> Tile(Capture capture) => tiles.GetOrAdd(capture.Path, path => Picture(capture, TileWidth));
 
+        internal Task<ImageSource> ClipTile(string path) => tiles.GetOrAdd(path, file => Shell.Run(() => ShellFiles.Thumbnail(file, TileWidth)));
+
         public Task<ImageSource> Full(Capture capture) => Picture(capture, ViewerWidth);
 
         public Task<TimeSpan?> Length(Capture capture) =>

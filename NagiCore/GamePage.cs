@@ -189,12 +189,7 @@ namespace Nagi.Core
         private const string MainName = "NagiGamePageMain";
         private const string TrailerName = "NagiGamePageTrailer";
         private const string GameMenuName = "NagiGamePageGameMenu";
-        private static readonly string[] WithTrailer = { MainName, TrailerName, GameMenuName };
-        private static readonly string[] WithoutTrailer = { MainName, GameMenuName };
-
-        public static string[] ActionsFor(bool hasTrailer) => hasTrailer ? WithTrailer : WithoutTrailer;
-
-        private string[] ActionNames => ActionsFor(model?.Info.TrailerPath != null);
+        private static readonly string[] ActionNames = { MainName, GameMenuName };
 
         private TrailerPlayer trailer;
 
@@ -288,10 +283,9 @@ namespace Nagi.Core
             : model?.Screenshots.Zone == GamePageZone.Shots ? HintPlace.GamePageShot
             : HintPlace.GamePage;
 
-        public string ActionLabel => LabelFor(ActionNames[Math.Min(actionIndex, ActionNames.Length - 1)]);
+        public string ActionLabel => model?.Screenshots.TrailerFocused == true ? "Trailer"
+            : actionIndex == 0 ? model?.Info.MainAction : HintSets.GameSettings;
 
-        private string LabelFor(string action) =>
-            action == MainName ? model?.Info.MainAction : action == TrailerName ? "Trailer" : HintSets.GameSettings;
 
         public bool Attach(Window mainWindow, PlayniteMain playniteMain, AddonData addonData, Func<string> back)
         {
@@ -496,8 +490,7 @@ namespace Nagi.Core
             if (!tabs.Contains(tab)) tab = GamePageTab.Overview;
             var info = new HomeGame(game, key => details.TryFindResource(key) as Geometry)
             {
-                LogoPath = HomeGame.LogoPathFor(api, game),
-                TrailerPath = GameTrailer.PathFor(api, game)
+                LogoPath = HomeGame.LogoPathFor(api, game)
             };
             info.RefreshMeta(DateTime.Now);
             info.RefreshAction();
@@ -515,6 +508,7 @@ namespace Nagi.Core
             if (tab == GamePageTab.Timeline) ShowTimeline();
             if (tab == GamePageTab.Captures) capturesTab.Show(PageCaptures());
             page.DataContext = model;
+            LoadTrailerThumbnail(model.Screenshots, GameTrailer.PathFor(api, game));
             if (model.IsAbout) LoadDescription(model);
             var scroller = VisualTree.Named<ScrollViewer>(details, ScrollName);
             if (glide == null && scroller != null) glide = new ScrollGlide(scroller, motion);
@@ -626,6 +620,20 @@ namespace Nagi.Core
         private bool IsShownScreenshotRequest(int openedAs, GameScreenshotSources.Request request) =>
             opened == openedAs && shotRequest == request && screenshotSources.IsCurrent(request);
 
+        private void LoadTrailerThumbnail(GamePageShots shots, string path)
+        {
+            if (!shots.SetTrailer(path) || path == null) return;
+            capturePictures.ClipTile(path).ContinueWith(task =>
+            {
+                if (task.IsFaulted) NagiLog.Error("Game page: trailer thumbnail failed", task.Exception);
+                if (task.Status != TaskStatus.RanToCompletion || task.Result == null) return;
+                details.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (model?.Screenshots == shots && shots.TrailerPath == path) shots.TrailerPicture = task.Result;
+                }));
+            }, TaskScheduler.Default);
+        }
+
         private void LoadShotPicture(StoreShot shot, int width, int openedAs, GameScreenshotSources.Request request, Action<ImageSource> show)
         {
             storePictures.Decode(shot.Url, width).ContinueWith(task =>
@@ -643,10 +651,10 @@ namespace Nagi.Core
         {
             var shots = model.Screenshots;
             var before = shots.Zone;
-            if (before == GamePageZone.Actions && (input.Action != NagiAction.MoveDown || !shots.HasShots
+            if (before == GamePageZone.Actions && (input.Action != NagiAction.MoveDown || !shots.HasMedia
                 || VisualTree.Named<ScrollViewer>(details, ShotsName) == null)) return false;
             var index = shots.ShotIndex;
-            if (!shots.Handle(input, StepTab)) return false;
+            if (!shots.Handle(input, StepTab, PlayTrailer)) return false;
             if (before == shots.Zone && index == shots.ShotIndex) return true;
 
             if (shots.Zone == GamePageZone.Actions)
@@ -675,6 +683,11 @@ namespace Nagi.Core
             details.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (model?.Screenshots != shots || shots.Zone != GamePageZone.Shots) return;
+                if (shots.TrailerFocused)
+                {
+                    scroller.ScrollToHorizontalOffset(0);
+                    return;
+                }
                 var list = VisualTree.Descendants(scroller).OfType<ItemsControl>().FirstOrDefault();
                 if (list?.ItemContainerGenerator.ContainerFromIndex(shots.ShotIndex) is FrameworkElement shot)
                     shot.BringIntoView(new Rect(-10, 0, shot.ActualWidth + 20, shot.ActualHeight));
@@ -757,15 +770,6 @@ namespace Nagi.Core
         {
             var game = model?.Info.Game;
             if (game == null) return;
-            if (action == TrailerName)
-            {
-                var trailer = model.Info.TrailerPath;
-                if (trailer == null || Trailer == null) return;
-                var at = actionIndex;
-                Trailer.Open(trailer, game.Name, () => FocusAction(at));
-                return;
-            }
-
             if (action == GameMenuName)
             {
                 playnite.OpenGameMenu(game.Id, Focus);
@@ -779,9 +783,26 @@ namespace Nagi.Core
             else api.StartGame(game.Id);
         }
 
+        private void PlayTrailer()
+        {
+            var shots = model?.Screenshots;
+            if (shots?.TrailerPath == null || Trailer == null) return;
+            Trailer.Open(shots.TrailerPath, model.Info.Name, () =>
+            {
+                if (model?.Screenshots == shots && model.Tab == GamePageTab.Overview) FocusShot();
+            });
+        }
+
         private void OnClicked(object sender, RoutedEventArgs e)
         {
             if (!(e.OriginalSource is FrameworkElement element)) return;
+            if (element.Name == TrailerName && model?.Tab == GamePageTab.Overview && model.Screenshots.HasTrailer)
+            {
+                model.Screenshots.FocusTrailer();
+                FocusShot();
+                PlayTrailer();
+                return;
+            }
             var at = Array.IndexOf(ActionNames, element.Name);
             if (at < 0) return;
             if (model != null && model.Screenshots.Zone != GamePageZone.Actions)

@@ -2142,6 +2142,9 @@ Activité hebdomadaire indisponible
 SCREENSHOTS
 CAPTURES D’ÉCRAN
 
+MEDIA
+MÉDIAS
+
 {0} played in the last 30 days
 {0} de jeu dans les 30 derniers jours
 
