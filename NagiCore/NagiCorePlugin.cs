@@ -186,7 +186,7 @@ namespace Nagi.Core
                 shell.OpenScreenshotSource = (id, menu) => ScreenshotSourceMenu.Open(menu, Input, api,
                     api.Database.Games.Get(id), screenshotSources,
                     () => StoreCurrencies.For(Settings.Current.StoreCountry, StoreCurrencies.WindowsRegion()).Country, page.RefreshScreenshots);
-                trailer = new TrailerPlayer(live, new MusicHold(api), () => hints.Style);
+                trailer = new TrailerPlayer(live, new MusicHold(api), () => hints.Style, Path.Combine(DataDir, "TrailerBrowser"));
                 hints.StyleChanged += trailer.RefreshHints;
                 shell.Trailer = trailer;
                 running.InstallFolder = id => api.Database.Games.Get(id)?.InstallDirectory;
@@ -342,6 +342,7 @@ namespace Nagi.Core
                 new StoreWishlist(steam.Connection), counts, Input,
                 prices, shops, () => Settings.Current.KeyshopPrices);
             store.Page.WishlistRefused += () => popUps?.Show(new PopUp("store:wishlist", null, Words.Say("Wishlist"), Words.Say("Steam didn't change your wishlist")));
+            store.Page.TrailerRequested += trailer.OpenStream;
             steam.Connection.LoginChanged += () => app.Dispatcher.BeginInvoke(new Action(() =>
             {
                 store.Wishlist.Forget();

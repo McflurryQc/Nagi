@@ -187,6 +187,43 @@ namespace Nagi.Core.Tests
                 game => owned ? Guid.NewGuid() : (Guid?)null, Dispatcher.CurrentDispatcher, null, () => false, prices);
         }
 
+        [Fact]
+        public void TheTrailerLeadsTheMediaRowAndItsButtonStaysFocused()
+        {
+            OnSta(() =>
+            {
+                var page = NewPage(null);
+                page.Open(new StoreTile(Hades, false), "CA");
+                var model = page.Model;
+                model.Trailer = new Uri("https://video.akamai.steamstatic.com/test.m3u8");
+                model.Shots.Add(new StoreShot("https://shared.akamai.steamstatic.com/shot.jpg"));
+                var requests = new List<Uri>();
+                page.TrailerRequested += (uri, name) => requests.Add(uri);
+
+                void Press(NagiAction action) => page.Handle(new NagiInput(PadButton.A, action, InputKind.Press, InputSource.Controller));
+
+                Press(NagiAction.MoveDown);
+                Assert.True(model.TrailerFocused);
+                Assert.Equal("Trailer", page.HintAction);
+                Press(NagiAction.Confirm);
+                Assert.Equal(model.Trailer, Assert.Single(requests));
+                Assert.Same(model, page.Model);
+                Assert.True(model.TrailerFocused);
+
+                Press(NagiAction.MoveRight);
+                Assert.False(model.TrailerFocused);
+                Assert.True(model.Shots[0].IsFocused);
+                Press(NagiAction.Confirm);
+                Assert.Equal(StorePageZone.Viewer, model.Zone);
+                Press(NagiAction.MoveLeft);
+                Assert.Equal(0, page.ShotIndex);
+                Press(NagiAction.Back);
+                Press(NagiAction.MoveLeft);
+                Assert.True(model.TrailerFocused);
+                Assert.Single(requests);
+            });
+        }
+
         private static void Answer(Dictionary<string, TaskCompletionSource<WebAnswer>> answers, string part, string body)
         {
             var deadline = DateTime.UtcNow.AddSeconds(3);

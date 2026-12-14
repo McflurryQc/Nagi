@@ -162,12 +162,15 @@ namespace Nagi.Core
         public int? Metacritic { get; set; }
         public IReadOnlyList<string> Screenshots { get; set; } = new string[0];
         public string Background { get; set; }
+        public Uri Trailer { get; set; }
+        public Uri TrailerThumbnail { get; set; }
 
         public static StoreDetails Parse(string json, int appId)
         {
             var data = SteamWeb.At(SteamWeb.Parse(json), appId.ToString(CultureInfo.InvariantCulture), "data");
             if (data == null) return null;
             var score = SteamWeb.Number(SteamWeb.At(data, "metacritic", "score"));
+            var trailer = FindTrailer(SteamWeb.At(data, "movies"), out var trailerThumbnail);
             return new StoreDetails
             {
                 Description = Clean(SteamWeb.At(data, "short_description") as string),
@@ -176,8 +179,27 @@ namespace Nagi.Core
                 Developer = (SteamWeb.At(data, "developers") as IEnumerable)?.OfType<string>().FirstOrDefault(),
                 Metacritic = score > 0 ? (int)score : (int?)null,
                 Screenshots = Strings(SteamWeb.At(data, "screenshots"), "path_full").Take(12).ToList(),
-                Background = SteamWeb.At(data, "background_raw") as string
+                Background = SteamWeb.At(data, "background_raw") as string,
+                Trailer = trailer,
+                TrailerThumbnail = trailerThumbnail
             };
+        }
+
+        private static Uri FindTrailer(object movies, out Uri thumbnail)
+        {
+            thumbnail = null;
+            var ordered = ((movies as IEnumerable)?.Cast<object>() ?? Enumerable.Empty<object>())
+                .OrderByDescending(movie => SteamWeb.At(movie, "highlight") is bool highlighted && highlighted);
+            foreach (var movie in ordered)
+            {
+                var uri = SteamTrailerUri.Parse(SteamWeb.At(movie, "hls_h264") as string, ".m3u8")
+                    ?? SteamTrailerUri.Parse(SteamWeb.At(movie, "mp4", "max") as string, ".mp4")
+                    ?? SteamTrailerUri.Parse(SteamWeb.At(movie, "mp4", "480") as string, ".mp4");
+                if (uri == null) continue;
+                thumbnail = SteamTrailerUri.Parse(SteamWeb.At(movie, "thumbnail") as string, ".jpg", ".jpeg", ".png", ".webp");
+                return uri;
+            }
+            return null;
         }
 
         private static IEnumerable<string> Strings(object list, string key) =>

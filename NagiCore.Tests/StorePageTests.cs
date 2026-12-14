@@ -56,5 +56,34 @@ namespace Nagi.Core.Tests
                 StorePageText.Facts("Oct 26, 2018", new[] { "Action", "Adventure" }, "Rockstar Games"));
             Assert.Equal("Oct 26, 2018", StorePageText.Facts("Oct 26, 2018", new string[0], null));
         }
+
+        [Fact]
+        public void StoreDetailsPreferTheFirstUsableHighlightedTrailer()
+        {
+            const string json = @"{""12"":{""data"":{""movies"":[
+                {""hls_h264"":""https://video.akamai.steamstatic.com/first.m3u8"",""thumbnail"":""https://shared.steamstatic.com/first.jpg""},
+                {""highlight"":true,""hls_h264"":""https://unrelated.example/video.m3u8""},
+                {""highlight"":true,""hls_h264"":""https://video.akamai.steamstatic.com/featured.m3u8?t=12"",""thumbnail"":""https://shared.steamstatic.com/featured.jpg?t=12""},
+                {""highlight"":true,""hls_h264"":""https://video.akamai.steamstatic.com/another.m3u8""}
+            ]}}}";
+
+            var details = StoreDetails.Parse(json, 12);
+            Assert.Equal("https://video.akamai.steamstatic.com/featured.m3u8?t=12", details.Trailer.AbsoluteUri);
+            Assert.Equal("https://shared.steamstatic.com/featured.jpg?t=12", details.TrailerThumbnail.AbsoluteUri);
+        }
+
+        [Fact]
+        public void StoreDetailsAcceptAnOlderSteamMp4WithoutUsingAMicrotrailer()
+        {
+            const string json = @"{""12"":{""data"":{""movies"":[
+                {""webm"":{""max"":""https://video.akamai.steamstatic.com/trailer.webm""}},
+                {""mp4"":{""480"":""http://video.akamai.steamstatic.com/legacy.mp4""}}
+            ]}}}";
+
+            Assert.Equal("https://video.akamai.steamstatic.com/legacy.mp4", StoreDetails.Parse(json, 12).Trailer.AbsoluteUri);
+            Assert.Null(StoreDetails.Parse(json, 12).TrailerThumbnail);
+            Assert.Null(StoreDetails.Parse(@"{""12"":{""data"":{}}}", 12).Trailer);
+            Assert.Null(StoreDetails.Parse(@"{""12"":{""data"":{""movies"":[{""microtrailer"":""https://video.akamai.steamstatic.com/microtrailer.mp4""}]}}}", 12).Trailer);
+        }
     }
 }

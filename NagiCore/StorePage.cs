@@ -99,6 +99,9 @@ namespace Nagi.Core
         private StorePriceView prices;
         private bool showAllPrices;
         private bool showOffer;
+        private Uri trailer;
+        private ImageSource trailerPicture;
+        private bool trailerFocused;
 
         public StorePageModel(StoreTile tile, bool showOffer = true)
         {
@@ -205,6 +208,10 @@ namespace Nagi.Core
         public string AllPricesLabel => Words.Say("All prices");
         public ImageSource Viewed { get => viewed; set => Set(ref viewed, value); }
         public string ViewedCount { get => viewedCount; set => Set(ref viewedCount, value); }
+        public Uri Trailer { get => trailer; set => Set(ref trailer, value); }
+        public ImageSource TrailerPicture { get => trailerPicture; set => Set(ref trailerPicture, value); }
+        public bool TrailerFocused { get => trailerFocused; set => Set(ref trailerFocused, value); }
+        public ActionCommand PlayTrailer { get; set; }
 
         private void NotifyFocus()
         {
@@ -263,6 +270,8 @@ namespace Nagi.Core
 
         public event Action<StoreGame, StoreMainButton> SteamRequested;
 
+        public event Action<Uri, string> TrailerRequested;
+
         public event Action WishlistChanged;
 
         public event Action WishlistRefused;
@@ -285,6 +294,7 @@ namespace Nagi.Core
             get
             {
                 if (Model == null) return null;
+                if (Model.TrailerFocused) return "Trailer";
                 switch (Model.FocusedButton)
                 {
                     case null: return "View";
@@ -298,6 +308,7 @@ namespace Nagi.Core
         public void Open(StoreTile tile, string country, bool loadOffer = false)
         {
             var model = new StorePageModel(tile, showOffer: !loadOffer) { Background = tile.Picture, Facts = tile.Game.Release };
+            model.PlayTrailer = new ActionCommand(() => OpenTrailer(model));
             Model = model;
             opened++;
             currency = StoreCurrencies.For(country, null);
@@ -344,6 +355,11 @@ namespace Nagi.Core
                     break;
                 case NagiAction.Confirm:
                     if (!press) return;
+                    if (model.TrailerFocused)
+                    {
+                        OpenTrailer(model);
+                        return;
+                    }
                     if (model.Zone == StorePageZone.Shots) OpenViewer();
                     else if (model.FocusedButton == StorePageButton.Main) RunMain();
                     else if (model.FocusedButton == StorePageButton.Wishlist) ToggleWishlist();
@@ -359,10 +375,10 @@ namespace Nagi.Core
                     else FocusShot(shotIndex + step);
                     break;
                 case NagiAction.MoveDown:
-                    if (model.Zone == StorePageZone.Buttons && model.Shots.Count > 0)
+                    if (model.Zone == StorePageZone.Buttons && (model.Trailer != null || model.Shots.Count > 0))
                     {
                         model.Zone = StorePageZone.Shots;
-                        FocusShot(shotIndex);
+                        FocusShot(model.Trailer != null ? -1 : shotIndex);
                     }
 
                     break;
@@ -442,9 +458,24 @@ namespace Nagi.Core
         {
             var model = Model;
             if (model == null) return;
-            if (index >= 0) shotIndex = Math.Max(0, Math.Min(model.Shots.Count - 1, index));
-            for (var i = 0; i < model.Shots.Count; i++) model.Shots[i].IsFocused = index >= 0 && i == shotIndex;
+            var inMedia = model.Zone != StorePageZone.Buttons;
+            if (inMedia)
+            {
+                var first = model.Zone == StorePageZone.Shots && model.Trailer != null ? -1 : 0;
+                shotIndex = Math.Max(first, Math.Min(model.Shots.Count - 1, index));
+            }
+            model.TrailerFocused = inMedia && shotIndex == -1;
+            for (var i = 0; i < model.Shots.Count; i++) model.Shots[i].IsFocused = inMedia && i == shotIndex;
             if (model.Zone == StorePageZone.Viewer) ShowViewed();
+        }
+
+        private void OpenTrailer(StorePageModel model)
+        {
+            if (model != Model || model.Trailer == null || model.Zone == StorePageZone.Viewer) return;
+            model.Zone = StorePageZone.Shots;
+            FocusShot(-1);
+            Changed?.Invoke();
+            TrailerRequested?.Invoke(model.Trailer, model.Name);
         }
 
         private void OpenViewer()
@@ -490,6 +521,9 @@ namespace Nagi.Core
 
                     model.Facts = StorePageText.Facts(details.Released ?? game.Release, details.Genres, details.Developer);
                     model.Description = details.Description;
+                    model.Trailer = details.Trailer;
+                    if (details.TrailerThumbnail != null)
+                        Picture(details.TrailerThumbnail.AbsoluteUri, ShotDecodeWidth, picture => model.TrailerPicture = picture);
                     model.Metacritic = details.Metacritic == null ? null : Words.Say("Metacritic {0}", details.Metacritic.Value);
                     foreach (var url in details.Screenshots)
                     {

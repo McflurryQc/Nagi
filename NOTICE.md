@@ -3,6 +3,13 @@
 Nagi is released under the MIT License (see `LICENSE`). It bundles or derives from the third-party works listed
 below, each under its own license.
 
+## Store trailer playback
+
+- `NagiCore/Trailer/hls.min.js`: hls.js 1.6.19, https://github.com/video-dev/hls.js, Apache License 2.0.
+  The upstream notice and license accompany the bundle in `NagiCore/Trailer`.
+- Microsoft Edge WebView2 SDK 1.0.3800.47 is distributed under the BSD 3-Clause license. The SDK license and third-party
+  notices accompany the built add-on in the `Trailer` folder. The Edge WebView2 Runtime is supplied by Windows or Microsoft.
+
 ## Playnite
 
 The theme in `theme\` was generated from Playnite's default fullscreen theme template with Playnite's Toolbox, and
