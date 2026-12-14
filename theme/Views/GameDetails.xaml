@@ -211,29 +211,20 @@
                                 <!-- Nagi Core plays the page's entrance on these parts: the title first, the facts just after. -->
                                 <StackPanel x:Name="NagiInfoTitle">
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                                        <Border x:Name="Badge" Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0" Width="34" Padding="0">
-                                            <Grid Width="20" Height="20">
-                                                <Path x:Name="BadgeLogo" Data="{Binding Info.Badge}" Style="{DynamicResource NagiPlatformIconStyle}"
-                                                      Width="20" Height="20" />
-                                                <Viewbox x:Name="BadgeOutline" Visibility="Collapsed">
-                                                    <Path Data="{Binding Info.Badge}" Style="{DynamicResource NagiIconStyle}" />
-                                                </Viewbox>
-                                            </Grid>
+                                        <Border x:Name="Badge" Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0">
+                                            <ContentControl Content="{Binding Info}" ContentTemplate="{DynamicResource NagiLabeledPlatformTemplate}"
+                                                            Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
                                         </Border>
                                         <Border Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0">
-                                            <TextBlock Text="{Binding InstallText}" VerticalAlignment="Center" />
-                                        </Border>
-                                        <Border x:Name="Players" Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0" Padding="12,0">
-                                            <StackPanel Orientation="Horizontal">
-                                                <Viewbox Width="18" Height="18" VerticalAlignment="Center">
-                                                    <Path Data="{DynamicResource NagiIconUsers}" Style="{DynamicResource NagiIconStyle}" />
-                                                </Viewbox>
-                                                <TextBlock Text="{Binding Info.Players}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path x:Name="InstallIcon" Data="{DynamicResource NagiIconDownload}" Style="{DynamicResource NagiIconStyle}"
+                                                      Stroke="{DynamicResource NagiAccentBrush}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding InstallText}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </Border>
                                         <Border x:Name="PlayingNow" Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0">
                                             <ContentControl Content="{Binding Info.PlayingNow}" ContentTemplate="{DynamicResource NagiPlayingNowTemplate}"
-                                                            Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
+                                                            Tag="Accent" Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
                                         </Border>
                                     </StackPanel>
                                     <TextBlock x:Name="Name" Text="{Binding Info.Name}" Style="{DynamicResource NagiTitleText}"
@@ -439,18 +430,22 @@
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
-                                        <!-- Up to three friends who play the game, those in it now first (Nagi Core's Info.FriendRows). -->
                                         <Border x:Name="FriendsCard" Style="{DynamicResource NagiOverviewCardStyle}">
                                             <StackPanel>
-                                                <TextBlock Text="{Binding Info.FriendsTitle}" Style="{StaticResource NagiGamePageCardTitleStyle}" />
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Info.FriendsGlance.More}"
+                                                               Style="{StaticResource NagiGamePageCardTitleStyle}" />
+                                                    <TextBlock Text="{Binding Info.FriendsTitle}" TextTrimming="CharacterEllipsis"
+                                                               Style="{StaticResource NagiGamePageCardTitleStyle}" />
+                                                </DockPanel>
                                                 <ItemsControl ItemsSource="{Binding Info.FriendRows}" Focusable="False">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
-                                                            <DockPanel Margin="0,8,0,0">
+                                                            <DockPanel Margin="0,6,0,0">
                                                                 <ContentControl DockPanel.Dock="Left" Content="{Binding Face}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}"
                                                                                 Width="42" Height="42" Focusable="False" IsTabStop="False" />
                                                                 <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
-                                                                    <TextBlock Text="{Binding Name}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
+                                                                    <TextBlock Text="{Binding Name}" Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
                                                                     <TextBlock x:Name="Line" Text="{Binding Line}" Style="{DynamicResource NagiLabelText}" TextTrimming="CharacterEllipsis"
                                                                                Foreground="{DynamicResource NagiMutedInkBrush}" />
                                                                 </StackPanel>
@@ -909,12 +904,8 @@
                         <DataTrigger Binding="{Binding DataContext.Info.Badge, ElementName=NagiGamePage}" Value="{x:Null}">
                             <Setter TargetName="Badge" Property="Visibility" Value="Collapsed" />
                         </DataTrigger>
-                        <DataTrigger Binding="{Binding DataContext.Info.BadgeIsOutline, ElementName=NagiGamePage}" Value="True">
-                            <Setter TargetName="BadgeLogo" Property="Visibility" Value="Collapsed" />
-                            <Setter TargetName="BadgeOutline" Property="Visibility" Value="Visible" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding DataContext.Info.Players, ElementName=NagiGamePage}" Value="{x:Null}">
-                            <Setter TargetName="Players" Property="Visibility" Value="Collapsed" />
+                        <DataTrigger Binding="{Binding DataContext.Info.IsInstalled, ElementName=NagiGamePage}" Value="True">
+                            <Setter TargetName="InstallIcon" Property="Data" Value="{DynamicResource NagiIconCircleCheck}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.Info.PlayingNow, ElementName=NagiGamePage}" Value="{x:Null}">
                             <Setter TargetName="PlayingNow" Property="Visibility" Value="Collapsed" />

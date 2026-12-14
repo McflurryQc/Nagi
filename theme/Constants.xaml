@@ -341,6 +341,26 @@
         <Setter Property="Fill" Value="{DynamicResource NagiInkBrush}" />
     </Style>
 
+    <DataTemplate x:Key="NagiLabeledPlatformTemplate">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Grid Width="22" Height="22">
+                <Path x:Name="Logo" Data="{Binding Badge}" Style="{DynamicResource NagiPlatformIconStyle}"
+                      Fill="{DynamicResource NagiAccentBrush}" Width="22" Height="22" />
+                <Viewbox x:Name="Outline" Visibility="Collapsed">
+                    <Path Data="{Binding Badge}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiAccentBrush}" />
+                </Viewbox>
+            </Grid>
+            <TextBlock Text="{Binding BadgeName}" Margin="8,0,0,0" MaxWidth="208"
+                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding BadgeIsOutline}" Value="True">
+                <Setter TargetName="Logo" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Outline" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
     <!-- A slow fade in and out, so it suits Reduced motion too. -->
     <Style x:Key="NagiPulseDotStyle" TargetType="Ellipse">
         <Setter Property="Width" Value="9" />
@@ -376,7 +396,7 @@
             <TextBlock VerticalAlignment="Center"><Run Text=" " /><Run Text="{DynamicResource NagiSayPlayingNow}" /></TextBlock>
         </StackPanel>
         <DataTemplate.Triggers>
-            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}}" Value="Home">
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}}" Value="Accent">
                 <Setter TargetName="Pulse" Property="Visibility" Value="Collapsed" />
                 <Setter TargetName="PlayersIcon" Property="Visibility" Value="Visible" />
             </DataTrigger>
