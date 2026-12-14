@@ -95,6 +95,7 @@ The geometries between the "Nagi icons" markers in `theme\Media.xaml` are conver
   The Quick menu adds cast, headphones, music, pause, skip-back, skip-forward and volume-x.
 - `NagiPlatform*`: Simple Icons, https://simpleicons.org, CC0 1.0. The logos are trademarks of their owners and are
   used only to show which store or console a game belongs to.
+  `NagiPlatformSwitch` uses the Nintendo Switch icon from [Simple Icons 13.21.0](https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/nintendoswitch.svg).
 
 ### Lucide licence
 

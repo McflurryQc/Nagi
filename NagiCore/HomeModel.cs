@@ -47,8 +47,9 @@ namespace Nagi.Core
             Name = game.Name;
             IsInstalled = game.IsInstalled;
             Players = PlayersText.For(game.Features?.Select(f => f.Name));
-            var badge = PlatformBadge.KeyFor(game.Platforms?.Select(p => p.SpecificationId), game.Source?.Name);
+            var badge = PlatformBadge.KeyFor(game.Platforms, game.Source?.Name, out var badgeName);
             Badge = badge == null ? null : icon(badge);
+            BadgeName = badgeName;
             BadgeIsOutline = badge == PlatformBadge.PcIcon;
         }
 
@@ -61,6 +62,8 @@ namespace Nagi.Core
         public string Players { get; }
 
         public Geometry Badge { get; }
+
+        public string BadgeName { get; }
 
         // Store and console logos are filled shapes; the PC icon is a Lucide outline.
         public bool BadgeIsOutline { get; }

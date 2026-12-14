@@ -2278,16 +2278,23 @@
             </Grid>
             <StackPanel x:Name="NagiInfoFacts">
                 <StackPanel x:Name="HistoryLine" Orientation="Horizontal" Margin="0,24,0,0">
-                    <Grid x:Name="PlatformIcon" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center">
-                        <Path x:Name="Logo" Data="{Binding Badge}" Style="{DynamicResource NagiPlatformIconStyle}" Fill="{DynamicResource NagiGameArtInkBrush}" Width="22" Height="22" />
-                        <Viewbox x:Name="Outline" Visibility="Collapsed">
-                            <Path Data="{Binding Badge}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiGameArtInkBrush}" />
-                        </Viewbox>
-                    </Grid>
                     <TextBlock Text="{Binding History}" Style="{DynamicResource NagiBodyText}"
                                Foreground="{DynamicResource NagiGameArtMutedInkBrush}" VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel x:Name="Badges" Orientation="Horizontal" Height="44" Margin="0,16,0,0">
+                    <Border x:Name="PlatformPill" Style="{DynamicResource NagiBadgePillStyle}" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Grid Width="22" Height="22">
+                                <Path x:Name="Logo" Data="{Binding Badge}" Style="{DynamicResource NagiPlatformIconStyle}"
+                                      Fill="{DynamicResource NagiAccentBrush}" Width="22" Height="22" />
+                                <Viewbox x:Name="Outline" Visibility="Collapsed">
+                                    <Path Data="{Binding Badge}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiAccentBrush}" />
+                                </Viewbox>
+                            </Grid>
+                            <TextBlock Text="{Binding BadgeName}" Margin="8,0,0,0" MaxWidth="208"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
                     <Border x:Name="Achievements" Style="{DynamicResource NagiBadgePillStyle}" Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path x:Name="Cup" Data="{DynamicResource NagiIconTrophy}" Style="{DynamicResource NagiIconStyle}"
@@ -2336,7 +2343,7 @@
         </StackPanel>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Badge}" Value="{x:Null}">
-                <Setter TargetName="PlatformIcon" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="PlatformPill" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
             <DataTrigger Binding="{Binding HasAchievements}" Value="False">
                 <Setter TargetName="NagiHomeAchievements" Property="Visibility" Value="Collapsed" />
@@ -2345,13 +2352,9 @@
                 <Setter TargetName="Logo" Property="Visibility" Value="Collapsed" />
                 <Setter TargetName="Outline" Property="Visibility" Value="Visible" />
             </DataTrigger>
-            <MultiDataTrigger>
-                <MultiDataTrigger.Conditions>
-                    <Condition Binding="{Binding History}" Value="{x:Null}" />
-                    <Condition Binding="{Binding Badge}" Value="{x:Null}" />
-                </MultiDataTrigger.Conditions>
+            <DataTrigger Binding="{Binding History}" Value="{x:Null}">
                 <Setter TargetName="HistoryLine" Property="Visibility" Value="Collapsed" />
-            </MultiDataTrigger>
+            </DataTrigger>
             <DataTrigger Binding="{Binding HasAchievements}" Value="False">
                 <Setter TargetName="Achievements" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
@@ -2372,14 +2375,6 @@
                 <Setter TargetName="NagiHomeTitle" Property="Visibility" Value="Collapsed" />
                 <Setter TargetName="NagiHomeLogo" Property="Visibility" Value="Visible" />
             </DataTrigger>
-            <MultiDataTrigger>
-                <MultiDataTrigger.Conditions>
-                    <Condition Binding="{Binding HasAchievements}" Value="False" />
-                    <Condition Binding="{Binding FriendsGlance}" Value="{x:Null}" />
-                    <Condition Binding="{Binding PlayingNow.HasCount, FallbackValue=False}" Value="False" />
-                </MultiDataTrigger.Conditions>
-                <Setter TargetName="Badges" Property="Visibility" Value="Hidden" />
-            </MultiDataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
 
