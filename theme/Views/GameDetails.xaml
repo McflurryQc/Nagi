@@ -224,7 +224,7 @@
                                         </Border>
                                         <Border x:Name="PlayingNow" Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0">
                                             <ContentControl Content="{Binding Info.PlayingNow}" ContentTemplate="{DynamicResource NagiPlayingNowTemplate}"
-                                                            Tag="Accent" Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
+                                                            Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
                                         </Border>
                                     </StackPanel>
                                     <TextBlock x:Name="Name" Text="{Binding Info.Name}" Style="{DynamicResource NagiTitleText}"
