@@ -3708,17 +3708,31 @@
 
                         <StackPanel x:Name="StoreDetailContent" HorizontalAlignment="Left" VerticalAlignment="Top">
                             <StackPanel Orientation="Horizontal">
+                                <Border Style="{DynamicResource NagiCompactBadgePillStyle}" Tag="{Binding ElementName=NagiGlassBackdrop}" Margin="0,0,12,12">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Path Data="{DynamicResource NagiPlatformSteam}" Style="{DynamicResource NagiPlatformIconStyle}"
+                                              Fill="{DynamicResource NagiAccentBrush}" Width="22" Height="22" />
+                                        <TextBlock Text="{DynamicResource NagiSaySteam}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Border>
                                 <Border x:Name="ReviewsChip" Style="{DynamicResource NagiCompactBadgePillStyle}" Tag="{Binding ElementName=NagiGlassBackdrop}" Margin="0,0,12,12">
-                                    <TextBlock Text="{Binding Reviews}" VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Path Data="{DynamicResource NagiIconMessageCircle}" Style="{DynamicResource NagiIconStyle}"
+                                              Stroke="{DynamicResource NagiAccentBrush}" />
+                                        <TextBlock Text="{Binding Reviews}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
                                 </Border>
                                 <Border x:Name="MetacriticChip" Style="{DynamicResource NagiCompactBadgePillStyle}" Tag="{Binding ElementName=NagiGlassBackdrop}" Margin="0,0,12,12">
-                                    <TextBlock Text="{Binding Metacritic}" VerticalAlignment="Center" />
-                                </Border>
-                                <Border x:Name="PlayersChip" Style="{DynamicResource NagiCompactBadgePillStyle}" Tag="{Binding ElementName=NagiGlassBackdrop}" Margin="0,0,12,12">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Ellipse Style="{DynamicResource NagiPulseDotStyle}" />
-                                        <TextBlock Text="{Binding Players}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                        <Path Data="{DynamicResource NagiIconChartColumns}" Style="{DynamicResource NagiIconStyle}"
+                                              Stroke="{DynamicResource NagiAccentBrush}" />
+                                        <TextBlock Text="{Binding Metacritic}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                     </StackPanel>
+                                </Border>
+                                <Border x:Name="PlayersChip" Style="{DynamicResource NagiCompactBadgePillStyle}" Tag="{Binding ElementName=NagiGlassBackdrop}"
+                                        Margin="0,0,12,12" Visibility="Collapsed">
+                                    <ContentControl Content="{Binding PlayingNow}" ContentTemplate="{DynamicResource NagiPlayingNowTemplate}"
+                                                    Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
                                 </Border>
                             </StackPanel>
                             <Image x:Name="PageLogo" Style="{DynamicResource NagiGameLogoStyle}" Source="{Binding Logo}" MaxWidth="640" MaxHeight="140" Stretch="Uniform" HorizontalAlignment="Left"
@@ -3917,8 +3931,8 @@
             <DataTrigger Binding="{Binding Page.Metacritic}" Value="{x:Null}">
                 <Setter TargetName="MetacriticChip" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
-            <DataTrigger Binding="{Binding Page.Players}" Value="{x:Null}">
-                <Setter TargetName="PlayersChip" Property="Visibility" Value="Collapsed" />
+            <DataTrigger Binding="{Binding Page.PlayingNow.HasCount}" Value="True">
+                <Setter TargetName="PlayersChip" Property="Visibility" Value="Visible" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Page.Facts}" Value="{x:Null}">
                 <Setter TargetName="Facts" Property="Visibility" Value="Collapsed" />

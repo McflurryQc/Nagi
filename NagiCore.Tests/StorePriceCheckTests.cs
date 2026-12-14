@@ -101,7 +101,7 @@ namespace Nagi.Core.Tests
                 var live = new LiveState();
                 var client = new StoreClient(url => Task.FromResult("{}"));
                 var pictures = new StorePictures(Path.GetTempPath(), url => Task.FromException<byte[]>(new IOException()));
-                var store = new StoreScreen(null, live, client, null, pictures, () => "CA", () => false, null, null, () => false, null);
+                var store = new StoreScreen(null, live, client, null, pictures, () => "CA", () => false, null, null, null);
                 var page = store.Page;
                 NagiInput Press(NagiAction action) => new NagiInput(PadButton.A, action, InputKind.Press, InputSource.Controller);
 
@@ -183,7 +183,7 @@ namespace Nagi.Core.Tests
         {
             var client = new StoreClient(url => Task.FromResult("{}"));
             var pictures = new StorePictures(Path.Combine(Path.GetTempPath(), "nagi-test-pictures"), url => Task.FromResult<byte[]>(null));
-            return new StorePage(new LiveState(), client, pictures, id => Task.FromResult<int?>(null), () => false,
+            return new StorePage(new LiveState(), client, pictures, null,
                 game => owned ? Guid.NewGuid() : (Guid?)null, Dispatcher.CurrentDispatcher, null, () => false, prices);
         }
 

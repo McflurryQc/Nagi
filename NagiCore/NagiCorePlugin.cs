@@ -224,7 +224,7 @@ namespace Nagi.Core
                 intro.Listen(Input);
                 StartFriends(api, app, live, settingsScreen);
                 shell.UseTrophies(new TrophiesScreen(api, live, trophies));
-                StartStore(api, app, live, version, storeClient, storePictures);
+                StartStore(api, app, live, storeClient, storePictures, counts);
                 shell.UseActivity(new ActivityScreen(api, live, motion, glass.Follow));
                 shell.Running = running;
                 Input.Listen(shell.HandleGuide, shell.OwnsGuide);
@@ -335,12 +335,11 @@ namespace Nagi.Core
         }
 
         // The Store section: Steam's store, its pictures and the last lists kept in the data folder.
-        private void StartStore(IPlayniteAPI api, Application app, LiveState live, string version, StoreClient client, StorePictures pictures)
+        private void StartStore(IPlayniteAPI api, Application app, LiveState live, StoreClient client, StorePictures pictures, PlayerCounts counts)
         {
-            var players = new PlayerCountClient(version);
             store = new StoreScreen(api, live, client, new StoreLists(DataDir),
                 pictures, () => Settings.Current.StoreCountry, () => steam != null && steam.SignedIn,
-                new StoreWishlist(steam.Connection), id => players.Fetch(id), () => Settings.Current.PlayersOnline, Input,
+                new StoreWishlist(steam.Connection), counts, Input,
                 prices, shops, () => Settings.Current.KeyshopPrices);
             store.Page.WishlistRefused += () => popUps?.Show(new PopUp("store:wishlist", null, Words.Say("Wishlist"), Words.Say("Steam didn't change your wishlist")));
             steam.Connection.LoginChanged += () => app.Dispatcher.BeginInvoke(new Action(() =>

@@ -85,7 +85,7 @@ namespace Nagi.Core
         private string facts;
         private string reviews;
         private string metacritic;
-        private string players;
+        private PlayingNowShown playingNow;
         private string saleEnds;
         private string description;
         private string mainLabel;
@@ -132,7 +132,7 @@ namespace Nagi.Core
         public string Facts { get => facts; set => Set(ref facts, value); }
         public string Reviews { get => reviews; set => Set(ref reviews, value); }
         public string Metacritic { get => metacritic; set => Set(ref metacritic, value); }
-        public string Players { get => players; set => Set(ref players, value); }
+        public PlayingNowShown PlayingNow { get => playingNow; set => Set(ref playingNow, value); }
         public string SaleEnds { get => saleEnds; set => Set(ref saleEnds, value); }
         public string Description { get => description; set => Set(ref description, value); }
         public string MainLabel { get => mainLabel; set => Set(ref mainLabel, value); }
@@ -226,8 +226,7 @@ namespace Nagi.Core
         private readonly LiveState live;
         private readonly StoreClient client;
         private readonly StorePictures pictures;
-        private readonly Func<int, Task<int?>> playersOnline;
-        private readonly Func<bool> showPlayers;
+        private readonly PlayerCounts counts;
         private readonly Func<StoreGame, Guid?> ownedGame;
         private readonly Dispatcher dispatcher;
         private readonly StoreWishlist wishlist;
@@ -239,7 +238,7 @@ namespace Nagi.Core
         private int opened;
         private bool changing;
 
-        public StorePage(LiveState live, StoreClient client, StorePictures pictures, Func<int, Task<int?>> playersOnline, Func<bool> showPlayers,
+        public StorePage(LiveState live, StoreClient client, StorePictures pictures, PlayerCounts counts,
             Func<StoreGame, Guid?> ownedGame, Dispatcher dispatcher, StoreWishlist wishlist, Func<bool> signedIn, StorePrices prices = null, Func<bool> keyshops = null)
         {
             this.prices = prices;
@@ -249,8 +248,7 @@ namespace Nagi.Core
             this.live = live;
             this.client = client;
             this.pictures = pictures;
-            this.playersOnline = playersOnline;
-            this.showPlayers = showPlayers;
+            this.counts = counts;
             this.ownedGame = ownedGame;
             this.dispatcher = dispatcher;
             live.StorePageVisibility = Visibility.Collapsed;
@@ -313,6 +311,7 @@ namespace Nagi.Core
             shotIndex = 0;
             live.StorePageVisibility = Visibility.Visible;
             NagiLog.Info($"Store page: {tile.Game.AppId}, {Main}");
+            counts?.ShowStore(model);
             Changed?.Invoke();
             Picture($"{StoreItems.Assets}steam/apps/{model.Game.AppId}/logo.png", LogoDecodeWidth, picture => model.Logo = picture);
             LoadDetails(model, country, opened, loadOffer);
@@ -325,6 +324,7 @@ namespace Nagi.Core
             var model = Model;
             Model = null;
             opened++;
+            counts?.ShowStore(null);
             live.StorePageVisibility = Visibility.Collapsed;
             Closed?.Invoke(model);
         }
@@ -519,17 +519,6 @@ namespace Nagi.Core
                     model.MainLabel = StorePageText.Label(Main);
                     Changed?.Invoke();
                     LoadCheck(model, openedAs);
-                }));
-            });
-
-            if (!showPlayers()) return;
-            playersOnline(game.AppId).ContinueWith(task =>
-            {
-                var count = task.Status == TaskStatus.RanToCompletion ? task.Result : null;
-                if (count == null || count <= 0) return;
-                dispatcher.BeginInvoke(new Action(() =>
-                {
-                    if (opened == openedAs) model.Players = Words.Say("{0} playing now", PlayerCountText.Compact(count.Value));
                 }));
             });
         }
