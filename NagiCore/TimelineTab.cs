@@ -47,8 +47,8 @@ namespace Nagi.Core
             UnlockedText = GameTimeline.UnlockedText(day);
             CapturedText = GameTimeline.CapturedText(day);
             var milestones = new List<string>();
-            if (day.FirstPlayed) milestones.Add(Words.Say("First played"));
-            if (day.FirstTrophy) milestones.Add(Words.Say("First achievement"));
+            if (day.FirstPlayed) milestones.Add(Words.Say("NagiCoreTextFirstPlayed"));
+            if (day.FirstTrophy) milestones.Add(Words.Say("NagiCoreTextFirstAchievement"));
             Milestone = milestones.Count > 0 ? string.Join(" · ", milestones) : null;
             Icons = day.Unlocks.Select(t => new TrophyRow(t, false)).ToList();
             Captures = day.Captures.Select(c => new CaptureItem(c, today)).ToList();
@@ -382,12 +382,12 @@ namespace Nagi.Core
             var today = now();
             if (!read.HasSessions && !read.HasTrophies && days.Count == 0)
             {
-                Model.Note = Words.Say("Install GameActivity for play sessions and Playnite Achievements for achievements to see this game's days here.");
+                Model.Note = Words.Say("NagiCoreTextInstallGameActivityForPlaySessionsAndPlayniteAchievementsForAchievementsToSee");
                 Model.State = TimelineState.NoAddons;
             }
             else if (days.Count == 0)
             {
-                Model.Note = Words.Say("Nothing here yet: play the game to start its timeline");
+                Model.Note = Words.Say("NagiCoreTextNothingHereYetPlayTheGameToStartItsTimeline");
                 Model.State = TimelineState.Empty;
             }
             else
@@ -397,7 +397,7 @@ namespace Nagi.Core
             }
 
             Model.EndText = read.History.Added is DateTime added
-                ? Words.Say("Added to your library · {0}", GameTimeline.Title(added, today))
+                ? Words.Say("NagiCoreTextAddedToYourLibrary0", GameTimeline.Title(added, today))
                 : null;
             EnsureDays(0);
             NagiLog.Info($"Timeline: {days.Count} days, sessions {(read.HasSessions ? "yes" : "no")}, trophies {(read.HasTrophies ? "yes" : "no")}" +

@@ -17,7 +17,7 @@ namespace Nagi.Core
 
         public GamePageShots() => Shots = new ReadOnlyObservableCollection<StoreShot>(shots);
 
-        public string Title => HasTrailer ? Words.Say("MEDIA") : Words.Say("SCREENSHOTS");
+        public string Title => HasTrailer ? Words.Say("NagiCoreTextMEDIA") : Words.Say("NagiCoreTextSCREENSHOTS");
         public ReadOnlyObservableCollection<StoreShot> Shots { get; }
         public bool HasShots => Shots.Count > 0;
         public bool HasTrailer => TrailerPath != null;

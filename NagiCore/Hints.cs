@@ -13,7 +13,7 @@ namespace Nagi.Core
         public Hint(string key, string label, string secondKey = null, PadButton holdButton = PadButton.None)
         {
             Key = key;
-            English = label;
+            LabelKey = label;
             SecondKey = secondKey;
             HoldButton = holdButton;
         }
@@ -23,9 +23,10 @@ namespace Nagi.Core
         // A pair such as LB and RB, shown as two caps before one label.
         public string SecondKey { get; }
 
-        public string English { get; }
+        public string English => Words.English(LabelKey);
+        internal string LabelKey { get; }
 
-        public string Label => Words.Say(English);
+        public string Label => Words.Say(LabelKey);
 
         internal PadButton HoldButton { get; }
         public DoubleCollection HoldDash { get; private set; }
@@ -108,17 +109,17 @@ namespace Nagi.Core
         {
             switch (button)
             {
-                case PadButton.A: return Words.Say("Enter");
-                case PadButton.B: return Words.Say("Esc");
+                case PadButton.A: return Words.Say("NagiCoreTextEnter");
+                case PadButton.B: return Words.Say("NagiCoreTextEsc");
                 case PadButton.X: return "M";
                 case PadButton.Y: return "F";
                 case PadButton.LB: return "Q";
                 case PadButton.RB: return "E";
-                case PadButton.LT: return Words.Say("PgUp");
-                case PadButton.RT: return Words.Say("PgDn");
-                case PadButton.Start: return Words.Say("Tab");
+                case PadButton.LT: return Words.Say("NagiCoreTextPgUp");
+                case PadButton.RT: return Words.Say("NagiCoreTextPgDn");
+                case PadButton.Start: return Words.Say("NagiCoreTextTab");
                 case PadButton.View: return "V";
-                case PadButton.L3: return Words.Say("Home");
+                case PadButton.L3: return Words.Say("NagiCoreTextHome");
                 case PadButton.R3: return "J";
                 case PadButton.Guide: return "G";
                 default: return button.ToString();
@@ -131,14 +132,14 @@ namespace Nagi.Core
     {
         public const string LeftRight = "←→";
         public const string UpDown = "↑↓";
-        public const string GameSettings = "Game settings";
+        public const string GameSettings = "NagiCoreTextGameSettings";
 
-        // On the game page A reads as the focused action ("Play", "Resume", "Game settings").
+        // On the game page A reads as the focused action.
         public static IList<Hint> For(HintPlace place, ButtonStyle? style, bool canReset = false, string action = null)
         {
             Hint On(PadButton button, string label) => new Hint(ButtonLabels.For(button, style), label);
             Hint Tabs(string label) => new Hint(ButtonLabels.For(PadButton.LB, style), label, ButtonLabels.For(PadButton.RB, style));
-            Hint HoldView() => new Hint(ButtonLabels.For(PadButton.View, style), "Home / hold to sort", holdButton: PadButton.View);
+            Hint HoldView() => new Hint(ButtonLabels.For(PadButton.View, style), "NagiCoreTextHomeHoldToSort", holdButton: PadButton.View);
 
             List<Hint> hints;
             switch (place)
@@ -148,127 +149,127 @@ namespace Nagi.Core
                     if (action != null)
                     {
                         hints.Add(On(PadButton.A, action));
-                        hints.Add(On(PadButton.X, "Details"));
+                        hints.Add(On(PadButton.X, "NagiCoreTextDetails"));
                         hints.Add(On(PadButton.Y, GameSettings));
                     }
-                    hints.Add(Tabs("Shelves"));
-                    hints.Add(On(PadButton.View, "Library"));
+                    hints.Add(Tabs("NagiCoreTextShelves"));
+                    hints.Add(On(PadButton.View, "NagiCoreTextLibrary"));
                     return hints;
                 case HintPlace.Library:
                     return new List<Hint>
                     {
-                        On(PadButton.A, "Open"), On(PadButton.X, "Search"), On(PadButton.Y, GameSettings), Tabs("Filters"),
+                        On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.X, "NagiCoreTextSearch"), On(PadButton.Y, GameSettings), Tabs("NagiCoreTextFilters"),
                         HoldView()
                     };
                 case HintPlace.LibraryEmpty:
-                    return new List<Hint> { On(PadButton.X, "Search"), Tabs("Filters"), HoldView() };
-                case HintPlace.LibrarySort: return new List<Hint> { On(PadButton.A, "Sort"), On(PadButton.B, "Back") };
-                case HintPlace.LibraryRail: return new List<Hint> { On(PadButton.A, "Jump"), On(PadButton.B, "Back") };
+                    return new List<Hint> { On(PadButton.X, "NagiCoreTextSearch"), Tabs("NagiCoreTextFilters"), HoldView() };
+                case HintPlace.LibrarySort: return new List<Hint> { On(PadButton.A, "NagiCoreTextSort"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.LibraryRail: return new List<Hint> { On(PadButton.A, "NagiCoreTextJump"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.TopBar:
-                case HintPlace.HomeActions: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
-                case HintPlace.TopBarCard: return new List<Hint> { On(PadButton.B, "Close") };
+                case HintPlace.HomeActions: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.TopBarCard: return new List<Hint> { On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.GamePageShot:
-                    return new List<Hint> { On(PadButton.A, action == "Trailer" ? "Trailer" : "View"), On(PadButton.X, GameSettings), Tabs("Tabs"), On(PadButton.B, "Back") };
+                    return new List<Hint> { On(PadButton.A, action == "NagiCoreTextTrailer" || action == "Trailer" ? "NagiCoreTextTrailer" : "NagiCoreTextView"), On(PadButton.X, GameSettings), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.GamePage:
                 case HintPlace.GamePageAbout:
-                    hints = new List<Hint> { On(PadButton.A, action ?? "Select"), Tabs("Tabs"), On(PadButton.B, "Back") };
+                    hints = new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextSelect"), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") };
                     if (action != GameSettings) hints.Insert(1, On(PadButton.X, GameSettings));
-                    if (place == HintPlace.GamePageAbout) hints.Insert(hints.Count - 2, new Hint(UpDown, "Scroll"));
+                    if (place == HintPlace.GamePageAbout) hints.Insert(hints.Count - 2, new Hint(UpDown, "NagiCoreTextScroll"));
                     return hints;
                 case HintPlace.RunningGame:
                     if (action == RunningViewModel.CancelLabel) return new List<Hint> { On(PadButton.B, RunningViewModel.CancelLabel) };
                     hints = new List<Hint> { On(PadButton.A, action ?? RunningViewModel.BackLabel) };
-                    if (hints[0].English != RunningViewModel.BackLabel) hints.Add(On(PadButton.B, RunningViewModel.BackLabel));
+                    if (hints[0].LabelKey != RunningViewModel.BackLabel) hints.Add(On(PadButton.B, RunningViewModel.BackLabel));
                     return hints;
-                case HintPlace.SessionCard: return new List<Hint> { On(PadButton.A, action ?? "Select"), On(PadButton.B, SessionText.CloseLabel) };
-                case HintPlace.WhoIsPlaying: return new List<Hint> { On(PadButton.A, "Sign in"), On(PadButton.X, "Edit") };
-                case HintPlace.WhoIsPlayingAdd: return new List<Hint> { On(PadButton.A, "Add profile") };
+                case HintPlace.SessionCard: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextSelect"), On(PadButton.B, SessionText.CloseLabel) };
+                case HintPlace.WhoIsPlaying: return new List<Hint> { On(PadButton.A, "NagiCoreTextSignIn"), On(PadButton.X, "NagiCoreTextEdit") };
+                case HintPlace.WhoIsPlayingAdd: return new List<Hint> { On(PadButton.A, "NagiCoreTextAddProfile") };
                 case HintPlace.ProfileName:
-                case HintPlace.ProfileAvatar: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
-                case HintPlace.QuickMenuProfile: return new List<Hint> { On(PadButton.A, "Switch profile"), On(PadButton.B, "Close") };
-                case HintPlace.SettingsGroups: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.B, "Close") };
-                case HintPlace.QuickMenu: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Close") };
-                case HintPlace.QuickVolume: return new List<Hint> { new Hint(LeftRight, "Volume"), On(PadButton.A, action ?? "Mute"), On(PadButton.B, "Close") };
-                case HintPlace.QuickMusic: return new List<Hint> { On(PadButton.A, action ?? "Play"), new Hint(LeftRight, "Track"), On(PadButton.B, "Close") };
-                case HintPlace.QuickOutput: return new List<Hint> { new Hint(LeftRight, "Output"), On(PadButton.B, "Close") };
-                case HintPlace.QuickConfirm: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Cancel") };
-                case HintPlace.SettingsLink: return new List<Hint> { On(PadButton.A, "Open in browser"), On(PadButton.B, "Back") };
-                case HintPlace.SettingsInfo: return new List<Hint> { On(PadButton.B, "Back") };
-                case HintPlace.SettingsOpen: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.B, "Back") };
-                case HintPlace.ThemesList: return new List<Hint> { On(PadButton.A, "Choose"), On(PadButton.B, "Back") };
-                case HintPlace.ThemesTile: return new List<Hint> { On(PadButton.A, "Change"), On(PadButton.B, "Back") };
-                case HintPlace.WallpaperPicker: return new List<Hint> { On(PadButton.A, "Use"), On(PadButton.B, "Back") };
-                case HintPlace.ThemesEditing: return new List<Hint> { On(PadButton.A, "Keep"), On(PadButton.B, "Cancel") };
-                case HintPlace.Friends: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.X, "Message"), On(PadButton.View, "Home") };
-                case HintPlace.Trophies: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.View, "Sort") };
-                case HintPlace.TrophiesEmpty: return new List<Hint> { On(PadButton.View, "Home") };
-                case HintPlace.Activity: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.View, "Home") };
-                case HintPlace.ActivityEmpty: return new List<Hint> { On(PadButton.View, "Home") };
-                case HintPlace.TrophiesOrder: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
+                case HintPlace.ProfileAvatar: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.QuickMenuProfile: return new List<Hint> { On(PadButton.A, "NagiCoreTextSwitchProfile"), On(PadButton.B, "NagiCoreTextClose") };
+                case HintPlace.SettingsGroups: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.B, "NagiCoreTextClose") };
+                case HintPlace.QuickMenu: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextClose") };
+                case HintPlace.QuickVolume: return new List<Hint> { new Hint(LeftRight, "NagiCoreTextVolume"), On(PadButton.A, action ?? "NagiCoreTextMute"), On(PadButton.B, "NagiCoreTextClose") };
+                case HintPlace.QuickMusic: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextPlay"), new Hint(LeftRight, "NagiCoreTextTrack"), On(PadButton.B, "NagiCoreTextClose") };
+                case HintPlace.QuickOutput: return new List<Hint> { new Hint(LeftRight, "NagiCoreTextOutput"), On(PadButton.B, "NagiCoreTextClose") };
+                case HintPlace.QuickConfirm: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextCancel") };
+                case HintPlace.SettingsLink: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpenInBrowser"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.SettingsInfo: return new List<Hint> { On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.SettingsOpen: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.ThemesList: return new List<Hint> { On(PadButton.A, "NagiCoreTextChoose"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.ThemesTile: return new List<Hint> { On(PadButton.A, "NagiCoreTextChange"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.WallpaperPicker: return new List<Hint> { On(PadButton.A, "NagiCoreTextUse"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.ThemesEditing: return new List<Hint> { On(PadButton.A, "NagiCoreTextKeep"), On(PadButton.B, "NagiCoreTextCancel") };
+                case HintPlace.Friends: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.X, "NagiCoreTextMessage"), On(PadButton.View, "NagiCoreTextHome") };
+                case HintPlace.Trophies: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.View, "NagiCoreTextSort") };
+                case HintPlace.TrophiesEmpty: return new List<Hint> { On(PadButton.View, "NagiCoreTextHome") };
+                case HintPlace.Activity: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.View, "NagiCoreTextHome") };
+                case HintPlace.ActivityEmpty: return new List<Hint> { On(PadButton.View, "NagiCoreTextHome") };
+                case HintPlace.TrophiesOrder: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.AchievementsPage:
                 case HintPlace.AchievementsPageHidden:
-                    hints = new List<Hint> { On(PadButton.A, "Details"), On(PadButton.X, "Game page"), On(PadButton.View, "Show"), On(PadButton.B, "Back") };
-                    if (place == HintPlace.AchievementsPageHidden) hints.Insert(2, On(PadButton.Y, "Reveal"));
+                    hints = new List<Hint> { On(PadButton.A, "NagiCoreTextDetails"), On(PadButton.X, "NagiCoreTextGamePage"), On(PadButton.View, "NagiCoreTextShow"), On(PadButton.B, "NagiCoreTextBack") };
+                    if (place == HintPlace.AchievementsPageHidden) hints.Insert(2, On(PadButton.Y, "NagiCoreTextReveal"));
                     return hints;
                 case HintPlace.GamePageTrophies:
                 case HintPlace.GamePageTrophiesHidden:
-                    hints = new List<Hint> { On(PadButton.A, "Details"), On(PadButton.View, "Show"), Tabs("Tabs"), On(PadButton.B, "Back") };
-                    if (place == HintPlace.GamePageTrophiesHidden) hints.Insert(1, On(PadButton.Y, "Reveal"));
+                    hints = new List<Hint> { On(PadButton.A, "NagiCoreTextDetails"), On(PadButton.View, "NagiCoreTextShow"), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") };
+                    if (place == HintPlace.GamePageTrophiesHidden) hints.Insert(1, On(PadButton.Y, "NagiCoreTextReveal"));
                     return hints;
                 case HintPlace.GamePageTimelineCapture:
-                    return new List<Hint> { On(PadButton.A, "Open"), new Hint(UpDown, "Days"), Tabs("Tabs"), On(PadButton.B, "Back") };
+                    return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), new Hint(UpDown, "NagiCoreTextDays"), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.GamePageTimeline:
                 case HintPlace.GamePageTimelineTrophy:
                 case HintPlace.GamePageTimelineTrophies:
-                    hints = new List<Hint> { new Hint(UpDown, "Days"), Tabs("Tabs"), On(PadButton.B, "Back") };
-                    if (place == HintPlace.GamePageTimelineTrophies) hints.Insert(0, new Hint(LeftRight, "Achievements"));
-                    if (place != HintPlace.GamePageTimeline) hints.Insert(0, On(PadButton.A, "Details"));
+                    hints = new List<Hint> { new Hint(UpDown, "NagiCoreTextDays"), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") };
+                    if (place == HintPlace.GamePageTimelineTrophies) hints.Insert(0, new Hint(LeftRight, "NagiCoreTextAchievements"));
+                    if (place != HintPlace.GamePageTimeline) hints.Insert(0, On(PadButton.A, "NagiCoreTextDetails"));
                     return hints;
-                case HintPlace.Store: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.X, "Steam store"), On(PadButton.Y, "Search"), Tabs("Tabs"), On(PadButton.View, "Home") };
-                case HintPlace.StorePage: return new List<Hint> { On(PadButton.A, action ?? "Select"), On(PadButton.B, "Back") };
-                case HintPlace.StorePageWishlist: return new List<Hint> { On(PadButton.A, action ?? "Select"), On(PadButton.Y, "Wishlist"), On(PadButton.B, "Back") };
-                case HintPlace.StoreShot: return new List<Hint> { new Hint(LeftRight, "Browse"), On(PadButton.B, "Back") };
+                case HintPlace.Store: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.X, "NagiCoreTextSteamStore"), On(PadButton.Y, "NagiCoreTextSearch"), Tabs("NagiCoreTextTabs"), On(PadButton.View, "NagiCoreTextHome") };
+                case HintPlace.StorePage: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.StorePageWishlist: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextSelect"), On(PadButton.Y, "NagiCoreTextWishlist"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.StoreShot: return new List<Hint> { new Hint(LeftRight, "NagiCoreTextBrowse"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.GamePageCapture:
-                    return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.X, GameSettings), Tabs("Tabs"), On(PadButton.B, "Back") };
-                case HintPlace.CaptureViewer: return new List<Hint> { new Hint(LeftRight, "Browse"), On(PadButton.B, "Back") };
-                case HintPlace.CaptureViewerClip: return new List<Hint> { On(PadButton.A, "Play"), new Hint(LeftRight, "Browse"), On(PadButton.B, "Back") };
-                case HintPlace.Trailer: return new List<Hint> { On(PadButton.A, "Pause"), new Hint(LeftRight, "10 s"), On(PadButton.B, "Back") };
-                case HintPlace.TrailerPaused: return new List<Hint> { On(PadButton.A, "Resume"), new Hint(LeftRight, "10 s"), On(PadButton.B, "Back") };
-                case HintPlace.TrailerFailed: return new List<Hint> { On(PadButton.B, "Back") };
-                case HintPlace.StoreSearchKeys: return new List<Hint> { On(PadButton.A, "Type"), On(PadButton.X, "Erase"), On(PadButton.Y, "Space"), On(PadButton.B, "Close") };
-                case HintPlace.StoreSearchResults: return new List<Hint> { On(PadButton.A, "Open"), On(PadButton.X, "Erase"), On(PadButton.Y, "Space"), On(PadButton.B, "Close") };
-                case HintPlace.StorePrices: return new List<Hint> { new Hint(UpDown, "Shops"), On(PadButton.A, "Open shop"), On(PadButton.B, "Back") };
+                    return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.X, GameSettings), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.CaptureViewer: return new List<Hint> { new Hint(LeftRight, "NagiCoreTextBrowse"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.CaptureViewerClip: return new List<Hint> { On(PadButton.A, "NagiCoreTextPlay"), new Hint(LeftRight, "NagiCoreTextBrowse"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.Trailer: return new List<Hint> { On(PadButton.A, "NagiCoreTextPause"), new Hint(LeftRight, "NagiCoreText10S"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.TrailerPaused: return new List<Hint> { On(PadButton.A, "NagiCoreTextResume"), new Hint(LeftRight, "NagiCoreText10S"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.TrailerFailed: return new List<Hint> { On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.StoreSearchKeys: return new List<Hint> { On(PadButton.A, "NagiCoreTextType"), On(PadButton.X, "NagiCoreTextErase"), On(PadButton.Y, "NagiCoreTextSpace"), On(PadButton.B, "NagiCoreTextClose") };
+                case HintPlace.StoreSearchResults: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.X, "NagiCoreTextErase"), On(PadButton.Y, "NagiCoreTextSpace"), On(PadButton.B, "NagiCoreTextClose") };
+                case HintPlace.StorePrices: return new List<Hint> { new Hint(UpDown, "NagiCoreTextShops"), On(PadButton.A, "NagiCoreTextOpenShop"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.StorePricesGgDeals:
-                    return new List<Hint> { new Hint(UpDown, "Shops"), On(PadButton.A, "Open shop"), On(PadButton.Y, "GG.deals"), On(PadButton.B, "Back") };
-                case HintPlace.TrophyDetail: return new List<Hint> { On(PadButton.B, "Back") };
-                case HintPlace.TrophyDetailHidden: return new List<Hint> { On(PadButton.Y, "Reveal"), On(PadButton.B, "Back") };
-                case HintPlace.FriendsMe: return new List<Hint> { On(PadButton.A, "Status") };
-                case HintPlace.FriendsSignIn: return new List<Hint> { On(PadButton.A, "Sign in") };
-                case HintPlace.FriendStatus: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.B, "Back") };
-                case HintPlace.FriendProfile: return new List<Hint> { On(PadButton.X, "Message"), On(PadButton.B, "Back") };
-                case HintPlace.FriendProfileGame: return new List<Hint> { On(PadButton.A, "Open game page"), On(PadButton.X, "Message"), On(PadButton.B, "Back") };
-                case HintPlace.FriendProfileStoreGame: return new List<Hint> { On(PadButton.A, "Open Store page"), On(PadButton.X, "Message"), On(PadButton.B, "Back") };
-                case HintPlace.FriendProfileFailed: return new List<Hint> { On(PadButton.A, "Try again"), On(PadButton.X, "Message"), On(PadButton.B, "Back") };
-                case HintPlace.SteamSignIn: return new List<Hint> { On(PadButton.B, "Cancel") };
-                case HintPlace.SteamSignInFailed: return new List<Hint> { On(PadButton.A, "Try again"), On(PadButton.B, "Cancel") };
-                case HintPlace.ChatKeys: return new List<Hint> { On(PadButton.A, "Select"), On(PadButton.View, "Open in Steam"), On(PadButton.B, "Back") };
-                case HintPlace.ChatReplies: return new List<Hint> { On(PadButton.A, "Send"), On(PadButton.View, "Open in Steam"), On(PadButton.B, "Back") };
-                case HintPlace.ChatMessages: return new List<Hint> { On(PadButton.LB, "Older"), On(PadButton.RB, "Newer"), On(PadButton.B, "Back") };
-                case HintPlace.ChatRetry: return new List<Hint> { On(PadButton.A, "Send again"), On(PadButton.B, "Back") };
-                case HintPlace.ChatLoadAgain: return new List<Hint> { On(PadButton.A, "Try again"), On(PadButton.B, "Back") };
+                    return new List<Hint> { new Hint(UpDown, "NagiCoreTextShops"), On(PadButton.A, "NagiCoreTextOpenShop"), On(PadButton.Y, "NagiCoreTextGGDeals"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.TrophyDetail: return new List<Hint> { On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.TrophyDetailHidden: return new List<Hint> { On(PadButton.Y, "NagiCoreTextReveal"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.FriendsMe: return new List<Hint> { On(PadButton.A, "NagiCoreTextStatus") };
+                case HintPlace.FriendsSignIn: return new List<Hint> { On(PadButton.A, "NagiCoreTextSignIn") };
+                case HintPlace.FriendStatus: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.FriendProfile: return new List<Hint> { On(PadButton.X, "NagiCoreTextMessage"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.FriendProfileGame: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpenGamePage"), On(PadButton.X, "NagiCoreTextMessage"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.FriendProfileStoreGame: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpenStorePage"), On(PadButton.X, "NagiCoreTextMessage"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.FriendProfileFailed: return new List<Hint> { On(PadButton.A, "NagiCoreTextTryAgain"), On(PadButton.X, "NagiCoreTextMessage"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.SteamSignIn: return new List<Hint> { On(PadButton.B, "NagiCoreTextCancel") };
+                case HintPlace.SteamSignInFailed: return new List<Hint> { On(PadButton.A, "NagiCoreTextTryAgain"), On(PadButton.B, "NagiCoreTextCancel") };
+                case HintPlace.ChatKeys: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.View, "NagiCoreTextOpenInSteam"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.ChatReplies: return new List<Hint> { On(PadButton.A, "NagiCoreTextSend"), On(PadButton.View, "NagiCoreTextOpenInSteam"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.ChatMessages: return new List<Hint> { On(PadButton.LB, "NagiCoreTextOlder"), On(PadButton.RB, "NagiCoreTextNewer"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.ChatRetry: return new List<Hint> { On(PadButton.A, "NagiCoreTextSendAgain"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.ChatLoadAgain: return new List<Hint> { On(PadButton.A, "NagiCoreTextTryAgain"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.SettingsSwitch:
-                    hints = new List<Hint> { On(PadButton.A, "Switch"), On(PadButton.B, "Back") };
+                    hints = new List<Hint> { On(PadButton.A, "NagiCoreTextSwitch"), On(PadButton.B, "NagiCoreTextBack") };
                     break;
                 case HintPlace.SettingsValue:
-                    hints = new List<Hint> { new Hint(LeftRight, "Change"), On(PadButton.B, "Back") };
+                    hints = new List<Hint> { new Hint(LeftRight, "NagiCoreTextChange"), On(PadButton.B, "NagiCoreTextBack") };
                     break;
                 case HintPlace.SettingsEntry:
-                    hints = new List<Hint> { On(PadButton.A, action ?? (canReset ? "Change" : "Add")), On(PadButton.B, "Back") };
+                    hints = new List<Hint> { On(PadButton.A, action ?? (canReset ? "NagiCoreTextChange" : "NagiCoreTextAdd")), On(PadButton.B, "NagiCoreTextBack") };
                     break;
                 default: return new List<Hint>();
             }
 
-            if (canReset) hints.Insert(1, On(PadButton.X, place == HintPlace.SettingsEntry ? "Remove" : "Reset"));
+            if (canReset) hints.Insert(1, On(PadButton.X, place == HintPlace.SettingsEntry ? "NagiCoreTextRemove" : "NagiCoreTextReset"));
             return hints;
         }
     }
@@ -320,7 +321,7 @@ namespace Nagi.Core
             foreach (var button in ButtonLabels.Published)
                 ResourceWriter.Set(resources, "NagiKey" + button, ButtonLabels.For(button, Style));
             ResourceWriter.Set(resources, "NagiKeyKeyboardPaste", Style.HasValue
-                ? ButtonLabels.For(PadButton.R3, Style) : Words.Say("Ctrl+V"));
+                ? ButtonLabels.For(PadButton.R3, Style) : Words.Say("NagiCoreTextCtrlV"));
             Publish();
             StyleChanged?.Invoke();
             return true;

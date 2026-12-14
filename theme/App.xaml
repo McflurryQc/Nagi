@@ -4,6 +4,7 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="LocSource.xaml" />
+        <ResourceDictionary Source="Localization/en_US.xaml" />
         <ResourceDictionary Source="GlobalResources.xaml" />
         <ResourceDictionary Source="ControlGalleryView.xaml" />
         <ResourceDictionary Source="Constants.xaml" />

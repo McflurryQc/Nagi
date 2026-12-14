@@ -174,9 +174,9 @@ namespace Nagi.Core
         // "Playing · 1 h 12 min", or "Paused" or "Muted" in its place while Nagi holds the game.
         public static string RunningStatus(PauseState pause, TimeSpan? elapsed)
         {
-            if (!elapsed.HasValue) return pause == PauseState.Paused ? Words.Say("Paused") : pause == PauseState.Muted ? Words.Say("Muted") : Words.Say("Playing");
+            if (!elapsed.HasValue) return pause == PauseState.Paused ? Words.Say("NagiCoreTextPaused") : pause == PauseState.Muted ? Words.Say("NagiCoreTextMuted") : Words.Say("NagiCoreTextPlaying");
             var time = MetaText.Duration((ulong)elapsed.Value.TotalSeconds);
-            return pause == PauseState.Paused ? Words.Say("Paused · {0}", time) : pause == PauseState.Muted ? Words.Say("Muted · {0}", time) : Words.Say("Playing · {0}", time);
+            return pause == PauseState.Paused ? Words.Say("NagiCoreTextPaused0", time) : pause == PauseState.Muted ? Words.Say("NagiCoreTextMuted0", time) : Words.Say("NagiCoreTextPlayingWithElapsedTime", time);
         }
 
         // In Nagi's language; Windows only sets the clock's format.
@@ -216,12 +216,12 @@ namespace Nagi.Core
         {
             switch (result)
             {
-                case CloseResult.TokenRejected: return Words.Say("Vibepollo rejected the token. Enter a new one in Nagi settings > Streaming.");
-                case CloseResult.NotAllowed: return Words.Say("The Vibepollo token is not allowed to close apps. Give a token POST access to /api/apps/close in Vibepollo, then enter it in Nagi settings > Streaming.");
-                case CloseResult.CertificateRejected: return Words.Say("Vibepollo's certificate changed. Check it in Nagi settings > Streaming.");
-                case CloseResult.TimedOut: return Words.Say("Vibepollo did not answer in time.");
-                case CloseResult.InvalidResponse: return Words.Say("Vibepollo did not close the app.");
-                default: return Words.Say("Vibepollo could not be reached.");
+                case CloseResult.TokenRejected: return Words.Say("NagiCoreTextVibepolloRejectedTheTokenEnterANewOneInNagiSettingsStreaming");
+                case CloseResult.NotAllowed: return Words.Say("NagiCoreTextTheVibepolloTokenIsNotAllowedToCloseAppsGiveAToken");
+                case CloseResult.CertificateRejected: return Words.Say("NagiCoreTextVibepollosCertificateChangedCheckItInNagiSettingsStreaming");
+                case CloseResult.TimedOut: return Words.Say("NagiCoreTextVibepolloDidNotAnswerInTime");
+                case CloseResult.InvalidResponse: return Words.Say("NagiCoreTextVibepolloDidNotCloseTheApp");
+                default: return Words.Say("NagiCoreTextVibepolloCouldNotBeReached");
             }
         }
     }
@@ -316,10 +316,10 @@ namespace Nagi.Core
             this.themes = themes;
             this.streams = streams;
             model.Music = new QuickMusic(new WindowsMediaSession(), MediaKeys.Send);
-            model.EditProfileItem = new QuickItem(QuickAction.EditProfile, "Edit profile", null, Activate);
-            model.MusicItem = new QuickItem(QuickAction.Music, "Music", null, Activate);
-            themesItem = new QuickItem(QuickAction.Themes, "Themes", "Palette, accent, corners", Activate);
-            updateItem = new QuickItem(QuickAction.UpdateLibrary, "Update library", "Find new and removed games", Activate);
+            model.EditProfileItem = new QuickItem(QuickAction.EditProfile, "NagiCoreTextEditProfile", null, Activate);
+            model.MusicItem = new QuickItem(QuickAction.Music, "NagiCoreTextMusic", null, Activate);
+            themesItem = new QuickItem(QuickAction.Themes, "NagiCoreTextThemes", "NagiCoreTextPaletteAccentCorners", Activate);
+            updateItem = new QuickItem(QuickAction.UpdateLibrary, "NagiCoreTextUpdateLibrary", "NagiCoreTextFindNewAndRemovedGames", Activate);
             this.profileName = profileName;
             this.switchProfile = switchProfile;
             this.api = api;
@@ -329,24 +329,24 @@ namespace Nagi.Core
             this.settings = settings;
             this.available = available;
             this.follow = follow;
-            model.ProfileItem = new QuickItem(QuickAction.SwitchProfile, "Switch profile", null, Activate);
-            model.ReturnItem = new QuickItem(QuickAction.ReturnToGame, "Return to game", null, Activate);
-            model.CloseItem = new QuickItem(QuickAction.CloseGame, "Close game", null, Activate);
-            model.VolumeItem = new QuickItem(QuickAction.Volume, "Volume", null, Activate);
-            model.OutputItem = new QuickItem(QuickAction.Output, "Output", null, Activate);
+            model.ProfileItem = new QuickItem(QuickAction.SwitchProfile, "NagiCoreTextSwitchProfile", null, Activate);
+            model.ReturnItem = new QuickItem(QuickAction.ReturnToGame, "NagiCoreTextReturnToGame", null, Activate);
+            model.CloseItem = new QuickItem(QuickAction.CloseGame, "NagiCoreTextCloseGame", null, Activate);
+            model.VolumeItem = new QuickItem(QuickAction.Volume, "NagiCoreTextVolume", null, Activate);
+            model.OutputItem = new QuickItem(QuickAction.Output, "NagiCoreTextOutput", null, Activate);
             model.Tiles = new[]
             {
-                new QuickItem(QuickAction.NagiSettings, "Nagi settings", "Look, screens, controls", Activate),
-                new QuickItem(QuickAction.PlayniteSettings, "Playnite settings", "Audio, input, libraries", Activate)
+                new QuickItem(QuickAction.NagiSettings, "NagiCoreTextNagiSettings", "NagiCoreTextLookScreensControls", Activate),
+                new QuickItem(QuickAction.PlayniteSettings, "NagiCoreTextPlayniteSettings", "NagiCoreTextAudioInputLibraries", Activate)
             };
-            exitStream = new QuickItem(QuickAction.ExitStream, "Exit stream", null, Activate);
+            exitStream = new QuickItem(QuickAction.ExitStream, "NagiCoreTextExitStream", null, Activate);
             powerAlways = new[]
             {
-                new QuickItem(QuickAction.Sleep, "Sleep", null, Activate),
-                new QuickItem(QuickAction.Restart, "Restart", null, Activate),
-                new QuickItem(QuickAction.ShutDown, "Shut down", null, Activate),
-                new QuickItem(QuickAction.DesktopMode, "Desktop", null, Activate),
-                new QuickItem(QuickAction.ExitPlaynite, "Exit Playnite", null, Activate)
+                new QuickItem(QuickAction.Sleep, "NagiCoreTextSleep", null, Activate),
+                new QuickItem(QuickAction.Restart, "NagiCoreTextRestart", null, Activate),
+                new QuickItem(QuickAction.ShutDown, "NagiCoreTextShutDown", null, Activate),
+                new QuickItem(QuickAction.DesktopMode, "NagiCoreTextDesktop", null, Activate),
+                new QuickItem(QuickAction.ExitPlaynite, "NagiCoreTextExitPlaynite", null, Activate)
             };
             model.Power = powerAlways;
             clock = new DispatcherTimer(DispatcherPriority.Background) { Interval = ClockTick };
@@ -385,7 +385,7 @@ namespace Nagi.Core
             model.VolumeItem.IsFocused ? HintPlace.QuickVolume :
             model.OutputItem.IsFocused ? HintPlace.QuickOutput : HintPlace.QuickMenu;
 
-        public string HintAction => model.MusicItem.IsFocused ? (model.Music.Playing ? "Pause" : "Play") : model.VolumeItem.IsFocused ? (model.Sound.Muted ? "Unmute" : "Mute") : null;
+        public string HintAction => model.MusicItem.IsFocused ? (model.Music.Playing ? "NagiCoreTextPause" : "NagiCoreTextPlay") : model.VolumeItem.IsFocused ? (model.Sound.Muted ? "NagiCoreTextUnmute" : "NagiCoreTextMute") : null;
 
         public bool Attach(Window window, PlayniteMain playniteMain)
         {
@@ -772,10 +772,10 @@ namespace Nagi.Core
             if (restart)
             {
                 var tile = model.Tiles.First(t => t.Action == QuickAction.PlayniteSettings);
-                model.Confirm = new QuickConfirm(tile, Words.Say("Restart Playnite now?"), null, new[]
+                model.Confirm = new QuickConfirm(tile, Words.Say("NagiCoreTextRestartPlayniteNow"), null, new[]
                 {
-                    new QuickItem(QuickAction.Cancel, "Cancel", null, Activate),
-                    new QuickItem(QuickAction.Confirm, "Restart now", null, Activate)
+                    new QuickItem(QuickAction.Cancel, "NagiCoreTextCancel", null, Activate),
+                    new QuickItem(QuickAction.Confirm, "NagiCoreTextRestartNow", null, Activate)
                 });
                 confirmIndex = 0;
                 ShowFocus();
@@ -797,30 +797,30 @@ namespace Nagi.Core
             switch (item.Action)
             {
                 case QuickAction.CloseGame:
-                    title = Words.Say("Close {0}?", model.RunningName);
-                    message = Words.Say("Progress since the game last saved will be lost.");
+                    title = Words.Say("NagiCoreTextClose0", model.RunningName);
+                    message = Words.Say("NagiCoreTextProgressSinceTheGameLastSavedWillBeLost");
                     break;
                 case QuickAction.Sleep:
-                    title = Words.Say("Put the PC to sleep?");
-                    message = Words.Say("Running games stay open.");
+                    title = Words.Say("NagiCoreTextPutThePCToSleep");
+                    message = Words.Say("NagiCoreTextRunningGamesStayOpen");
                     break;
                 case QuickAction.Restart:
-                    title = Words.Say("Restart the PC?");
-                    message = Words.Say("Running games and apps close without saving.");
+                    title = Words.Say("NagiCoreTextRestartThePC");
+                    message = Words.Say("NagiCoreTextRunningGamesAndAppsCloseWithoutSaving");
                     break;
                 case QuickAction.ExitStream:
-                    title = Words.Say("End the stream?");
-                    message = Words.Say("{0} may close with the stream, without saving.", model.RunningName);
+                    title = Words.Say("NagiCoreTextEndTheStream");
+                    message = Words.Say("NagiCoreText0MayCloseWithTheStreamWithoutSaving", model.RunningName);
                     break;
                 default:
-                    title = Words.Say("Shut down the PC?");
-                    message = Words.Say("Running games and apps close without saving.");
+                    title = Words.Say("NagiCoreTextShutDownThePC");
+                    message = Words.Say("NagiCoreTextRunningGamesAndAppsCloseWithoutSaving");
                     break;
             }
 
             model.Confirm = new QuickConfirm(item, title, message, new[]
             {
-                new QuickItem(QuickAction.Cancel, "Cancel", null, Activate),
+                new QuickItem(QuickAction.Cancel, "NagiCoreTextCancel", null, Activate),
                 new QuickItem(QuickAction.Confirm, item.Label, null, Activate)
             });
             confirmIndex = 0;
@@ -832,7 +832,7 @@ namespace Nagi.Core
         private async void EndStream(QuickItem item)
         {
             ending = true;
-            model.Confirm = new QuickConfirm(item, Words.Say("Ending the stream…"), null, new QuickItem[0]);
+            model.Confirm = new QuickConfirm(item, Words.Say("NagiCoreTextEndingTheStream"), null, new QuickItem[0]);
             ShowFocus();
             NagiLog.Info("Quick menu: Exit stream");
             CloseResult result;
@@ -852,8 +852,8 @@ namespace Nagi.Core
 
             ending = false;
             if (!IsOpen) return;
-            model.Confirm = new QuickConfirm(item, Words.Say("Couldn't end the stream"), QuickMenuText.CloseReason(result),
-                new[] { new QuickItem(QuickAction.Ok, "OK", null, Activate) });
+            model.Confirm = new QuickConfirm(item, Words.Say("NagiCoreTextCouldntEndTheStream"), QuickMenuText.CloseReason(result),
+                new[] { new QuickItem(QuickAction.Ok, "NagiCoreTextOK", null, Activate) });
             confirmIndex = 0;
             ShowFocus();
         }

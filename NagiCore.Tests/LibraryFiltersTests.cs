@@ -134,6 +134,23 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
+        [InlineData("en", "All")]
+        [InlineData("fr", "Tous")]
+        public void BuiltInPresetAliasesSurviveLanguageChanges(string language, string label)
+        {
+            Words.Use(language);
+            try
+            {
+                var custom = Preset("NagiCoreTextAll");
+                var tabs = LibraryFilters.BuildTabs(TabSource.Playnite, false,
+                    new[] { Preset("All"), Preset("Tous"), custom }, NoWords).ToList();
+                Assert.Equal(new[] { label, custom.Name }, tabs.Select(tab => LibraryFilters.Chip(tab, _ => { }).Label));
+                Assert.Same(custom, tabs[1].Preset);
+            }
+            finally { Words.Use("en"); }
+        }
+
+        [Theory]
         [InlineData(true, "Recent", "Recently Played", "LOCQuickFilterRecentlyPlayed")]
         [InlineData(false, "All", "All Games", "LOCQuickFilterAllGames")]
         public void PlayniteModeKeepsMarkedPresetsInOrderAndDropsClashesWithTheFirstTab(

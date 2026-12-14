@@ -57,7 +57,7 @@ namespace Nagi.Core
             Count = set.Count;
             Done = new GridLength(Count.Fraction, GridUnitType.Star);
             Left = new GridLength(1 - Count.Fraction, GridUnitType.Star);
-            LastText = set.LastUnlock.HasValue ? TrophyText.Since(set.LastUnlock.Value, now) : Words.Say("No unlocks yet");
+            LastText = set.LastUnlock.HasValue ? TrophyText.Since(set.LastUnlock.Value, now) : Words.Say("NagiCoreTextNoUnlocksYet");
             Grades = TrophyText.Grades(new[] { set });
         }
 
@@ -128,9 +128,9 @@ namespace Nagi.Core
 
         public void Update(TrophySet set)
         {
-            LastUnlock = TrophyText.LastUnlock(set?.LastUnlock, DateTime.Now) ?? Words.Say("No unlocks yet");
+            LastUnlock = TrophyText.LastUnlock(set?.LastUnlock, DateTime.Now) ?? Words.Say("NagiCoreTextNoUnlocksYet");
             Complete = set != null && set.Total > 0 && set.Unlocked == set.Total;
-            Share = set == null ? null : Words.Say("{0}%", set.Share);
+            Share = set == null ? null : Words.Say("NagiCoreTextPercent", set.Share);
             Grades = set == null ? new TrophyGradeCount[0] : TrophyText.Grades(new[] { set });
         }
     }
@@ -153,21 +153,21 @@ namespace Nagi.Core
         private bool sortOpen;
         private bool active;
 
-        public string Title => Words.Say("Achievements");
+        public string Title => Words.Say("NagiCoreTextAchievements");
         public string SummaryText { get => summaryText; private set => Set(ref summaryText, value); }
         public IReadOnlyList<TrophyGradeCount> Grades { get => grades; set => Set(ref grades, value); }
         public bool HasTotals { get => hasTotals; set => Set(ref hasTotals, value); }
         public string CheckingSuffix { get => checkingSuffix; set => Set(ref checkingSuffix, value); }
-        public string LatestTitle => Words.Say("Latest unlocks");
+        public string LatestTitle => Words.Say("NagiCoreTextLatestUnlocks");
         public IReadOnlyList<TrophyTile> Latest { get => latest; set { Set(ref latest, value); Notify(nameof(HasLatest)); } }
         public bool HasLatest => latest.Count > 0;
         public string FocusName { get => focusName; set => Set(ref focusName, value); }
         public string FocusDetail { get => focusDetail; set => Set(ref focusDetail, value); }
-        public string GamesTitle => Words.Say("Games");
+        public string GamesTitle => Words.Say("NagiCoreTextGames");
         public IReadOnlyList<TrophyGameRow> Games { get => games; set { Set(ref games, value); Notify(nameof(HasGames)); } }
         public bool HasGames => games.Count > 0;
-        public string SortPrefix => Words.Say("Sort: {0}", "");
-        public string SortLabel => Words.Say("Sort: {0}", SortOrder);
+        public string SortPrefix => Words.Say("NagiCoreTextSort0", "");
+        public string SortLabel => Words.Say("NagiCoreTextSort0", SortOrder);
         public string SortOrder
         {
             get => sortOrder;
@@ -181,7 +181,7 @@ namespace Nagi.Core
         public void UpdateTotals(int unlocked, int total, int games)
         {
             SummaryText = TrophyText.Number(unlocked) + " / " + TrophyText.Number(total) + " · "
-                + Words.Count(games, "{0} game", "{0} games");
+                + Words.Count(games, "NagiCoreText0Game", "NagiCoreText0Games");
         }
     }
 
@@ -189,26 +189,26 @@ namespace Nagi.Core
     {
         public static string Number(int value) => value.ToString("N0", Words.Culture);
 
-        public static string Date(DateTime utc) => utc.ToLocalTime().ToString(Words.Say("MMMM d, yyyy"), Words.Culture);
+        public static string Date(DateTime utc) => utc.ToLocalTime().ToString(Words.Say("NagiCoreTextFullDate"), Words.Culture);
 
         public static string Ago(DateTime utc, DateTime now) => RelativeDate(utc.ToLocalTime(), now) ?? Date(utc);
 
         public static string LastUnlock(DateTime? utc, DateTime now) =>
-            utc.HasValue ? Words.Say("Last unlock {0}", Since(utc.Value, now)) : null;
+            utc.HasValue ? Words.Say("NagiCoreTextLastUnlock0", Since(utc.Value, now)) : null;
 
         public static string Since(DateTime utc, DateTime now)
         {
             var local = utc.ToLocalTime();
             return RelativeDate(local, now) ?? local.ToString(
-                local.Year == now.Year ? Words.Say("MMM d") : Words.Say("MMM d, yyyy"), Words.Culture);
+                local.Year == now.Year ? Words.Say("NagiCoreTextShortMonthAndDay") : Words.Say("NagiCoreTextShortFullDate"), Words.Culture);
         }
 
         private static string RelativeDate(DateTime local, DateTime now)
         {
             var days = (now.Date - local.Date).Days;
-            if (days <= 0) return Words.Say("Today");
-            if (days == 1) return Words.Say("Yesterday");
-            return days < 30 ? Words.Say("{0} days ago", days) : null;
+            if (days <= 0) return Words.Say("NagiCoreTextToday");
+            if (days == 1) return Words.Say("NagiCoreTextYesterday");
+            return days < 30 ? Words.Say("NagiCoreText0DaysAgo", days) : null;
         }
 
         public static string Detail(TrophyTile tile, DateTime now) =>
@@ -228,8 +228,8 @@ namespace Nagi.Core
 
         public static string Checking(TrophyChecking checking) =>
             checking == null ? null
-                : checking.Total > 0 ? Words.Say("· checking {0} of {1}", Number(checking.Done), Number(checking.Total))
-                : Words.Say("· checking…");
+                : checking.Total > 0 ? Words.Say("NagiCoreTextChecking0Of1", Number(checking.Done), Number(checking.Total))
+                : Words.Say("NagiCoreTextChecking");
 
         // The newest unlocks across every game, newest first.
         public static IReadOnlyList<TrophyTile> LatestOf(IEnumerable<TrophySet> sets, int most) =>
@@ -242,7 +242,7 @@ namespace Nagi.Core
 
     public static class TrophyOrders
     {
-        public static readonly string[] Labels = { "Last unlocked", "Most complete", "Least complete", "Name A–Z", "Name Z–A", "Most achievements" };
+        public static readonly string[] Labels = { "NagiCoreTextLastUnlocked", "NagiCoreTextMostComplete", "NagiCoreTextLeastComplete", "NagiCoreTextNameAZ", "NagiCoreTextNameZA", "NagiCoreTextMostAchievements" };
 
         public static IReadOnlyList<TrophySet> Sort(IEnumerable<TrophySet> sets, TrophyGameOrder order)
         {
@@ -461,7 +461,7 @@ namespace Nagi.Core
             var background = string.IsNullOrEmpty(game?.BackgroundImage) ? null : api.Database.GetFullFilePath(game.BackgroundImage);
             var page = new AchievementsPageModel(set, pageTab.Model) { UseWallpaper = background == null || host == null };
             model.Page = page;
-            live.BackLabel = Words.Say("Achievements");
+            live.BackLabel = Words.Say("NagiCoreTextAchievements");
             pageTab.Start(focusRow);
             UpdatePage(set);
 
@@ -556,15 +556,15 @@ namespace Nagi.Core
             {
                 UpdatePage(null);
                 Clear(availability == TrophyAvailability.Missing
-                    ? Words.Say("Achievements come from the Playnite Achievements add-on. Install it from Playnite's add-ons to see yours here.")
-                    : Words.Say("This version of Playnite Achievements isn't supported yet"));
+                    ? Words.Say("NagiCoreTextAchievementsComeFromThePlayniteAchievementsAddOnInstallItFromPlaynites")
+                    : Words.Say("NagiCoreTextThisVersionOfPlayniteAchievementsIsntSupportedYet"));
                 return;
             }
 
             if (!store.HasRead)
             {
                 if (Page != null) UpdatePage(store.All.FirstOrDefault(set => set.GameId == Page.GameId));
-                Clear(Words.Say("Reading achievements…"));
+                Clear(Words.Say("NagiCoreTextReadingAchievements"));
                 return;
             }
 
@@ -572,7 +572,7 @@ namespace Nagi.Core
             if (sets.Count == 0)
             {
                 UpdatePage(null);
-                Clear(Words.Say("No achievements yet: play a game that has some, or wait for the check to finish"));
+                Clear(Words.Say("NagiCoreTextAchievementsEmptyNote"));
                 return;
             }
 

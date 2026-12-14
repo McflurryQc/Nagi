@@ -191,6 +191,23 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void PlayniteEnglishLocaleAliasMatchesTheEnglishChoice()
+        {
+            settings.Language = "en_US";
+            var language = Catalog(source).Build().Groups.SelectMany(group => group.Rows).Single(row => row.Key == "Language");
+            language.Refresh(source);
+            Assert.Equal("English", language.ValueText);
+            Assert.False(language.ShowRestartNote);
+
+            source.Update(language, "fr_FR");
+            language.Refresh(source);
+            Assert.True(language.ShowRestartNote);
+            source.Update(language, "english");
+            language.Refresh(source);
+            Assert.False(language.ShowRestartNote);
+        }
+
+        [Fact]
         public void SharedScreenRoutesEditsAndBackToTheActiveCatalog()
         {
             Exception failure = null;

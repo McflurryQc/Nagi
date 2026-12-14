@@ -68,7 +68,7 @@ namespace Nagi.Core.Tests
         [Fact]
         public void TheTilesAreTheSettingsRows()
         {
-            Assert.Equal(new[] { "Accent", "Corners", "Motion" }, ThemesScreen.TileRows);
+            Assert.Equal(new[] { "Accent", "Corners", "Motion" }, ThemesScreen.TileRows.Select(Words.English));
             var settings = new NagiSettings();
 
             Assert.Equal("18 px", Tile("Corners", settings).ValueText);

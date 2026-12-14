@@ -176,14 +176,14 @@ namespace Nagi.Core
 
         private static string NameOf(IMMDevice device)
         {
-            if (device.OpenPropertyStore(0, out var store) != 0 || store == null) return Words.Say("Speakers");
+            if (device.OpenPropertyStore(0, out var store) != 0 || store == null) return Words.Say("NagiCoreTextSpeakers");
             try
             {
                 var key = new PropertyKey { Category = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), Id = 14 };
-                if (store.GetValue(ref key, out var value) != 0) return Words.Say("Speakers");
+                if (store.GetValue(ref key, out var value) != 0) return Words.Say("NagiCoreTextSpeakers");
                 try
                 {
-                    return value.Type == 31 && value.Pointer != IntPtr.Zero ? Marshal.PtrToStringUni(value.Pointer) : Words.Say("Speakers");
+                    return value.Type == 31 && value.Pointer != IntPtr.Zero ? Marshal.PtrToStringUni(value.Pointer) : Words.Say("NagiCoreTextSpeakers");
                 }
                 finally
                 {

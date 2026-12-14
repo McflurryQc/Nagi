@@ -24,7 +24,8 @@ namespace Nagi.Core
             Name = session.Name;
             Length = SessionText.Length(session.ElapsedSeconds);
             Total = SessionText.Total(totalSeconds);
-            MainLabel = SessionText.MainLabel(session.Origin);
+            mainLabelKey = SessionText.MainLabelKey(session.Origin);
+            MainLabel = Words.Say(mainLabelKey);
         }
 
         public string Name { get; }
@@ -76,9 +77,11 @@ namespace Nagi.Core
         }
 
         public bool HasCaptures => captures.Count > 0;
-        public string CapturesLabel => HasCaptures ? Words.Say("View captures ({0})", captures.Count) : Words.Say("View captures");
+        public string CapturesLabel => HasCaptures ? Words.Say("NagiCoreTextViewCaptures0", captures.Count) : Words.Say("NagiCoreTextViewCaptures");
 
-        public string FocusedLabel => focused == SessionButton.Main ? MainLabel : focused == SessionButton.Captures ? "View captures" : SessionText.PlayAgainLabel;
+        private readonly string mainLabelKey;
+
+        public string FocusedLabel => focused == SessionButton.Main ? mainLabelKey : focused == SessionButton.Captures ? "NagiCoreTextViewCaptures" : SessionText.PlayAgainLabel;
 
         // Left and Right along the buttons, past View captures while it has nothing to show.
         public void Step(int by)

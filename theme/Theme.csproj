@@ -80,6 +80,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="theme.yaml" />
+    <Page Include="Localization\en_US.xaml" />
+    <Content Include="Localization\fr_FR.xaml" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <ItemGroup>

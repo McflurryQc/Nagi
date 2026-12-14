@@ -116,7 +116,7 @@ namespace Nagi.Core
 
         public bool OnActions => onActions;
 
-        public string ShelfActionLabel => model.Selected?.MainActionEnglish;
+        public string ShelfActionLabel => model.Selected?.MainActionKey;
 
         // Up from here leaves Home's content for the top bar: from the actions, or from an empty tab.
         public bool AtTop => onActions || model.Games.Count == 0;
@@ -343,18 +343,18 @@ namespace Nagi.Core
             switch (tab.Key)
             {
                 case "JumpBackIn":
-                    return BuiltInTab(tab.Key, tab.Label, "Your library is empty.", HomeShelves.JumpBackIn, g => !g.Hidden);
+                    return BuiltInTab(tab.Key, tab.DisplayLabel, "NagiCoreTextHomeLibraryEmpty", HomeShelves.JumpBackIn, g => !g.Hidden);
                 case "Installed":
-                    return BuiltInTab(tab.Key, tab.Label, "No games are installed.", HomeShelves.Installed, HomeShelves.IsInstalled);
+                    return BuiltInTab(tab.Key, tab.DisplayLabel, "NagiCoreTextNoGamesAreInstalled", HomeShelves.Installed, HomeShelves.IsInstalled);
                 case "Favorites":
-                    return BuiltInTab(tab.Key, tab.Label, "No favorites yet. Mark a game as a favorite in its game menu.",
+                    return BuiltInTab(tab.Key, tab.DisplayLabel, "NagiCoreTextHomeFavoritesEmpty",
                         HomeShelves.Favorites, HomeShelves.IsFavorite);
                 case "NeverPlayed":
-                    return BuiltInTab(tab.Key, tab.Label, "You have played every game.", HomeShelves.NeverPlayed, HomeShelves.IsUnplayed);
+                    return BuiltInTab(tab.Key, tab.DisplayLabel, "NagiCoreTextHomeAllGamesPlayed", HomeShelves.NeverPlayed, HomeShelves.IsUnplayed);
                 default:
                     var preset = tab.Preset;
                     var filter = preset.Settings ?? new FilterPresetSettings();
-                    return new ShelfTab(tab.Key, tab.Label, "No games match this filter.",
+                    return new ShelfTab(tab.Key, tab.Label, "NagiCoreTextNoGamesMatchThisFilter",
                         games => HomeShelves.Preset(api.Database.GetFilteredGames(filter), filter.Hidden, preset.SortingOrder, preset.SortingOrderDirection),
                         () => api.Database.GetFilteredGames(filter).Count(g => filter.Hidden || !g.Hidden), PickTab);
             }

@@ -15,15 +15,16 @@ namespace Nagi.Core
         public SettingOption(object value, string label, Func<string> shown = null)
         {
             Value = value;
-            Key = label;
+            LabelKey = label;
             this.shown = shown;
         }
 
         public object Value { get; }
 
-        public string Key { get; }
+        public string Key => Words.English(LabelKey);
+        internal string LabelKey { get; }
 
-        public string Label => shown?.Invoke() ?? Words.Say(Key);
+        public string Label => shown?.Invoke() ?? Words.Say(LabelKey);
     }
 
     public sealed class SettingRow : Observable
@@ -43,7 +44,7 @@ namespace Nagi.Core
 
         private SettingRow(string label, string description, RowKind kind, Func<object, object> get, Action<object, object> set)
         {
-            Key = label;
+            LabelKey = label;
             baseDescription = description;
             this.description = description;
             Kind = kind;
@@ -66,7 +67,7 @@ namespace Nagi.Core
         internal Func<bool> Visible { get; set; }
         public bool RestartNeeded { get; private set; }
         public bool ShowRestartNote => RestartNeeded && IsChanged;
-        public string RestartNote => Words.Say("Applies after Playnite restarts");
+        public string RestartNote => Words.Say("NagiCoreTextAppliesAfterPlayniteRestarts");
 
         public static SettingRow Switch(string label, string description, Func<NagiSettings, bool> get, Action<NagiSettings, bool> set) =>
             new SettingRow(label, description, RowKind.Switch, s => get((NagiSettings)s), (s, v) => set((NagiSettings)s, (bool)v));
@@ -82,8 +83,8 @@ namespace Nagi.Core
 
         public static SettingRow PaletteChoice(IEnumerable<Palette> palettes)
         {
-            var options = palettes.Select(p => new SettingOption(p.Id, p.Name)).ToArray();
-            var row = Choice("Palette", "The colours of every screen. A opens Themes.", s => s.Palette, (s, v) => s.Palette = v, options);
+            var options = palettes.Select(p => new SettingOption(p.Id, p.Name, () => p.Name)).ToArray();
+            var row = Choice("NagiCoreTextPalette", "NagiCoreTextPaletteDescription", s => s.Palette, (s, v) => s.Palette = v, options);
             row.OpensThemes = true;
             return row;
         }
@@ -102,7 +103,7 @@ namespace Nagi.Core
             new SettingRow(label, description, RowKind.Info, s => status(), (s, v) => { });
 
         public static SettingRow ActionRow(Func<string> label, Func<string> status, Action open) =>
-            new SettingRow("", "Device preferences", RowKind.Action, s => status(), (s, v) => { })
+            new SettingRow("", "NagiCoreTextDevicePreferences", RowKind.Action, s => status(), (s, v) => { })
             {
                 labelText = label,
                 Open = open
@@ -121,10 +122,11 @@ namespace Nagi.Core
 
         public Action<object> SaveDeviceValue { get; private set; }
 
-        // The English label, which names the row in code whatever the language.
-        public string Key { get; }
+        // The English name used for diagnostics.
+        public string Key => Words.English(LabelKey);
+        internal string LabelKey { get; }
 
-        public string Label => labelText?.Invoke() ?? Words.Say(Key);
+        public string Label => labelText?.Invoke() ?? Words.Say(LabelKey);
 
         public string Description
         {
@@ -285,9 +287,9 @@ namespace Nagi.Core
             switch (Kind)
             {
                 case RowKind.Switch:
-                    return Words.Say(IsOnValue(now) ? "On" : "Off");
+                    return Words.Say(IsOnValue(now) ? "NagiCoreTextOn" : "NagiCoreTextOff");
                 case RowKind.Choice:
-                    return Options.FirstOrDefault(o => Equals(o.Value, now))?.Label ?? UnlistedLabel?.Invoke(now) ?? (external ? Words.Say("Other") : Convert.ToString(now, CultureInfo.InvariantCulture));
+                    return Options.FirstOrDefault(o => Equals(o.Value, now))?.Label ?? UnlistedLabel?.Invoke(now) ?? (external ? Words.Say("NagiCoreTextOther") : Convert.ToString(now, CultureInfo.InvariantCulture));
                 case RowKind.Link:
                     return Url.Replace("https://", "");
                 case RowKind.Entry:
@@ -312,15 +314,16 @@ namespace Nagi.Core
 
         public SettingsGroup(string name, IReadOnlyList<SettingRow> rows, Func<string> label = null)
         {
-            Key = name;
+            LabelKey = name;
             AllRows = rows;
             Rows = rows;
             this.name = label;
         }
 
-        public string Key { get; }
+        public string Key => Words.English(LabelKey);
+        internal string LabelKey { get; }
 
-        public string Name => name?.Invoke() ?? Words.Say(Key);
+        public string Name => name?.Invoke() ?? Words.Say(LabelKey);
 
         public void RefreshName() => Notify(nameof(Name));
 
@@ -375,110 +378,108 @@ namespace Nagi.Core
     {
         public static readonly SettingOption[] Accents =
         {
-            new SettingOption("", "From palette"),
-            new SettingOption("#9CCBFF", "Sky"),
-            new SettingOption("#7FD1AE", "Jade"),
-            new SettingOption("#F2B66D", "Amber"),
-            new SettingOption("#F28C7A", "Coral"),
-            new SettingOption("#B9A3F5", "Lilac")
+            new SettingOption("", "NagiCoreTextFromPalette"),
+            new SettingOption("#9CCBFF", "NagiCoreTextSky"),
+            new SettingOption("#7FD1AE", "NagiCoreTextJade"),
+            new SettingOption("#F2B66D", "NagiCoreTextAmber"),
+            new SettingOption("#F28C7A", "NagiCoreTextCoral"),
+            new SettingOption("#B9A3F5", "NagiCoreTextLilac")
         };
 
         public const string RepositoryUrl = "https://github.com/McflurryQc/Nagi";
 
-        public const string Thanks =
-            "Playnite by Josef Nemec, which Nagi lives in. Selene by Matthew Silva, which showed the way. " +
-            "Manrope for the letters, Lucide and Simple Icons for the icons, " +
-            "and the people behind Catppuccin, Tokyo Night, Nord, Gruvbox, Rosé Pine, Kanagawa and Everforest for the palettes.";
+        private const string Thanks = "NagiCoreTextAboutCredits";
 
-        public const string SquareTilesNeedAKey = "Needs a SteamGridDB key (Games) for square art; until then tiles show the top of each cover.";
+        private const string SquareTilesNeedAKeyKey = "NagiCoreTextSquareArtKeyRequired";
+        public static string SquareTilesNeedAKey => Words.English(SquareTilesNeedAKeyKey);
 
         public static List<SettingsGroup> Build(IEnumerable<Palette> palettes, string version = "", Func<NagiSettings, KeySource> keys = null,
             Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null, Func<NagiSettings> current = null)
         {
-            var behindLogo = SettingRow.Switch("Wallpaper behind the logo", "Show your wallpaper behind the start-up logo.",
+            var behindLogo = SettingRow.Switch("NagiCoreTextWallpaperBehindTheLogo", "NagiCoreTextWallpaperBehindTheLogoDescription",
                 s => s.WallpaperBehindLogo, (s, v) => s.WallpaperBehindLogo = v);
             behindLogo.Visible = () => current?.Invoke().StartupLogo ?? true;
             var keySource = keys ?? (s => SquareKeys.OwnKey(s) != null ? KeySource.Own : KeySource.None);
-            var squareTiles = SettingRow.Switch("Square tiles", "Square art on Home's shelf, from SteamGridDB. Library keeps its covers.",
+            var squareTiles = SettingRow.Switch("NagiCoreTextSquareTiles", "NagiCoreTextSquareTilesDescription",
                 s => s.SquareTiles, (s, v) => s.SquareTiles = v);
-            squareTiles.Explain = s => s.SquareTiles && keySource(s) == KeySource.None ? SquareTilesNeedAKey : null;
+            squareTiles.Explain = s => s.SquareTiles && keySource(s) == KeySource.None ? SquareTilesNeedAKeyKey : null;
             return new List<SettingsGroup>
             {
-                new SettingsGroup("Look",
+                new SettingsGroup("NagiCoreTextLook",
                     SettingRow.PaletteChoice(palettes),
-                    SettingRow.Choice("Accent", "The colour of focus rings and highlights.", s => s.Accent, (s, v) => s.Accent = v, Accents),
-                    SettingRow.Slider("Corners", "How round covers, panels and buttons are.", s => s.Corners, (s, v) => s.Corners = v,
+                    SettingRow.Choice("NagiCoreTextAccent", "NagiCoreTextAccentDescription", s => s.Accent, (s, v) => s.Accent = v, Accents),
+                    SettingRow.Slider("NagiCoreTextCorners", "NagiCoreTextCornersDescription", s => s.Corners, (s, v) => s.Corners = v,
                         NagiSettings.MinCorners, NagiSettings.MaxCorners, 2, " px"),
-                    SettingRow.Choice("Motion", "How things move: Calm is slower, Reduced only fades.", s => s.Motion, (s, v) => s.Motion = v,
-                        Options<MotionStyle>("Fluid", "Calm", "Snappy", "Reduced")),
-                    SettingRow.Switch("Performance mode", "Solid panels instead of blurred glass, for streaming or older PCs.",
+                    SettingRow.Choice("NagiCoreTextMotion", "NagiCoreTextMotionDescription", s => s.Motion, (s, v) => s.Motion = v,
+                        Options<MotionStyle>("NagiCoreTextFluid", "NagiCoreTextCalm", "NagiCoreTextSnappy", "NagiCoreTextReduced")),
+                    SettingRow.Switch("NagiCoreTextPerformanceMode", "NagiCoreTextPerformanceModeDescription",
                         s => s.PerformanceMode, (s, v) => s.PerformanceMode = v),
-                    SettingRow.Switch("Display game art full screen", "Fill the screen with the selected game's artwork.",
+                    SettingRow.Switch("NagiCoreTextDisplayGameArtFullScreen", "NagiCoreTextDisplayGameArtFullScreenDescription",
                         s => s.FullScreenGameArt, (s, v) => s.FullScreenGameArt = v),
-                    SettingRow.Switch("Clock", "Show the time in the top bar.", s => s.Clock, (s, v) => s.Clock = v),
-                    SettingRow.Switch("Controller battery", "Show the controller's charge in the top bar.", s => s.ControllerBattery,
+                    SettingRow.Switch("NagiCoreTextClock", "NagiCoreTextClockDescription", s => s.Clock, (s, v) => s.Clock = v),
+                    SettingRow.Switch("NagiCoreTextControllerBattery", "NagiCoreTextControllerBatteryDescription", s => s.ControllerBattery,
                         (s, v) => s.ControllerBattery = v),
-                    SettingRow.Switch("Start-up logo", "Show the Nagi logo for a moment when Playnite starts.", s => s.StartupLogo,
+                    SettingRow.Switch("NagiCoreTextStartUpLogo", "NagiCoreTextStartUpLogoDescription", s => s.StartupLogo,
                         (s, v) => s.StartupLogo = v), behindLogo),
-                new SettingsGroup("Home",
-                    SettingRow.Choice("Tabs", "Sets Home's shelves and Library's filters. Playnite's presets are those marked 'Show in fullscreen'.",
+                new SettingsGroup("NagiCoreTextHome",
+                    SettingRow.Choice("NagiCoreTextTabs", "NagiCoreTextTabsDescription",
                         s => s.TabSource, (s, v) => s.TabSource = v,
-                        new SettingOption(TabSource.Nagi, "Nagi's"), new SettingOption(TabSource.Playnite, "Playnite's presets")),
-                    SettingRow.Choice("Default shelf", "The shelf Home opens on.", s => s.DefaultShelf, (s, v) => s.DefaultShelf = v,
-                        new SettingOption("JumpBackIn", "Recent"), new SettingOption("Installed", "Installed"),
-                        new SettingOption("Favorites", "Favorites"), new SettingOption("NeverPlayed", "Unplayed")),
+                        new SettingOption(TabSource.Nagi, "NagiCoreTextNagis"), new SettingOption(TabSource.Playnite, "NagiCoreTextPlaynitesPresets")),
+                    SettingRow.Choice("NagiCoreTextDefaultShelf", "NagiCoreTextDefaultShelfDescription", s => s.DefaultShelf, (s, v) => s.DefaultShelf = v,
+                        new SettingOption("JumpBackIn", "NagiCoreTextRecent"), new SettingOption("Installed", "NagiCoreTextLibraryFilterInstalled"),
+                        new SettingOption("Favorites", "NagiCoreTextFavorites"), new SettingOption("NeverPlayed", "NagiCoreTextUnplayed")),
                     squareTiles),
-                new SettingsGroup("Library",
-                    SettingRow.Choice("Cover size", "How many covers fit on a row.", s => s.CoverSize, (s, v) => s.CoverSize = v,
-                        Options<CoverSize>("Small", "Medium", "Large")),
-                    SettingRow.Choice("Default sort", "The order Library opens in.", s => s.DefaultSort, (s, v) => s.DefaultSort = v,
-                        Options<LibrarySort>("Last played", "Name A–Z", "Name Z–A", "Recently added", "Most played", "HowLongToBeat"))),
-                new SettingsGroup("Games",
-                    SettingRow.Choice("HowLongToBeat times", "Which times show on covers and on Home.", s => s.HltbTimes, (s, v) => s.HltbTimes = v,
-                        Options<HltbTimes>("Main story", "Main + extras", "Main · extras · 100%", "Completionist", "Off")),
-                    SettingRow.Switch("Players online", "How many people play a Steam game right now.", s => s.PlayersOnline, (s, v) => s.PlayersOnline = v),
-                    SettingRow.Switch("Timeline", "The game page's day-by-day history, from GameActivity and Playnite Achievements.", s => s.Timeline,
+                new SettingsGroup("NagiCoreTextLibrary",
+                    SettingRow.Choice("NagiCoreTextCoverSize", "NagiCoreTextCoverSizeDescription", s => s.CoverSize, (s, v) => s.CoverSize = v,
+                        Options<CoverSize>("NagiCoreTextSmall", "NagiCoreTextMedium", "NagiCoreTextLarge")),
+                    SettingRow.Choice("NagiCoreTextDefaultSort", "NagiCoreTextDefaultSortDescription", s => s.DefaultSort, (s, v) => s.DefaultSort = v,
+                        Options<LibrarySort>("NagiCoreTextLastPlayed", "NagiCoreTextNameAZ", "NagiCoreTextNameZA", "NagiCoreTextRecentlyAdded", "NagiCoreTextMostPlayed", "NagiCoreTextHowLongToBeat"))),
+                new SettingsGroup("NagiCoreTextGames",
+                    SettingRow.Choice("NagiCoreTextHowLongToBeatTimes", "NagiCoreTextHowLongToBeatTimesDescription", s => s.HltbTimes, (s, v) => s.HltbTimes = v,
+                        Options<HltbTimes>("NagiCoreTextMainStoryLabel", "NagiCoreTextMainExtras", "NagiCoreTextMainExtras100", "NagiCoreTextCompletionist", "NagiCoreTextOff")),
+                    SettingRow.Switch("NagiCoreTextPlayersOnline", "NagiCoreTextPlayersOnlineDescription", s => s.PlayersOnline, (s, v) => s.PlayersOnline = v),
+                    SettingRow.Switch("NagiCoreTextTimeline", "NagiCoreTextTimelineDescription", s => s.Timeline,
                         (s, v) => s.Timeline = v),
-                    SettingRow.Switch("Pause games on Guide", "Mutes the game and freezes it while Nagi is in front. Online games are only muted.",
+                    SettingRow.Switch("NagiCoreTextPauseGamesOnGuide", "NagiCoreTextPauseGamesOnGuideDescription",
                         s => s.PauseOnGuide, (s, v) => s.PauseOnGuide = v),
-                    SettingRow.Entry("SteamGridDB key", "Your free API key from steamgriddb.com, for square tiles.",
+                    SettingRow.Entry("NagiCoreTextSteamGridDBKey", "NagiCoreTextSteamGridDBKeyDescription",
                         s => KeyStatus(keySource(s)), s => SquareKeys.OwnKey(s) != null, s => s.SteamGridDbKey = "")),
-                new SettingsGroup("Friends",
-                    SettingRow.Entry("Steam account", "Sign in with the Steam app on your phone to see your friends in Nagi.",
-                        s => steamAccount?.Invoke() ?? "Not signed in", s => false, s => { }),
-                    SettingRow.Switch("Use Steam avatar and name", "Use your Steam picture and display name for this profile.",
+                new SettingsGroup("NagiCoreTextFriends",
+                    SettingRow.Entry("NagiCoreTextSteamAccount", "NagiCoreTextSteamAccountDescription",
+                        s => steamAccount?.Invoke() ?? "NagiCoreTextNotSignedIn", s => false, s => { }),
+                    SettingRow.Switch("NagiCoreTextUseSteamAvatarAndName", "NagiCoreTextUseSteamAvatarAndNameDescription",
                         s => s.UseSteamProfile, (s, v) => s.UseSteamProfile = v),
-                    SettingRow.Switch("Show Steam status ring", "Show your Steam status around your profile icon in the top bar and Quick menu.",
+                    SettingRow.Switch("NagiCoreTextShowSteamStatusRing", "NagiCoreTextShowSteamStatusRingDescription",
                         s => s.ShowSteamStatusRing, (s, v) => s.ShowSteamStatusRing = v),
-                    SettingRow.Switch("Friend comes online", "A pop-up when a Steam friend comes online.", s => s.FriendOnlinePopUps,
+                    SettingRow.Switch("NagiCoreTextFriendComesOnline", "NagiCoreTextFriendComesOnlineDescription", s => s.FriendOnlinePopUps,
                         (s, v) => s.FriendOnlinePopUps = v),
-                    SettingRow.Switch("Friend starts a game", "A pop-up when a Steam friend starts playing.", s => s.FriendGamePopUps,
+                    SettingRow.Switch("NagiCoreTextFriendStartsAGame", "NagiCoreTextFriendStartsAGameDescription", s => s.FriendGamePopUps,
                         (s, v) => s.FriendGamePopUps = v),
-                    SettingRow.Switch("Friend sends a message", "A pop-up with the start of a Steam friend's message; L3 replies.",
+                    SettingRow.Switch("NagiCoreTextFriendSendsAMessage", "NagiCoreTextFriendSendsAMessageDescription",
                         s => s.FriendMessagePopUps, (s, v) => s.FriendMessagePopUps = v)),
-                new SettingsGroup("Store",
-                    SettingRow.Choice("Currency", "The country whose Steam prices the Store shows.",
+                new SettingsGroup("NagiCoreTextStore",
+                    SettingRow.Choice("NagiCoreTextCurrency", "NagiCoreTextCurrencyDescription",
                         s => StoreCurrencies.For(s.StoreCountry, StoreCurrencies.WindowsRegion()).Country, (s, v) => s.StoreCountry = (string)v == RegionCountry() ? "" : (string)v, CurrencyOptions),
-                    SettingRow.Entry("GG.deals key", "Your free API key from gg.deals (Settings > API), for keyshop prices and prices in your currency.",
+                    SettingRow.Entry("NagiCoreTextGGDealsKey", "NagiCoreTextGGDealsKeyDescription",
                         s => StoreKeyStatus(s.GgDealsKey, SecretPurpose.GgDeals, "GG.deals", keyRefused), s => s.GgDealsKey.Length > 0, s => s.GgDealsKey = ""),
-                    SettingRow.Entry("IsThereAnyDeal key", "Your free API key from isthereanydeal.com (Settings > API), for every shop's price in your currency.",
+                    SettingRow.Entry("NagiCoreTextIsThereAnyDealKey", "NagiCoreTextIsThereAnyDealKeyDescription",
                         s => StoreKeyStatus(s.IsThereAnyDealKey, SecretPurpose.IsThereAnyDeal, "IsThereAnyDeal", keyRefused), s => s.IsThereAnyDealKey.Length > 0,
                         s => s.IsThereAnyDealKey = ""),
-                    SettingRow.Switch("Keyshop prices", "Prices from key resellers in the price check, always marked as keyshops.", s => s.KeyshopPrices,
+                    SettingRow.Switch("NagiCoreTextKeyshopPrices", "NagiCoreTextKeyshopPricesDescription", s => s.KeyshopPrices,
                         (s, v) => s.KeyshopPrices = v)),
-                new SettingsGroup("Controls",
-                    SettingRow.Choice("Button style", "The button names in hints.", s => s.ButtonStyle, (s, v) => s.ButtonStyle = v,
-                        new SettingOption(ButtonStyle.Automatic, "Automatic"),
-                        new SettingOption(ButtonStyle.Xbox, "Xbox"),
-                        new SettingOption(ButtonStyle.PlayStation, "PlayStation"),
-                        new SettingOption(ButtonStyle.Nintendo, "Nintendo"))),
-                new SettingsGroup("Sound",
-                    SettingRow.Switch("Interface sounds", "A soft sound for every move, A and B.", s => s.InterfaceSounds, (s, v) => s.InterfaceSounds = v),
-                    SettingRow.Switch("Start-up sound", "A short chime when Playnite starts.", s => s.StartupSound, (s, v) => s.StartupSound = v)),
-                new SettingsGroup("About",
-                    SettingRow.Link("Repository", "Source code, issues and releases, in your browser.", RepositoryUrl))
+                new SettingsGroup("NagiCoreTextControls",
+                    SettingRow.Choice("NagiCoreTextButtonStyle", "NagiCoreTextButtonStyleDescription", s => s.ButtonStyle, (s, v) => s.ButtonStyle = v,
+                        new SettingOption(ButtonStyle.Automatic, "NagiCoreTextAutomatic"),
+                        new SettingOption(ButtonStyle.Xbox, "NagiCoreTextXbox"),
+                        new SettingOption(ButtonStyle.PlayStation, "NagiCoreTextPlayStation"),
+                        new SettingOption(ButtonStyle.Nintendo, "NagiCoreTextNintendo"))),
+                new SettingsGroup("NagiCoreTextSound",
+                    SettingRow.Switch("NagiCoreTextInterfaceSounds", "NagiCoreTextInterfaceSoundsDescription", s => s.InterfaceSounds, (s, v) => s.InterfaceSounds = v),
+                    SettingRow.Switch("NagiCoreTextStartUpSound", "NagiCoreTextStartUpSoundDescription", s => s.StartupSound, (s, v) => s.StartupSound = v)),
+                new SettingsGroup("NagiCoreTextAbout",
+                    SettingRow.Link("NagiCoreTextRepository", "NagiCoreTextRepositoryDescription", RepositoryUrl))
                 {
-                    About = new AboutInfo(Words.Say("Version {0}", version), Thanks)
+                    About = new AboutInfo(Words.Say("NagiCoreTextVersion0", version), Thanks)
                 }
             };
         }
@@ -487,18 +488,18 @@ namespace Nagi.Core
         {
             switch (source)
             {
-                case KeySource.Own: return "Key added";
-                case KeySource.Addon: return "Using the SteamGridDB add-on's key";
-                default: return "No key";
+                case KeySource.Own: return "NagiCoreTextKeyAdded";
+                case KeySource.Addon: return "NagiCoreTextUsingTheSteamGridDBAddOnsKey";
+                default: return "NagiCoreTextNoKey";
             }
         }
 
         public static string StoreKeyStatus(string sealedKey, SecretPurpose purpose, string service, Func<SecretPurpose, bool> refused)
         {
             var key = Secret.Unprotect(sealedKey, purpose);
-            if (string.IsNullOrEmpty(key)) return "No key";
-            if (refused != null && refused(purpose)) return Words.Say("{0} didn't accept the key", service);
-            return Words.Say("Key added ({0})", Secret.LastFour(key));
+            if (string.IsNullOrEmpty(key)) return "NagiCoreTextNoKey";
+            if (refused != null && refused(purpose)) return Words.Say("NagiCoreText0DidntAcceptTheKey", service);
+            return Words.Say("NagiCoreTextKeyAdded0", Secret.LastFour(key));
         }
 
         // The region's own country is saved empty, so the Store keeps following Windows' region if it changes.

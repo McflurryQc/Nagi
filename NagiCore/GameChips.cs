@@ -12,8 +12,8 @@ namespace Nagi.Core
 
         private static readonly string[][] Consoles =
         {
-            new[] { "sony_", "NagiPlatformPlaystation", "PlayStation" },
-            new[] { "sega_", "NagiPlatformSega", "Sega" }
+            new[] { "sony_", "NagiPlatformPlaystation", "NagiCoreTextPlayStation" },
+            new[] { "sega_", "NagiPlatformSega", "NagiCoreTextSega" }
         };
 
         private static readonly Regex SwitchSeparators = new Regex(@"[\s_-]+");
@@ -60,7 +60,7 @@ namespace Nagi.Core
                         name = storeName;
                         return name == null ? null : storeKey;
                     }
-                    name = string.IsNullOrWhiteSpace(platform.Name) ? Words.Say("PC") : platform.Name.Trim();
+                    name = string.IsNullOrWhiteSpace(platform.Name) ? Words.Say("NagiCoreTextPC") : platform.Name.Trim();
                     return PcIcon;
                 }
 
@@ -83,10 +83,10 @@ namespace Nagi.Core
             {
                 case "switch":
                 case "nintendoswitch":
-                    return Words.Say("Nintendo Switch");
+                    return Words.Say("NagiCoreTextNintendoSwitch");
                 case "switch2":
                 case "nintendoswitch2":
-                    return Words.Say("Nintendo Switch 2");
+                    return Words.Say("NagiCoreTextNintendoSwitch2");
                 default:
                     return null;
             }

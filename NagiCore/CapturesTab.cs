@@ -43,7 +43,7 @@ namespace Nagi.Core
         }
 
         // Under a timeline row: "Screenshot", or "Clip · 0:42".
-        public string KindText => !IsClip ? Words.Say("Screenshot") : lengthText == null ? Words.Say("Clip") : Words.Say("Clip") + " · " + lengthText;
+        public string KindText => !IsClip ? Words.Say("NagiCoreTextScreenshot") : lengthText == null ? Words.Say("NagiCoreTextClip") : Words.Say("NagiCoreTextClip") + " · " + lengthText;
     }
 
     public static class CaptureText
@@ -53,7 +53,7 @@ namespace Nagi.Core
         public static string Length(TimeSpan length) =>
             length.TotalHours >= 1 ? $"{(int)length.TotalHours}:{length.Minutes:00}:{length.Seconds:00}" : $"{(int)length.TotalMinutes}:{length.Seconds:00}";
 
-        public static string Count(int count) => Words.Count(count, "{0} capture", "{0} captures");
+        public static string Count(int count) => Words.Count(count, "NagiCoreText0Capture", "NagiCoreText0Captures");
     }
 
     // The arrows in a grid filled row by row. Null: Up from the first row, which leaves the grid.
@@ -95,7 +95,7 @@ namespace Nagi.Core
         public string CountText => items.Count > 0 ? (index + 1) + " / " + items.Count : null;
         public ImageSource Picture { get => picture; set => Set(ref picture, value); }
         public bool Failed { get => failed; set { Set(ref failed, value); Notify(nameof(FailedText)); } }
-        public string FailedText => failed ? Words.Say("This capture can't be shown") : null;
+        public string FailedText => failed ? Words.Say("NagiCoreTextThisCaptureCantBeShown") : null;
 
         internal void Open(IReadOnlyList<CaptureItem> shown, int at, string gameName)
         {
@@ -242,8 +242,8 @@ namespace Nagi.Core
 
         public bool HasItems => state == CapturesState.Items;
         public bool IsEmpty => state == CapturesState.Empty;
-        public string EmptyTitle => Words.Say("No captures yet");
-        public string EmptyText => Words.Say("Take a screenshot with Steam (F12) or Xbox Game Bar (Win + Alt + Print Screen).");
+        public string EmptyTitle => Words.Say("NagiCoreTextNoCapturesYet");
+        public string EmptyText => Words.Say("NagiCoreTextTakeAScreenshotWithSteamF12OrXboxGameBarWinAlt");
         public ObservableCollection<CaptureItem> Items { get; } = new ObservableCollection<CaptureItem>();
         public bool InGrid { get => inGrid; set => Set(ref inGrid, value); }
     }

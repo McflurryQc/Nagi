@@ -20,27 +20,31 @@ namespace Nagi.Core
         public static StoreMainButton Main(StoreGame game, bool owned) =>
             owned ? StoreMainButton.Play : game.IsFree ? StoreMainButton.GetItFree : game.ComingSoon ? StoreMainButton.ViewInSteam : StoreMainButton.BuyInSteam;
 
-        public static string Label(StoreMainButton button) => Words.Say(English(button));
+        public static string Label(StoreMainButton button) => Words.Say(LabelKey(button));
 
-        public static string English(StoreMainButton button)
+        public static string English(StoreMainButton button) => Words.English(LabelKey(button));
+
+        internal static string LabelKey(StoreMainButton button)
         {
             switch (button)
             {
-                case StoreMainButton.Play: return "Play";
-                case StoreMainButton.GetItFree: return "Get it free";
-                case StoreMainButton.ViewInSteam: return "View in Steam";
-                default: return "Buy in Steam";
+                case StoreMainButton.Play: return "NagiCoreTextPlay";
+                case StoreMainButton.GetItFree: return "NagiCoreTextGetItFree";
+                case StoreMainButton.ViewInSteam: return "NagiCoreTextViewInSteam";
+                default: return "NagiCoreTextBuyInSteam";
             }
         }
 
         public static readonly string[] ReviewLabels =
         {
-            "Overwhelmingly positive", "Very positive", "Positive", "Mostly positive", "Mixed", "Mostly negative", "Overwhelmingly negative",
-            "Very negative", "Negative"
+            "NagiCoreTextOverwhelminglyPositive", "NagiCoreTextVeryPositive", "NagiCoreTextPositive", "NagiCoreTextMostlyPositive", "NagiCoreTextMixed", "NagiCoreTextMostlyNegative", "NagiCoreTextOverwhelminglyNegative",
+            "NagiCoreTextVeryNegative", "NagiCoreTextNegative"
         };
 
         // Steam's own review words, from the share of positive reviews and how many there are.
-        public static string ReviewWords(int percent, int count)
+        public static string ReviewWords(int percent, int count) => Words.English(ReviewKey(percent, count));
+
+        private static string ReviewKey(int percent, int count)
         {
             if (count < 10) return null;
             if (percent >= 95 && count >= 500) return ReviewLabels[0];
@@ -53,14 +57,14 @@ namespace Nagi.Core
 
         public static string Reviews(int percent, int count)
         {
-            var words = ReviewWords(percent, count);
-            return words == null ? null : Words.Say("{0} · {1}%", Words.Say(words), percent);
+            var words = ReviewKey(percent, count);
+            return words == null ? null : Words.Say("NagiCoreTextReviewWithPercent", Words.Say(words), percent);
         }
 
         public static string Facts(string released, IEnumerable<string> genres, string developer) =>
             string.Join("  ·  ", new[] { released, string.Join(", ", genres ?? Enumerable.Empty<string>()), developer }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
-        public static string SaleEnds(DateTime? ends) => ends == null ? null : Words.Say("Sale ends {0}", ends.Value.ToString(Words.Say("MMMM d"), Words.Culture));
+        public static string SaleEnds(DateTime? ends) => ends == null ? null : Words.Say("NagiCoreTextSaleEnds0", ends.Value.ToString(Words.Say("NagiCoreTextMonthAndDay"), Words.Culture));
     }
 
     public sealed class StoreShot : Observable
@@ -205,7 +209,7 @@ namespace Nagi.Core
         public bool MainFocused => FocusedButton == StorePageButton.Main;
         public bool WishlistFocused => FocusedButton == StorePageButton.Wishlist;
         public bool AllPricesFocused => FocusedButton == StorePageButton.AllPrices;
-        public string AllPricesLabel => Words.Say("All prices");
+        public string AllPricesLabel => Words.Say("NagiCoreTextAllPrices");
         public ImageSource Viewed { get => viewed; set => Set(ref viewed, value); }
         public string ViewedCount { get => viewedCount; set => Set(ref viewedCount, value); }
         public Uri Trailer { get => trailer; set => Set(ref trailer, value); }
@@ -289,18 +293,20 @@ namespace Nagi.Core
         public HintPlace HintPlace => Model?.Zone == StorePageZone.Viewer ? HintPlace.StoreShot
             : Model?.ShowWishlist == true && Model.FocusedButton != StorePageButton.Wishlist ? HintPlace.StorePageWishlist : HintPlace.StorePage;
 
-        public string HintAction
+        public string HintAction => Words.Say(HintActionKey);
+
+        internal string HintActionKey
         {
             get
             {
                 if (Model == null) return null;
-                if (Model.TrailerFocused) return "Trailer";
+                if (Model.TrailerFocused) return "NagiCoreTextTrailer";
                 switch (Model.FocusedButton)
                 {
-                    case null: return "View";
-                    case StorePageButton.Wishlist: return "Wishlist";
-                    case StorePageButton.AllPrices: return "All prices";
-                    default: return StorePageText.English(Main);
+                    case null: return "NagiCoreTextView";
+                    case StorePageButton.Wishlist: return "NagiCoreTextWishlist";
+                    case StorePageButton.AllPrices: return "NagiCoreTextAllPrices";
+                    default: return StorePageText.LabelKey(Main);
                 }
             }
         }
@@ -412,7 +418,7 @@ namespace Nagi.Core
             void Label(bool on)
             {
                 model.OnWishlist = on;
-                model.WishlistLabel = Words.Say(on ? "On wishlist" : "Add to wishlist");
+                model.WishlistLabel = Words.Say(on ? "NagiCoreTextOnWishlist" : "NagiCoreTextAddToWishlist");
             }
 
             var known = wishlist.Has(model.Game.AppId);
@@ -445,7 +451,7 @@ namespace Nagi.Core
                     if (opened == openedAs)
                     {
                         model.OnWishlist = now.Value;
-                        model.WishlistLabel = Words.Say(now.Value ? "On wishlist" : "Add to wishlist");
+                        model.WishlistLabel = Words.Say(now.Value ? "NagiCoreTextOnWishlist" : "NagiCoreTextAddToWishlist");
                     }
 
                     WishlistChanged?.Invoke();
@@ -524,7 +530,7 @@ namespace Nagi.Core
                     model.Trailer = details.Trailer;
                     if (details.TrailerThumbnail != null)
                         Picture(details.TrailerThumbnail.AbsoluteUri, ShotDecodeWidth, picture => model.TrailerPicture = picture);
-                    model.Metacritic = details.Metacritic == null ? null : Words.Say("Metacritic {0}", details.Metacritic.Value);
+                    model.Metacritic = details.Metacritic == null ? null : Words.Say("NagiCoreTextMetacritic0", details.Metacritic.Value);
                     foreach (var url in details.Screenshots)
                     {
                         var shot = new StoreShot(url);

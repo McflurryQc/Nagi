@@ -34,7 +34,7 @@ namespace Nagi.Core
     {
         private SettingsGroup group;
 
-        public SettingsModel(IReadOnlyList<SettingsGroup> groups, string title = "Nagi settings")
+        public SettingsModel(IReadOnlyList<SettingsGroup> groups, string title = "NagiCoreTextNagiSettings")
         {
             Groups = groups;
             Title = Words.Say(title);
@@ -121,7 +121,7 @@ namespace Nagi.Core
 
         public StreamingSettings Streaming => streaming;
 
-        public SettingRow Row(string label) => nagi.Groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.Key == label);
+        public SettingRow Row(string label) => nagi.Groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.LabelKey == label);
 
         // After an entry row's outcome, so its hints and value show the new state.
         public void Refresh(SettingRow row)

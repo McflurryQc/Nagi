@@ -27,12 +27,12 @@ namespace Nagi.Core
 
         public async Task EnterToken(SettingRow row)
         {
-            var token = ask(Words.Say("An API token from Vibepollo's web UI with GET access to /api/clients/list and POST access to /api/apps/close. It stays on this PC, sealed for your Windows account."),
+            var token = ask(Words.Say("NagiCoreTextAnAPITokenFromVibepollosWebUIWithGETAccessToApi"),
                 row.Label, "")?.Trim();
             if (string.IsNullOrEmpty(token)) return;
             if (!VibepolloClient.ValidToken(token))
             {
-                row.Say("Not a Vibepollo token");
+                row.Say("NagiCoreTextNotAVibepolloToken");
                 return;
             }
 
@@ -43,12 +43,12 @@ namespace Nagi.Core
         public async Task EnterPort(SettingRow row)
         {
             var saved = streams.SavedConnection();
-            var typed = ask(Words.Say("Vibepollo's local HTTPS port, 47990 unless you changed it in Vibepollo."), row.Label,
+            var typed = ask(Words.Say("NagiCoreTextVibepollosLocalHTTPSPort47990UnlessYouChangedItInVibepollo"), row.Label,
                 saved.Port.ToString(CultureInfo.InvariantCulture))?.Trim();
             if (string.IsNullOrEmpty(typed)) return;
             if (!int.TryParse(typed, NumberStyles.None, CultureInfo.InvariantCulture, out var port) || port < 1 || port > 65535)
             {
-                row.Say("Not a port number");
+                row.Say("NagiCoreTextNotAPortNumber");
                 return;
             }
 
@@ -82,19 +82,19 @@ namespace Nagi.Core
 
         private async Task Connect(SettingRow row, int port, string token, string pin)
         {
-            row.Say("Checking…");
+            row.Say("NagiCoreTextChecking2");
             var result = await read(port, token, pin, CancellationToken.None);
             if (result.Status == StreamStatus.CertificateRejected && !string.IsNullOrEmpty(result.Fingerprint))
             {
                 if (!trust(VibepolloClient.Grouped(result.Fingerprint)))
                 {
-                    row.Say("Certificate not trusted");
+                    row.Say("NagiCoreTextCertificateNotTrusted");
                     NagiLog.Info("Streaming: Vibepollo's certificate was not trusted; nothing was saved");
                     return;
                 }
 
                 pin = result.Fingerprint;
-                row.Say("Checking…");
+                row.Say("NagiCoreTextChecking2");
                 result = await read(port, token, pin, CancellationToken.None);
             }
 
@@ -119,7 +119,7 @@ namespace Nagi.Core
             catch (Exception error) when (error is System.IO.IOException || error is UnauthorizedAccessException)
             {
                 NagiLog.Error("Streaming: the Vibepollo connection could not be saved", error);
-                row.Say("Nagi could not save the Vibepollo connection.");
+                row.Say("NagiCoreTextNagiCouldNotSaveTheVibepolloConnection");
             }
         }
     }

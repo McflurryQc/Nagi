@@ -19,8 +19,8 @@ namespace Nagi.Core
     {
         public static string Status(bool starting, string source, PauseState pause = PauseState.None)
         {
-            if (!starting) return pause == PauseState.Paused ? Words.Say("Paused") : pause == PauseState.Muted ? Words.Say("Muted") : Words.Say("Running");
-            return string.IsNullOrWhiteSpace(source) ? Words.Say("Starting…") : Words.Say("Starting through {0}…", source);
+            if (!starting) return pause == PauseState.Paused ? Words.Say("NagiCoreTextPaused") : pause == PauseState.Muted ? Words.Say("NagiCoreTextMuted") : Words.Say("NagiCoreTextRunning");
+            return string.IsNullOrWhiteSpace(source) ? Words.Say("NagiCoreTextStarting") : Words.Say("NagiCoreTextStartingThrough0", source);
         }
 
         // What a start goes through: the emulator of an emulator action, else the library the game comes from.

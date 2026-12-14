@@ -42,10 +42,10 @@ namespace Nagi.Core
 
         public void Ask(SettingRow row, StoreKeyService service)
         {
-            var typed = api.Dialogs.SelectString(service.Prompt, Words.Say(row.Key), "");
+            var typed = api.Dialogs.SelectString(service.Prompt, row.Label, "");
             var key = typed != null && typed.Result ? typed.SelectedString?.Trim() : null;
             if (string.IsNullOrEmpty(key)) return;
-            row.Say("Checking…");
+            row.Say("NagiCoreTextChecking2");
             var dispatcher = Dispatcher.CurrentDispatcher;
             Task.Run(() => service.Check(key)).ContinueWith(t =>
             {
@@ -65,11 +65,11 @@ namespace Nagi.Core
                     KeySaved?.Invoke(service.Purpose);
                     break;
                 case KeyCheck.Refused:
-                    row.Say(Words.Say("{0} didn't accept the key", service.Name));
+                    row.Say(Words.Say("NagiCoreText0DidntAcceptTheKey", service.Name));
                     NagiLog.Info("Settings: " + service.Name + " did not accept the key; it was not saved");
                     break;
                 default:
-                    row.Say(Words.Say("{0} could not be reached", service.Name));
+                    row.Say(Words.Say("NagiCoreText0CouldNotBeReached", service.Name));
                     NagiLog.Info("Settings: " + service.Name + " could not be reached to check the key; it was not saved");
                     break;
             }

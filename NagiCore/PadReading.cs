@@ -43,13 +43,13 @@ namespace Nagi.Core
         {
             get
             {
-                if (Exact) return Words.Say("{0}%", Percent);
+                if (Exact) return Words.Say("NagiCoreTextPercent", Percent);
                 switch (Level)
                 {
-                    case 3: return Words.Say("High");
-                    case 2: return Words.Say("Medium");
-                    case 1: return Words.Say("Low");
-                    default: return Words.Say("Almost empty");
+                    case 3: return Words.Say("NagiCoreTextHigh");
+                    case 2: return Words.Say("NagiCoreTextMedium");
+                    case 1: return Words.Say("NagiCoreTextLow");
+                    default: return Words.Say("NagiCoreTextAlmostEmpty");
                 }
             }
         }
@@ -61,9 +61,9 @@ namespace Nagi.Core
                 switch (Connection)
                 {
                     case PadConnection.Bluetooth: return "Bluetooth";
-                    case PadConnection.Adapter: return Words.Say("Wireless adapter");
+                    case PadConnection.Adapter: return Words.Say("NagiCoreTextWirelessAdapter");
                     case PadConnection.Usb: return "USB";
-                    default: return Words.Say("Connected");
+                    default: return Words.Say("NagiCoreTextConnected");
                 }
             }
         }

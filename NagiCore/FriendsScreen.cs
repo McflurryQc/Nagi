@@ -240,10 +240,10 @@ namespace Nagi.Core
         public bool SignedIn { get => signedIn; set => Set(ref signedIn, value); }
         public string Message { get => message; set => Set(ref message, value); }
         public bool HasButton { get => hasButton; set => Set(ref hasButton, value); }
-        public string ButtonLabel => Words.Say("Sign in");
+        public string ButtonLabel => Words.Say("NagiCoreTextSignIn");
         public bool ButtonFocused { get => buttonFocused; set => Set(ref buttonFocused, value); }
         public FriendFace Me { get => me; set => Set(ref me, value); }
-        public string Title => Words.Say("Friends");
+        public string Title => Words.Say("NagiCoreTextFriends");
         public string MyName { get => myName; set => Set(ref myName, value); }
         public string MyStatus { get => myStatus; set => Set(ref myStatus, value); }
         public bool MeFocused { get => meFocused; set => Set(ref meFocused, value); }
@@ -254,8 +254,8 @@ namespace Nagi.Core
         public IReadOnlyList<FriendTile> Offline { get; private set; } = Array.Empty<FriendTile>();
         public bool HasOnline => Online.Count > 0;
         public bool HasOffline => Offline.Count > 0;
-        public string OnlineHeading => Words.Say("Online · {0}", Online.Count);
-        public string OfflineHeading => Words.Say("Offline · {0}", Offline.Count);
+        public string OnlineHeading => Words.Say("NagiCoreTextOnline0", Online.Count);
+        public string OfflineHeading => Words.Say("NagiCoreTextOffline0", Offline.Count);
         internal FriendsLayout Layout { get; private set; } = new FriendsLayout(Array.Empty<int>(), 0);
         public bool StatusOpen { get => statusOpen; set => Set(ref statusOpen, value); }
         public IReadOnlyList<StatusChoice> Statuses { get => statuses; set => Set(ref statuses, value); }
@@ -313,7 +313,7 @@ namespace Nagi.Core
         private const double RingRoom = 8;
 
         public static readonly int[] StatusOrder = { SteamRules.Online, SteamRules.Away, SteamRules.Invisible, SteamRules.Offline };
-        private static readonly string[] StatusLabels = { "Online", "Away", "Invisible", "Offline" };
+        private static readonly string[] StatusLabels = { "NagiCoreTextOnline", "NagiCoreTextAway", "NagiCoreTextInvisible", "NagiCoreTextOffline" };
 
         private readonly LiveState live;
         private readonly SteamAccount steam;
@@ -573,7 +573,7 @@ namespace Nagi.Core
 
         private void SetStatus(int status)
         {
-            var name = StatusLabels[Array.IndexOf(StatusOrder, status)].ToLowerInvariant();
+            var name = Words.English(StatusLabels[Array.IndexOf(StatusOrder, status)]).ToLowerInvariant();
             NagiLog.Info("Friends: status " + name);
             if (Process.GetProcessesByName("steam").Length > 0)
             {
@@ -610,12 +610,12 @@ namespace Nagi.Core
             var facts = new List<string>();
             if (profile != null && !profile.Failed && profile.Public)
             {
-                facts.Add(Words.Say("Level {0}", profile.Level));
-                facts.Add(Words.Count(profile.Badges, "{0} badge", "{0} badges"));
+                facts.Add(Words.Say("NagiCoreTextLevel0", profile.Level));
+                facts.Add(Words.Count(profile.Badges, "NagiCoreText0Badge", "NagiCoreText0Badges"));
             }
 
             var since = steam.Profiles.FriendsSince(id);
-            if (since != null) facts.Add(Words.Say("Friends since {0}", since.Value.ToLocalTime().ToString(Words.Say("MMMM d, yyyy"), Words.Culture)));
+            if (since != null) facts.Add(Words.Say("NagiCoreTextFriendsSince0", since.Value.ToLocalTime().ToString(Words.Say("NagiCoreTextFullDate"), Words.Culture)));
             view.Facts = facts.Count == 0 ? null : string.Join(" · ", facts);
             view.IsPrivate = profile != null && !profile.Failed && !profile.Public;
             view.Recent = profile == null || profile.Failed ? new List<RecentGameRow>() : profile.Recent.Select(RowFor).ToList();
@@ -702,7 +702,7 @@ namespace Nagi.Core
             {
                 model.SetTiles(Array.Empty<FriendTile>());
                 model.Me = null;
-                model.Message = Words.Say("Sign in to Steam to see your friends");
+                model.Message = Words.Say("NagiCoreTextSignInToSteamToSeeYourFriends");
                 model.HasButton = true;
                 model.Summary = null;
                 model.Notice = null;
@@ -723,9 +723,9 @@ namespace Nagi.Core
             ShowUnread();
             model.Summary = friends.Count == 0 ? null : FriendsText.Summary(friends);
             var hiding = SteamRules.ForSession(chosen) < 0;
-            model.Notice = state == SteamState.Reconnecting ? Words.Say("Reconnecting to Steam…")
-                : hiding ? Words.Say("Friends' statuses are hidden while you are {0}", model.MyStatus) : null;
-            model.Message = !steam.Friends.HasList ? Words.Say("Loading friends…") : friends.Count == 0 ? Words.Say("No friends on Steam yet") : null;
+            model.Notice = state == SteamState.Reconnecting ? Words.Say("NagiCoreTextReconnectingToSteam")
+                : hiding ? Words.Say("NagiCoreTextFriendsStatusesAreHiddenWhileYouAre0", model.MyStatus) : null;
+            model.Message = !steam.Friends.HasList ? Words.Say("NagiCoreTextLoadingFriends") : friends.Count == 0 ? Words.Say("NagiCoreTextNoFriendsOnSteamYet") : null;
             tileIndex = model.RestoreFocus(rememberedFriend, tileIndex);
             if (focus == FriendsFocus.Button || focus == FriendsFocus.Tile && model.Tiles.Count == 0) focus = model.Tiles.Count == 0 ? FriendsFocus.Me : FriendsFocus.Tile;
             if (model.ProfileOpen) FillProfile(model.Profile);

@@ -38,12 +38,12 @@ namespace Nagi.Core
             var view = new StorePriceView
             {
                 Verdict = check.VerdictFor(game.PriceCents, currency),
-                Credit = Words.Say(check.Source == PriceSource.GgDeals ? "Prices from GG.deals" : "Prices from CheapShark"),
+                Credit = Words.Say(check.Source == PriceSource.GgDeals ? "NagiCoreTextPricesFromGGDeals" : "NagiCoreTextPricesFromCheapShark"),
                 GgDealsUrl = check.Source == PriceSource.GgDeals ? check.Url : null
             };
-            view.VerdictText = PriceVerdicts.English(view.Verdict) == null ? null : Words.Say(PriceVerdicts.English(view.Verdict));
+            view.VerdictText = PriceVerdicts.LabelKey(view.Verdict) == null ? null : Words.Say(PriceVerdicts.LabelKey(view.Verdict));
             if (view.Verdict == PriceVerdict.CheaperElsewhere) view.VerdictDetail = Format(check.BestRetail.Value, check.Currency, game.Price, same);
-            if (view.Verdict == PriceVerdict.WaitForSale) view.VerdictDetail = Words.Say("Lowest {0}", Format(check.LowRetail.Value, check.Currency, game.Price, same));
+            if (view.Verdict == PriceVerdict.WaitForSale) view.VerdictDetail = Words.Say("NagiCoreTextLowest0", Format(check.LowRetail.Value, check.Currency, game.Price, same));
 
             PriceTile Tile(string label, decimal? amount)
             {
@@ -57,12 +57,12 @@ namespace Nagi.Core
                 };
             }
 
-            var tiles = new List<PriceTile> { Tile("Other shops", check.BestRetail) };
-            if (keyshops) tiles.Add(Tile("Keyshops", check.BestKeyshop));
-            var lowest = Tile("Lowest ever", check.LowRetail);
+            var tiles = new List<PriceTile> { Tile("NagiCoreTextOtherShops", check.BestRetail) };
+            if (keyshops) tiles.Add(Tile("NagiCoreTextKeyshops", check.BestKeyshop));
+            var lowest = Tile("NagiCoreTextLowestEver", check.LowRetail);
             if (lowest != null && keyshops && check.LowKeyshop.HasValue)
             {
-                lowest.Note = Words.Say("Keyshops {0}", Format(check.LowKeyshop.Value, check.Currency, game.Price, same));
+                lowest.Note = Words.Say("NagiCoreTextKeyshops0", Format(check.LowKeyshop.Value, check.Currency, game.Price, same));
             }
 
             tiles.Add(lowest);

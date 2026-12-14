@@ -14,9 +14,9 @@ namespace Nagi.Core
     public sealed class RunningViewModel : Observable
     {
         private PauseState pause;
-        public const string ReturnLabel = "Return to game";
-        public const string BackLabel = "Back";
-        public const string CancelLabel = "Cancel";
+        public const string ReturnLabel = "NagiCoreTextReturnToGame";
+        public const string BackLabel = "NagiCoreTextBack";
+        public const string CancelLabel = "NagiCoreTextCancel";
 
         private bool started;
         private bool reachable;
@@ -54,9 +54,10 @@ namespace Nagi.Core
         // Return to game needs a running game whose window Nagi can bring forward; a launcher's hand-off leaves none.
         public bool CanReturn => started && reachable;
 
-        public string MainLabel => !started ? CancelLabel : CanReturn ? ReturnLabel : BackLabel;
+        internal string MainLabelKey => !started ? CancelLabel : CanReturn ? ReturnLabel : BackLabel;
 
-        public string MainText => Words.Say(MainLabel);
+        public string MainLabel => Words.English(MainLabelKey);
+        public string MainText => Words.Say(MainLabelKey);
 
         public bool Update(bool isRunning, bool canResume)
         {
@@ -124,7 +125,7 @@ namespace Nagi.Core
 
         public bool InFront => IsOpen && window.IsActive && !overlayOpen();
 
-        public string ActionLabel => model == null ? null : model.IsStarting || actionIndex == 0 ? model.MainLabel : RunningViewModel.BackLabel;
+        public string ActionLabel => model == null ? null : model.IsStarting || actionIndex == 0 ? model.MainLabelKey : RunningViewModel.BackLabel;
 
         public bool Attach(Window mainWindow, PlayniteMain playniteMain)
         {

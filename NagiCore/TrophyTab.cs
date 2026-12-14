@@ -16,9 +16,9 @@ namespace Nagi.Core
 
     public static class TrophyListing
     {
-        public static readonly string[] Shows = { "All", "Unlocked", "Locked" };
-        public static readonly string[] Orders = { "Default order", "Newest unlocked", "Rarest first" };
-        public static readonly string[] GradeNames = { "Bronze", "Silver", "Gold", "Platinum" };
+        public static readonly string[] Shows = { "NagiCoreTextAll", "NagiCoreTextUnlocked", "NagiCoreTextLocked" };
+        public static readonly string[] Orders = { "NagiCoreTextDefaultOrder", "NagiCoreTextNewestUnlocked", "NagiCoreTextRarestFirst" };
+        public static readonly string[] GradeNames = { "NagiCoreTextBronze", "NagiCoreTextSilver", "NagiCoreTextGold", "NagiCoreTextPlatinum" };
 
         public static IReadOnlyList<Trophy> Of(IEnumerable<Trophy> trophies, TrophyShow show, TrophyListOrder order)
         {
@@ -61,7 +61,7 @@ namespace Nagi.Core
             GradeName = TrophyListing.GradeName(trophy.Grade);
             RarityLine = TrophyGrades.RarityLine(trophy);
             When = TrophyListing.When(trophy);
-            Status = When ?? Words.Say("Still locked");
+            Status = When ?? Words.Say("NagiCoreTextStillLocked");
         }
 
         public Trophy Trophy { get; }
@@ -75,7 +75,7 @@ namespace Nagi.Core
 
         public bool Locked => !Trophy.Unlocked;
         public bool Concealed => Trophy.Hidden && !Trophy.Unlocked && !revealed;
-        public string Name => Concealed ? Words.Say("Hidden achievement") : Trophy.Name;
+        public string Name => Concealed ? Words.Say("NagiCoreTextHiddenAchievement") : Trophy.Name;
         public string Description => Concealed ? null : Trophy.Description;
         public ImageSource Icon { get => icon; set { Set(ref icon, value); Notify(nameof(HasIcon)); } }
         public bool HasIcon => icon != null && !Concealed;
@@ -117,7 +117,7 @@ namespace Nagi.Core
         public string Label { get => label; set => Set(ref label, value); }
         public bool ChoicesOpen { get => choicesOpen; set => Set(ref choicesOpen, value); }
 
-        public IReadOnlyList<TrophyChoice> Choices { get; } = TrophyListing.Shows.Select((s, i) => new TrophyChoice(s, i == 0 ? "Show" : null))
+        public IReadOnlyList<TrophyChoice> Choices { get; } = TrophyListing.Shows.Select((s, i) => new TrophyChoice(s, i == 0 ? "NagiCoreTextShow" : null))
             .Concat(TrophyListing.Orders.Select((o, i) => new TrophyChoice(o, i == 0 ? "Order" : null))).ToList();
 
         public TrophyRow Detail { get => detail; set { Set(ref detail, value); Notify(nameof(HasDetail)); } }
@@ -202,13 +202,13 @@ namespace Nagi.Core
         {
             set = trophies != null && trophies.Total > 0 ? trophies : null;
             Model.HasSet = set != null;
-            Model.Note = set == null ? Words.Say("No achievements for this game") : null;
+            Model.Note = set == null ? Words.Say("NagiCoreTextNoAchievementsForThisGame") : null;
             if (set != null)
             {
                 var count = set.Count;
                 Model.CountText = count.Text;
                 Model.RingDash = TrophyCount.DashFor(count.Fraction, GamePageModel.RingSize, GamePageModel.RingThickness);
-                Model.ShareLine = count.IsComplete ? Words.Say("All unlocked") : Words.Say("{0}% unlocked", set.Share);
+                Model.ShareLine = count.IsComplete ? Words.Say("NagiCoreTextAllUnlocked") : Words.Say("NagiCoreText0Unlocked", set.Share);
                 Model.Platinum = set.Platinum;
             }
 

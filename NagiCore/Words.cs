@@ -2,119 +2,77 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Text;
+using System.Linq;
+using System.Xml.Linq;
 
 namespace Nagi.Core
 {
-    // Nagi's own words in Playnite's language. The English phrase is the key, so a phrase with no translation shows in
-    // English. Phrases are whole, with placeholders, so each language keeps its word order.
     public static class Words
     {
         private static readonly CultureInfo EnglishCulture = CultureInfo.GetCultureInfo("en-US");
-        private static readonly CultureInfo FrenchCulture = CultureInfo.GetCultureInfo("fr-FR");
-        private static Dictionary<string, string> table = new Dictionary<string, string>();
-        private static Dictionary<string, string> french;
+        private static readonly CultureInfo FrenchCulture = CultureInfo.GetCultureInfo("fr-CA");
+        private static readonly Lazy<IReadOnlyDictionary<string, string>> EnglishCatalog =
+            new Lazy<IReadOnlyDictionary<string, string>>(() => ReadCatalog("en_US"));
+        private static readonly Lazy<IReadOnlyDictionary<string, string>> FrenchCatalog =
+            new Lazy<IReadOnlyDictionary<string, string>>(() => ReadCatalog("fr_FR"));
+        private static Func<string, string> lookup;
 
         public static string Language { get; private set; } = "en";
-
         public static CultureInfo Culture => Language == "fr" ? FrenchCulture : EnglishCulture;
 
-        public static bool French => Language == "fr";
-
-        // Playnite names its languages "english", "fr_FR", "de_DE" and so on.
         public static string LanguageFor(string playniteLanguage) =>
-            (playniteLanguage ?? "").StartsWith("fr", StringComparison.OrdinalIgnoreCase) ? "fr" : "en";
+            string.Equals(playniteLanguage, "fr_FR", StringComparison.OrdinalIgnoreCase) ? "fr" : "en";
 
-        public static void Use(string language)
+        internal static void Use(string language, Func<string, string> resourceLookup = null)
         {
             Language = language == "fr" ? "fr" : "en";
-            table = Language == "en" ? new Dictionary<string, string>() : Load(Read(Language));
+            lookup = resourceLookup ?? (Language == "fr" ? (Func<string, string>)(key =>
+                FrenchCatalog.Value.TryGetValue(key, out var value) ? value : null) : null);
         }
 
-        // A name the player typed may be in any language Nagi speaks, not only the one it speaks today.
-        public static IEnumerable<string> InEveryLanguage(string english)
+        internal static string English(string key) =>
+            IsKey(key) && EnglishCatalog.Value.TryGetValue(key, out var value) ? value : key;
+
+        public static string Say(string key)
         {
-            yield return english;
-            if (french == null) french = Load(Read("fr"));
-            if (french.TryGetValue(english, out var said)) yield return said;
+            if (!IsKey(key)) return key;
+            var value = lookup?.Invoke(key);
+            return string.IsNullOrWhiteSpace(value) || value == key ? English(key) : value;
         }
 
-        public static string Say(string english)
-        {
-            if (english == null) return null;
-            return table.TryGetValue(english, out var said) ? said : english;
-        }
+        public static string Say(string key, params object[] args) => string.Format(Culture, Say(key), args);
 
-        // For a phrase whose translation depends on where it shows: the table may hold "english [context]".
-        public static string Mean(string english, string context) =>
-            table.TryGetValue(english + " [" + context + "]", out var said) ? said : Say(english);
-
-        public static string Say(string english, params object[] args) => string.Format(Culture, Say(english), args);
-
-        // English uses the singular for 1 only; French for 0 and 1.
         public static string Count(long count, string one, string many)
         {
-            var singular = French ? count <= 1 && count >= -1 : count == 1 || count == -1;
+            var singular = Language == "fr" ? count >= -1 && count <= 1 : count == 1 || count == -1;
             return Say(singular ? one : many, count.ToString("N0", Culture));
         }
 
         public static string Number(double value, string format) => value.ToString(format, Culture);
 
-        // The theme's NagiSay* strings sit in its merged dictionaries in English; the translation goes on top.
-        public static int TranslateTheme(System.Windows.ResourceDictionary resources)
+        internal static IEnumerable<string> InEveryLanguage(string key)
         {
-            var said = 0;
-            foreach (var dictionary in resources.MergedDictionaries) said += TranslateMerged(resources, dictionary);
-            return said;
+            yield return English(key);
+            if (FrenchCatalog.Value.TryGetValue(key, out var value)) yield return value;
         }
 
-        public static Dictionary<string, string> Load(string text)
+        private static bool IsKey(string value) => value?.StartsWith("NagiCoreText", StringComparison.Ordinal) == true;
+
+        private static IReadOnlyDictionary<string, string> ReadCatalog(string locale)
         {
-            var pairs = new Dictionary<string, string>();
-            var lines = new List<string>();
-            foreach (var raw in (text ?? "").Replace("\r\n", "\n").Split('\n'))
+            var directory = Path.GetDirectoryName(new Uri(typeof(Words).Assembly.CodeBase).LocalPath);
+            var file = Path.Combine(directory, "Localization", locale + ".xaml");
+            XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+            try
             {
-                if (raw.StartsWith("#")) continue;
-                if (raw.Trim().Length == 0)
-                {
-                    Add(pairs, lines);
-                    continue;
-                }
-
-                lines.Add(raw.Replace("\\n", "\n"));
+                return XDocument.Load(file, LoadOptions.PreserveWhitespace).Root.Elements()
+                    .ToDictionary(entry => (string)entry.Attribute(xaml + "Key"), entry => entry.Value, StringComparer.Ordinal);
             }
-
-            Add(pairs, lines);
-            return pairs;
-        }
-
-        public static string Read(string language)
-        {
-            var stream = typeof(Words).Assembly.GetManifestResourceStream("Nagi.Core.Localization." + language + ".txt");
-            if (stream == null) return "";
-            using (var reader = new StreamReader(stream, Encoding.UTF8)) return reader.ReadToEnd();
-        }
-
-        private static int TranslateMerged(System.Windows.ResourceDictionary top, System.Windows.ResourceDictionary dictionary)
-        {
-            var said = 0;
-            foreach (var key in dictionary.Keys)
+            catch (Exception error)
             {
-                if (!(key is string name) || !name.StartsWith("NagiSay", StringComparison.Ordinal) || !(dictionary[key] is string english)) continue;
-                var text = Say(english);
-                if (text == english) continue;
-                ResourceWriter.Set(top, name, text);
-                said++;
+                NagiLog.Error("Could not read Nagi Core localization " + locale, error);
+                return new Dictionary<string, string>();
             }
-
-            foreach (var inner in dictionary.MergedDictionaries) said += TranslateMerged(top, inner);
-            return said;
-        }
-
-        private static void Add(Dictionary<string, string> pairs, List<string> lines)
-        {
-            if (lines.Count == 2) pairs[lines[0]] = lines[1];
-            lines.Clear();
         }
     }
 }

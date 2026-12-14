@@ -23,14 +23,14 @@ namespace Nagi.Core
             if (offer.Drm.Count > 0)
             {
                 var drm = string.Join(", ", offer.Drm);
-                details.Add(Words.Say("DRM: {0}", drm));
+                details.Add(Words.Say("NagiCoreTextDRM0", drm));
             }
 
             if (offer.Platforms.Count > 0) details.Add(string.Join(", ", offer.Platforms));
-            if (offer.Voucher != null) details.Add(Words.Say("Code {0}", offer.Voucher));
-            if (offer.Ends != null) details.Add(Words.Say("Ends {0}", offer.Ends.Value.ToLocalTime().ToString(Words.Say("MMMM d"), Words.Culture)));
+            if (offer.Voucher != null) details.Add(Words.Say("NagiCoreTextCode0", offer.Voucher));
+            if (offer.Ends != null) details.Add(Words.Say("NagiCoreTextEnds0", offer.Ends.Value.ToLocalTime().ToString(Words.Say("NagiCoreTextMonthAndDay"), Words.Culture)));
             Details = details.Count == 0 ? null : string.Join("  ·  ", details);
-            Low = offer.HistoricalLow ? Words.Say("Historical low") : offer.ShopLow ? Words.Say("Shop low") : null;
+            Low = offer.HistoricalLow ? Words.Say("NagiCoreTextHistoricalLow") : offer.ShopLow ? Words.Say("NagiCoreTextShopLow") : null;
         }
 
         public ShopOffer Offer { get; }
@@ -56,7 +56,7 @@ namespace Nagi.Core
         }
 
         public StorePageModel Page { get; }
-        public string Title => Words.Say("All prices");
+        public string Title => Words.Say("NagiCoreTextAllPrices");
         public string SteamPrice => Page.Price;
         public StorePriceView Prices => Page.Prices;
         public ObservableCollection<ShopOfferView> Offers { get; } = new ObservableCollection<ShopOfferView>();
@@ -172,12 +172,12 @@ namespace Nagi.Core
                 model.Offers.Add(new ShopOfferView(offer, model.Page.Game.Price, model.Page.StoreCurrency));
             }
 
-            if (list == null) model.Note = Words.Say("The shop list can't be reached right now");
+            if (list == null) model.Note = Words.Say("NagiCoreTextTheShopListCantBeReachedRightNow");
             else if (list.Source == ShopSource.CheapShark && !(shops?.HasKey == true && !shops.KeyRefused))
-                model.Note = Words.Say("Prices in US dollars. An IsThereAnyDeal key (Nagi settings > Store) gives every shop's price in your currency.");
+                model.Note = Words.Say("NagiCoreTextPricesInUSDollarsAnIsThereAnyDealKeyNagiSettingsStoreGivesEvery");
             if (list != null)
             {
-                var shopsCredit = Words.Say(list.Source == ShopSource.IsThereAnyDeal ? "Shops from IsThereAnyDeal" : "Shops from CheapShark");
+                var shopsCredit = Words.Say(list.Source == ShopSource.IsThereAnyDeal ? "NagiCoreTextShopsFromIsThereAnyDeal" : "NagiCoreTextShopsFromCheapShark");
                 model.Credit = model.Prices?.Credit == null ? shopsCredit : model.Prices.Credit + " · " + shopsCredit;
             }
 

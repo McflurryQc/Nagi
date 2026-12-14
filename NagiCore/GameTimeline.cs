@@ -104,26 +104,26 @@ namespace Nagi.Core
         public static string Title(DateTime date, DateTime today)
         {
             var back = (today.Date - date.Date).TotalDays;
-            if (back == 0) return Words.Say("Today");
-            if (back == 1) return Words.Say("Yesterday");
-            return date.ToString(Words.Say(date.Year == today.Year ? "MMMM d" : "MMMM d, yyyy"), Words.Culture);
+            if (back == 0) return Words.Say("NagiCoreTextToday");
+            if (back == 1) return Words.Say("NagiCoreTextYesterday");
+            return date.ToString(Words.Say(date.Year == today.Year ? "NagiCoreTextMonthAndDay" : "NagiCoreTextFullDate"), Words.Culture);
         }
 
         // Rounded down, so the line never claims more time than passed.
         public static string GapText(DateTime newer, DateTime older)
         {
             var days = (int)(newer.Date - older.Date).TotalDays;
-            if (days < 60) return Words.Count(days / 7, "{0} week later", "{0} weeks later");
+            if (days < 60) return Words.Count(days / 7, "NagiCoreText0WeekLater", "NagiCoreText0WeeksLater");
             var months = (newer.Year - older.Year) * 12 + newer.Month - older.Month - (newer.Day < older.Day ? 1 : 0);
-            if (months < 24) return Words.Count(months, "{0} month later", "{0} months later");
-            return Words.Count(months / 12, "{0} year later", "{0} years later");
+            if (months < 24) return Words.Count(months, "NagiCoreText0MonthLater", "NagiCoreText0MonthsLater");
+            return Words.Count(months / 12, "NagiCoreText0YearLater", "NagiCoreText0YearsLater");
         }
 
         public static string PlayedText(TimelineDay day) =>
-            day.PlayedSeconds.HasValue ? Words.Say("Played {0}", MetaText.Duration(day.PlayedSeconds.Value)) : null;
+            day.PlayedSeconds.HasValue ? Words.Say("NagiCoreTextPlayed0", MetaText.Duration(day.PlayedSeconds.Value)) : null;
 
         public static string UnlockedText(TimelineDay day) =>
-            day.Unlocks.Count > 0 ? Words.Count(day.Unlocks.Count, "Unlocked {0} achievement", "Unlocked {0} achievements") : null;
+            day.Unlocks.Count > 0 ? Words.Count(day.Unlocks.Count, "NagiCoreTextUnlocked0Achievement", "NagiCoreTextUnlocked0Achievements") : null;
 
         public static string CapturedText(TimelineDay day) => day.Captures.Count > 0 ? CaptureText.Count(day.Captures.Count) : null;
 

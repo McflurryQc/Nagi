@@ -30,7 +30,8 @@
     <None Update="Trailer\*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(PkgMicrosoft_Web_WebView2)\LICENSE.txt" Link="Trailer\WebView2-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(PkgMicrosoft_Web_WebView2)\NOTICE.txt" Link="Trailer\WebView2-NOTICE.txt" CopyToOutputDirectory="PreserveNewest" />
-    <EmbeddedResource Include="Localization\*.txt" LogicalName="Nagi.Core.Localization.%(Filename).txt" />
+    <Page Remove="Localization\*.xaml" />
+    <None Include="Localization\*.xaml" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Shaders\*.ps" LogicalName="Nagi.Core.Shaders.%(Filename).ps" />
   </ItemGroup>
 

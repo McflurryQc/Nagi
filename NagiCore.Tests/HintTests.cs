@@ -132,7 +132,7 @@ namespace Nagi.Core.Tests
         public void HomeShelfHintsFollowTheSelectedGame(bool installed, bool running, params string[] expected)
         {
             var game = new HomeGame(new Playnite.SDK.Models.Game { IsInstalled = installed, IsRunning = running }, _ => null);
-            var hints = HintSets.For(HintPlace.HomeShelf, ButtonStyle.Xbox, action: game.MainActionEnglish);
+            var hints = HintSets.For(HintPlace.HomeShelf, ButtonStyle.Xbox, action: game.MainActionKey);
 
             Assert.Equal(expected, hints.Select(h => (h.Key + " " + h.SecondKey).Trim() + " " + h.Label));
         }

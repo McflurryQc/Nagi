@@ -66,7 +66,7 @@ namespace Nagi.Core
 
         public Visibility BarVisibility => failed ? Visibility.Collapsed : Visibility.Visible;
 
-        public string FailedText => Words.Say("This trailer can't be played");
+        public string FailedText => Words.Say("NagiCoreTextThisTrailerCantBePlayed");
 
         public IList<Hint> Hints { get => hints; set => Set(ref hints, value); }
     }

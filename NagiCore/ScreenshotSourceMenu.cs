@@ -57,7 +57,7 @@ namespace Nagi.Core
 
             var title = new TextBlock
             {
-                Text = Words.Say("Screenshot source"),
+                Text = Words.Say("NagiCoreTextScreenshotSource"),
                 Padding = new Thickness(24, 24, 24, 4)
             };
             title.SetResourceReference(FrameworkElement.StyleProperty, "GameMenuHeaderText");
@@ -80,7 +80,7 @@ namespace Nagi.Core
             var steam = AddRow(Caption(ScreenshotSource.Steam), () => Enter(ScreenshotSource.Steam));
             var igdb = AddRow(Caption(ScreenshotSource.Igdb), () => Enter(ScreenshotSource.Igdb));
             var hidden = AddRow(Caption(ScreenshotSource.Hidden), () => Apply(ScreenshotChoice.Hidden));
-            refresh = AddRow(Words.Say("Refresh screenshots"), () => Apply(null));
+            refresh = AddRow(Words.Say("NagiCoreTextRefreshScreenshots"), () => Apply(null));
             var current = sources.Choice(game.Id);
             UpdateChoice(current);
             surface.Child = body;
@@ -94,10 +94,10 @@ namespace Nagi.Core
         {
             switch (source)
             {
-                case ScreenshotSource.Steam: return Words.Say("Steam AppID");
-                case ScreenshotSource.Igdb: return Words.Say("IGDB game ID");
-                case ScreenshotSource.Hidden: return Words.Say("Hide screenshots");
-                default: return Words.Say("Automatic");
+                case ScreenshotSource.Steam: return Words.Say("NagiCoreTextSteamAppID");
+                case ScreenshotSource.Igdb: return Words.Say("NagiCoreTextIGDBGameID");
+                case ScreenshotSource.Hidden: return Words.Say("NagiCoreTextHideScreenshots");
+                default: return Words.Say("NagiCoreTextAutomatic");
             }
         }
 
@@ -115,10 +115,10 @@ namespace Nagi.Core
             var id = current.Id.ToString(CultureInfo.InvariantCulture);
             switch (current.Source)
             {
-                case ScreenshotSource.Steam: selection.Text = Words.Say("Steam · {0}", id); break;
-                case ScreenshotSource.Igdb: selection.Text = Words.Say("IGDB · {0}", id); break;
-                case ScreenshotSource.Hidden: selection.Text = Words.Say("Screenshots hidden"); break;
-                default: selection.Text = Words.Say("Automatic"); break;
+                case ScreenshotSource.Steam: selection.Text = Words.Say("NagiCoreTextSteam0", id); break;
+                case ScreenshotSource.Igdb: selection.Text = Words.Say("NagiCoreTextIGDB0", id); break;
+                case ScreenshotSource.Hidden: selection.Text = Words.Say("NagiCoreTextScreenshotsHidden"); break;
+                default: selection.Text = Words.Say("NagiCoreTextAutomatic"); break;
             }
             refresh.IsEnabled = current.Source != ScreenshotSource.Hidden;
         }
@@ -134,7 +134,7 @@ namespace Nagi.Core
             var activeRow = Keyboard.FocusedElement;
             var current = sources.Choice(game.Id);
             var prefill = current.Source == provider ? current.Id.ToString(CultureInfo.InvariantCulture) : "";
-            var answer = api.Dialogs.SelectString(Words.Say("Enter the numeric ID of the game whose screenshots you want to use."), Caption(provider), prefill);
+            var answer = api.Dialogs.SelectString(Words.Say("NagiCoreTextEnterTheNumericIDOfTheGameWhoseScreenshotsYouWantTo"), Caption(provider), prefill);
             if (!IsOpen) return;
             input.Forget();
             Focus(activeRow);
@@ -144,7 +144,7 @@ namespace Nagi.Core
             else
             {
                 lookup = null;
-                SetStatus(Words.Say("Enter a valid positive game ID."));
+                SetStatus(Words.Say("NagiCoreTextEnterAValidPositiveGameID"));
             }
         }
 
@@ -154,7 +154,7 @@ namespace Nagi.Core
             if (request == null)
             {
                 lookup = null;
-                SetStatus(Words.Say("Could not save the screenshot source."));
+                SetStatus(Words.Say("NagiCoreTextCouldNotSaveTheScreenshotSource"));
                 return;
             }
 
@@ -166,7 +166,7 @@ namespace Nagi.Core
         private async void Watch(GameScreenshotSources.Request request)
         {
             lookup = request;
-            SetStatus(request.Choice.Source == ScreenshotSource.Hidden ? "" : Words.Say("Looking up screenshots…"));
+            SetStatus(request.Choice.Source == ScreenshotSource.Hidden ? "" : Words.Say("NagiCoreTextLookingUpScreenshots"));
             if (request.Choice.Source == ScreenshotSource.Hidden) return;
 
             string[] images;
@@ -177,7 +177,7 @@ namespace Nagi.Core
                 images = Array.Empty<string>();
             }
             if (IsOpen && lookup == request && sources.IsCurrent(request))
-                SetStatus(images.Length == 0 ? Words.Say("No screenshots available for this source.") : "");
+                SetStatus(images.Length == 0 ? Words.Say("NagiCoreTextNoScreenshotsAvailableForThisSource") : "");
         }
 
         private bool IsOpen => menu.IsVisible && surface.Child == body;

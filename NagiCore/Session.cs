@@ -6,8 +6,8 @@ namespace Nagi.Core
 
     public static class SessionText
     {
-        public const string CloseLabel = "Close";
-        public const string PlayAgainLabel = "Play again";
+        public const string CloseLabel = "NagiCoreTextClose";
+        public const string PlayAgainLabel = "NagiCoreTextPlayAgain";
 
         public static string Length(ulong seconds)
         {
@@ -22,16 +22,18 @@ namespace Nagi.Core
         {
             if (before == null || after == null) return null;
             var gained = after.Value - before.Value;
-            return gained > 0 ? "+" + gained : Words.Say("None");
+            return gained > 0 ? "+" + gained : Words.Say("NagiCoreTextNone");
         }
 
-        public static string MainLabel(SessionOrigin origin)
+        public static string MainLabel(SessionOrigin origin) => Words.Say(MainLabelKey(origin));
+
+        internal static string MainLabelKey(SessionOrigin origin)
         {
             switch (origin)
             {
-                case SessionOrigin.Library: return Words.Say("Back to Library");
-                case SessionOrigin.GamePage: return Words.Say("Back to the game page");
-                default: return Words.Say("Back to Home");
+                case SessionOrigin.Library: return "NagiCoreTextBackToLibrary";
+                case SessionOrigin.GamePage: return "NagiCoreTextBackToTheGamePage";
+                default: return "NagiCoreTextBackToHome";
             }
         }
     }

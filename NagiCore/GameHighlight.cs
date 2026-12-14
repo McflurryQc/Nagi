@@ -20,7 +20,7 @@ namespace Nagi.Core
 
     public sealed class GameHighlight
     {
-        public string Title => Words.Say("LATEST HIGHLIGHT");
+        public string Title => Words.Say("NagiCoreTextLATESTHIGHLIGHT");
         public string Headline { get; private set; }
         public string Detail { get; private set; }
         public string Date { get; private set; }
@@ -50,7 +50,7 @@ namespace Nagi.Core
             }
 
             var week = totals.Aggregate(0UL, ActivityHistory.AddSeconds);
-            if (week > 0) card.Week = Words.Say("{0} this week", MetaText.Duration(week));
+            if (week > 0) card.Week = Words.Say("NagiCoreText0ThisWeek", MetaText.Duration(week));
             if (latest.HasValue)
             {
                 var session = sessions?.Where(s => Contains(s, latest.Value)).OrderByDescending(s => s.Start).FirstOrDefault();
@@ -64,12 +64,12 @@ namespace Nagi.Core
                 {
                     card.Unlock = new TrophyRow(earned[0], false);
                     card.Headline = card.Unlock.Name;
-                    counts.Add(Words.Count(earned.Count, "{0} achievement", "{0} achievements"));
+                    counts.Add(Words.Count(earned.Count, "NagiCoreText0Achievement", "NagiCoreText0Achievements"));
                 }
                 else
                 {
                     card.Preview = new CaptureItem(saved[0], now);
-                    card.Headline = saved[0].IsClip ? Words.Say("Your latest clip") : Words.Say("Your latest screenshot");
+                    card.Headline = saved[0].IsClip ? Words.Say("NagiCoreTextYourLatestClip") : Words.Say("NagiCoreTextYourLatestScreenshot");
                 }
 
                 card.Detail = string.Join(" · ", counts);
@@ -79,15 +79,15 @@ namespace Nagi.Core
 
             if (sessions == null)
             {
-                card.Headline = Words.Say("Weekly activity unavailable");
+                card.Headline = Words.Say("NagiCoreTextWeeklyActivityUnavailable");
                 return card;
             }
 
-            card.Headline = card.Week ?? Words.Say("{0} this week", Words.Say("{0} min", 0));
+            card.Headline = card.Week ?? Words.Say("NagiCoreText0ThisWeek", Words.Say("NagiCoreTextMinutes", 0));
             card.Week = null;
             var peak = totals.Max();
             card.Days = totals.Select((seconds, day) => new HighlightDay(start.AddDays(day), seconds, peak)).ToArray();
-            card.Detail = Words.Count(countToday, "{0} session today", "{0} sessions today");
+            card.Detail = Words.Count(countToday, "NagiCoreText0SessionToday", "NagiCoreText0SessionsToday");
             return card;
         }
 

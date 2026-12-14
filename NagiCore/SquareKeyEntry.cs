@@ -24,18 +24,18 @@ namespace Nagi.Core
 
         public void Ask(SettingRow row)
         {
-            var typed = api.Dialogs.SelectString(Words.Say("Your free API key from steamgriddb.com (Preferences > API). It stays on this PC, sealed for your Windows account."),
-                Words.Say("SteamGridDB key"), "");
+            var typed = api.Dialogs.SelectString(Words.Say("NagiCoreTextYourFreeAPIKeyFromSteamgriddbComPreferencesAPIItStaysOn"),
+                Words.Say("NagiCoreTextSteamGridDBKey"), "");
             var key = typed != null && typed.Result ? typed.SelectedString?.Trim() : null;
             if (string.IsNullOrEmpty(key)) return;
             if (!SquareKeys.LooksLikeKey(key))
             {
-                row.Say("Not a SteamGridDB key");
+                row.Say("NagiCoreTextNotASteamGridDBKey");
                 NagiLog.Info("Settings: the SteamGridDB key entered is not 32 hexadecimal characters");
                 return;
             }
 
-            row.Say("Checking…");
+            row.Say("NagiCoreTextChecking2");
             var dispatcher = Dispatcher.CurrentDispatcher;
             Task.Run(() => web.Check(key)).ContinueWith(t =>
             {
@@ -54,11 +54,11 @@ namespace Nagi.Core
                     NagiLog.Info("Settings: SteamGridDB key added");
                     break;
                 case KeyCheck.Refused:
-                    row.Say("Key not accepted");
+                    row.Say("NagiCoreTextKeyNotAccepted");
                     NagiLog.Info("Settings: SteamGridDB did not accept the key; the previous one stays");
                     break;
                 default:
-                    row.Say("SteamGridDB could not be reached");
+                    row.Say("NagiCoreTextSteamGridDBCouldNotBeReached");
                     NagiLog.Info("Settings: SteamGridDB could not be reached to check the key; the previous one stays");
                     break;
             }

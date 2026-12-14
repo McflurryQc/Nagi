@@ -56,10 +56,10 @@ namespace Nagi.Core
         internal static string When(DateTime start, DateTime now)
         {
             var days = (now.Date - start.Date).Days;
-            var date = days == 0 ? Words.Say("Today") : days == 1 ? Words.Say("Yesterday")
-                : start.ToString(start.Year == now.Year ? Words.Say("MMM d") : Words.Say("MMM d, yyyy"), Words.Culture);
+            var date = days == 0 ? Words.Say("NagiCoreTextToday") : days == 1 ? Words.Say("NagiCoreTextYesterday")
+                : start.ToString(start.Year == now.Year ? Words.Say("NagiCoreTextShortMonthAndDay") : Words.Say("NagiCoreTextShortFullDate"), Words.Culture);
             var time = start.ToString("t", Words.Culture);
-            return Words.Say("{0}, {1}", date, time);
+            return Words.Say("NagiCoreText01", date, time);
         }
 
         internal bool SameSession(ActivitySession other) =>
@@ -118,10 +118,10 @@ namespace Nagi.Core
             {
                 switch (Kind)
                 {
-                    case ActivityShelfKind.AllTime: return rank == 1 ? Words.Say("Your top game · {0} played", Duration)
-                        : Words.Say("Rank {0} all time · {1} played", rank, Duration);
-                    case ActivityShelfKind.ThisWeek: return Words.Say("{0} this week", Duration);
-                    default: return Words.Say("{0} played in the last 30 days", Duration);
+                    case ActivityShelfKind.AllTime: return rank == 1 ? Words.Say("NagiCoreTextYourTopGame0Played", Duration)
+                        : Words.Say("NagiCoreTextRank0AllTime1Played", rank, Duration);
+                    case ActivityShelfKind.ThisWeek: return Words.Say("NagiCoreText0ThisWeek", Duration);
+                    default: return Words.Say("NagiCoreText0PlayedInTheLast30Days", Duration);
                 }
             }
         }
