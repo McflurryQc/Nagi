@@ -125,7 +125,7 @@ namespace Nagi.Core
                 intro = new StartupIntro(live, motion, Settings.Current.StartupLogo);
                 glass = new GlassSurfaces(app.Dispatcher, motion, path => api.Database.GetFullFilePath(path));
                 Input = new InputRouter(app.Dispatcher);
-                NativeFullscreenDialogs.Attach(glass, Input, () => shell?.GameMenuPending == true);
+                NativeFullscreenDialogs.Attach(glass, motion, Input, () => shell?.GameMenuPending == true);
                 topBar = new TopBar(app.Resources, live, app.Dispatcher);
                 hints = new HintBar(app.Resources, live);
                 Input.HoldProgressChanged += hints.SetHoldProgress;
