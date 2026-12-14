@@ -46,7 +46,6 @@ namespace Nagi.Core
             Game = game;
             Name = game.Name;
             IsInstalled = game.IsInstalled;
-            Players = PlayersText.For(game.Features?.Select(f => f.Name));
             var badge = PlatformBadge.KeyFor(game.Platforms, game.Source?.Name, out var badgeName);
             Badge = badge == null ? null : icon(badge);
             BadgeName = badgeName;
@@ -58,8 +57,6 @@ namespace Nagi.Core
         public string Name { get; }
 
         public bool IsInstalled { get; }
-
-        public string Players { get; }
 
         public Geometry Badge { get; }
 

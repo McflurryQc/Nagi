@@ -696,35 +696,11 @@ extras
 completionist
 100 %
 
-Online co-op
-Coop en ligne
-
-Local co-op
-Coop locale
-
-LAN co-op
-Coop LAN
-
 Co-op
 Coop
 
-Split screen
-Écran partagé
-
-Local multiplayer
-Multijoueur local
-
 Online
 En ligne
-
-MMO
-MMO
-
-Multiplayer
-Multijoueur
-
-Single-player
-Solo
 
 # Game page
 

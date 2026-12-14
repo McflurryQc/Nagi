@@ -1,72 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Playnite.SDK.Models;
 
 namespace Nagi.Core
 {
-    // The players chip, from Playnite's feature names. Stores name the kind of play but rarely the number of players,
-    // so a count shows only when a feature states one ("up to 4 players", "2-8 players").
-    public static class PlayersText
-    {
-        public static IEnumerable<string> ModeLabels => Modes.Select(m => m.Key);
-
-        private static readonly KeyValuePair<string, string[]>[] Modes =
-        {
-            Mode("Online co-op", "onlinecoop"),
-            Mode("Local co-op", "localcoop", "sharedsplitscreencoop"),
-            Mode("LAN co-op", "lancoop"),
-            Mode("Co-op", "coop", "cooperative"),
-            Mode("Split screen", "splitscreen", "sharedsplitscreen"),
-            Mode("Local multiplayer", "localmultiplayer"),
-            Mode("Online", "onlinepvp", "onlinemultiplayer"),
-            Mode("MMO", "mmo", "massivelymultiplayeronline"),
-            Mode("Multiplayer", "multiplayer", "pvp", "lanpvp", "crossplatformmultiplayer", "battleroyale"),
-            Mode("Single-player", "singleplayer")
-        };
-
-        private static readonly Regex Range = new Regex(@"(\d+)\s*[-–]\s*(\d+)\s*players?", RegexOptions.IgnoreCase);
-        private static readonly Regex UpTo = new Regex(@"(?:up\s*to\s*)?(\d+)\s*players?", RegexOptions.IgnoreCase);
-        private static readonly Regex Bracketed = new Regex(@"\(.*?\)");
-        private static readonly Regex NotLetters = new Regex(@"[^a-z0-9]");
-
-        public static string For(IEnumerable<string> featureNames)
-        {
-            var names = (featureNames ?? Enumerable.Empty<string>()).Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
-            var keys = new HashSet<string>(names.SelectMany(KeysOf));
-            var mode = Modes.FirstOrDefault(m => m.Value.Any(keys.Contains)).Key;
-            if (mode == null) return null;
-            if (mode == "Single-player") return Words.Say(mode);
-            var count = CountIn(names);
-            return count == null ? Words.Say(mode) : count + " · " + Words.Say(mode);
-        }
-
-        private static KeyValuePair<string, string[]> Mode(string label, params string[] features) =>
-            new KeyValuePair<string, string[]>(label, features);
-
-        private static IEnumerable<string> KeysOf(string name)
-        {
-            var lower = name.ToLowerInvariant();
-            yield return NotLetters.Replace(Bracketed.Replace(lower, ""), "");
-            yield return NotLetters.Replace(lower, "");
-        }
-
-        private static string CountIn(IEnumerable<string> names)
-        {
-            foreach (var name in names)
-            {
-                var range = Range.Match(name);
-                if (range.Success) return range.Groups[1].Value + "–" + range.Groups[2].Value;
-                var upTo = UpTo.Match(name);
-                if (upTo.Success && int.Parse(upTo.Groups[1].Value, CultureInfo.InvariantCulture) > 1) return "1–" + upTo.Groups[1].Value;
-            }
-
-            return null;
-        }
-    }
-
     public static class PlatformBadge
     {
         public const string PcIcon = "NagiIconMonitor";

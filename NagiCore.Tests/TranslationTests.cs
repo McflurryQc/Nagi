@@ -193,7 +193,6 @@ namespace Nagi.Core.Tests
                 }
             }
 
-            foreach (var mode in PlayersText.ModeLabels) phrases.Add(mode);
             foreach (var tab in StoreTabs.All)
             {
                 phrases.Add(tab);
