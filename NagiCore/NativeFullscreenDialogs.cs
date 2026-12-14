@@ -8,6 +8,7 @@ using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 
 namespace Nagi.Core
@@ -27,7 +28,7 @@ namespace Nagi.Core
         };
         private static bool releaseNotesFontRegistered;
 
-        public static void Attach(GlassSurfaces glass, InputRouter input, Func<bool> gameMenuPending)
+        public static void Attach(GlassSurfaces glass, MotionPublisher motion, InputRouter input, Func<bool> gameMenuPending)
         {
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler(OnWindowLoaded));
@@ -37,6 +38,18 @@ namespace Nagi.Core
                     var window = (Window)sender;
                     var type = window.GetType();
                     if (type.Namespace != WindowNamespace) return;
+
+                    if (type.Name == "NotificationsWindow")
+                    {
+                        OpenNotifications(window, glass, motion);
+                        return;
+                    }
+
+                    if (type.Name == "AddonsUpdateWindow")
+                    {
+                        OpenAddonsUpdate(window, glass, motion);
+                        return;
+                    }
 
                     var isKeyboard = type.Name == "TextInputWindow";
                     if (!isKeyboard && type.Name != "GameMenuWindow" && !gameMenuPending()) return;
@@ -164,9 +177,6 @@ namespace Nagi.Core
                     foreach (var action in VisualTree.Descendants(window).OfType<Button>())
                         action.SetResourceReference(FrameworkElement.StyleProperty, "NagiNativeButton");
                     break;
-                case "NotificationsWindow":
-                    StyleNotificationsHeader(window);
-                    break;
             }
 
             if (type.Name == "AddonsUpdateWindow" || type.Name == "RandomGameSelectWindow"
@@ -224,11 +234,82 @@ namespace Nagi.Core
             }
         }
 
-        private static void StyleNotificationsHeader(Window window)
+        private static void OpenNotifications(Window window, GlassSurfaces glass, MotionPublisher motion)
         {
-            var glyph = VisualTree.Descendants(window).OfType<TextBlock>().FirstOrDefault(label => label.Text == "\uEEA3");
+            var layout = VisualTree.Named<Grid>(window, "GridMain");
+            var style = window.TryFindResource("NotificationsMenuBorder") as Style;
+            var panel = layout?.Children.OfType<Border>().FirstOrDefault(border => ReferenceEquals(border.Style, style));
+            if (panel == null || style == null || layout.ColumnDefinitions.Count == 0) return;
+
+            Grid.SetColumn(panel, 0);
+            Grid.SetColumnSpan(panel, layout.ColumnDefinitions.Count);
+            StyleNotificationsHeader(panel);
+            ShowFloatingCard(panel, glass, motion);
+        }
+
+        private static void OpenAddonsUpdate(Window window, GlassSurfaces glass, MotionPublisher motion)
+        {
+            var layout = VisualTree.Named<Grid>(window, "GridMain");
+            if (layout == null || layout.RowDefinitions.Count == 0) return;
+
+            var items = VisualTree.Named<ItemsControl>(layout, "ItemsNotes");
+            var close = VisualTree.Named<Button>(layout, "ButtonClose");
+            if (!(items?.Parent is DockPanel content) || !(content.Parent is Border panel)
+                || !(close?.Parent is DockPanel actions) || !(actions.Parent is Border footer)
+                || !layout.Children.Contains(panel) || !layout.Children.Contains(footer)) return;
+
+            // Move the native controls together so their commands, bindings and focus behavior stay attached.
+            panel.Child = null;
+            footer.Child = null;
+            layout.Children.Remove(footer);
+            items.MaxHeight = 496;
+            actions.Margin = new Thickness(0, 16, 0, 0);
+            if (content.Children.OfType<TextBlock>().FirstOrDefault() is TextBlock heading)
+            {
+                heading.Margin = new Thickness(8, 0, 8, 16);
+                heading.SetResourceReference(TextBlock.FontSizeProperty, "NagiTextHeading");
+                heading.FontWeight = FontWeights.ExtraBold;
+            }
+
+            panel.Child = new StackPanel { Children = { content, actions } };
+            Grid.SetRow(panel, 0);
+            Grid.SetRowSpan(panel, layout.RowDefinitions.Count);
+            panel.VerticalAlignment = VerticalAlignment.Center;
+            panel.Padding = new Thickness(24);
+            panel.ClearValue(Border.BackgroundProperty);
+            panel.SetResourceReference(FrameworkElement.StyleProperty, "NagiGlassStyle");
+            ShowFloatingCard(panel, glass, motion);
+        }
+
+        private static void ShowFloatingCard(Border panel, GlassSurfaces glass, MotionPublisher motion)
+        {
+            glass.TrackModalSurface(panel);
+
+            var profile = motion.Profile;
+            panel.BeginAnimation(UIElement.OpacityProperty, motion.Paced(new DoubleAnimation(0, 1, profile.Move)
+            {
+                EasingFunction = motion.MoveEase,
+                FillBehavior = FillBehavior.Stop
+            }));
+            if (!profile.Slide) return;
+
+            var shift = new TranslateTransform();
+            panel.RenderTransform = shift;
+            shift.BeginAnimation(TranslateTransform.XProperty, motion.Paced(new DoubleAnimation(120, 0, profile.Move)
+            {
+                EasingFunction = motion.MoveEase,
+                FillBehavior = FillBehavior.Stop
+            }));
+            glass.Follow(profile.Move.TimeSpan);
+        }
+
+        private static void StyleNotificationsHeader(Border panel)
+        {
+            var glyph = VisualTree.Descendants(panel).OfType<TextBlock>().FirstOrDefault(label => label.Text == "\uEEA3");
             if (!(glyph?.Parent is StackPanel header)) return;
 
+            header.HorizontalAlignment = HorizontalAlignment.Left;
+            header.Margin = new Thickness(8, 0, 8, 16);
             var icon = new Path { VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
             icon.SetResourceReference(Path.DataProperty, "NagiIconBell");
             icon.SetResourceReference(FrameworkElement.StyleProperty, "NagiIconStyle");
