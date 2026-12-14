@@ -452,7 +452,7 @@ namespace Nagi.Core
                 var play = FindRow("GameMenuPlayButtonTemplate");
                 if (play < 0) play = FindRow("GameMenuInstallButtonTemplate");
                 if (play >= 0)
-                    added = Insert(Words.Say("Achievements"), "NagiGameMenuAchievementsTemplate", requestAchievements, play + 1);
+                    added = Insert(Words.Say("NagiCoreTextAchievements"), "NagiGameMenuAchievementsTemplate", requestAchievements, play + 1);
             }
 
             if (requestEdit != null || requestScreenshots != null)
@@ -460,13 +460,13 @@ namespace Nagi.Core
                 var fields = FindRow("GameMenuSetFieldsTemplate");
                 var extensions = FindRow("GameMenuExtensionsTemplate");
                 var position = fields >= 0 ? fields + 1 : extensions >= 0 ? extensions : rows.Count;
-                if (requestEdit != null && Insert(Words.Say("Edit images"), "NagiEditImagesMenuTemplate", requestEdit, position))
+                if (requestEdit != null && Insert(Words.Say("NagiCoreTextEditImages"), "NagiEditImagesMenuTemplate", requestEdit, position))
                 {
                     added = true;
                     position++;
                 }
                 if (requestScreenshots != null)
-                    added |= Insert(Words.Say("Screenshot source"), "NagiScreenshotSourceMenuTemplate", requestScreenshots, position, false);
+                    added |= Insert(Words.Say("NagiCoreTextScreenshotSource"), "NagiScreenshotSourceMenuTemplate", requestScreenshots, position, false);
             }
 
             return added;

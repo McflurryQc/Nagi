@@ -15,7 +15,7 @@ namespace Nagi.Core
         public ProfileTile(ProfileRecord profile, AvatarView avatar, string line, string displayName = null)
         {
             Profile = profile;
-            Name = displayName ?? profile?.Name ?? Words.Say("Add profile");
+            Name = displayName ?? profile?.Name ?? Words.Say("NagiCoreTextAddProfile");
             Avatar = avatar;
             Line = line;
         }
@@ -105,10 +105,10 @@ namespace Nagi.Core
         }
 
         public ProfileChoice NameField { get; } = new ProfileChoice("");
-        public ProfileChoice Next { get; } = new ProfileChoice(Words.Say("Next"));
-        public ProfileChoice Remove { get; } = new ProfileChoice(Words.Say("Remove profile"));
-        public ProfileChoice Cancel { get; } = new ProfileChoice(Words.Say("Cancel"));
-        public ProfileChoice ConfirmRemove { get; } = new ProfileChoice(Words.Say("Remove"));
+        public ProfileChoice Next { get; } = new ProfileChoice(Words.Say("NagiCoreTextNext"));
+        public ProfileChoice Remove { get; } = new ProfileChoice(Words.Say("NagiCoreTextRemoveProfile"));
+        public ProfileChoice Cancel { get; } = new ProfileChoice(Words.Say("NagiCoreTextCancel"));
+        public ProfileChoice ConfirmRemove { get; } = new ProfileChoice(Words.Say("NagiCoreTextRemove"));
 
         public string Problem
         {
@@ -411,7 +411,7 @@ namespace Nagi.Core
             editing = profile;
             adding = profile == null;
             name = profile?.Name ?? "";
-            model.StepTitle = Words.Say(adding ? "Add profile" : "Edit profile");
+            model.StepTitle = Words.Say(adding ? "NagiCoreTextAddProfile" : "NagiCoreTextEditProfile");
             model.Problem = null;
             model.CanRemove = !adding && ProfileRules.CanRemove(profile.Id, keeper.Store.SignedInId, keeper.Store.Profiles.Count);
             ShowName();
@@ -421,13 +421,13 @@ namespace Nagi.Core
             if (adding) host.Dispatcher.BeginInvoke(new Action(AskName));
         }
 
-        private void ShowName() => model.NameField.Label = name.Length > 0 ? name : Words.Say("Type a name");
+        private void ShowName() => model.NameField.Label = name.Length > 0 ? name : Words.Say("NagiCoreTextTypeAName");
 
         // Playnite's text entry is a modal window of its own; it runs after the press that opened it is handled.
         private void AskName()
         {
             if (!IsOpen || model.Step != ProfileStep.Name) return;
-            var typed = api.Dialogs.SelectString(Words.Say("Up to {0} characters.", ProfileRules.MaxName), Words.Say(adding ? "New profile" : "Profile name"), name);
+            var typed = api.Dialogs.SelectString(Words.Say("NagiCoreTextUpTo0Characters2", ProfileRules.MaxName), Words.Say(adding ? "NagiCoreTextNewProfile" : "NagiCoreTextProfileName"), name);
             if (typed == null || !typed.Result)
             {
                 if (adding && name.Length == 0) BackToPicker(null);
@@ -465,7 +465,7 @@ namespace Nagi.Core
             var choices = Enumerable.Range(0, AvatarChoice.Colors).Select(i => AvatarChoice.Color(i))
                 .Concat(keeper.Pictures().Select(AvatarChoice.OfPicture)).ToList();
             model.Avatars = choices.Select(c => new ProfileChoice(null, keeper.ViewOf(name, c), c)).ToList();
-            model.AvatarsFolder = Words.Say("Pictures (PNG or JPG) in {0} show here too.", keeper.Store.AvatarsFolder);
+            model.AvatarsFolder = Words.Say("NagiCoreTextPicturesPNGOrJPGIn0ShowHereToo", keeper.Store.AvatarsFolder);
             avatarIndex = Math.Max(0, choices.FindIndex(c => c.ToString() == current.ToString()));
             model.Step = ProfileStep.Avatar;
             ShowFocus();
@@ -486,7 +486,7 @@ namespace Nagi.Core
 
         private void Ask()
         {
-            model.ConfirmTitle = Words.Say("Remove {0}?", editing.Name);
+            model.ConfirmTitle = Words.Say("NagiCoreTextRemove0", editing.Name);
             model.Confirming = true;
             confirmIndex = 0;
             ShowFocus();

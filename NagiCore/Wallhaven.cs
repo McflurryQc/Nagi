@@ -26,7 +26,7 @@ namespace Nagi.Core
             return new WallhavenPicture { Id = id, Full = url, Thumbnail = "https://th.wallhaven.cc/lg/" + match.Groups[1].Value + "/" + id + ".jpg" };
         }
 
-        internal string Label(string palette) => Words.Say("{0} {1}", palette, Number);
+        internal string Label(string palette) => Words.Say("NagiCoreText012", palette, Number);
     }
 
     public sealed class Wallhaven

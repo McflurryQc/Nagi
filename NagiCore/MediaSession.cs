@@ -41,9 +41,9 @@ namespace Nagi.Core
         public string Title => track?.Title;
         public string Artist => track?.Artist;
         public bool Playing => track?.Playing == true;
-        public string Line1 => string.IsNullOrWhiteSpace(Title) ? Words.Say("Nothing playing") :
+        public string Line1 => string.IsNullOrWhiteSpace(Title) ? Words.Say("NagiCoreTextNothingPlaying") :
             string.IsNullOrWhiteSpace(Artist) ? Title : Title + " — " + Artist;
-        public string PlayerName => string.IsNullOrWhiteSpace(track?.Player) ? Words.Say("Your music player") : track.Player;
+        public string PlayerName => string.IsNullOrWhiteSpace(track?.Player) ? Words.Say("NagiCoreTextYourMusicPlayer") : track.Player;
         public ICommand Previous { get; }
         public ICommand Toggle { get; }
         public ICommand Next { get; }

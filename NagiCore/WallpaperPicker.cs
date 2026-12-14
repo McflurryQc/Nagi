@@ -57,7 +57,7 @@ namespace Nagi.Core
         private WallpaperItem focused;
         private readonly List<WallpaperGroup> groups = new List<WallpaperGroup>();
         public IReadOnlyList<WallpaperGroup> Groups => groups;
-        public string LoadingText => Words.Say("Downloading…");
+        public string LoadingText => Words.Say("NagiCoreTextDownloading");
         internal bool AtRowEnd => focused != null && groups.Any(g => g.Items.Contains(focused) &&
             (g.Items.IndexOf(focused) % ThemesMoves.Columns == ThemesMoves.Columns - 1 || focused == g.Items.Last()));
         internal WallpaperItem Focused => focused;
@@ -75,11 +75,11 @@ namespace Nagi.Core
             this.localPath = localPath ?? Task.FromResult;
             var first = palettes.FirstOrDefault(p => p.Id == applied) ?? palettes.First();
             var current = AddPalette(first);
-            Add(current, new WallpaperItem(Words.Say("Plain backdrop"), ""));
+            Add(current, new WallpaperItem(Words.Say("NagiCoreTextPlainBackdrop"), ""));
             Visible(current);
-            var files = AddGroup(Words.Say("Your wallpapers"), own);
-            Add(files, new WallpaperItem(Words.Say("Put pictures in Nagi's Wallpapers folder")));
-            AddGroup(Words.Say("Your games"), games);
+            var files = AddGroup(Words.Say("NagiCoreTextYourWallpapers"), own);
+            Add(files, new WallpaperItem(Words.Say("NagiCoreTextPutPicturesInNagisWallpapersFolder")));
+            AddGroup(Words.Say("NagiCoreTextYourGames"), games);
             foreach (var palette in palettes.Where(p => p != first))
             {
                 var group = AddPalette(palette);
@@ -128,7 +128,7 @@ namespace Nagi.Core
 
         private void MarkUnavailable(WallpaperItem item)
         {
-            item.UnavailableText = networkAvailable() ? Words.Say("Not available") : Words.Say("Not available offline");
+            item.UnavailableText = networkAvailable() ? Words.Say("NagiCoreTextNotAvailable") : Words.Say("NagiCoreTextNotAvailableOffline");
             item.IsUnavailable = true;
         }
 

@@ -76,7 +76,7 @@ namespace Nagi.Core
             host.Children.Add(overlay);
             host.Visibility = Visibility.Visible;
             if (source == null)
-                ShowNotice(Words.Say("Add a SteamGridDB key in Nagi settings under Games."), null);
+                ShowNotice(Words.Say("NagiCoreTextAddASteamGridDBKeyInNagiSettingsUnderGames"), null);
             else
                 _ = FindGame();
         }
@@ -162,7 +162,7 @@ namespace Nagi.Core
         private async Task FindGame()
         {
             var cancel = BeginRequest();
-            ShowNotice(Words.Say("Looking for the game on SteamGridDB…"), null);
+            ShowNotice(Words.Say("NagiCoreTextLookingForTheGameOnSteamGridDB"), null);
             try
             {
                 var matches = await source.Find(game, cancel);
@@ -175,11 +175,11 @@ namespace Nagi.Core
 
                 if (matches.Length == 0)
                 {
-                    ShowNotice(Words.Say("SteamGridDB has no match for this game."), null);
+                    ShowNotice(Words.Say("NagiCoreTextSteamGridDBHasNoMatchForThisGame"), null);
                     return;
                 }
 
-                Reset(Words.Say("Choose a game"), Words.Say("Select the matching game on SteamGridDB."), 820, 520);
+                Reset(Words.Say("NagiCoreTextChooseAGame"), Words.Say("NagiCoreTextSelectTheMatchingGameOnSteamGridDB"), 820, 520);
                 var list = new StackPanel();
                 Button first = null;
                 foreach (var match in matches)
@@ -199,7 +199,7 @@ namespace Nagi.Core
                     VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                     HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
                 };
-                AddAction(Words.Say("Cancel"), Close);
+                AddAction(Words.Say("NagiCoreTextCancel"), Close);
                 FocusButton(first);
             }
             catch (Exception e)
@@ -233,7 +233,7 @@ namespace Nagi.Core
                 return;
             }
 
-            RenderChoices(title, kind, page, new GameImagePage(Array.Empty<GameImageChoice>(), false), cancel, Words.Say("Loading images…"));
+            RenderChoices(title, kind, page, new GameImagePage(Array.Empty<GameImageChoice>(), false), cancel, Words.Say("NagiCoreTextLoadingImages"));
             try
             {
                 var result = await source.FindImages(gameId, kind, page, cancel);
@@ -251,7 +251,7 @@ namespace Nagi.Core
         private void RenderChoices(string title, GameImageKind kind, int page, GameImagePage result, CancellationToken cancel,
             string status = null, bool failed = false)
         {
-            ResetStep(title, status ?? (result.Choices.Length == 0 ? Words.Say("No images on this page.") : ""));
+            ResetStep(title, status ?? (result.Choices.Length == 0 ? Words.Say("NagiCoreTextNoImagesOnThisPage") : ""));
             var landscape = kind == GameImageKind.Background;
             var grid = new UniformGrid
             {
@@ -262,21 +262,21 @@ namespace Nagi.Core
             };
             body.Content = grid;
             AddStepActions(page, result.More);
-            if (failed) AddAction(Words.Say("Retry"), () => _ = ShowStep());
+            if (failed) AddAction(Words.Say("NagiCoreTextRetry"), () => _ = ShowStep());
             selected.TryGetValue(kind, out var previous);
             var original = Original(kind);
-            var currentLabel = Words.Say("Current");
+            var currentLabel = Words.Say("NagiCoreTextCurrent");
             var current = ArtworkButton(kind, original, currentLabel, () => Choose(kind, null), out var currentPreview);
-            currentPreview.Content = GalleryPreview(kind, original.Preview, Words.Say("No current image"));
+            currentPreview.Content = GalleryPreview(kind, original.Preview, Words.Say("NagiCoreTextNoCurrentImage"));
             AutomationProperties.SetName(current, currentLabel + " " + original.Size);
             grid.Children.Add(current);
             Button chosen = null;
             foreach (var choice in result.Choices)
             {
                 var isSelected = previous?.Url == choice.Url;
-                var button = ArtworkButton(kind, choice, isSelected ? Words.Say("Selected") : null,
+                var button = ArtworkButton(kind, choice, isSelected ? Words.Say("NagiCoreTextSelected") : null,
                     () => Choose(kind, choice), out var preview);
-                AutomationProperties.SetName(button, Words.Say("Image {0}", grid.Children.Count) + " " + choice.Size);
+                AutomationProperties.SetName(button, Words.Say("NagiCoreTextImage0", grid.Children.Count) + " " + choice.Size);
                 grid.Children.Add(button);
                 if (isSelected) chosen = button;
                 if (choice.Preview == null) _ = LoadPreview(kind, choice, preview, cancel);
@@ -293,7 +293,7 @@ namespace Nagi.Core
                 Focusable = false,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 VerticalContentAlignment = VerticalAlignment.Stretch,
-                Content = GalleryPreview(kind, choice.Preview, Words.Say("Loading…"))
+                Content = GalleryPreview(kind, choice.Preview, Words.Say("NagiCoreTextLoading"))
             };
             var art = new Grid();
             art.Children.Add(preview);
@@ -345,21 +345,21 @@ namespace Nagi.Core
                 var preview = await source.Preview(choice, kind, cancel);
                 if (cancel.IsCancellationRequested) return;
                 choice.Preview = preview;
-                target.Content = GalleryPreview(kind, preview, Words.Say("Preview unavailable"));
+                target.Content = GalleryPreview(kind, preview, Words.Say("NagiCoreTextPreviewUnavailable"));
             }
             catch (Exception e)
             {
                 if (cancel.IsCancellationRequested) return;
                 NagiLog.Info("Edit images preview: " + e.GetType().Name);
-                target.Content = PictureOrText(null, Words.Say("Preview unavailable"));
+                target.Content = PictureOrText(null, Words.Say("NagiCoreTextPreviewUnavailable"));
             }
         }
 
         private void AddStepActions(int page, bool more)
         {
-            AddAction(step == 0 && !editingFromReview ? Words.Say("Cancel") : Words.Say("Back"), Back);
-            if (page > 0) paging.Children.Add(ActionButton(Words.Say("Previous page"), () => ChangePage(-1)));
-            if (more) paging.Children.Add(ActionButton(Words.Say("Next page"), () => ChangePage(1)));
+            AddAction(step == 0 && !editingFromReview ? Words.Say("NagiCoreTextCancel") : Words.Say("NagiCoreTextBack"), Back);
+            if (page > 0) paging.Children.Add(ActionButton(Words.Say("NagiCoreTextPreviousPage"), () => ChangePage(-1)));
+            if (more) paging.Children.Add(ActionButton(Words.Say("NagiCoreTextNextPage"), () => ChangePage(1)));
         }
 
         private void ChangePage(int delta)
@@ -379,11 +379,11 @@ namespace Nagi.Core
 
         private void ShowReview(string error = null)
         {
-            Reset(Words.Say("Review images"), error ?? "", 1160, 520);
+            Reset(Words.Say("NagiCoreTextReviewImages"), error ?? "", 1160, 520);
             var hasChanges = selected.Count > 0;
             if (!hasChanges)
             {
-                var status = Text(20, "NagiMutedInkBrush", Words.Say("No image changes"));
+                var status = Text(20, "NagiMutedInkBrush", Words.Say("NagiCoreTextNoImageChanges"));
                 status.VerticalAlignment = VerticalAlignment.Center;
                 status.Margin = new Thickness(8, 0, 0, 0);
                 paging.Children.Add(status);
@@ -399,13 +399,13 @@ namespace Nagi.Core
                 var card = new DockPanel();
                 var title = Text(21, "NagiInkBrush", KindName(kind));
                 title.Margin = new Thickness(8, 7, 8, 4);
-                var subtitle = Text(17, "NagiMutedInkBrush", choice == null ? Words.Say("Current") : Words.Say("Replace image"));
+                var subtitle = Text(17, "NagiMutedInkBrush", choice == null ? Words.Say("NagiCoreTextCurrent") : Words.Say("NagiCoreTextReplaceImage"));
                 subtitle.Margin = new Thickness(8, 4, 8, 8);
                 DockPanel.SetDock(title, Dock.Top);
                 DockPanel.SetDock(subtitle, Dock.Bottom);
                 card.Children.Add(title);
                 card.Children.Add(subtitle);
-                card.Children.Add(PictureOrText(bitmap, choice == null ? Words.Say("No current image") : Words.Say("Preview unavailable")));
+                card.Children.Add(PictureOrText(bitmap, choice == null ? Words.Say("NagiCoreTextNoCurrentImage") : Words.Say("NagiCoreTextPreviewUnavailable")));
                 grid.Children.Add(ActionButton(card, () =>
                 {
                     step = target;
@@ -414,9 +414,9 @@ namespace Nagi.Core
                 }, "NagiImagePickerArtStyle"));
             }
 
-            AddAction(Words.Say("Back"), Back);
-            AddAction(Words.Say("Cancel"), Close);
-            var done = hasChanges ? AddAction(Words.Say("Apply"), () => _ = Apply()) : AddAction(Words.Say("Close"), Close);
+            AddAction(Words.Say("NagiCoreTextBack"), Back);
+            AddAction(Words.Say("NagiCoreTextCancel"), Close);
+            var done = hasChanges ? AddAction(Words.Say("NagiCoreTextApply"), () => _ = Apply()) : AddAction(Words.Say("NagiCoreTextClose"), Close);
             FocusButton(done);
         }
 
@@ -424,7 +424,7 @@ namespace Nagi.Core
         {
             CancelRequest();
             saving = true;
-            Reset(Words.Say("Review images"), Words.Say("Applying images…"));
+            Reset(Words.Say("NagiCoreTextReviewImages"), Words.Say("NagiCoreTextApplyingImages"));
             try
             {
                 await save.Apply(game.Id, selected, source);
@@ -435,7 +435,7 @@ namespace Nagi.Core
             {
                 saving = false;
                 NagiLog.Info("Edit images apply: " + e.GetType().Name);
-                ShowReview(Words.Say("The images could not be applied. Try again."));
+                ShowReview(Words.Say("NagiCoreTextTheImagesCouldNotBeAppliedTryAgain"));
             }
         }
 
@@ -479,9 +479,9 @@ namespace Nagi.Core
 
         private void ShowNotice(string text, Action retry)
         {
-            Reset(Words.Say("Edit images"), text);
-            var close = AddAction(Words.Say("Close"), Close);
-            FocusButton(retry == null ? close : AddAction(Words.Say("Retry"), retry));
+            Reset(Words.Say("NagiCoreTextEditImages"), text);
+            var close = AddAction(Words.Say("NagiCoreTextClose"), Close);
+            FocusButton(retry == null ? close : AddAction(Words.Say("NagiCoreTextRetry"), retry));
         }
 
         private void Reset(string title, string detail, double width = 760, double height = 275)
@@ -500,7 +500,7 @@ namespace Nagi.Core
         private void ResetStep(string title, string detail)
         {
             Reset(title, detail, 1160, 655);
-            progress.Text = Words.Say("Step {0} of {1}", step + 1, steps.Length);
+            progress.Text = Words.Say("NagiCoreTextStep0Of1", step + 1, steps.Length);
         }
 
         private CancellationToken BeginRequest()
@@ -595,11 +595,11 @@ namespace Nagi.Core
         {
             switch (kind)
             {
-                case GameImageKind.Cover: return Words.Say("Cover");
-                case GameImageKind.Square: return Words.Say("Square cover");
-                case GameImageKind.Background: return Words.Say("Background");
-                case GameImageKind.Icon: return Words.Say("Icon");
-                default: return Words.Say("Logo");
+                case GameImageKind.Cover: return Words.Say("NagiCoreTextCover");
+                case GameImageKind.Square: return Words.Say("NagiCoreTextSquareCover");
+                case GameImageKind.Background: return Words.Say("NagiCoreTextBackground");
+                case GameImageKind.Icon: return Words.Say("NagiCoreTextIcon");
+                default: return Words.Say("NagiCoreTextLogo");
             }
         }
 
@@ -607,8 +607,8 @@ namespace Nagi.Core
         {
             NagiLog.Info("Edit images request: " + e.GetType().Name);
             if (e is ArtworkRequestFailed failure && (failure.Status == 401 || failure.Status == 403))
-                return Words.Say("Key not accepted");
-            return Words.Say("SteamGridDB could not be reached");
+                return Words.Say("NagiCoreTextKeyNotAccepted");
+            return Words.Say("NagiCoreTextSteamGridDBCouldNotBeReached");
         }
     }
 }

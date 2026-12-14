@@ -16,7 +16,7 @@ namespace Nagi.Core
         public FilterChip(string key, string label, string emptyMessage, FilterPreset preset, Action<FilterChip> pick)
         {
             Key = key;
-            Label = Words.Say(label);
+            Label = label;
             EmptyMessage = Words.Say(emptyMessage);
             Preset = preset;
             Pick = new ActionCommand(() => pick(this));
@@ -56,12 +56,14 @@ namespace Nagi.Core
         public GameTab(string key, string label, FilterPreset preset = null)
         {
             Key = key;
-            Label = label;
+            LabelKey = label;
             Preset = preset;
         }
 
         public string Key { get; }
-        public string Label { get; }
+        public string Label => Preset == null ? Words.English(LabelKey) : LabelKey;
+        internal string DisplayLabel => Preset == null ? Words.Say(LabelKey) : LabelKey;
+        private string LabelKey { get; }
         public FilterPreset Preset { get; }
     }
 
@@ -76,7 +78,7 @@ namespace Nagi.Core
             TabSource source, bool home, IEnumerable<FilterPreset> presets, Func<string, IEnumerable<string>> playniteWords)
         {
             var firstKey = home ? "JumpBackIn" : "All";
-            var firstLabel = home ? "Recent" : "All";
+            var firstLabel = home ? "NagiCoreTextRecent" : "NagiCoreTextAll";
             yield return new GameTab(firstKey, firstLabel);
 
             if (source == TabSource.Playnite)
@@ -84,16 +86,16 @@ namespace Nagi.Core
                 var fullscreen = presets.Where(p => p.ShowInFullscreeQuickSelection).ToList();
                 if (fullscreen.Count > 0)
                 {
-                    var names = NamesOf(firstKey, firstLabel, playniteWords).Concat(Words.InEveryLanguage(firstLabel));
+                    var names = NamesOf(firstKey, Words.English(firstLabel), playniteWords).Concat(Words.InEveryLanguage(firstLabel));
                     foreach (var preset in WithoutNames(fullscreen, names))
                         yield return new GameTab(preset.Id.ToString(), preset.Name, preset);
                     yield break;
                 }
             }
 
-            yield return new GameTab("Installed", "Installed");
-            yield return new GameTab("Favorites", "Favorites");
-            yield return new GameTab("NeverPlayed", "Unplayed");
+            yield return new GameTab("Installed", "NagiCoreTextLibraryFilterInstalled");
+            yield return new GameTab("Favorites", "NagiCoreTextFavorites");
+            yield return new GameTab("NeverPlayed", "NagiCoreTextUnplayed");
         }
 
         public static IEnumerable<GameTab> BuildTabs(IPlayniteAPI api, TabSource source, bool home) =>
@@ -106,18 +108,18 @@ namespace Nagi.Core
             switch (tab.Key)
             {
                 case "All":
-                    return new FilterChip(tab.Key, tab.Label, "Your library is empty", Transient(tab.Label, new FilterPresetSettings()), pick);
+                    return new FilterChip(tab.Key, tab.DisplayLabel, "NagiCoreTextYourLibraryIsEmpty", Transient(tab.Label, new FilterPresetSettings()), pick);
                 case "Installed":
-                    return new FilterChip(tab.Key, tab.Label, "Nothing installed",
+                    return new FilterChip(tab.Key, tab.DisplayLabel, "NagiCoreTextNothingInstalled",
                         Transient(tab.Label, new FilterPresetSettings { IsInstalled = true }), pick);
                 case "Favorites":
-                    return new FilterChip(tab.Key, tab.Label, "No favorites yet",
+                    return new FilterChip(tab.Key, tab.DisplayLabel, "NagiCoreTextNoFavoritesYet",
                         Transient(tab.Label, new FilterPresetSettings { Favorite = true }), pick);
                 case "NeverPlayed":
-                    return new FilterChip(tab.Key, tab.Label, "You have played every game",
+                    return new FilterChip(tab.Key, tab.DisplayLabel, "NagiCoreTextYouHavePlayedEveryGame",
                         Transient(tab.Label, new FilterPresetSettings { PlayTime = new EnumFilterItemProperties((int)PlaytimeCategory.NotPlayed) }), pick);
                 default:
-                    return new FilterChip(tab.Key, tab.Label, "Nothing matches this filter", tab.Preset, pick);
+                    return new FilterChip(tab.Key, tab.Label, "NagiCoreTextNothingMatchesThisFilter", tab.Preset, pick);
             }
         }
 

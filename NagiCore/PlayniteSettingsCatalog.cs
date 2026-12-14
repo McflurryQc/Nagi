@@ -14,16 +14,16 @@ namespace Nagi.Core
         private readonly int displays;
         private static readonly SettingOption[] AfterClose =
         {
-            new SettingOption("None", "Do nothing"), new SettingOption("Restore", "Show Playnite"),
-            new SettingOption("RestoreOnlyFromUI", "Show for games launched here"), new SettingOption("Exit", "Exit Playnite")
+            new SettingOption("None", "NagiCoreTextDoNothing"), new SettingOption("Restore", "NagiCoreTextShowPlaynite"),
+            new SettingOption("RestoreOnlyFromUI", "NagiCoreTextShowForGamesLaunchedHere"), new SettingOption("Exit", "NagiCoreTextExitPlaynite")
         };
         private static readonly SettingOption[] BackupTimes =
         {
-            new SettingOption("OnceADay", "Once a day"), new SettingOption("OnceAWeek", "Once a week")
+            new SettingOption("OnceADay", "NagiCoreTextOnceADay"), new SettingOption("OnceAWeek", "NagiCoreTextOnceAWeek")
         };
         private static readonly SettingOption[] UpdateTimes = BackupTimes.Concat(new[]
         {
-            new SettingOption("OnEveryStartup", "Every startup"), new SettingOption("Manually", "Manually")
+            new SettingOption("OnEveryStartup", "NagiCoreTextEveryStartup"), new SettingOption("Manually", "NagiCoreTextManually")
         }).ToArray();
 
         internal PlayniteSettingsCatalog(PlayniteSettingsSource source, IEnumerable<string> languageFiles, int displays)
@@ -57,37 +57,37 @@ namespace Nagi.Core
 
         internal SettingsModel Build()
         {
-            if (!source.CanSave) return new SettingsModel(new SettingsGroup[0], "Playnite settings");
+            if (!source.CanSave) return new SettingsModel(new SettingsGroup[0], "NagiCoreTextPlayniteSettings");
             var groups = new[]
             {
-                Group("General",
-                    Languages("Language", "Choose the language Playnite uses."),
-                    Boot("Start with Windows", "Launch Playnite when you sign in to Windows."),
-                    Switch("Open in fullscreen", "Start Playnite in fullscreen mode.", "StartInFullscreen", restart: true),
-                    EnumChoice("After a game closes", "Choose what Playnite does when you leave a game.", "AfterGameClose", AfterClose),
-                    EnumChoice("Check for Playnite updates", "How often Playnite checks for a new version.", "CheckForProgramUpdates", UpdateTimes),
-                    EnumChoice("Check for add-on updates", "How often Playnite checks installed add-ons for updates.", "CheckForAddonUpdates", UpdateTimes),
-                    EnumChoice("Check for library updates", "How often Playnite refreshes your libraries.", "CheckForLibraryUpdates", UpdateTimes)),
-                Group("Display",
-                    Screens("Screen", "Choose the display for fullscreen mode."),
-                    Switch("Hide the mouse pointer", "Hide the pointer while browsing in fullscreen.", "Fullscreen.HideMouserCursor"),
-                    Switch("Minimize when a game starts", "Minimize Playnite while your game opens.", "Fullscreen.MinimizeAfterGameStartup")),
-                Group("Audio",
-                    Volume("Interface sounds", "Set the volume of Playnite’s interface sounds.", "Fullscreen.InterfaceVolume"),
-                    Volume("Background music", "Set the volume of Playnite’s background music.", "Fullscreen.BackgroundVolume"),
-                    Switch("Quiet in the background", "Mute Playnite when another window is active.", "Fullscreen.MuteInBackground")),
-                Group("Controller",
-                    Switch("Guide brings Playnite up", "Bring Playnite to the front with the Guide button.", "Fullscreen.GuideButtonFocus"),
-                    Switch("Only when no game runs", "Ignore Guide while a game is running.", "Fullscreen.GuideButtonFocusOnlyWhenNoGameRunning", parent: "Fullscreen.GuideButtonFocus"),
-                    Switch("Guide opens fullscreen from desktop mode", "Switch from desktop to fullscreen with Guide.", "GuideControllerButtonSwitchesFullscreen")),
-                Group("Library",
-                    Switch("Download metadata on import", "Fetch game details when importing games.", "DownloadMetadataOnImport"),
-                    Switch("Measure install sizes on update", "Measure installed games when refreshing libraries.", "ScanLibInstallSizeOnLibUpdate"),
-                    Switch("Automatic backups", "Back up your Playnite data automatically.", "AutoBackupEnabled"),
-                    EnumChoice("Backup frequency", "Choose how often Playnite creates a backup.", "AutoBackupFrequency", BackupTimes, parent: "AutoBackupEnabled"))
+                Group("NagiCoreTextGeneral",
+                    Languages("NagiCoreTextLanguage", "NagiCoreTextPlayniteLanguageDescription"),
+                    Boot("NagiCoreTextStartWithWindows", "NagiCoreTextPlayniteStartWithWindowsDescription"),
+                    Switch("NagiCoreTextOpenInFullscreen", "NagiCoreTextPlayniteOpenInFullscreenDescription", "StartInFullscreen", restart: true),
+                    EnumChoice("NagiCoreTextAfterAGameCloses", "NagiCoreTextPlayniteAfterAGameClosesDescription", "AfterGameClose", AfterClose),
+                    EnumChoice("NagiCoreTextCheckForPlayniteUpdates", "NagiCoreTextPlayniteCheckForPlayniteUpdatesDescription", "CheckForProgramUpdates", UpdateTimes),
+                    EnumChoice("NagiCoreTextCheckForAddOnUpdates", "NagiCoreTextPlayniteCheckForAddOnUpdatesDescription", "CheckForAddonUpdates", UpdateTimes),
+                    EnumChoice("NagiCoreTextCheckForLibraryUpdates", "NagiCoreTextPlayniteCheckForLibraryUpdatesDescription", "CheckForLibraryUpdates", UpdateTimes)),
+                Group("NagiCoreTextDisplay",
+                    Screens("NagiCoreTextScreen", "NagiCoreTextPlayniteScreenDescription"),
+                    Switch("NagiCoreTextHideTheMousePointer", "NagiCoreTextPlayniteHideTheMousePointerDescription", "Fullscreen.HideMouserCursor"),
+                    Switch("NagiCoreTextMinimizeWhenAGameStarts", "NagiCoreTextPlayniteMinimizeWhenAGameStartsDescription", "Fullscreen.MinimizeAfterGameStartup")),
+                Group("NagiCoreTextAudio",
+                    Volume("NagiCoreTextInterfaceSounds", "NagiCoreTextPlayniteInterfaceSoundsDescription", "Fullscreen.InterfaceVolume"),
+                    Volume("NagiCoreTextBackgroundMusic", "NagiCoreTextPlayniteBackgroundMusicDescription", "Fullscreen.BackgroundVolume"),
+                    Switch("NagiCoreTextQuietInTheBackground", "NagiCoreTextPlayniteQuietInTheBackgroundDescription", "Fullscreen.MuteInBackground")),
+                Group("NagiCoreTextController",
+                    Switch("NagiCoreTextGuideBringsPlayniteUp", "NagiCoreTextPlayniteGuideBringsPlayniteUpDescription", "Fullscreen.GuideButtonFocus"),
+                    Switch("NagiCoreTextOnlyWhenNoGameRuns", "NagiCoreTextPlayniteOnlyWhenNoGameRunsDescription", "Fullscreen.GuideButtonFocusOnlyWhenNoGameRunning", parent: "Fullscreen.GuideButtonFocus"),
+                    Switch("NagiCoreTextGuideOpensFullscreenFromDesktopMode", "NagiCoreTextPlayniteGuideOpensFullscreenFromDesktopModeDescription", "GuideControllerButtonSwitchesFullscreen")),
+                Group("NagiCoreTextLibrary",
+                    Switch("NagiCoreTextDownloadMetadataOnImport", "NagiCoreTextPlayniteDownloadMetadataOnImportDescription", "DownloadMetadataOnImport"),
+                    Switch("NagiCoreTextMeasureInstallSizesOnUpdate", "NagiCoreTextPlayniteMeasureInstallSizesOnUpdateDescription", "ScanLibInstallSizeOnLibUpdate"),
+                    Switch("NagiCoreTextAutomaticBackups", "NagiCoreTextPlayniteAutomaticBackupsDescription", "AutoBackupEnabled"),
+                    EnumChoice("NagiCoreTextBackupFrequency", "NagiCoreTextPlayniteBackupFrequencyDescription", "AutoBackupFrequency", BackupTimes, parent: "AutoBackupEnabled"))
             };
             foreach (var group in groups) group.RefreshVisibility();
-            return new SettingsModel(groups.Where(g => g.Rows.Count > 0).ToList(), "Playnite settings");
+            return new SettingsModel(groups.Where(g => g.Rows.Count > 0).ToList(), "NagiCoreTextPlayniteSettings");
         }
 
         private static SettingsGroup Group(string key, params SettingRow[] rows) =>
@@ -99,8 +99,17 @@ namespace Nagi.Core
         private SettingRow Boot(string label, string description) =>
             source.CanRegister ? Switch(label, description, "StartOnBoot") : null;
 
-        private SettingRow Languages(string label, string description) =>
-            Row<string>(label, description, "Language", languages, true);
+        private SettingRow Languages(string label, string description)
+        {
+            const string key = "Language";
+            if (source.TypeOf(key) != typeof(string)) return null;
+            return SettingRow.ForSource(label, description, RowKind.Choice, source,
+                s =>
+                {
+                    var language = s.Read<string>(key);
+                    return string.Equals(language, "en_US", StringComparison.OrdinalIgnoreCase) ? "english" : language;
+                }, (s, v) => s.Write(key, v), languages, true);
+        }
 
         private SettingRow EnumChoice(string label, string description, string key, SettingOption[] labels, string parent = null)
         {
@@ -113,10 +122,10 @@ namespace Nagi.Core
 
         private SettingRow Volume(string label, string description, string key)
         {
-            var options = new[] { 0, 25, 50, 75, 100 }.Select(p => new SettingOption(p / 100.0, p == 0 ? "Off" : null,
-                () => p == 0 ? Words.Say("Off") : Words.Say("{0}%", p))).ToArray();
+            var options = new[] { 0, 25, 50, 75, 100 }.Select(p => new SettingOption(p / 100.0, p == 0 ? "NagiCoreTextOff" : null,
+                () => p == 0 ? Words.Say("NagiCoreTextOff") : Words.Say("NagiCoreTextPercent", p))).ToArray();
             var row = Row<double>(label, description, key, options);
-            if (row != null) row.UnlistedLabel = v => Words.Say("{0}%", Math.Round((double)v * 100));
+            if (row != null) row.UnlistedLabel = v => Words.Say("NagiCoreTextPercent", Math.Round((double)v * 100));
             return row;
         }
 
@@ -138,8 +147,8 @@ namespace Nagi.Core
             const string primary = "Fullscreen.UsePrimaryDisplay";
             const string monitor = "Fullscreen.Monitor";
             if (source.TypeOf(primary) != typeof(bool) || source.TypeOf(monitor) != typeof(int)) return null;
-            var options = new[] { new SettingOption(-1, "Main display") }.Concat(Enumerable.Range(0, displays)
-                .Select(i => new SettingOption(i, null, () => Words.Say("Display {0}", i + 1)))).ToArray();
+            var options = new[] { new SettingOption(-1, "NagiCoreTextMainDisplay") }.Concat(Enumerable.Range(0, displays)
+                .Select(i => new SettingOption(i, null, () => Words.Say("NagiCoreTextDisplay0", i + 1)))).ToArray();
             return SettingRow.ForSource(label, description, RowKind.Choice, source,
                 s => s.Read<bool>(primary) ? -1 : s.Read<int>(monitor), (s, v) =>
                 {

@@ -123,7 +123,7 @@ namespace Nagi.Core
                 if (!input.IsKeyboardFocusWithin) input.Select(input.Text.Length, 0);
                 input.Paste();
             });
-            var pasteText = Words.Say("Paste");
+            var pasteText = Words.Say("NagiCoreTextPaste");
             var label = new TextBlock { Text = pasteText, VerticalAlignment = VerticalAlignment.Center };
             label.SetResourceReference(TextBlock.FontSizeProperty, "NagiTextLabel");
             label.SetResourceReference(TextBlock.ForegroundProperty, "NagiInkBrush");

@@ -64,14 +64,26 @@ namespace Nagi.Core
         private static readonly NagiScreen[] SectionOrder =
             { NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Trophies, NagiScreen.Store, NagiScreen.Activity };
 
-        public static string Name(NagiScreen screen) => Words.Say(EnglishName(screen));
+        public static string Name(NagiScreen screen) => Words.Say(SectionKey(screen));
 
-        private static string EnglishName(NagiScreen screen) => screen == NagiScreen.Trophies ? "Achievements" : screen.ToString();
+        private static string SectionKey(NagiScreen screen)
+        {
+            switch (screen)
+            {
+                case NagiScreen.Home: return "NagiCoreTextHome";
+                case NagiScreen.Library: return "NagiCoreTextLibrary";
+                case NagiScreen.Friends: return "NagiCoreTextFriends";
+                case NagiScreen.Trophies: return "NagiCoreTextAchievements";
+                case NagiScreen.Store: return "NagiCoreTextStore";
+                case NagiScreen.Activity: return "NagiCoreTextActivity";
+                default: return screen.ToString();
+            }
+        }
 
         public TopBar(ResourceDictionary resources, LiveState live, Dispatcher dispatcher)
         {
             this.live = live;
-            Sections = SectionOrder.Select(screen => new SectionItem(screen, EnglishName(screen), picked => Picked?.Invoke(picked))).ToList();
+            Sections = SectionOrder.Select(screen => new SectionItem(screen, SectionKey(screen), picked => Picked?.Invoke(picked))).ToList();
             ResourceWriter.Set(resources, "NagiSections", Sections);
             ResourceWriter.Set(resources, "NagiUserInitial", InitialOf(Environment.UserName));
             ResourceWriter.Set(resources, "NagiFriendsPillOpen", new ActionCommand(() => Picked?.Invoke(NagiScreen.Friends)));

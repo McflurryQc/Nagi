@@ -236,7 +236,7 @@ namespace Nagi.Core
         public void RefreshMeta(DateTime now) =>
             Meta = MetaText.For(Game.Playtime, Local(Game.LastActivity), Local(Game.Added), now);
 
-        public string MainActionEnglish => HomeActions.MainLabelEnglish(Game.IsRunning || Game.IsLaunching, Game.IsInstalled);
+        public string MainActionKey => HomeActions.MainLabelKey(Game.IsRunning || Game.IsLaunching, Game.IsInstalled);
 
         public void RefreshAction() => MainAction = HomeActions.MainLabel(Game.IsRunning || Game.IsLaunching, Game.IsInstalled);
 
@@ -299,7 +299,7 @@ namespace Nagi.Core
             Func<int> countGames, Action<ShelfTab> pick)
         {
             Key = key;
-            Label = Words.Say(label);
+            Label = label;
             EmptyMessage = Words.Say(emptyMessage);
             Games = games;
             CountGames = countGames;
@@ -352,9 +352,9 @@ namespace Nagi.Core
             }
         }
 
-        public static string MainLabel(bool running, bool installed) => Words.Say(MainLabelEnglish(running, installed));
+        public static string MainLabel(bool running, bool installed) => Words.Say(MainLabelKey(running, installed));
 
-        internal static string MainLabelEnglish(bool running, bool installed) => running ? "Resume" : installed ? "Play" : "Install";
+        internal static string MainLabelKey(bool running, bool installed) => running ? "NagiCoreTextResume" : installed ? "NagiCoreTextPlay" : "NagiCoreTextInstall";
 
         public static HomeAction? ForShelfInput(NagiInput input)
         {

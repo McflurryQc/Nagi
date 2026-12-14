@@ -26,7 +26,7 @@ namespace Nagi.Core
         public Guid? ProfileId { get; set; }
 
         [ScriptIgnore]
-        public string Label => string.IsNullOrWhiteSpace(Name) ? Words.Say("Unnamed device") : Name;
+        public string Label => string.IsNullOrWhiteSpace(Name) ? Words.Say("NagiCoreTextUnnamedDevice") : Name;
     }
 
     public sealed class StreamDeviceStore

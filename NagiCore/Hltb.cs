@@ -147,12 +147,23 @@ namespace Nagi.Core
             if (times == null || mode == HltbTimes.Off) return null;
             var parts = Parts(times, mode).Where(p => p.Key > 0).ToList();
             if (parts.Count == 0) return null;
-            var label = parts.Count == 1 && mode != HltbTimes.Completionist && parts[0].Value == "main" ? Words.Say("main story") : string.Join(" · ", parts.Select(p => Words.Say(p.Value)));
+            var label = parts.Count == 1 && mode != HltbTimes.Completionist && parts[0].Value == "main" ? Words.Say("NagiCoreTextMainStory") : string.Join(" · ", parts.Select(p => BeatPart(p.Value)));
             var largest = parts.Max(p => p.Key);
             return new HltbShown(string.Join(" · ", parts.Select(p => Number(p.Key))) + " h", label, Math.Min(1.0, (double)playedSeconds / largest));
         }
 
         // Whole hours from 10 h up, half hours below, never less than a half.
+        private static string BeatPart(string part)
+        {
+            switch (part)
+            {
+                case "main": return Words.Say("NagiCoreTextMain");
+                case "extras": return Words.Say("NagiCoreTextExtrasPart");
+                case "completionist": return Words.Say("NagiCoreTextCompletionistPart");
+                default: return part;
+            }
+        }
+
         public static string Number(long seconds)
         {
             var hours = seconds / 3600.0;

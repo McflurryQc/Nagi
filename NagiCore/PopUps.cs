@@ -260,8 +260,8 @@ namespace Nagi.Core
             var game = kind == FriendActivityKind.Game ? await NameSoon(friend) : null;
             var face = new FriendFace(friend, steam.Avatars);
             var line = kind == FriendActivityKind.Game
-                ? Words.Say("Playing {0}", game ?? Words.Say("a game"))
-                : Words.Say("Is online");
+                ? Words.Say("NagiCoreTextPlaying0", game ?? Words.Say("NagiCoreTextAGame"))
+                : Words.Say("NagiCoreTextIsOnline");
             var shown = popUps.Show(new PopUp(friend.SteamId + ":" + kind, face, face.Name, line));
             NagiLog.Info("Pop-ups: a friend " + (kind == FriendActivityKind.Game ? "started a game" : "came online") + (shown ? "" : ", not shown: Nagi is not in front"));
         }
@@ -270,10 +270,10 @@ namespace Nagi.Core
         {
             if (!settings().FriendMessagePopUps || steam.Chat.OnScreen == message.Friend) return;
             var friend = steam.Friends.List().FirstOrDefault(f => f.SteamId == message.Friend)
-                ?? new SteamFriend { SteamId = message.Friend, Name = Words.Say("Steam user") };
+                ?? new SteamFriend { SteamId = message.Friend, Name = Words.Say("NagiCoreTextSteamUser") };
             var face = new FriendFace(friend, steam.Avatars);
             var id = message.Friend;
-            var shown = popUps.Show(new PopUp(id + ":message", face, face.Name, SteamRules.Preview(message.Text, 60), PadButton.L3, "Reply",
+            var shown = popUps.Show(new PopUp(id + ":message", face, face.Name, SteamRules.Preview(message.Text, 60), PadButton.L3, "NagiCoreTextReply",
                 () => OpenChat?.Invoke(id)));
             NagiLog.Info("Pop-ups: a message" + (shown ? "" : ", not shown: Nagi is not in front"));
         }

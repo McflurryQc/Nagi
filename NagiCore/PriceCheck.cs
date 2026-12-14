@@ -49,14 +49,16 @@ namespace Nagi.Core
             return (int)Math.Round((steam - other) * 100 / steam, MidpointRounding.AwayFromZero);
         }
 
-        public static string English(PriceVerdict verdict)
+        public static string English(PriceVerdict verdict) => Words.English(LabelKey(verdict));
+
+        internal static string LabelKey(PriceVerdict verdict)
         {
             switch (verdict)
             {
-                case PriceVerdict.CheaperElsewhere: return "Cheaper elsewhere";
-                case PriceVerdict.HistoricalLow: return "Historical low";
-                case PriceVerdict.GoodPrice: return "Good price";
-                case PriceVerdict.WaitForSale: return "Wait for a sale";
+                case PriceVerdict.CheaperElsewhere: return "NagiCoreTextCheaperElsewhere";
+                case PriceVerdict.HistoricalLow: return "NagiCoreTextHistoricalLow";
+                case PriceVerdict.GoodPrice: return "NagiCoreTextGoodPrice";
+                case PriceVerdict.WaitForSale: return "NagiCoreTextWaitForASale";
                 default: return null;
             }
         }

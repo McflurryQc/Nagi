@@ -139,32 +139,32 @@ namespace Nagi.Core
         private string note;
         private string openError;
 
-        public string Title => Words.Say("Activity");
+        public string Title => Words.Say("NagiCoreTextActivity");
         public string Summary
         {
             get
             {
                 var count = history?.GamesPlayed ?? 0;
                 if (count == 0) return null;
-                if (count == 1) return Words.Say("1 game played in the last 30 days");
+                if (count == 1) return Words.Say("NagiCoreText1GamePlayedInTheLast30Days");
                 var number = count.ToString("N0", Words.Culture);
-                return Words.Say("{0} games played in the last 30 days", number);
+                return Words.Say("NagiCoreText0GamesPlayedInTheLast30Days", number);
             }
         }
         public Visibility SummaryVisibility => history?.GamesPlayed > 0 ? Visibility.Visible : Visibility.Collapsed;
-        public string WeekLabel => Words.Say("last 7 days");
-        public string MonthLabel => Words.Say("last 30 days");
+        public string WeekLabel => Words.Say("NagiCoreTextLast7Days");
+        public string MonthLabel => Words.Say("NagiCoreTextLast30Days");
         public IReadOnlyList<ActivityShelf> Shelves { get; } = new[]
         {
-            new ActivityShelf(Words.Say("This week")),
-            new ActivityShelf(Words.Say("Most played · Last 30 days")),
-            new ActivityShelf(Words.Say("Most played · All time"))
+            new ActivityShelf(Words.Say("NagiCoreTextThisWeek")),
+            new ActivityShelf(Words.Say("NagiCoreTextMostPlayedLast30Days")),
+            new ActivityShelf(Words.Say("NagiCoreTextMostPlayedAllTime"))
         };
         public IReadOnlyList<ActivityShelf> Rows => Shelves;
         public IReadOnlyList<ActivityList> Lists { get; } = new[]
         {
-            new ActivityList(Words.Say("Recent sessions")),
-            new ActivityList(Words.Say("Longest sessions"))
+            new ActivityList(Words.Say("NagiCoreTextRecentSessions")),
+            new ActivityList(Words.Say("NagiCoreTextLongestSessions"))
         };
 
         internal ActivityShelf[] AvailableRows { get; private set; } = Array.Empty<ActivityShelf>();
@@ -223,11 +223,11 @@ namespace Nagi.Core
             openError = null;
             switch (snapshot?.State)
             {
-                case ActivityHistoryState.MissingAddon: note = Words.Say("Install GameActivity to see your session history."); break;
-                case ActivityHistoryState.Unreadable: note = Words.Say("Could not read your session history."); break;
-                case ActivityHistoryState.Incomplete: note = Words.Say("Some session history could not be read."); break;
-                case ActivityHistoryState.Ready: note = Sessions.Count == 0 ? Words.Say("No sessions in the last 30 days.") : null; break;
-                default: note = Words.Say("Reading session history…"); break;
+                case ActivityHistoryState.MissingAddon: note = Words.Say("NagiCoreTextInstallGameActivityToSeeYourSessionHistory"); break;
+                case ActivityHistoryState.Unreadable: note = Words.Say("NagiCoreTextCouldNotReadYourSessionHistory"); break;
+                case ActivityHistoryState.Incomplete: note = Words.Say("NagiCoreTextSomeSessionHistoryCouldNotBeRead"); break;
+                case ActivityHistoryState.Ready: note = Sessions.Count == 0 ? Words.Say("NagiCoreTextNoSessionsInTheLast30Days") : null; break;
+                default: note = Words.Say("NagiCoreTextReadingSessionHistory"); break;
             }
 
             Notify(null);
@@ -321,12 +321,12 @@ namespace Nagi.Core
 
         public void OpenFailed()
         {
-            openError = Words.Say("Could not open this game's page.");
+            openError = Words.Say("NagiCoreTextCouldNotOpenThisGamesPage");
             Notify(nameof(Note));
             Notify(nameof(NoteVisibility));
         }
 
-        private static string Duration(ulong seconds) => seconds == 0 ? Words.Say("{0} min", 0) : MetaText.Duration(seconds);
+        private static string Duration(ulong seconds) => seconds == 0 ? Words.Say("NagiCoreTextMinutes", 0) : MetaText.Duration(seconds);
     }
 
     public sealed class ActivityScreen : IDisposable

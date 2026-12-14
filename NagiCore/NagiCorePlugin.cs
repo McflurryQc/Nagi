@@ -70,7 +70,7 @@ namespace Nagi.Core
         private void Start(IPlayniteAPI api)
         {
             NagiLog.StartSession(GetType().Assembly.GetName().Version.ToString(3));
-            Words.Use(Words.LanguageFor(api.ApplicationSettings.Language));
+            Words.Use(Words.LanguageFor(api.ApplicationSettings.Language), api.Resources.GetString);
             NagiLog.Info($"Language: {Words.Language} (Playnite: {api.ApplicationSettings.Language})");
             DataDir = GetPluginUserDataPath();
             Directory.CreateDirectory(DataDir);
@@ -107,7 +107,6 @@ namespace Nagi.Core
 
             app.Dispatcher.Invoke(() =>
             {
-                TranslateTheme(app);
                 var live = new LiveState();
                 ResourceWriter.Set(app.Resources, "NagiLive", live);
                 appearance = new AppearancePublisher(app.Resources, palettes);
@@ -137,7 +136,7 @@ namespace Nagi.Core
                     () => steam.SignedIn && steam.Connection.SteamId != 0 ? steam.Connection.SteamId.ToString() : null, app.Dispatcher);
                 steam.UseProfileFolder(Path.GetDirectoryName(Settings.FilePath));
                 var settingsScreen = new SettingsScreen(live, Settings, motion, palettes, version, keys.SourceFor,
-                    () => steam.SignedIn ? Words.Say("Signed in as {0}", steam.Connection.Login.AccountName) : null,
+                    () => steam.SignedIn ? Words.Say("NagiCoreTextSignedInAs0", steam.Connection.Login.AccountName) : null,
                     purpose => purpose == SecretPurpose.GgDeals ? prices.KeyRefused : purpose == SecretPurpose.IsThereAnyDeal && shops.KeyRefused,
                     streams);
                 var displaySettings = Settings.Current;
@@ -154,7 +153,7 @@ namespace Nagi.Core
                 settingsScreen.ThemesRequested += themesScreen.Open;
                 themesScreen.LeftSettings += settingsScreen.Close;
                 var keyEntry = new SquareKeyEntry(api, Settings, steamGridDb, settingsScreen);
-                var keyRow = settingsScreen.Row("SteamGridDB key");
+                var keyRow = settingsScreen.Row("NagiCoreTextSteamGridDBKey");
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
                 UseStoreKeys(api, app, settingsScreen);
                 page = new GamePage(api, app.Resources, live, motion, running, () => Settings.Current, screenshotSources, storePictures);
@@ -301,10 +300,10 @@ namespace Nagi.Core
             Input.Listen(popUps.Handle, popUps.Owns);
             steam.Chat.Changed += () => topBar.ShowUnread(steam.SignedIn ? steam.Chat.UnreadFriends : 0);
 
-            var accountRow = settingsScreen.Row("Steam account");
+            var accountRow = settingsScreen.Row("NagiCoreTextSteamAccount");
             if (accountRow != null)
             {
-                accountRow.ActionLabel = () => steam.SignedIn ? "Sign out" : "Sign in";
+                accountRow.ActionLabel = () => steam.SignedIn ? "NagiCoreTextSignOut" : "NagiCoreTextSignIn";
                 accountRow.Open = () =>
                 {
                     if (!steam.SignedIn)
@@ -313,8 +312,8 @@ namespace Nagi.Core
                         return;
                     }
 
-                    var answer = api.Dialogs.ShowMessage(Words.Say("Sign out of Steam? Nagi forgets this login and Steam ends it."),
-                        Words.Say("Steam account"), MessageBoxButton.YesNo);
+                    var answer = api.Dialogs.ShowMessage(Words.Say("NagiCoreTextSteamSignOutConfirmation"),
+                        Words.Say("NagiCoreTextSteamAccount"), MessageBoxButton.YesNo);
                     if (answer == MessageBoxResult.Yes) steam.Connection.SignOut();
                 };
             }
@@ -341,7 +340,7 @@ namespace Nagi.Core
                 pictures, () => Settings.Current.StoreCountry, () => steam != null && steam.SignedIn,
                 new StoreWishlist(steam.Connection), counts, Input,
                 prices, shops, () => Settings.Current.KeyshopPrices);
-            store.Page.WishlistRefused += () => popUps?.Show(new PopUp("store:wishlist", null, Words.Say("Wishlist"), Words.Say("Steam didn't change your wishlist")));
+            store.Page.WishlistRefused += () => popUps?.Show(new PopUp("store:wishlist", null, Words.Say("NagiCoreTextWishlist"), Words.Say("NagiCoreTextSteamDidntChangeYourWishlist")));
             store.Page.TrailerRequested += trailer.OpenStream;
             steam.Connection.LoginChanged += () => app.Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -372,10 +371,10 @@ namespace Nagi.Core
         // Cancel is the default and B's answer, so a stray A never trusts a certificate.
         private static bool TrustCertificate(IPlayniteAPI api, string fingerprint)
         {
-            var cancel = new MessageBoxOption(Words.Say("Cancel"), true, true);
-            var trust = new MessageBoxOption(Words.Say("Trust"));
-            var answer = api.Dialogs.ShowMessage(Words.Say("Windows does not trust Vibepollo's certificate. Trust it only if this SHA-256 fingerprint matches your Vibepollo certificate:") +
-                Environment.NewLine + Environment.NewLine + fingerprint, Words.Say("Vibepollo certificate"), MessageBoxImage.Warning,
+            var cancel = new MessageBoxOption(Words.Say("NagiCoreTextCancel"), true, true);
+            var trust = new MessageBoxOption(Words.Say("NagiCoreTextTrust"));
+            var answer = api.Dialogs.ShowMessage(Words.Say("NagiCoreTextVibepolloCertificatePrompt") +
+                Environment.NewLine + Environment.NewLine + fingerprint, Words.Say("NagiCoreTextVibepolloCertificate"), MessageBoxImage.Warning,
                 new List<MessageBoxOption> { cancel, trust });
             return answer == trust;
         }
@@ -383,13 +382,13 @@ namespace Nagi.Core
         private void UseStoreKeys(IPlayniteAPI api, Application app, SettingsScreen settingsScreen)
         {
             var entry = new StoreKeyEntry(api, Settings, settingsScreen);
-            var ggRow = settingsScreen.Row("GG.deals key");
-            var itadRow = settingsScreen.Row("IsThereAnyDeal key");
+            var ggRow = settingsScreen.Row("NagiCoreTextGGDealsKey");
+            var itadRow = settingsScreen.Row("NagiCoreTextIsThereAnyDealKey");
             var gg = new StoreKeyService("GG.deals",
-                Words.Say("Your free API key from gg.deals (Settings > API). It stays on this PC, sealed for your Windows account."), SecretPurpose.GgDeals,
+                Words.Say("NagiCoreTextYourFreeAPIKeyFromGgDealsSettingsAPIItStaysOn"), SecretPurpose.GgDeals,
                 key => prices.CheckKey(key, StoreCurrencies.For(Settings.Current.StoreCountry, StoreCurrencies.WindowsRegion()).Country), (s, v) => s.GgDealsKey = v);
             var itad = new StoreKeyService("IsThereAnyDeal",
-                Words.Say("Your free API key from isthereanydeal.com (Settings > API). It stays on this PC, sealed for your Windows account."),
+                Words.Say("NagiCoreTextYourFreeAPIKeyFromIsthereanydealComSettingsAPIItStaysOn"),
                 SecretPurpose.IsThereAnyDeal, key => shops.CheckKey(key), (s, v) => s.IsThereAnyDealKey = v);
             if (ggRow != null) ggRow.Open = () => entry.Ask(ggRow, gg);
             if (itadRow != null) itadRow.Open = () => entry.Ask(itadRow, itad);
@@ -420,20 +419,12 @@ namespace Nagi.Core
             NagiLog.Info($"Appearance: palette {palette?.Id ?? "none"} (asked {settings.Palette}), accent {(settings.Accent.Length > 0 ? settings.Accent : "from palette")}, corners {settings.Corners}, glass {(glass.Enabled ? "blurred" : "solid")} in {watch.ElapsedMilliseconds} ms (resources {resourcesMs}, glass {glassMs})");
         }
 
-        private static void TranslateTheme(Application app)
-        {
-            if (Words.Language == "en") return;
-            var said = Words.TranslateTheme(app.Resources);
-            if (said > 0) NagiLog.Info($"Language: {said} theme words translated");
-        }
-
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
         {
             if (glass == null) return;
             Application.Current.Dispatcher.BeginInvoke(new Action(() =>
             {
                 glass.AdoptExisting();
-                TranslateTheme(Application.Current);
                 motion.AdoptExisting();
                 motion.UseDisplay(Application.Current.MainWindow);
                 hints.ClaimPlaynitePrompts();

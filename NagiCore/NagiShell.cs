@@ -337,7 +337,7 @@ namespace Nagi.Core
             settings.Attach(window);
             themes.Attach(window);
             quickMenu.Attach(window, playnite);
-            page.Attach(window, playnite, addons, () => Current == NagiScreen.Friends ? Words.Say("Library") : TopBar.Name(Current));
+            page.Attach(window, playnite, addons, () => Current == NagiScreen.Friends ? Words.Say("NagiCoreTextLibrary") : TopBar.Name(Current));
             runningView.Attach(window, playnite);
             sessionCard.Attach(window, addons);
             Trailer?.Attach(window);

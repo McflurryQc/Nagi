@@ -135,10 +135,10 @@ namespace Nagi.Core
         {
             switch (tier)
             {
-                case "UltraRare": return Words.Say("Ultra rare");
-                case "Rare": return Words.Say("Rare");
-                case "Uncommon": return Words.Say("Uncommon");
-                case "Common": return Words.Say("Common");
+                case "UltraRare": return Words.Say("NagiCoreTextUltraRare");
+                case "Rare": return Words.Say("NagiCoreTextRare");
+                case "Uncommon": return Words.Say("NagiCoreTextUncommon");
+                case "Common": return Words.Say("NagiCoreTextCommon");
                 default: return "";
             }
         }
@@ -148,7 +148,7 @@ namespace Nagi.Core
             var tier = TierWord(trophy.Tier);
             if (!trophy.Rarity.HasValue) return tier;
             var value = trophy.Rarity.Value;
-            var percent = Words.Say("{0}%", value < 10 ? value.ToString("0.0", Words.Culture) : Math.Round(value).ToString("0", Words.Culture));
+            var percent = Words.Say("NagiCoreTextPercent", value < 10 ? value.ToString("0.0", Words.Culture) : Math.Round(value).ToString("0", Words.Culture));
             return tier.Length > 0 ? tier + " · " + percent : percent;
         }
     }

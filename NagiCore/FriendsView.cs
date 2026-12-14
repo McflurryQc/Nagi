@@ -17,7 +17,7 @@ namespace Nagi.Core
         public FriendFace(SteamFriend friend, SteamPictures avatars, FriendRing? ring = null)
         {
             SteamId = friend.SteamId;
-            Name = friend.Name ?? Words.Say("Steam friend");
+            Name = friend.Name ?? Words.Say("NagiCoreTextSteamFriend");
             Letter = TopBar.InitialOf(Name);
             Ring = ring ?? RingOf(friend);
             AvatarUrl = friend.AvatarUrl;
@@ -85,7 +85,7 @@ namespace Nagi.Core
             var more = friends.Count - visible.Count;
             if (current != null && current.MoreCount == more && current.Faces.Count == visible.Count &&
                 current.Faces.Zip(visible, (face, friend) => face.SteamId == friend.Friend.SteamId && face.Ring == GameRing(friend)
-                    && face.AvatarUrl == friend.Friend.AvatarUrl && face.Name == (friend.Friend.Name ?? Words.Say("Steam friend"))).All(matches => matches))
+                    && face.AvatarUrl == friend.Friend.AvatarUrl && face.Name == (friend.Friend.Name ?? Words.Say("NagiCoreTextSteamFriend"))).All(matches => matches))
                 return current;
 
             return new FriendsGlance(visible.Select(friend => new FriendFace(friend.Friend, avatars, GameRing(friend))).ToList(), more);
@@ -114,37 +114,37 @@ namespace Nagi.Core
         public static string CardLine(FriendOfGame friend)
         {
             var total = Hours(friend.TotalMinutes);
-            if (friend.PlayingNow) return total == null ? Words.Say("In-game now") : Words.Say("In-game now · {0} total", total);
-            return total == null ? Words.Say("Played lately") : Words.Say("Played lately · {0} total", total);
+            if (friend.PlayingNow) return total == null ? Words.Say("NagiCoreTextInGameNow") : Words.Say("NagiCoreTextInGameNow0Total", total);
+            return total == null ? Words.Say("NagiCoreTextPlayedLately") : Words.Say("NagiCoreTextPlayedLately0Total", total);
         }
 
         // The name Steam sent, else the first of the given sources that knows the app.
         public static string GameName(SteamFriend friend, params Func<uint, string>[] sources) =>
             friend.GameName ?? (friend.AppId == 0 ? null : sources.Select(source => source(friend.AppId)).FirstOrDefault(name => name != null));
 
-        public static string CardTitle(int count) => Words.Say("FRIENDS WHO PLAY IT · {0}", count);
+        public static string CardTitle(int count) => Words.Say("NagiCoreTextFRIENDSWHOPLAYIT0", count);
 
         public static string Hours(int minutes)
         {
             if (minutes <= 0) return null;
-            if (minutes < 60) return Words.Say("{0} min", minutes);
+            if (minutes < 60) return Words.Say("NagiCoreTextMinutes", minutes);
             var hours = minutes / 60.0;
-            return Words.Say("{0} h", hours < 10 ? Math.Round(hours, 1).ToString("0.#", Words.Culture) : Math.Round(hours).ToString("0", Words.Culture));
+            return Words.Say("NagiCoreTextHours", hours < 10 ? Math.Round(hours, 1).ToString("0.#", Words.Culture) : Math.Round(hours).ToString("0", Words.Culture));
         }
 
         public static string StateLine(SteamFriend friend, DateTime now)
         {
             if (!friend.StateKnown) return null;
-            if (friend.InGame) return friend.GameName ?? Words.Say("In a game");
+            if (friend.InGame) return friend.GameName ?? Words.Say("NagiCoreTextInAGame");
             switch (friend.State)
             {
-                case FriendState.Online: return Words.Say("Online");
-                case FriendState.Away: return Words.Say("Away");
-                case FriendState.Busy: return Words.Say("Busy");
+                case FriendState.Online: return Words.Say("NagiCoreTextOnline");
+                case FriendState.Away: return Words.Say("NagiCoreTextAway");
+                case FriendState.Busy: return Words.Say("NagiCoreTextBusy");
             }
 
             var offline = OfflineLine(friend, now);
-            return offline == null ? Words.Say("Offline") : Words.Say("Last online {0}", offline);
+            return offline == null ? Words.Say("NagiCoreTextOffline") : Words.Say("NagiCoreTextLastOnline0", offline);
         }
 
         public static string OfflineLine(SteamFriend friend, DateTime now) =>
@@ -154,7 +154,7 @@ namespace Nagi.Core
         {
             var online = friends.Count(f => f.IsOnline);
             var inGame = friends.Count(f => f.InGame);
-            return inGame == 0 ? Words.Say("{0} online", online) : Words.Say("{0} online · {1} in game", online, inGame);
+            return inGame == 0 ? Words.Say("NagiCoreText0Online", online) : Words.Say("NagiCoreText0Online1InGame", online, inGame);
         }
     }
 

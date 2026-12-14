@@ -39,13 +39,13 @@ namespace Nagi.Core
 
         public StoreSearchModel()
         {
-            Results = new StoreRowView(new StoreRow { Key = "search", Title = Words.Say("Results") });
+            Results = new StoreRowView(new StoreRow { Key = "search", Title = Words.Say("NagiCoreTextResults") });
             Rows = new[] { Results };
         }
 
-        public string Title => Words.Say("Search");
-        public string Placeholder => Words.Say("Search Steam's store");
-        public IReadOnlyList<ChatKey> Keys { get; } = ChatKeyboard.Build("Search");
+        public string Title => Words.Say("NagiCoreTextSearch");
+        public string Placeholder => Words.Say("NagiCoreTextSearchSteamsStore");
+        public IReadOnlyList<ChatKey> Keys { get; } = ChatKeyboard.Build("NagiCoreTextSearch");
         public StoreRowView Results { get; }
         public IReadOnlyList<StoreRowView> Rows { get; }
 
@@ -281,8 +281,8 @@ namespace Nagi.Core
                 dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (!IsOpen || !pause.Latest(ask)) return;
-                    if (page == null) Show(new List<StoreGame>(), Words.Say("Steam's search can't be reached right now"));
-                    else Show(page.Games, page.Games.Count == 0 ? Words.Say("No games found") : null);
+                    if (page == null) Show(new List<StoreGame>(), Words.Say("NagiCoreTextSteamsSearchCantBeReachedRightNow"));
+                    else Show(page.Games, page.Games.Count == 0 ? Words.Say("NagiCoreTextNoGamesFound") : null);
                     NagiLog.Info("Store: search answered, " + (page == null ? "unreachable" : page.Games.Count + " games"));
                 }));
             });

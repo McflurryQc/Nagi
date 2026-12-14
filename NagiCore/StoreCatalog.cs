@@ -13,11 +13,12 @@ namespace Nagi.Core
     {
         public StoreGenre(string name, int tag)
         {
-            Name = name;
+            LabelKey = name;
             Tag = tag;
         }
 
-        public string Name { get; }
+        public string Name => Words.English(LabelKey);
+        internal string LabelKey { get; }
 
         public int Tag { get; }
     }
@@ -51,13 +52,27 @@ namespace Nagi.Core
         // Steam's tag ids (store.steampowered.com/tagdata/populartags).
         public static readonly StoreGenre[] Genres =
         {
-            new StoreGenre("Action", 19), new StoreGenre("Adventure", 21), new StoreGenre("RPG", 122), new StoreGenre("Strategy", 9),
-            new StoreGenre("Simulation", 599), new StoreGenre("Shooter", 1774), new StoreGenre("Open world", 1695), new StoreGenre("Survival", 1662),
-            new StoreGenre("Horror", 1667), new StoreGenre("Story rich", 1742), new StoreGenre("Co-op", 1685), new StoreGenre("Roguelike", 1716),
-            new StoreGenre("Souls-like", 29482), new StoreGenre("Metroidvania", 1628), new StoreGenre("Platformer", 1625), new StoreGenre("Puzzle", 1664),
-            new StoreGenre("Racing", 699), new StoreGenre("Sports", 701), new StoreGenre("Fighting", 1743), new StoreGenre("City builder", 4328),
-            new StoreGenre("Cozy", 97376), new StoreGenre("Indie", 492)
+            new StoreGenre("NagiCoreTextAction", 19), new StoreGenre("NagiCoreTextAdventure", 21), new StoreGenre("NagiCoreTextRPG", 122), new StoreGenre("NagiCoreTextStrategy", 9),
+            new StoreGenre("NagiCoreTextSimulation", 599), new StoreGenre("NagiCoreTextShooter", 1774), new StoreGenre("NagiCoreTextOpenWorld", 1695), new StoreGenre("NagiCoreTextSurvival", 1662),
+            new StoreGenre("NagiCoreTextHorror", 1667), new StoreGenre("NagiCoreTextStoryRich", 1742), new StoreGenre("NagiCoreTextCoOp", 1685), new StoreGenre("NagiCoreTextRoguelike", 1716),
+            new StoreGenre("NagiCoreTextSoulsLike", 29482), new StoreGenre("NagiCoreTextMetroidvania", 1628), new StoreGenre("NagiCoreTextPlatformer", 1625), new StoreGenre("NagiCoreTextPuzzle", 1664),
+            new StoreGenre("NagiCoreTextRacing", 699), new StoreGenre("NagiCoreTextSports", 701), new StoreGenre("NagiCoreTextFighting", 1743), new StoreGenre("NagiCoreTextCityBuilder", 4328),
+            new StoreGenre("NagiCoreTextCozy", 97376), new StoreGenre("NagiCoreTextIndie", 492)
         };
+
+        public static string Label(string tab)
+        {
+            switch (tab)
+            {
+                case Featured: return Words.Say("NagiCoreTextFeatured");
+                case "Deals": return Words.Say("NagiCoreTextDeals");
+                case TopAndNew: return Words.Say("NagiCoreTextTopNew");
+                case "Genres": return Words.Say("NagiCoreTextGenres");
+                case "Free": return Words.Say("NagiCoreTextFree");
+                case Wishlist: return Words.Say("NagiCoreTextWishlist");
+                default: return tab;
+            }
+        }
 
         public static IReadOnlyList<string> Offered(bool signedIn) => signedIn ? All : All.Where(t => t != Wishlist).ToArray();
 
@@ -66,38 +81,38 @@ namespace Nagi.Core
             switch (tab)
             {
                 case Featured:
-                    var featured = new List<StoreRow> { Special("featured", "Daily deal & specials", StoreRowKind.Featured), OnSale() };
-                    featured.AddRange((forYou ?? new StoreGenre[0]).Take(3).Select(g => Genre(g, Words.Say("For you: {0}", Words.Say(g.Name)), "foryou:")));
+                    var featured = new List<StoreRow> { Special("featured", "NagiCoreTextDailyDealSpecials", StoreRowKind.Featured), OnSale() };
+                    featured.AddRange((forYou ?? new StoreGenre[0]).Take(3).Select(g => Genre(g, Words.Say("NagiCoreTextForYou0", Words.Say(g.LabelKey)), "foryou:")));
                     featured.AddRange(new[] { TopSellers(), NewReleases() });
                     return featured;
                 case "Deals":
                     return new List<StoreRow>
                     {
                         OnSale(),
-                        Search("deep", "Deep discounts", "specials=1", g => g.Discount >= 75),
-                        Search("salereviews", "Best reviewed on sale", "specials=1", g => g.ReviewPercent >= 90 && g.Reviews >= 2000),
-                        Search("cheap", Words.Say("Under {0}", currency.Cheap), "specials=1", g => g.PriceCents > 0 && g.PriceCents <= currency.CheapCents, false)
+                        Search("deep", "NagiCoreTextDeepDiscounts", "specials=1", g => g.Discount >= 75),
+                        Search("salereviews", "NagiCoreTextBestReviewedOnSale", "specials=1", g => g.ReviewPercent >= 90 && g.Reviews >= 2000),
+                        Search("cheap", Words.Say("NagiCoreTextUnder0", currency.Cheap), "specials=1", g => g.PriceCents > 0 && g.PriceCents <= currency.CheapCents, false)
                     };
                 case TopAndNew:
                     return new List<StoreRow> { TopSellers(), MostPlayed(), TopRated(), NewReleases(), Upcoming() };
                 case "Genres":
-                    return Genres.Select(g => Genre(g, Words.Say(g.Name), "tag:")).ToList();
+                    return Genres.Select(g => Genre(g, Words.Say(g.LabelKey), "tag:")).ToList();
                 case "Free":
-                    return new List<StoreRow> { Special("freekeep", "Free to keep", StoreRowKind.FreeToKeep), FreeToPlay() };
+                    return new List<StoreRow> { Special("freekeep", "NagiCoreTextFreeToKeep", StoreRowKind.FreeToKeep), FreeToPlay() };
                 case Wishlist:
-                    return new List<StoreRow> { Special("wishsale", "Your wishlist on sale", StoreRowKind.WishlistSale), Special("wish", "Your wishlist", StoreRowKind.Wishlist) };
+                    return new List<StoreRow> { Special("wishsale", "NagiCoreTextYourWishlistOnSale", StoreRowKind.WishlistSale), Special("wish", "NagiCoreTextYourWishlist", StoreRowKind.Wishlist) };
                 default:
                     return new List<StoreRow>();
             }
         }
 
-        private static StoreRow OnSale() => Search("sale", "On sale", "specials=1");
-        private static StoreRow TopSellers() => Search("top", "Top sellers", "filter=topsellers");
-        private static StoreRow TopRated() => Search("toprated", "Top rated", "filter=topsellers", g => g.ReviewPercent >= 90 && g.Reviews >= 5000);
-        private static StoreRow NewReleases() => Search("new", "New releases", "filter=popularnew&sort_by=Released_DESC");
-        private static StoreRow Upcoming() => Search("soon", "Popular upcoming", "filter=popularcomingsoon");
-        private static StoreRow FreeToPlay() => Search("f2p", "Free to play", "tags=113");
-        private static StoreRow MostPlayed() => Special("mostplayed", "Most played", StoreRowKind.MostPlayed);
+        private static StoreRow OnSale() => Search("sale", "NagiCoreTextOnSale", "specials=1");
+        private static StoreRow TopSellers() => Search("top", "NagiCoreTextTopSellers", "filter=topsellers");
+        private static StoreRow TopRated() => Search("toprated", "NagiCoreTextTopRated", "filter=topsellers", g => g.ReviewPercent >= 90 && g.Reviews >= 5000);
+        private static StoreRow NewReleases() => Search("new", "NagiCoreTextNewReleases", "filter=popularnew&sort_by=Released_DESC");
+        private static StoreRow Upcoming() => Search("soon", "NagiCoreTextPopularUpcoming", "filter=popularcomingsoon");
+        private static StoreRow FreeToPlay() => Search("f2p", "NagiCoreTextFreeToPlay", "tags=113");
+        private static StoreRow MostPlayed() => Special("mostplayed", "NagiCoreTextMostPlayed", StoreRowKind.MostPlayed);
 
         private static StoreRow Genre(StoreGenre genre, string title, string prefix) =>
             new StoreRow { Key = prefix + genre.Tag, Title = title, Kind = StoreRowKind.Search, Query = "filter=topsellers&tags=" + genre.Tag, IsGenre = true };
@@ -245,19 +260,22 @@ namespace Nagi.Core
         public StoreCurrency(string country, string countryName, string code, string currencyName, long cheapCents)
         {
             Country = country;
-            CountryName = countryName;
+            countryNameKey = countryName;
             Code = code;
-            CurrencyName = currencyName;
+            currencyNameKey = currencyName;
             CheapCents = cheapCents;
         }
 
         public string Country { get; }
-        public string CountryName { get; }
+        private readonly string countryNameKey;
+        private readonly string currencyNameKey;
+
+        public string CountryName => Words.English(countryNameKey);
         public string Code { get; }
-        public string CurrencyName { get; }
+        public string CurrencyName => Words.English(currencyNameKey);
         public long CheapCents { get; }
 
-        public string Label => Words.Say(CountryName) + " · " + Words.Say(CurrencyName);
+        public string Label => Words.Say(countryNameKey) + " · " + Words.Say(currencyNameKey);
 
         public string Cheap => (CheapCents / 100m).ToString("0.##", Words.Culture) + " " + Code;
     }
@@ -267,26 +285,26 @@ namespace Nagi.Core
     {
         public static readonly StoreCurrency[] All =
         {
-            C("US", "United States", "USD", "US dollar", 1000), C("CA", "Canada", "CAD", "Canadian dollar", 1300),
-            C("GB", "United Kingdom", "GBP", "British pound", 900), C("FR", "France", "EUR", "Euro", 1000), C("DE", "Germany", "EUR", "Euro", 1000),
-            C("ES", "Spain", "EUR", "Euro", 1000), C("IT", "Italy", "EUR", "Euro", 1000), C("NL", "Netherlands", "EUR", "Euro", 1000),
-            C("BE", "Belgium", "EUR", "Euro", 1000), C("AT", "Austria", "EUR", "Euro", 1000), C("PT", "Portugal", "EUR", "Euro", 1000),
-            C("IE", "Ireland", "EUR", "Euro", 1000), C("FI", "Finland", "EUR", "Euro", 1000), C("PL", "Poland", "PLN", "Polish złoty", 4000),
-            C("CH", "Switzerland", "CHF", "Swiss franc", 900), C("NO", "Norway", "NOK", "Norwegian krone", 11000),
-            C("UA", "Ukraine", "UAH", "Ukrainian hryvnia", 40000), C("KZ", "Kazakhstan", "KZT", "Kazakhstani tenge", 500000),
-            C("AU", "Australia", "AUD", "Australian dollar", 1500), C("NZ", "New Zealand", "NZD", "New Zealand dollar", 1600),
-            C("JP", "Japan", "JPY", "Japanese yen", 150000), C("KR", "South Korea", "KRW", "South Korean won", 1300000),
-            C("CN", "China", "CNY", "Chinese yuan", 7000), C("HK", "Hong Kong", "HKD", "Hong Kong dollar", 7800),
-            C("TW", "Taiwan", "TWD", "New Taiwan dollar", 32000), C("SG", "Singapore", "SGD", "Singapore dollar", 1300),
-            C("MY", "Malaysia", "MYR", "Malaysian ringgit", 4500), C("TH", "Thailand", "THB", "Thai baht", 35000),
-            C("ID", "Indonesia", "IDR", "Indonesian rupiah", 15000000), C("PH", "Philippines", "PHP", "Philippine peso", 50000),
-            C("VN", "Vietnam", "VND", "Vietnamese dong", 25000000), C("IN", "India", "INR", "Indian rupee", 80000),
-            C("SA", "Saudi Arabia", "SAR", "Saudi riyal", 3700), C("AE", "United Arab Emirates", "AED", "UAE dirham", 3700),
-            C("QA", "Qatar", "QAR", "Qatari riyal", 3600), C("KW", "Kuwait", "KWD", "Kuwaiti dinar", 300),
-            C("IL", "Israel", "ILS", "Israeli shekel", 3700), C("ZA", "South Africa", "ZAR", "South African rand", 18000),
-            C("BR", "Brazil", "BRL", "Brazilian real", 5000), C("MX", "Mexico", "MXN", "Mexican peso", 18000),
-            C("CL", "Chile", "CLP", "Chilean peso", 950000), C("CO", "Colombia", "COP", "Colombian peso", 4000000),
-            C("PE", "Peru", "PEN", "Peruvian sol", 3700)
+            C("US", "NagiCoreTextUnitedStates", "USD", "NagiCoreTextUSDollar", 1000), C("CA", "NagiCoreTextCanada", "CAD", "NagiCoreTextCanadianDollar", 1300),
+            C("GB", "NagiCoreTextUnitedKingdom", "GBP", "NagiCoreTextBritishPound", 900), C("FR", "NagiCoreTextFrance", "EUR", "NagiCoreTextEuro", 1000), C("DE", "NagiCoreTextGermany", "EUR", "NagiCoreTextEuro", 1000),
+            C("ES", "NagiCoreTextSpain", "EUR", "NagiCoreTextEuro", 1000), C("IT", "NagiCoreTextItaly", "EUR", "NagiCoreTextEuro", 1000), C("NL", "NagiCoreTextNetherlands", "EUR", "NagiCoreTextEuro", 1000),
+            C("BE", "NagiCoreTextBelgium", "EUR", "NagiCoreTextEuro", 1000), C("AT", "NagiCoreTextAustria", "EUR", "NagiCoreTextEuro", 1000), C("PT", "NagiCoreTextPortugal", "EUR", "NagiCoreTextEuro", 1000),
+            C("IE", "NagiCoreTextIreland", "EUR", "NagiCoreTextEuro", 1000), C("FI", "NagiCoreTextFinland", "EUR", "NagiCoreTextEuro", 1000), C("PL", "NagiCoreTextPoland", "PLN", "NagiCoreTextPolishZOty", 4000),
+            C("CH", "NagiCoreTextSwitzerland", "CHF", "NagiCoreTextSwissFranc", 900), C("NO", "NagiCoreTextNorway", "NOK", "NagiCoreTextNorwegianKrone", 11000),
+            C("UA", "NagiCoreTextUkraine", "UAH", "NagiCoreTextUkrainianHryvnia", 40000), C("KZ", "NagiCoreTextKazakhstan", "KZT", "NagiCoreTextKazakhstaniTenge", 500000),
+            C("AU", "NagiCoreTextAustralia", "AUD", "NagiCoreTextAustralianDollar", 1500), C("NZ", "NagiCoreTextNewZealand", "NZD", "NagiCoreTextNewZealandDollar", 1600),
+            C("JP", "NagiCoreTextJapan", "JPY", "NagiCoreTextJapaneseYen", 150000), C("KR", "NagiCoreTextSouthKorea", "KRW", "NagiCoreTextSouthKoreanWon", 1300000),
+            C("CN", "NagiCoreTextChina", "CNY", "NagiCoreTextChineseYuan", 7000), C("HK", "NagiCoreTextHongKong", "HKD", "NagiCoreTextHongKongDollar", 7800),
+            C("TW", "NagiCoreTextTaiwan", "TWD", "NagiCoreTextNewTaiwanDollar", 32000), C("SG", "NagiCoreTextSingapore", "SGD", "NagiCoreTextSingaporeDollar", 1300),
+            C("MY", "NagiCoreTextMalaysia", "MYR", "NagiCoreTextMalaysianRinggit", 4500), C("TH", "NagiCoreTextThailand", "THB", "NagiCoreTextThaiBaht", 35000),
+            C("ID", "NagiCoreTextIndonesia", "IDR", "NagiCoreTextIndonesianRupiah", 15000000), C("PH", "NagiCoreTextPhilippines", "PHP", "NagiCoreTextPhilippinePeso", 50000),
+            C("VN", "NagiCoreTextVietnam", "VND", "NagiCoreTextVietnameseDong", 25000000), C("IN", "NagiCoreTextIndia", "INR", "NagiCoreTextIndianRupee", 80000),
+            C("SA", "NagiCoreTextSaudiArabia", "SAR", "NagiCoreTextSaudiRiyal", 3700), C("AE", "NagiCoreTextUnitedArabEmirates", "AED", "NagiCoreTextUAEDirham", 3700),
+            C("QA", "NagiCoreTextQatar", "QAR", "NagiCoreTextQatariRiyal", 3600), C("KW", "NagiCoreTextKuwait", "KWD", "NagiCoreTextKuwaitiDinar", 300),
+            C("IL", "NagiCoreTextIsrael", "ILS", "NagiCoreTextIsraeliShekel", 3700), C("ZA", "NagiCoreTextSouthAfrica", "ZAR", "NagiCoreTextSouthAfricanRand", 18000),
+            C("BR", "NagiCoreTextBrazil", "BRL", "NagiCoreTextBrazilianReal", 5000), C("MX", "NagiCoreTextMexico", "MXN", "NagiCoreTextMexicanPeso", 18000),
+            C("CL", "NagiCoreTextChile", "CLP", "NagiCoreTextChileanPeso", 950000), C("CO", "NagiCoreTextColombia", "COP", "NagiCoreTextColombianPeso", 4000000),
+            C("PE", "NagiCoreTextPeru", "PEN", "NagiCoreTextPeruvianSol", 3700)
         };
 
         public static StoreCurrency For(string chosen, string region)

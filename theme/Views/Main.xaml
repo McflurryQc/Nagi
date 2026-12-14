@@ -4902,7 +4902,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <Control Style="{DynamicResource NagiMarkStyle}" Width="28" Height="28"
                                              VerticalAlignment="Center" Margin="-12,0,8,0" />
-                                    <TextBlock Text="{DynamicResource NagiTextCoreNeeded}"
+                                    <TextBlock Text="{DynamicResource NagiSayCoreNeeded}"
                                                Foreground="{DynamicResource NagiInkBrush}"
                                                Style="{DynamicResource NagiLabelText}" VerticalAlignment="Center" />
                                 </StackPanel>

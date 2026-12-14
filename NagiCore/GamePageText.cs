@@ -24,18 +24,18 @@ namespace Nagi.Core
 
         public static string For(bool installed, ulong? sizeBytes)
         {
-            if (!installed) return Words.Say("Not installed");
+            if (!installed) return Words.Say("NagiCoreTextNotInstalled");
             var size = Size(sizeBytes);
-            return size == null ? Words.Mean("Installed", "game") : Words.Say("Installed · {0}", size);
+            return size == null ? Words.Say("NagiCoreTextGameStatusInstalled") : Words.Say("NagiCoreTextInstalled0", size);
         }
 
         public static string Size(ulong? bytes)
         {
             if (!(bytes > 0)) return null;
             var gigabytes = bytes.Value / Gigabyte;
-            if (gigabytes < 1) return Words.Say("{0} MB", Words.Number(Math.Max(1, Math.Round(bytes.Value / Megabyte, MidpointRounding.AwayFromZero)), "0"));
-            if (gigabytes < 10) return Words.Say("{0} GB", Words.Number(Math.Round(gigabytes, 1, MidpointRounding.AwayFromZero), "0.#"));
-            return Words.Say("{0} GB", Words.Number(Math.Round(gigabytes, MidpointRounding.AwayFromZero), "0"));
+            if (gigabytes < 1) return Words.Say("NagiCoreText0MB", Words.Number(Math.Max(1, Math.Round(bytes.Value / Megabyte, MidpointRounding.AwayFromZero)), "0"));
+            if (gigabytes < 10) return Words.Say("NagiCoreText0GB", Words.Number(Math.Round(gigabytes, 1, MidpointRounding.AwayFromZero), "0.#"));
+            return Words.Say("NagiCoreText0GB", Words.Number(Math.Round(gigabytes, MidpointRounding.AwayFromZero), "0"));
         }
     }
 
@@ -84,10 +84,10 @@ namespace Nagi.Core
         public static List<GameFact> Card(GameFactSource source)
         {
             var facts = new List<GameFact>();
-            Add(facts, "Developer", Join(source.Developers, 2, ", "));
-            Add(facts, "Publisher", Join(source.Publishers, 2, ", "));
-            Add(facts, "Released", Date(source.Released));
-            Add(facts, "Genres", Join(source.Genres, 3, " · "));
+            Add(facts, "NagiCoreTextDeveloper", Join(source.Developers, 2, ", "));
+            Add(facts, "NagiCoreTextPublisher", Join(source.Publishers, 2, ", "));
+            Add(facts, "NagiCoreTextReleased", Date(source.Released));
+            Add(facts, "NagiCoreTextGenres", Join(source.Genres, 3, " · "));
             return facts;
         }
 
@@ -95,13 +95,13 @@ namespace Nagi.Core
         public static List<GameFact> About(GameFactSource source)
         {
             var facts = new List<GameFact>();
-            Add(facts, "Developers", Join(source.Developers, int.MaxValue, ", "));
-            Add(facts, "Publishers", Join(source.Publishers, int.MaxValue, ", "));
-            Add(facts, "Released", Date(source.Released));
-            Add(facts, "Genres", Join(source.Genres, int.MaxValue, " · "));
-            Add(facts, "Features", Join(source.Features, int.MaxValue, " · "));
-            Add(facts, "Platforms", Join(source.Platforms, int.MaxValue, ", "));
-            Add(facts, "Library", source.Library);
+            Add(facts, "NagiCoreTextDevelopers", Join(source.Developers, int.MaxValue, ", "));
+            Add(facts, "NagiCoreTextPublishers", Join(source.Publishers, int.MaxValue, ", "));
+            Add(facts, "NagiCoreTextReleased", Date(source.Released));
+            Add(facts, "NagiCoreTextGenres", Join(source.Genres, int.MaxValue, " · "));
+            Add(facts, "NagiCoreTextFeatures", Join(source.Features, int.MaxValue, " · "));
+            Add(facts, "NagiCoreTextPlatforms", Join(source.Platforms, int.MaxValue, ", "));
+            Add(facts, "NagiCoreTextLibrary", source.Library);
             return facts;
         }
 
@@ -112,7 +112,7 @@ namespace Nagi.Core
             {
                 var first = new DateTime(known.Year, month, 1);
                 if (known.Day is int day && day >= 1 && day <= DateTime.DaysInMonth(known.Year, month))
-                    return new DateTime(known.Year, month, day).ToString(Words.Say("MMMM d, yyyy"), Words.Culture);
+                    return new DateTime(known.Year, month, day).ToString(Words.Say("NagiCoreTextFullDate"), Words.Culture);
                 return first.ToString("MMMM yyyy", Words.Culture);
             }
 
@@ -172,21 +172,21 @@ namespace Nagi.Core
             if (times == null || mode == HltbTimes.Off) return null;
             var parts = new[]
             {
-                new { Seconds = times.MainStory, Label = "Main story", Passed = "main", Goal = "finish the main story" },
-                new { Seconds = times.MainExtras, Label = "+ Extras", Passed = "extras", Goal = "finish Extras" },
-                new { Seconds = times.Completionist, Label = "Completionist", Passed = "completionist", Goal = "100%" }
+                new { Seconds = times.MainStory, Label = "NagiCoreTextMainStoryLabel", Passed = "NagiCoreTextMain", Goal = "NagiCoreTextFinishTheMainStory" },
+                new { Seconds = times.MainExtras, Label = "NagiCoreTextExtras", Passed = "NagiCoreTextExtrasPart", Goal = "NagiCoreTextFinishExtras" },
+                new { Seconds = times.Completionist, Label = "NagiCoreTextCompletionist", Passed = "NagiCoreTextCompletionistPart", Goal = "100%" }
             }.Where(p => p.Seconds > 0).OrderBy(p => p.Seconds).ToList();
             if (parts.Count == 0) return null;
 
             double largest = parts[parts.Count - 1].Seconds;
-            var shown = parts.Select(p => new BeatTime(Words.Say("{0} h", HltbText.Number(p.Seconds)), Words.Say(p.Label), p.Seconds / largest)).ToList();
+            var shown = parts.Select(p => new BeatTime(Words.Say("NagiCoreTextHours", HltbText.Number(p.Seconds)), Words.Say(p.Label), p.Seconds / largest)).ToList();
             if (playedSeconds == 0) return new BeatCard(shown, 0, null, null);
 
             var passed = parts.LastOrDefault(p => (ulong)p.Seconds <= playedSeconds);
             var played = HltbText.Number((long)playedSeconds);
-            var you = passed == null ? Words.Say("You: {0} h", played) : Words.Say("You: {0} h · past {1}", played, Words.Say(passed.Passed));
+            var you = passed == null ? Words.Say("NagiCoreTextYou0H", played) : Words.Say("NagiCoreTextYou0HPast1", played, Words.Say(passed.Passed));
             var ahead = parts.FirstOrDefault(p => (ulong)p.Seconds > playedSeconds);
-            var next = ahead == null ? Words.Say("Past every time") : Words.Say("≈ {0} h to {1}", HltbText.Number(ahead.Seconds - (long)playedSeconds), Words.Say(ahead.Goal));
+            var next = ahead == null ? Words.Say("NagiCoreTextPastEveryTime") : Words.Say("NagiCoreTextAboutHoursToGoal", HltbText.Number(ahead.Seconds - (long)playedSeconds), Words.Say(ahead.Goal));
             return new BeatCard(shown, Math.Min(1.0, playedSeconds / largest), you, next);
         }
     }
@@ -204,11 +204,11 @@ namespace Nagi.Core
         {
             switch (tab)
             {
-                case GamePageTab.Overview: return Words.Say("Overview");
-                case GamePageTab.About: return Words.Say("About");
-                case GamePageTab.Trophies: return Words.Say("Achievements");
-                case GamePageTab.Captures: return Words.Say("Captures");
-                case GamePageTab.Timeline: return Words.Say("Timeline");
+                case GamePageTab.Overview: return Words.Say("NagiCoreTextOverview");
+                case GamePageTab.About: return Words.Say("NagiCoreTextAbout");
+                case GamePageTab.Trophies: return Words.Say("NagiCoreTextAchievements");
+                case GamePageTab.Captures: return Words.Say("NagiCoreTextCaptures");
+                case GamePageTab.Timeline: return Words.Say("NagiCoreTextTimeline");
                 default: throw new ArgumentOutOfRangeException(nameof(tab));
             }
         }

@@ -48,7 +48,7 @@ namespace Nagi.Core
         public const int LeaveUp = -2;
         private static readonly string[] Rows = { "1234567890", "qwertyuiop", "asdfghjkl'", "zxcvbnm,.?" };
 
-        public static List<ChatKey> Build(string submit = "Send")
+        public static List<ChatKey> Build(string submit = "NagiCoreTextSend")
         {
             var keys = new List<ChatKey>();
             for (var row = 0; row < Rows.Length; row++)
@@ -59,7 +59,7 @@ namespace Nagi.Core
             var last = Rows.Length;
             keys.Add(new ChatKey("⇧", ChatKeyKind.Caps, last, 0, 2));
             keys.Add(new ChatKey("!", ChatKeyKind.Text, last, 2, 1));
-            keys.Add(new ChatKey(Words.Say("Space"), ChatKeyKind.Space, last, 3, 4));
+            keys.Add(new ChatKey(Words.Say("NagiCoreTextSpace"), ChatKeyKind.Space, last, 3, 4));
             keys.Add(new ChatKey("⌫", ChatKeyKind.Erase, last, 7, 1));
             keys.Add(new ChatKey(Words.Say(submit), ChatKeyKind.Send, last, 8, 2));
             return keys;
@@ -159,7 +159,7 @@ namespace Nagi.Core
         public bool NewBelow { get => newBelow; set => Set(ref newBelow, value); }
         public IReadOnlyList<ChatReply> Replies { get; } = ChatText.Replies.Select(r => new ChatReply(Words.Say(r))).ToList();
         public IReadOnlyList<ChatKey> Keys { get; } = ChatKeyboard.Build();
-        public string Placeholder => Words.Say("Write a message");
+        public string Placeholder => Words.Say("NagiCoreTextWriteAMessage");
 
         public string Draft
         {
@@ -178,15 +178,15 @@ namespace Nagi.Core
 
     public static class ChatText
     {
-        public static readonly string[] Replies = { "On my way!", "Give me 5 minutes", "Sounds good!", "Can't right now, later?", "GG!", "brb" };
+        public static readonly string[] Replies = { "NagiCoreTextOnMyWay", "NagiCoreTextGiveMe5Minutes", "NagiCoreTextSoundsGood", "NagiCoreTextCantRightNowLater", "NagiCoreTextGG", "NagiCoreTextBrb" };
 
         public static string When(DateTime utc, DateTime now)
         {
             var local = utc.ToLocalTime();
             var time = local.ToString("t", Words.Culture);
             if (local.Date == now.Date) return time;
-            if (local.Date == now.Date.AddDays(-1)) return Words.Say("Yesterday {0}", time);
-            return local.ToString(Words.Say("MMM d"), Words.Culture) + " " + time;
+            if (local.Date == now.Date.AddDays(-1)) return Words.Say("NagiCoreTextYesterday0", time);
+            return local.ToString(Words.Say("NagiCoreTextShortMonthAndDay"), Words.Culture) + " " + time;
         }
     }
 
@@ -511,7 +511,7 @@ namespace Nagi.Core
                 row.Text = m.Text;
                 row.Sending = m.State == ChatSendState.Sending;
                 row.Failed = m.State == ChatSendState.Failed;
-                row.Time = row.Sending ? Words.Say("Sending…") : row.Failed ? Words.Say("Not sent") : ChatText.When(m.At, now);
+                row.Time = row.Sending ? Words.Say("NagiCoreTextSending") : row.Failed ? Words.Say("NagiCoreTextNotSent") : ChatText.When(m.At, now);
                 return row;
             }).ToList();
             var newest = messages.Count == 0 ? 0 : messages.Max(m => m.Id);
@@ -521,10 +521,10 @@ namespace Nagi.Core
             if (arrived && fromBottom > 1) model.NewBelow = true;
             rowIndex = Math.Min(rowIndex, Math.Max(0, rows.Count - 1));
             var state = steam.Chat.HistoryState(friend);
-            model.Status = state == ChatHistoryState.Loading || state == ChatHistoryState.NotAsked ? (rows.Count == 0 ? Words.Say("Loading messages…") : null)
-                : state == ChatHistoryState.Failed ? Words.Say("Messages couldn't be loaded")
-                : rows.Count == 0 ? Words.Say("No recent messages") : null;
-            model.Notice = steam.Connection.State == SteamState.Reconnecting ? Words.Say("Reconnecting to Steam…") : null;
+            model.Status = state == ChatHistoryState.Loading || state == ChatHistoryState.NotAsked ? (rows.Count == 0 ? Words.Say("NagiCoreTextLoadingMessages") : null)
+                : state == ChatHistoryState.Failed ? Words.Say("NagiCoreTextMessagesCouldntBeLoaded")
+                : rows.Count == 0 ? Words.Say("NagiCoreTextNoRecentMessages") : null;
+            model.Notice = steam.Connection.State == SteamState.Reconnecting ? Words.Say("NagiCoreTextReconnectingToSteam") : null;
             KeepScroll();
             ShowFocus();
         }
@@ -533,7 +533,7 @@ namespace Nagi.Core
         {
             var found = steam.Friends.List().FirstOrDefault(f => f.SteamId == friend);
             if (found != null && found.InGame) found.GameName = names.GameNameOf(found);
-            var shown = found ?? new SteamFriend { SteamId = friend, Name = Words.Say("Steam user") };
+            var shown = found ?? new SteamFriend { SteamId = friend, Name = Words.Say("NagiCoreTextSteamUser") };
             if (model.Face == null || model.Face.SteamId != friend || model.Face.Ring != FriendFace.RingOf(shown))
                 model.Face = new FriendFace(shown, steam.Avatars);
             model.Name = shown.Name;

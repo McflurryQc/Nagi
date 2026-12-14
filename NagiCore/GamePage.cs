@@ -151,7 +151,7 @@ namespace Nagi.Core
             {
                 var trophies = Info.Trophies;
                 if (trophies == null) return null;
-                return trophies.IsComplete ? Words.Say("All unlocked") : Words.Say("{0}% unlocked", Math.Floor(trophies.Fraction * 100));
+                return trophies.IsComplete ? Words.Say("NagiCoreTextAllUnlocked") : Words.Say("NagiCoreText0Unlocked", Math.Floor(trophies.Fraction * 100));
             }
         }
 
@@ -283,7 +283,7 @@ namespace Nagi.Core
             : model?.Screenshots.Zone == GamePageZone.Shots ? HintPlace.GamePageShot
             : HintPlace.GamePage;
 
-        public string ActionLabel => model?.Screenshots.TrailerFocused == true ? "Trailer"
+        public string ActionLabel => model?.Screenshots.TrailerFocused == true ? "NagiCoreTextTrailer"
             : actionIndex == 0 ? model?.Info.MainAction : HintSets.GameSettings;
 
 

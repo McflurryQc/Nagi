@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <sys:String x:Key="NagiSayAchievements">Succès</sys:String>
+    <sys:String x:Key="NagiSayBack">Retour</sys:String>
+    <sys:String x:Key="NagiSayChooseAvatar">Choisir un avatar</sys:String>
+    <sys:String x:Key="NagiSayCoreNeeded">Installez l’extension Nagi Core pour accéder à l’accueil, aux paramètres Nagi et aux autres fonctionnalités.</sys:String>
+    <sys:String x:Key="NagiSayDetails">Détails</sys:String>
+    <sys:String x:Key="NagiSayGameSettings">Paramètres du jeu</sys:String>
+    <sys:String x:Key="NagiSayHome">Accueil</sys:String>
+    <sys:String x:Key="NagiSayHowLongToBeat">HOW LONG TO BEAT</sys:String>
+    <sys:String x:Key="NagiSayInYourLibrary">Dans votre bibliothèque</sys:String>
+    <sys:String x:Key="NagiSayLibrary">Bibliothèque</sys:String>
+    <sys:String x:Key="NagiSayLoading">Chargement…</sys:String>
+    <sys:String x:Key="NagiSayName">Nom</sys:String>
+    <sys:String x:Key="NagiSayNewMessageBelow">Nouveau message plus bas</sys:String>
+    <sys:String x:Key="NagiSayNewTrophies">Nouveaux succès</sys:String>
+    <sys:String x:Key="NagiSayNextTrack">Piste suivante</sys:String>
+    <sys:String x:Key="NagiSayNoDescription">Aucune description</sys:String>
+    <sys:String x:Key="NagiSayOnline">En ligne</sys:String>
+    <sys:String x:Key="NagiSayPause">Pause</sys:String>
+    <sys:String x:Key="NagiSayPlay">Jouer</sys:String>
+    <sys:String x:Key="NagiSayPlayAgain">Rejouer</sys:String>
+    <sys:String x:Key="NagiSayPlayingNow">en jeu</sys:String>
+    <sys:String x:Key="NagiSayPreviousTrack">Piste précédente</sys:String>
+    <sys:String x:Key="NagiSayProfileFailed">Le profil n'a pas pu être chargé.</sys:String>
+    <sys:String x:Key="NagiSayProfileKeeps">Chaque profil garde son apparence et ses favoris</sys:String>
+    <sys:String x:Key="NagiSayProfilePrivate">Ce profil est privé</sys:String>
+    <sys:String x:Key="NagiSayQuickReplies">RÉPONSES RAPIDES</sys:String>
+    <sys:String x:Key="NagiSayRecentGames">DEUX DERNIÈRES SEMAINES</sys:String>
+    <sys:String x:Key="NagiSayRemoveProfileNote">Son apparence et ses favoris sont supprimés. Le temps de jeu reste avec les jeux.</sys:String>
+    <sys:String x:Key="NagiSaySignInNote">Steam pourrait vous écrire au sujet d'une connexion depuis un nouvel appareil. C'est celle-ci.</sys:String>
+    <sys:String x:Key="NagiSaySignInTitle">Se connecter à Steam</sys:String>
+    <sys:String x:Key="NagiSaySortBy">TRIER PAR</sys:String>
+    <sys:String x:Key="NagiSaySteam">Steam</sys:String>
+    <sys:String x:Key="NagiSayThanks">Merci</sys:String>
+    <sys:String x:Key="NagiSayThemePreviewNote">Déplacez-vous pour prévisualiser un thème, choisissez-en un, puis personnalisez-le.</sys:String>
+    <sys:String x:Key="NagiSayTotal">Total</sys:String>
+    <sys:String x:Key="NagiSayTrailer">Bande-annonce</sys:String>
+    <sys:String x:Key="NagiSayTrophies">SUCCÈS</sys:String>
+    <sys:String x:Key="NagiSayWhoIsPlaying">Qui joue?</sys:String>
+    <sys:String x:Key="NagiSayYouPlayed">VOUS AVEZ JOUÉ</sys:String>
+</ResourceDictionary>

@@ -36,7 +36,7 @@ namespace Nagi.Core
             }
         }
 
-        public string Detail => Updating ? Words.Say("Updating…") : Words.Say("Find new and removed games");
+        public string Detail => Updating ? Words.Say("NagiCoreTextUpdating") : Words.Say("NagiCoreTextFindNewAndRemovedGames");
 
         public async Task Start()
         {

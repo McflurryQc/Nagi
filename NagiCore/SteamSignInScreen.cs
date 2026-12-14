@@ -88,7 +88,7 @@ namespace Nagi.Core
             signIn?.Cancel();
             model.Code = null;
             model.Failed = false;
-            model.Status = Words.Say("Asking Steam for a code…");
+            model.Status = Words.Say("NagiCoreTextAskingSteamForACode");
             signIn = new SteamSignIn(steam.Connection.Login);
             signIn.Changed += Follow;
             signIn.Start();
@@ -102,10 +102,10 @@ namespace Nagi.Core
             {
                 case SteamSignIn.States.Waiting:
                     model.Code = Picture(which.ChallengeUrl);
-                    model.Status = Words.Say("Scan the code with the Steam app on your phone");
+                    model.Status = Words.Say("NagiCoreTextScanTheCodeWithTheSteamAppOnYourPhone");
                     break;
                 case SteamSignIn.States.Scanned:
-                    model.Status = Words.Say("Approve the sign-in in the Steam app");
+                    model.Status = Words.Say("NagiCoreTextApproveTheSignInInTheSteamApp");
                     break;
                 case SteamSignIn.States.Approved:
                     Close(true);
@@ -113,12 +113,12 @@ namespace Nagi.Core
                 case SteamSignIn.States.Ended:
                     model.Code = null;
                     model.Failed = true;
-                    model.Status = Words.Say("The code was denied or expired");
+                    model.Status = Words.Say("NagiCoreTextTheCodeWasDeniedOrExpired");
                     break;
                 case SteamSignIn.States.Unreachable:
                     model.Code = null;
                     model.Failed = true;
-                    model.Status = Words.Say("Steam can't be reached right now");
+                    model.Status = Words.Say("NagiCoreTextSteamCantBeReachedRightNow");
                     break;
             }
 

@@ -36,9 +36,9 @@ namespace Nagi.Core
         public string DiscountText { get; }
         public bool HasDiscount => DiscountText != null;
         public bool InLibrary { get => inLibrary; set => Set(ref inLibrary, value); }
-        public string InLibraryText => Words.Say("In library");
+        public string InLibraryText => Words.Say("NagiCoreTextInLibrary");
         public bool IsHistoricalLow { get => isHistoricalLow; set => Set(ref isHistoricalLow, value); }
-        public string HistoricalLowText => Words.Say("Historical low");
+        public string HistoricalLowText => Words.Say("NagiCoreTextHistoricalLow");
         public ImageSource Picture { get => picture; set => Set(ref picture, value); }
         public bool IsFocused { get => isFocused; set => Set(ref isFocused, value); }
     }
@@ -62,7 +62,7 @@ namespace Nagi.Core
         public StoreTabItem(string name)
         {
             Name = name;
-            Text = Words.Say(name);
+            Text = StoreTabs.Label(name);
         }
 
         public string Name { get; }
@@ -82,7 +82,7 @@ namespace Nagi.Core
         private StoreSearchModel search;
         private StoreAllPricesModel allPrices;
 
-        public string Title => Words.Say("Store");
+        public string Title => Words.Say("NagiCoreTextStore");
         public IReadOnlyList<StoreTabItem> Tabs { get => tabs; set => Set(ref tabs, value); }
         public ObservableCollection<StoreRowView> Rows { get; } = new ObservableCollection<StoreRowView>();
         public string Note { get => note; set => Set(ref note, value); }
@@ -99,15 +99,15 @@ namespace Nagi.Core
     {
         public static string Price(StoreGame game)
         {
-            if (game.IsFree) return Words.Say("Free");
+            if (game.IsFree) return Words.Say("NagiCoreTextFree");
             if (game.Price != null) return game.Price;
-            return string.IsNullOrWhiteSpace(game.Release) ? Words.Say("Coming soon") : game.Release;
+            return string.IsNullOrWhiteSpace(game.Release) ? Words.Say("NagiCoreTextComingSoon") : game.Release;
         }
 
         public static string WishlistSummary(int count) => count == 0 ? null
-            : count == 1 ? Words.Say("1 wishlist game on sale") : Words.Say("{0} wishlist games on sale", count);
+            : count == 1 ? Words.Say("NagiCoreText1WishlistGameOnSale") : Words.Say("NagiCoreText0WishlistGamesOnSale", count);
 
-        public static string Offline(DateTime savedAt) => Words.Say("Offline: prices from {0}", savedAt.ToString(Words.Say("MMMM d, yyyy"), Words.Culture));
+        public static string Offline(DateTime savedAt) => Words.Say("NagiCoreTextOfflinePricesFrom0", savedAt.ToString(Words.Say("NagiCoreTextFullDate"), Words.Culture));
     }
 
     public static class StoreGrid
@@ -309,7 +309,7 @@ namespace Nagi.Core
 
         internal event Action FriendPageClosed;
 
-        private string PageBackLabel => IsFromFriends ? Words.Say("Friends") : Words.Say("Store");
+        private string PageBackLabel => IsFromFriends ? Words.Say("NagiCoreTextFriends") : Words.Say("NagiCoreTextStore");
 
         public StoreModel Model => model;
 
@@ -323,7 +323,7 @@ namespace Nagi.Core
 
         public HintPlace HintPlace => AllPrices.IsOpen ? AllPrices.HintPlace : Page.IsOpen ? Page.HintPlace : Search.IsOpen ? Search.HintPlace : HintPlace.Store;
 
-        public string HintAction => !AllPrices.IsOpen && Page.IsOpen ? Page.HintAction : null;
+        public string HintAction => !AllPrices.IsOpen && Page.IsOpen ? Page.HintActionKey : null;
 
         private string CurrentTab => tabIndex < model.Tabs.Count ? model.Tabs[tabIndex].Name : StoreTabs.Featured;
 
@@ -596,7 +596,7 @@ namespace Nagi.Core
             var shownGeneration = generation;
             if (display)
             {
-                if (rows.All(r => !settled.Contains(r))) model.Note = Words.Say("Loading the store…");
+                if (rows.All(r => !settled.Contains(r))) model.Note = Words.Say("NagiCoreTextLoadingTheStore");
                 Place(tab);
             }
             foreach (var row in rows.Where(r => !settled.Contains(r) && !r.Loaded && !loading.Contains(r)))
@@ -689,7 +689,7 @@ namespace Nagi.Core
 
             var allSettled = rows.All(settled.Contains);
             if (model.Rows.Count > 0) model.Note = null;
-            else if (allSettled) model.Note = rows.Any(r => r.Loaded) ? Words.Say("Nothing here right now") : Words.Say("Steam's store can't be reached right now");
+            else if (allSettled) model.Note = rows.Any(r => r.Loaded) ? Words.Say("NagiCoreTextNothingHereRightNow") : Words.Say("NagiCoreTextSteamsStoreCantBeReachedRightNow");
             var offlineSince = rows.Min(row => row.OfflineSince);
             model.Offline = offlineSince.HasValue ? StoreText.Offline(offlineSince.Value) : null;
             if (!hadRows && model.Rows.Count > 0) ShowFocus();

@@ -118,7 +118,7 @@ namespace Nagi.Core
         private bool showsSection;
         public bool ShowsSection { get => showsSection; internal set => Set(ref showsSection, value); }
 
-        public string SectionTitle => Words.Say("Friends");
+        public string SectionTitle => Words.Say("NagiCoreTextFriends");
         public const int CoverCount = 7;
         public const string NoGameName = "Nagi";
 
@@ -194,7 +194,7 @@ namespace Nagi.Core
             internal set { Set(ref customize, value); Notify(nameof(IsThemeStep)); Notify(nameof(Title)); }
         }
         public bool IsThemeStep => !IsCustomizeStep;
-        public string Title => IsThemeStep ? Words.Say("Choose your theme") : Words.Say("Customize") + " · " + FocusedPalette.Name;
+        public string Title => IsThemeStep ? Words.Say("NagiCoreTextChooseYourTheme") : Words.Say("NagiCoreTextCustomize") + " · " + FocusedPalette.Name;
         private PaletteItem focusedPalette;
         public PaletteItem FocusedPalette { get => focusedPalette; internal set => Set(ref focusedPalette, value); }
         public IReadOnlyList<ThemeTile> FirstTileRow => Tiles.Take(3).ToList();
@@ -232,7 +232,7 @@ namespace Nagi.Core
     public sealed class ThemesScreen
     {
         public const string HostName = "NagiThemesHost";
-        public static readonly string[] TileRows = { "Accent", "Corners", "Motion" };
+        public static readonly string[] TileRows = { "NagiCoreTextAccent", "NagiCoreTextCorners", "NagiCoreTextMotion" };
 
         private readonly LiveState live;
         private readonly SettingsStore store;
@@ -282,12 +282,12 @@ namespace Nagi.Core
             }
 
             var rows = SettingsCatalog.Build(paletteList).SelectMany(g => g.Rows).ToList();
-            tiles = TileRows.Select(label => rows.FirstOrDefault(r => r.Key == label)).Where(r => r != null).Select(r => new ThemeTile(r)).ToList();
-            tiles.Add(new ThemeTile(SettingRow.Choice("Veil", "", s => s.WallpaperVeil, (s, v) => s.WallpaperVeil = v,
-                new SettingOption(WallpaperVeil.Low, "Low"), new SettingOption(WallpaperVeil.Normal, "Normal"),
-                new SettingOption(WallpaperVeil.High, "High"))));
-            tiles.Add(new ThemeTile(SettingRow.Info("Shuffle my wallpapers", "", () => own.Count == 0 ? Words.Say("No pictures yet") :
-                store.Current.ShuffleWallpapers ? Words.Say("On") : Words.Say("Off"))));
+            tiles = TileRows.Select(label => rows.FirstOrDefault(r => r.LabelKey == label)).Where(r => r != null).Select(r => new ThemeTile(r)).ToList();
+            tiles.Add(new ThemeTile(SettingRow.Choice("NagiCoreTextVeil", "", s => s.WallpaperVeil, (s, v) => s.WallpaperVeil = v,
+                new SettingOption(WallpaperVeil.Low, "NagiCoreTextLow"), new SettingOption(WallpaperVeil.Normal, "NagiCoreTextNormal"),
+                new SettingOption(WallpaperVeil.High, "NagiCoreTextHigh"))));
+            tiles.Add(new ThemeTile(SettingRow.Info("NagiCoreTextShuffleMyWallpapers", "", () => own.Count == 0 ? Words.Say("NagiCoreTextNoPicturesYet") :
+                store.Current.ShuffleWallpapers ? Words.Say("NagiCoreTextOn") : Words.Say("NagiCoreTextOff"))));
             for (var i = 0; i < tiles.Count; i++)
             {
                 var at = i;
@@ -337,7 +337,7 @@ namespace Nagi.Core
             trial = store.Current.Clone();
             focus = new ThemesFocus(ThemesMode.List, Math.Max(0, palettes.FindIndex(p => p.Id == store.Current.Palette)), 0);
             var name = profileName?.Invoke();
-            model.Heading = string.IsNullOrWhiteSpace(name) ? Words.Say("Look") : Words.Say("Look · {0}", name);
+            model.Heading = string.IsNullOrWhiteSpace(name) ? Words.Say("NagiCoreTextLook") : Words.Say("NagiCoreTextLook0", name);
             model.Preview = homePreview?.Invoke() ?? ThemePreview.Empty;
             Refresh();
             ShowFocus();
