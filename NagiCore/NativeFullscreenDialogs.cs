@@ -269,6 +269,7 @@ namespace Nagi.Core
                 heading.Margin = new Thickness(8, 0, 8, 16);
                 heading.SetResourceReference(TextBlock.FontSizeProperty, "NagiTextHeading");
                 heading.FontWeight = FontWeights.ExtraBold;
+                heading.TextWrapping = TextWrapping.Wrap;
             }
 
             panel.Child = new StackPanel { Children = { content, actions } };
