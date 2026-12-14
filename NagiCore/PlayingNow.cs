@@ -8,8 +8,7 @@ using Playnite.SDK.Models;
 
 namespace Nagi.Core
 {
-    // What the theme shows: the number while it counts, an invisible text as wide as any number on the way, and whether
-    // a count has arrived (until then the item keeps its space unseen).
+    // The template uses an invisible sizing string to keep the number column steady, including after the animation ends.
     public sealed class PlayingNowShown : Observable
     {
         private string text = "";
@@ -245,18 +244,19 @@ namespace Nagi.Core
         {
             var from = item.HasCount ? item.Value : lastShown;
             lastShown = target;
-            item.HasCount = true;
             if (settings().Motion == MotionStyle.Reduced || Math.Abs(from - target) < 1)
             {
                 counting.Remove(item);
                 Set(item, target);
-                item.Sizing = item.Text;
+                item.Sizing = PlayerCountText.Sizing(target, target);
+                item.HasCount = true;
                 return;
             }
 
-            item.Sizing = PlayerCountText.Sizing((long)from, target);
+            item.Sizing = PlayerCountText.Sizing((long)Math.Round(from), target);
             counting[item] = new Counting { From = from, To = target, Started = DateTime.UtcNow };
             Set(item, from);
+            item.HasCount = true;
             tick.Start();
         }
 
@@ -270,7 +270,6 @@ namespace Nagi.Core
                 Set(pair.Key, c.From + (c.To - c.From) * PlayerCountTargets.Eased(fraction));
                 if (fraction < 1) continue;
                 counting.Remove(pair.Key);
-                pair.Key.Sizing = pair.Key.Text;
             }
 
             if (counting.Count == 0) tick.Stop();
