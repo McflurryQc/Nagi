@@ -5026,6 +5026,73 @@
                                             ContentTemplate="{DynamicResource NagiPopUpTemplate}" Visibility="Collapsed" />
                         </Grid>
 
+                        <Grid x:Name="NagiIdle" Panel.ZIndex="90" Visibility="Collapsed" Opacity="0"
+                              IsHitTestVisible="False" ClipToBounds="True" Background="{DynamicResource NagiBackgroundBrush}">
+                            <Control Template="{DynamicResource NagiWallpaperLayersTemplate}" Focusable="False" />
+                            <Grid>
+                                <Border x:Name="NagiIdleArtA" Background="{DynamicResource NagiBackgroundBrush}" Opacity="0" ClipToBounds="True">
+                                    <Rectangle RenderTransformOrigin="0.5,0.5" />
+                                </Border>
+                                <Border x:Name="NagiIdleArtB" Background="{DynamicResource NagiBackgroundBrush}" Opacity="0" ClipToBounds="True">
+                                    <Rectangle RenderTransformOrigin="0.5,0.5" />
+                                </Border>
+                            </Grid>
+                            <Border x:Name="NagiIdleArtworkShade" Background="{DynamicResource NagiBackgroundBrush}">
+                                <Border.OpacityMask>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="Transparent" Offset="0.42" />
+                                        <GradientStop Color="#D9000000" Offset="0.77" />
+                                        <GradientStop Color="Black" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.OpacityMask>
+                            </Border>
+                            <Grid x:Name="NagiIdleGameLayout" Margin="{DynamicResource NagiScreenMargin}" VerticalAlignment="Bottom"
+                                  TextElement.Foreground="{DynamicResource NagiInkBrush}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="48" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="NagiIdleTitleA" Style="{DynamicResource NagiHeadingText}" Opacity="0"
+                                           VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="NagiIdleTitleB" Style="{DynamicResource NagiHeadingText}" Opacity="0"
+                                           VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis" />
+                                <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                    <Rectangle Style="{DynamicResource NagiBrushMarkStyle}" Width="42" Height="33"
+                                               HorizontalAlignment="Right" Margin="0,0,0,16" />
+                                    <TextBlock x:Name="NagiIdleClock" Style="{DynamicResource NagiDisplayText}"
+                                               Typography.NumeralAlignment="Tabular" TextAlignment="Right" />
+                                    <TextBlock x:Name="NagiIdleDate" Style="{DynamicResource NagiBodyText}" TextAlignment="Right" />
+                                </StackPanel>
+                            </Grid>
+                            <Grid x:Name="NagiIdleWallpaperLayout" Visibility="Collapsed">
+                                <Border Background="{DynamicResource NagiBackgroundBrush}">
+                                    <Border.OpacityMask>
+                                        <RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.46" RadiusY="0.55">
+                                            <GradientStop Color="#DE000000" Offset="0" />
+                                            <GradientStop Color="#B8000000" Offset="0.52" />
+                                            <GradientStop Color="Transparent" Offset="1" />
+                                        </RadialGradientBrush>
+                                    </Border.OpacityMask>
+                                </Border>
+                                <Viewbox StretchDirection="DownOnly" Margin="{DynamicResource NagiScreenMargin}"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <StackPanel TextElement.Foreground="{DynamicResource NagiInkBrush}">
+                                        <Rectangle Style="{DynamicResource NagiBrushMarkStyle}" Width="132" Height="104"
+                                                   HorizontalAlignment="Center" Margin="0,0,0,18" />
+                                        <TextBlock Text="{Binding Text, ElementName=NagiIdleClock}" Style="{DynamicResource NagiDisplayText}"
+                                                   Typography.NumeralAlignment="Tabular" TextAlignment="Center">
+                                            <TextBlock.LayoutTransform>
+                                                <ScaleTransform ScaleX="2" ScaleY="2" />
+                                            </TextBlock.LayoutTransform>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Text, ElementName=NagiIdleDate}" Style="{DynamicResource NagiHeadingText}"
+                                                   TextAlignment="Center" Margin="0,10,0,0" />
+                                    </StackPanel>
+                                </Viewbox>
+                            </Grid>
+                        </Grid>
+
                         <!-- The start-up logo. Nagi Core shows it before the window first draws, fades the lockup in and
                              the whole logo away. -->
                         <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiIntro" Panel.ZIndex="100" Visibility="{Binding Tag.IntroVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
@@ -5064,6 +5131,11 @@
                         </Grid>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger SourceName="NagiIdle" Property="Tag" Value="Wallpaper">
+                            <Setter TargetName="NagiIdleArtworkShade" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="NagiIdleGameLayout" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="NagiIdleWallpaperLayout" Property="Visibility" Value="Visible" />
+                        </Trigger>
                         <DataTrigger Binding="{Binding DataContext.Visible, ElementName=NagiStatusPill}" Value="True">
                             <Setter TargetName="StatusClock" Property="Margin" Value="16,0,0,0" />
                         </DataTrigger>

@@ -805,4 +805,13 @@
     <sys:String x:Key="NagiCoreTextYourWallpapers">Vos fonds d’écran</sys:String>
     <sys:String x:Key="NagiCoreTextYourWishlist">Votre liste de souhaits</sys:String>
     <sys:String x:Key="NagiCoreTextYourWishlistOnSale">Votre liste de souhaits en promotion</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleScreenAfter">Écran de veille après</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleScreenAfterDescription">Afficher l’écran de veille après cette période d’inactivité.</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleScreenStyle">Style de l’écran de veille</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleScreenStyleDescription">Choisir un diaporama d’images de jeux ou le fond d’écran du thème actif.</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleFiveMinutes">5 minutes</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleTenMinutes">10 minutes</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleTwentyMinutes">20 minutes</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleGameArtwork">Images de jeux</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleThemeWallpaper">Fond d’écran du thème</sys:String>
 </ResourceDictionary>

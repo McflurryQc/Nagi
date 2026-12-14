@@ -285,6 +285,7 @@ namespace Nagi.Core
         public StorePageModel Model { get; private set; }
 
         public bool IsOpen => Model != null;
+        internal bool MediaOpen => Model?.Zone == StorePageZone.Viewer;
 
         public StoreMainButton Main { get; private set; }
 

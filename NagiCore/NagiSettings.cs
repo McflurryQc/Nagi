@@ -4,6 +4,10 @@ namespace Nagi.Core
 
     public enum WallpaperVeil { Low, Normal, High }
 
+    public enum IdleDelay { Off = 0, FiveMinutes = 5, TenMinutes = 10, TwentyMinutes = 20 }
+
+    public enum IdleStyle { GameArtwork, ThemeWallpaper }
+
     public enum CoverSize { Small, Medium, Large }
 
     public enum LibrarySort { LastPlayed, NameAscending, NameDescending, RecentlyAdded, MostPlayed, HowLongToBeat }
@@ -35,6 +39,8 @@ namespace Nagi.Core
         public bool Clock { get; set; } = true;
         public bool ControllerBattery { get; set; } = true;
         public bool StartupLogo { get; set; } = true;
+        public IdleDelay IdleScreenAfter { get; set; }
+        public IdleStyle IdleScreenStyle { get; set; }
         public TabSource TabSource { get; set; } = TabSource.Nagi;
         public string DefaultShelf { get; set; } = "JumpBackIn";
         public bool SquareTiles { get; set; }

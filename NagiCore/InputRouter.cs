@@ -42,6 +42,10 @@ namespace Nagi.Core
         private readonly EventInfo controllerChanged;
         private readonly EventHandler<OnControllerButtonStateChangedArgs> onControllerChanged;
         private readonly Dictionary<Key, double> keyCopies = new Dictionary<Key, double>();
+        private readonly HashSet<Key> wakeCopies = new HashSet<Key>();
+        private readonly IdleWakeGesture<PadButton> wakeButtons = new IdleWakeGesture<PadButton>();
+        private readonly IdleWakeGesture<Key> wakeKeys = new IdleWakeGesture<Key>();
+        private readonly IdleWakeGesture<MouseButton> wakeClicks = new IdleWakeGesture<MouseButton>();
         private KeyEventArgs lastControllerArgs;
         private bool lastControllerTaken;
         private bool pointerHidden;
@@ -64,7 +68,7 @@ namespace Nagi.Core
             }
             else NagiLog.Info("Input: Playnite controller identity unavailable for automatic prompts");
             InputManager.Current.PreProcessInput += OnPreProcessInput;
-            if (Application.Current != null) Application.Current.Deactivated += (s, e) => tracker.Forget();
+            if (Application.Current != null) Application.Current.Deactivated += OnDeactivated;
             pads = new XInputWatch((button, down) => dispatcher.BeginInvoke(new Action(() => FromWatch(button, down))));
             pads.Start();
         }
@@ -93,7 +97,10 @@ namespace Nagi.Core
 
         private void FromWatch(PadButton button, bool down)
         {
-            if (button == PadButton.Guide) Route(PadButton.Guide, down, InputSource.Controller);
+            if (button == PadButton.Guide)
+            {
+                if (!wakeButtons.Take(button, down, IdleActivity)) Route(button, down, InputSource.Controller);
+            }
             else if (button == PadButton.B && down) PadBackPressed?.Invoke();
         }
 
@@ -111,12 +118,30 @@ namespace Nagi.Core
 
         internal Window InputWindow { get; set; }
         internal Func<bool> CanHoldView { get; set; }
+        internal Func<bool> IdleActivity { get; set; }
+        internal bool HasHeldButtons => tracker.AnyHeld || wakeButtons.AnyHeld || wakeKeys.AnyHeld || wakeClicks.AnyHeld;
+        internal bool IsTyping => Typing() || TextEntry?.Active == true;
 
         // A modal window of Playnite's takes the releases of the buttons that opened it; they are no longer held.
         public void Forget() => tracker.Forget();
 
+        private void OnDeactivated(object sender, EventArgs args)
+        {
+            tracker.Forget();
+            ClearIdleWake();
+        }
+
+        internal void ClearIdleWake()
+        {
+            wakeButtons.Clear();
+            wakeKeys.Clear();
+            wakeClicks.Clear();
+            wakeCopies.Clear();
+        }
+
         public void Dispose()
         {
+            if (Application.Current != null) Application.Current.Deactivated -= OnDeactivated;
             InputManager.Current.PreProcessInput -= OnPreProcessInput;
             if (onControllerChanged != null) controllerChanged.RemoveEventHandler(controllerManager, onControllerChanged);
             timer.Stop();
@@ -128,7 +153,7 @@ namespace Nagi.Core
             var input = e.StagingItem.Input;
             if (input is MouseEventArgs mouse)
             {
-                ObserveMouse(mouse);
+                if (ObserveMouse(mouse)) e.Cancel();
                 return;
             }
 
@@ -151,14 +176,18 @@ namespace Nagi.Core
                 if (!ReferenceEquals(key, lastControllerArgs))
                 {
                     lastControllerArgs = key;
-                    if (down)
-                    {
-                        var copy = InputPrompts.PlayniteKeyCopy(button);
-                        if (copy != Key.None) keyCopies[copy] = clock.Elapsed.TotalMilliseconds;
-                        if (onControllerChanged == null) PromptInput?.Invoke(ButtonStyle.Xbox);
-                    }
+                    var copy = InputPrompts.PlayniteKeyCopy(button);
+                    if (down && onControllerChanged == null) PromptInput?.Invoke(ButtonStyle.Xbox);
                     if (!otherWindow) HidePointer();
-                    lastControllerTaken = !otherWindow && Route(button, down, InputSource.Controller);
+                    var waking = wakeButtons.Take(button, down, otherWindow ? null : IdleActivity);
+                    if (copy != Key.None && (down || waking))
+                    {
+                        keyCopies[copy] = clock.Elapsed.TotalMilliseconds;
+                        if (waking) wakeCopies.Add(copy);
+                        else wakeCopies.Remove(copy);
+                    }
+
+                    lastControllerTaken = waking || !otherWindow && Route(button, down, InputSource.Controller);
                 }
 
                 return lastControllerTaken;
@@ -168,8 +197,10 @@ namespace Nagi.Core
             if (!preview) return false;
             var pressed = key.Key == Key.System ? key.SystemKey : key.Key;
             var keyDown = key.RoutedEvent == Keyboard.PreviewKeyDownEvent;
-            if (keyDown && pressed != Key.None && !key.IsRepeat && !IsPlayniteKeyCopy(pressed))
-                PromptInput?.Invoke(null);
+            var padCopy = IsPlayniteKeyCopy(pressed);
+            if (padCopy && wakeCopies.Contains(pressed)) return true;
+            if (keyDown && pressed != Key.None && !key.IsRepeat && !padCopy) PromptInput?.Invoke(null);
+            if (pressed != Key.None && !padCopy && wakeKeys.Take(pressed, keyDown, otherWindow ? null : IdleActivity)) return true;
             if (otherWindow || (Typing() && pressed != Key.Escape)) return false;
             var entry = TextEntry;
             if (entry != null && entry.Active) return TakeTyping(entry, pressed, keyDown);
@@ -269,12 +300,15 @@ namespace Nagi.Core
             && GetAsyncKeyState(KeyInterop.VirtualKeyFromKey(key)) >= 0;
 
         // Layout changes raise mouse moves too. Require pointer travel, a click or a scroll.
-        private void ObserveMouse(MouseEventArgs mouse)
+        private bool ObserveMouse(MouseEventArgs mouse)
         {
-            var clickOrScroll = mouse.RoutedEvent == Mouse.PreviewMouseDownEvent || mouse.RoutedEvent == Mouse.PreviewMouseWheelEvent;
-            if (!clickOrScroll && mouse.RoutedEvent != Mouse.PreviewMouseMoveEvent) return;
+            var click = mouse.RoutedEvent == Mouse.PreviewMouseDownEvent;
+            var scroll = mouse.RoutedEvent == Mouse.PreviewMouseWheelEvent;
+            if (mouse.RoutedEvent == Mouse.PreviewMouseUpEvent && mouse is MouseButtonEventArgs released)
+                return wakeClicks.Take(released.ChangedButton, false, null);
+            if (!click && !scroll && mouse.RoutedEvent != Mouse.PreviewMouseMoveEvent) return false;
             var now = PointerOnScreen();
-            if (!clickOrScroll && Math.Abs(now.X - pointerAt.X) <= PointerMoveSlack && Math.Abs(now.Y - pointerAt.Y) <= PointerMoveSlack) return;
+            if (!click && !scroll && Math.Abs(now.X - pointerAt.X) <= PointerMoveSlack && Math.Abs(now.Y - pointerAt.Y) <= PointerMoveSlack) return false;
             pointerAt = now;
             if (pointerHidden)
             {
@@ -282,6 +316,10 @@ namespace Nagi.Core
                 Mouse.OverrideCursor = null;
             }
             PromptInput?.Invoke(null);
+            var activity = InOtherWindow() ? null : IdleActivity;
+            return click && mouse is MouseButtonEventArgs pressed
+                ? wakeClicks.Take(pressed.ChangedButton, true, activity)
+                : activity?.Invoke() == true;
         }
 
         [DllImport("user32.dll")]

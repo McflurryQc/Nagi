@@ -805,4 +805,13 @@
     <sys:String x:Key="NagiCoreTextYourWallpapers">Your wallpapers</sys:String>
     <sys:String x:Key="NagiCoreTextYourWishlist">Your wishlist</sys:String>
     <sys:String x:Key="NagiCoreTextYourWishlistOnSale">Your wishlist on sale</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleScreenAfter">Idle screen after</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleScreenAfterDescription">Show the idle screen after this much time without input.</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleScreenStyle">Idle screen style</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleScreenStyleDescription">Choose a slideshow of game artwork or your active theme wallpaper.</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleFiveMinutes">5 minutes</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleTenMinutes">10 minutes</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleTwentyMinutes">20 minutes</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleGameArtwork">Game artwork</sys:String>
+    <sys:String x:Key="NagiCoreTextIdleThemeWallpaper">Theme wallpaper</sys:String>
 </ResourceDictionary>

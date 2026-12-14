@@ -376,6 +376,7 @@ namespace Nagi.Core
         public event Action FocusMoved;
 
         public bool IsOpen { get; private set; }
+        internal bool IsConfirming => IsOpen && model.Confirming;
 
         public HintPlace HintPlace =>
             ending ? HintPlace.None :
