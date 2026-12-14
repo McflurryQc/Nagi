@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Playnite.SDK.Models;
 
 namespace Nagi.Core
 {
@@ -66,18 +67,17 @@ namespace Nagi.Core
         }
     }
 
-    // Which icon the platform badge shows: the console's for console platforms, the store's for PC games, the PC icon for
-    // PC games from no known store. Simple Icons no longer carries Xbox, Windows or Nintendo, so those games show no badge
-    // and the PC icon is Lucide's monitor.
     public static class PlatformBadge
     {
         public const string PcIcon = "NagiIconMonitor";
 
         private static readonly string[][] Consoles =
         {
-            new[] { "sony_", "NagiPlatformPlaystation" },
-            new[] { "sega_", "NagiPlatformSega" }
+            new[] { "sony_", "NagiPlatformPlaystation", "PlayStation" },
+            new[] { "sega_", "NagiPlatformSega", "Sega" }
         };
+
+        private static readonly Regex SwitchSeparators = new Regex(@"[\s_-]+");
 
         // An empty key is a store Nagi knows but has no icon for.
         private static readonly string[][] Stores =
@@ -96,19 +96,61 @@ namespace Nagi.Core
             new[] { "microsoft store", "" }
         };
 
-        public static string KeyFor(IEnumerable<string> platformSpecIds, string source)
+        public static string KeyFor(IEnumerable<Platform> gamePlatforms, string source, out string name)
         {
-            var platforms = (platformSpecIds ?? Enumerable.Empty<string>()).Where(p => !string.IsNullOrEmpty(p)).ToList();
-            var store = StoreKey(source);
-            if (platforms.Count == 0) return NullIfEmpty(store);
-            foreach (var platform in platforms)
+            var hasPlatformId = false;
+            var storeKey = StoreKey(source);
+            var storeName = string.IsNullOrEmpty(storeKey) ? null : source.Trim();
+            foreach (var platform in gamePlatforms ?? Enumerable.Empty<Platform>())
             {
-                if (platform.StartsWith("pc_", StringComparison.Ordinal)) return store == null ? PcIcon : NullIfEmpty(store);
-                var console = Consoles.FirstOrDefault(c => platform.StartsWith(c[0], StringComparison.Ordinal));
-                if (console != null) return console[1];
+                if (platform == null) continue;
+                var id = platform.SpecificationId ?? "";
+                hasPlatformId |= id.Length > 0;
+
+                var switchName = SwitchName(id) ?? SwitchName(platform.Name);
+                if (switchName != null)
+                {
+                    name = switchName;
+                    return "NagiPlatformSwitch";
+                }
+
+                if (id.StartsWith("pc_", StringComparison.Ordinal))
+                {
+                    if (storeKey != null)
+                    {
+                        name = storeName;
+                        return name == null ? null : storeKey;
+                    }
+                    name = string.IsNullOrWhiteSpace(platform.Name) ? Words.Say("PC") : platform.Name.Trim();
+                    return PcIcon;
+                }
+
+                var console = Consoles.FirstOrDefault(c => id.StartsWith(c[0], StringComparison.Ordinal));
+                if (console != null)
+                {
+                    name = string.IsNullOrWhiteSpace(platform.Name) ? Words.Say(console[2]) : platform.Name.Trim();
+                    return console[1];
+                }
             }
 
-            return null;
+            name = hasPlatformId ? null : storeName;
+            return name == null ? null : storeKey;
+        }
+
+        private static string SwitchName(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return null;
+            switch (SwitchSeparators.Replace(value, "").ToLowerInvariant())
+            {
+                case "switch":
+                case "nintendoswitch":
+                    return Words.Say("Nintendo Switch");
+                case "switch2":
+                case "nintendoswitch2":
+                    return Words.Say("Nintendo Switch 2");
+                default:
+                    return null;
+            }
         }
 
         private static string StoreKey(string source)
@@ -117,7 +159,5 @@ namespace Nagi.Core
             var name = source.Trim().ToLowerInvariant() + " ";
             return Stores.FirstOrDefault(s => name.StartsWith(s[0], StringComparison.Ordinal))?[1];
         }
-
-        private static string NullIfEmpty(string key) => string.IsNullOrEmpty(key) ? null : key;
     }
 }

@@ -17,6 +17,7 @@ namespace Nagi.Core.Tests
         // Phrases that reach Words.Say through a variable, a constant or an enum name rather than a literal in the call.
         private static readonly string[] Indirect =
         {
+            "PlayStation", "Sega",
             "Choose", "Veil", "Shuffle my wallpapers", "Low", "Normal", "High",
             "Wallpaper behind the logo", "Show your wallpaper behind the start-up logo.", "Use",
             "Display game art full screen", "Fill the screen with the selected game's artwork.",

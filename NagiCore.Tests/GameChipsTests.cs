@@ -1,4 +1,5 @@
 using Nagi.Core;
+using Playnite.SDK.Models;
 using Xunit;
 
 namespace Nagi.Core.Tests
@@ -40,28 +41,44 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData("NagiPlatformSteam", "Steam", "pc_windows")]
-        [InlineData("NagiPlatformSteam", "Steam Family Sharing", "pc_windows")]
-        [InlineData("NagiPlatformUbisoft", "Ubisoft Connect", "pc_windows")]
-        [InlineData("NagiPlatformEa", "EA app", "pc_windows")]
-        [InlineData("NagiPlatformEpicGames", "Epic", null)]
-        [InlineData("NagiIconMonitor", null, "pc_windows")]
-        [InlineData("NagiIconMonitor", "Amazon Games", "pc_windows")]
-        [InlineData(null, "Xbox", "pc_windows")]
-        [InlineData("NagiPlatformPlaystation", null, "sony_playstation5")]
-        [InlineData("NagiPlatformSega", "Steam", "sega_genesis")]
-        [InlineData(null, null, "nintendo_switch")]
-        [InlineData(null, null, "xbox_series")]
-        [InlineData(null, null, null)]
-        public void TheBadgeShowsTheConsoleOrTheStore(string expected, string source, string platform)
+        [InlineData("NagiPlatformSteam", "Steam", "Steam", "pc_windows", "PC (Windows)")]
+        [InlineData("NagiPlatformSteam", "Steam Family Sharing", "Steam Family Sharing", "pc_windows", "PC (Windows)")]
+        [InlineData("NagiPlatformUbisoft", "Ubisoft Connect", "Ubisoft Connect", "pc_windows", null)]
+        [InlineData("NagiPlatformEa", "EA app", "EA app", "pc_windows", null)]
+        [InlineData("NagiPlatformEpicGames", "Epic", "Epic", null, null)]
+        [InlineData("NagiIconMonitor", "PC (Windows)", null, "pc_windows", "PC (Windows)")]
+        [InlineData("NagiIconMonitor", "PC", "Amazon Games", "pc_windows", null)]
+        [InlineData(null, null, "Xbox", "pc_windows", "PC (Windows)")]
+        [InlineData("NagiPlatformPlaystation", "PlayStation 5", null, "sony_playstation5", "PlayStation 5")]
+        [InlineData("NagiPlatformSega", "Sega", "Steam", "sega_genesis", null)]
+        [InlineData("NagiPlatformSwitch", "Nintendo Switch", "Steam", "nintendo_switch", null)]
+        [InlineData("NagiPlatformSwitch", "Nintendo Switch 2", null, "nintendo_switch2", null)]
+        [InlineData("NagiPlatformSwitch", "Nintendo Switch 2", null, "nintendo_switch_2", null)]
+        [InlineData("NagiPlatformSwitch", "Nintendo Switch", null, null, "Nintendo Switch")]
+        [InlineData("NagiPlatformSwitch", "Nintendo Switch 2", null, "custom", "Switch 2")]
+        [InlineData(null, null, "Steam", "nintendo_64", "Nintendo 64")]
+        [InlineData(null, null, null, "xbox_series", null)]
+        [InlineData(null, null, null, null, null)]
+        public void TheBadgeShowsTheConsoleOrTheStore(
+            string expectedKey, string expectedName, string source, string id, string platformName)
         {
-            Assert.Equal(expected, PlatformBadge.KeyFor(platform == null ? new string[0] : new[] { platform }, source));
+            var platforms = id == null && platformName == null
+                ? null
+                : new[] { new Platform { SpecificationId = id, Name = platformName } };
+            Assert.Equal(expectedKey, PlatformBadge.KeyFor(platforms, source, out var name));
+            Assert.Equal(expectedName, name);
         }
 
         [Fact]
         public void AnUnknownPlatformGivesWayToAKnownOne()
         {
-            Assert.Equal("NagiPlatformPlaystation", PlatformBadge.KeyFor(new[] { "nintendo_switch", "sony_playstation4" }, null));
+            var platforms = new[]
+            {
+                new Platform { SpecificationId = "nintendo_64", Name = "Nintendo 64" },
+                new Platform { SpecificationId = "sony_playstation4", Name = "PlayStation 4" }
+            };
+            Assert.Equal("NagiPlatformPlaystation", PlatformBadge.KeyFor(platforms, null, out var name));
+            Assert.Equal("PlayStation 4", name);
         }
     }
 }
