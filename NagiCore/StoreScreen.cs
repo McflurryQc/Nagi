@@ -246,7 +246,7 @@ namespace Nagi.Core
             {
                 if (model.Page != Page.Model) live.BackLabel = PageBackLabel;
                 model.Page = Page.Model;
-                BringShotIntoView(Page.ShotIndex);
+                BringShotIntoView(Page.ShotIndex, Page.Model?.TrailerFocused == true);
                 FocusMoved?.Invoke();
             };
             AllPrices = new StoreAllPrices(live, shops, Dispatcher.CurrentDispatcher);
@@ -885,13 +885,18 @@ namespace Nagi.Core
             }), DispatcherPriority.Loaded);
         }
 
-        private void BringShotIntoView(int index)
+        private void BringShotIntoView(int index, bool trailerFocused)
         {
-            if (host == null || index < 0) return;
+            if (host == null || (!trailerFocused && index < 0)) return;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (!IsShown && !IsFromFriends) return;
                 var shots = VisualTree.Named<ScrollViewer>(host, ShotsName);
+                if (trailerFocused)
+                {
+                    shots?.ScrollToHorizontalOffset(0);
+                    return;
+                }
                 var list = shots == null ? null : VisualTree.Descendants(shots).OfType<ItemsControl>().FirstOrDefault();
                 if (list?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement shot)
                     shot.BringIntoView(new Rect(-Room * 4, 0, shot.ActualWidth + Room * 8, shot.ActualHeight));

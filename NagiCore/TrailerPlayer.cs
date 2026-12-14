@@ -71,7 +71,7 @@ namespace Nagi.Core
         public IList<Hint> Hints { get => hints; set => Set(ref hints, value); }
     }
 
-    // A game's trailer over the whole window, with its sound, opened from Home's or the game page's Trailer button.
+    // The full-screen trailer overlay shared by the local player and the Store stream.
     public sealed class TrailerPlayer
     {
         public const string HostName = "NagiTrailerHost";
@@ -79,10 +79,12 @@ namespace Nagi.Core
 
         private static readonly TimeSpan BarTime = TimeSpan.FromSeconds(3);
         private static readonly TimeSpan OpenLimit = TimeSpan.FromSeconds(5);
+        private static readonly TimeSpan StreamOpenLimit = TimeSpan.FromSeconds(20);
 
         private readonly LiveState live;
         private readonly MusicHold music;
         private readonly Func<ButtonStyle?> style;
+        private readonly string streamProfileFolder;
         private DispatcherTimer clock;
         private DispatcherTimer barHide;
         private DispatcherTimer openWatch;
@@ -90,17 +92,19 @@ namespace Nagi.Core
         private Window window;
         private ContentControl host;
         private MediaElement video;
+        private SteamTrailerVideo stream;
         private TrailerModel model;
         private Action closed;
         private string path;
         private bool opened;
         private bool paused;
 
-        public TrailerPlayer(LiveState live, MusicHold music, Func<ButtonStyle?> style)
+        public TrailerPlayer(LiveState live, MusicHold music, Func<ButtonStyle?> style, string streamProfileFolder)
         {
             this.live = live;
             this.music = music;
             this.style = style;
+            this.streamProfileFolder = streamProfileFolder;
             live.TrailerVisibility = Visibility.Collapsed;
         }
 
@@ -126,7 +130,7 @@ namespace Nagi.Core
             openWatch.Tick += (s, e) =>
             {
                 openWatch.Stop();
-                if (!opened) Fail("it did not open within " + OpenLimit.TotalSeconds + " s");
+                if (!opened) Fail("it did not open within " + openWatch.Interval.TotalSeconds + " s");
             };
             failClose = Timer(BarTime);
             failClose.Tick += (s, e) => Close("could not play");
@@ -136,7 +140,11 @@ namespace Nagi.Core
             return host != null;
         }
 
-        public void Open(string file, string gameName, Action onClosed)
+        public void Open(string file, string gameName, Action onClosed) => Open(file, gameName, onClosed, null);
+
+        public void OpenStream(Uri uri, string gameName) => Open(uri.AbsoluteUri, gameName, null, uri);
+
+        private void Open(string file, string gameName, Action onClosed, Uri streamUri)
         {
             if (IsOpen || host == null || string.IsNullOrEmpty(file)) return;
             path = file;
@@ -148,6 +156,12 @@ namespace Nagi.Core
             live.TrailerVisibility = Visibility.Visible;
             IsOpen = true;
             host.UpdateLayout();
+            if (streamUri != null)
+            {
+                OpenStreamVideo(streamUri, gameName);
+                return;
+            }
+
             video = VisualTree.Named<MediaElement>(host, VideoName);
             if (video == null)
             {
@@ -172,6 +186,38 @@ namespace Nagi.Core
                 return;
             }
 
+            StartClock(OpenLimit);
+        }
+
+        private void OpenStreamVideo(Uri uri, string gameName)
+        {
+            var surface = VisualTree.Named<Grid>(host, "NagiStreamSurface");
+            if (surface == null)
+            {
+                Fail("the theme has no stream surface");
+                return;
+            }
+
+            try
+            {
+                stream = new SteamTrailerVideo(surface, streamProfileFolder);
+                stream.Opened += MediaOpened;
+                stream.Ended += () => Close("the trailer ended");
+                stream.Failed += Fail;
+                music.Hold(true);
+                NagiLog.Info($"Trailer: {gameName} from {uri}");
+                StartClock(StreamOpenLimit);
+                _ = stream.Open(uri);
+            }
+            catch (Exception e)
+            {
+                Fail(e.GetBaseException().Message);
+            }
+        }
+
+        private void StartClock(TimeSpan limit)
+        {
+            openWatch.Interval = limit;
             openWatch.Start();
             clock.Start();
             ShowBar();
@@ -231,6 +277,8 @@ namespace Nagi.Core
                 catch (InvalidOperationException) { }
                 video = null;
             }
+            stream?.Dispose();
+            stream = null;
 
             host.Content = null;
             model = null;
@@ -243,12 +291,18 @@ namespace Nagi.Core
             Closed?.Invoke();
         }
 
-        private void OnOpened(object sender, RoutedEventArgs e)
+        private void OnOpened(object sender, RoutedEventArgs e) => MediaOpened();
+
+        private void MediaOpened()
         {
+            if (!IsOpen || model.Failed) return;
             opened = true;
             openWatch.Stop();
-            // Play before the element has loaded is ignored, so the trailer starts once its file is open.
-            if (!paused) video.Play();
+            if (!paused)
+            {
+                video?.Play();
+                stream?.Play();
+            }
             ShowTime();
         }
 
@@ -266,6 +320,7 @@ namespace Nagi.Core
             try
             {
                 video?.Stop();
+                stream?.Pause();
             }
             catch (InvalidOperationException) { }
             model.Failed = true;
@@ -275,25 +330,33 @@ namespace Nagi.Core
 
         private void TogglePause()
         {
-            if (video == null) return;
+            if (video == null && stream == null) return;
             paused = !paused;
-            if (paused) video.Pause();
-            else video.Play();
+            if (paused)
+            {
+                video?.Pause();
+                stream?.Pause();
+            }
+            else if (opened)
+            {
+                video?.Play();
+                stream?.Play();
+            }
             ShowBar();
         }
 
         private void Skip(int direction)
         {
-            if (video == null || !opened) return;
-            var total = video.NaturalDuration.HasTimeSpan ? video.NaturalDuration.TimeSpan : (TimeSpan?)null;
-            var target = TrailerClock.Skip(video.Position, direction, total);
+            if (!opened) return;
+            var target = TrailerClock.Skip(Elapsed, direction, Total);
             if (target == null)
             {
                 Close("skipped past the end");
                 return;
             }
 
-            video.Position = target.Value;
+            if (stream != null) stream.Seek(target.Value);
+            else if (video != null) video.Position = target.Value;
             ShowBar();
             ShowTime();
         }
@@ -316,11 +379,16 @@ namespace Nagi.Core
 
         private void ShowTime()
         {
-            if (video == null || model == null) return;
-            var total = video.NaturalDuration.HasTimeSpan ? video.NaturalDuration.TimeSpan : (TimeSpan?)null;
-            var elapsed = video.Position;
+            if (model == null || (video == null && stream == null)) return;
+            var total = Total;
+            var elapsed = Elapsed;
             model.Time = TrailerClock.Text(elapsed, total);
             model.Progress = TrailerClock.Progress(elapsed, total);
         }
+
+        private TimeSpan Elapsed => stream?.Position ?? video?.Position ?? TimeSpan.Zero;
+
+        private TimeSpan? Total => stream != null ? stream.Duration
+            : video != null && video.NaturalDuration.HasTimeSpan ? video.NaturalDuration.TimeSpan : (TimeSpan?)null;
     }
 }

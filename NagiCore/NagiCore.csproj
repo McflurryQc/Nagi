@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <PackageReference Include="PlayniteSDK" Version="6.19.0" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3800.47" GeneratePathProperty="true" />
     <Reference Include="System.DirectoryServices.AccountManagement" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Security" />
@@ -26,6 +27,9 @@
   <ItemGroup>
     <None Include="extension.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="icon.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Trailer\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PkgMicrosoft_Web_WebView2)\LICENSE.txt" Link="Trailer\WebView2-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PkgMicrosoft_Web_WebView2)\NOTICE.txt" Link="Trailer\WebView2-NOTICE.txt" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Localization\*.txt" LogicalName="Nagi.Core.Localization.%(Filename).txt" />
     <EmbeddedResource Include="Shaders\*.ps" LogicalName="Nagi.Core.Shaders.%(Filename).ps" />
   </ItemGroup>
