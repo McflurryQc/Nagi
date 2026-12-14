@@ -2319,7 +2319,7 @@
                     </Border>
                     <Border x:Name="Playing" Style="{DynamicResource NagiBadgePillStyle}" Margin="0,0,8,0" Visibility="Collapsed">
                         <ContentControl Content="{Binding PlayingNow}" ContentTemplate="{DynamicResource NagiPlayingNowTemplate}"
-                                        Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
+                                        Tag="Home" Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
                     </Border>
                 </StackPanel>
                 <!-- Nagi Core finds these by name, moves focus between them and runs them. -->

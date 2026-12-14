@@ -366,14 +366,20 @@
          until the count arrives the item keeps its space unseen. Font and colour come from where it sits. -->
     <DataTemplate x:Key="NagiPlayingNowTemplate">
         <StackPanel x:Name="Item" Orientation="Horizontal" Opacity="0">
-            <Ellipse Style="{StaticResource NagiPulseDotStyle}" />
+            <Ellipse x:Name="Pulse" Style="{StaticResource NagiPulseDotStyle}" />
+            <Path x:Name="PlayersIcon" Data="{DynamicResource NagiIconUsers}" Style="{StaticResource NagiIconStyle}"
+                  Stroke="{DynamicResource NagiAccentBrush}" VerticalAlignment="Center" Visibility="Collapsed" />
             <Grid Margin="10,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Sizing}" Visibility="Hidden" />
-                <TextBlock Text="{Binding Text}" />
+                <TextBlock Text="{Binding Text}" TextAlignment="Right" />
             </Grid>
             <TextBlock VerticalAlignment="Center"><Run Text=" " /><Run Text="{DynamicResource NagiSayPlayingNow}" /></TextBlock>
         </StackPanel>
         <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}}" Value="Home">
+                <Setter TargetName="Pulse" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="PlayersIcon" Property="Visibility" Value="Visible" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding HasCount}" Value="True">
                 <DataTrigger.EnterActions>
                     <BeginStoryboard>
