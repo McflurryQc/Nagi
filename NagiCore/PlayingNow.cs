@@ -68,8 +68,6 @@ namespace Nagi.Core
         }
     }
 
-    // One place for every screen that shows a game: Home and Library when their text changes game, the game page while it
-    // is open. Counts are asked for only once the selection rests, with the neighbours on each side fetched ahead.
     public sealed class PlayerCounts
     {
         public const string Home = "home";
@@ -83,23 +81,26 @@ namespace Nagi.Core
         private readonly SteamSearchMemory memory;
         private readonly Dispatcher dispatcher;
         private readonly Func<NagiSettings> settings;
-        private readonly PlayerCountCache cache = new PlayerCountCache();
+        private readonly PlayerCountCache cache;
         private readonly HashSet<int> asking = new HashSet<int>();
         private readonly HashSet<string> searching = new HashSet<string>();
         private readonly Dictionary<string, HomeGame> shown = new Dictionary<string, HomeGame>();
         private readonly Dictionary<PlayingNowShown, Counting> counting = new Dictionary<PlayingNowShown, Counting>();
         private readonly DispatcherTimer rest;
         private readonly DispatcherTimer tick;
+        private StorePageModel storePage;
         private Resting resting;
         private double lastShown;
         private bool enabled;
 
-        public PlayerCounts(PlayerCountClient client, SteamSearchMemory memory, Dispatcher dispatcher, Func<NagiSettings> settings)
+        public PlayerCounts(PlayerCountClient client, SteamSearchMemory memory, Dispatcher dispatcher, Func<NagiSettings> settings,
+            PlayerCountCache cache = null)
         {
             this.client = client;
             this.memory = memory;
             this.dispatcher = dispatcher;
             this.settings = settings;
+            this.cache = cache ?? new PlayerCountCache();
             enabled = settings().PlayersOnline;
             rest = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = RestDelay };
             rest.Tick += (s, e) => Rested();
@@ -143,11 +144,25 @@ namespace Nagi.Core
             if (id != null) Ask(id.Value);
         }
 
+        public void ShowStore(StorePageModel page)
+        {
+            if (storePage?.PlayingNow is PlayingNowShown previous) counting.Remove(previous);
+            storePage = page;
+            if (page == null) return;
+            page.PlayingNow = null;
+            if (!enabled || page.Game.AppId <= 0) return;
+
+            var id = page.Game.AppId;
+            if (cache.TryGet(id, out var count)) SetStoreCount(count);
+            else if (Online()) Ask(id);
+        }
+
         public void Apply(NagiSettings current)
         {
             if (enabled == current.PlayersOnline) return;
             enabled = current.PlayersOnline;
             NagiLog.Info("Players online: " + (enabled ? "on" : "off"));
+            ShowStore(storePage);
             if (!enabled)
             {
                 rest.Stop();
@@ -228,6 +243,7 @@ namespace Nagi.Core
 
         private void Arrived(int id, int? count)
         {
+            if (storePage?.Game.AppId == id) SetStoreCount(count);
             foreach (var game in shown.Values.Where(g => g.PlayingNow != null && AppIdOf(g.Game) == id).Distinct().ToList())
             {
                 if (count == null)
@@ -238,6 +254,21 @@ namespace Nagi.Core
 
                 CountTo(game.PlayingNow, count.Value);
             }
+        }
+
+        private void SetStoreCount(int? count)
+        {
+            var item = storePage.PlayingNow;
+            if (count == null)
+            {
+                if (item != null) counting.Remove(item);
+                storePage.PlayingNow = null;
+                return;
+            }
+
+            item = item ?? new PlayingNowShown();
+            CountTo(item, count.Value);
+            storePage.PlayingNow = item;
         }
 
         private void CountTo(PlayingNowShown item, int target)

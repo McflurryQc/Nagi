@@ -1,4 +1,5 @@
 using System;
+using System.Windows.Threading;
 using Nagi.Core;
 using Xunit;
 
@@ -82,6 +83,37 @@ namespace Nagi.Core.Tests
         public void PlayersOnlineIsOnByDefault()
         {
             Assert.True(new NagiSettings().PlayersOnline);
+        }
+
+        [Fact]
+        public void AStorePageUsesItsCachedCountAndFollowsPlayersOnline()
+        {
+            var settings = new NagiSettings { Motion = MotionStyle.Reduced };
+            var cache = new PlayerCountCache();
+            cache.Put(10, 48702);
+            cache.Put(20, null);
+            var counts = new PlayerCounts(null, null, Dispatcher.CurrentDispatcher, () => settings, cache);
+            var game = new StorePageModel(new StoreTile(new StoreGame { AppId = 10 }, false));
+            var noCount = new StorePageModel(new StoreTile(new StoreGame { AppId = 20 }, false));
+
+            counts.ShowStore(game);
+            Assert.True(game.PlayingNow.HasCount);
+            Assert.Equal("48.7K", game.PlayingNow.Text);
+
+            settings.PlayersOnline = false;
+            counts.Apply(settings);
+            Assert.Null(game.PlayingNow);
+
+            settings.PlayersOnline = true;
+            counts.Apply(settings);
+            Assert.Equal("48.7K", game.PlayingNow.Text);
+
+            counts.ShowStore(noCount);
+            Assert.Null(noCount.PlayingNow);
+            counts.ShowStore(null);
+            settings.PlayersOnline = false;
+            counts.Apply(settings);
+            Assert.Equal("48.7K", game.PlayingNow.Text);
         }
 
         [Fact]

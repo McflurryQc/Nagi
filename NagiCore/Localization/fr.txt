@@ -1623,8 +1623,8 @@ Négatives
 Metacritic {0}
 Metacritic {0}
 
-{0} playing now
-{0} en train de jouer
+Steam
+Steam
 
 On wishlist
 Dans la liste de souhaits

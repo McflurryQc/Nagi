@@ -361,27 +361,6 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
-    <!-- A slow fade in and out, so it suits Reduced motion too. -->
-    <Style x:Key="NagiPulseDotStyle" TargetType="Ellipse">
-        <Setter Property="Width" Value="9" />
-        <Setter Property="Height" Value="9" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Fill" Value="{DynamicResource NagiSuccessBrush}" />
-        <Style.Triggers>
-            <EventTrigger RoutedEvent="Loaded">
-                <BeginStoryboard>
-                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.35" Duration="0:0:0.9">
-                            <DoubleAnimation.EasingFunction>
-                                <SineEase EasingMode="EaseInOut" />
-                            </DoubleAnimation.EasingFunction>
-                        </DoubleAnimation>
-                    </Storyboard>
-                </BeginStoryboard>
-            </EventTrigger>
-        </Style.Triggers>
-    </Style>
-
     <!-- Nagi Core's PlayingNowShown: the number counts inside a cell as wide as any number on the way, so nothing moves;
          until the count arrives the item keeps its space unseen. Font and colour come from where it sits. -->
     <DataTemplate x:Key="NagiPlayingNowTemplate">
@@ -727,6 +706,7 @@
     <sys:String x:Key="NagiSayPlayAgain">Play again</sys:String>
     <sys:String x:Key="NagiSayOnline">Online</sys:String>
     <sys:String x:Key="NagiSayPlayingNow">playing now</sys:String>
+    <sys:String x:Key="NagiSaySteam">Steam</sys:String>
     <sys:String x:Key="NagiSayProfileFailed">The profile could not be loaded.</sys:String>
     <sys:String x:Key="NagiSayProfilePrivate">This profile is private</sys:String>
     <sys:String x:Key="NagiSayLoading">Loading…</sys:String>

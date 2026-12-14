@@ -216,7 +216,7 @@ namespace Nagi.Core
         private bool awaitingRefresh;
 
         public StoreScreen(IPlayniteAPI api, LiveState live, StoreClient client, StoreLists lists, StorePictures pictures,
-            Func<string> chosenCountry, Func<bool> signedIn, StoreWishlist wishlist, Func<int, Task<int?>> playersOnline, Func<bool> showPlayers, InputRouter input,
+            Func<string> chosenCountry, Func<bool> signedIn, StoreWishlist wishlist, PlayerCounts counts, InputRouter input,
             StorePrices prices = null, StoreShops shops = null, Func<bool> keyshops = null)
         {
             this.api = api;
@@ -230,7 +230,7 @@ namespace Nagi.Core
             this.chosenCountry = chosenCountry;
             this.signedIn = signedIn;
             Wishlist = wishlist;
-            Page = new StorePage(live, client, pictures, playersOnline, showPlayers, game => owned.Find(game), Dispatcher.CurrentDispatcher, wishlist, signedIn,
+            Page = new StorePage(live, client, pictures, counts, game => owned.Find(game), Dispatcher.CurrentDispatcher, wishlist, signedIn,
                 prices, this.keyshops);
             Page.WishlistChanged += ForgetWishlist;
             Search = new StoreSearch(live, client, () => Country, game => owned.Has(game), LoadPictures, input,
