@@ -272,6 +272,7 @@ namespace Nagi.Core
         public event Action FocusMoved;
 
         public bool IsOpen => details != null && details.IsVisible && model != null;
+        internal bool MediaOpen => IsOpen && (captureViewer.IsOpen || model.Screenshots.ViewerOpen);
 
         public HintPlace HintPlace =>
             captureViewer.IsOpen ? captureViewer.HintPlace

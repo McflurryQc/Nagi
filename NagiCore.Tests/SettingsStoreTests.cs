@@ -103,6 +103,36 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void IdleChoicesFollowTheProfileAndResetIndependently()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"Corners\":12}");
+            var store = NewStore();
+            var look = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Look");
+            var after = look.Rows.Single(row => row.Label == "Idle screen after");
+            var style = look.Rows.Single(row => row.Label == "Idle screen style");
+            after.Refresh(store.Current);
+            style.Refresh(store.Current);
+            Assert.Equal(IdleDelay.Off, store.Current.IdleScreenAfter);
+            Assert.Equal(IdleStyle.GameArtwork, store.Current.IdleScreenStyle);
+
+            ((ISettingsSource)store).Update(after, after.Stepped(1));
+            ((ISettingsSource)store).Update(style, style.Stepped(1));
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.Equal(IdleDelay.Off, store.Current.IdleScreenAfter);
+            Assert.Equal(IdleStyle.GameArtwork, store.Current.IdleScreenStyle);
+            store.SwitchTo(FilePath);
+            Assert.Equal(IdleDelay.FiveMinutes, store.Current.IdleScreenAfter);
+            Assert.Equal(IdleStyle.ThemeWallpaper, store.Current.IdleScreenStyle);
+
+            ((ISettingsSource)store).Update(after, after.DefaultValue);
+            Assert.Equal(IdleDelay.Off, store.Current.IdleScreenAfter);
+            Assert.Equal(IdleStyle.ThemeWallpaper, store.Current.IdleScreenStyle);
+            ((ISettingsSource)store).Update(style, style.DefaultValue);
+            Assert.Equal(IdleStyle.GameArtwork, store.Current.IdleScreenStyle);
+        }
+
+        [Fact]
         public void ASavedFileFromBeforeTheTimelineReadsItAsOn()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath));

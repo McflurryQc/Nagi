@@ -36,6 +36,7 @@ namespace Nagi.Core
         private SquareKeys keys;
         private SquareArt squares;
         private StartupIntro intro;
+        private IdleScreen idle;
         private WallpaperSources wallpaperSources;
         private FileSystemWatcher wallpaperWatcher;
         private AppearancePublisher appearance;
@@ -147,6 +148,7 @@ namespace Nagi.Core
                     var effective = streams.Effective(current);
                     effectivePerformance = effective.PerformanceMode;
                     Publish(appearance, glass, motion, topBar, hints, effective);
+                    idle?.Apply(effective);
                 };
                 var themesScreen = new ThemesScreen(live, Settings, motion, palettes, publishDisplay,
                     () => profiles.DisplayName, () => home?.ThemePreview(), wallpaperSources, wallhaven);
@@ -173,6 +175,11 @@ namespace Nagi.Core
                 shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
                     library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current)), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen);
                 shell.Streams = streams;
+                idle = new IdleScreen(app.Dispatcher, motion, Input,
+                    () => shell.CanShowIdle && !api.Database.Games.Any(game => game.IsLaunching || game.IsRunning),
+                    () => api.Database.Games.Where(game => !game.Hidden && IdleArtwork.CanResolve(game.BackgroundImage))
+                        .Select(game => new IdleArt(api.Database.GetFullFilePath(game.BackgroundImage), game.Name,
+                            game.LastActivity, game.Added, game.Playtime)));
                 shell.EditImages = id =>
                 {
                     var game = api.Database.Games.Get(id);
@@ -268,6 +275,7 @@ namespace Nagi.Core
                 settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
                 profiles.SignedInChanged += () =>
                 {
+                    idle.Reset();
                     settingsWatcher.Dispose();
                     settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
                     shell.ReloadHome();
@@ -443,6 +451,7 @@ namespace Nagi.Core
                     ProfileFromStream(DateTime.UtcNow);
                 }
                 intro.Play(Application.Current.MainWindow);
+                idle.Attach(Application.Current.MainWindow);
                 sounds.PlayStartup(Settings.Current.StartupSound);
                 ApplySquares();
             }), DispatcherPriority.Loaded);
@@ -480,6 +489,7 @@ namespace Nagi.Core
             var game = args.Game;
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
+                idle?.Reset();
                 trailer?.Close("a game is starting");
                 if (shell != null) sessionCard?.Starting(game.Id, game.Name, shell.Origin);
             }));
@@ -493,6 +503,7 @@ namespace Nagi.Core
             launch?.Started(args.Game.Id);
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
+                idle?.Reset();
                 sessionCard?.Started(args.Game.Id);
                 profiles?.GameStarted(args.Game.Id);
                 home?.RefreshActions();
@@ -521,7 +532,11 @@ namespace Nagi.Core
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
         {
             if (!active) return;
-            if (pauser != null) Application.Current?.Dispatcher.Invoke(new Action(pauser.Stop));
+            Application.Current?.Dispatcher.Invoke(new Action(() =>
+            {
+                idle?.Dispose();
+                pauser?.Stop();
+            }));
             shell?.Streams?.Dispose();
             steam?.Connection.Stop();
             settingsWatcher?.Dispose();

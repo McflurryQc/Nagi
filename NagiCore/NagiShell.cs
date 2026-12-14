@@ -44,6 +44,7 @@ namespace Nagi.Core
         private readonly InputRouter input;
         private Window window;
         private FrameworkElement topBarElement;
+        private FrameworkElement gameImagePicker;
         private LibraryFocus libraryFocus;
         private readonly Dictionary<NagiScreen, Action> refresh = new Dictionary<NagiScreen, Action>();
         private readonly DispatcherTimer refreshTimer = new DispatcherTimer(DispatcherPriority.Background);
@@ -278,6 +279,7 @@ namespace Nagi.Core
             backToGame = new DispatcherTimer(DispatcherPriority.Normal, window.Dispatcher) { Interval = GuideHandedOver };
             backToGame.Tick += (s, e) => BackToGame();
             topBarElement = VisualTree.Named<FrameworkElement>(window, TopBar.ElementName);
+            gameImagePicker = VisualTree.Named<FrameworkElement>(window, "NagiGameImagePickerHost");
             var list = VisualTree.Named<ListBox>(window, LibraryListName);
             if (list != null) libraryFocus = new LibraryFocus(list, () => Current == NagiScreen.Library && window.IsActive && !page.IsOpen && !RunningViewOpen);
             window.Activated += (s, e) =>
@@ -487,6 +489,12 @@ namespace Nagi.Core
         // Playnite's game menu is a window of its own and while it is up every button goes to Playnite; so do they while
         // its details view is up without Nagi's game page.
         public bool NagiInFront => window != null && !PlayniteInFront();
+
+        internal bool CanShowIdle => NagiInFront && window.WindowState != WindowState.Minimized && window.IsEnabled
+            && !RunningViewOpen && live.IntroVisibility == Visibility.Collapsed && !profiles.IsOpen && !themes.IsOpen
+            && !sessionCard.IsOpen && !quickMenu.IsConfirming && (signIn?.IsOpen != true) && (chat?.IsOpen != true)
+            && (Trailer?.IsOpen != true) && !page.MediaOpen && (store?.Search.IsOpen != true)
+            && (store?.Page.MediaOpen != true) && gameImagePicker?.IsVisible != true && playnite?.GameMenuPending != true;
 
         // The chat covers the screens but sits under Nagi's menus: it takes buttons only while none of them is open.
         public bool ChatInFront => NagiInFront && (signIn == null || !signIn.IsOpen) && !profiles.IsOpen && !themes.IsOpen && !settings.IsOpen

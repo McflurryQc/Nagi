@@ -23,17 +23,22 @@ namespace Nagi.Core
     {
         private readonly PictureCache<WallpaperPicture> cache = new PictureCache<WallpaperPicture>(6);
 
-        internal static int Width(string path)
+        internal static int Width(string path) => (int)Dimensions(path).Width;
+
+        internal static System.Windows.Size Dimensions(string path)
         {
             try
             {
                 using (var stream = File.OpenRead(path))
-                    return BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation | BitmapCreateOptions.IgnoreColorProfile,
-                        BitmapCacheOption.None).Frames[0].PixelWidth;
+                {
+                    var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation | BitmapCreateOptions.IgnoreColorProfile,
+                        BitmapCacheOption.None).Frames[0];
+                    return new System.Windows.Size(frame.PixelWidth, frame.PixelHeight);
+                }
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is NotSupportedException ||
                 e is ArgumentException || e is FormatException || e is InvalidOperationException || e is System.Runtime.InteropServices.COMException)
-            { return 0; }
+            { return default; }
         }
 
         public static BitmapSource Thumbnail(string path) => Decode(path, 400);
