@@ -33,6 +33,8 @@ namespace Nagi.Core
         private SoundBoard sounds;
         private ProfileKeeper profiles;
         private ProfilesScreen profilesScreen;
+        private ThemesScreen themesScreen;
+        private WizardPreferences wizardPreferences;
         private SquareKeys keys;
         private SquareArt squares;
         private StartupIntro intro;
@@ -64,15 +66,18 @@ namespace Nagi.Core
         {
             Properties = new GenericPluginProperties { HasSettings = false };
             active = NagiActivation.IsActive(api.ApplicationInfo.Mode, ReadFullscreenTheme(api));
-            if (active) Start(api);
+            if (!active) return;
+
+            NagiLog.StartSession(GetType().Assembly.GetName().Version.ToString(3));
+            Words.Use(Words.LanguageFor(api.ApplicationSettings.Language), api.Resources.GetString);
+            NagiLog.Info($"Language: {Words.Language} (Playnite: {api.ApplicationSettings.Language})");
+            var app = Application.Current;
+            app?.Dispatcher.Invoke(() => ResourceWriter.Set(app.Resources, "NagiCheckingAddons", true));
         }
 
 
         private void Start(IPlayniteAPI api)
         {
-            NagiLog.StartSession(GetType().Assembly.GetName().Version.ToString(3));
-            Words.Use(Words.LanguageFor(api.ApplicationSettings.Language), api.Resources.GetString);
-            NagiLog.Info($"Language: {Words.Language} (Playnite: {api.ApplicationSettings.Language})");
             DataDir = GetPluginUserDataPath();
             Directory.CreateDirectory(DataDir);
             NagiLog.Info("Data folder: " + DataDir);
@@ -122,7 +127,9 @@ namespace Nagi.Core
                 });
                 wallpaperWatcher = wallpaperSources.WatchOwn(key =>
                     app.Dispatcher.BeginInvoke(new Action(() => appearance.Wallpaper.FileChanged(Settings.Current, key))));
-                intro = new StartupIntro(live, motion, Settings.Current.StartupLogo);
+                intro = new StartupIntro(live, motion, Settings.Current.StartupLogo &&
+                    !profiles.NeedsFirstSetup && profiles.SignedIn?.NeedsAppearanceSetup != true &&
+                    profiles.SignedIn?.NeedsPreferencesSetup != true);
                 glass = new GlassSurfaces(app.Dispatcher, motion, path => api.Database.GetFullFilePath(path));
                 Input = new InputRouter(app.Dispatcher);
                 NativeFullscreenDialogs.Attach(glass, motion, Input, () => shell?.GameMenuPending == true);
@@ -150,8 +157,11 @@ namespace Nagi.Core
                     Publish(appearance, glass, motion, topBar, hints, effective);
                     idle?.Apply(effective);
                 };
-                var themesScreen = new ThemesScreen(live, Settings, motion, palettes, publishDisplay,
+                themesScreen = new ThemesScreen(live, Settings, motion, palettes, publishDisplay,
                     () => profiles.DisplayName, () => home?.ThemePreview(), wallpaperSources, wallhaven);
+                wizardPreferences = new WizardPreferences(live, Settings, () => home?.ThemePreview(), profiles.Store.CompletePreferencesSetup);
+                wizardPreferences.BackRequested += ReturnToAppearanceSetup;
+                wizardPreferences.Finished += FinishWizardStartup;
                 settingsScreen.ThemesRequested += themesScreen.Open;
                 themesScreen.LeftSettings += settingsScreen.Close;
                 var keyEntry = new SquareKeyEntry(api, Settings, steamGridDb, settingsScreen);
@@ -173,7 +183,7 @@ namespace Nagi.Core
                 runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 sessionCard = new SessionCard(api, live, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
-                    library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current)), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen);
+                    library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current)), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen, wizardPreferences);
                 shell.Streams = streams;
                 idle = new IdleScreen(app.Dispatcher, motion, Input,
                     () => shell.CanShowIdle && !api.Database.Games.Any(game => game.IsLaunching || game.IsRunning),
@@ -226,6 +236,7 @@ namespace Nagi.Core
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
                 Input.Listen(themesScreen.Handle, themesScreen.Owns);
                 Input.Listen(profilesScreen.Handle, profilesScreen.Owns);
+                Input.Listen(wizardPreferences.Handle, wizardPreferences.Owns);
                 Input.Listen(trailer.Handle, trailer.Owns);
                 intro.Listen(Input);
                 StartFriends(api, app, live, settingsScreen);
@@ -244,7 +255,6 @@ namespace Nagi.Core
                     if (!overTrailer) sounds.Delivered(input, taken, quickMenu.IsOpen);
                 };
                 Input.PassedToPlaynite += sounds.PassedToPlaynite;
-                ResourceWriter.Set(app.Resources, "NagiCoreNoticeVisibility", Visibility.Collapsed);
                 publishDisplay(Settings.Current);
                 var effectiveCoverSize = streams.Effective(Settings.Current).CoverSize;
                 streams.Changed += () =>
@@ -280,6 +290,7 @@ namespace Nagi.Core
                     settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
                     shell.ReloadHome();
                 };
+                ResourceWriter.Set(app.Resources, "NagiCoreNoticeVisibility", Visibility.Collapsed);
             });
         }
 
@@ -429,9 +440,22 @@ namespace Nagi.Core
 
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
         {
-            if (glass == null) return;
-            Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+            var app = Application.Current;
+            if (!active || app == null) return;
+            app.Dispatcher.BeginInvoke(new Action(() =>
             {
+                var checks = RequiredAddons.Check(PlayniteApi.Addons);
+                var blocked = checks.Where(addon => !addon.IsReady).ToList();
+                if (blocked.Count != 0)
+                {
+                    NagiLog.Info("Startup paused for required add-ons: " + string.Join(", ", blocked.Select(addon => addon.Name)));
+                    ResourceWriter.Set(app.Resources, "NagiRequiredAddonChecks", checks);
+                    ResourceWriter.Set(app.Resources, "NagiCheckingAddons", false);
+                    return;
+                }
+
+                Start(PlayniteApi);
+                ResourceWriter.Set(app.Resources, "NagiCheckingAddons", false);
                 glass.AdoptExisting();
                 motion.AdoptExisting();
                 motion.UseDisplay(Application.Current.MainWindow);
@@ -441,20 +465,78 @@ namespace Nagi.Core
                 sounds.Preload();
                 sounds.Apply(Settings.Current);
                 shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi, trophies));
-                trophies?.Refresh();
-                trophySetup?.StartLater();
-                popUps?.Attach(Application.Current.MainWindow);
-                steam?.Connection.Start();
-                if (profiles.AskAtStart)
+                if (profilesScreen.OpenFirstSetup())
                 {
-                    profilesScreen.Open(true);
-                    ProfileFromStream(DateTime.UtcNow);
+                    profilesScreen.Closed += FinishFirstProfileStartup;
+                    return;
                 }
-                intro.Play(Application.Current.MainWindow);
-                idle.Attach(Application.Current.MainWindow);
-                sounds.PlayStartup(Settings.Current.StartupSound);
-                ApplySquares();
+
+                ContinueFirstSetup();
             }), DispatcherPriority.Loaded);
+        }
+
+        private void FinishFirstProfileStartup()
+        {
+            profilesScreen.Closed -= FinishFirstProfileStartup;
+            ContinueFirstSetup();
+        }
+
+        private void ContinueFirstSetup()
+        {
+            if (profiles.SignedIn?.NeedsAppearanceSetup == true && OpenAppearanceSetup()) return;
+            if (profiles.SignedIn?.NeedsPreferencesSetup == true && wizardPreferences.Open()) return;
+            FinishStartup();
+        }
+
+        private bool OpenAppearanceSetup()
+        {
+            if (!themesScreen.OpenFirstSetup((palette, wallpaper) =>
+                Settings.SaveAppearance(palette, wallpaper) &&
+                (profiles.SignedIn?.NeedsAppearanceSetup != true || profiles.Store.CompleteAppearanceSetup()))) return false;
+
+            themesScreen.Closed += FinishAppearanceStartup;
+            return true;
+        }
+
+        private void ReturnToAppearanceSetup()
+        {
+            if (!OpenAppearanceSetup()) return;
+            wizardPreferences.Hide();
+            shell.FocusContent();
+            shell.ShowHintsNow();
+        }
+
+        private void FinishAppearanceStartup()
+        {
+            themesScreen.Closed -= FinishAppearanceStartup;
+            if (profiles.SignedIn?.NeedsPreferencesSetup == true && wizardPreferences.Open()) return;
+            FinishWizardStartup();
+        }
+
+        private void FinishWizardStartup()
+        {
+            shell.FocusContent();
+            shell.ShowHintsNow();
+            FinishStartup();
+        }
+
+        private void FinishStartup()
+        {
+            var window = Application.Current.MainWindow;
+            trophies?.Refresh();
+            trophySetup?.StartLater();
+            popUps?.Attach(window);
+            steam?.Connection.Start();
+            if (profiles.AskAtStart)
+            {
+                profilesScreen.Open(true);
+                ProfileFromStream(DateTime.UtcNow);
+            }
+
+            intro.Play(window);
+            idle.Attach(window);
+            sounds.PlayStartup(Settings.Current.StartupSound);
+            ApplySquares();
         }
 
         private void ProfileFromStream(DateTime started)

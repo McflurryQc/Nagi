@@ -18,6 +18,9 @@ namespace Nagi.Core
         public List<Guid> Favorites { get; set; } = new List<Guid>();
         public Guid LastGameId { get; set; }
         public DateTime? LastPlayedAt { get; set; }
+        internal bool NeedsSetup { get; set; }
+        internal bool NeedsAppearanceSetup { get; set; }
+        internal bool NeedsPreferencesSetup { get; set; }
     }
 
     public enum ProfilesLoad { Missing, Loaded, Damaged, Unreadable }
@@ -200,6 +203,46 @@ namespace Nagi.Core
             }
         }
 
+        internal bool CompleteSetup(ProfileRecord profile, string name, AvatarChoice avatar)
+        {
+            if (profile != SignedIn || profile?.NeedsSetup != true) return false;
+            var previousName = profile.Name;
+            var previousAvatar = profile.Avatar;
+            profile.Name = ProfileRules.Clean(name);
+            profile.Avatar = avatar.ToString();
+            profile.NeedsSetup = false;
+            profile.NeedsAppearanceSetup = true;
+            if (Save()) return true;
+
+            profile.Name = previousName;
+            profile.Avatar = previousAvatar;
+            profile.NeedsSetup = true;
+            profile.NeedsAppearanceSetup = false;
+            return false;
+        }
+
+        internal bool CompleteAppearanceSetup()
+        {
+            var profile = SignedIn;
+            if (profile?.NeedsAppearanceSetup != true) return false;
+            profile.NeedsAppearanceSetup = false;
+            profile.NeedsPreferencesSetup = true;
+            if (Save()) return true;
+            profile.NeedsAppearanceSetup = true;
+            profile.NeedsPreferencesSetup = false;
+            return false;
+        }
+
+        internal bool CompletePreferencesSetup()
+        {
+            var profile = SignedIn;
+            if (profile?.NeedsPreferencesSetup != true) return false;
+            profile.NeedsPreferencesSetup = false;
+            if (Save()) return true;
+            profile.NeedsPreferencesSetup = true;
+            return false;
+        }
+
         public bool Save()
         {
             if (!saving) return false;
@@ -241,7 +284,10 @@ namespace Nagi.Core
                             ? favorites.OfType<string>().Select(ParseGuid).Where(g => g != Guid.Empty).Distinct().ToList()
                             : new List<Guid>(),
                         LastGameId = GuidOf(item, "LastGameId"),
-                        LastPlayedAt = DateOf(item, "LastPlayedAt")
+                        LastPlayedAt = DateOf(item, "LastPlayedAt"),
+                        NeedsSetup = item.TryGetValue("NeedsSetup", out var pending) && pending is bool needsSetup && needsSetup,
+                        NeedsAppearanceSetup = item.TryGetValue("NeedsAppearanceSetup", out var look) && look is bool needsLook && needsLook,
+                        NeedsPreferencesSetup = item.TryGetValue("NeedsPreferencesSetup", out var preferences) && preferences is bool needsPreferences && needsPreferences
                     });
                 }
 
@@ -270,7 +316,10 @@ namespace Nagi.Core
                     ["Created"] = Iso(p.Created),
                     ["Favorites"] = p.Favorites.Select(g => g.ToString()).ToList(),
                     ["LastGameId"] = p.LastGameId == Guid.Empty ? null : p.LastGameId.ToString(),
-                    ["LastPlayedAt"] = p.LastPlayedAt == null ? null : Iso(p.LastPlayedAt.Value)
+                    ["LastPlayedAt"] = p.LastPlayedAt == null ? null : Iso(p.LastPlayedAt.Value),
+                    ["NeedsSetup"] = p.NeedsSetup,
+                    ["NeedsAppearanceSetup"] = p.NeedsAppearanceSetup,
+                    ["NeedsPreferencesSetup"] = p.NeedsPreferencesSetup
                 }).ToList()
             };
             return json.Serialize(root) + Environment.NewLine;
