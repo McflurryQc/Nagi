@@ -1,11 +1,14 @@
 AddonId: Nagi_1a652947-0ebe-4c0d-b161-cded20bbdee6
 Packages:
-  - Version: 0.1.0
+  - Version: 1.0.0
     RequiredApiVersion: 2.10.0
     ReleaseDate: 2026-12-15
-    PackageUrl: https://github.com/McflurryQc/Nagi/releases/download/v0.1.0/Nagi_0.1.0.pthm
+    PackageUrl: https://github.com/McflurryQc/Nagi/releases/download/v1.0.0/Nagi_1.0.0.pthm
     Changelog:
-      - 'Browse and launch games with controller-first Home and Library screens, plus a Quick menu for running games, audio, and power controls.'
-      - 'See Steam friends and chat, browse Steam deals and wishlists, and compare PC game prices with GG.deals and IsThereAnyDeal.'
-      - 'See HowLongToBeat estimates, live Steam player counts, trailers, captures, achievements, and play activity.'
-      - 'Customize profiles, palettes, wallpapers, controller prompts, and per-client settings for Vibepollo and Moonlight.'
+      - 'Home and Library. Jump into recent games, search and filter your collection, and see HowLongToBeat estimates, live Steam player counts, trailers, and captures.'
+      - 'Quick menu and game sessions. Press Start to open the Quick menu from anywhere in Nagi. Return to or close a running game, adjust audio, and access settings and power controls. See your playtime and new achievements after a session.'
+      - 'Steam Friends and chat. See who’s online and what they’re playing, get notifications, and reply with quick messages or the on-screen keyboard.'
+      - 'Steam Store and price comparisons. Browse deals, free games, new releases, and your wishlist. Compare Steam with other PC storefronts using GG.deals and IsThereAnyDeal.'
+      - 'Activity and achievements. Browse weekly playtime, recent sessions, most-played games, and achievement progress.'
+      - 'Personalization. Give each profile its own favorites, palette, and wallpaper. Choose square covers, controller prompts, and an idle screen. Nagi is available in English and Québec French.'
+      - 'Vibepollo and Moonlight. End a stream from the Quick menu and save a Performance mode preference, Library cover size, and startup profile for each client.'
