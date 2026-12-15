@@ -152,6 +152,28 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void ButtonHintsDefaultToOnAndAreSavedPerProfile()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"Corners\":12}");
+            var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
+            store.Load();
+            var controls = SettingsCatalog.Build(new Palette[0]).Single(group => group.Key == "Controls");
+            var row = controls.Rows.Single(setting => setting.Key == "Show button hint");
+            row.Refresh(store.Current);
+
+            Assert.True(row.IsOn);
+            Assert.Equal(true, row.DefaultValue);
+            ((ISettingsSource)store).Update(row, row.Activated());
+            Assert.False(store.Current.ShowButtonHints);
+
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.True(store.Current.ShowButtonHints);
+            store.SwitchTo(FilePath);
+            Assert.False(store.Current.ShowButtonHints);
+        }
+
+        [Fact]
         public void IdleChoicesFollowTheProfileAndResetIndependently()
         {
             Directory.CreateDirectory(folder);

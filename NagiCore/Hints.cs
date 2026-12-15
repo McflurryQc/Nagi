@@ -305,6 +305,7 @@ namespace Nagi.Core
         private ButtonStyle preference = ButtonStyle.Automatic;
         private ButtonStyle? inputStyle = ButtonStyle.Xbox;
         private readonly Dictionary<PadButton, double> heldHints = new Dictionary<PadButton, double>();
+        private bool showButtonHints = true;
         private bool reducedMotion;
         private HintPlace place;
         private bool canReset;
@@ -322,6 +323,8 @@ namespace Nagi.Core
 
         public void Apply(NagiSettings settings)
         {
+            showButtonHints = settings.ShowButtonHints;
+            ResourceWriter.Set(resources, "NagiButtonHintsVisibility", showButtonHints ? Visibility.Visible : Visibility.Collapsed);
             preference = settings.ButtonStyle;
             reducedMotion = settings.Motion == MotionStyle.Reduced;
             if (!UpdateStyle()) Publish();
@@ -386,11 +389,11 @@ namespace Nagi.Core
 
         private void Publish()
         {
-            hints.ReplaceAll(HintSets.For(place, Style, canReset, action));
+            hints.ReplaceAll(showButtonHints ? HintSets.For(place, Style, canReset, action) : Enumerable.Empty<Hint>());
             foreach (var hint in hints.OfType<Hint>())
                 if (heldHints.TryGetValue(hint.HoldButton, out var progress))
                     hint.SetHoldProgress(reducedMotion ? 1 : progress);
-            live.PlayniteHintsVisibility = place == HintPlace.None ? Visibility.Visible : Visibility.Collapsed;
+            live.PlayniteHintsVisibility = showButtonHints && place == HintPlace.None ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 }

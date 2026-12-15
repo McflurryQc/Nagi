@@ -68,6 +68,7 @@ namespace Nagi.Core
         // Sealed with Secret for the Windows user, shared by every profile; empty when no key was added.
         public string GgDealsKey { get; set; } = "";
         public string IsThereAnyDealKey { get; set; } = "";
+        public bool ShowButtonHints { get; set; } = true;
         public ButtonStyle ButtonStyle { get; set; } = ButtonStyle.Automatic;
         public bool InterfaceSounds { get; set; } = true;
         public bool StartupSound { get; set; } = true;
