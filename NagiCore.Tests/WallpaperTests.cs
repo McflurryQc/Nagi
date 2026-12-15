@@ -503,8 +503,10 @@ namespace Nagi.Core.Tests
             Assert.True(ready());
         }
 
-        [Fact]
-        public void ThemesPreviewAndCommitIndependentlyAcrossBothSteps()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ThemesPreviewAndCommitIndependentlyAcrossBothSteps(bool useDoneShortcut)
         {
             AddFile("lake.png");
             OnDispatcher(async () =>
@@ -539,7 +541,7 @@ namespace Nagi.Core.Tests
                 Assert.Equal("night", store.Current.Palette);
                 Assert.True(model.IsCustomizeStep && model.Preview.ShowsSection);
                 Assert.Equal(new[] { "Accent", "Corners", "Motion" }, model.FirstTileRow.Select(t => t.Row.Label));
-                Assert.Equal(new[] { "Veil", "Shuffle my wallpapers" }, model.SecondTileRow.Select(t => t.Row.Label));
+                Assert.Equal(new[] { "Veil", "Shuffle my wallpapers", "Done" }, model.SecondTileRow.Select(t => t.Row.Label));
                 Assert.Equal("", store.Current.Wallpaper);
                 Assert.Equal("Plain backdrop", model.Picker.Focused.Label);
                 Press(NagiAction.MoveRight);
@@ -581,7 +583,61 @@ namespace Nagi.Core.Tests
                 Press(NagiAction.Confirm);
                 await Until(() => store.Current.Wallpaper == "file:lake.png");
                 Assert.Equal("night", store.Current.Palette);
+                Assert.True(screen.IsOpen);
+                Assert.True(model.FirstTileRow[0].IsFocused);
+                Assert.True(model.Picker.Focused.IsApplied);
+                Assert.False(model.Picker.Focused.IsFocused);
+                Press(NagiAction.MoveDown);
+                Press(NagiAction.Confirm);
+                Press(NagiAction.MoveRight);
+                Press(NagiAction.Confirm);
+                Assert.Equal(WallpaperVeil.High, store.Current.WallpaperVeil);
+                Press(NagiAction.Back);
+                Assert.Equal("lake.png", model.Picker.Focused.Label);
+                Assert.True(model.Picker.Focused.IsFocused && model.Picker.Focused.IsApplied);
+                model.Picker.Focused.Pick.Execute(null);
+                await Until(() => model.FirstTileRow[0].IsFocused);
+                if (useDoneShortcut) Press(NagiAction.GameMenu);
+                else
+                {
+                    Press(NagiAction.MoveDown);
+                    Press(NagiAction.MoveRight);
+                    Press(NagiAction.MoveRight);
+                    Assert.Equal("NagiCoreTextDone", screen.HintAction);
+                    Press(NagiAction.Confirm);
+                }
                 Assert.False(screen.IsOpen);
+                Assert.Equal("file:lake.png", store.Current.Wallpaper);
+                Assert.Equal(WallpaperVeil.High, store.Current.WallpaperVeil);
+            });
+        }
+
+        [Fact]
+        public void FirstRunWallpaperStillAdvancesAppearanceSetup()
+        {
+            OnDispatcher(() =>
+            {
+                var store = new SettingsStore(Path.Combine(folder, "player.json"));
+                store.Load();
+                var root = new Grid();
+                var host = new ContentControl { Name = ThemesScreen.HostName };
+                root.Children.Add(host);
+                var screen = new ThemesScreen(new LiveState(), store, new MotionPublisher(root.Resources),
+                    new[] { PaletteFor("nagi") }, _ => { }, () => "Player", () => ThemePreview.Empty);
+                Assert.True(screen.Attach(root));
+                string finishedWallpaper = null;
+                Assert.True(screen.OpenFirstSetup((palette, wallpaper) =>
+                {
+                    finishedWallpaper = wallpaper;
+                    return true;
+                }));
+                var confirm = new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller);
+                screen.Handle(confirm);
+                Assert.True(screen.IsFirstSetupOpen);
+                screen.Handle(confirm);
+                Assert.False(screen.IsOpen);
+                Assert.Equal("", finishedWallpaper);
+                return Task.CompletedTask;
             });
         }
 

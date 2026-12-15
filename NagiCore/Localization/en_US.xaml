@@ -187,6 +187,7 @@
     <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreen">Display game art full screen</sys:String>
     <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreenDescription">Fill the screen with the selected game's artwork.</sys:String>
     <sys:String x:Key="NagiCoreTextDoNothing">Do nothing</sys:String>
+    <sys:String x:Key="NagiCoreTextDone">Done</sys:String>
     <sys:String x:Key="NagiCoreTextDownloading">Downloading…</sys:String>
     <sys:String x:Key="NagiCoreTextDownloadMetadataOnImport">Download metadata on import</sys:String>
     <sys:String x:Key="NagiCoreTextDRM0">DRM: {0}</sys:String>
@@ -803,6 +804,7 @@
     <sys:String x:Key="NagiCoreTextWaitForASale">Wait for a sale</sys:String>
     <sys:String x:Key="NagiCoreTextWallpaperBehindTheLogo">Wallpaper behind the logo</sys:String>
     <sys:String x:Key="NagiCoreTextWallpaperBehindTheLogoDescription">Show your wallpaper behind the start-up logo.</sys:String>
+    <sys:String x:Key="NagiCoreTextWallpapers">Wallpapers</sys:String>
     <sys:String x:Key="NagiCoreTextWeeklyActivityUnavailable">Weekly activity unavailable</sys:String>
     <sys:String x:Key="NagiCoreTextWirelessAdapter">Wireless adapter</sys:String>
     <sys:String x:Key="NagiCoreTextWishlist">Wishlist</sys:String>

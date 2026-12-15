@@ -516,10 +516,12 @@ namespace Nagi.Core
 
         public ThemePreview ThemePreview()
         {
-            if (host == null || model.Selected == null) return Nagi.Core.ThemePreview.Empty;
-            var preview = new ThemePreview(model.Selected.Name, null, model.Games.Take(Nagi.Core.ThemePreview.CoverCount).Select(g => g.Cover));
+            var visibleCovers = (int)Math.Ceiling((1920 - 2 * ShelfInset + CoverGap) / Stride);
+            var firstCover = Math.Max(0, Math.Min(index - 1, model.Games.Count - visibleCovers));
+            var preview = new ThemePreview(model.Selected, model.Games.Skip(firstCover), model.Tabs.ToArray(), model.EmptyMessage);
             var path = wantedArt ?? model.Art;
-            if (path != null) _ = preview.LoadArt(path, ThemePreviewArtWidth);
+            if (model.Selected != null && path != null && (!wantedArtIsCover || string.IsNullOrEmpty(settings()?.Wallpaper)))
+                _ = preview.LoadArt(path, ThemePreviewArtWidth);
             return preview;
         }
 

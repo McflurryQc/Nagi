@@ -1,5 +1,6 @@
 using System.Linq;
 using Nagi.Core;
+using Playnite.SDK.Models;
 using Xunit;
 
 namespace Nagi.Core.Tests
@@ -7,7 +8,7 @@ namespace Nagi.Core.Tests
     public class ThemesTests
     {
         private const int Palettes = 22;
-        private const int Tiles = 5;
+        private const int Tiles = 6;
 
         private static ThemesFocus List(int palette) => new ThemesFocus(ThemesMode.List, palette, 0);
 
@@ -35,6 +36,9 @@ namespace Nagi.Core.Tests
             var shuffle = Move(veil, 1, 0);
             Assert.Equal(4, shuffle.Tile);
             Assert.Equal(1, Move(shuffle, 0, -1).Tile);
+            var done = Move(shuffle, 1, 0);
+            Assert.Equal(5, done.Tile);
+            Assert.Equal(2, Move(done, 0, -1).Tile);
         }
 
         [Fact]
@@ -94,27 +98,41 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void WithoutAGameThePreviewShowsNagiAndPlainCovers()
+        public void WithoutAGameThePreviewHasNoGameDetailsOrCovers()
         {
             var preview = ThemePreview.Empty;
 
             Assert.Equal("Nagi", preview.GameName);
+            Assert.Null(preview.Info);
             Assert.Null(preview.Art);
-            Assert.Equal(7, preview.Covers.Count);
-            Assert.True(preview.Covers[0].IsFirst);
-            Assert.All(preview.Covers, c => Assert.Null(c.Image));
+            Assert.Empty(preview.Covers);
+        }
+
+        [Fact]
+        public void PreviewHighlightsTheSelectedGameInItsActualShelf()
+        {
+            var first = new HomeGame(new Game("First"), _ => null);
+            var selected = new HomeGame(new Game("Selected"), _ => null);
+            var preview = new ThemePreview(selected, new[] { first, selected }, new ShelfTab[0], null);
+
+            Assert.Same(selected, preview.Info);
+            Assert.Equal(new[] { first, selected }, preview.Covers.Select(cover => cover.Game));
+            Assert.False(preview.Covers[0].IsSelected);
+            Assert.True(preview.Covers[1].IsSelected);
         }
 
         [Theory]
-        [InlineData(ButtonStyle.Xbox, "A", "B")]
-        [InlineData(ButtonStyle.PlayStation, "✕", "◯")]
-        public void ThemesHints(ButtonStyle style, string a, string b)
+        [InlineData(ButtonStyle.Xbox, "A", "B", "X")]
+        [InlineData(ButtonStyle.PlayStation, "✕", "◯", "▢")]
+        public void ThemesHints(ButtonStyle style, string a, string b, string x)
         {
             string Read(HintPlace place) => string.Join(" · ", HintSets.For(place, style).Select(h => h.Key + " " + h.Label));
 
             Assert.Equal(a + " Choose · " + b + " Back", Read(HintPlace.ThemesList));
             Assert.Equal(a + " Use · " + b + " Back", Read(HintPlace.WallpaperPicker));
-            Assert.Equal(a + " Change · " + b + " Back", Read(HintPlace.ThemesTile));
+            Assert.Equal(a + " Change · " + x + " Done · " + b + " Wallpapers", Read(HintPlace.ThemesTile));
+            var finish = HintSets.For(HintPlace.ThemesTile, style, action: "NagiCoreTextDone");
+            Assert.Equal(a + " Done · " + b + " Wallpapers", string.Join(" · ", finish.Select(h => h.Key + " " + h.Label)));
             Assert.Equal(a + " Keep · " + b + " Cancel", Read(HintPlace.ThemesEditing));
         }
     }

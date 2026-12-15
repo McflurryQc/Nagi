@@ -11,7 +11,7 @@ namespace Nagi.Core
 {
     public sealed class WallpaperItem : Observable
     {
-        private bool focused, loading, unavailable;
+        private bool focused, applied, loading, unavailable;
         private BitmapSource thumbnail;
         private string unavailableText;
         internal WallpaperItem(string label, string key = null, string path = null)
@@ -25,6 +25,7 @@ namespace Nagi.Core
         public string Key { get; }
         public string Path { get; }
         public bool IsFocused { get => focused; internal set => Set(ref focused, value); }
+        public bool IsApplied { get => applied; internal set => Set(ref applied, value); }
         public bool IsLoading { get => loading; internal set => Set(ref loading, value); }
         public bool IsUnavailable { get => unavailable; internal set => Set(ref unavailable, value); }
         public BitmapSource Thumbnail { get => thumbnail; internal set => Set(ref thumbnail, value); }
@@ -55,6 +56,7 @@ namespace Nagi.Core
         private readonly Func<bool> networkAvailable;
         private bool active = true;
         private WallpaperItem focused;
+        private WallpaperItem applied;
         private readonly List<WallpaperGroup> groups = new List<WallpaperGroup>();
         public IReadOnlyList<WallpaperGroup> Groups => groups;
         public string LoadingText => Words.Say("NagiCoreTextDownloading");
@@ -87,6 +89,7 @@ namespace Nagi.Core
             }
             var selectedItem = groups.SelectMany(g => g.Items).FirstOrDefault(i => i.Key != null && i.Key == selected);
             Focus(selectedItem ?? current.Items[0]);
+            if (selectedItem != null) MarkApplied();
         }
 
         private WallpaperGroup AddGroup(string label, IList<WallpaperSource> sources)
@@ -176,6 +179,13 @@ namespace Nagi.Core
             if (focused == null) return;
             focused.IsFocused = value;
             focusVersion++;
+        }
+
+        internal void MarkApplied()
+        {
+            if (applied != null) applied.IsApplied = false;
+            applied = focused;
+            applied.IsApplied = true;
         }
 
         internal void Move(int dx, int dy)
