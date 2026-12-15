@@ -34,6 +34,7 @@ namespace Nagi.Core
         private static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(1);
         private const double Opaque = 0.999;
         private const double LateFollow = 0.25;
+        private static readonly object TrackedSurface = new object();
         private static readonly DependencyPropertyDescriptor ImageSourceProperty =
             DependencyPropertyDescriptor.FromProperty(Image.SourceProperty, typeof(Image));
         private static readonly DependencyPropertyDescriptor ImageOpacityProperty =
@@ -42,7 +43,8 @@ namespace Nagi.Core
         private readonly Dispatcher dispatcher;
         private readonly MotionPublisher motion;
         private readonly Func<string, string> fullPath;
-        private readonly List<WeakReference<Border>> surfaces = new List<WeakReference<Border>>();
+        private readonly ConditionalWeakTable<Border, object> tracked = new ConditionalWeakTable<Border, object>();
+        private readonly HashSet<Border> visibleSurfaces = new HashSet<Border>();
         private readonly Dictionary<Border, Painted> painted = new Dictionary<Border, Painted>();
         private readonly ConditionalWeakTable<ScrollViewer, GlassCardList> cardLists =
             new ConditionalWeakTable<ScrollViewer, GlassCardList>();
@@ -79,6 +81,7 @@ namespace Nagi.Core
         private string blurring;
         private int fadeToken;
         private bool arranging;
+        private bool pagePaintQueued;
         private TimeSpan followUntil;
         private bool following;
         private bool enabled = true;
@@ -127,7 +130,9 @@ namespace Nagi.Core
             get => tone;
             set
             {
-                tone = value ?? GlassTone.None;
+                var wantedTone = value ?? GlassTone.None;
+                if (tone.Equals(wantedTone)) return;
+                tone = wantedTone;
                 PageGlass.Tone.Use(tone);
                 var version = ++toneVersion;
                 foreach (var drawing in current.Children.Concat(next.Children).OfType<DrawingGroup>().SelectMany(l => l.Children.OfType<ImageDrawing>()))
@@ -165,9 +170,9 @@ namespace Nagi.Core
         public void AdoptExisting()
         {
             var found = 0;
-            foreach (var border in VisualTree.InAllWindows().OfType<Border>().Where(IsTrackedSurface))
+            foreach (var border in VisualTree.InAllWindows().OfType<Border>().Where(IsGlassSurface))
             {
-                Track(border);
+                OnBorderSized(border, null);
                 found++;
             }
 
@@ -194,16 +199,23 @@ namespace Nagi.Core
         {
             if (grid.IsVisible && grid.IsLoaded)
             {
-                if (!visiblePages.Contains(grid)) visiblePages.Add(grid);
+                if (visiblePages.Contains(grid)) return;
+                visiblePages.Add(grid);
             }
             else if (!visiblePages.Remove(grid)) return;
-            PaintAll();
+            if (pagePaintQueued) return;
+            pagePaintQueued = true;
+            dispatcher.BeginInvoke(new Action(() =>
+            {
+                pagePaintQueued = false;
+                PaintSurfaces();
+            }), DispatcherPriority.Render);
         }
 
-        private void TrackList(ScrollViewer list)
+        private GlassCardList TrackList(ScrollViewer list)
         {
-            if (!Equals(list.Tag, ListTag)) return;
-            cardLists.GetValue(list, viewer =>
+            if (!Equals(list.Tag, ListTag)) return null;
+            return cardLists.GetValue(list, viewer =>
             {
                 var cards = new GlassCardList(viewer, () => Enabled);
                 viewer.IsVisibleChanged += (s, e) => { if (Enabled && viewer.IsVisible) Follow(motion.Profile.Move.TimeSpan); };
@@ -212,16 +224,10 @@ namespace Nagi.Core
             });
         }
 
-        private IEnumerable<Border> LiveSurfaces()
-        {
-            surfaces.RemoveAll(r => !r.TryGetTarget(out _));
-            return surfaces.Select(r => r.TryGetTarget(out var b) ? b : null).Where(b => b != null && b.IsLoaded).ToList();
-        }
-
-        private static bool IsTrackedSurface(Border border) => Equals(border.Tag, GlassTag)
+        private static bool IsGlassSurface(Border border) => Equals(border.Tag, GlassTag)
             || Equals(border.Tag, ModalTag)
             || IsLocalBackdrop(border.Tag)
-            || (Equals(border.Tag, CardTag) && !Ancestors(border).OfType<ScrollViewer>().Any(list => Equals(list.Tag, ListTag)));
+            || Equals(border.Tag, CardTag);
 
         private static bool IsLocalBackdrop(object tag) => tag is Grid grid && grid.Name == LocalBackdropName;
 
@@ -248,7 +254,17 @@ namespace Nagi.Core
         private void OnBorderSized(object sender, SizeChangedEventArgs e)
         {
             var border = (Border)sender;
-            if (IsTrackedSurface(border)) Track(border);
+            if (!IsGlassSurface(border)) return;
+            if (Equals(border.Tag, CardTag))
+            {
+                var list = Ancestors(border).OfType<ScrollViewer>().FirstOrDefault(viewer => Equals(viewer.Tag, ListTag));
+                if (list != null)
+                {
+                    TrackList(list).CardSized(border);
+                    return;
+                }
+            }
+            Track(border);
         }
 
         private void OnUserControlSized(object sender, SizeChangedEventArgs e)
@@ -258,23 +274,34 @@ namespace Nagi.Core
 
         private void Track(Border border)
         {
-            if (!surfaces.Any(r => r.TryGetTarget(out var b) && ReferenceEquals(b, border)))
+            if (!tracked.TryGetValue(border, out _))
             {
-                surfaces.Add(new WeakReference<Border>(border));
-                border.Loaded += (s, a) => { AttachBackdrop(border); Paint(border); };
+                tracked.Add(border, TrackedSurface);
+                border.Loaded += (s, a) => { AttachBackdrop(border); SetSurfaceVisibility(border); };
                 border.IsVisibleChanged += (s, a) =>
                 {
                     // A collapsed pill can return at its old size without raising SizeChanged.
-                    if (border.IsVisible) border.Dispatcher.BeginInvoke(new Action(() =>
-                    {
-                        if (border.IsLoaded && border.IsVisible) Paint(border);
-                    }), DispatcherPriority.Loaded);
+                    if (border.IsVisible) border.Dispatcher.BeginInvoke(new Action(() => SetSurfaceVisibility(border)), DispatcherPriority.Loaded);
+                    else RemoveSurface(border);
                 };
-                border.Unloaded += (s, a) => painted.Remove(border);
+                border.Unloaded += (s, a) => RemoveSurface(border);
                 AttachBackdrop(border);
             }
 
+            SetSurfaceVisibility(border);
+        }
+
+        private void SetSurfaceVisibility(Border border)
+        {
+            if (!border.IsVisible || !border.IsLoaded) return;
+            visibleSurfaces.Add(border);
             Paint(border);
+        }
+
+        private void RemoveSurface(Border border)
+        {
+            visibleSurfaces.Remove(border);
+            if (painted.Remove(border)) border.ClearValue(Border.BackgroundProperty);
         }
 
         internal void TrackModalSurface(Border border)
@@ -655,9 +682,14 @@ namespace Nagi.Core
 
         private void PaintAll()
         {
-            foreach (var border in LiveSurfaces()) Paint(border);
+            PaintSurfaces();
             cardViews.RemoveAll(r => !r.TryGetTarget(out _));
             foreach (var weak in cardViews) if (weak.TryGetTarget(out var cards)) cards.Refresh();
+        }
+
+        private void PaintSurfaces()
+        {
+            foreach (var border in visibleSurfaces) Paint(border);
         }
 
         private Grid VisiblePageBackdrop(Border border, bool modal)
@@ -730,11 +762,11 @@ namespace Nagi.Core
 
         private void FollowSurfaces()
         {
-            foreach (var border in LiveSurfaces())
+            foreach (var at in painted)
             {
-                if (painted.TryGetValue(border, out var at)
-                    && Placement(border, at.Source, at.Modal) is Matrix now && now != at.Transform.Matrix)
-                    at.Transform.Matrix = now;
+                var surface = at.Value;
+                if (Placement(at.Key, surface.Source, surface.Modal) is Matrix now && now != surface.Transform.Matrix)
+                    surface.Transform.Matrix = now;
             }
         }
 

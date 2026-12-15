@@ -229,7 +229,18 @@ namespace Nagi.Core
 
         public void CloseDetails()
         {
-            if (DetailsOpen && detailsVisible?.CanWrite == true) detailsVisible.SetValue(viewModel, false, null);
+            if (!DetailsOpen) return;
+            if (toggleDetails?.CanExecute(null) == true)
+            {
+                toggleDetails.Execute(null);
+                return;
+            }
+
+            // The selection may have been removed while Details was open, disabling the toggle.
+            if (detailsVisible?.CanWrite != true) return;
+            detailsVisible.SetValue(viewModel, false, null);
+            var listVisible = viewModel.GetType().GetProperty("GameListVisible");
+            if (listVisible?.CanWrite == true) listVisible.SetValue(viewModel, true, null);
         }
 
         public bool OpenDetails(Guid gameId)

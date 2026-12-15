@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -21,11 +22,13 @@ namespace Nagi.Core
         private const double QuarterRow = 0.25;
 
         private static readonly Dictionary<Type, PropertyInfo> IdProperties = new Dictionary<Type, PropertyInfo>();
+        private static readonly ConditionalWeakTable<ListBox, BringRequest> Requests = new ConditionalWeakTable<ListBox, BringRequest>();
 
         private readonly ListBox list;
         private readonly Func<bool> showing;
         private object rememberedId;
         private bool recoveryQueued;
+        private bool restoreQueued;
         private int lostChecks;
 
         public LibraryFocus(ListBox list, Func<bool> showing)
@@ -39,7 +42,16 @@ namespace Nagi.Core
             watch.Start();
         }
 
-        public void Restore() => list.Dispatcher.BeginInvoke(new Action(FocusRemembered), DispatcherPriority.Loaded);
+        public void Restore()
+        {
+            if (restoreQueued) return;
+            restoreQueued = true;
+            list.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                restoreQueued = false;
+                if (showing()) FocusRemembered();
+            }), DispatcherPriority.Loaded);
+        }
 
         // Playnite's list entries carry the game's Id; anything else is compared as itself.
         public static object IdOf(object item)
@@ -120,6 +132,8 @@ namespace Nagi.Core
         // row showing above the first; a game out of view is brought in the same way, and focus waits for its cover.
         public static void Bring(ListBox list, object item)
         {
+            var request = Requests.GetValue(list, _ => new BringRequest());
+            var ticket = ++request.Ticket;
             list.SelectedItem = item;
             var panel = VisualTree.Descendants(list).OfType<VirtualizingPanel>().FirstOrDefault();
             var itemRect = panel?.GetType().GetMethod("GetItemRect", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance, null, new[] { typeof(int) }, null);
@@ -129,13 +143,19 @@ namespace Nagi.Core
                     scroll.SetVerticalOffset(rect.Top - rect.Height * QuarterRow);
             }
             else list.ScrollIntoView(item);
-            FocusWhenMade(list, item, 0);
+            FocusWhenMade(list, item, request, ticket, 0);
         }
 
-        private static void FocusWhenMade(ListBox list, object item, int tries)
+        private sealed class BringRequest
+        {
+            public int Ticket;
+        }
+
+        private static void FocusWhenMade(ListBox list, object item, BringRequest request, int ticket, int tries)
         {
             list.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (!list.IsVisible || request.Ticket != ticket || !Equals(list.SelectedItem, item)) return;
                 if (list.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem container)
                 {
                     container.Focus();
@@ -152,7 +172,7 @@ namespace Nagi.Core
                 wait.Tick += (s, e) =>
                 {
                     wait.Stop();
-                    FocusWhenMade(list, item, tries + 1);
+                    FocusWhenMade(list, item, request, ticket, tries + 1);
                 };
                 wait.Start();
             }), DispatcherPriority.Loaded);

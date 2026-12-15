@@ -116,6 +116,7 @@ namespace Nagi.Core
     public sealed class ThemePreview : Observable
     {
         private bool showsSection;
+        private ImageSource art;
         public bool ShowsSection { get => showsSection; internal set => Set(ref showsSection, value); }
 
         public string SectionTitle => Words.Say("NagiCoreTextFriends");
@@ -125,7 +126,7 @@ namespace Nagi.Core
         public ThemePreview(string gameName, ImageSource art, IEnumerable<ImageSource> covers)
         {
             GameName = string.IsNullOrWhiteSpace(gameName) ? NoGameName : gameName;
-            Art = art;
+            this.art = art;
             var list = (covers ?? Enumerable.Empty<ImageSource>()).Take(CoverCount).ToList();
             while (list.Count < CoverCount) list.Add(null);
             Covers = list.Select((image, i) => new ThemeCover(image, i == 0)).ToList();
@@ -135,11 +136,19 @@ namespace Nagi.Core
 
         public string GameName { get; }
 
-        public ImageSource Art { get; }
+        public ImageSource Art => art;
 
         public Visibility ArtVisibility => Art == null ? Visibility.Collapsed : Visibility.Visible;
 
         public IReadOnlyList<ThemeCover> Covers { get; }
+
+        internal async Task LoadArt(string path, int width)
+        {
+            var picture = await Task.Run(() => ArtLoader.Decode(path, width));
+            if (picture == null) return;
+            Set(ref art, picture, nameof(Art));
+            Notify(nameof(ArtVisibility));
+        }
     }
 
     public enum ThemesMode { List, Tiles, Editing, Picker }

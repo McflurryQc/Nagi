@@ -253,7 +253,7 @@ namespace Nagi.Core
         private bool artIsCover;
         private string emptyMessage;
 
-        public ObservableCollection<HomeGame> Games { get; } = new ObservableCollection<HomeGame>();
+        public ResettableCollection<HomeGame> Games { get; } = new ResettableCollection<HomeGame>();
 
         public HomeGame Selected
         {

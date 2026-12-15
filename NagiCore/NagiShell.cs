@@ -20,13 +20,17 @@ namespace Nagi.Core
     {
         public const string LibraryListName = "PART_ListGameItems";
 
-        private const double SlideDistance = 160;
-        private static readonly string[] HomeParts = { HomeScreen.HostName };
-        private static readonly string[] LibraryParts = { "NagiLibraryView", "NagiLibraryFooter" };
-        private static readonly string[] FriendsParts = { FriendsScreen.HostName };
-        private static readonly string[] TrophiesParts = { TrophiesScreen.HostName };
-        private static readonly string[] StoreParts = { StoreScreen.HostName };
-        private static readonly string[] ActivityParts = { ActivityScreen.HostName };
+        private const double SectionHeadingDistance = 36;
+        private static readonly TimeSpan QuietRefresh = TimeSpan.FromMilliseconds(80);
+        private static readonly Dictionary<NagiScreen, string> SectionHeadings = new Dictionary<NagiScreen, string>
+        {
+            { NagiScreen.Home, "NagiHomeHeading" },
+            { NagiScreen.Library, "NagiLibraryHeading" },
+            { NagiScreen.Friends, "NagiFriendsHeading" },
+            { NagiScreen.Trophies, "NagiTrophiesHeading" },
+            { NagiScreen.Store, "NagiStoreHeading" },
+            { NagiScreen.Activity, "NagiActivityHeading" }
+        };
 
         private readonly LiveState live;
         private readonly HomeScreen home;
@@ -43,6 +47,9 @@ namespace Nagi.Core
         private readonly SessionCard sessionCard;
         private readonly ProfilesScreen profiles;
         private readonly InputRouter input;
+        private readonly Dictionary<string, FrameworkElement> sectionHeadings = new Dictionary<string, FrameworkElement>();
+        private FrameworkElement animatedHeading;
+        private int sectionChange;
         private Window window;
         private FrameworkElement topBarElement;
         private FrameworkElement gameImagePicker;
@@ -127,7 +134,7 @@ namespace Nagi.Core
             };
             input.CanHoldView = () => Current == NagiScreen.Library && ScreenInFront() && library.CanHoldView;
             input.Listen(Handle, button => ScreenInFront() && (Current != NagiScreen.Library || button == PadButton.View));
-            Publish();
+            topBar.SetCurrent(Current);
         }
 
         public ControllerBattery Battery { get; set; }
@@ -279,6 +286,9 @@ namespace Nagi.Core
         public void Start(Window mainWindow, AddonData addons)
         {
             window = mainWindow;
+            var partNames = new HashSet<string>(SectionHeadings.Values);
+            foreach (var part in VisualTree.Descendants(window).OfType<FrameworkElement>())
+                if (partNames.Remove(part.Name)) sectionHeadings.Add(part.Name, part);
             backToGame = new DispatcherTimer(DispatcherPriority.Normal, window.Dispatcher) { Interval = GuideHandedOver };
             backToGame.Tick += (s, e) => BackToGame();
             topBarElement = VisualTree.Named<FrameworkElement>(window, TopBar.ElementName);
@@ -407,15 +417,23 @@ namespace Nagi.Core
             prewarm?.Stop();
             CancelRefresh();
             store?.CloseFriendPage();
+            sectionChange++;
+            var previous = Current;
             Current = screen;
-            Publish();
-            var delay = direction == 0 ? TimeSpan.Zero : SlideIn(screen, direction);
-            if (refresh.ContainsKey(screen))
+            // Release the outgoing glass and focus before the incoming section becomes visible.
+            if (previous != screen) ShowSection(previous, false);
+            StopSectionMotion();
+            ShowSection(screen, true);
+            topBar.SetCurrent(screen);
+            var resumedStore = screen == NagiScreen.Store && store?.ResumeDisplayedTab() == true;
+            if (direction != 0) AnimateSection(screen, direction);
+            if (!resumedStore && refresh.ContainsKey(screen))
             {
-                if (delay == TimeSpan.Zero) RefreshCurrent();
+                // Opening an individual game's achievements needs the section ready in the same call.
+                if (direction == 0 && screen == NagiScreen.Trophies) RefreshCurrent();
                 else
                 {
-                    refreshTimer.Interval = delay;
+                    refreshTimer.Interval = direction == 0 ? QuietRefresh : motion.Profile.Focus.TimeSpan;
                     refreshTimer.Start();
                 }
             }
@@ -432,9 +450,15 @@ namespace Nagi.Core
 
         private void RefreshCurrent()
         {
+            if (live.QuickMenuVisibility == Visibility.Visible)
+            {
+                refreshTimer.Interval = QuietRefresh;
+                refreshTimer.Start();
+                return;
+            }
             var afterSlide = refreshTimer.IsEnabled;
             refreshTimer.Stop();
-            NagiLog.Info($"Shell: refresh {Current}" + (afterSlide ? " after slide" : " without slide"));
+            NagiLog.Info($"Shell: refresh {Current}" + (afterSlide ? " after transition" : " without transition"));
             refresh[Current]();
         }
 
@@ -741,37 +765,71 @@ namespace Nagi.Core
             if (UIElementAutomationPeer.CreatePeerForElement(button)?.GetPattern(PatternInterface.Invoke) is IInvokeProvider invoke) invoke.Invoke();
         }
 
-        // The new screen comes in from the side that was pressed: from the right for RT, from the left for LT.
-        private TimeSpan SlideIn(NagiScreen screen, int direction)
+        private void StopSectionMotion()
         {
-            if (window == null) return TimeSpan.Zero;
-            var delay = TimeSpan.Zero;
-            var profile = motion.Profile;
-            foreach (var name in screen == NagiScreen.Home ? HomeParts : screen == NagiScreen.Friends ? FriendsParts : screen == NagiScreen.Trophies ? TrophiesParts
-                : screen == NagiScreen.Store ? StoreParts : screen == NagiScreen.Activity ? ActivityParts : LibraryParts)
-            {
-                var part = VisualTree.Named<FrameworkElement>(window, name);
-                if (part == null) continue;
-                if (profile.Slide) delay = profile.Move.TimeSpan;
-                var shift = new TranslateTransform(profile.Slide ? direction * SlideDistance : 0, 0);
-                part.RenderTransform = shift;
-                var slide = motion.Paced(new DoubleAnimation(0, profile.Move) { EasingFunction = motion.MoveEase });
-                shift.BeginAnimation(TranslateTransform.XProperty, slide);
-                var fade = motion.Paced(new DoubleAnimation(0, 1, profile.Move) { EasingFunction = motion.MoveEase });
-                part.BeginAnimation(UIElement.OpacityProperty, fade);
-            }
-            return delay;
+            if (animatedHeading == null) return;
+            animatedHeading.BeginAnimation(UIElement.OpacityProperty, null);
+            if (animatedHeading.RenderTransform is TranslateTransform shift)
+                shift.BeginAnimation(TranslateTransform.XProperty, null);
+            animatedHeading = null;
         }
 
-        private void Publish()
+        private void AnimateSection(NagiScreen screen, int direction)
         {
-            live.HomeVisibility = Current == NagiScreen.Home ? Visibility.Visible : Visibility.Collapsed;
-            live.LibraryVisibility = Current == NagiScreen.Library ? Visibility.Visible : Visibility.Collapsed;
-            friends?.Show(Current == NagiScreen.Friends);
-            trophies?.Show(Current == NagiScreen.Trophies);
-            store?.Show(Current == NagiScreen.Store);
-            activity?.Show(Current == NagiScreen.Activity);
-            topBar.SetCurrent(Current);
+            if (window == null) return;
+            var name = SectionHeadings[screen];
+            if (sectionHeadings.TryGetValue(name, out var ready))
+            {
+                AnimateHeading(ready, direction);
+                return;
+            }
+
+            // A template on its first visit may still be waiting for layout.
+            var change = sectionChange;
+            window.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (change != sectionChange) return;
+                var heading = VisualTree.Named<FrameworkElement>(window, name);
+                if (heading == null) return;
+                sectionHeadings.Add(name, heading);
+                AnimateHeading(heading, direction);
+            }), DispatcherPriority.Loaded);
+        }
+
+        private void AnimateHeading(FrameworkElement heading, int direction)
+        {
+            animatedHeading = heading;
+            var profile = motion.Profile;
+            var animation = motion.Paced(new DoubleAnimation
+            {
+                Duration = profile.Focus,
+                EasingFunction = motion.MoveEase,
+                FillBehavior = FillBehavior.Stop
+            });
+            if (!profile.Slide)
+            {
+                animation.From = 0;
+                heading.BeginAnimation(UIElement.OpacityProperty, animation);
+                return;
+            }
+
+            var shift = heading.RenderTransform as TranslateTransform;
+            if (shift == null || shift.IsFrozen) heading.RenderTransform = shift = new TranslateTransform();
+            animation.From = direction * SectionHeadingDistance;
+            shift.BeginAnimation(TranslateTransform.XProperty, animation);
+        }
+
+        private void ShowSection(NagiScreen screen, bool shown)
+        {
+            switch (screen)
+            {
+                case NagiScreen.Home: live.HomeVisibility = shown ? Visibility.Visible : Visibility.Collapsed; break;
+                case NagiScreen.Library: live.LibraryVisibility = shown ? Visibility.Visible : Visibility.Collapsed; break;
+                case NagiScreen.Friends: friends?.Show(shown); break;
+                case NagiScreen.Trophies: trophies?.Show(shown); break;
+                case NagiScreen.Store: store?.Show(shown); break;
+                case NagiScreen.Activity: activity?.Show(shown); break;
+            }
         }
 
         private void FocusLibrary()

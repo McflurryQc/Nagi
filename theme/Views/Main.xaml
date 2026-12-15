@@ -178,7 +178,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel>
+                    <StackPanel x:Name="NagiActivityHeading">
                         <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" />
                         <TextBlock Text="{Binding Summary}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,8,0,0" Visibility="{Binding SummaryVisibility}" />
                     </StackPanel>
@@ -566,7 +566,7 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
-    <!-- A profile's avatar from Nagi Core (NagiProfileAvatar and the profile screens): its picture, or its letter on its color. -->
+    <!-- A profile's picture or initial. -->
     <DataTemplate x:Key="NagiAvatarTemplate">
         <Viewbox>
             <Grid Width="100" Height="100">
@@ -583,7 +583,8 @@
     </DataTemplate>
 
     <Style x:Key="NagiHeaderAvatarStyle" TargetType="ContentControl">
-        <Setter Property="Content" Value="{DynamicResource NagiProfileAvatar}" />
+        <Setter Property="Tag" Value="{DynamicResource NagiLive}" />
+        <Setter Property="Content" Value="{Binding Tag.ProfileAvatar, RelativeSource={RelativeSource Self}, FallbackValue={x:Null}}" />
         <Setter Property="ContentTemplate" Value="{DynamicResource NagiFriendFaceTemplate}" />
         <Setter Property="Width" Value="56" />
         <Setter Property="Height" Value="56" />
@@ -2629,7 +2630,7 @@
             <StackPanel Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,112">
                 <ContentControl x:Name="NagiHomeInfo" Content="{Binding Info}" ContentTemplate="{StaticResource NagiInfoTemplate}"
                                 Focusable="False" IsTabStop="False" HorizontalAlignment="Left" Margin="0,0,0,40" />
-                <ItemsControl ItemsSource="{Binding Tabs}" Focusable="False" HorizontalAlignment="Left" Margin="0,0,0,32">
+                <ItemsControl x:Name="NagiHomeHeading" ItemsSource="{Binding Tabs}" Focusable="False" HorizontalAlignment="Left" Margin="0,0,0,32">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Orientation="Horizontal" />
@@ -2806,7 +2807,7 @@
                     Background="{DynamicResource NagiInkBrush}" Opacity="0.14" IsHitTestVisible="False" />
             <!-- More chips than fit scroll sideways; Nagi Core brings the selected one into view. LB and RB change chips; the
                  chips never take focus, but a click picks one. -->
-            <DockPanel Grid.Column="1" Margin="-8,320,0,0" VerticalAlignment="Top">
+            <DockPanel x:Name="NagiLibraryHeading" Grid.Column="1" Margin="-8,320,0,0" VerticalAlignment="Top">
                 <Button x:Name="NagiLibrarySortLabel" DockPanel.Dock="Right" Command="{Binding OpenSort}" Cursor="Hand" FocusVisualStyle="{x:Null}" IsTabStop="False"
                         AutomationProperties.Name="{Binding SortLabel}" Margin="24,0,0,0" VerticalAlignment="Center">
                     <Button.Template>
@@ -3296,7 +3297,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel>
+                        <StackPanel x:Name="NagiTrophiesHeading">
                             <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" />
                             <TextBlock x:Name="Totals" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,8,0,0" Visibility="Collapsed"><Run
                                 Text="{Binding SummaryText, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding CheckingSuffix, Mode=OneWay}"><Run.Foreground>
@@ -3790,7 +3791,7 @@
                 </Grid.RowDefinitions>
                 <DockPanel Margin="{DynamicResource NagiOverviewMargin}">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
-                        <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" />
+                        <TextBlock x:Name="NagiStoreHeading" Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" />
                         <TextBlock x:Name="WishlistSummary" Text="{Binding WishlistSummary}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}"
                                    Visibility="{Binding WishlistSlot}" Height="30" Margin="0,8,0,0" />
                         <ItemsControl ItemsSource="{Binding Tabs}" Focusable="False" Margin="0,16,0,0">
@@ -4288,7 +4289,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel>
+                        <StackPanel x:Name="NagiFriendsHeading">
                             <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" />
                             <TextBlock x:Name="Summary" Text="{Binding Summary}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,8,0,0" />
                         </StackPanel>

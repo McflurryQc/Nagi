@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
@@ -28,11 +29,13 @@ namespace Nagi.Core
 
         private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
         private readonly Func<string, Task<byte[]>> download;
+        private readonly string pictureFolder;
         private readonly Dictionary<string, Task<string>> checkedSources = new Dictionary<string, Task<string>>();
 
-        public DescriptionImages(Func<string, Task<byte[]>> download = null)
+        public DescriptionImages(Func<string, Task<byte[]>> download = null, string pictureFolder = null)
         {
             this.download = download ?? Http.GetByteArrayAsync;
+            this.pictureFolder = pictureFolder;
         }
 
         private static bool IsImage(Match tag) =>
@@ -73,7 +76,7 @@ namespace Nagi.Core
             }
 
             var image = await check.ConfigureAwait(false);
-            return image == null ? "" : tag.Remove(value.Index, value.Length).Insert(value.Index, "\"" + image + "\"");
+            return image == null ? "" : tag.Remove(value.Index, value.Length).Insert(value.Index, "\"" + WebUtility.HtmlEncode(image) + "\"");
         }
 
         private async Task<string> ReadImage(string source)
@@ -103,7 +106,7 @@ namespace Nagi.Core
                 {
                     var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.OnLoad);
                     if (decoder.Frames.Count == 0 || IsBlank(decoder.Frames[0])) return null;
-                    return "data:" + decoder.CodecInfo.MimeTypes.Split(',')[0].Trim() + ";base64," + Convert.ToBase64String(bytes);
+                    return CachePicture(bytes, decoder.CodecInfo.MimeTypes.Split(',')[0].Trim());
                 }
             }
             catch (Exception e) when (e is IOException || e is HttpRequestException || e is OperationCanceledException ||
@@ -112,6 +115,40 @@ namespace Nagi.Core
             {
                 return null;
             }
+        }
+
+        private string CachePicture(byte[] bytes, string mime)
+        {
+            if (pictureFolder != null)
+            {
+                try
+                {
+                    string key;
+                    using (var hash = SHA256.Create()) key = BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-", "");
+                    Directory.CreateDirectory(pictureFolder);
+                    var path = Path.Combine(pictureFolder, key + ".img");
+                    if (!File.Exists(path))
+                    {
+                        var pending = path + "." + Guid.NewGuid().ToString("N");
+                        try
+                        {
+                            File.WriteAllBytes(pending, bytes);
+                            try { File.Move(pending, path); }
+                            catch (IOException) when (File.Exists(path)) { }
+                        }
+                        finally { File.Delete(pending); }
+                    }
+
+                    // Playnite loads local pictures on a worker, while data URIs are decoded inside its HTML render.
+                    return path;
+                }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+                {
+                    NagiLog.Error("Game page: could not cache a description picture", error);
+                }
+            }
+
+            return "data:" + mime + ";base64," + Convert.ToBase64String(bytes);
         }
 
         internal static bool IsBlank(BitmapSource frame)

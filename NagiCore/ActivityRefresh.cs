@@ -56,7 +56,7 @@ namespace Nagi.Core
                     reading = false;
                     if (startedAt == revision) publish(result);
                     Start();
-                }));
+                }), DispatcherPriority.Background);
             }, TaskScheduler.Default);
         }
     }

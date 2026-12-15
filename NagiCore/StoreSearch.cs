@@ -291,12 +291,13 @@ namespace Nagi.Core
         private void Show(List<StoreGame> games, string note)
         {
             var tiles = Model.Results.Tiles;
+            var results = games.Select(game => new StoreTile(game, owned(game))).ToList();
+            loadPictures(results);
             tiles.Clear();
-            foreach (var game in games) tiles.Add(new StoreTile(game, owned(game)));
+            foreach (var tile in results) tiles.Add(tile);
             Model.Note = note;
             resultIndex = 0;
             if (tiles.Count == 0) Model.Zone = StoreSearchZone.Keys;
-            loadPictures(tiles.ToList());
             ShowFocus();
         }
 

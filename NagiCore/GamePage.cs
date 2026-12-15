@@ -61,6 +61,7 @@ namespace Nagi.Core
         private string trophyGrades;
         private string trophyLastUnlock;
         private string description;
+        internal Lazy<Task<string>> DescriptionWithImages { get; set; }
 
         public GamePageModel(HomeGame info, string backLabel, IList<GameFact> facts, IList<GameFact> allFacts, bool hasDescription,
             Action<GamePageTab> pickTab, TrophyTabModel trophies = null, IReadOnlyList<GamePageTab> tabs = null,
@@ -215,7 +216,7 @@ namespace Nagi.Core
         private readonly Func<NagiSettings> settings;
         private readonly GameScreenshotSources screenshotSources;
         private readonly StorePictures storePictures;
-        private readonly DescriptionImages descriptionImages = new DescriptionImages();
+        private readonly DescriptionImages descriptionImages;
         private Window window;
         private PlayniteMain playnite;
         private AddonData addons;
@@ -241,7 +242,7 @@ namespace Nagi.Core
         private string nextCapture;
 
         internal GamePage(IPlayniteAPI api, ResourceDictionary resources, LiveState live, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings,
-            GameScreenshotSources screenshotSources, StorePictures storePictures)
+            GameScreenshotSources screenshotSources, StorePictures storePictures, string descriptionPictureFolder)
         {
             this.api = api;
             this.resources = resources;
@@ -251,6 +252,7 @@ namespace Nagi.Core
             this.settings = settings;
             this.screenshotSources = screenshotSources;
             this.storePictures = storePictures;
+            descriptionImages = new DescriptionImages(pictureFolder: descriptionPictureFolder);
             entrance = new TextEntrance(motion);
             trophyTab = new TrophyTab(icons);
             timelineTab = new TimelineTab(icons, null, capturePictures);
@@ -465,7 +467,13 @@ namespace Nagi.Core
         private void Closed()
         {
             opened++;
-            if (model != null) live.BackLabel = previousBackLabel;
+            if (model != null)
+            {
+                live.BackLabel = previousBackLabel;
+                // The hidden HTML view otherwise keeps rendering the last description when the palette changes.
+                var page = VisualTree.Named<FrameworkElement>(details, PageName);
+                if (page != null) page.DataContext = null;
+            }
             previousBackLabel = null;
             glide?.Stop();
             glide = null;
@@ -497,12 +505,16 @@ namespace Nagi.Core
             info.RefreshAction();
             info.LoadLogo();
             var source = GameFactSource.From(game);
+            var description = game.Description;
+            var textOnly = DescriptionImages.WithoutImages(description);
             var previous = model;
             model = new GamePageModel(info, previous?.BackLabel ?? backLabel(), GameFacts.Card(source), GameFacts.About(source),
-                !string.IsNullOrWhiteSpace(game.Description), ShowTab, trophyTab.Model, tabs, timelineTab.Model, previous?.Screenshots, capturesTab.Model, captureViewer.Model)
+                !string.IsNullOrWhiteSpace(description), ShowTab, trophyTab.Model, tabs, timelineTab.Model, previous?.Screenshots, capturesTab.Model, captureViewer.Model)
             {
                 Tab = tab,
-                Description = DescriptionImages.WithoutImages(game.Description),
+                Description = textOnly,
+                DescriptionWithImages = textOnly == description ? null
+                    : new Lazy<Task<string>>(() => Task.Run(() => descriptionImages.WithLoadedImages(description))),
                 Highlight = previous?.Highlight
             };
             ShowLargeTrophy(nameof(TrophyTabModel.Detail));
@@ -730,12 +742,11 @@ namespace Nagi.Core
 
         private async void LoadDescription(GamePageModel shown)
         {
-            var html = shown.Info.Game.Description;
-            if (string.IsNullOrEmpty(html) || html == shown.Description) return;
+            if (!shown.HasDescription || shown.DescriptionWithImages == null) return;
             try
             {
-                var loaded = await descriptionImages.WithLoadedImages(html);
-                if (model == shown) shown.Description = loaded;
+                var loaded = await shown.DescriptionWithImages.Value;
+                if (model == shown && shown.IsAbout) shown.Description = loaded;
             }
             catch (Exception error)
             {

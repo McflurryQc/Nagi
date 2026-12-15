@@ -136,6 +136,26 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void AnUnchangedActivityRefreshCanKeepItsViewsUntilTheDataOrDateChanges()
+        {
+            var game = new Game("Game") { Id = Guid.NewGuid(), Playtime = 1800, CoverImage = "cover.png" };
+            var source = new PlaySessions(folder);
+            Write(game, new PlaySession(Today, 1020));
+            ActivityHistory Read() => ActivityHistory.Read(source, ActivityGame.Capture(new[] { game }, file => file), Today);
+
+            var model = new ActivityModel();
+            model.Show(Read(), Today);
+            Assert.True(model.AlreadyShowing(Read(), Today));
+            Assert.False(model.AlreadyShowing(Read(), Today.AddDays(1)));
+
+            game.CoverImage = "new-cover.png";
+            Assert.False(model.AlreadyShowing(Read(), Today));
+            game.CoverImage = "cover.png";
+            Write(game, new PlaySession(Today, 1200));
+            Assert.False(model.AlreadyShowing(Read(), Today));
+        }
+
+        [Fact]
         public void RealizedTilesReadCoversOnDemandAndReuseThemAcrossRefreshes()
         {
             var game = new Game("Game") { Id = Guid.NewGuid(), CoverImage = "cover.png" };

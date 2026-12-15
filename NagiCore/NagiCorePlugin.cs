@@ -50,6 +50,7 @@ namespace Nagi.Core
         private StorePrices prices;
         private StoreShops shops;
         private PopUps popUps;
+        private MetadataProgress metadataProgress;
         private readonly RunningGames running = new RunningGames();
         private GamePauser pauser;
         private readonly HashSet<Guid> playing = new HashSet<Guid>();
@@ -169,7 +170,8 @@ namespace Nagi.Core
                 var keyRow = settingsScreen.Row("NagiCoreTextSteamGridDBKey");
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
                 UseStoreKeys(api, app, settingsScreen);
-                page = new GamePage(api, app.Resources, live, motion, running, () => Settings.Current, screenshotSources, storePictures);
+                page = new GamePage(api, app.Resources, live, motion, running, () => Settings.Current, screenshotSources, storePictures,
+                    Path.Combine(DataDir, "Cache", "DescriptionImages"));
                 profilesScreen = new ProfilesScreen(api, live, motion, profiles)
                 {
                     LoadBackdrop = async id =>
@@ -458,7 +460,7 @@ namespace Nagi.Core
             motion.Apply(settings);
             var palette = appearance.Apply(settings);
             var resourcesMs = watch.ElapsedMilliseconds;
-            glass.Tone = palette == null ? GlassTone.None : GlassTone.For(palette, AppearancePublisher.LightGlass(palette), AppearancePublisher.CardGlass(palette));
+            glass.Tone = appearance.ToneFor(palette);
             glass.Enabled = !settings.PerformanceMode;
             glass.Refresh();
             var glassMs = watch.ElapsedMilliseconds - resourcesMs;
@@ -471,6 +473,8 @@ namespace Nagi.Core
         {
             var app = Application.Current;
             if (!active || app == null) return;
+            metadataProgress = new MetadataProgress();
+            metadataProgress.Attach(PlayniteApi, app.Dispatcher);
             app.Dispatcher.BeginInvoke(new Action(() =>
             {
                 var checkTime = System.Diagnostics.Stopwatch.StartNew();
@@ -490,7 +494,7 @@ namespace Nagi.Core
                 motion.AdoptExisting();
                 motion.UseDisplay(Application.Current.MainWindow);
                 hints.ClaimPlaynitePrompts();
-                profiles.Attach(Settings, Application.Current.Resources, Application.Current.Dispatcher, steam);
+                profiles.Attach(Settings, app.Resources, app.Dispatcher, steam, (LiveState)app.Resources["NagiLive"]);
                 appearance.Wallpaper.RefreshDisplay(Settings.Current);
                 sounds.Preload();
                 sounds.Apply(Settings.Current);
@@ -654,6 +658,7 @@ namespace Nagi.Core
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
         {
             if (!active) return;
+            metadataProgress?.Dispose();
             Application.Current?.Dispatcher.Invoke(new Action(() =>
             {
                 idle?.Dispose();

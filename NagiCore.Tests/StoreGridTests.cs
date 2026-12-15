@@ -7,6 +7,22 @@ namespace Nagi.Core.Tests
 {
     public class StoreGridTests
     {
+        [Fact]
+        public void PosterLoadStartsOnFirstReadAndCanPublishItsResultLater()
+        {
+            var tile = new StoreTile(new StoreGame { AppId = 1 }, false);
+            var requests = 0;
+            tile.ReadPictureWhenBound(() => { requests++; return null; });
+            Assert.Equal(0, requests);
+            Assert.Null(tile.Picture);
+            Assert.Null(tile.Picture);
+            Assert.Equal(1, requests);
+
+            var poster = new System.Windows.Media.DrawingImage();
+            tile.Picture = poster;
+            Assert.Same(poster, tile.Picture);
+        }
+
         private static StoreRow Row(string key, int games)
         {
             var row = new StoreRow { Key = key };

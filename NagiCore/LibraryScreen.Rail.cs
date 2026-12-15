@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -16,9 +17,12 @@ namespace Nagi.Core
         public const string RailName = "NagiLibraryRail";
 
         private int railIndex;
+        private ItemsControl rail;
+
+        private ItemsControl Rail => rail ?? (rail = VisualTree.Named<ItemsControl>(host, RailName));
 
         private bool InRail => list != null && Keyboard.FocusedElement is DependencyObject focused
-            && VisualTree.Named<FrameworkElement>(host, RailName) is FrameworkElement rail && VisualTree.IsInside(rail, focused);
+            && Rail != null && VisualTree.IsInside(Rail, focused);
 
         private bool NameSorted => !hltbSorted && playnite != null && playnite.ReadSort(out var order, out _) && order == SortOrder.Name;
 
@@ -26,10 +30,7 @@ namespace Nagi.Core
         {
             var letters = NameSorted ? LetterRail.Letters(list.Items.Cast<object>().Select(NameOf)) : new List<string>();
             if (!model.Letters.Select(l => l.Letter).SequenceEqual(letters))
-            {
-                model.Letters.Clear();
-                foreach (var letter in letters) model.Letters.Add(new RailLetter(letter, Jump));
-            }
+                model.Letters.ReplaceAll(letters.Select(letter => new RailLetter(letter, Jump)));
 
             MarkLetter(LibraryFocus.Pick(list.Items.Cast<object>(), shownId));
         }
@@ -74,8 +75,8 @@ namespace Nagi.Core
 
         private void FocusLetter()
         {
-            var letter = model.Letters.ElementAtOrDefault(railIndex);
-            VisualTree.Descendants(host).OfType<ButtonBase>().FirstOrDefault(b => b.DataContext == letter)?.Focus();
+            var container = Rail?.ItemContainerGenerator.ContainerFromIndex(railIndex);
+            if (container != null) VisualTree.Descendants(container).OfType<ButtonBase>().FirstOrDefault()?.Focus();
         }
 
         private void Jump(RailLetter letter)
