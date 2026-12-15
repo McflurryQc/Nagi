@@ -47,8 +47,9 @@ namespace Nagi.Core
             get => unread;
             set
             {
+                var hadUnread = HasUnread;
                 Set(ref unread, value);
-                Notify(nameof(HasUnread));
+                if (hadUnread != HasUnread) Notify(nameof(HasUnread));
             }
         }
 
@@ -326,6 +327,7 @@ namespace Nagi.Core
         private ContentControl host;
         private FrameworkElement focusElement;
         private FriendsFocus focus = FriendsFocus.Tile;
+        private FriendTile focusedTile;
         private int tileIndex;
         private ulong rememberedFriend;
         private int statusIndex;
@@ -399,9 +401,10 @@ namespace Nagi.Core
 
         public void Show(bool shown)
         {
+            if (IsShown == shown) return;
             IsShown = shown;
             awaitingRefresh = shown;
-            live.FriendsVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
+            live.FriendsVisibility = shown ? Visibility.Visible : Visibility.Hidden;
             if (!shown) Close();
         }
 
@@ -750,11 +753,16 @@ namespace Nagi.Core
 
         private void ShowFocus()
         {
-            if (focus == FriendsFocus.Tile && tileIndex < model.Tiles.Count)
-                rememberedFriend = model.Tiles[tileIndex].Friend.SteamId;
+            var tile = focus == FriendsFocus.Tile ? model.Tiles.ElementAtOrDefault(tileIndex) : null;
+            if (tile != null) rememberedFriend = tile.Friend.SteamId;
+            if (focusedTile != tile)
+            {
+                if (focusedTile != null) focusedTile.IsFocused = false;
+                focusedTile = tile;
+                if (tile != null) tile.IsFocused = true;
+            }
             model.ButtonFocused = focus == FriendsFocus.Button;
             model.MeFocused = focus == FriendsFocus.Me && !model.StatusOpen;
-            for (var i = 0; i < model.Tiles.Count; i++) model.Tiles[i].IsFocused = focus == FriendsFocus.Tile && i == tileIndex;
             for (var i = 0; i < model.Statuses.Count; i++) model.Statuses[i].IsFocused = i == statusIndex;
             BringIntoView();
             FocusMoved?.Invoke();

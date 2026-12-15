@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -454,17 +455,12 @@ namespace Nagi.Core
         {
             var tab = currentTab;
             games = games ?? tab.Games(api.Database.Games);
-            model.Games.Clear();
-            foreach (var game in games)
+            model.Games.ReplaceAll(games.Select(game => new HomeGame(game, key => host.TryFindResource(key) as Geometry)
             {
-                model.Games.Add(new HomeGame(game, key => host.TryFindResource(key) as Geometry)
-                {
-                    LogoPath = HomeGame.LogoPathFor(api, game)
-                });
-            }
+                LogoPath = HomeGame.LogoPathFor(api, game)
+            }));
 
-            var kinds = model.Games.Select(g => HomeShelves.ArtFor(HasFile(g.Game.BackgroundImage), HasFile(g.Game.CoverImage))).ToList();
-            NagiLog.Info($"Home: {model.Games.Count} games in {tab.Label}, {kinds.Count(k => k == ArtKind.Cover)} shown by their cover, {kinds.Count(k => k == ArtKind.None)} by the palette");
+            NagiLog.Info($"Home: {model.Games.Count} games in {tab.Label}");
             LoadCovers();
             if (squareTiles) squares?.Prefer(games);
             LoadTrophies();
@@ -488,8 +484,6 @@ namespace Nagi.Core
             Select(HomeShelves.IndexToKeep(model.Games.Select(g => g.Game.Id).ToList(), keep, fallback), false);
         }
 
-        private bool HasFile(string databasePath) => ArtLoader.IsLocalFile(FullPath(databasePath));
-
         private string FullPath(string databasePath) =>
             string.IsNullOrEmpty(databasePath) ? null : api.Database.GetFullFilePath(databasePath);
 
@@ -504,6 +498,7 @@ namespace Nagi.Core
             {
                 foreach (var cover in covers)
                 {
+                    if (version != Volatile.Read(ref coverVersion)) return;
                     var art = square ? ArtLoader.Decode(squares.FileFor(cover.Game.Game.Id), SquareDecodeWidth) : null;
                     var image = ArtLoader.Decode(cover.Path, width);
                     if (image == null && art == null) continue;
@@ -512,7 +507,7 @@ namespace Nagi.Core
                         if (version != coverVersion) return;
                         if (image != null) cover.Game.Cover = image;
                         if (art != null) cover.Game.Square = art;
-                    }));
+                    }), DispatcherPriority.Background);
                 }
             }).ContinueWith(t => NagiLog.Error("Home: covers failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
         }
@@ -522,8 +517,10 @@ namespace Nagi.Core
         public ThemePreview ThemePreview()
         {
             if (host == null || model.Selected == null) return Nagi.Core.ThemePreview.Empty;
-            var art = ArtLoader.Decode(wantedArt ?? model.Art, ThemePreviewArtWidth);
-            return new ThemePreview(model.Selected.Name, art, model.Games.Take(Nagi.Core.ThemePreview.CoverCount).Select(g => g.Cover));
+            var preview = new ThemePreview(model.Selected.Name, null, model.Games.Take(Nagi.Core.ThemePreview.CoverCount).Select(g => g.Cover));
+            var path = wantedArt ?? model.Art;
+            if (path != null) _ = preview.LoadArt(path, ThemePreviewArtWidth);
+            return preview;
         }
 
         // Turning Square tiles off brings the covers back at once: they stay loaded and only the tile's width changes.

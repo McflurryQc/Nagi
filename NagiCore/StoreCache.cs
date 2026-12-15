@@ -28,6 +28,7 @@ namespace Nagi.Core
         private readonly string path;
         private readonly object gate = new object();
         private StoreListsFile file;
+        private Task writes = Task.CompletedTask;
 
         public StoreLists(string folder)
         {
@@ -59,20 +60,43 @@ namespace Nagi.Core
         }
 
         public void Keep(string country, string key, IEnumerable<StoreGame> games, DateTime now)
+            => KeepAsync(country, key, games, now).GetAwaiter().GetResult();
+
+        internal Task KeepAsync(string country, string key, IEnumerable<StoreGame> games, DateTime now)
         {
             lock (gate)
             {
-                if (Read(country) == null) file = new StoreListsFile { Country = country };
-                file.Rows[key] = games.Take(StoreClient.PageSize).Select(g => g.Copy()).ToList();
-                file.SavedAt = now;
-                try
+                var previous = Read(country);
+                var snapshot = new StoreListsFile
                 {
-                    File.WriteAllText(path, new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(file));
-                }
-                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
-                {
-                    NagiLog.Info("Store: lists not kept (" + error.GetType().Name + ")");
-                }
+                    Country = country,
+                    SavedAt = now,
+                    Rows = previous == null ? new Dictionary<string, List<StoreGame>>()
+                        : new Dictionary<string, List<StoreGame>>(previous.Rows)
+                };
+                snapshot.Rows[key] = games.Take(StoreClient.PageSize).Select(g => g.Copy()).ToList();
+                file = snapshot;
+                writes = writes.ContinueWith(_ => Save(snapshot), TaskScheduler.Default);
+                return writes;
+            }
+        }
+
+        private void Save(StoreListsFile snapshot)
+        {
+            lock (gate)
+            {
+                if (snapshot != file) return;
+            }
+            try
+            {
+                var part = path + ".part";
+                File.WriteAllText(part, new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(snapshot));
+                if (File.Exists(path)) File.Replace(part, path, null);
+                else File.Move(part, path);
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                NagiLog.Info("Store: lists not kept (" + error.GetType().Name + ")");
             }
         }
     }

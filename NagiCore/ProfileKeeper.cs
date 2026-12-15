@@ -37,8 +37,7 @@ namespace Nagi.Core
     }
 
     // Nagi profiles at run time: the first profile, signing in (settings file and Playnite's favorite flags), the
-    // favorites the player changes, the last game played, and the avatar the top bar and the Quick menu show
-    // (NagiProfileAvatar, NagiProfileName).
+    // favorites the player changes, the last game played, and the signed-in avatar published through LiveState.
     public sealed class ProfileKeeper
     {
         private static readonly TimeSpan DisplayNameLimit = TimeSpan.FromSeconds(2);
@@ -46,6 +45,7 @@ namespace Nagi.Core
         private readonly IPlayniteAPI api;
         private readonly string sharedSettings;
         private ResourceDictionary resources;
+        private LiveState live;
         private Dispatcher dispatcher;
         private SettingsStore settings;
         private bool madeFirst;
@@ -122,10 +122,11 @@ namespace Nagi.Core
 
         // Once Playnite's library is loaded: its favorite flags are the last signed-in profile's (a favorite changed in
         // desktop mode stays with that profile), then the player's changes follow the signed-in profile.
-        public void Attach(SettingsStore store, ResourceDictionary appResources, Dispatcher uiDispatcher, SteamAccount steamAccount)
+        public void Attach(SettingsStore store, ResourceDictionary appResources, Dispatcher uiDispatcher, SteamAccount steamAccount, LiveState liveState)
         {
             settings = store;
             resources = appResources;
+            live = liveState;
             dispatcher = uiDispatcher;
             if (!Enabled) return;
             steam = steamAccount;
@@ -342,8 +343,7 @@ namespace Nagi.Core
 
             displayedAvatar.Ring = linked && settings.Current.ShowSteamStatusRing && steam.Connection.IsOnline
                 ? FriendFace.RingOfStatus(steam.Connection.ChosenStatus) : FriendRing.None;
-            ResourceWriter.Set(resources, "NagiProfileAvatar", displayedAvatar);
-            ResourceWriter.Set(resources, "NagiProfileName", DisplayName);
+            live.ProfileAvatar = displayedAvatar;
         }
     }
 }

@@ -47,6 +47,25 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public async Task CachedDescriptionUsesOneLocalFileForIdenticalPictures()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "nagi pictures " + Guid.NewGuid().ToString("N"));
+            var bytes = Convert.FromBase64String(Pixel);
+            try
+            {
+                var images = new DescriptionImages(_ => Task.FromResult(bytes), folder);
+                var rendered = await images.WithLoadedImages("<img src='https://example.org/first'><img src='https://example.org/second'>");
+                var path = Assert.Single(Directory.GetFiles(folder));
+                Assert.Equal(bytes, File.ReadAllBytes(path));
+                Assert.Equal($"<img src=\"{path}\"><img src=\"{path}\">", rendered);
+            }
+            finally
+            {
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            }
+        }
+
+        [Fact]
         public async Task Media_the_view_cannot_play_is_left_out()
         {
             var images = new DescriptionImages(url => Task.FromResult(new byte[0]));

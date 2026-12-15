@@ -19,6 +19,7 @@ namespace Nagi.Core
         private bool inLibrary;
         private bool isHistoricalLow;
         private ImageSource picture;
+        private Func<ImageSource> readPicture;
 
         public StoreTile(StoreGame game, bool owned)
         {
@@ -39,7 +40,23 @@ namespace Nagi.Core
         public string InLibraryText => Words.Say("NagiCoreTextInLibrary");
         public bool IsHistoricalLow { get => isHistoricalLow; set => Set(ref isHistoricalLow, value); }
         public string HistoricalLowText => Words.Say("NagiCoreTextHistoricalLow");
-        public ImageSource Picture { get => picture; set => Set(ref picture, value); }
+        public ImageSource Picture
+        {
+            get
+            {
+                var read = readPicture;
+                if (read == null) return picture;
+                readPicture = null;
+                return picture = read();
+            }
+            set
+            {
+                readPicture = null;
+                Set(ref picture, value);
+            }
+        }
+
+        internal void ReadPictureWhenBound(Func<ImageSource> read) => readPicture = read;
         public bool IsFocused { get => isFocused; set => Set(ref isFocused, value); }
     }
 
@@ -203,10 +220,18 @@ namespace Nagi.Core
         private readonly HashSet<StoreRow> paging = new HashSet<StoreRow>();
         private readonly HashSet<StoreRow> settled = new HashSet<StoreRow>();
         private readonly Dictionary<string, ImageSource> decoded = new Dictionary<string, ImageSource>();
+        private readonly Dictionary<string, List<StoreTile>> loadingPictures = new Dictionary<string, List<StoreTile>>();
+        private bool placementQueued;
         private ContentControl host;
         private FrameworkElement focusElement;
+        private ItemsControl rowsControl;
+        private ScrollViewer rowsScroll;
+        private StoreTile focusedTile;
+        private bool bringQueued;
         private StoreCatalog catalog;
         private StoreOwned owned = new StoreOwned();
+        private int libraryVersion = 1;
+        private int ownedVersion;
         private List<StoreGenre> forYou;
         private string country;
         private int tabIndex;
@@ -233,7 +258,7 @@ namespace Nagi.Core
             Page = new StorePage(live, client, pictures, counts, game => owned.Find(game), Dispatcher.CurrentDispatcher, wishlist, signedIn,
                 prices, this.keyshops);
             Page.WishlistChanged += ForgetWishlist;
-            Search = new StoreSearch(live, client, () => Country, game => owned.Has(game), LoadPictures, input,
+            Search = new StoreSearch(live, client, () => Country, game => owned.Has(game), PreparePictures, input,
                 () => IsShown && !Page.IsOpen && Application.Current?.MainWindow?.IsActive == true, Dispatcher.CurrentDispatcher);
             Search.Changed += () =>
             {
@@ -337,6 +362,10 @@ namespace Nagi.Core
             }
 
             host.Content = model;
+            var initialCountry = Country;
+            _ = Task.Run(() => lists.Read(initialCountry));
+            api.Database.Games.ItemCollectionChanged += (s, e) => Interlocked.Increment(ref libraryVersion);
+            api.Database.Games.ItemUpdated += (s, e) => Interlocked.Increment(ref libraryVersion);
         }
 
         private void FindFocusElement()
@@ -373,9 +402,24 @@ namespace Nagi.Core
 
         public void Show(bool shown)
         {
+            if (IsShown == shown) return;
             IsShown = shown;
             awaitingRefresh = shown;
-            live.StoreVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
+            live.StoreVisibility = shown ? Visibility.Visible : Visibility.Hidden;
+        }
+
+        internal bool ResumeDisplayedTab()
+        {
+            var tab = CurrentTab;
+            if (model.Rows.Count == 0 || catalog == null || ownedVersion != Volatile.Read(ref libraryVersion)
+                || country != Currency.Country || signedIn() != (model.WishlistSlot == Visibility.Visible)
+                || !tabLoadedAt.TryGetValue(tab, out var loaded) || DateTime.UtcNow - loaded > StoreClient.Fresh
+                || !tabRows.TryGetValue(tab, out var state) || state.Views.Count != model.Rows.Count
+                || state.Rows.Any(row => !settled.Contains(row) || row.Games.Count > 0 && !state.Placed.Contains(row)))
+                return false;
+
+            awaitingRefresh = false;
+            return true;
         }
 
         internal void RefreshAfterSwitch()
@@ -411,9 +455,13 @@ namespace Nagi.Core
         {
             country = newCountry;
             generation++;
-            AllPrices.Close();
-            Page.Close();
-            Search.Close();
+            // First entry can open Search before the deferred catalog initialization.
+            if (catalog != null)
+            {
+                AllPrices.Close();
+                Page.Close();
+                Search.Close();
+            }
             catalog = new StoreCatalog(client, () => Country, game => owned.Has(game), () => signedIn() && Wishlist != null ? Wishlist.Read() : Task.FromResult<List<int>>(null));
             client.Forget();
             model.WishlistSummary = null;
@@ -546,7 +594,8 @@ namespace Nagi.Core
                 rowIndex = 0;
                 tileIndex = 0;
                 model.Rows.Clear();
-                RowsScroll()?.ScrollToVerticalOffset(0);
+                var scroll = RowsScroll();
+                if (scroll != null && scroll.VerticalOffset != 0) scroll.ScrollToVerticalOffset(0);
             }
 
             Fill(tab, display);
@@ -579,6 +628,8 @@ namespace Nagi.Core
 
         private void BuildOwned()
         {
+            var version = Volatile.Read(ref libraryVersion);
+            if (version == ownedVersion) return;
             var index = new StoreOwned();
             foreach (var game in api.Database.Games)
             {
@@ -587,6 +638,7 @@ namespace Nagi.Core
             }
 
             owned = index;
+            ownedVersion = version;
         }
 
         private void Fill(string tab, bool display)
@@ -628,9 +680,9 @@ namespace Nagi.Core
                     Settle(row);
                     if (row.Kind == StoreRowKind.WishlistSale && signedIn() && row.Loaded)
                         model.WishlistSummary = StoreText.WishlistSummary(row.Games.Count);
-                    if (IsShown && !awaitingRefresh && CurrentTab == tab) Place(tab);
+                    if (IsShown && !awaitingRefresh && CurrentTab == tab) QueuePlacement();
                     if (tab == StoreTabs.Featured) PreloadWishlist();
-                })));
+                }), DispatcherPriority.Background));
             }
         }
 
@@ -647,7 +699,7 @@ namespace Nagi.Core
             if (row.Loaded)
             {
                 NagiLog.Info($"Store: {row.Key} {row.Games.Count} games");
-                if (row.Games.Count > 0) lists.Keep(Country, row.Key, row.Games, DateTime.Now);
+                if (row.Games.Count > 0) _ = lists.KeepAsync(Country, row.Key, row.Games, DateTime.Now);
                 return;
             }
 
@@ -663,6 +715,17 @@ namespace Nagi.Core
         }
 
         // Rows join in the tab's order: one waits for those above it, and an empty one is left out.
+        private void QueuePlacement()
+        {
+            if (placementQueued) return;
+            placementQueued = true;
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                placementQueued = false;
+                if (IsShown && !awaitingRefresh && tabRows.ContainsKey(CurrentTab)) Place(CurrentTab);
+            }), DispatcherPriority.Background);
+        }
+
         private void Place(string tab)
         {
             var state = tabRows[tab];
@@ -674,9 +737,9 @@ namespace Nagi.Core
                 if (games.Count == 0) continue;
                 var view = new StoreRowView(row);
                 var tiles = games.Select(game => new StoreTile(game, owned.Has(game))).ToList();
+                PreparePictures(tiles);
                 foreach (var tile in tiles) view.Tiles.Add(tile);
                 state.Views.Add(view);
-                LoadPictures(tiles);
                 if (row.Kind == StoreRowKind.Wishlist || row.Kind == StoreRowKind.WishlistSale) MarkLows(tiles);
             }
 
@@ -751,8 +814,8 @@ namespace Nagi.Core
                     () => tabRows.TryGetValue(tab, out var current) && current == state);
                 if (games.Count == 0) return;
                 var fresh = games.Select(game => new StoreTile(game, owned.Has(game))).ToList();
+                PreparePictures(fresh);
                 foreach (var tile in fresh) view.Tiles.Add(tile);
-                LoadPictures(fresh);
                 NagiLog.Info($"Store: {row.Key} now {view.Tiles.Count} games");
             }
             catch (Exception error)
@@ -769,46 +832,56 @@ namespace Nagi.Core
 
         private ScrollViewer TileScroller(int row)
         {
-            var rowsControl = host == null ? null : VisualTree.Named<ItemsControl>(host, RowsName);
-            var container = rowsControl?.ItemContainerGenerator.ContainerFromIndex(row) as DependencyObject;
+            var container = RowsControl()?.ItemContainerGenerator.ContainerFromIndex(row) as DependencyObject;
             return container == null ? null : VisualTree.Descendants(container).OfType<ScrollViewer>().FirstOrDefault();
         }
 
-        private void LoadPictures(List<StoreTile> tiles)
+        private void PreparePictures(List<StoreTile> tiles)
         {
-            var dispatcher = host?.Dispatcher ?? Dispatcher.CurrentDispatcher;
             foreach (var tile in tiles)
             {
                 var url = tile.Game.Picture;
-                if (url == null) continue;
-                if (decoded.TryGetValue(url, out var known))
-                {
-                    tile.Picture = known;
-                    continue;
-                }
-
-                pictures.Get(url).ContinueWith(file =>
-                {
-                    if (file.Status != TaskStatus.RanToCompletion || file.Result == null) return;
-                    var picture = ArtLoader.Decode(file.Result, TileDecodeWidth);
-                    if (picture == null) return;
-                    dispatcher.BeginInvoke(new Action(() =>
-                    {
-                        decoded[url] = picture;
-                        tile.Picture = picture;
-                    }));
-                });
+                if (url != null) tile.ReadPictureWhenBound(() => RequestPicture(tile, url));
             }
+        }
+
+        // WPF binds the poster when the tile's container is realized by its row.
+        private ImageSource RequestPicture(StoreTile tile, string url)
+        {
+            if (decoded.TryGetValue(url, out var known)) return known;
+            if (loadingPictures.TryGetValue(url, out var waiting))
+            {
+                waiting.Add(tile);
+                return null;
+            }
+
+            var dispatcher = host?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+            loadingPictures.Add(url, new List<StoreTile> { tile });
+            pictures.Decode(url, TileDecodeWidth).ContinueWith(result =>
+            {
+                var picture = result.Status == TaskStatus.RanToCompletion ? result.Result : null;
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    var requested = loadingPictures[url];
+                    loadingPictures.Remove(url);
+                    if (picture == null) return;
+                    decoded[url] = picture;
+                    foreach (var current in requested) current.Picture = picture;
+                }), DispatcherPriority.Background);
+            }, TaskScheduler.Default);
+            return null;
         }
 
         private void ShowFocus()
         {
             if (rowIndex >= model.Rows.Count) rowIndex = Math.Max(0, model.Rows.Count - 1);
             if (rowIndex < model.Rows.Count) tileIndex = Math.Max(0, Math.Min(model.Rows[rowIndex].Tiles.Count - 1, tileIndex));
-            for (var r = 0; r < model.Rows.Count; r++)
+            var tile = Focused();
+            if (tile != focusedTile)
             {
-                var tiles = model.Rows[r].Tiles;
-                for (var t = 0; t < tiles.Count; t++) tiles[t].IsFocused = r == rowIndex && t == tileIndex;
+                if (focusedTile != null) focusedTile.IsFocused = false;
+                focusedTile = tile;
+                if (tile != null) tile.IsFocused = true;
             }
 
             BringIntoView();
@@ -817,33 +890,41 @@ namespace Nagi.Core
 
         private void BringIntoView()
         {
-            if (host == null || rowIndex >= model.Rows.Count) return;
-            var focused = Focused();
+            if (host == null || rowIndex >= model.Rows.Count || bringQueued) return;
+            bringQueued = true;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (!IsShown || Focused() != focused) return;
-                var rowsControl = VisualTree.Named<ItemsControl>(host, RowsName);
+                bringQueued = false;
+                if (!IsShown || Focused() == null) return;
+                var rowsControl = RowsControl();
                 var rowsScroll = RowsScroll();
                 if (rowsScroll == null || rowsControl == null || !(rowsControl.ItemContainerGenerator.ContainerFromIndex(rowIndex) is FrameworkElement row)) return;
 
                 var bounds = row.TransformToAncestor(rowsScroll).TransformBounds(new Rect(row.RenderSize));
                 var visibleBottom = rowsScroll.ViewportHeight * RowsFadeStart;
-                if (bounds.Top < 0) rowsScroll.ScrollToVerticalOffset(rowsScroll.VerticalOffset + bounds.Top - Room);
+                var vertical = rowsScroll.VerticalOffset;
+                if (bounds.Top < 0) vertical += bounds.Top - Room;
                 else if (bounds.Bottom > visibleBottom)
-                    rowsScroll.ScrollToVerticalOffset(RowStartAtOrAfter(rowsControl, rowsScroll, rowsScroll.VerticalOffset + bounds.Bottom - visibleBottom));
+                    vertical = RowStartAtOrAfter(rowsControl, rowsScroll, vertical + bounds.Bottom - visibleBottom);
+                vertical = Math.Max(0, Math.Min(rowsScroll.ScrollableHeight, vertical));
+                if (vertical != rowsScroll.VerticalOffset) rowsScroll.ScrollToVerticalOffset(vertical);
 
                 var scroll = TileScroller(rowIndex);
                 if (scroll == null) return;
                 var left = tileIndex * StoreGrid.TileStride;
                 var right = left + StoreGrid.TileWidth;
-                if (left < scroll.HorizontalOffset + Room)
-                    scroll.ScrollToHorizontalOffset(Math.Max(0, left - Room));
-                else if (right + Room > scroll.HorizontalOffset + scroll.ViewportWidth)
-                    scroll.ScrollToHorizontalOffset(right + Room - scroll.ViewportWidth);
+                var horizontal = scroll.HorizontalOffset;
+                if (left < horizontal + Room) horizontal = left - Room;
+                else if (right + Room > horizontal + scroll.ViewportWidth)
+                    horizontal = right + Room - scroll.ViewportWidth;
+                horizontal = Math.Max(0, Math.Min(scroll.ScrollableWidth, horizontal));
+                if (horizontal != scroll.HorizontalOffset) scroll.ScrollToHorizontalOffset(horizontal);
             }), DispatcherPriority.Loaded);
         }
 
-        private ScrollViewer RowsScroll() => host == null ? null : VisualTree.Named<ScrollViewer>(host, RowsScrollName);
+        private ItemsControl RowsControl() => host == null ? null : rowsControl ?? (rowsControl = VisualTree.Named<ItemsControl>(host, RowsName));
+
+        private ScrollViewer RowsScroll() => host == null ? null : rowsScroll ?? (rowsScroll = VisualTree.Named<ScrollViewer>(host, RowsScrollName));
 
         // Scrolling down stops at a row's start, so the top row never shows cut in half under the tabs.
         private double RowStartAtOrAfter(ItemsControl rowsControl, ScrollViewer rowsScroll, double offset)

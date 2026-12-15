@@ -24,6 +24,9 @@ namespace Nagi.Core
         internal ulong Playtime { get; }
         internal string CoverPath { get; }
 
+        internal bool SameDisplay(ActivityGame other) =>
+            Id == other.Id && Name == other.Name && CoverPath == other.CoverPath;
+
         public static bool IsVisible(Game game) => game != null && !game.Hidden;
 
         public static ActivityGame[] Capture(IEnumerable<Game> games, Func<string, string> resolve = null) =>
@@ -64,6 +67,9 @@ namespace Nagi.Core
 
         internal bool SameSession(ActivitySession other) =>
             GameId == other.GameId && StartUtc == other.StartUtc && Seconds == other.Seconds && occurrence == other.occurrence;
+
+        internal bool SameDisplay(ActivitySession other) =>
+            SameSession(other) && Start == other.Start && Game.SameDisplay(other.Game);
     }
 
     public sealed class ActivityTile
@@ -112,6 +118,8 @@ namespace Nagi.Core
         public string Duration => MetaText.Duration(Seconds);
         public string Caption => Duration;
 
+        internal bool SameDisplay(ActivityTile other) => Seconds == other.Seconds && game.SameDisplay(other.game);
+
         public string Detail
         {
             get
@@ -159,6 +167,17 @@ namespace Nagi.Core
         public int GamesPlayed { get; }
         public ulong Week { get; }
         public ulong Month { get; }
+
+        internal bool SameDisplay(ActivityHistory other)
+        {
+            if (other == null || State != other.State || Week != other.Week || Month != other.Month
+                || AllTime.Count != other.AllTime.Count || Sessions.Count != other.Sessions.Count) return false;
+            for (var i = 0; i < AllTime.Count; i++)
+                if (!AllTime[i].SameDisplay(other.AllTime[i])) return false;
+            for (var i = 0; i < Sessions.Count; i++)
+                if (!Sessions[i].SameDisplay(other.Sessions[i])) return false;
+            return true;
+        }
 
         internal static ActivityHistory Unavailable(ActivityHistoryState state, IReadOnlyList<ActivityGame> games = null) =>
             new ActivityHistory(state, Array.Empty<ActivitySession>(), DateTime.MinValue, games ?? Array.Empty<ActivityGame>());

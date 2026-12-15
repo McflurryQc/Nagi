@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
+using System.Windows.Media;
 using Nagi.Core;
 using Playnite.SDK;
 using Playnite.SDK.Models;
@@ -20,11 +21,14 @@ namespace Nagi.Core.Tests
         private static readonly int[] WithGame = { 2, 2, 5 };
 
         [Theory]
-        [InlineData(MotionStyle.Snappy, true)]
-        [InlineData(MotionStyle.Reduced, false)]
-        public void OpeningAndClosingFollowTheSlideDuration(MotionStyle style, bool slides)
+        [InlineData(MotionStyle.Snappy, NagiScreen.Home)]
+        [InlineData(MotionStyle.Snappy, NagiScreen.Friends)]
+        [InlineData(MotionStyle.Snappy, NagiScreen.Store)]
+        [InlineData(MotionStyle.Snappy, NagiScreen.Activity)]
+        [InlineData(MotionStyle.Reduced, NagiScreen.Store)]
+        public void OpeningAndClosingFollowSectionMotion(MotionStyle style, NagiScreen section)
         {
-            WallpaperTests.OnDispatcher(() =>
+            WallpaperTests.OnDispatcher(async () =>
             {
                 var template = (ControlTemplate)XamlReader.Parse(
                     "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='ContentControl'>" +
@@ -41,23 +45,38 @@ namespace Nagi.Core.Tests
                 var database = new MethodStub<IGameDatabaseAPI>("get_Games", () => games).Object;
                 var api = new MethodStub<IPlayniteAPI>("get_Database", () => database).Object;
                 var durations = new List<TimeSpan>();
-                var menu = new QuickMenu(api, new LiveState(), motion, new RunningGames(), null, () => true, follow: durations.Add);
+                var live = new LiveState
+                {
+                    FriendsVisibility = section == NagiScreen.Friends ? Visibility.Visible : Visibility.Collapsed,
+                    StoreVisibility = section == NagiScreen.Store ? Visibility.Visible : Visibility.Collapsed,
+                    ActivityVisibility = section == NagiScreen.Activity ? Visibility.Visible : Visibility.Collapsed
+                };
+                var menu = new QuickMenu(api, live, motion, new RunningGames(), null, () => true, follow: durations.Add);
                 try
                 {
                     window.Show();
                     window.UpdateLayout();
                     Assert.True(menu.Attach(window, null));
-                    Assert.NotNull(VisualTree.Named<Border>(host, QuickMenu.PanelName));
+                    var panel = VisualTree.Named<Border>(host, QuickMenu.PanelName);
+                    Assert.NotNull(panel);
                     Assert.True(menu.Handle(new NagiInput(PadButton.Guide, NagiAction.QuickMenu, InputKind.Press, InputSource.Controller)));
                     Assert.True(menu.IsOpen);
-                    var duration = motion.Profile.Move.TimeSpan;
-                    Assert.Equal(slides ? new[] { duration } : Array.Empty<TimeSpan>(), durations);
+                    var slides = motion.Profile.Slide;
+                    Assert.Equal(slides, panel.RenderTransform is TranslateTransform shift && shift.HasAnimatedProperties);
+                    Assert.Equal(!slides, host.HasAnimatedProperties);
+                    Assert.Empty(durations);
+                    if (slides)
+                    {
+                        for (var i = 0; i < 30 && durations.Count == 0; i++) await Task.Delay(25);
+                        Assert.Equal(new[] { TimeSpan.Zero }, durations);
+                    }
                     Assert.True(menu.Handle(new NagiInput(PadButton.B, NagiAction.Back, InputKind.Press, InputSource.Controller)));
                     Assert.False(menu.IsOpen);
-                    Assert.Equal(slides ? new[] { duration, duration } : Array.Empty<TimeSpan>(), durations);
+                    for (var i = 0; i < 30 && live.QuickMenuVisibility == Visibility.Visible; i++) await Task.Delay(25);
+                    Assert.Equal(Visibility.Hidden, live.QuickMenuVisibility);
+                    Assert.Equal(slides ? new[] { TimeSpan.Zero } : Array.Empty<TimeSpan>(), durations);
                 }
                 finally { window.Close(); }
-                return Task.CompletedTask;
             });
         }
 

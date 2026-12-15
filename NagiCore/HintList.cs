@@ -6,9 +6,11 @@ using System.Linq;
 
 namespace Nagi.Core
 {
-    public sealed class HintList : ObservableCollection<object>
+    public sealed class HintList : ResettableCollection<object> { }
+
+    public class ResettableCollection<T> : ObservableCollection<T>
     {
-        public void ReplaceAll(IEnumerable<object> items)
+        public void ReplaceAll(IEnumerable<T> items)
         {
             CheckReentrancy();
             var replacement = items.ToList();

@@ -136,6 +136,7 @@ namespace Nagi.Core
     public sealed class ActivityModel : Observable
     {
         private ActivityHistory history;
+        private DateTime historyDay;
         private string note;
         private string openError;
 
@@ -199,11 +200,15 @@ namespace Nagi.Core
 
         public void Show(ActivityHistory snapshot) => Show(snapshot, DateTime.Now);
 
+        internal bool AlreadyShowing(ActivityHistory snapshot, DateTime day) =>
+            openError == null && historyDay == day && snapshot?.SameDisplay(history) == true;
+
         internal void Show(ActivityHistory snapshot, DateTime now)
         {
             var previous = FocusedList != null ? AvailableRows.Length + Array.IndexOf(AvailableLists, FocusedList)
                 : Array.IndexOf(AvailableRows, FocusedRow);
             history = snapshot;
+            historyDay = now.Date;
             Rows[0].Update(snapshot?.ThisWeek);
             Rows[1].Update(snapshot?.MostPlayed);
             Rows[2].Update(snapshot?.AllTime);
@@ -385,7 +390,7 @@ namespace Nagi.Core
             if (visible == shown) return;
             if (!visible) model.FocusedRow?.SaveScroll();
             shown = visible;
-            live.ActivityVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
+            live.ActivityVisibility = shown ? Visibility.Visible : Visibility.Hidden;
             if (!shown)
             {
                 refresh?.Hide();
@@ -402,7 +407,20 @@ namespace Nagi.Core
             refresh.Request(() => ActivityHistory.Read(source, games, today));
         }
 
-        public void Focus() => Focus(null, false);
+        public void Focus()
+        {
+            if (!shown) return;
+            if (!HasGames || model.FocusedView != null)
+            {
+                Focus(null, false);
+                return;
+            }
+
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (shown && CanFocus?.Invoke() != false) Focus(null, false);
+            }), DispatcherPriority.Loaded);
+        }
 
         private void Focus(NagiAction? move, bool repeating)
         {
@@ -413,7 +431,6 @@ namespace Nagi.Core
                 return;
             }
 
-            if (model.FocusedView == null) host.UpdateLayout();
             BindViews();
 
             var view = model.FocusedView;
@@ -421,7 +438,7 @@ namespace Nagi.Core
             {
                 if (model.FocusedRow is ActivityShelf row)
                 {
-                    if (row.Stride <= 0) view.UpdateLayout();
+                    if (row.Stride <= 0 && move.HasValue) view.UpdateLayout();
                     row.Position(motion, move.HasValue && move != NagiAction.MoveUp && move != NagiAction.MoveDown, repeating);
                 }
 
@@ -429,7 +446,8 @@ namespace Nagi.Core
                 if (FocusedElement == null)
                 {
                     view.ScrollIntoView(view.SelectedItem);
-                    view.UpdateLayout();
+                    if (move.HasValue) view.UpdateLayout();
+                    else RestoreTileWhenReady(view, model.FocusedIndex);
                 }
                 if (FocusedElement is ListBoxItem item) item.Focus();
                 else view.Focus();
@@ -438,6 +456,16 @@ namespace Nagi.Core
             UpdateFocus();
             PositionPanel(move.HasValue, move == NagiAction.MoveUp);
             FocusMoved?.Invoke();
+        }
+
+        private void RestoreTileWhenReady(ListBox view, int index)
+        {
+            view.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!shown || CanFocus?.Invoke() == false || !view.IsKeyboardFocusWithin
+                    || model.FocusedView != view || model.FocusedIndex != index) return;
+                FocusedElement?.Focus();
+            }), DispatcherPriority.Loaded);
         }
 
         public bool Handle(NagiInput input)
@@ -469,9 +497,11 @@ namespace Nagi.Core
 
         private void Publish(ActivityHistory history)
         {
+            var now = DateTime.Now;
+            if (model.AlreadyShowing(history, now.Date)) return;
             var focusContent = !HasGames || host.IsKeyboardFocusWithin;
             foreach (var row in model.AvailableRows) row.SaveScroll();
-            model.Show(history);
+            model.Show(history, now);
             PositionPanel();
             UpdateFocus();
             if (focusContent && CanFocus?.Invoke() == true) Focus();

@@ -10,6 +10,7 @@ namespace Nagi.Core
     {
         private readonly ResourceDictionary resources;
         private readonly IReadOnlyList<Palette> palettes;
+        private readonly Dictionary<Palette, GlassTone> tones = new Dictionary<Palette, GlassTone>();
         private ResourceDictionary layer;
 
         public AppearancePublisher(ResourceDictionary resources, IReadOnlyList<Palette> palettes)
@@ -19,6 +20,17 @@ namespace Nagi.Core
         }
 
         internal WallpaperBackdrop Wallpaper { get; set; }
+
+        internal GlassTone ToneFor(Palette palette)
+        {
+            if (palette == null) return GlassTone.None;
+            if (!tones.TryGetValue(palette, out var tone))
+            {
+                tone = GlassTone.For(palette, LightGlass(palette), CardGlass(palette));
+                tones.Add(palette, tone);
+            }
+            return tone;
+        }
 
         public Palette Apply(NagiSettings settings)
         {

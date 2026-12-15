@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -13,17 +15,21 @@ namespace Nagi.Core
         private readonly Func<bool> enabled;
         private readonly Dictionary<Border, PaintedCard> painted = new Dictionary<Border, PaintedCard>();
         private readonly HashSet<Border> visible = new HashSet<Border>();
+        private readonly ConditionalWeakTable<Border, object> trackedCards = new ConditionalWeakTable<Border, object>();
+        private readonly ConditionalWeakTable<ItemContainerGenerator, object> trackedGenerators = new ConditionalWeakTable<ItemContainerGenerator, object>();
         private FrameworkElement source;
         private Size sourceSize;
         private DrawingGroup scene;
         private bool queued;
+        private bool membershipChanged;
 
         internal GlassCardList(ScrollViewer list, Func<bool> enabled)
         {
             this.list = list;
             this.enabled = enabled;
-            list.IsVisibleChanged += (s, e) => Refresh();
+            list.IsVisibleChanged += (s, e) => ObserveLayout();
             list.ScrollChanged += (s, e) => Queue();
+            list.SizeChanged += (s, e) => Queue();
             list.Unloaded += (s, e) => Clear();
             Refresh();
         }
@@ -31,14 +37,20 @@ namespace Nagi.Core
         // Painted cards keep their brushes until the next paint swaps in the new scene, so a refresh never shows a solid frame.
         internal void Refresh()
         {
-            if (!enabled() || !list.IsVisible)
+            if (!enabled())
             {
                 Clear();
                 return;
             }
             source = null;
             scene = null;
+            ObserveLayout();
+        }
+
+        private void ObserveLayout()
+        {
             list.LayoutUpdated -= OnLayout;
+            if (!enabled() || !list.IsVisible) return;
             list.LayoutUpdated += OnLayout;
             Queue();
         }
@@ -53,10 +65,33 @@ namespace Nagi.Core
             scene = null;
         }
 
-        private void OnLayout(object sender, EventArgs e) => Queue();
-
-        private void Queue()
+        internal void CardSized(Border card)
         {
+            if (!trackedCards.TryGetValue(card, out _))
+            {
+                trackedCards.Add(card, this);
+                card.Loaded += (s, e) => Queue();
+                card.Unloaded += (s, e) => Queue();
+                for (var at = VisualTreeHelper.GetParent(card); at != null && at != list; at = VisualTreeHelper.GetParent(at))
+                {
+                    if (!(at is ItemsControl items)) continue;
+                    trackedGenerators.GetValue(items.ItemContainerGenerator, generator =>
+                    {
+                        generator.ItemsChanged += (s, e) => Queue();
+                        return this;
+                    });
+                }
+            }
+            Queue();
+        }
+
+        // WPF raises LayoutUpdated for unrelated panels such as the Quick menu. Reposition existing
+        // samples there and hit-test again only when the viewport or its card containers change.
+        private void OnLayout(object sender, EventArgs e) => Queue(false);
+
+        private void Queue(bool updateCards = true)
+        {
+            membershipChanged |= updateCards;
             if (queued || !list.IsVisible || !enabled()) return;
             queued = true;
             list.Dispatcher.BeginInvoke(new Action(Paint), DispatcherPriority.Render);
@@ -67,6 +102,11 @@ namespace Nagi.Core
         {
             queued = false;
             if (!enabled() || !list.IsVisible || !list.IsLoaded || list.RenderSize.IsEmpty) return;
+            if (!membershipChanged)
+            {
+                Position();
+                return;
+            }
             source = source ?? FindSource();
             if (source == null || source.ActualWidth <= 0 || source.ActualHeight <= 0) return;
             if (scene == null || sourceSize != source.RenderSize)
@@ -75,6 +115,7 @@ namespace Nagi.Core
                 scene = Scene(source);
             }
 
+            membershipChanged = false;
             visible.Clear();
             VisualTreeHelper.HitTest(list, null, hit =>
             {

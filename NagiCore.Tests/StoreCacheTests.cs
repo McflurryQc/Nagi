@@ -47,6 +47,21 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public async Task QueuedWritesKeepTheLatestCountryAndAllItsRows()
+        {
+            var lists = new StoreLists(folder);
+            var now = DateTime.Now;
+            var before = lists.KeepAsync("CA", "sale", new[] { new StoreGame { AppId = 1 } }, now);
+            var first = lists.KeepAsync("JP", "top", new[] { new StoreGame { AppId = 2 } }, now);
+            var second = lists.KeepAsync("JP", "new", new[] { new StoreGame { AppId = 3 } }, now);
+            await Task.WhenAll(before, first, second);
+
+            var disk = new StoreLists(folder);
+            Assert.Null(disk.Read("CA"));
+            Assert.Equal(new[] { 2, 3 }, disk.Read("JP").Rows.Values.SelectMany(row => row).Select(game => game.AppId).OrderBy(id => id));
+        }
+
+        [Fact]
         public async Task PicturesAreDownloadedOnceAndTheOldestGoPastTheCap()
         {
             var downloads = 0;

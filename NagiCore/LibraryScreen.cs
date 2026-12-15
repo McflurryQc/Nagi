@@ -31,7 +31,7 @@ namespace Nagi.Core
 
         public ObservableCollection<SortOption> SortOptions { get; } = new ObservableCollection<SortOption>();
 
-        public ObservableCollection<RailLetter> Letters { get; } = new ObservableCollection<RailLetter>();
+        public ResettableCollection<RailLetter> Letters { get; } = new ResettableCollection<RailLetter>();
 
         public string SortOrder
         {
