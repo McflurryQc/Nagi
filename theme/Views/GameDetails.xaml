@@ -210,8 +210,8 @@
                                 </StackPanel>
                             </Grid>
 
-                            <StackPanel Grid.Row="1" Grid.Column="1" MaxWidth="960" HorizontalAlignment="Left" VerticalAlignment="Top">
-                                <StackPanel x:Name="NagiInfoTitle">
+                            <DockPanel Grid.Row="1" Grid.Column="1" MaxWidth="960" HorizontalAlignment="Left">
+                                <StackPanel x:Name="NagiInfoTitle" DockPanel.Dock="Top">
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
                                         <Border x:Name="Badge" Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0">
                                             <ContentControl Content="{Binding Info}" ContentTemplate="{DynamicResource NagiLabeledPlatformTemplate}"
@@ -239,7 +239,7 @@
                                     <Image x:Name="Logo" Source="{Binding Info.Logo}" Style="{DynamicResource NagiGameLogoStyle}" Visibility="Collapsed" HorizontalAlignment="Left"
                                            MaxWidth="640" Height="88" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
                                 </StackPanel>
-                                <StackPanel x:Name="NagiInfoFacts">
+                                <StackPanel x:Name="NagiInfoFacts" DockPanel.Dock="Top">
                                     <TextBlock Text="{Binding Info.Meta}" Style="{DynamicResource NagiBodyText}"
                                                Foreground="{DynamicResource NagiGameArtMutedInkBrush}" Margin="0,8,0,0" />
                                     <!-- Nagi Core finds these by name, moves focus between them and runs them. -->
@@ -254,7 +254,7 @@
                                         </Button>
                                     </StackPanel>
                                 </StackPanel>
-                                <ItemsControl x:Name="NagiGamePageTabs" ItemsSource="{Binding Tabs}" Focusable="False" HorizontalAlignment="Left" Margin="0,16,0,0">
+                                <ItemsControl x:Name="NagiGamePageTabs" ItemsSource="{Binding Tabs}" Focusable="False" HorizontalAlignment="Left" VerticalAlignment="Center">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <StackPanel Orientation="Horizontal" />
@@ -267,7 +267,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                            </StackPanel>
+                            </DockPanel>
 
                             <Grid x:Name="NagiInfoAside" Grid.Row="2" Grid.Column="1">
                                 <StackPanel x:Name="Overview">
