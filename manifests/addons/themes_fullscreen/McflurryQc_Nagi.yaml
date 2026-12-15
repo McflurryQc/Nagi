@@ -1,0 +1,22 @@
+AddonId: Nagi_1a652947-0ebe-4c0d-b161-cded20bbdee6
+Type: ThemeFullscreen
+Name: Nagi
+Author: McflurryQc
+ShortDescription: A calm, controller-first fullscreen theme. Needs the Nagi Core add-on.
+Description: |
+  Nagi (凪) is the calm when the wind drops and the sea goes smooth.
+
+  A controller-first fullscreen theme for Playnite. It needs the Nagi Core
+  generic add-on, plus Extra Metadata Loader, HowLongToBeat and GameActivity;
+  Nagi shows a setup card until each one is installed and enabled.
+
+  Install Nagi Core: playnite://playnite/installaddon/NagiCore_9b9f6bd5-3100-4149-837e-981c786bdd10
+InstallerManifestUrl: https://raw.githubusercontent.com/McflurryQc/Nagi/main/manifests/theme-installer.yaml
+SourceUrl: https://github.com/McflurryQc/Nagi
+IconUrl: https://raw.githubusercontent.com/McflurryQc/Nagi/main/NagiCore/icon.png
+Tags: ['Fullscreen', 'Controller']
+Links:
+    GitHub: https://github.com/McflurryQc/Nagi
+Screenshots:
+    - Thumbnail: https://raw.githubusercontent.com/McflurryQc/Nagi/main/docs/preview.png
+      Image: https://raw.githubusercontent.com/McflurryQc/Nagi/main/docs/preview.png

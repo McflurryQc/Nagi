@@ -1,0 +1,20 @@
+AddonId: NagiCore_9b9f6bd5-3100-4149-837e-981c786bdd10
+Type: Generic
+Name: Nagi Core
+Author: McflurryQc
+ShortDescription: The add-on that drives the Nagi fullscreen theme.
+Description: |
+  Nagi Core powers the Nagi fullscreen theme: profiles, settings, trailers,
+  activity and Vibepollo streaming overrides. It does nothing on its own;
+  install the Nagi theme with it.
+
+  Install Nagi: playnite://playnite/installaddon/Nagi_1a652947-0ebe-4c0d-b161-cded20bbdee6
+InstallerManifestUrl: https://raw.githubusercontent.com/McflurryQc/Nagi/main/manifests/core-installer.yaml
+SourceUrl: https://github.com/McflurryQc/Nagi
+IconUrl: https://raw.githubusercontent.com/McflurryQc/Nagi/main/NagiCore/icon.png
+Tags: ['Fullscreen', 'Theme support']
+Links:
+    GitHub: https://github.com/McflurryQc/Nagi
+Screenshots:
+    - Thumbnail: https://raw.githubusercontent.com/McflurryQc/Nagi/main/docs/preview.png
+      Image: https://raw.githubusercontent.com/McflurryQc/Nagi/main/docs/preview.png
