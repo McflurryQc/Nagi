@@ -1921,6 +1921,12 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
+    <LinearGradientBrush x:Key="NagiMediaFooterShade" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00000000" Offset="0" />
+        <GradientStop Color="#F0000000" Offset="1" />
+    </LinearGradientBrush>
+    <Thickness x:Key="NagiMediaFooterMargin">96,96,96,32</Thickness>
+
     <Storyboard x:Key="NagiTrailerBarIn">
         <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2" />
     </Storyboard>
@@ -1945,15 +1951,8 @@
                         </Style.Triggers>
                     </Style>
                 </Grid.Style>
-                <Border IsHitTestVisible="False">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="#00000000" Offset="0" />
-                            <GradientStop Color="#B3000000" Offset="1" />
-                        </LinearGradientBrush>
-                    </Border.Background>
-                </Border>
-                <StackPanel Margin="96,96,96,32">
+                <Border Background="{StaticResource NagiMediaFooterShade}" IsHitTestVisible="False" />
+                <StackPanel Margin="{StaticResource NagiMediaFooterMargin}">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" Style="{DynamicResource NagiBodyText}" Foreground="White"
                                    VerticalAlignment="Bottom" />
@@ -3731,19 +3730,30 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
+    <Style x:Key="NagiPictureViewerHintsStyle" TargetType="Border">
+        <Setter Property="DockPanel.Dock" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="CornerRadius" Value="{DynamicResource NagiPillRadius}" />
+        <Setter Property="Padding" Value="0,8,24,8" />
+        <Setter Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
+        <Setter Property="Margin" Value="16,0,0,-8" />
+        <Setter Property="Visibility" Value="{DynamicResource NagiButtonHintsVisibility}" />
+    </Style>
+
     <DataTemplate x:Key="NagiScreenshotViewerTemplate">
-        <Grid Background="Transparent">
-            <Control Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" IsHitTestVisible="False" />
-            <Grid Margin="{DynamicResource NagiOverviewMargin}">
-                <Image Source="{Binding Viewed}" Stretch="Uniform" Margin="0,0,0,112" />
+        <Grid Background="Black">
+            <Image Source="{Binding Viewed}" Stretch="Uniform" />
+            <Grid VerticalAlignment="Bottom">
+                <Border Background="{StaticResource NagiMediaFooterShade}" IsHitTestVisible="False" />
+                <DockPanel Margin="{StaticResource NagiMediaFooterMargin}">
+                    <Border Style="{StaticResource NagiPictureViewerHintsStyle}">
+                        <ItemsControl ItemsSource="{DynamicResource NagiHints}" ItemsPanel="{DynamicResource NagiHintsPanel}"
+                                      ItemTemplate="{DynamicResource NagiHintTemplate}" Focusable="False" />
+                    </Border>
+                    <TextBlock Text="{Binding ViewedCount}" Style="{DynamicResource NagiBodyText}" Foreground="White"
+                               VerticalAlignment="Bottom" />
+                </DockPanel>
             </Grid>
-            <DockPanel VerticalAlignment="Bottom" Margin="{DynamicResource NagiHintsMargin}">
-                <Border Width="{DynamicResource NagiScreenEdge}" />
-                <TextBlock Text="{Binding ViewedCount}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" Foreground="{DynamicResource NagiMutedInkBrush}"
-                           VerticalAlignment="Center" />
-                <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Center" HorizontalAlignment="Right"
-                              ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
-            </DockPanel>
         </Grid>
     </DataTemplate>
 
@@ -3759,17 +3769,9 @@
             </Border>
             <TextBlock Text="{Binding FailedText}" Style="{DynamicResource NagiHeadingText}" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
             <Grid VerticalAlignment="Bottom">
-                <Border IsHitTestVisible="False">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="#00000000" Offset="0" />
-                            <GradientStop Color="#F0000000" Offset="1" />
-                        </LinearGradientBrush>
-                    </Border.Background>
-                </Border>
-                <DockPanel Margin="96,96,96,32">
-                    <Border DockPanel.Dock="Right" VerticalAlignment="Bottom" CornerRadius="{DynamicResource NagiPillRadius}"
-                            Padding="0,8,24,8" Background="{DynamicResource NagiSurfaceBrush}" Margin="16,0,0,-8">
+                <Border Background="{StaticResource NagiMediaFooterShade}" IsHitTestVisible="False" />
+                <DockPanel Margin="{StaticResource NagiMediaFooterMargin}">
+                    <Border Style="{StaticResource NagiPictureViewerHintsStyle}">
                         <ItemsControl ItemsSource="{DynamicResource NagiHints}" ItemsPanel="{DynamicResource NagiHintsPanel}"
                                       ItemTemplate="{DynamicResource NagiHintTemplate}" Focusable="False" />
                     </Border>
@@ -4089,7 +4091,6 @@
                     <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Bottom" HorizontalAlignment="Right"
                                   Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
 
-                    <ContentPresenter Grid.RowSpan="2" x:Name="Viewer" Content="{Binding}" ContentTemplate="{StaticResource NagiScreenshotViewerTemplate}" Visibility="Collapsed" />
                 </Grid>
 
                 <!-- All prices over the store page (Nagi Core's StoreAllPricesModel in AllPrices): the page's price check, then
@@ -4319,7 +4320,6 @@
                 <Setter TargetName="WishlistIcon" Property="Data" Value="{DynamicResource NagiIconCheck}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Page.Zone}" Value="Viewer">
-                <Setter TargetName="Viewer" Property="Visibility" Value="Visible" />
                 <Setter TargetName="NagiGlassBackdrop" Property="Visibility" Value="Hidden" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Visibility, ElementName=NagiStorePrices}" Value="Visible">
@@ -5254,6 +5254,9 @@
                         <GameStatus x:Name="PART_ElemGameStatus" Grid.RowSpan="3"
                                      HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
 
+                        <ContentPresenter x:Name="NagiStoreScreenshotViewer" Content="{Binding Content.Page, ElementName=NagiStoreHost}"
+                                          ContentTemplate="{StaticResource NagiScreenshotViewerTemplate}" Visibility="Collapsed" />
+
                         <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiSessionCardHost" Focusable="False" IsTabStop="False"
                                         Visibility="{Binding Tag.SessionCardVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiSessionCardTemplate}" />
@@ -5522,6 +5525,13 @@
                         </Grid>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsVisible, ElementName=NagiStoreHost}" Value="True" />
+                                <Condition Binding="{Binding Content.Page.Zone, ElementName=NagiStoreHost}" Value="Viewer" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="NagiStoreScreenshotViewer" Property="Visibility" Value="Visible" />
+                        </MultiDataTrigger>
                         <Trigger SourceName="NagiIdle" Property="Tag" Value="Wallpaper">
                             <Setter TargetName="NagiIdleArtworkShade" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="NagiIdleGameLayout" Property="Visibility" Value="Collapsed" />
