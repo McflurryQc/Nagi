@@ -215,7 +215,9 @@ namespace Nagi.Core
                 case HintPlace.WizardPreferences: return new List<Hint>
                     { new Hint(LeftRight, "NagiCoreTextChange"), On(PadButton.A, action ?? "NagiCoreTextNext"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.ThemesList: return new List<Hint> { On(PadButton.A, "NagiCoreTextChoose"), On(PadButton.B, "NagiCoreTextBack") };
-                case HintPlace.ThemesTile: return new List<Hint> { On(PadButton.A, "NagiCoreTextChange"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.ThemesTile:
+                    if (action == "NagiCoreTextDone") return new List<Hint> { On(PadButton.A, action), On(PadButton.B, "NagiCoreTextWallpapers") };
+                    return new List<Hint> { On(PadButton.A, "NagiCoreTextChange"), On(PadButton.X, "NagiCoreTextDone"), On(PadButton.B, "NagiCoreTextWallpapers") };
                 case HintPlace.WallpaperPicker: return new List<Hint> { On(PadButton.A, "NagiCoreTextUse"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.ThemesEditing: return new List<Hint> { On(PadButton.A, "NagiCoreTextKeep"), On(PadButton.B, "NagiCoreTextCancel") };
                 case HintPlace.Friends: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.X, "NagiCoreTextMessage"), On(PadButton.View, "NagiCoreTextHome") };

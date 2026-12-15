@@ -187,6 +187,7 @@
     <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreen">Afficher l’image du jeu en plein écran</sys:String>
     <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreenDescription">Remplir l’écran avec l’image du jeu sélectionné.</sys:String>
     <sys:String x:Key="NagiCoreTextDoNothing">Ne rien faire</sys:String>
+    <sys:String x:Key="NagiCoreTextDone">Terminer</sys:String>
     <sys:String x:Key="NagiCoreTextDownloading">Téléchargement…</sys:String>
     <sys:String x:Key="NagiCoreTextDownloadMetadataOnImport">Télécharger les métadonnées à l’importation</sys:String>
     <sys:String x:Key="NagiCoreTextDRM0">DRM : {0}</sys:String>
@@ -803,6 +804,7 @@
     <sys:String x:Key="NagiCoreTextWaitForASale">Attendre une promo</sys:String>
     <sys:String x:Key="NagiCoreTextWallpaperBehindTheLogo">Fond d’écran derrière le logo</sys:String>
     <sys:String x:Key="NagiCoreTextWallpaperBehindTheLogoDescription">Affiche votre fond d’écran derrière le logo de démarrage.</sys:String>
+    <sys:String x:Key="NagiCoreTextWallpapers">Fonds d’écran</sys:String>
     <sys:String x:Key="NagiCoreTextWeeklyActivityUnavailable">Activité hebdomadaire indisponible</sys:String>
     <sys:String x:Key="NagiCoreTextWirelessAdapter">Adaptateur sans fil</sys:String>
     <sys:String x:Key="NagiCoreTextWishlist">Liste de souhaits</sys:String>

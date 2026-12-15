@@ -85,6 +85,8 @@ namespace Nagi.Core
         public SettingRow Row { get; }
 
         public ICommand Pick { get; set; }
+        public ICommand Previous { get; set; }
+        public ICommand Next { get; set; }
 
         public bool IsFocused
         {
@@ -101,15 +103,15 @@ namespace Nagi.Core
 
     public sealed class ThemeCover
     {
-        public ThemeCover(ImageSource image, bool isFirst)
+        public ThemeCover(HomeGame game, bool isSelected)
         {
-            Image = image;
-            IsFirst = isFirst;
+            Game = game;
+            IsSelected = isSelected;
         }
 
-        public ImageSource Image { get; }
+        public HomeGame Game { get; }
 
-        public bool IsFirst { get; }
+        public bool IsSelected { get; }
     }
 
     // The small Home drawn on the Themes screen: the game Home shows and covers from its shelf.
@@ -120,21 +122,23 @@ namespace Nagi.Core
         public bool ShowsSection { get => showsSection; internal set => Set(ref showsSection, value); }
 
         public string SectionTitle => Words.Say("NagiCoreTextFriends");
-        public const int CoverCount = 7;
+        public const int CoverCount = 10;
         public const string NoGameName = "Nagi";
 
-        public ThemePreview(string gameName, ImageSource art, IEnumerable<ImageSource> covers)
+        public ThemePreview(HomeGame info, IEnumerable<HomeGame> games, IReadOnlyList<ShelfTab> tabs, string emptyMessage)
         {
-            GameName = string.IsNullOrWhiteSpace(gameName) ? NoGameName : gameName;
-            this.art = art;
-            var list = (covers ?? Enumerable.Empty<ImageSource>()).Take(CoverCount).ToList();
-            while (list.Count < CoverCount) list.Add(null);
-            Covers = list.Select((image, i) => new ThemeCover(image, i == 0)).ToList();
+            Info = info;
+            Tabs = tabs;
+            EmptyMessage = emptyMessage;
+            Covers = games.Take(CoverCount).Select(game => new ThemeCover(game, game == info)).ToList();
         }
 
-        public static ThemePreview Empty => new ThemePreview(null, null, null);
+        public static ThemePreview Empty => new ThemePreview(null, Array.Empty<HomeGame>(), Array.Empty<ShelfTab>(), null);
 
-        public string GameName { get; }
+        public HomeGame Info { get; }
+        public string GameName => Info?.Name ?? NoGameName;
+        public IReadOnlyList<ShelfTab> Tabs { get; }
+        public string EmptyMessage { get; }
 
         public ImageSource Art => art;
 
@@ -312,10 +316,13 @@ namespace Nagi.Core
                 new SettingOption(WallpaperVeil.High, "NagiCoreTextHigh"))));
             tiles.Add(new ThemeTile(SettingRow.Info("NagiCoreTextShuffleMyWallpapers", "", () => own.Count == 0 ? Words.Say("NagiCoreTextNoPicturesYet") :
                 store.Current.ShuffleWallpapers ? Words.Say("NagiCoreTextOn") : Words.Say("NagiCoreTextOff"))));
+            tiles.Add(new ThemeTile(SettingRow.ActionRow(() => Words.Say("NagiCoreTextDone"), () => "", () => Close(true))));
             for (var i = 0; i < tiles.Count; i++)
             {
                 var at = i;
                 tiles[i].Pick = new ActionCommand(() => PickTile(at));
+                tiles[i].Previous = new ActionCommand(() => ClickStep(at, -1));
+                tiles[i].Next = new ActionCommand(() => ClickStep(at, 1));
             }
 
             model = new ThemesModel(this.palettes, tiles);
@@ -339,6 +346,8 @@ namespace Nagi.Core
         public HintPlace HintPlace =>
             focus.Mode == ThemesMode.Picker ? HintPlace.WallpaperPicker : focus.Mode == ThemesMode.Editing ? HintPlace.ThemesEditing :
             focus.Mode == ThemesMode.Tiles ? HintPlace.ThemesTile : model.FirstSetup ? HintPlace.WizardTheme : HintPlace.ThemesList;
+
+        internal string HintAction => focus.Mode == ThemesMode.Tiles && tiles[focus.Tile].Row.IsAction ? "NagiCoreTextDone" : null;
 
         public bool Attach(DependencyObject root)
         {
@@ -398,6 +407,7 @@ namespace Nagi.Core
                 case NagiAction.Back:
                     if (!press) return true;
                     if (focus.Mode == ThemesMode.Editing) StopEditing(false);
+                    else if (focus.Mode == ThemesMode.Tiles) MoveTo(new ThemesFocus(ThemesMode.Picker, focus.Palette, 0));
                     else if (model.IsCustomizeStep) EndPicker();
                     else
                     {
@@ -406,6 +416,9 @@ namespace Nagi.Core
                     }
 
                     break;
+                case NagiAction.GameMenu when focus.Mode == ThemesMode.Tiles:
+                    if (press) Close(true);
+                    return true;
                 case NagiAction.Confirm:
                     if (!press) return true;
                     if (focus.Mode == ThemesMode.List) Apply();
@@ -438,7 +451,7 @@ namespace Nagi.Core
                     return true;
             }
 
-            ShowFocus();
+            if (IsOpen) ShowFocus();
             return true;
         }
 
@@ -452,7 +465,7 @@ namespace Nagi.Core
                 if (model.FirstSetup) trial.Wallpaper = trial.Palette == store.Current.Palette ? store.Current.Wallpaper : "";
                 QueuePalettePreview();
             }
-            if (was.Mode == ThemesMode.Picker || next.Mode == ThemesMode.Picker)
+            if (was.Mode != next.Mode && (was.Mode == ThemesMode.Picker || next.Mode == ThemesMode.Picker))
             {
                 model.Picker?.GridFocus(next.Mode == ThemesMode.Picker);
                 if (next.Mode == ThemesMode.Picker) QueueViewport(true);
@@ -508,10 +521,11 @@ namespace Nagi.Core
 
         private void StartEditing()
         {
-            if (focus.Tile == 4) { ToggleShuffle(); return; }
-            if (tiles.Count == 0) return;
+            var row = tiles[focus.Tile].Row;
+            if (row.IsAction) { row.Open(); return; }
+            if (row.IsInfo) { ToggleShuffle(); return; }
             focus = new ThemesFocus(ThemesMode.Editing, focus.Palette, focus.Tile);
-            NagiLog.Info("Themes: changing " + tiles[focus.Tile].Row.Label);
+            NagiLog.Info("Themes: changing " + row.Label);
         }
 
         private void Step(int by)
@@ -596,7 +610,9 @@ namespace Nagi.Core
 
             store.Update(s => s.Wallpaper = key);
             trial = store.Current.Clone();
-            Close(true);
+            model.Picker.MarkApplied();
+            MoveTo(new ThemesFocus(ThemesMode.Tiles, focus.Palette, 0));
+            ShowFocus();
         }
 
         private void FocusGrid()
@@ -686,9 +702,20 @@ namespace Nagi.Core
 
         private void PickTile(int at)
         {
-            if (!IsOpen || model.FirstSetup || model.Picker == null || focus.Mode == ThemesMode.Editing) return;
-            MoveTo(new ThemesFocus(ThemesMode.Tiles, focus.Palette, at));
-            ShowFocus();
+            if (!IsOpen || model.FirstSetup || model.Picker == null) return;
+            if (focus.Mode == ThemesMode.Editing && focus.Tile == at) StopEditing(true);
+            else
+            {
+                if (focus.Mode == ThemesMode.Editing) StopEditing(false);
+                MoveTo(new ThemesFocus(ThemesMode.Tiles, focus.Palette, at));
+                StartEditing();
+            }
+            if (IsOpen) ShowFocus();
+        }
+
+        private void ClickStep(int at, int direction)
+        {
+            if (IsOpen && focus.Mode == ThemesMode.Editing && focus.Tile == at) Step(direction);
         }
 
         public void Close(bool leaveSettings)

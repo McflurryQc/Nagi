@@ -507,7 +507,7 @@ namespace Nagi.Core
             if (wizardPreferences.IsOpen) hints.Show(HintPlace.WizardPreferences, nextAction: wizardPreferences.HintAction);
             else if (signIn != null && signIn.IsOpen) hints.Show(signIn.HintPlace);
             else if (profiles.IsOpen) hints.Show(profiles.HintPlace);
-            else if (themes.IsOpen) hints.Show(themes.HintPlace);
+            else if (themes.IsOpen) hints.Show(themes.HintPlace, nextAction: themes.HintAction);
             else if (settings.IsOpen) hints.Show(settings.HintPlace, settings.CanReset, settings.HintAction);
             else if (quickMenu.IsOpen) hints.Show(quickMenu.HintPlace, false, quickMenu.HintAction);
             else if (chat != null && chat.IsOpen) hints.Show(chat.HintPlace);
