@@ -364,6 +364,7 @@
     </DataTemplate>
 
     <Style x:Key="NagiSectionKeyStyle" TargetType="TextBlock">
+        <Setter Property="Visibility" Value="{DynamicResource NagiButtonHintsVisibility}" />
         <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
         <Setter Property="FontSize" Value="{DynamicResource NagiTextCaption}" />
         <Setter Property="FontWeight" Value="ExtraBold" />
@@ -702,14 +703,14 @@
                     <Grid>
                         <Border Height="64" CornerRadius="32" Padding="12,0,36,0" Background="{DynamicResource NagiInkBrush}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Border MinWidth="38" Height="38" CornerRadius="19" Padding="8,0" Background="{DynamicResource NagiBackgroundBrush}">
+                                <Border MinWidth="38" Height="38" CornerRadius="19" Padding="8,0" Background="{DynamicResource NagiBackgroundBrush}"
+                                        Margin="0,0,16,0" Visibility="{DynamicResource NagiButtonHintsVisibility}">
                                     <TextBlock Text="{DynamicResource NagiKeyA}" FontFamily="{DynamicResource NagiFont}" FontSize="16"
                                                FontWeight="ExtraBold" Foreground="{DynamicResource NagiInkBrush}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
                                 <TextBlock Text="{TemplateBinding Content}" Style="{DynamicResource NagiBodyText}"
-                                           Foreground="{DynamicResource NagiBackgroundBrush}" Margin="16,0,0,0"
-                                           VerticalAlignment="Center" />
+                                           Foreground="{DynamicResource NagiBackgroundBrush}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
                         <Border x:Name="Ring" Margin="-6" CornerRadius="38" Visibility="Collapsed"
@@ -1968,13 +1969,13 @@
                         </Rectangle>
                     </Grid>
                     <ItemsControl ItemsSource="{Binding Hints}" ItemsPanel="{DynamicResource NagiHintsPanel}" ItemTemplate="{DynamicResource NagiHintTemplate}"
-                                  HorizontalAlignment="Right" Focusable="False" />
+                                  HorizontalAlignment="Right" Focusable="False" Visibility="{DynamicResource NagiButtonHintsVisibility}" />
                 </StackPanel>
             </Grid>
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding FailedVisibility}">
                 <TextBlock Text="{Binding FailedText}" Style="{DynamicResource NagiHeadingText}" Foreground="White" HorizontalAlignment="Center" />
                 <ItemsControl ItemsSource="{Binding Hints}" ItemsPanel="{DynamicResource NagiHintsPanel}" ItemTemplate="{DynamicResource NagiHintTemplate}"
-                              HorizontalAlignment="Center" Focusable="False" Margin="-32,24,0,0" />
+                              HorizontalAlignment="Center" Focusable="False" Margin="-32,24,0,0" Visibility="{DynamicResource NagiButtonHintsVisibility}" />
             </StackPanel>
         </Grid>
     </DataTemplate>
@@ -4051,12 +4052,13 @@
                                 <Grid>
                                     <Border Height="64" CornerRadius="32" Padding="12,0,36,0" Background="{DynamicResource NagiInkBrush}">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Border MinWidth="38" Height="38" CornerRadius="19" Padding="8,0" Background="{DynamicResource NagiBackgroundBrush}">
+                                            <Border MinWidth="38" Height="38" CornerRadius="19" Padding="8,0" Background="{DynamicResource NagiBackgroundBrush}"
+                                                    Margin="0,0,16,0" Visibility="{DynamicResource NagiButtonHintsVisibility}">
                                                 <TextBlock Text="{DynamicResource NagiKeyA}" FontSize="16" FontWeight="ExtraBold" Foreground="{DynamicResource NagiInkBrush}"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Border>
                                             <TextBlock Text="{Binding MainLabel}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiBackgroundBrush}"
-                                                       Margin="16,0,0,0" VerticalAlignment="Center" />
+                                                       VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Border>
                                     <Border x:Name="MainRing" Margin="-6" CornerRadius="38" Visibility="Collapsed"
@@ -4922,7 +4924,7 @@
         </Border>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding HasAction}" Value="True">
-                <Setter TargetName="Action" Property="Visibility" Value="Visible" />
+                <Setter TargetName="Action" Property="Visibility" Value="{DynamicResource NagiButtonHintsVisibility}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Face}" Value="{x:Null}">
                 <Setter TargetName="Face" Property="Visibility" Value="Collapsed" />

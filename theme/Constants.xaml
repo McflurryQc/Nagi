@@ -609,6 +609,7 @@
     <sys:String x:Key="NagiKeyR3">RS</sys:String>
     <sys:String x:Key="NagiKeyKeyboardPaste">RS</sys:String>
     <x:Array x:Key="NagiHints" Type="sys:Object" />
+    <Visibility x:Key="NagiButtonHintsVisibility">Visible</Visibility>
     <!-- Nagi Core's FriendFace: a Steam friend's picture, else the first letter of their name, inside a ring for their
          state (green in a game, blue online, yellow away or busy, muted invisible); offline has no ring.
          Sized by its container. -->
@@ -661,6 +662,7 @@
     </DataTemplate>
 
     <Style x:Key="NagiKeyCapStyle" TargetType="ContentControl">
+        <Setter Property="Visibility" Value="{DynamicResource NagiButtonHintsVisibility}" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="VerticalAlignment" Value="Center" />

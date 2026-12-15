@@ -187,6 +187,33 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void HintsStayHiddenAcrossFocusAndInputChangesAndReturnForTheCurrentScreen()
+        {
+            var resources = new ResourceDictionary();
+            var live = new LiveState();
+            var bar = new HintBar(resources, live);
+            var hints = (HintList)resources["NagiHints"];
+            bar.Show(HintPlace.Library);
+            Assert.NotEmpty(hints);
+
+            bar.Apply(new NagiSettings { ShowButtonHints = false });
+            Assert.Empty(hints);
+            Assert.Equal(Visibility.Collapsed, resources["NagiButtonHintsVisibility"]);
+            bar.Show(HintPlace.None);
+            Assert.Equal(Visibility.Collapsed, live.PlayniteHintsVisibility);
+            bar.Show(HintPlace.Friends);
+            bar.ObserveInput(null);
+            Assert.Empty(hints);
+
+            bar.Apply(new NagiSettings());
+            Assert.Equal(Visibility.Visible, resources["NagiButtonHintsVisibility"]);
+            Assert.Contains(hints.OfType<Hint>(), hint => hint.Key == "M" && hint.Label == "Message");
+            Assert.Equal(Visibility.Collapsed, live.PlayniteHintsVisibility);
+            bar.Show(HintPlace.None);
+            Assert.Equal(Visibility.Visible, live.PlayniteHintsVisibility);
+        }
+
+        [Fact]
         public void NoHintsAppearOutsideNagiPlaces() => Assert.Empty(HintSets.For(HintPlace.None, ButtonStyle.Xbox));
     }
 }

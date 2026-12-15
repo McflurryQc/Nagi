@@ -474,6 +474,8 @@ namespace Nagi.Core
                     SettingRow.Switch("NagiCoreTextKeyshopPrices", "NagiCoreTextKeyshopPricesDescription", s => s.KeyshopPrices,
                         (s, v) => s.KeyshopPrices = v)),
                 new SettingsGroup("NagiCoreTextControls",
+                    SettingRow.Switch("NagiCoreTextShowButtonHint", "NagiCoreTextShowButtonHintDescription",
+                        s => s.ShowButtonHints, (s, v) => s.ShowButtonHints = v),
                     SettingRow.Choice("NagiCoreTextButtonStyle", "NagiCoreTextButtonStyleDescription", s => s.ButtonStyle, (s, v) => s.ButtonStyle = v,
                         new SettingOption(ButtonStyle.Automatic, "NagiCoreTextAutomatic"),
                         new SettingOption(ButtonStyle.Xbox, "NagiCoreTextXbox"),

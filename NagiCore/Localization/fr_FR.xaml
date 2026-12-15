@@ -634,6 +634,8 @@
     <sys:String x:Key="NagiCoreTextShortFullDate">d MMM yyyy</sys:String>
     <sys:String x:Key="NagiCoreTextShortMonthAndDay">d MMM</sys:String>
     <sys:String x:Key="NagiCoreTextShow">Afficher</sys:String>
+    <sys:String x:Key="NagiCoreTextShowButtonHint">Afficher les indications de boutons</sys:String>
+    <sys:String x:Key="NagiCoreTextShowButtonHintDescription">Afficher les raccourcis de la manette et du clavier dans Nagi.</sys:String>
     <sys:String x:Key="NagiCoreTextShowForGamesLaunchedHere">Afficher pour les jeux lancés ici</sys:String>
     <sys:String x:Key="NagiCoreTextShowPlaynite">Afficher Playnite</sys:String>
     <sys:String x:Key="NagiCoreTextShowSteamStatusRing">Afficher l’anneau de statut Steam</sys:String>
