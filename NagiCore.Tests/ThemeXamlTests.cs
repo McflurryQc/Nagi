@@ -3,10 +3,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Xml.Linq;
 using Playnite.SDK;
 using Xunit;
@@ -28,6 +32,79 @@ namespace Nagi.Core.Tests
 
         private static string[] Keys(string xaml) =>
             Regex.Matches(xaml, @"x:Key=""([^""]+)""").Cast<Match>().Select(m => m.Groups[1].Value).ToArray();
+
+        [Fact]
+        public void ActivityCoverOnlyShowsTheTitleAfterAMissingResult()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+                var shelf = main.Elements().Single(e => (string)e.Attribute(x + "Key") == "NagiActivityShelfStyle");
+                var tile = shelf.Descendants(main.Name.Namespace + "DataTemplate").Single();
+                var template = (DataTemplate)XamlReader.Parse(new XElement(tile.Name,
+                    new XAttribute(XNamespace.Xmlns + "x", x), tile.Elements()).ToString());
+                var bitmap = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[] { 0, 0, 0, 255 }, 4);
+                bitmap.Freeze();
+                using (var ready = new ManualResetEventSlim())
+                {
+                    var loading = new ActivityCoverBinding(ready, new ActivityArtwork(bitmap));
+                    var presenter = new ContentPresenter { Content = loading, ContentTemplate = template };
+                    var window = new Window
+                    {
+                        Content = presenter, Width = 240, Height = 300, ShowActivated = false, ShowInTaskbar = false,
+                        WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
+                    };
+                    try
+                    {
+                        window.Show();
+                        var title = Assert.IsType<TextBlock>(template.FindName("Placeholder", presenter));
+                        var card = Assert.IsType<StackPanel>(template.FindName("ActivityTile", presenter));
+                        Assert.Null(card.Tag);
+                        Assert.Equal(Visibility.Collapsed, title.Visibility);
+                        ready.Set();
+                        var deadline = DateTime.UtcNow.AddSeconds(3);
+                        while (card.Tag == null && DateTime.UtcNow < deadline) await Task.Delay(10);
+                        Assert.Same(bitmap, Assert.IsType<ActivityArtwork>(card.Tag).Image);
+                        Assert.Equal(Visibility.Collapsed, title.Visibility);
+
+                        presenter.Content = new ActivityCoverBinding(ready, new ActivityArtwork(null)) { PreparedArtwork = new ActivityArtwork(null) };
+                        presenter.UpdateLayout();
+                        title = Assert.IsType<TextBlock>(template.FindName("Placeholder", presenter));
+                        Assert.Equal(Visibility.Visible, title.Visibility);
+
+                        presenter.Content = new ActivityCoverBinding(ready, new ActivityArtwork(bitmap)) { PreparedArtwork = new ActivityArtwork(bitmap) };
+                        presenter.UpdateLayout();
+                        card = Assert.IsType<StackPanel>(template.FindName("ActivityTile", presenter));
+                        title = Assert.IsType<TextBlock>(template.FindName("Placeholder", presenter));
+                        Assert.Same(bitmap, Assert.IsType<ActivityArtwork>(card.Tag).Image);
+                        Assert.Equal(Visibility.Collapsed, title.Visibility);
+                    }
+                    finally
+                    {
+                        ready.Set();
+                        window.Close();
+                    }
+                }
+            });
+        }
+
+        public sealed class ActivityCoverBinding
+        {
+            private readonly ManualResetEventSlim ready;
+            private readonly ActivityArtwork artwork;
+
+            public ActivityCoverBinding(ManualResetEventSlim ready, ActivityArtwork artwork)
+            {
+                this.ready = ready;
+                this.artwork = artwork;
+            }
+
+            public string Name => "Game";
+            public string Caption => "1 hour";
+            public object PreparedArtwork { get; set; } = DependencyProperty.UnsetValue;
+            public ActivityArtwork Artwork => ready.Wait(TimeSpan.FromSeconds(3)) ? artwork : null;
+        }
 
         [Theory]
         [InlineData("GameMenuPlayButtonTemplate", "Jouer", true)]
@@ -114,6 +191,52 @@ namespace Nagi.Core.Tests
             public ICommand Command { get; }
             public string Label { get; }
             public DataTemplate Template { get; set; }
+        }
+
+        [Theory]
+        [InlineData(MotionStyle.Fluid, 220, 0.91)]
+        [InlineData(MotionStyle.Calm, 352, 0.91)]
+        [InlineData(MotionStyle.Snappy, 121, 0.91)]
+        [InlineData(MotionStyle.Reduced, 140, 1)]
+        public void TheFilterChipRespondsToSelectionChanges(MotionStyle style, double duration, double startingScale)
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                const string styleKey = "NagiFilterChipStyle";
+                var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
+                    main.Elements().Single(e => (string)e.Attribute(x + "Key") == styleKey));
+                var resources = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
+                var model = new PageTabItem(GamePageTab.Overview, _ => { });
+                var button = new Button { DataContext = model, Style = (Style)resources[styleKey] };
+                var window = new Window
+                {
+                    Content = button, Width = 200, Height = 100, ShowActivated = false, ShowInTaskbar = false,
+                    WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
+                };
+                var motion = new MotionPublisher(window.Resources);
+                motion.Apply(new NagiSettings { Motion = style });
+                try
+                {
+                    window.Show();
+                    var tint = Assert.IsType<Border>(button.Template.FindName("NagiChipTint", button));
+                    var face = Assert.IsType<Grid>(button.Template.FindName("NagiChipFace", button));
+                    Assert.Equal(0, tint.Opacity);
+                    model.IsCurrent = true;
+                    motion.SelectChip(button, null, model);
+                    Assert.Equal(duration, motion.Profile.Chip.TimeSpan.TotalMilliseconds);
+                    Assert.Equal(0, tint.Opacity);
+                    Assert.Equal(startingScale, face.RenderTransform.Value.M11, 3);
+                    await Task.Delay(motion.Profile.Chip.TimeSpan + TimeSpan.FromMilliseconds(150));
+                    Assert.Equal(0.34, tint.Opacity, 3);
+                    Assert.Equal(1, face.RenderTransform.Value.M11);
+                    model.IsCurrent = false;
+                    motion.SelectChip(button, model, new object());
+                    Assert.Equal(0, tint.Opacity, 3);
+                }
+                finally { window.Close(); }
+            });
         }
 
         // Playnite parses each theme file on its own, after its default theme. A StaticResource therefore finds keys of

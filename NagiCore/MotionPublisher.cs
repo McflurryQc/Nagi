@@ -38,6 +38,9 @@ namespace Nagi.Core
 
         public IEasingFunction FocusEase { get; }
 
+        private static readonly IEasingFunction SurfaceEase = Frozen(new CubicBezierEase(0.25, 0.65, 0.35, 1));
+        internal IEasingFunction ExitEase { get; } = Frozen(new CubicBezierEase(0.4, 0, 0.8, 0.6));
+
         public MotionProfile Profile => profile;
 
         public int FrameRate { get; private set; } = DisplayRate.Fallback;
@@ -54,6 +57,100 @@ namespace Nagi.Core
         {
             Timeline.SetDesiredFrameRate(timeline, FrameRate);
             return timeline;
+        }
+
+        internal DoubleAnimation Tween(double from, double to, Duration duration, bool leaving = false, IEasingFunction ease = null) =>
+            Paced(new DoubleAnimation(from, to, duration)
+            {
+                EasingFunction = ease ?? (leaving ? ExitEase : MoveEase),
+                FillBehavior = FillBehavior.Stop
+            });
+
+        internal static void Start(IAnimatable target, DependencyProperty property, AnimationTimeline animation)
+        {
+            var clock = (AnimationClock)animation.CreateClock(true);
+            target.ApplyAnimationClock(property, clock);
+            // Sample frame zero immediately so a visibility change or a second input can read the starting pose.
+            clock.Controller.Begin();
+            clock.Controller.SeekAlignedToLastTick(TimeSpan.Zero, TimeSeekOrigin.BeginTime);
+        }
+
+        internal static void Hold(IAnimatable target, DependencyProperty property, object value)
+        {
+            var animation = new ObjectAnimationUsingKeyFrames { Duration = TimeSpan.Zero };
+            animation.KeyFrames.Add(new DiscreteObjectKeyFrame(value, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+            Start(target, property, animation);
+        }
+
+        internal void Reveal(FrameworkElement element, double x = 0, double y = 0, double opacity = 0.65,
+            Duration? duration = null)
+        {
+            if (element == null) return;
+            var time = duration ?? profile.Focus;
+            if (opacity != 1)
+            {
+                var target = (double)element.GetAnimationBaseValue(UIElement.OpacityProperty);
+                Start(element, UIElement.OpacityProperty, Tween(target * opacity, target, time, ease: SurfaceEase));
+            }
+            if (x == 0 && y == 0) return;
+            var shift = TranslationOf(element);
+            if (shift == null) return;
+            var baseX = (double)shift.GetAnimationBaseValue(TranslateTransform.XProperty);
+            var baseY = (double)shift.GetAnimationBaseValue(TranslateTransform.YProperty);
+            if (profile.Slide && x != 0) Start(shift, TranslateTransform.XProperty, Tween(baseX + x, baseX, time, ease: SurfaceEase));
+            else shift.BeginAnimation(TranslateTransform.XProperty, null);
+            if (profile.Slide && y != 0) Start(shift, TranslateTransform.YProperty, Tween(baseY + y, baseY, time, ease: SurfaceEase));
+            else shift.BeginAnimation(TranslateTransform.YProperty, null);
+        }
+
+        internal void SelectChip(FrameworkElement root, object previous, object current)
+        {
+            if (root == null || current == null || ReferenceEquals(previous, current)) return;
+            foreach (var button in VisualTree.Descendants(root).OfType<Button>())
+            {
+                var selected = ReferenceEquals(button.DataContext, current);
+                if (!selected && !ReferenceEquals(button.DataContext, previous)) continue;
+                if (!(button.Template?.FindName("NagiChipTint", button) is FrameworkElement tint) ||
+                    !(button.Template.FindName("NagiChipFace", button) is FrameworkElement face) ||
+                    !(face.RenderTransform is ScaleTransform scale)) continue;
+
+                if (!selected)
+                {
+                    tint.BeginAnimation(UIElement.OpacityProperty, null);
+                    if (!scale.IsFrozen)
+                    {
+                        scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+                        scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                    }
+                    continue;
+                }
+
+                Reveal(tint, opacity: 0, duration: profile.Chip);
+                if (!profile.Lift) continue;
+                if (scale.IsFrozen)
+                {
+                    scale = scale.Clone();
+                    face.RenderTransform = scale;
+                }
+                var settle = Tween(0.91, 1, profile.Chip, ease: SurfaceEase);
+                Start(scale, ScaleTransform.ScaleXProperty, settle);
+                Start(scale, ScaleTransform.ScaleYProperty, settle);
+            }
+        }
+
+        internal static TranslateTransform TranslationOf(FrameworkElement element)
+        {
+            if (element.RenderTransform is TranslateTransform existing && !existing.IsFrozen) return existing;
+            if (element.RenderTransform is TranslateTransform frozen)
+            {
+                var copy = frozen.Clone();
+                element.SetCurrentValue(UIElement.RenderTransformProperty, copy);
+                return copy;
+            }
+            if (element.RenderTransform != null && !element.RenderTransform.Value.IsIdentity) return null;
+            var shift = new TranslateTransform();
+            element.SetCurrentValue(UIElement.RenderTransformProperty, shift);
+            return shift;
         }
 
         public void Apply(NagiSettings settings)

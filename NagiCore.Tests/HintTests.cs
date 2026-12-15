@@ -180,5 +180,41 @@ namespace Nagi.Core.Tests
 
         [Fact]
         public void NoHintsAppearOutsideNagiPlaces() => Assert.Empty(HintSets.For(HintPlace.None, ButtonStyle.Xbox));
+
+        [Fact]
+        public void ReturningToGameHintsKeepsTheQuickMenusLastPromptsAvailableForItsExit()
+        {
+            var resources = new ResourceDictionary();
+            var bar = new HintBar(resources, new LiveState());
+            bar.ShowQuickMenu(HintPlace.QuickConfirm);
+            var menu = Assert.IsType<HintList>(resources["NagiQuickMenuHints"]);
+            var lastPrompts = menu.OfType<Hint>().ToArray();
+            Assert.NotEmpty(lastPrompts);
+
+            bar.Show(HintPlace.Library);
+
+            Assert.Equal(lastPrompts, menu.OfType<Hint>().ToArray());
+            var screen = Assert.IsType<HintList>(resources["NagiHints"]);
+            Assert.Contains(screen.OfType<Hint>(), hint => hint.HoldButton == PadButton.View);
+        }
+
+        [Fact]
+        public void SettingsAndTheScreenBehindItKeepTheirOwnPromptsDuringTheTransition()
+        {
+            var resources = new ResourceDictionary();
+            var bar = new HintBar(resources, new LiveState());
+            bar.Show(HintPlace.Library);
+            var screen = Assert.IsType<HintList>(resources["NagiHints"]);
+            var library = screen.OfType<Hint>().ToArray();
+
+            bar.ShowSettings(HintPlace.SettingsGroups, false, null);
+            var settings = Assert.IsType<HintList>(resources["NagiSettingsHints"]);
+            var closing = settings.OfType<Hint>().ToArray();
+            Assert.NotEmpty(closing);
+            Assert.Equal(library, screen.OfType<Hint>().ToArray());
+
+            bar.Show(HintPlace.HomeActions);
+            Assert.Equal(closing, settings.OfType<Hint>().ToArray());
+        }
     }
 }

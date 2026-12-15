@@ -67,12 +67,19 @@ namespace Nagi.Core
             {
                 notifying.PropertyChanged += (s, e) =>
                 {
-                    if (e.PropertyName == "GameDetailsVisible" && !DetailsOpen) DetailsClosed?.Invoke();
+                    if (e.PropertyName != "GameDetailsVisible") return;
+                    if (DetailsOpen) DetailsOpened?.Invoke();
+                    else
+                    {
+                        RequestedDetailsGame = null;
+                        DetailsClosed?.Invoke();
+                    }
                 };
             }
         }
 
         public event Action DetailsClosed;
+        internal event Action DetailsOpened;
 
         public event Action SortChanged;
 
@@ -89,6 +96,8 @@ namespace Nagi.Core
         internal InputRouter GameMenuInput { get; set; }
 
         public bool DetailsOpen => detailsVisible?.GetValue(viewModel, null) is bool open && open;
+
+        internal Guid? RequestedDetailsGame { get; private set; }
 
         public bool CanOpenDetails => toggleDetails != null && entries != null && selectedGame != null;
 
@@ -229,6 +238,9 @@ namespace Nagi.Core
 
         public void CloseDetails()
         {
+            if (!DetailsOpen) return;
+            var entry = selectedGame?.GetValue(viewModel, null);
+            if (entry != null && toggleDetails?.CanExecute(entry) == true) toggleDetails.Execute(entry);
             if (DetailsOpen && detailsVisible?.CanWrite == true) detailsVisible.SetValue(viewModel, false, null);
         }
 
@@ -236,7 +248,9 @@ namespace Nagi.Core
         {
             var entry = Select(gameId);
             if (entry == null || toggleDetails == null || !toggleDetails.CanExecute(entry)) return false;
+            RequestedDetailsGame = gameId;
             toggleDetails.Execute(entry);
+            if (!DetailsOpen) RequestedDetailsGame = null;
             return true;
         }
 
@@ -334,7 +348,11 @@ namespace Nagi.Core
 
             if (!(menu.FindName("PART_ItemsHost") is ItemsControl items)) return;
             if (addRows != null && items.ItemsSource is IList rows && addRows(menu.DataContext, rows, menu))
+            {
                 CollectionViewSource.GetDefaultView(rows).Refresh();
+                items.UpdateLayout();
+            }
+            GameMenuMotion.For(menu)?.WrapRows(items);
             AttachMenuInput(menu, items);
             void FocusFirst()
             {
@@ -357,13 +375,14 @@ namespace Nagi.Core
         {
             var input = GameMenuInput;
             if (input == null) return;
-            var close = menu.DataContext?.GetType().GetProperty("CloseCommand")?.GetValue(menu.DataContext) as ICommand;
+            var animation = GameMenuMotion.For(menu);
+            var close = animation?.Dismiss ?? menu.DataContext?.GetType().GetProperty("CloseCommand")?.GetValue(menu.DataContext) as ICommand;
             input.Forget();
             input.InputWindow = menu;
             var subscription = input.Listen(press =>
             {
                 if (!menu.IsActive) return false;
-                if (press.Kind == InputKind.Release) return true;
+                if (press.Kind == InputKind.Release || animation?.Closing == true) return true;
 
                 var rows = MenuRows(items).ToList();
                 var index = rows.FindIndex(button => button.IsKeyboardFocusWithin);

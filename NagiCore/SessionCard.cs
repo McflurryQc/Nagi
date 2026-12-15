@@ -4,8 +4,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Playnite.SDK;
 
@@ -129,6 +127,7 @@ namespace Nagi.Core
         private readonly DispatcherTimer trophyCheck;
         private Window window;
         private ContentControl host;
+        private OverlayMotion transition;
         private TrophyStore achievements;
         private GameSession waiting;
         private DateTime waitingSince;
@@ -174,6 +173,7 @@ namespace Nagi.Core
             window = mainWindow;
             achievements = addons?.Achievements;
             host = VisualTree.Named<ContentControl>(window, HostName);
+            if (host != null) transition = new OverlayMotion(motion, host, () => live.SessionCardVisibility = Visibility.Collapsed);
             if (host == null) NagiLog.Info($"Session card: the theme has no {HostName}; no card after a game");
             return host != null;
         }
@@ -277,7 +277,13 @@ namespace Nagi.Core
             host.Content = model;
             IsOpen = true;
             live.SessionCardVisibility = Visibility.Visible;
-            Animate(true);
+            transition.Show();
+            var card = model;
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!IsOpen || model != card) return;
+                motion.Reveal(VisualTree.Named<FrameworkElement>(host, PanelName), y: RiseDistance, opacity: 1, duration: motion.Profile.Move);
+            }), DispatcherPriority.Loaded);
             ReadTrophies();
             ReadCaptures(game);
             trophyCheck.Start();
@@ -349,31 +355,8 @@ namespace Nagi.Core
             shown = null;
             autoClose.Stop();
             trophyCheck.Stop();
-            Animate(false);
+            transition.Hide();
             Closed?.Invoke();
-        }
-
-        private void Animate(bool opening)
-        {
-            var profile = motion.Profile;
-            var fade = motion.Paced(new DoubleAnimation(opening ? 0 : 1, opening ? 1 : 0, opening ? profile.Scene : profile.Focus) { EasingFunction = motion.MoveEase });
-            if (!opening)
-            {
-                fade.Completed += (s, e) =>
-                {
-                    if (!IsOpen) live.SessionCardVisibility = Visibility.Collapsed;
-                };
-            }
-
-            host.BeginAnimation(UIElement.OpacityProperty, fade);
-            if (!opening || !profile.Slide) return;
-            host.Dispatcher.BeginInvoke(new Action(() =>
-            {
-                if (!(VisualTree.Named<FrameworkElement>(host, PanelName) is FrameworkElement panel)) return;
-                var shift = new TranslateTransform();
-                panel.RenderTransform = shift;
-                shift.BeginAnimation(TranslateTransform.YProperty, motion.Paced(new DoubleAnimation(RiseDistance, 0, profile.Scene) { EasingFunction = motion.MoveEase }));
-            }), DispatcherPriority.Loaded);
         }
     }
 }

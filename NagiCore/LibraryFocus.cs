@@ -39,7 +39,10 @@ namespace Nagi.Core
             watch.Start();
         }
 
-        public void Restore() => list.Dispatcher.BeginInvoke(new Action(FocusRemembered), DispatcherPriority.Loaded);
+        public void Restore() => list.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (showing()) FocusRemembered();
+        }), DispatcherPriority.Loaded);
 
         // Playnite's list entries carry the game's Id; anything else is compared as itself.
         public static object IdOf(object item)
@@ -112,13 +115,13 @@ namespace Nagi.Core
                 return;
             }
 
-            Bring(list, item);
+            Bring(list, item, showing);
         }
 
         // Playnite's tile panel has no BringIndexIntoView, so ListBox.ScrollIntoView does nothing for a game far away, and its
         // ScrollToItem puts the row flush with the top. Playnite's own moves keep the offset a whole number of rows, a quarter
         // row showing above the first; a game out of view is brought in the same way, and focus waits for its cover.
-        public static void Bring(ListBox list, object item)
+        public static void Bring(ListBox list, object item, Func<bool> canFocus = null)
         {
             list.SelectedItem = item;
             var panel = VisualTree.Descendants(list).OfType<VirtualizingPanel>().FirstOrDefault();
@@ -129,13 +132,14 @@ namespace Nagi.Core
                     scroll.SetVerticalOffset(rect.Top - rect.Height * QuarterRow);
             }
             else list.ScrollIntoView(item);
-            FocusWhenMade(list, item, 0);
+            FocusWhenMade(list, item, 0, canFocus);
         }
 
-        private static void FocusWhenMade(ListBox list, object item, int tries)
+        private static void FocusWhenMade(ListBox list, object item, int tries, Func<bool> canFocus)
         {
             list.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (canFocus?.Invoke() == false) return;
                 if (list.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem container)
                 {
                     container.Focus();
@@ -152,7 +156,7 @@ namespace Nagi.Core
                 wait.Tick += (s, e) =>
                 {
                     wait.Stop();
-                    FocusWhenMade(list, item, tries + 1);
+                    FocusWhenMade(list, item, tries + 1, canFocus);
                 };
                 wait.Start();
             }), DispatcherPriority.Loaded);

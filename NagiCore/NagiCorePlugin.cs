@@ -147,7 +147,7 @@ namespace Nagi.Core
                 var settingsScreen = new SettingsScreen(live, Settings, motion, palettes, version, keys.SourceFor,
                     () => steam.SignedIn ? Words.Say("NagiCoreTextSignedInAs0", steam.Connection.Login.AccountName) : null,
                     purpose => purpose == SecretPurpose.GgDeals ? prices.KeyRefused : purpose == SecretPurpose.IsThereAnyDeal && shops.KeyRefused,
-                    streams);
+                    streams, glass.Follow);
                 var displaySettings = Settings.Current;
                 var effectivePerformance = displaySettings.PerformanceMode;
                 Action<NagiSettings> publishDisplay = current =>
@@ -159,7 +159,7 @@ namespace Nagi.Core
                     idle?.Apply(effective);
                 };
                 themesScreen = new ThemesScreen(live, Settings, motion, palettes, publishDisplay,
-                    () => profiles.DisplayName, () => home?.ThemePreview(), wallpaperSources, wallhaven);
+                    () => profiles.DisplayName, () => home?.ThemePreview(), wallpaperSources, wallhaven, glass.Follow);
                 wizardPreferences = new WizardPreferences(live, Settings, () => home?.ThemePreview(), profiles.Store.CompletePreferencesSetup);
                 wizardPreferences.BackRequested += ReturnToAppearanceSetup;
                 wizardPreferences.Finished += FinishWizardStartup;
@@ -169,7 +169,7 @@ namespace Nagi.Core
                 var keyRow = settingsScreen.Row("NagiCoreTextSteamGridDBKey");
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
                 UseStoreKeys(api, app, settingsScreen);
-                page = new GamePage(api, app.Resources, live, motion, running, () => Settings.Current, screenshotSources, storePictures);
+                page = new GamePage(api, app.Resources, live, motion, running, () => Settings.Current, screenshotSources, storePictures, glass.Follow);
                 profilesScreen = new ProfilesScreen(api, live, motion, profiles)
                 {
                     LoadBackdrop = async id =>
@@ -212,7 +212,7 @@ namespace Nagi.Core
                 runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 sessionCard = new SessionCard(api, live, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
-                    library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current)), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen, wizardPreferences);
+                    library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current)), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen, wizardPreferences, glass.Follow);
                 shell.Streams = streams;
                 idle = new IdleScreen(app.Dispatcher, motion, Input,
                     () => shell.CanShowIdle && !api.Database.Games.Any(game => game.IsLaunching || game.IsRunning),
@@ -226,11 +226,11 @@ namespace Nagi.Core
                     var host = window == null ? null : VisualTree.Named<Grid>(window, "NagiGameImagePickerHost");
                     if (game != null && host != null)
                         new GameImagePicker(window, host, Input, game, new GameImageSave(api, squares), steamGridDb,
-                            keys.KeyFor(Settings.Current), Settings.Current.SquareTiles, shell.FocusContent).ShowPicker();
+                            keys.KeyFor(Settings.Current), Settings.Current.SquareTiles, shell.FocusContent, motion, glass.Follow).ShowPicker();
                 };
                 shell.OpenScreenshotSource = (id, menu) => ScreenshotSourceMenu.Open(menu, Input, api,
                     api.Database.Games.Get(id), screenshotSources,
-                    () => StoreCurrencies.For(Settings.Current.StoreCountry, StoreCurrencies.WindowsRegion()).Country, page.RefreshScreenshots);
+                    () => StoreCurrencies.For(Settings.Current.StoreCountry, StoreCurrencies.WindowsRegion()).Country, page.RefreshScreenshots, motion);
                 trailer = new TrailerPlayer(live, new MusicHold(api), () => hints.Style, Path.Combine(DataDir, "TrailerBrowser"));
                 hints.StyleChanged += trailer.RefreshHints;
                 shell.Trailer = trailer;

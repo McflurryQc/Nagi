@@ -80,7 +80,7 @@
                         </Grid.RowDefinitions>
 
                         <Grid x:Name="NagiCardBackdrop" Grid.ColumnSpan="3" Grid.RowSpan="5" IsHitTestVisible="False">
-                            <Control Template="{DynamicResource NagiBackdropTemplate}"
+                            <Control x:Name="GamePageBase" Template="{DynamicResource NagiBackdropTemplate}"
                                      Focusable="False" IsHitTestVisible="False">
                                 <Control.Style>
                                     <Style TargetType="Control">
@@ -98,14 +98,15 @@
                             </Control>
                             <Grid Style="{DynamicResource NagiFixedGameArtFrameStyle}">
                                 <FadeImage x:Name="PART_ImageBackground" Stretch="UniformToFill" />
+                                <Image Source="{Binding DataContext.Artwork, ElementName=NagiGamePage}" Stretch="UniformToFill" />
                             </Grid>
                             <Grid VerticalAlignment="Top" Height="400" IsHitTestVisible="False" OpacityMask="{DynamicResource NagiLeftGameArtVeilMask}">
-                                <Border Style="{DynamicResource NagiGameArtVeilStyle}" OpacityMask="{DynamicResource NagiUpperGameArtVeilMask}"
+                                <Border x:Name="GamePageArtVeil" Style="{DynamicResource NagiGameArtVeilStyle}" OpacityMask="{DynamicResource NagiUpperGameArtVeilMask}"
                                         DataContext="{Binding Source, ElementName=PART_ImageBackground}" />
                             </Grid>
                             <Grid Visibility="{Binding DataContext.IsAbout, ElementName=NagiGamePage, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
                                 <!-- Full strength begins at y=490, where both About viewports start. -->
-                                <Border Margin="0,390,0,0" Style="{DynamicResource NagiGameArtVeilStyle}"
+                                <Border x:Name="GamePageAboutVeil" Margin="0,390,0,0" Style="{DynamicResource NagiGameArtVeilStyle}"
                                         DataContext="{Binding Source, ElementName=PART_ImageBackground}">
                                     <Border.OpacityMask>
                                         <LinearGradientBrush MappingMode="Absolute" StartPoint="0,0" EndPoint="0,100">
@@ -157,7 +158,7 @@
 
                             <Grid Grid.ColumnSpan="3" Height="64" VerticalAlignment="Top" Margin="{DynamicResource NagiTopBarMargin}">
                                 <Border Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="24,0" HorizontalAlignment="Left">
-                                    <TextBlock Tag="{DynamicResource NagiLive}" Text="{Binding Tag.BackLabel, RelativeSource={RelativeSource Self}, StringFormat='‹ {0}'}"
+                                    <TextBlock Text="{Binding BackLabel, StringFormat='‹ {0}'}"
                                                Style="{DynamicResource NagiBodyText}" VerticalAlignment="Center" />
                                 </Border>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" IsHitTestVisible="False">
@@ -208,7 +209,6 @@
                             </Grid>
 
                             <StackPanel Grid.Row="1" Grid.Column="1" Width="900" HorizontalAlignment="Left" VerticalAlignment="Top">
-                                <!-- Nagi Core plays the page's entrance on these parts: the title first, the facts just after. -->
                                 <StackPanel x:Name="NagiInfoTitle">
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
                                         <Border x:Name="Badge" Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0">
@@ -251,7 +251,7 @@
                                         </Button>
                                     </StackPanel>
                                 </StackPanel>
-                                <ItemsControl ItemsSource="{Binding Tabs}" Focusable="False" HorizontalAlignment="Left" Margin="0,32,0,0">
+                                <ItemsControl x:Name="NagiGamePageTabs" ItemsSource="{Binding Tabs}" Focusable="False" HorizontalAlignment="Left" Margin="0,32,0,0">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <StackPanel Orientation="Horizontal" />
@@ -457,7 +457,8 @@
                                             </StackPanel>
                                         </Border>
                                     </UniformGrid>
-                                    <StackPanel x:Name="ShotsRow" DataContext="{Binding Screenshots}">
+                                    <StackPanel x:Name="ShotsRow" DataContext="{Binding Screenshots}"
+                                                Visibility="{Binding HasMedia, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
                                         <TextBlock Text="{Binding Title}" Style="{StaticResource NagiGamePageCardTitleStyle}" />
                                         <ScrollViewer x:Name="NagiGamePageShots" Focusable="True" FocusVisualStyle="{x:Null}" MinHeight="200"
                                                       HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="-8,4,-96,0">
@@ -894,12 +895,21 @@
                             <Setter TargetName="PART_HtmlDescription" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="AboutDescription" Property="Visibility" Value="Visible" />
                         </Trigger>
+                        <DataTrigger Binding="{Binding DataContext, ElementName=NagiGamePage}" Value="{x:Null}">
+                            <Setter TargetName="NagiGamePage" Property="Opacity" Value="0" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.UsesNativeArtwork, ElementName=NagiGamePage}" Value="False">
+                            <Setter TargetName="PART_ImageBackground" Property="Visibility" Value="Hidden" />
+                            <Setter TargetName="GamePageArtVeil" Property="DataContext" Value="{Binding DataContext.Artwork, ElementName=NagiGamePage}" />
+                            <Setter TargetName="GamePageAboutVeil" Property="DataContext" Value="{Binding DataContext.Artwork, ElementName=NagiGamePage}" />
+                            <Setter TargetName="GamePageBase" Property="Tag" Value="Palette" />
+                        </DataTrigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding DataContext.Screenshots.HasMedia, ElementName=NagiGamePage}" Value="False" />
-                                <Condition Binding="{Binding DataContext.Screenshots.IsLoading, ElementName=NagiGamePage}" Value="False" />
+                                <Condition Binding="{Binding DataContext.UsesNativeArtwork, ElementName=NagiGamePage}" Value="False" />
+                                <Condition Binding="{Binding DataContext.Artwork, ElementName=NagiGamePage}" Value="{x:Null}" />
                             </MultiDataTrigger.Conditions>
-                            <Setter TargetName="ShotsRow" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="GamePageBase" Property="Tag" Value="{x:Null}" />
                         </MultiDataTrigger>
                         <DataTrigger Binding="{Binding DataContext.Info.Badge, ElementName=NagiGamePage}" Value="{x:Null}">
                             <Setter TargetName="Badge" Property="Visibility" Value="Collapsed" />

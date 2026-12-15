@@ -207,6 +207,7 @@ namespace Nagi.Core
         private readonly Func<bool> inFront;
         private readonly ChatModel model = new ChatModel();
         private ContentControl host;
+        private OverlayMotion transition;
         private ScrollViewer scroll;
         private ulong friend;
         private int keyIndex;
@@ -252,7 +253,7 @@ namespace Nagi.Core
 
         private ChatRow FocusedRow => model.Zone == ChatZone.Messages && rowIndex < model.Rows.Count ? model.Rows[rowIndex] : null;
 
-        public void Attach(Window window)
+        public void Attach(Window window, MotionPublisher motion)
         {
             host = VisualTree.Named<ContentControl>(window, HostName);
             if (host == null)
@@ -262,6 +263,7 @@ namespace Nagi.Core
             }
 
             host.Content = model;
+            transition = new OverlayMotion(motion, host, () => live.ChatVisibility = Visibility.Collapsed);
         }
 
         public bool Owns(PadButton button) => Active && button != PadButton.Guide;
@@ -271,6 +273,7 @@ namespace Nagi.Core
         public void Open(ulong friendId)
         {
             if (host == null || !steam.SignedIn || !SteamRules.IsPerson(friendId)) return;
+            var alreadyOpen = IsOpen;
             friend = friendId;
             IsOpen = true;
             caps = false;
@@ -287,6 +290,7 @@ namespace Nagi.Core
             steam.Chat.MarkRead(friend);
             input.TextEntry = this;
             live.ChatVisibility = Visibility.Visible;
+            if (!alreadyOpen) transition.Show();
             Refresh();
             ShowFocus();
             host.Dispatcher.BeginInvoke(new Action(FindScroll), DispatcherPriority.Loaded);
@@ -299,7 +303,7 @@ namespace Nagi.Core
             IsOpen = false;
             steam.Chat.OnScreen = 0;
             if (input.TextEntry == this) input.TextEntry = null;
-            live.ChatVisibility = Visibility.Collapsed;
+            transition.Hide();
             model.Draft = "";
             NagiLog.Info("Chat: the conversation closed");
             Closed?.Invoke();

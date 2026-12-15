@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
@@ -247,13 +248,29 @@ namespace Nagi.Core
     // What Home's theme templates bind to: NagiHomeTemplate (info and shelf) and NagiHomeArtTemplate (the art).
     public sealed class HomeModel : Observable
     {
+        private sealed class ShelfGames : ObservableCollection<HomeGame>
+        {
+            public void Replace(IReadOnlyList<HomeGame> games)
+            {
+                CheckReentrancy();
+                Items.Clear();
+                foreach (var game in games) Items.Add(game);
+                OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));
+                OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
+                OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+            }
+        }
+
+        private readonly ShelfGames games = new ShelfGames();
         private HomeGame selected;
         private HomeGame info;
         private string art;
         private bool artIsCover;
         private string emptyMessage;
 
-        public ObservableCollection<HomeGame> Games { get; } = new ObservableCollection<HomeGame>();
+        public ObservableCollection<HomeGame> Games => games;
+
+        internal void ReplaceGames(IReadOnlyList<HomeGame> shelf) => games.Replace(shelf);
 
         public HomeGame Selected
         {

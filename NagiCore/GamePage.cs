@@ -102,6 +102,8 @@ namespace Nagi.Core
         public IList<GameFact> AllFacts { get; }
         public bool HasFacts => Facts.Count > 0;
         public bool HasDescription { get; }
+        public ImageSource Artwork { get; internal set; }
+        public bool UsesNativeArtwork { get; internal set; }
         public string Description { get => description; internal set => Set(ref description, value); }
         public IList<PageTabItem> Tabs { get; }
         public TrophyTabModel Trophies { get; }
@@ -187,8 +189,11 @@ namespace Nagi.Core
         public const string ScrollName = "PART_ScrollHtmlDescription";
         public const string ShotsName = "NagiGamePageShots";
         private const string MainName = "NagiGamePageMain";
+        private const string TabsName = "NagiGamePageTabs";
+        private const string MediaRowName = "ShotsRow";
         private const string TrailerName = "NagiGamePageTrailer";
         private const string GameMenuName = "NagiGamePageGameMenu";
+        private const double EntranceTravel = 12;
         private static readonly string[] ActionNames = { MainName, GameMenuName };
 
         private TrailerPlayer trailer;
@@ -210,7 +215,8 @@ namespace Nagi.Core
         private readonly ResourceDictionary resources;
         private readonly LiveState live;
         private readonly MotionPublisher motion;
-        private readonly TextEntrance entrance;
+        private readonly Action<TimeSpan> follow;
+        private readonly IEasingFunction exitFade = new SineEase { EasingMode = EasingMode.EaseInOut };
         private readonly RunningGames running;
         private readonly Func<NagiSettings> settings;
         private readonly GameScreenshotSources screenshotSources;
@@ -220,11 +226,22 @@ namespace Nagi.Core
         private PlayniteMain playnite;
         private AddonData addons;
         private Func<string> backLabel;
+        private Action<bool> coverScreen;
         private FrameworkElement details;
+        private FrameworkElement page;
+        private FrameworkElement tabBody;
+        private ScrollViewer description;
+        private DispatcherOperation opening;
+        private DispatcherOperation entrance;
+        private DispatcherOperation prewarmArtwork;
+        private readonly PictureCache<ImageSource> artwork = new PictureCache<ImageSource>(6);
+        private readonly Dictionary<string, Task<ImageSource>> artworkLoading = new Dictionary<string, Task<ImageSource>>();
         private GamePageModel model;
         private readonly TrophyPictures icons = new TrophyPictures();
         private string previousBackLabel;
         private int opened;
+        private bool closing;
+        private bool immediateClose;
         private GameScreenshotSources.Request shotRequest;
         private int actionIndex;
         private ScrollGlide glide;
@@ -241,17 +258,17 @@ namespace Nagi.Core
         private string nextCapture;
 
         internal GamePage(IPlayniteAPI api, ResourceDictionary resources, LiveState live, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings,
-            GameScreenshotSources screenshotSources, StorePictures storePictures)
+            GameScreenshotSources screenshotSources, StorePictures storePictures, Action<TimeSpan> follow)
         {
             this.api = api;
             this.resources = resources;
             this.live = live;
             this.motion = motion;
+            this.follow = follow;
             this.running = running;
             this.settings = settings;
             this.screenshotSources = screenshotSources;
             this.storePictures = storePictures;
-            entrance = new TextEntrance(motion);
             trophyTab = new TrophyTab(icons);
             timelineTab = new TimelineTab(icons, null, capturePictures);
             timelineTab.FocusMoved += () => FocusMoved?.Invoke();
@@ -271,7 +288,7 @@ namespace Nagi.Core
 
         public event Action FocusMoved;
 
-        public bool IsOpen => details != null && details.IsVisible && model != null;
+        public bool IsOpen => !closing && details != null && details.IsVisible && model != null;
         internal bool MediaOpen => IsOpen && (captureViewer.IsOpen || model.Screenshots.ViewerOpen);
 
         public HintPlace HintPlace =>
@@ -288,12 +305,13 @@ namespace Nagi.Core
             : actionIndex == 0 ? model?.Info.MainAction : HintSets.GameSettings;
 
 
-        public bool Attach(Window mainWindow, PlayniteMain playniteMain, AddonData addonData, Func<string> back)
+        public bool Attach(Window mainWindow, PlayniteMain playniteMain, AddonData addonData, Func<string> back, Action<bool> cover = null)
         {
             window = mainWindow;
             playnite = playniteMain;
             addons = addonData;
             backLabel = back;
+            coverScreen = cover;
             details = VisualTree.Named<FrameworkElement>(window, DetailsName);
             if (details == null || playnite == null)
             {
@@ -306,9 +324,13 @@ namespace Nagi.Core
             ResourceWriter.Set(resources, "NagiGamePageDescriptionMargin", new Thickness(96, 490, 96 + AboutFactsWidth + 64, 100));
             details.IsVisibleChanged += (s, e) =>
             {
-                if ((bool)e.NewValue) details.Dispatcher.BeginInvoke(new Action(Opened), DispatcherPriority.Loaded);
+                if (closing) return;
+                if ((bool)e.NewValue) QueueOpening();
+                else if (!immediateClose && model != null && details.Opacity > 0 && details.Visibility != Visibility.Visible)
+                    BeginClosing();
                 else Closed();
             };
+            playnite.DetailsOpened += Reopen;
             details.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
             trophyTab.Attach(details);
             timelineTab.Attach(details, motion);
@@ -320,7 +342,26 @@ namespace Nagi.Core
                 if (shown == null || e.UpdatedItems?.Any(u => u.NewData?.Id == shown) != true) return;
                 details.Dispatcher.BeginInvoke(new Action(() => Rebuild(shown.Value)), DispatcherPriority.Background);
             };
+            if (details.IsVisible) QueueOpening();
+            else details.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!details.IsVisible) FindPage();
+            }), DispatcherPriority.ApplicationIdle);
             return true;
+        }
+
+        private FrameworkElement FindPage()
+        {
+            if (page != null && VisualTree.IsInside(details, page)) return page;
+            details.ApplyTemplate();
+            return page = VisualTree.Named<FrameworkElement>(details, PageName);
+        }
+
+        private void QueueOpening()
+        {
+            opening?.Abort();
+            MotionPublisher.Hold(details, UIElement.OpacityProperty, 0d);
+            opening = details.Dispatcher.BeginInvoke(new Action(Opened), DispatcherPriority.DataBind);
         }
 
         private bool InFront => IsOpen && window.IsActive && !playnite.GameStatusOpen;
@@ -387,33 +428,103 @@ namespace Nagi.Core
             FocusMoved?.Invoke();
         }
 
-        private void Opened()
+        private async void Opened()
         {
-            if (model != null || !details.IsVisible || !(playnite.SelectedGameId is Guid id)) return;
-            opened++;
+            opening = null;
+            if (model != null || !details.IsVisible) return;
+            if (!((playnite.RequestedDetailsGame ?? playnite.SelectedGameId) is Guid id) || !(api.Database.Games.Get(id) is Game game))
+            {
+                details.BeginAnimation(UIElement.OpacityProperty, null);
+                return;
+            }
+
+            var ticket = ++opened;
+            var path = game.BackgroundImage;
+            var nativeArt = Uri.TryCreate(path, UriKind.Absolute, out var uri) &&
+                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+            var picture = nativeArt ? null : await ReadArtwork(path);
+            if (ticket != opened || !details.IsVisible) return;
             trophyTab.Start(nextTrophy);
             timelineTab.Start();
             capturesTab.Start(nextCapture);
             capturePictures.Clear();
             pageCaptures = null;
-            var built = Build(id);
+            var built = Build(game, picture, nativeArt);
             nextTab = GamePageTab.Overview;
             nextTrophy = null;
             nextCapture = null;
             var action = nextAction;
             nextAction = null;
-            if (!built) return;
+            if (!built)
+            {
+                details.BeginAnimation(UIElement.OpacityProperty, null);
+                return;
+            }
             previousBackLabel = live.BackLabel;
             live.BackLabel = model.BackLabel;
-            var country = StoreCurrencies.For(settings().StoreCountry, StoreCurrencies.WindowsRegion()).Country;
-            RefreshScreenshots(screenshotSources.RequestFor(model.Info.Game, country));
             actionIndex = 0;
-            details.Opacity = 0;
-            var fade = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Move) { EasingFunction = motion.MoveEase });
-            details.BeginAnimation(UIElement.OpacityProperty, fade);
-            var page = VisualTree.Named<FrameworkElement>(details, PageName);
-            if (page != null) entrance.Play(page);
-            FocusAction(Array.IndexOf(ActionNames, action));
+            Reveal(ticket, Array.IndexOf(ActionNames, action));
+            _ = details.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (ticket != opened) return;
+                var country = StoreCurrencies.For(settings().StoreCountry, StoreCurrencies.WindowsRegion()).Country;
+                RefreshScreenshots(screenshotSources.RequestFor(game, country));
+            }), DispatcherPriority.Background);
+        }
+
+        private void Reveal(int ticket, int action)
+        {
+            var profile = motion.Profile;
+            var offset = profile.Slide ? EntranceTravel : 0;
+            var opacity = profile.Slide ? 0.72 : 0.62;
+            entrance = details.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                entrance = null;
+                if (ticket != opened || !details.IsVisible) return;
+                // The prepared artwork is visible from the first frame. Only the foreground needs to move.
+                motion.Reveal(page, y: offset, opacity: opacity, duration: profile.Details);
+                if (VisualTree.Named<FrameworkElement>(details, "NagiCardBackdrop")?.IsVisible == true)
+                    coverScreen?.Invoke(true);
+                details.BeginAnimation(UIElement.OpacityProperty, null);
+                if (offset != 0) follow?.Invoke(profile.Details.TimeSpan);
+                FocusAction(action);
+            }), DispatcherPriority.Loaded);
+        }
+
+        private async Task<ImageSource> ReadArtwork(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            try
+            {
+                var fullPath = api.Database.GetFullFilePath(path);
+                if (!ArtLoader.IsLocalFile(fullPath)) return null;
+                var width = Math.Min(2560, DisplayRate.WidthOf(window));
+                var key = fullPath + "|" + System.IO.File.GetLastWriteTimeUtc(fullPath).Ticks + "|" + width;
+                var cached = artwork.Get(key);
+                if (cached != null) return cached;
+                if (artworkLoading.TryGetValue(key, out var pending)) return await pending;
+                var load = Task.Run<ImageSource>(() => ArtLoader.Decode(fullPath, width));
+                artworkLoading.Add(key, load);
+                try
+                {
+                    var picture = await load;
+                    artwork.Add(key, picture);
+                    return picture;
+                }
+                finally { artworkLoading.Remove(key); }
+            }
+            catch (Exception error) when (error is System.IO.IOException || error is UnauthorizedAccessException || error is ArgumentException)
+            {
+                NagiLog.Info($"Game page: art unavailable ({error.GetType().Name})");
+                return null;
+            }
+        }
+
+        internal void PrewarmArtwork(Game game)
+        {
+            if (details == null || string.IsNullOrEmpty(game?.BackgroundImage)) return;
+            prewarmArtwork?.Abort();
+            prewarmArtwork = details.Dispatcher.BeginInvoke(new Action(() => _ = ReadArtwork(game.BackgroundImage)), DispatcherPriority.Background);
         }
 
         // The open page goes to its Captures tab, read again for what the last session saved, with this capture focused.
@@ -462,27 +573,91 @@ namespace Nagi.Core
 
         public IEnumerable<HomeGame> ShownGames => model == null ? Enumerable.Empty<HomeGame>() : new[] { model.Info };
 
+        internal void CloseImmediately()
+        {
+            if (closing) Closed();
+            if (playnite?.DetailsOpen != true) return;
+            immediateClose = true;
+            playnite.CloseDetails();
+            if (playnite.DetailsOpen) immediateClose = false;
+        }
+
+        private void Reopen()
+        {
+            if (!closing) return;
+            Closed();
+            if (details.IsVisible) QueueOpening();
+        }
+
+        private void BeginClosing()
+        {
+            closing = true;
+            var ticket = ++opened;
+            var profile = motion.Profile;
+            var opacity = details.Opacity;
+            // Playnite has closed the page logically. Keep its visuals alive while input returns to the revealed section.
+            MotionPublisher.Hold(details, UIElement.IsHitTestVisibleProperty, false);
+            MotionPublisher.Hold(details, UIElement.VisibilityProperty, Visibility.Visible);
+            coverScreen?.Invoke(false);
+            live.BackLabel = previousBackLabel;
+            glide?.Stop();
+            countRefresh?.Stop();
+
+            var fade = motion.Tween(opacity, 0, profile.DetailsExit, ease: exitFade);
+            fade.FillBehavior = FillBehavior.HoldEnd;
+            fade.Completed += (s, e) =>
+            {
+                if (ticket == opened) Closed();
+            };
+            if (profile.Slide && MotionPublisher.TranslationOf(page) is TranslateTransform shift)
+            {
+                var end = (double)shift.GetAnimationBaseValue(TranslateTransform.YProperty) + EntranceTravel;
+                var glideOut = motion.Tween(shift.Y, end, profile.DetailsExit, leaving: true);
+                glideOut.FillBehavior = FillBehavior.HoldEnd;
+                MotionPublisher.Start(shift, TranslateTransform.YProperty, glideOut);
+                follow?.Invoke(profile.DetailsExit.TimeSpan);
+            }
+            MotionPublisher.Start(details, UIElement.OpacityProperty, fade);
+        }
+
         private void Closed()
         {
+            opening?.Abort();
+            opening = null;
+            entrance?.Abort();
+            entrance = null;
             opened++;
-            if (model != null) live.BackLabel = previousBackLabel;
+            coverScreen?.Invoke(false);
+            if (model != null && !closing) live.BackLabel = previousBackLabel;
             previousBackLabel = null;
+            details.BeginAnimation(UIElement.OpacityProperty, null);
+            page?.BeginAnimation(UIElement.OpacityProperty, null);
+            if (page?.RenderTransform is TranslateTransform shift && !shift.IsFrozen)
+                shift.BeginAnimation(TranslateTransform.YProperty, null);
+            tabBody?.BeginAnimation(UIElement.OpacityProperty, null);
+            description?.BeginAnimation(UIElement.OpacityProperty, null);
             glide?.Stop();
             glide = null;
             captureViewer.Close();
             model = null;
+            if (page != null) page.DataContext = null;
             pageCaptures = null;
             countRefresh?.Stop();
             Counts?.Leave(PlayerCounts.Page);
+            if (closing)
+            {
+                details.BeginAnimation(UIElement.VisibilityProperty, null);
+                details.BeginAnimation(UIElement.IsHitTestVisibleProperty, null);
+                closing = false;
+            }
+            immediateClose = false;
         }
 
-        private bool Build(Guid id)
+        private bool Build(Game game, ImageSource picture, bool nativeArt)
         {
-            var game = api.Database.Games.Get(id);
-            var page = VisualTree.Named<FrameworkElement>(details, PageName);
-            if (game == null || page == null)
+            if (FindPage() == null)
             {
-                NagiLog.Info(page == null ? "Game page: the details view has no " + PageName : "Game page: no game " + id);
+                NagiLog.Info("Game page: the details view has no " + PageName);
                 return false;
             }
 
@@ -502,17 +677,20 @@ namespace Nagi.Core
                 !string.IsNullOrWhiteSpace(game.Description), ShowTab, trophyTab.Model, tabs, timelineTab.Model, previous?.Screenshots, capturesTab.Model, captureViewer.Model)
             {
                 Tab = tab,
+                Artwork = picture,
+                UsesNativeArtwork = nativeArt,
                 Description = DescriptionImages.WithoutImages(game.Description),
                 Highlight = previous?.Highlight
             };
             ShowLargeTrophy(nameof(TrophyTabModel.Detail));
             if (tab == GamePageTab.Timeline) ShowTimeline();
             if (tab == GamePageTab.Captures) capturesTab.Show(PageCaptures());
-            page.DataContext = model;
             LoadTrailerThumbnail(model.Screenshots, GameTrailer.PathFor(api, game));
+            page.DataContext = model;
+            tabBody = VisualTree.Named<FrameworkElement>(page, TextEntrance.AsideName);
             if (model.IsAbout) LoadDescription(model);
-            var scroller = VisualTree.Named<ScrollViewer>(details, ScrollName);
-            if (glide == null && scroller != null) glide = new ScrollGlide(scroller, motion);
+            description = VisualTree.Named<ScrollViewer>(details, ScrollName);
+            if (glide == null && description != null) glide = new ScrollGlide(description, motion);
             ReadAddons(model);
             Friends?.Apply(info);
             Counts?.Show(PlayerCounts.Page, info);
@@ -532,7 +710,8 @@ namespace Nagi.Core
         private void Rebuild(Guid id)
         {
             if (!IsOpen || model.Info.Game.Id != id) return;
-            if (Build(id)) Focus();
+            var game = api.Database.Games.Get(id);
+            if (game != null && Build(game, model.Artwork, model.UsesNativeArtwork)) Focus();
         }
 
         private void ReadAddons(GamePageModel shown)
@@ -555,7 +734,7 @@ namespace Nagi.Core
                 var times = hltb?.Read(game.Id);
                 details.Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (shown != model) return;
+                    if (shown != model || !IsOpen) return;
                     shown.Info.Trophies = trophies;
                     shown.TrophyGrades = GameTrophyText.Grades(set);
                     shown.TrophyLastUnlock = TrophyText.LastUnlock(set?.LastUnlock, DateTime.Now);
@@ -579,7 +758,7 @@ namespace Nagi.Core
                 IReadOnlyList<Capture> media = null;
                 try { media = await captures; }
                 catch (Exception e) { NagiLog.Error("Game page: personal captures unavailable", e); }
-                if (shown != model) return;
+                if (shown != model || !IsOpen) return;
                 var card = GameHighlight.For(set?.Trophies, media, history, DateTime.Now);
                 shown.Highlight = card;
                 if (card.Unlock != null) icons.Load(new[] { card.Unlock }, details.Dispatcher);
@@ -607,7 +786,10 @@ namespace Nagi.Core
                 details.Dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (!IsShownScreenshotRequest(openedAs, request)) return;
+                    var hadMedia = shots.HasMedia;
                     shots.Show(found);
+                    if (!hadMedia && shots.HasMedia && model.Tab == GamePageTab.Overview)
+                        motion.Reveal(VisualTree.Named<FrameworkElement>(page, MediaRowName), opacity: 0, duration: motion.Profile.Chip);
                     foreach (var shot in found)
                         LoadShotPicture(shot, StorePage.ShotDecodeWidth, openedAs, request, picture =>
                         {
@@ -746,16 +928,20 @@ namespace Nagi.Core
         private void ShowTab(GamePageTab tab)
         {
             if (model == null || model.Tab == tab) return;
+            var previous = model.Tabs.FirstOrDefault(item => item.IsCurrent);
             if (model.Tab == GamePageTab.Trophies) trophyTab.TabLeft();
             var wasInShots = model.Screenshots.Zone != GamePageZone.Actions;
             model.Screenshots.ReturnToActions();
             model.Tab = tab;
+            motion.SelectChip(VisualTree.Named<ItemsControl>(page, TabsName), previous, model.Tabs.FirstOrDefault(item => item.IsCurrent));
             if (model.IsAbout) LoadDescription(model);
             if (tab == GamePageTab.Timeline) ShowTimeline();
             else timelineTab.TabLeft();
             if (tab == GamePageTab.Captures) capturesTab.Show(PageCaptures());
             else capturesTab.TabLeft();
             glide?.Reset();
+            motion.Reveal(tabBody, opacity: 0.28, duration: motion.Profile.Chip);
+            if (model.IsAbout) motion.Reveal(description, opacity: 0.28, duration: motion.Profile.Chip);
             if (wasInShots) FocusAction(0);
             else FocusMoved?.Invoke();
         }

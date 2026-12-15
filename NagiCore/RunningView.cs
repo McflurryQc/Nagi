@@ -245,6 +245,7 @@ namespace Nagi.Core
                 model.Pause = Pauser?.State ?? PauseState.None;
                 var layer = VisualTree.Named<FrameworkElement>(status, LayerName);
                 if (layer != null) layer.DataContext = model;
+                motion.Reveal(status, opacity: 0.55, duration: motion.Profile.Move);
                 actionIndex = 0;
                 NagiLog.Info($"Running view: {model.Name} {model.Status}, main action {model.MainLabel}");
                 StartZoom();

@@ -146,6 +146,7 @@ namespace Nagi.Core
         public const string InfoName = "NagiLibraryInfo";
         public const string ChipsName = "NagiLibraryChips";
         private const string SortLabelName = "NagiLibrarySortLabel";
+        private const string EmptyName = "NagiLibraryEmpty";
         private const string TilePanelType = "FullscreenTilePanel";
         private const double Edge = 96;
         private const double ListTop = 196;
@@ -163,8 +164,12 @@ namespace Nagi.Core
         private AddonData addons;
         private DispatcherTimer settle;
         private DispatcherTimer recount;
+        private DispatcherOperation bringChip;
         private List<FilterChip> chips;
         private FilterChip currentChip;
+        private FilterChip requestedChip;
+        private GameResultsMotion categoryResults;
+        internal Action<Game> ArtworkSelected { get; set; }
         private TabSource tabSource;
         private Guid shownId;
         private Guid wantedId;
@@ -198,6 +203,7 @@ namespace Nagi.Core
             }
 
             host.Content = model;
+            categoryResults = new GameResultsMotion(motion);
             ResourceWriter.Set(resources, "NagiLibraryListMargin", ListMargin(0, 0));
             ResourceWriter.Set(resources, "NagiPlayniteFiltersVisibility", Visibility.Collapsed);
             settle = new DispatcherTimer(DispatcherPriority.Normal, list.Dispatcher) { Interval = SettleDelay };
@@ -308,11 +314,10 @@ namespace Nagi.Core
 
         private void StepChip(int by)
         {
-            var at = model.Chips.IndexOf(currentChip);
+            var at = model.Chips.IndexOf(requestedChip ?? currentChip);
             var next = LibraryFilters.Step(at, model.Chips.Count, by);
             if (next == at) return;
-            Pick(model.Chips[next]);
-            FocusGrid();
+            Pick(model.Chips[next], focusGrid: true);
         }
 
         // Playnite's game menu is a modal window; when it closes Playnite's list focuses another cover, so the game's own
@@ -348,23 +353,31 @@ namespace Nagi.Core
         private void BuildChips(TabSource source)
         {
             tabSource = source;
-            chips = LibraryFilters.BuildTabs(api, source, home: false).Select(t => LibraryFilters.Chip(t, Pick)).ToList();
+            chips = LibraryFilters.BuildTabs(api, source, home: false).Select(t => LibraryFilters.Chip(t, chip => Pick(chip))).ToList();
             model.Chips.Clear();
         }
 
         private void SelectChip(FilterChip chip)
         {
+            if (currentChip == chip) return;
             if (currentChip != null) currentChip.IsCurrent = false;
             currentChip = chip;
             currentChip.IsCurrent = true;
             UpdateVisibleChips();
         }
 
-        private void Pick(FilterChip chip)
+        private void Pick(FilterChip chip, bool focusGrid = false)
         {
-            if (!model.Chips.Contains(chip)) return;
-            SelectChip(chip);
-            ApplyFilter(chip);
+            if (chip == (requestedChip ?? currentChip) || !model.Chips.Contains(chip)) return;
+            requestedChip = chip;
+            categoryResults.Switch(() =>
+            {
+                requestedChip = null;
+                if (chip == currentChip || !model.Chips.Contains(chip)) return;
+                SelectChip(chip);
+                ApplyFilter(chip);
+                if (focusGrid && list.IsVisible && playnite?.DetailsOpen != true && playnite?.GameStatusOpen != true) FocusGrid();
+            }, list, VisualTree.Named<FrameworkElement>(host, EmptyName));
         }
 
         private void ApplyFilter(FilterChip chip)
@@ -430,7 +443,8 @@ namespace Nagi.Core
         // More chips than fit scroll sideways, so the selected one is brought into view.
         private void ShowChip()
         {
-            list.Dispatcher.BeginInvoke(new Action(() =>
+            bringChip?.Abort();
+            bringChip = list.Dispatcher.BeginInvoke(new Action(() =>
                 VisualTree.Descendants(host).OfType<ButtonBase>().FirstOrDefault(b => b.DataContext == currentChip)?.BringIntoView()), DispatcherPriority.Loaded);
         }
 
@@ -483,6 +497,7 @@ namespace Nagi.Core
             Friends?.Apply(info);
             ShowCount(info);
             ShowText(info);
+            ArtworkSelected?.Invoke(game);
         }
 
         public PlayerCounts Counts { get; set; }

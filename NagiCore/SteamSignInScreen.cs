@@ -47,6 +47,7 @@ namespace Nagi.Core
         private readonly SteamAccount steam;
         private readonly SignInModel model = new SignInModel();
         private ContentControl host;
+        private OverlayMotion transition;
         private SteamSignIn signIn;
 
         public SteamSignInScreen(LiveState live, SteamAccount steam)
@@ -65,11 +66,15 @@ namespace Nagi.Core
 
         public HintPlace HintPlace => model.Failed ? HintPlace.SteamSignInFailed : HintPlace.SteamSignIn;
 
-        public void Attach(Window window)
+        public void Attach(Window window, MotionPublisher motion)
         {
             host = VisualTree.Named<ContentControl>(window, HostName);
             if (host == null) NagiLog.Info($"Steam sign-in: the theme has no {HostName}");
-            else host.Content = model;
+            else
+            {
+                host.Content = model;
+                transition = new OverlayMotion(motion, host, () => live.SignInVisibility = Visibility.Collapsed);
+            }
         }
 
         public bool Owns(PadButton button) => IsOpen;
@@ -79,6 +84,7 @@ namespace Nagi.Core
             if (host == null || steam.Connection.Login == null || IsOpen) return;
             IsOpen = true;
             live.SignInVisibility = Visibility.Visible;
+            transition.Show();
             Begin();
             NagiLog.Info("Steam sign-in: opened");
         }
@@ -153,7 +159,7 @@ namespace Nagi.Core
             signIn?.Cancel();
             signIn = null;
             IsOpen = false;
-            live.SignInVisibility = Visibility.Collapsed;
+            transition.Hide();
             NagiLog.Info("Steam sign-in: " + (approved ? "closed, signed in" : "cancelled"));
             Closed?.Invoke(approved);
         }

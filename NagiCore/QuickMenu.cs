@@ -10,7 +10,6 @@ using System.Windows.Input;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Playnite.SDK;
 
@@ -267,8 +266,9 @@ namespace Nagi.Core
         public const string HostName = "NagiQuickMenuHost";
         public const string GridName = "NagiQuickMenuGrid";
         public const string PanelName = "NagiQuickMenuPanel";
+        internal const string ScrimName = "NagiQuickMenuScrim";
 
-        private const double SlideDistance = 120;
+        private const double SlideDistance = 40;
         private static readonly TimeSpan ClockTick = TimeSpan.FromSeconds(10);
         private static readonly TimeSpan SoundTick = TimeSpan.FromSeconds(1);
         private static readonly TimeSpan DisplayNameLimit = TimeSpan.FromSeconds(1);
@@ -301,6 +301,7 @@ namespace Nagi.Core
         private readonly DispatcherTimer clock;
         private readonly DispatcherTimer sound;
         private ContentControl host;
+        private OverlayMotion transition;
         private PlayniteMain playnite;
         private Guid runningId;
         private int row;
@@ -398,6 +399,12 @@ namespace Nagi.Core
                 return false;
             }
 
+            transition = new OverlayMotion(motion, host, () =>
+            {
+                live.QuickMenuVisibility = Visibility.Collapsed;
+                model.Confirm = null;
+            });
+
             if (playnite == null) NagiLog.Info("Quick menu: no fullscreen view model, hiding Update library");
             model.TopTiles = playnite?.LibraryUpdate == null ? new[] { themesItem } : new[] { themesItem, updateItem };
             host.Content = model;
@@ -423,12 +430,24 @@ namespace Nagi.Core
                 sound.Stop();
                 opening++;
                 IsOpen = false;
+                live.QuickMenuActive = false;
                 if (avatar == null || avatar.Command != command) return;
                 if (binding != null) BindingOperations.SetBinding(avatar, property, binding);
                 else if (hasLocalCommand) avatar.Command = original;
                 else avatar.ClearValue(property);
             };
+            host.Dispatcher.BeginInvoke(new Action(Prewarm), DispatcherPriority.ApplicationIdle);
             return true;
+        }
+
+        private void Prewarm()
+        {
+            if (live.QuickMenuVisibility != Visibility.Collapsed || VisualTree.Named<FrameworkElement>(host, PanelName) != null) return;
+            live.QuickMenuVisibility = Visibility.Hidden;
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (live.QuickMenuVisibility == Visibility.Hidden) live.QuickMenuVisibility = Visibility.Collapsed;
+            }), DispatcherPriority.Loaded);
         }
 
         public bool Owns(PadButton button) => IsOpen || button == PadButton.Start && available();
@@ -572,7 +591,12 @@ namespace Nagi.Core
             model.UserName = profile ?? windowsName;
             ReadSound(true);
             live.QuickMenuVisibility = Visibility.Visible;
-            host.UpdateLayout();
+            var panel = VisualTree.Named<FrameworkElement>(host, PanelName);
+            if (panel == null)
+            {
+                host.UpdateLayout();
+                panel = VisualTree.Named<FrameworkElement>(host, PanelName);
+            }
             // The original template has no pencil, music or upper tiles to receive focus.
             expanded = VisualTree.Named<FrameworkElement>(host, GridName) != null;
             RebuildRows(focus);
@@ -581,10 +605,14 @@ namespace Nagi.Core
             clock.Start();
             sound.Start();
             IsOpen = true;
+            live.QuickMenuActive = true;
             ShowFocus();
             UpdateDetail();
             RefreshMusic();
-            Animate(true);
+            var profileMotion = motion.Profile;
+            var scrim = VisualTree.Named<FrameworkElement>(host, ScrimName);
+            transition.Show(panel, x: SlideDistance, shade: scrim, duration: profileMotion.QuickMenu);
+            if (panel != null && profileMotion.Slide) follow?.Invoke(profileMotion.QuickMenu.TimeSpan);
             NagiLog.Info("Quick menu: opened" + (game != null ? " with " + game.Name + " running" : ""));
         }
 
@@ -643,6 +671,7 @@ namespace Nagi.Core
         {
             if (!IsOpen) return;
             IsOpen = false;
+            live.QuickMenuActive = false;
             opening++;
             readingMusic = false;
             if (fromAvatar && returnTo == null)
@@ -650,33 +679,12 @@ namespace Nagi.Core
                 avatar.Focus();
                 fromAvatar = false;
             }
-            model.Confirm = null;
             clock.Stop();
             sound.Stop();
-            Animate(false);
+            var profileMotion = motion.Profile;
+            transition.Hide(profileMotion.QuickMenuExit);
+            if (profileMotion.Slide) follow?.Invoke(profileMotion.QuickMenuExit.TimeSpan);
             Closed?.Invoke();
-        }
-
-        private void Animate(bool opening)
-        {
-            var panel = VisualTree.Named<FrameworkElement>(host, PanelName);
-            var profile = motion.Profile;
-            var fade = motion.Paced(new DoubleAnimation(opening ? 0 : 1, opening ? 1 : 0, profile.Move) { EasingFunction = motion.MoveEase });
-            if (!opening)
-            {
-                fade.Completed += (s, e) =>
-                {
-                    if (!IsOpen) live.QuickMenuVisibility = Visibility.Collapsed;
-                };
-            }
-
-            host.BeginAnimation(UIElement.OpacityProperty, fade);
-            if (panel == null || !profile.Slide) return;
-            var shift = new TranslateTransform();
-            panel.RenderTransform = shift;
-            var slide = motion.Paced(new DoubleAnimation(opening ? SlideDistance : 0, opening ? 0 : SlideDistance, profile.Move) { EasingFunction = motion.MoveEase });
-            shift.BeginAnimation(TranslateTransform.XProperty, slide);
-            follow?.Invoke(profile.Move.TimeSpan);
         }
 
         public GamePauser Pauser { get; set; }

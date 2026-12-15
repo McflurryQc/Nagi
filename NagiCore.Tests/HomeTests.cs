@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Specialized;
 using System.Linq;
 using Playnite.SDK.Models;
 using Xunit;
@@ -36,6 +37,25 @@ namespace Nagi.Core.Tests
             var shelf = HomeShelves.JumpBackIn(Enumerable.Range(0, 50).Select(i => Game("G" + i, i)));
 
             Assert.Equal(HomeShelves.ShelfSize, shelf.Count);
+        }
+
+        [Fact]
+        public void TheShelfPublishesTheCompleteCategoryInOneCollectionChange()
+        {
+            var home = new HomeModel();
+            home.Games.Add(new HomeGame(Game("Previous"), _ => null));
+            var next = new[] { new HomeGame(Game("First"), _ => null), new HomeGame(Game("Second"), _ => null) };
+            var notifications = 0;
+            home.Games.CollectionChanged += (sender, change) =>
+            {
+                notifications++;
+                Assert.Equal(NotifyCollectionChangedAction.Reset, change.Action);
+                Assert.Equal(next, home.Games.ToArray());
+            };
+
+            home.ReplaceGames(next);
+
+            Assert.Equal(1, notifications);
         }
 
         [Theory]
