@@ -1,2 +1,11 @@
 AddonId: Nagi_1a652947-0ebe-4c0d-b161-cded20bbdee6
-Packages: []
+Packages:
+  - Version: 0.1.0
+    RequiredApiVersion: 2.10.0
+    ReleaseDate: 2026-12-15
+    PackageUrl: https://github.com/McflurryQc/Nagi/releases/download/v0.1.0/Nagi_0.1.0.pthm
+    Changelog:
+      - 'Browse and launch games with controller-first Home and Library screens, plus a Quick menu for running games, audio, and power controls.'
+      - 'See Steam friends and chat, browse Steam deals and wishlists, and compare PC game prices with GG.deals and IsThereAnyDeal.'
+      - 'See HowLongToBeat estimates, live Steam player counts, trailers, captures, achievements, and play activity.'
+      - 'Customize profiles, palettes, wallpapers, controller prompts, and per-client settings for Vibepollo and Moonlight.'
