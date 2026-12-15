@@ -4,6 +4,7 @@ using System.Collections.Specialized;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using Playnite.SDK.Models;
@@ -83,7 +84,11 @@ namespace Nagi.Core
             if (model.SortOpen || model.SortOptions.Count == 0) return;
             sortIndex = Math.Max(0, model.SortOptions.ToList().FindIndex(o => o.IsCurrent));
             model.SortOpen = true;
-            list.Dispatcher.BeginInvoke(new Action(FocusSortOption), DispatcherPriority.Loaded);
+            motion.Reveal(VisualTree.Named<FrameworkElement>(host, "NagiLibrarySort"), y: -8, opacity: 0);
+            list.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (model.SortOpen) FocusSortOption();
+            }), DispatcherPriority.Loaded);
         }
 
         private void CloseSort()

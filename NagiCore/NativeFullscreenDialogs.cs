@@ -8,7 +8,6 @@ using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 
 namespace Nagi.Core
@@ -38,6 +37,7 @@ namespace Nagi.Core
                 {
                     var window = (Window)sender;
                     var type = window.GetType();
+                    if (type.Name != "GameMenuWindow") GameMenuMotion.RestoreDimmerForFollowup(window, motion);
                     if (type.Namespace != WindowNamespace) return;
 
                     if (type.Name == "SingleItemSelectionWindow") itemSelectionOpened(window);
@@ -54,18 +54,25 @@ namespace Nagi.Core
                         return;
                     }
 
+                    if (type.Name == "GameMenuWindow")
+                    {
+                        GameMenuMotion.Attach(window, glass, motion);
+                        return;
+                    }
+
                     var isKeyboard = type.Name == "TextInputWindow";
-                    if (!isKeyboard && type.Name != "GameMenuWindow" && !gameMenuPending()) return;
+                    var isMainMenu = type.Name == "MainMenuWindow";
+                    if (!isKeyboard && !isMainMenu && !gameMenuPending()) return;
 
                     // The keyboard receives the release of the press that opened it.
                     if (isKeyboard) input.Forget();
 
                     // Playnite closes the parent menu before it opens a selector or confirmation.
-                    var styleKeys = isKeyboard ? KeyboardPanelStyles : GameMenuPanelStyles;
+                    var styleKeys = isKeyboard ? KeyboardPanelStyles : isMainMenu ? new[] { "MainMenuBorder" } : GameMenuPanelStyles;
                     var styles = styleKeys.Select(key => window.TryFindResource(key)).OfType<Style>().ToArray();
                     var panels = VisualTree.Descendants(window).OfType<Border>().Where(panel => styles.Contains(panel.Style)).ToArray();
                     foreach (var panel in panels)
-                        glass.TrackModalSurface(panel);
+                        ShowFloatingCard(panel, glass, motion, isKeyboard ? 0 : 32, isKeyboard ? 16 : 0);
                     if (isKeyboard)
                     {
                         var keys = panels.FirstOrDefault(panel => ReferenceEquals(panel.Style, window.TryFindResource(KeyboardKeysStyle)));
@@ -314,26 +321,12 @@ namespace Nagi.Core
             ShowFloatingCard(panel, glass, motion);
         }
 
-        private static void ShowFloatingCard(Border panel, GlassSurfaces glass, MotionPublisher motion)
+        private static void ShowFloatingCard(Border panel, GlassSurfaces glass, MotionPublisher motion, double x = 32, double y = 0)
         {
             glass.TrackModalSurface(panel);
-
             var profile = motion.Profile;
-            panel.BeginAnimation(UIElement.OpacityProperty, motion.Paced(new DoubleAnimation(0, 1, profile.Move)
-            {
-                EasingFunction = motion.MoveEase,
-                FillBehavior = FillBehavior.Stop
-            }));
-            if (!profile.Slide) return;
-
-            var shift = new TranslateTransform();
-            panel.RenderTransform = shift;
-            shift.BeginAnimation(TranslateTransform.XProperty, motion.Paced(new DoubleAnimation(120, 0, profile.Move)
-            {
-                EasingFunction = motion.MoveEase,
-                FillBehavior = FillBehavior.Stop
-            }));
-            glass.Follow(profile.Move.TimeSpan);
+            motion.Reveal(panel, x, y, opacity: 0, duration: profile.Move);
+            if (profile.Slide) glass.Follow(profile.Move.TimeSpan);
         }
 
         private static void StyleNotificationsHeader(Border panel)

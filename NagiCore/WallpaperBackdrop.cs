@@ -88,10 +88,12 @@ namespace Nagi.Core
 
         internal void Detach()
         {
-            generation++;
+            CancelPending();
             foreach (var key in new[] { "NagiWallpaper", "NagiWallpaperLayerA", "NagiWallpaperLayerB", "NagiWallpaperFrostA", "NagiWallpaperFrostB", "NagiWallpaperVeil", "NagiIntroBackdrop" })
                 resources.Remove(key);
         }
+
+        internal void CancelPending() => generation++;
 
         private void Show(WallpaperPicture picture, string key)
         {

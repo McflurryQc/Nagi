@@ -350,6 +350,18 @@ namespace Nagi.Core.Tests
                     Assert.Equal(2, behind.Children.Count);
                     Assert.Same(Brushes.SlateGray, ordinary.Background);
 
+                    if (RenderCapability.Tier >> 16 >= 2)
+                    {
+                        var shared = Assert.IsType<GeometryDrawing>(behind.Children[0]);
+                        var brush = Assert.IsType<VisualBrush>(shared.Brush);
+                        Assert.IsType<BitmapCache>(Assert.IsType<Image>(brush.Visual).CacheMode);
+                        Assert.Equal(new Rect(backdrop.RenderSize), brush.Viewbox);
+                        var initialWidth = brush.Viewbox.Width;
+                        window.Width += 32;
+                        await Until(() => brush.Viewbox.Width > initialWidth);
+                        Assert.Equal(new Rect(backdrop.RenderSize), brush.Viewbox);
+                    }
+
                     CheckToneChangeKeepsCachedBlur(glass);
 
                     await CheckPageAndList(root, ordinary, glass, fallback);
@@ -443,7 +455,7 @@ namespace Nagi.Core.Tests
             await Until(() => card.Background is DrawingBrush && chip.Background is DrawingBrush);
             var chipLayers = (DrawingGroup)((DrawingBrush)chip.Background).Drawing;
             var behind = (DrawingGroup)chipLayers.Children[0];
-            Assert.Same(PageGlass.Brush(page), ((GeometryDrawing)Assert.Single(behind.Children)).Brush);
+            Assert.Same(PageGlass.Surface(page), Assert.Single(behind.Children));
             Assert.Same(PageGlass.Tone, Assert.IsType<Border>(PageGlass.Brush(page).Visual).Effect);
             AssertMaterial(chipLayers, chip, Colors.DarkGray);
 
@@ -451,7 +463,7 @@ namespace Nagi.Core.Tests
             AssertMaterial(cardLayers, card, Colors.DimGray);
             var shifted = (DrawingGroup)cardLayers.Children[0];
             var scene = (DrawingGroup)Assert.Single(shifted.Children);
-            Assert.Same(PageGlass.Brush(page), ((GeometryDrawing)Assert.Single(scene.Children)).Brush);
+            Assert.Same(PageGlass.Surface(page), Assert.Single(scene.Children));
             Point Origin() => card.TranslatePoint(new Point(), page);
             Assert.Equal(new Point(), shifted.Transform.Transform(Origin()));
             var before = Origin();
@@ -517,8 +529,9 @@ namespace Nagi.Core.Tests
                 var host = new ContentControl { Name = ThemesScreen.HostName };
                 window.Children.Add(host);
                 string shownPalette = null;
+                var previews = 0;
                 var screen = new ThemesScreen(new LiveState(), store, new MotionPublisher(window.Resources),
-                    new[] { PaletteFor("nagi"), PaletteFor("night") }, s => shownPalette = s.Palette,
+                    new[] { PaletteFor("nagi"), PaletteFor("night") }, s => { shownPalette = s.Palette; previews++; },
                     () => "Player", () => ThemePreview.Empty, sources, online);
                 Assert.True(screen.Attach(window));
                 var model = (ThemesModel)host.Content;
@@ -554,6 +567,13 @@ namespace Nagi.Core.Tests
                 Press(NagiAction.Confirm);
                 Press(NagiAction.MoveRight);
                 Assert.Equal("High", model.SecondTileRow[0].Row.ValueText);
+                var beforeRepeat = previews;
+                screen.Handle(new NagiInput(PadButton.Left, NagiAction.MoveLeft, InputKind.Repeat, InputSource.Controller));
+                screen.Handle(new NagiInput(PadButton.Right, NagiAction.MoveRight, InputKind.Repeat, InputSource.Controller));
+                Assert.Equal("High", model.SecondTileRow[0].Row.ValueText);
+                Assert.Equal(beforeRepeat, previews);
+                await Until(() => previews > beforeRepeat);
+                Assert.Equal(beforeRepeat + 1, previews);
                 Press(NagiAction.Back);
                 Assert.Equal("Normal", model.SecondTileRow[0].Row.ValueText);
                 Press(NagiAction.MoveLeft);

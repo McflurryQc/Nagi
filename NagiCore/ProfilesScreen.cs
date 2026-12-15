@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Playnite.SDK;
@@ -223,6 +222,7 @@ namespace Nagi.Core
         private readonly ProfileKeeper keeper;
         private readonly ProfilesModel model = new ProfilesModel();
         private ContentControl host;
+        private OverlayMotion transition;
         private ProfileBackdropPreview backdropPreview;
         private Point mousePosition;
         private bool atStart;
@@ -289,6 +289,11 @@ namespace Nagi.Core
             }
 
             host.Content = model;
+            transition = new OverlayMotion(motion, host, () =>
+            {
+                live.ProfilesVisibility = Visibility.Collapsed;
+                backdropPreview?.Reset();
+            });
             if (LoadBackdrop != null) backdropPreview = new ProfileBackdropPreview(host, motion, LoadBackdrop);
             host.PreviewMouseMove += HoverTile;
             return true;
@@ -357,7 +362,7 @@ namespace Nagi.Core
         {
             IsOpen = true;
             live.ProfilesVisibility = Visibility.Visible;
-            Animate(true, instant);
+            transition.Show(instant: instant);
             if (model.FirstSetup) Focus();
             ShowFocus();
         }
@@ -781,34 +786,9 @@ namespace Nagi.Core
             if (!IsOpen || IsFirstSetupOpen) return;
             IsOpen = false;
             backdropPreview?.Select(null);
-            Animate(false, false);
+            transition.Hide();
             Closed?.Invoke();
         }
 
-        private void Animate(bool opening, bool instant)
-        {
-            if (instant)
-            {
-                host.BeginAnimation(UIElement.OpacityProperty, null);
-                host.Opacity = 1;
-                return;
-            }
-
-            var profile = motion.Profile;
-            var fade = motion.Paced(new DoubleAnimation(opening ? 0 : 1, opening ? 1 : 0, profile.Scene) { EasingFunction = motion.MoveEase });
-            if (!opening)
-            {
-                fade.Completed += (s, e) =>
-                {
-                    if (!IsOpen)
-                    {
-                        live.ProfilesVisibility = Visibility.Collapsed;
-                        backdropPreview?.Reset();
-                    }
-                };
-            }
-
-            host.BeginAnimation(UIElement.OpacityProperty, fade);
-        }
     }
 }

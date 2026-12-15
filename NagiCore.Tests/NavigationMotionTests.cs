@@ -1,0 +1,287 @@
+using System;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Markup;
+using System.Windows.Media;
+using Xunit;
+
+namespace Nagi.Core.Tests
+{
+    public class NavigationMotionTests
+    {
+        [Theory]
+        [InlineData(MotionStyle.Fluid, 7, 0.64)]
+        [InlineData(MotionStyle.Reduced, 0, 0.72)]
+        public void SettingsCategoryCommitsTheLatestSelectionWithoutRestartingTheEntrance(MotionStyle style, double travel, double opacity)
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var host = new ContentControl
+                {
+                    Name = SettingsScreen.HostName,
+                    Template = (ControlTemplate)XamlReader.Parse(
+                        "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='ContentControl'>" +
+                        "<Grid><TextBlock Name='" + SettingsScreen.CategoryTitleName + "'/><ScrollViewer Name='" +
+                        SettingsScreen.CategoryRowsName + "'/></Grid></ControlTemplate>")
+                };
+                var window = TestWindow(host);
+                var motion = new MotionPublisher(window.Resources);
+                motion.Apply(new NagiSettings { Motion = style });
+                var screen = new SettingsScreen(new LiveState(), new SettingsStore(null), motion, Array.Empty<Palette>(), "");
+                var next = new NagiInput(PadButton.Down, NagiAction.MoveDown, InputKind.Press, InputSource.Controller);
+                try
+                {
+                    window.Show();
+                    Assert.True(screen.Attach(window));
+                    screen.Open();
+                    var model = Assert.IsType<SettingsModel>(host.Content);
+                    var title = VisualTree.Named<TextBlock>(host, SettingsScreen.CategoryTitleName);
+                    var rows = VisualTree.Named<ScrollViewer>(host, SettingsScreen.CategoryRowsName);
+
+                    screen.Handle(next);
+                    Assert.Same(model.Groups[1], model.Group);
+                    Assert.Equal(opacity, rows.Opacity, 3);
+                    Assert.Equal(travel, rows.RenderTransform.Value.OffsetY);
+
+                    screen.Handle(next);
+                    Assert.Same(model.Groups[2], model.Group);
+                    Assert.Equal(opacity, title.Opacity, 3);
+                    Assert.Equal(opacity, rows.Opacity, 3);
+                    Assert.Equal(travel, rows.RenderTransform.Value.OffsetY);
+                    await WaitUntil(() => rows.Opacity == 1 && title.Opacity == 1 && rows.RenderTransform.Value.OffsetY == 0);
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        [Fact]
+        public void HomeAndLibrarySlideLikeOtherSectionsWhileArtworkBlends()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var home = new Border();
+                var library = new Border { Visibility = Visibility.Collapsed };
+                var homeArt = new Border();
+                var libraryArt = new Border { Visibility = Visibility.Collapsed };
+                var window = TestWindow(new Grid { Children = { homeArt, libraryArt, home, library } });
+                var motion = new MotionPublisher(window.Resources);
+                var transition = new SectionMotion(motion, null);
+                try
+                {
+                    window.Show();
+                    transition.Switch(new FrameworkElement[] { library }, 1, () =>
+                    {
+                        home.Visibility = homeArt.Visibility = Visibility.Collapsed;
+                        library.Visibility = libraryArt.Visibility = Visibility.Visible;
+                    }, previousArt: homeArt, nextArt: libraryArt);
+                    Assert.False(home.IsVisible);
+                    Assert.True(homeArt.IsVisible);
+                    Assert.True(library.IsVisible);
+                    Assert.Equal(14, library.RenderTransform.Value.OffsetX);
+                    Assert.Equal(0, libraryArt.Opacity);
+                    transition.Switch(new FrameworkElement[] { home }, -1, () =>
+                    {
+                        library.Visibility = libraryArt.Visibility = Visibility.Collapsed;
+                        home.Visibility = homeArt.Visibility = Visibility.Visible;
+                    }, previousArt: libraryArt, nextArt: homeArt);
+                    Assert.False(library.IsVisible);
+                    Assert.True(libraryArt.IsVisible);
+                    Assert.Equal(-14, home.RenderTransform.Value.OffsetX);
+                    await WaitUntil(() => !libraryArt.IsVisible);
+                    Assert.True(homeArt.IsVisible);
+                    Assert.Equal(1, homeArt.Opacity);
+                }
+                finally
+                {
+                    transition.Stop();
+                    window.Close();
+                }
+            });
+        }
+
+        [Theory]
+        [InlineData(MotionStyle.Fluid, 85, 170)]
+        [InlineData(MotionStyle.Calm, 136, 272)]
+        [InlineData(MotionStyle.Snappy, 47, 94)]
+        [InlineData(MotionStyle.Reduced, 60, 115)]
+        public void CategoryResultsSwapBetweenFadesAndLeaveThePillsStill(MotionStyle style, int exit, int entrance)
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var pills = new Border();
+                var results = new Border();
+                var window = TestWindow(new Grid { Children = { pills, results } });
+                var motion = new MotionPublisher(window.Resources);
+                motion.Apply(new NagiSettings { Motion = style });
+                var transition = new GameResultsMotion(motion);
+                try
+                {
+                    window.Show();
+                    var swapped = false;
+                    transition.Switch(() =>
+                    {
+                        Assert.Equal(GameResultsMotion.SwapOpacity, results.Opacity, 3);
+                        swapped = true;
+                    }, results);
+                    Assert.False(swapped);
+                    Assert.Equal(1, results.Opacity);
+                    Assert.Equal(1, pills.Opacity);
+                    Assert.Equal(exit, motion.Profile.ResultsExit.TimeSpan.TotalMilliseconds);
+                    Assert.Equal(entrance, motion.Profile.Results.TimeSpan.TotalMilliseconds);
+                    await WaitUntil(() => swapped && results.Opacity == 1);
+                    Assert.Equal(0, results.RenderTransform.Value.OffsetX);
+                    Assert.Equal(0, results.RenderTransform.Value.OffsetY);
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        [Fact]
+        public void RapidCategoryChangesSwapOnlyToTheLatestRequest()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var results = new Border();
+                var window = TestWindow(results);
+                var motion = new MotionPublisher(window.Resources);
+                motion.Apply(new NagiSettings { Motion = MotionStyle.Calm });
+                var transition = new GameResultsMotion(motion);
+                try
+                {
+                    window.Show();
+                    var applied = new System.Collections.Generic.List<int>();
+                    transition.Switch(() => applied.Add(1), results);
+                    transition.Switch(() => applied.Add(2), results);
+                    transition.Switch(() => applied.Add(3), results);
+                    Assert.Empty(applied);
+                    await WaitUntil(() => applied.Count > 0 && results.Opacity > 0.15);
+                    var opacity = results.Opacity;
+                    transition.Switch(() => applied.Add(4), results);
+                    Assert.Equal(opacity, results.Opacity);
+                    transition.Switch(() => applied.Add(5), results);
+                    await WaitUntil(() => applied.Count == 2 && results.Opacity == 1);
+                    Assert.Equal(new[] { 3, 5 }, applied);
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        [Theory]
+        [InlineData(MotionStyle.Fluid, 230, 14)]
+        [InlineData(MotionStyle.Calm, 368, 14)]
+        [InlineData(MotionStyle.Snappy, 127, 14)]
+        [InlineData(MotionStyle.Reduced, 145, 0)]
+        public void OnlyTheIncomingSectionIsVisibleDuringRapidSwitches(MotionStyle style, double duration, double travel)
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var live = new LiveState { HomeVisibility = Visibility.Visible, LibraryVisibility = Visibility.Collapsed };
+                var home = new Border();
+                var library = new Border();
+                home.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(live.HomeVisibility)) { Source = live });
+                library.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(live.LibraryVisibility)) { Source = live });
+                var window = TestWindow(new Grid { Children = { home, library } });
+                var motion = new MotionPublisher(window.Resources);
+                motion.Apply(new NagiSettings { Motion = style });
+                var transition = new SectionMotion(motion, null);
+                try
+                {
+                    window.Show();
+                    Assert.True(home.IsVisible);
+                    var time = transition.Switch(new FrameworkElement[] { library }, 1, () =>
+                    {
+                        live.HomeVisibility = Visibility.Collapsed;
+                        live.LibraryVisibility = Visibility.Visible;
+                    });
+                    Assert.Equal(duration, time.TotalMilliseconds);
+                    Assert.Equal(Visibility.Collapsed, home.Visibility);
+                    Assert.True(library.IsVisible);
+                    Assert.Equal(travel > 0 ? 0.72 : 0.62, library.Opacity, 3);
+                    Assert.Equal(travel, library.RenderTransform.Value.OffsetX);
+
+                    transition.Switch(new FrameworkElement[] { home }, -1, () =>
+                    {
+                        live.LibraryVisibility = Visibility.Collapsed;
+                        live.HomeVisibility = Visibility.Visible;
+                    });
+                    Assert.True(home.IsVisible);
+                    Assert.Equal(Visibility.Collapsed, library.Visibility);
+                    Assert.Equal(1, library.Opacity);
+                    Assert.Equal(0, library.RenderTransform.Value.OffsetX);
+                    await WaitUntil(() => home.Opacity == 1);
+                    Assert.True(BindingOperations.IsDataBound(home, UIElement.VisibilityProperty));
+                    Assert.True(BindingOperations.IsDataBound(library, UIElement.VisibilityProperty));
+                    Assert.Equal(Visibility.Visible, home.Visibility);
+                }
+                finally
+                {
+                    transition.Stop();
+                    window.Close();
+                }
+            });
+        }
+
+        [Theory]
+        [InlineData(MotionStyle.Fluid, true, false)]
+        [InlineData(MotionStyle.Reduced, false, false)]
+        [InlineData(MotionStyle.Fluid, true, true)]
+        [InlineData(MotionStyle.Reduced, false, true)]
+        public void AReopenedOverlaySurvivesTheInterruptedExit(MotionStyle style, bool moves, bool separateScrim)
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var panel = new Border();
+                var host = new Grid { Children = { panel } };
+                var scrim = separateScrim ? new Border() : null;
+                if (scrim != null) host.Children.Insert(0, scrim);
+                var window = TestWindow(host);
+                var motion = new MotionPublisher(window.Resources);
+                motion.Apply(new NagiSettings { Motion = style });
+                var transition = new OverlayMotion(motion, host, () => host.Visibility = Visibility.Collapsed);
+                try
+                {
+                    window.Show();
+                    transition.Show(panel, x: 64, shade: scrim);
+                    var shift = Assert.IsType<TranslateTransform>(panel.RenderTransform);
+                    Assert.Equal(moves ? 64 : 0, shift.X);
+                    if (scrim != null)
+                    {
+                        Assert.Equal(1, host.Opacity);
+                        Assert.Equal(0, scrim.Opacity);
+                        Assert.Equal(moves ? 0.52 : 0, panel.Opacity, 3);
+                    }
+                    transition.Hide();
+                    Assert.False(host.IsHitTestVisible);
+                    transition.Show(panel, x: 64, shade: scrim);
+                    Assert.True(host.IsHitTestVisible);
+                    await Task.Delay(motion.Profile.Move.TimeSpan + TimeSpan.FromMilliseconds(60));
+                    Assert.Equal(Visibility.Visible, host.Visibility);
+                    Assert.Equal(1, host.Opacity);
+                    Assert.Equal(1, panel.Opacity);
+                    if (scrim != null) Assert.Equal(1, scrim.Opacity);
+                    Assert.Equal(0, shift.X);
+
+                    transition.Hide();
+                    await WaitUntil(() => host.Visibility == Visibility.Collapsed);
+                    Assert.True(host.IsHitTestVisible);
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        private static Window TestWindow(FrameworkElement content) => new Window
+        {
+            Content = content, Width = 320, Height = 240, ShowActivated = false, ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
+        };
+
+        private static async Task WaitUntil(Func<bool> ready)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(3);
+            while (!ready() && DateTime.UtcNow < deadline) await Task.Delay(10);
+            Assert.True(ready());
+        }
+    }
+}

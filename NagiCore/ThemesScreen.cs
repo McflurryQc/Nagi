@@ -35,9 +35,25 @@ namespace Nagi.Core
             Id = palette.Id;
             Name = palette.Name;
             first = palette.Wallpapers.FirstOrDefault();
-            Background = BrushOf(palette, "Background");
-            Accent = BrushOf(palette, "Accent");
+            var background = BrushOf(palette, "Background");
+            var accent = BrushOf(palette, "Accent");
+            Background = background;
+            Surface = BrushOf(palette, "Surface");
+            Accent = accent;
             Ink = BrushOf(palette, "Ink");
+            var shade = background.Color;
+            ThumbnailVeil = new LinearGradientBrush(new GradientStopCollection
+            {
+                new GradientStop(Color.FromArgb(240, shade.R, shade.G, shade.B), 0),
+                new GradientStop(Color.FromArgb(153, shade.R, shade.G, shade.B), 0.45),
+                new GradientStop(Color.FromArgb(0, shade.R, shade.G, shade.B), 0.85)
+            }, new Point(), new Point(1, 0));
+            Swatch = new LinearGradientBrush(new GradientStopCollection
+            {
+                new GradientStop(background.Color, 0.5), new GradientStop(accent.Color, 0.5)
+            }, new Point(), new Point(1, 1));
+            ThumbnailVeil.Freeze();
+            Swatch.Freeze();
         }
 
         public string Id { get; }
@@ -45,9 +61,12 @@ namespace Nagi.Core
         public string Name { get; }
 
         public Brush Background { get; }
+        public Brush Surface { get; }
 
         public Brush Accent { get; }
         public Brush Ink { get; }
+        public Brush ThumbnailVeil { get; }
+        public Brush Swatch { get; }
 
         public ICommand Pick { get; set; }
 
@@ -63,7 +82,7 @@ namespace Nagi.Core
             set => Set(ref isApplied, value);
         }
 
-        private static Brush BrushOf(Palette palette, string role)
+        private static SolidColorBrush BrushOf(Palette palette, string role)
         {
             var brush = new SolidColorBrush(palette.Colors.TryGetValue(role, out var color) ? color : Colors.Gray);
             brush.Freeze();
@@ -125,8 +144,9 @@ namespace Nagi.Core
         public const int CoverCount = 10;
         public const string NoGameName = "Nagi";
 
-        public ThemePreview(HomeGame info, IEnumerable<HomeGame> games, IReadOnlyList<ShelfTab> tabs, string emptyMessage)
+        public ThemePreview(HomeGame info, IEnumerable<HomeGame> games, IReadOnlyList<ShelfTab> tabs, string emptyMessage, ImageSource art = null)
         {
+            this.art = art;
             Info = info;
             Tabs = tabs;
             EmptyMessage = emptyMessage;
@@ -224,6 +244,7 @@ namespace Nagi.Core
         }
         private PaletteItem focusedPalette;
         public PaletteItem FocusedPalette { get => focusedPalette; internal set => Set(ref focusedPalette, value); }
+        public SolidColorBrush PreviewAccent { get; } = new SolidColorBrush();
         public IReadOnlyList<ThemeTile> FirstTileRow => Tiles.Take(3).ToList();
         public IReadOnlyList<ThemeTile> SecondTileRow => Tiles.Skip(3).ToList();
 
@@ -259,11 +280,17 @@ namespace Nagi.Core
     public sealed class ThemesScreen
     {
         public const string HostName = "NagiThemesHost";
+        internal const string PanelName = "NagiThemesContent";
+        internal const string BackdropName = "NagiThemesBackdrop";
+        private const string ChoicesName = "NagiThemesChoices";
+        private const string ThemePreviewName = "ThemePreview";
+        private const string CustomizePreviewName = "CustomizePreview";
         public static readonly string[] TileRows = { "NagiCoreTextAccent", "NagiCoreTextCorners", "NagiCoreTextMotion" };
 
         private readonly LiveState live;
         private readonly SettingsStore store;
         private readonly MotionPublisher motion;
+        private readonly Action<TimeSpan> follow;
         private readonly Action<NagiSettings> preview;
         private readonly Func<string> profileName;
         private readonly Func<ThemePreview> homePreview;
@@ -271,6 +298,7 @@ namespace Nagi.Core
         private readonly List<ThemeTile> tiles;
         private readonly ThemesModel model;
         private ContentControl host;
+        private OverlayMotion transition;
         private Func<string, string, bool> finishSetup;
         private ThemesFocus focus;
         private NagiSettings trial;
@@ -281,21 +309,30 @@ namespace Nagi.Core
         private List<WallpaperSource> own = new List<WallpaperSource>();
         private List<WallpaperSource> games = new List<WallpaperSource>();
         private int catalogueVersion;
+        private bool openingPicker;
+        private bool previewed;
         private bool viewportQueued;
         private bool bringFocus;
-        private DispatcherTimer paletteRest;
-        private const int PaletteRestMs = 140;
+        private ScrollViewer viewport;
+        private TranslateTransform viewportShift;
+        private bool animateScroll;
+        private double? destination;
+        private object shownFocus;
+        private DispatcherTimer viewportRefresh;
+        private DispatcherTimer previewRest;
+        private const int PreviewRestMs = 140;
         private const double RingRoom = 12;
         public const string ThemeScrollName = "NagiThemeScroll";
         public const string PickerScrollName = "NagiWallpaperScroll";
 
         public ThemesScreen(LiveState live, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes,
             Action<NagiSettings> preview, Func<string> profileName, Func<ThemePreview> homePreview,
-            WallpaperSources sources = null, Wallhaven online = null)
+            WallpaperSources sources = null, Wallhaven online = null, Action<TimeSpan> follow = null)
         {
             this.live = live;
             this.store = store;
             this.motion = motion;
+            this.follow = follow;
             this.preview = preview;
             this.profileName = profileName;
             this.homePreview = homePreview;
@@ -358,10 +395,33 @@ namespace Nagi.Core
                 return false;
             }
 
+            transition = new OverlayMotion(motion, host, () =>
+            {
+                live.ThemesVisibility = Visibility.Collapsed;
+                ResetPicker();
+            });
             host.Content = model;
-            host.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((s, e) => QueueViewport(false)));
+            viewportRefresh = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher) { Interval = TimeSpan.FromMilliseconds(40) };
+            viewportRefresh.Tick += (s, e) =>
+            {
+                viewportRefresh.Stop();
+                CheckViewport();
+            };
+            host.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(ViewportMoved));
+            host.PreviewMouseWheel += (s, e) => StopGlide();
             host.SizeChanged += (s, e) => QueueViewport(false);
+            host.Dispatcher.BeginInvoke(new Action(Prewarm), DispatcherPriority.ApplicationIdle);
             return true;
+        }
+
+        private void Prewarm()
+        {
+            if (live.ThemesVisibility != Visibility.Collapsed || VisualTree.Named<FrameworkElement>(host, PanelName) != null) return;
+            live.ThemesVisibility = Visibility.Hidden;
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (live.ThemesVisibility == Visibility.Hidden) live.ThemesVisibility = Visibility.Collapsed;
+            }), DispatcherPriority.Loaded);
         }
 
         public bool Owns(PadButton button) => IsOpen;
@@ -375,12 +435,15 @@ namespace Nagi.Core
         private bool Open(Func<string, string, bool> finish)
         {
             if (host == null || IsOpen || palettes.Count == 0) return false;
+            ResetPicker();
             finishSetup = finish;
             model.FirstSetup = finish != null;
             model.SetupProblem = null;
             IsOpen = true;
             trial = store.Current.Clone();
             focus = new ThemesFocus(ThemesMode.List, Math.Max(0, palettes.FindIndex(p => p.Id == store.Current.Palette)), 0);
+            shownFocus = null;
+            TintPreview(palettes[focus.Palette], animate: false);
             var name = profileName?.Invoke();
             model.Heading = string.IsNullOrWhiteSpace(name) ? Words.Say("NagiCoreTextLook") : Words.Say("NagiCoreTextLook0", name);
             model.Preview = homePreview?.Invoke() ?? ThemePreview.Empty;
@@ -388,8 +451,15 @@ namespace Nagi.Core
             ShowFocus();
             live.ThemesVisibility = Visibility.Visible;
             if (model.FirstSetup) Focus();
-            var fade = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Move) { EasingFunction = motion.MoveEase });
-            host.BeginAnimation(UIElement.OpacityProperty, fade);
+            var content = VisualTree.Named<FrameworkElement>(host, PanelName);
+            if (content == null && host.IsVisible)
+            {
+                host.UpdateLayout();
+                content = VisualTree.Named<FrameworkElement>(host, PanelName);
+            }
+            var profile = motion.Profile;
+            transition.Show(content, y: 12, shade: VisualTree.Named<FrameworkElement>(host, BackdropName),
+                duration: profile.Themes, shadeOpacity: profile.Slide ? 0.66 : 0.32);
             NagiLog.Info($"Themes: opened on {palettes[focus.Palette].Id} for {model.Heading}");
             return true;
         }
@@ -406,7 +476,8 @@ namespace Nagi.Core
                     return true;
                 case NagiAction.Back:
                     if (!press) return true;
-                    if (focus.Mode == ThemesMode.Editing) StopEditing(false);
+                    if (openingPicker) StopPickerRequests();
+                    else if (focus.Mode == ThemesMode.Editing) StopEditing(false);
                     else if (focus.Mode == ThemesMode.Tiles) MoveTo(new ThemesFocus(ThemesMode.Picker, focus.Palette, 0));
                     else if (model.IsCustomizeStep) EndPicker();
                     else
@@ -420,7 +491,7 @@ namespace Nagi.Core
                     if (press) Close(true);
                     return true;
                 case NagiAction.Confirm:
-                    if (!press) return true;
+                    if (!press || openingPicker) return true;
                     if (focus.Mode == ThemesMode.List) Apply();
                     else if (focus.Mode == ThemesMode.Tiles) StartEditing();
                     else if (focus.Mode == ThemesMode.Picker) _ = model.Picker?.Use();
@@ -430,6 +501,7 @@ namespace Nagi.Core
                 case NagiAction.MoveDown:
                 case NagiAction.MoveLeft:
                 case NagiAction.MoveRight:
+                    if (openingPicker) return true;
                     var dx = input.Action == NagiAction.MoveRight ? 1 : input.Action == NagiAction.MoveLeft ? -1 : 0;
                     var dy = input.Action == NagiAction.MoveDown ? 1 : input.Action == NagiAction.MoveUp ? -1 : 0;
                     if (focus.Mode == ThemesMode.Picker)
@@ -441,7 +513,7 @@ namespace Nagi.Core
                     }
                     if (focus.Mode == ThemesMode.Editing)
                     {
-                        if (dx != 0) Step(dx);
+                        if (dx != 0) Step(dx, input.Kind == InputKind.Repeat);
                         return true;
                     }
 
@@ -462,8 +534,9 @@ namespace Nagi.Core
             if (next.Mode == ThemesMode.List && (was.Mode != ThemesMode.List || next.Palette != was.Palette))
             {
                 trial.Palette = palettes[next.Palette].Id;
+                TintPreview(palettes[next.Palette], animate: true);
                 if (model.FirstSetup) trial.Wallpaper = trial.Palette == store.Current.Palette ? store.Current.Wallpaper : "";
-                QueuePalettePreview();
+                QueuePreview();
             }
             if (was.Mode != next.Mode && (was.Mode == ThemesMode.Picker || next.Mode == ThemesMode.Picker))
             {
@@ -472,38 +545,68 @@ namespace Nagi.Core
             }
         }
 
-        // Publishing a palette restyles the whole screen, which takes a moment: while focus runs through the list the ring
-        // moves at once and only the palette it rests on is previewed.
-        private void QueuePalettePreview()
+        private void TintPreview(PaletteItem palette, bool animate)
         {
-            if (paletteRest == null)
+            var brush = model.PreviewAccent;
+            var from = brush.Color;
+            var color = Palette.TryParseColor(trial.Accent, out var accent) ? accent : ((SolidColorBrush)palette.Accent).Color;
+            brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
+            brush.Color = color;
+            if (!animate || !motion.Profile.Slide || color == from) return;
+            MotionPublisher.Start(brush, SolidColorBrush.ColorProperty, motion.Paced(new ColorAnimation(from, color, motion.Profile.SettingsCategory)
             {
-                paletteRest = new DispatcherTimer(DispatcherPriority.Input, host.Dispatcher) { Interval = TimeSpan.FromMilliseconds(PaletteRestMs) };
-                paletteRest.Tick += (s, e) =>
-                {
-                    paletteRest.Stop();
-                    if (IsOpen) preview(trial);
-                };
-            }
-            paletteRest.Stop();
-            paletteRest.Start();
+                FillBehavior = FillBehavior.Stop,
+                EasingFunction = motion.MoveEase
+            }));
         }
 
-        private bool CancelPalettePreview()
+        // Publishing a palette restyles the whole screen, which takes a moment: while focus runs through the list the ring
+        // moves at once and only the palette it rests on is previewed.
+        private void QueuePreview()
         {
-            var pending = paletteRest?.IsEnabled == true;
-            paletteRest?.Stop();
+            if (previewRest == null)
+            {
+                previewRest = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher) { Interval = TimeSpan.FromMilliseconds(PreviewRestMs) };
+                previewRest.Tick += (s, e) =>
+                {
+                    previewRest.Stop();
+                    if (!IsOpen) return;
+                    PreviewTrial();
+                    if (focus.Mode == ThemesMode.Editing && model.Picker != null) PreviewWallpaper(model.Picker.Focused);
+                };
+            }
+            previewRest.Stop();
+            previewRest.Start();
+        }
+
+        private void PreviewTrial()
+        {
+            previewed = true;
+            preview(trial);
+        }
+
+        private void RestoreLook()
+        {
+            if (!previewed) return;
+            previewed = false;
+            preview(store.Current);
+        }
+
+        private bool CancelPreview()
+        {
+            var pending = previewRest?.IsEnabled == true;
+            previewRest?.Stop();
             return pending;
         }
 
         private void Apply()
         {
-            var pending = CancelPalettePreview();
+            var pending = CancelPreview();
             var chosen = palettes[focus.Palette].Id;
             if (model.FirstSetup)
             {
                 trial.Palette = chosen;
-                preview(trial);
+                PreviewTrial();
                 OpenPicker();
                 return;
             }
@@ -514,7 +617,7 @@ namespace Nagi.Core
                     s.Palette = chosen;
                     s.Wallpaper = "";
                 });
-            else if (pending) preview(trial);
+            else if (pending) PreviewTrial();
             trial = store.Current.Clone();
             OpenPicker();
         }
@@ -528,19 +631,26 @@ namespace Nagi.Core
             NagiLog.Info("Themes: changing " + row.Label);
         }
 
-        private void Step(int by)
+        private void Step(int by, bool repeating)
         {
             var row = tiles[focus.Tile].Row;
             var value = row.Stepped(by);
             if (Equals(value, row.Value)) return;
             row.Write(trial, value);
             row.Refresh(trial);
-            preview(trial);
+            if (repeating)
+            {
+                QueuePreview();
+                return;
+            }
+            CancelPreview();
+            PreviewTrial();
             PreviewWallpaper(model.Picker.Focused);
         }
 
         private void StopEditing(bool keep)
         {
+            CancelPreview();
             var row = tiles[focus.Tile].Row;
             focus = new ThemesFocus(ThemesMode.Tiles, focus.Palette, focus.Tile);
             var saved = row.ValueIn(store.Current);
@@ -552,7 +662,7 @@ namespace Nagi.Core
             }
             else if (!Equals(chosen, saved))
             {
-                preview(store.Current);
+                RestoreLook();
                 NagiLog.Info($"Themes: {row.Label} change cancelled");
             }
 
@@ -569,10 +679,8 @@ namespace Nagi.Core
 
         private async void OpenPicker()
         {
-            focus = new ThemesFocus(ThemesMode.Picker, focus.Palette, 0);
-            model.FocusedPalette = palettes[focus.Palette];
-            model.IsCustomizeStep = true;
-            model.Preview.ShowsSection = true;
+            if (openingPicker) return;
+            openingPicker = true;
             var version = ++catalogueVersion;
             if (sources != null)
             {
@@ -581,6 +689,8 @@ namespace Nagi.Core
                 own = files;
                 games = sources.Games();
             }
+            openingPicker = false;
+            focus = new ThemesFocus(ThemesMode.Picker, focus.Palette, 0);
             Refresh();
             pickerBackdrop = new WallpaperBackdrop(host.Resources, sources?.Pictures ?? new WallpaperPictures(), motion,
                 key => sources?.LocalPath(sources.Resolve(key)?.Path) ?? Task.FromResult<string>(null));
@@ -588,6 +698,9 @@ namespace Nagi.Core
                 online, PreviewWallpaper, UseWallpaper, path => sources?.LocalPath(path) ?? Task.FromResult(path));
             model.Picker.Changed += PickerChanged;
             model.Picker.Clicked += FocusGrid;
+            model.Preview.ShowsSection = true;
+            model.IsCustomizeStep = true;
+            RevealStep();
             QueueViewport(true);
             ShowFocus();
         }
@@ -635,6 +748,12 @@ namespace Nagi.Core
         private void QueueViewport(bool scroll)
         {
             if (!IsOpen) return;
+            if (!scroll)
+            {
+                if (!viewportQueued && !viewportRefresh.IsEnabled) viewportRefresh.Start();
+                return;
+            }
+            viewportRefresh.Stop();
             bringFocus |= scroll;
             if (viewportQueued) return;
             viewportQueued = true;
@@ -648,6 +767,14 @@ namespace Nagi.Core
             if (!IsOpen) return;
             var scroll = VisualTree.Named<ScrollViewer>(host, model.IsThemeStep ? ThemeScrollName : PickerScrollName);
             if (scroll == null) return;
+            var initial = viewport != scroll;
+            if (initial)
+            {
+                StopGlide();
+                viewport = scroll;
+                viewportShift = scroll.Content is FrameworkElement track ? MotionPublisher.TranslationOf(track) : null;
+            }
+            if (destination.HasValue && Math.Abs(destination.Value - scroll.VerticalOffset) < 0.5) destination = null;
             var entries = VisualTree.Descendants(scroll).OfType<ContentPresenter>()
                 .Where(e => e.Content is WallpaperItem || e.Content is WallpaperGroup || e.Content is PaletteItem).ToList();
             if (bringFocus)
@@ -655,46 +782,122 @@ namespace Nagi.Core
                 bringFocus = false;
                 var target = model.IsThemeStep ? (object)model.FocusedPalette : picker?.Focused;
                 var entry = entries.FirstOrDefault(e => ReferenceEquals(e.Content, target));
-                entry?.BringIntoView(new Rect(0, -RingRoom, entry.ActualWidth, entry.ActualHeight + 2 * RingRoom));
+                if (entry != null && entry.ActualHeight > 0)
+                {
+                    RevealEntry(entry, initial);
+                    if (!initial && !ReferenceEquals(shownFocus, target)) RevealFocus(entry, target);
+                    shownFocus = target;
+                }
+                else bringFocus = target != null;
             }
             foreach (var entry in entries)
             {
                 if (!entry.IsVisible || entry.ActualHeight == 0) continue;
                 var y = entry.TranslatePoint(new Point(), scroll).Y;
-                if (y >= scroll.ActualHeight || y + entry.ActualHeight <= 0) continue;
+                var settledY = y - (viewportShift?.Y ?? 0);
+                if ((y >= scroll.ActualHeight || y + entry.ActualHeight <= 0) &&
+                    (settledY >= scroll.ActualHeight || settledY + entry.ActualHeight <= 0)) continue;
                 if (entry.Content is PaletteItem tile) _ = tile.Visible(online);
                 if (picker != null && entry.Content is WallpaperGroup group) picker.Visible(group);
                 if (picker != null && entry.Content is WallpaperItem item) _ = picker.Visible(item);
             }
         }
 
-        private void EndPicker()
+        private void RevealEntry(FrameworkElement entry, bool initial)
+        {
+            var top = entry.TranslatePoint(new Point(), viewport).Y + viewport.VerticalOffset - (viewportShift?.Y ?? 0);
+            var bottom = top + entry.ActualHeight;
+            var at = destination ?? viewport.VerticalOffset;
+            var target = Math.Max(0, Math.Min(viewport.ScrollableHeight, top - RingRoom < at ? top - RingRoom :
+                Math.Max(at, bottom + RingRoom - viewport.ViewportHeight)));
+            if (Math.Abs(target - at) < 0.5) return;
+            destination = target;
+            animateScroll = !initial && motion.Profile.Slide && viewportShift != null;
+            viewport.ScrollToVerticalOffset(target);
+        }
+
+        private void ViewportMoved(object sender, ScrollChangedEventArgs e)
+        {
+            if (ReferenceEquals(e.OriginalSource, viewport) && Math.Abs(e.VerticalChange) > 0.01 && animateScroll)
+            {
+                animateScroll = false;
+                // Keep the rendered track in place when the viewport jumps, then glide it to the new offset.
+                MotionPublisher.Start(viewportShift, TranslateTransform.YProperty,
+                    motion.Tween(viewportShift.Y + e.VerticalChange, 0, motion.Profile.ThemesScroll));
+            }
+            QueueViewport(false);
+        }
+
+        private void StopGlide()
+        {
+            animateScroll = false;
+            if (viewportShift != null)
+            {
+                var shift = viewportShift.Y;
+                viewportShift.BeginAnimation(TranslateTransform.YProperty, null);
+                if (Math.Abs(shift) > 0.5) viewport.ScrollToVerticalOffset(Math.Max(0, viewport.VerticalOffset - shift));
+            }
+            destination = null;
+        }
+
+        private void RevealStep()
+        {
+            var profile = motion.Profile;
+            foreach (var name in new[] { ChoicesName, model.IsThemeStep ? ThemePreviewName : CustomizePreviewName })
+                motion.Reveal(VisualTree.Named<FrameworkElement>(host, name), y: profile.Slide ? 8 : 0, opacity: 0.62,
+                    duration: profile.SettingsCategory);
+            if (profile.Slide) follow?.Invoke(profile.SettingsCategory.TimeSpan);
+        }
+
+        private void RevealFocus(DependencyObject root, object target)
+        {
+            if (!motion.Profile.Lift) return;
+            var button = VisualTree.Descendants(root).OfType<Button>().FirstOrDefault(item => ReferenceEquals(item.DataContext, target));
+            if (button?.Template?.FindName("Ring", button) is FrameworkElement ring)
+                motion.Reveal(ring, opacity: 0.55, duration: motion.Profile.SettingsCategory);
+        }
+
+        private void StopPickerRequests()
         {
             ++catalogueVersion;
+            openingPicker = false;
+            pickerBackdrop?.CancelPending();
             if (model.Picker != null)
             {
                 model.Picker.Changed -= PickerChanged;
                 model.Picker.Clicked -= FocusGrid;
                 model.Picker.Close();
-                model.Picker = null;
             }
+        }
+
+        private void ResetPicker()
+        {
+            model.Picker = null;
             if (pickerBackdrop != null)
             {
                 pickerBackdrop.Detach();
                 pickerBackdrop = null;
             }
             model.Preview.ShowsSection = false;
-            model.IsCustomizeStep = false;
+            if (model.IsCustomizeStep) model.IsCustomizeStep = false;
+        }
+
+        private void EndPicker()
+        {
+            StopPickerRequests();
+            ResetPicker();
             focus = new ThemesFocus(ThemesMode.List, focus.Palette, 0);
             if (model.FirstSetup) model.SetupProblem = null;
             else trial = store.Current.Clone();
+            TintPreview(palettes[focus.Palette], animate: false);
             Refresh();
+            RevealStep();
             ShowFocus();
         }
 
         private void PickPalette(int at)
         {
-            if (!IsOpen || !model.IsThemeStep) return;
+            if (!IsOpen || !model.IsThemeStep || openingPicker) return;
             MoveTo(new ThemesFocus(ThemesMode.List, at, focus.Tile));
             Apply();
             ShowFocus();
@@ -715,18 +918,22 @@ namespace Nagi.Core
 
         private void ClickStep(int at, int direction)
         {
-            if (IsOpen && focus.Mode == ThemesMode.Editing && focus.Tile == at) Step(direction);
+            if (IsOpen && focus.Mode == ThemesMode.Editing && focus.Tile == at) Step(direction, repeating: false);
         }
 
         public void Close(bool leaveSettings)
         {
             if (!IsOpen || model.FirstSetup) return;
-            if (focus.Mode == ThemesMode.Editing) StopEditing(false);
-            if (model.IsCustomizeStep) EndPicker();
-            CancelPalettePreview();
-            preview(store.Current);
+            StopPickerRequests();
+            CancelPreview();
+            RestoreLook();
             IsOpen = false;
-            live.ThemesVisibility = Visibility.Collapsed;
+            viewportRefresh.Stop();
+            StopGlide();
+            viewport = null;
+            viewportShift = null;
+            var profile = motion.Profile;
+            transition.Hide(profile.ThemesExit);
             NagiLog.Info("Themes: closed with " + store.Current.Palette);
             Closed?.Invoke();
             if (leaveSettings) LeftSettings?.Invoke();
@@ -748,6 +955,12 @@ namespace Nagi.Core
             {
                 tiles[i].IsFocused = (focus.Mode == ThemesMode.Tiles || focus.Mode == ThemesMode.Editing) && i == focus.Tile;
                 tiles[i].IsEditing = focus.Mode == ThemesMode.Editing && i == focus.Tile;
+            }
+
+            if (focus.Mode == ThemesMode.Tiles && !ReferenceEquals(shownFocus, tiles[focus.Tile]))
+            {
+                shownFocus = tiles[focus.Tile];
+                RevealFocus(host, shownFocus);
             }
 
             foreach (var palette in palettes) palette.IsApplied = palette.Id == store.Current.Palette;

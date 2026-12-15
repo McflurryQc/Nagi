@@ -21,12 +21,14 @@ namespace Nagi.Core.Tests
         private static readonly int[] WithGame = { 2, 2, 5 };
 
         [Theory]
-        [InlineData(MotionStyle.Snappy, NagiScreen.Home)]
-        [InlineData(MotionStyle.Snappy, NagiScreen.Friends)]
-        [InlineData(MotionStyle.Snappy, NagiScreen.Store)]
-        [InlineData(MotionStyle.Snappy, NagiScreen.Activity)]
-        [InlineData(MotionStyle.Reduced, NagiScreen.Store)]
-        public void OpeningAndClosingFollowSectionMotion(MotionStyle style, NagiScreen section)
+        [InlineData(MotionStyle.Fluid, NagiScreen.Home, true, 195, 155)]
+        [InlineData(MotionStyle.Calm, NagiScreen.Home, true, 312, 248)]
+        [InlineData(MotionStyle.Snappy, NagiScreen.Home, true, 107, 85)]
+        [InlineData(MotionStyle.Reduced, NagiScreen.Store, false, 110, 95)]
+        [InlineData(MotionStyle.Snappy, NagiScreen.Friends, true, 107, 85)]
+        [InlineData(MotionStyle.Snappy, NagiScreen.Store, true, 107, 85)]
+        [InlineData(MotionStyle.Snappy, NagiScreen.Activity, true, 107, 85)]
+        public void OpeningAndClosingFollowTheSlideDuration(MotionStyle style, NagiScreen section, bool slides, int openMs, int closeMs)
         {
             WallpaperTests.OnDispatcher(async () =>
             {
@@ -61,20 +63,15 @@ namespace Nagi.Core.Tests
                     Assert.NotNull(panel);
                     Assert.True(menu.Handle(new NagiInput(PadButton.Guide, NagiAction.QuickMenu, InputKind.Press, InputSource.Controller)));
                     Assert.True(menu.IsOpen);
-                    var slides = motion.Profile.Slide;
-                    Assert.Equal(slides, panel.RenderTransform is TranslateTransform shift && shift.HasAnimatedProperties);
-                    Assert.Equal(!slides, host.HasAnimatedProperties);
-                    Assert.Empty(durations);
-                    if (slides)
-                    {
-                        for (var i = 0; i < 30 && durations.Count == 0; i++) await Task.Delay(25);
-                        Assert.Equal(new[] { TimeSpan.Zero }, durations);
-                    }
+                    var duration = motion.Profile.QuickMenu.TimeSpan;
+                    Assert.Equal(TimeSpan.FromMilliseconds(openMs), duration);
+                    Assert.Equal(TimeSpan.FromMilliseconds(closeMs), motion.Profile.QuickMenuExit.TimeSpan);
+                    Assert.Equal(slides ? new[] { duration } : Array.Empty<TimeSpan>(), durations);
                     Assert.True(menu.Handle(new NagiInput(PadButton.B, NagiAction.Back, InputKind.Press, InputSource.Controller)));
                     Assert.False(menu.IsOpen);
+                    Assert.Equal(slides ? new[] { duration, motion.Profile.QuickMenuExit.TimeSpan } : Array.Empty<TimeSpan>(), durations);
                     for (var i = 0; i < 30 && live.QuickMenuVisibility == Visibility.Visible; i++) await Task.Delay(25);
                     Assert.Equal(Visibility.Hidden, live.QuickMenuVisibility);
-                    Assert.Equal(slides ? new[] { TimeSpan.Zero } : Array.Empty<TimeSpan>(), durations);
                 }
                 finally { window.Close(); }
             });

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Windows.Controls;
+using System.Windows.Threading;
 using Nagi.Core;
 using Xunit;
 
@@ -50,6 +52,21 @@ namespace Nagi.Core.Tests
 
             Assert.Same(items[0], LibraryFocus.Pick(items, B));
             Assert.Null(LibraryFocus.Pick(new List<object>(), B));
+        }
+
+        [Fact]
+        public void QueuedLibraryRestoreLeavesSelectionAloneWhenDetailsReopens()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var list = new ListBox { Items = { new Entry(A), new Entry(B) }, SelectedIndex = 1 };
+                var showing = true;
+                var focus = new LibraryFocus(list, () => showing);
+                focus.Restore();
+                showing = false;
+                await Dispatcher.Yield(DispatcherPriority.Background);
+                Assert.Equal(1, list.SelectedIndex);
+            });
         }
     }
 }

@@ -31,18 +31,18 @@ namespace Nagi.Core
         private GameScreenshotSources.Request lookup;
 
         internal static void Open(Window menu, InputRouter input, IPlayniteAPI api, Game game,
-            GameScreenshotSources sources, Func<string> country, Action<GameScreenshotSources.Request> changed)
+            GameScreenshotSources sources, Func<string> country, Action<GameScreenshotSources.Request> changed, MotionPublisher motion)
         {
             var borderStyle = menu.TryFindResource("GameMenuBorder") as Style;
             var buttonStyle = menu.TryFindResource("GameMenuButton") as Style;
             if (borderStyle == null || buttonStyle == null || game == null) return;
             var panel = VisualTree.Descendants(menu).OfType<Border>().FirstOrDefault(border => border.Style == borderStyle);
             if (panel?.Child == null) return;
-            new ScreenshotSourceMenu(menu, panel, buttonStyle, input, api, game, sources, country, changed);
+            new ScreenshotSourceMenu(menu, panel, buttonStyle, input, api, game, sources, country, changed, motion);
         }
 
         private ScreenshotSourceMenu(Window menu, Border surface, Style buttonStyle, InputRouter input, IPlayniteAPI api,
-            Game game, GameScreenshotSources sources, Func<string> country, Action<GameScreenshotSources.Request> changed)
+            Game game, GameScreenshotSources sources, Func<string> country, Action<GameScreenshotSources.Request> changed, MotionPublisher motion)
         {
             this.menu = menu;
             this.surface = surface;
@@ -84,6 +84,7 @@ namespace Nagi.Core
             var current = sources.Choice(game.Id);
             UpdateChoice(current);
             surface.Child = body;
+            motion.Reveal(body, y: 8, opacity: 0.45);
             menu.Closed += MenuClosed;
             listener = input.Listen(Handle, _ => menu.IsActive);
             Focus(new[] { automatic, steam, igdb, hidden }[(int)current.Source]);

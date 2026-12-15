@@ -24,8 +24,14 @@ namespace Nagi.Core
         {
             var app = Application;
             var settings = app?.GetType().GetProperty("AppSettings", Instance)?.GetValue(app);
-            var assemblies = AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name.StartsWith("Playnite", StringComparison.Ordinal));
-            return new PlayniteSettingsSource(settings, FindRegistration(settings, assemblies.SelectMany(LoadableTypes), NagiLog.Info));
+            var integration = Type.GetType("Playnite.SystemIntegration, Playnite");
+            var register = FindRegistration(settings, new[] { integration }, NagiLog.Info);
+            if (register == null)
+            {
+                var assemblies = AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name.StartsWith("Playnite", StringComparison.Ordinal));
+                register = FindRegistration(settings, assemblies.SelectMany(LoadableTypes), NagiLog.Info);
+            }
+            return new PlayniteSettingsSource(settings, register);
         }
 
         internal PlayniteSettingsSource(object settings, Action<bool> register = null, Action<string> log = null)

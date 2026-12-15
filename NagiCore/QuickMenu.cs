@@ -10,7 +10,6 @@ using System.Windows.Input;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Playnite.SDK;
 
@@ -267,8 +266,9 @@ namespace Nagi.Core
         public const string HostName = "NagiQuickMenuHost";
         public const string GridName = "NagiQuickMenuGrid";
         public const string PanelName = "NagiQuickMenuPanel";
+        internal const string ScrimName = "NagiQuickMenuScrim";
 
-        private const double SlideDistance = 80;
+        private const double SlideDistance = 40;
         private static readonly TimeSpan ClockTick = TimeSpan.FromSeconds(10);
         private static readonly TimeSpan SoundTick = TimeSpan.FromSeconds(1);
         private static readonly TimeSpan DisplayNameLimit = TimeSpan.FromSeconds(1);
@@ -303,6 +303,7 @@ namespace Nagi.Core
         private readonly DispatcherTimer clock;
         private readonly DispatcherTimer sound;
         private ContentControl host;
+        private OverlayMotion transition;
         private FrameworkElement panel;
         private PlayniteMain playnite;
         private Guid runningId;
@@ -401,6 +402,12 @@ namespace Nagi.Core
                 return false;
             }
 
+            transition = new OverlayMotion(motion, host, () =>
+            {
+                live.QuickMenuVisibility = Visibility.Hidden;
+                model.Confirm = null;
+            });
+
             if (playnite == null) NagiLog.Info("Quick menu: no fullscreen view model, hiding Update library");
             model.TopTiles = playnite?.LibraryUpdate == null ? new[] { themesItem } : new[] { themesItem, updateItem };
             host.Content = model;
@@ -432,6 +439,7 @@ namespace Nagi.Core
                 sound.Stop();
                 opening++;
                 IsOpen = false;
+                live.QuickMenuActive = false;
                 if (avatar == null || avatar.Command != command) return;
                 if (binding != null) BindingOperations.SetBinding(avatar, property, binding);
                 else if (hasLocalCommand) avatar.Command = original;
@@ -599,8 +607,6 @@ namespace Nagi.Core
             var profile = profileName?.Invoke();
             model.HasProfile = profile != null;
             model.UserName = profile ?? windowsName;
-            var entering = live.QuickMenuVisibility != Visibility.Visible;
-            if (entering) ResetSlide(panel?.RenderTransform as TranslateTransform);
             live.QuickMenuVisibility = Visibility.Visible;
             PreparePanel();
             RebuildRows(focus);
@@ -609,11 +615,15 @@ namespace Nagi.Core
             clock.Start();
             sound.Start();
             IsOpen = true;
+            live.QuickMenuActive = true;
             ShowFocus();
             UpdateDetail();
             RefreshSound(true);
             RefreshMusic();
-            Animate(true, entering);
+            var profileMotion = motion.Profile;
+            var scrim = VisualTree.Named<FrameworkElement>(host, ScrimName);
+            transition.Show(panel, x: SlideDistance, shade: scrim, duration: profileMotion.QuickMenu);
+            if (panel != null && profileMotion.Slide) follow?.Invoke(profileMotion.QuickMenu.TimeSpan);
             NagiLog.Info("Quick menu: opened" + (game != null ? " with " + game.Name + " running" : ""));
         }
 
@@ -623,6 +633,11 @@ namespace Nagi.Core
             host.ApplyTemplate();
             VisualTree.Descendants(host).OfType<ContentPresenter>().FirstOrDefault()?.ApplyTemplate();
             panel = VisualTree.Named<FrameworkElement>(host, PanelName);
+            if (panel == null && host.IsVisible)
+            {
+                host.UpdateLayout();
+                panel = VisualTree.Named<FrameworkElement>(host, PanelName);
+            }
             // The original template has no pencil, music or upper tiles to receive focus.
             expanded = VisualTree.Named<FrameworkElement>(host, GridName) != null;
         }
@@ -682,6 +697,7 @@ namespace Nagi.Core
         {
             if (!IsOpen) return;
             IsOpen = false;
+            live.QuickMenuActive = false;
             opening++;
             readingMusic = false;
             if (fromAvatar && returnTo == null)
@@ -689,67 +705,12 @@ namespace Nagi.Core
                 avatar.Focus();
                 fromAvatar = false;
             }
-            model.Confirm = null;
             clock.Stop();
             sound.Stop();
-            Animate(false);
+            var profileMotion = motion.Profile;
+            transition.Hide(profileMotion.QuickMenuExit);
+            if (profileMotion.Slide) follow?.Invoke(profileMotion.QuickMenuExit.TimeSpan);
             Closed?.Invoke();
-        }
-
-        private void Animate(bool opening, bool entering = false)
-        {
-            var profile = motion.Profile;
-            var generation = this.opening;
-            var shift = panel?.RenderTransform as TranslateTransform;
-            var slide = panel != null && profile.Slide;
-            var animation = motion.Paced(new DoubleAnimation
-            {
-                Duration = profile.Focus,
-                EasingFunction = motion.MoveEase,
-                FillBehavior = FillBehavior.Stop
-            });
-            animation.Completed += (s, e) =>
-            {
-                if (this.opening != generation) return;
-                if (!opening) live.QuickMenuVisibility = Visibility.Hidden;
-                // The translated glass needs its final alignment. The backdrop stays stationary during the slide.
-                else if (slide) follow?.Invoke(TimeSpan.Zero);
-            };
-
-            if (!slide)
-            {
-                ResetSlide(shift);
-                panel?.BeginAnimation(UIElement.OpacityProperty, null);
-                animation.From = entering ? 0 : host.Opacity;
-                animation.To = opening ? 1 : 0;
-                host.BeginAnimation(UIElement.OpacityProperty, animation);
-                return;
-            }
-
-            host.BeginAnimation(UIElement.OpacityProperty, null);
-            var fade = motion.Paced(new DoubleAnimation(entering ? 0 : panel.Opacity, opening ? 1 : 0, profile.Focus)
-            {
-                EasingFunction = motion.MoveEase,
-                FillBehavior = FillBehavior.Stop
-            });
-            panel.BeginAnimation(UIElement.OpacityProperty, fade);
-            if (shift == null || shift.IsFrozen)
-            {
-                shift = new TranslateTransform();
-                panel.RenderTransform = shift;
-            }
-
-            animation.From = entering ? SlideDistance : shift.X;
-            animation.To = opening ? 0 : SlideDistance;
-            shift.X = animation.To.Value;
-            shift.BeginAnimation(TranslateTransform.XProperty, animation);
-        }
-
-        private static void ResetSlide(TranslateTransform shift)
-        {
-            if (shift == null || shift.IsFrozen) return;
-            shift.BeginAnimation(TranslateTransform.XProperty, null);
-            shift.X = 0;
         }
 
         public GamePauser Pauser { get; set; }

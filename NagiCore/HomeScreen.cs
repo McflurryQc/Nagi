@@ -59,6 +59,7 @@ namespace Nagi.Core
         private readonly MotionPublisher motion;
         private readonly TextEntrance entrance;
         private readonly HomeModel model = new HomeModel();
+        private readonly PictureCache<ImageSource> coverCache = new PictureCache<ImageSource>(72);
         private readonly FrameMeter meter = new FrameMeter();
         private ContentControl host;
         private ContentControl artHost;
@@ -71,6 +72,9 @@ namespace Nagi.Core
         private string wantedArt;
         private bool wantedArtIsCover;
         private bool artLoading;
+        private ImageSource previewArt;
+        private string previewArtPath;
+        private bool artLoadTimedOut;
         private TrophyStore achievements;
         private readonly RunningGames running;
         private PlayniteMain playnite;
@@ -80,6 +84,9 @@ namespace Nagi.Core
         private HltbReader hltb;
         private List<ShelfTab> tabs = new List<ShelfTab>();
         private ShelfTab currentTab;
+        private ShelfTab requestedTab;
+        private GameResultsMotion categoryResults;
+        internal Action<Game> ArtworkSelected { get; set; }
         private TabSource tabSource;
         private DispatcherTimer recount;
         private readonly HashSet<Guid> updatedGames = new HashSet<Guid>();
@@ -136,8 +143,13 @@ namespace Nagi.Core
             settle = new DispatcherTimer(DispatcherPriority.Normal, host.Dispatcher) { Interval = SettleDelay };
             settle.Tick += (s, e) => ShowSelected();
             artTimeout = new DispatcherTimer(DispatcherPriority.Normal, host.Dispatcher) { Interval = ArtLoadLimit };
-            artTimeout.Tick += (s, e) => ArtShown();
+            artTimeout.Tick += (s, e) =>
+            {
+                artLoadTimedOut = true;
+                ArtShown();
+            };
             host.Content = model;
+            categoryResults = new GameResultsMotion(motion);
             artHost.Content = model;
             host.AddHandler(UIElement.GotFocusEvent, new RoutedEventHandler(OnFocused));
             host.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
@@ -419,7 +431,7 @@ namespace Nagi.Core
 
         private void StepTab(int by)
         {
-            var at = model.Tabs.IndexOf(currentTab);
+            var at = model.Tabs.IndexOf(requestedTab ?? currentTab);
             PickTab(model.Tabs[LibraryFilters.Step(at, model.Tabs.Count, by)]);
         }
 
@@ -429,39 +441,36 @@ namespace Nagi.Core
             currentTab.RememberedIndex = index;
         }
 
-        // Each tab keeps the game it was on; the new row appears in place instead of sliding from the old one's position.
+        // Each tab restores its own shelf position before the new results enter.
         private void PickTab(ShelfTab tab)
         {
-            if (tab == currentTab || !model.Tabs.Contains(tab)) return;
-            RememberTab();
-            SelectTab(tab);
-            snapShelf = true;
-            Load(tab.RememberedGame, tab.RememberedIndex);
-            snapShelf = false;
-            FadeInShelf();
-            Focus();
-        }
-
-        private void FadeInShelf()
-        {
-            var shelf = Shelf;
-            if (shelf == null) return;
-            var fadeIn = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Focus) { EasingFunction = motion.MoveEase });
-            fadeIn.Freeze();
-            shelf.BeginAnimation(UIElement.OpacityProperty, fadeIn);
+            if (tab == (requestedTab ?? currentTab) || !model.Tabs.Contains(tab)) return;
+            requestedTab = tab;
+            categoryResults.Switch(() =>
+            {
+                requestedTab = null;
+                if (tab == currentTab || !model.Tabs.Contains(tab)) return;
+                RememberTab();
+                SelectTab(tab);
+                snapShelf = true;
+                try { Load(tab.RememberedGame, tab.RememberedIndex); }
+                finally { snapShelf = false; }
+                if (host.IsVisible && playnite?.DetailsOpen != true && playnite?.GameStatusOpen != true) Focus();
+            }, VisualTree.Named<FrameworkElement>(host, "NagiHomeResults"));
         }
 
         private void Load(Guid? keep = null, int fallback = 0, List<Game> games = null)
         {
             var tab = currentTab;
             games = games ?? tab.Games(api.Database.Games);
-            model.Games.ReplaceAll(games.Select(game => new HomeGame(game, key => host.TryFindResource(key) as Geometry)
+            var shelf = games.Select(game => new HomeGame(game, key => host.TryFindResource(key) as Geometry)
             {
                 LogoPath = HomeGame.LogoPathFor(api, game)
-            }));
-
+            }).ToList();
+            var target = HomeShelves.IndexToKeep(games.Select(game => game.Id).ToList(), keep, fallback);
+            LoadCovers(shelf, target);
+            model.Games.ReplaceAll(shelf);
             NagiLog.Info($"Home: {model.Games.Count} games in {tab.Label}");
-            LoadCovers();
             if (squareTiles) squares?.Prefer(games);
             LoadTrophies();
             LoadTimes();
@@ -481,35 +490,64 @@ namespace Nagi.Core
             }
 
             model.EmptyMessage = null;
-            Select(HomeShelves.IndexToKeep(model.Games.Select(g => g.Game.Id).ToList(), keep, fallback), false);
+            Select(target, false);
         }
 
         private string FullPath(string databasePath) =>
             string.IsNullOrEmpty(databasePath) ? null : api.Database.GetFullFilePath(databasePath);
 
         // A square tile shows the top of the cover at the tile's width, so covers are decoded larger then.
-        private void LoadCovers()
+        private void LoadCovers(IList<HomeGame> games, int selected)
         {
-            var version = ++coverVersion;
+            var version = Interlocked.Increment(ref coverVersion);
             var square = squareTiles && squares != null;
             var width = square ? SquareDecodeWidth : CoverDecodeWidth;
-            var covers = model.Games.Select(g => new { Game = g, Path = FullPath(g.Game.CoverImage) }).ToList();
+            var pending = games.Select((game, at) =>
+            {
+                var cover = FullPath(game.Game.CoverImage);
+                var tile = square ? squares.FileFor(game.Game.Id) : null;
+                var coverKey = CoverKey(cover, width);
+                var tileKey = CoverKey(tile, SquareDecodeWidth);
+                var cachedCover = coverCache.Get(coverKey);
+                game.Cover = cachedCover ?? game.Cover;
+                if (tileKey != null) game.Square = coverCache.Get(tileKey);
+                return new { Game = game, Cover = cover, Tile = tile, CoverKey = coverKey, TileKey = tileKey, At = at,
+                    DecodeCover = coverKey != null && cachedCover == null,
+                    DecodeTile = tileKey != null && game.Square == null };
+            }).Where(item => item.DecodeCover || item.DecodeTile).OrderBy(item => Math.Abs(item.At - selected)).ToList();
+            if (pending.Count == 0) return;
             Task.Run(() =>
             {
-                foreach (var cover in covers)
+                foreach (var item in pending)
                 {
                     if (version != Volatile.Read(ref coverVersion)) return;
-                    var art = square ? ArtLoader.Decode(squares.FileFor(cover.Game.Game.Id), SquareDecodeWidth) : null;
-                    var image = ArtLoader.Decode(cover.Path, width);
+                    var image = item.DecodeCover ? ArtLoader.Decode(item.Cover, width) : null;
+                    var art = item.DecodeTile ? ArtLoader.Decode(item.Tile, SquareDecodeWidth) : null;
                     if (image == null && art == null) continue;
                     host.Dispatcher.BeginInvoke(new Action(() =>
                     {
+                        coverCache.Add(item.CoverKey, image);
+                        coverCache.Add(item.TileKey, art);
                         if (version != coverVersion) return;
-                        if (image != null) cover.Game.Cover = image;
-                        if (art != null) cover.Game.Square = art;
+                        if (image != null) item.Game.Cover = image;
+                        if (art != null) item.Game.Square = art;
                     }), DispatcherPriority.Background);
                 }
             }).ContinueWith(t => NagiLog.Error("Home: covers failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+        }
+
+        private static string CoverKey(string path, int width)
+        {
+            if (string.IsNullOrEmpty(path) || path.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return null;
+            try
+            {
+                var file = new FileInfo(path);
+                return file.Exists ? path + "|" + file.LastWriteTimeUtc.Ticks + "|" + width : null;
+            }
+            catch (ArgumentException) { return null; }
+            catch (IOException) { return null; }
+            catch (NotSupportedException) { return null; }
+            catch (UnauthorizedAccessException) { return null; }
         }
 
         public IList<Game> ShelfGames => model.Games.Select(g => g.Game).ToList();
@@ -518,9 +556,11 @@ namespace Nagi.Core
         {
             var visibleCovers = (int)Math.Ceiling((1920 - 2 * ShelfInset + CoverGap) / Stride);
             var firstCover = Math.Max(0, Math.Min(index - 1, model.Games.Count - visibleCovers));
-            var preview = new ThemePreview(model.Selected, model.Games.Skip(firstCover), model.Tabs.ToArray(), model.EmptyMessage);
             var path = wantedArt ?? model.Art;
-            if (model.Selected != null && path != null && (!wantedArtIsCover || string.IsNullOrEmpty(settings()?.Wallpaper)))
+            var showArt = model.Selected != null && path != null && (!wantedArtIsCover || string.IsNullOrEmpty(settings()?.Wallpaper));
+            var image = showArt && !artLoadTimedOut && path == previewArtPath ? previewArt : null;
+            var preview = new ThemePreview(model.Selected, model.Games.Skip(firstCover), model.Tabs.ToArray(), model.EmptyMessage, image);
+            if (showArt && image == null)
                 _ = preview.LoadArt(path, ThemePreviewArtWidth);
             return preview;
         }
@@ -534,7 +574,7 @@ namespace Nagi.Core
                 squareTiles = current.SquareTiles;
                 ResourceWriter.Set(resources, "NagiHomeTileWidth", TileWidth);
                 foreach (var game in model.Games) game.Square = null;
-                LoadCovers();
+                LoadCovers(model.Games, index);
                 snapShelf = true;
                 SlideShelf(false);
                 snapShelf = false;
@@ -550,6 +590,7 @@ namespace Nagi.Core
             var game = model.Games.FirstOrDefault(g => g.Game.Id == id);
             var path = game == null ? null : squares.FileFor(id);
             if (path == null) return;
+            var key = CoverKey(path, SquareDecodeWidth);
             var version = coverVersion;
             Task.Run(() =>
             {
@@ -557,6 +598,7 @@ namespace Nagi.Core
                 if (art == null) return;
                 host.Dispatcher.BeginInvoke(new Action(() =>
                 {
+                    coverCache.Add(key, art);
                     if (version != coverVersion || !squareTiles) return;
                     game.Square = art;
                     FadeInSquare(game);
@@ -643,6 +685,7 @@ namespace Nagi.Core
             settle?.Stop();
             ShowArt(model.Selected);
             ShowText(model.Selected);
+            ArtworkSelected?.Invoke(model.Selected?.Game);
         }
 
         private void OnFocused(object sender, RoutedEventArgs e)
@@ -796,7 +839,16 @@ namespace Nagi.Core
         {
             foreach (var image in VisualTree.Descendants(artHost).OfType<Image>())
             {
-                if (watchedArtImages.Add(image)) ImageSourceProperty.AddValueChanged(image, (s, e) => ArtShown());
+                if (!watchedArtImages.Add(image)) continue;
+                ImageSourceProperty.AddValueChanged(image, (s, e) =>
+                {
+                    if (!artLoadTimedOut && artLoading && image.Source != null)
+                    {
+                        previewArtPath = model.Art;
+                        previewArt = image.Source;
+                    }
+                    ArtShown();
+                });
             }
         }
 
