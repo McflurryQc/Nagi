@@ -55,6 +55,34 @@ namespace Nagi.Core.Tests
             Assert.Same(chip, picked);
         }
 
+        [Fact]
+        public void SavedPresetsMatchAnExistingIdOrTheCriteriaOfABuiltIn()
+        {
+            var chips = BuiltInChips(_ => { }).ToList();
+            var custom = new FilterPreset
+            {
+                Id = Guid.NewGuid(),
+                Name = "Installed",
+                Settings = new FilterPresetSettings { IsInstalled = true, Favorite = true }
+            };
+
+            IEnumerable<string> Names(string key) => key == "LOCAllGames" ? new[] { "All games" }
+                : key == "LOCGameIsInstalledTitle" ? new[] { "Installés" } : Enumerable.Empty<string>();
+
+            Assert.Same(chips[0], LibraryFilters.FindPresetChip(chips, new FilterPreset { Name = "All games" }, Names));
+            Assert.Same(chips[1], LibraryFilters.FindPresetChip(chips, new FilterPreset
+            {
+                Name = "Installés",
+                Settings = new FilterPresetSettings { IsInstalled = true }
+            }, Names));
+            Assert.Null(LibraryFilters.FindPresetChip(chips, custom, Names));
+            Assert.Null(LibraryFilters.FindPresetChip(chips, new FilterPreset { Name = "Recently played" }, Names));
+
+            var saved = LibraryFilters.Chip(new GameTab(custom.Id.ToString(), custom.Name, custom), _ => { });
+            chips.Add(saved);
+            Assert.Same(saved, LibraryFilters.FindPresetChip(chips, custom, Names));
+        }
+
         [Theory]
         [InlineData(0, -1, 0)]
         [InlineData(0, 1, 1)]
@@ -85,7 +113,7 @@ namespace Nagi.Core.Tests
 
             Assert.Equal(new[] { "Favorites", "Favorites", "Favoris" }, LibraryFilters.NamesOf("Favorites", "Favorites", Lookup));
             Assert.Equal(new[] { "Recent" }, LibraryFilters.NamesOf("JumpBackIn", "Recent", Lookup));
-            Assert.Equal(new[] { "All" }, LibraryFilters.NamesOf("All", "All", k => null));
+            Assert.Equal(new[] { "All", "All games" }, LibraryFilters.NamesOf("All", "All", k => null));
         }
 
         [Fact]
@@ -103,7 +131,7 @@ namespace Nagi.Core.Tests
 
             Assert.Equal(new[] { "Tous", "Alle & mehr" }, words["LOCQuickFilterAllGames"]);
             Assert.Equal(new[] { "Installés" }, words["LOCGameIsInstalledTitle"]);
-            Assert.False(words.ContainsKey("LOCAllGames"));
+            Assert.Equal(new[] { "Tous" }, words["LOCAllGames"]);
         }
 
         [Fact]

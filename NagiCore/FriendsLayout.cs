@@ -8,6 +8,8 @@ namespace Nagi.Core
     {
         private const int OnlineColumns = 5;
         private const int OfflineColumns = 6;
+        private const double OnlineGap = 24;
+        private const double OfflineGap = 16;
         private readonly List<List<Cell>> rows = new List<List<Cell>>();
         private readonly List<Cell> cells = new List<Cell>();
 
@@ -33,6 +35,16 @@ namespace Nagi.Core
         {
             Pack(onlineSpans, OnlineColumns);
             Pack(Enumerable.Repeat(1, offlineCount), OfflineColumns);
+        }
+
+        internal static double OnlineWidth(double width, int span) => TileWidth(width, OnlineColumns, OnlineGap, span);
+        internal static double OfflineWidth(double width) => TileWidth(width, OfflineColumns, OfflineGap, 1);
+
+        private static double TileWidth(double width, int columns, double gap, int span)
+        {
+            // The WrapPanel includes a trailing gap. Round the column down so a row fits even with layout rounding.
+            var column = Math.Floor((width + gap) / columns);
+            return Math.Max(0, column * span - gap);
         }
 
         private void Pack(IEnumerable<int> spans, int columns)

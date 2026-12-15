@@ -201,7 +201,7 @@ namespace Nagi.Core
                 var lookup = await web(new WebAsk { Url = CheapShark + "games?steamAppID=" + appId }).ConfigureAwait(false);
                 if (!lookup.Ok) return Failed("CheapShark answered " + lookup.Status);
                 var gameId = Text(SteamWeb.At(Items(SteamWeb.Parse(lookup.Body)).FirstOrDefault(), "gameID"));
-                if (string.IsNullOrEmpty(gameId)) return new KeyValuePair<bool, ShopList>(true, null);
+                if (string.IsNullOrEmpty(gameId)) return new KeyValuePair<bool, ShopList>(true, new ShopList { Source = ShopSource.CheapShark });
                 var info = await web(new WebAsk { Url = CheapShark + "games?id=" + Uri.EscapeDataString(gameId) }).ConfigureAwait(false);
                 if (!info.Ok) return Failed("CheapShark answered " + info.Status);
                 if (shopNames == null)

@@ -305,7 +305,7 @@ namespace Nagi.Core
 
             live.GamePageVisibility = Visibility.Visible;
             live.GamePagePlayniteVisibility = Visibility.Collapsed;
-            ResourceWriter.Set(resources, "NagiGamePageDescriptionMargin", new Thickness(96, 490, 96 + AboutFactsWidth + 64, 100));
+            ResourceWriter.Set(resources, "NagiGamePageDescriptionMargin", new Thickness(96, 490, 96 + AboutFactsWidth + 64, 80));
             details.IsVisibleChanged += (s, e) =>
             {
                 if ((bool)e.NewValue) details.Dispatcher.BeginInvoke(new Action(Opened), DispatcherPriority.Loaded);

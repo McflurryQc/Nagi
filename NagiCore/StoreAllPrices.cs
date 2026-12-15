@@ -58,6 +58,7 @@ namespace Nagi.Core
         public StorePageModel Page { get; }
         public string Title => Words.Say("NagiCoreTextAllPrices");
         public string SteamPrice => Page.Price;
+        public string LoadingText => Words.Say("NagiCoreTextLoadingShopPrices");
         public StorePriceView Prices => Page.Prices;
         public ObservableCollection<ShopOfferView> Offers { get; } = new ObservableCollection<ShopOfferView>();
         public string Note { get => note; set => Set(ref note, value); }
@@ -95,7 +96,16 @@ namespace Nagi.Core
 
         public int Focus => Model == null || Model.Offers.Count == 0 ? -1 : focus;
 
-        public HintPlace HintPlace => Model?.Prices?.GgDealsUrl != null ? HintPlace.StorePricesGgDeals : HintPlace.StorePrices;
+        public HintPlace HintPlace
+        {
+            get
+            {
+                var hasGgDeals = Model?.Prices?.GgDealsUrl != null;
+                if (Model?.Offers.Count > 0)
+                    return hasGgDeals ? HintPlace.StorePricesGgDeals : HintPlace.StorePrices;
+                return hasGgDeals ? HintPlace.StorePricesEmptyGgDeals : HintPlace.StorePricesEmpty;
+            }
+        }
 
         public void Open(StorePageModel page, string country)
         {
@@ -173,6 +183,7 @@ namespace Nagi.Core
             }
 
             if (list == null) model.Note = Words.Say("NagiCoreTextTheShopListCantBeReachedRightNow");
+            else if (model.Offers.Count == 0) model.Note = Words.Say("NagiCoreTextNoShopPricesFound");
             else if (list.Source == ShopSource.CheapShark && !(shops?.HasKey == true && !shops.KeyRefused))
                 model.Note = Words.Say("NagiCoreTextPricesInUSDollarsAnIsThereAnyDealKeyNagiSettingsStoreGivesEvery");
             if (list != null)

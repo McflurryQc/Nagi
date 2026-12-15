@@ -68,9 +68,26 @@ namespace Nagi.Core.Tests
         public void EveryButtonHasAControllerInput()
         {
             var reached = Enum.GetValues(typeof(ControllerInput)).Cast<ControllerInput>().Select(ButtonGrammar.FromController);
-            var buttons = Enum.GetValues(typeof(PadButton)).Cast<PadButton>().Where(b => b != PadButton.None);
+            var buttons = Enum.GetValues(typeof(PadButton)).Cast<PadButton>().Where(b => b != PadButton.None && b != PadButton.FilterPresetsKey);
 
             Assert.Empty(buttons.Except(reached));
+        }
+
+        [Theory]
+        [InlineData(120, NagiAction.LibraryFilters)]
+        [InlineData(650, NagiAction.LibraryFilterPresets)]
+        public void LibraryStickTapAndHoldEachDeliverOneAction(double releasedAt, NagiAction wanted)
+        {
+            var actions = new List<NagiAction>();
+            var tracker = new ButtonTracker(input => { actions.Add(input.Action); return true; }, canHoldLibraryFilters: () => true);
+
+            tracker.Down(PadButton.L3, InputSource.Controller, 0);
+            tracker.Tick(620 < releasedAt ? 620 : releasedAt / 2);
+            tracker.Up(PadButton.L3, InputSource.Controller, releasedAt);
+
+            Assert.Equal(new[] { wanted }, actions);
+            Assert.Equal(PadButton.FilterPresetsKey, ButtonGrammar.FromKey(Key.P, ModifierKeys.None));
+            Assert.Equal(PadButton.None, ButtonGrammar.FromKeyWhileTyping(Key.P, ModifierKeys.None));
         }
 
         [Fact]

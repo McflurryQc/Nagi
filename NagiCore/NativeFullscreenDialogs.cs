@@ -28,7 +28,8 @@ namespace Nagi.Core
         };
         private static bool releaseNotesFontRegistered;
 
-        public static void Attach(GlassSurfaces glass, MotionPublisher motion, InputRouter input, Func<bool> gameMenuPending)
+        public static void Attach(GlassSurfaces glass, MotionPublisher motion, InputRouter input, Func<bool> gameMenuPending,
+            Action<Window> itemSelectionOpened)
         {
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler(OnWindowLoaded));
@@ -38,6 +39,8 @@ namespace Nagi.Core
                     var window = (Window)sender;
                     var type = window.GetType();
                     if (type.Namespace != WindowNamespace) return;
+
+                    if (type.Name == "SingleItemSelectionWindow") itemSelectionOpened(window);
 
                     if (type.Name == "NotificationsWindow")
                     {
@@ -244,7 +247,35 @@ namespace Nagi.Core
             Grid.SetColumn(panel, 0);
             Grid.SetColumnSpan(panel, layout.ColumnDefinitions.Count);
             StyleNotificationsHeader(panel);
+            StyleNotificationActions(window, panel);
             ShowFloatingCard(panel, glass, motion);
+        }
+
+        private static void StyleNotificationActions(Window window, Border panel)
+        {
+            var items = VisualTree.Descendants(panel).OfType<ItemsControl>().FirstOrDefault();
+            if (items == null) return;
+            var dismissStyle = window.TryFindResource("NotificationsMenuDismissButton") as Style;
+            var dismiss = dismissStyle == null ? null
+                : VisualTree.Descendants(panel).OfType<Button>().FirstOrDefault(button => ReferenceEquals(button.Style, dismissStyle));
+            if (dismiss != null)
+                dismiss.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(ItemsControl.HasItems))
+                {
+                    Source = items,
+                    Converter = new BooleanToVisibilityConverter()
+                });
+
+            items.ApplyTemplate();
+            if (!(items.Template?.FindName("NagiCloseEmptyNotifications", items) is Button close)) return;
+            close.Command = new ActionCommand(window.Close);
+            close.IsVisibleChanged += (s, e) =>
+            {
+                if (close.IsVisible) close.Focus();
+            };
+            window.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (close.IsVisible) close.Focus();
+            }), System.Windows.Threading.DispatcherPriority.Input);
         }
 
         private static void OpenAddonsUpdate(Window window, GlassSurfaces glass, MotionPublisher motion)

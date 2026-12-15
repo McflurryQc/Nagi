@@ -364,6 +364,20 @@ namespace Nagi.Core.Tests
             Assert.Equal(2, layout.Step(2, NagiAction.MoveLeft));
         }
 
+        [Theory]
+        [InlineData(1088)]
+        [InlineData(1728)]
+        [InlineData(1852.5)]
+        [InlineData(2232)]
+        public void FriendsTilesFillTheAvailableWidthWithoutWrappingEarly(double width)
+        {
+            var online = 2 * (FriendsLayout.OnlineWidth(width, 2) + 24) + FriendsLayout.OnlineWidth(width, 1);
+            var offline = 6 * (FriendsLayout.OfflineWidth(width) + 16) - 16;
+
+            Assert.InRange(width - online, 0, 5);
+            Assert.InRange(width - offline, 0, 6);
+        }
+
         [Fact]
         public void DownCrossesIntoOfflineAndUpReturnsByColumnPosition()
         {

@@ -35,6 +35,29 @@ namespace Nagi.Core.Tests
             Assert.Equal(new[] { "Shops", "Open shop", "Back" }, HintSets.For(HintPlace.StorePrices, ButtonStyle.Xbox).Select(h => h.Label));
         }
 
+        [Theory]
+        [InlineData(200, "No shop prices found for this game")]
+        [InlineData(503, "The shop list can't be reached right now")]
+        public void WithNoOffersOnlyBackIsShownAndTheNoteExplainsWhy(int status, string note)
+        {
+            OnSta(() =>
+            {
+                var shops = new StoreShops(_ => Task.FromResult(new WebAnswer(status, "[]")), () => null);
+                var screen = new StoreAllPrices(new LiveState(), shops, Dispatcher.CurrentDispatcher);
+                var page = new StorePageModel(new StoreTile(new StoreGame { AppId = 1, Name = "Hades" }, false));
+
+                screen.Open(page, "CA");
+                Assert.True(screen.Model.Loading);
+                Assert.Equal(HintPlace.StorePricesEmpty, screen.HintPlace);
+                Pump(() => !screen.Model.Loading, 3000);
+
+                Assert.Equal(note, screen.Model.Note);
+                Assert.Empty(screen.Model.Offers);
+                Assert.Equal(-1, screen.Focus);
+                Assert.Equal(new[] { "Back" }, HintSets.For(screen.HintPlace, ButtonStyle.Xbox).Select(hint => hint.Label));
+            });
+        }
+
         [Fact]
         public void DownTwiceThenAOpensTheThirdShopAndBCloses()
         {

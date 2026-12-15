@@ -26,6 +26,8 @@ namespace Nagi.Core
         private readonly ICommand toggleDetails;
         private readonly ICommand openGameMenu;
         private readonly ICommand openSearch;
+        private readonly ICommand toggleFilters;
+        private readonly ICommand selectFilterPreset;
         private readonly ICommand closeGameStatus;
         private readonly IEnumerable entries;
         private readonly object gamesView;
@@ -35,6 +37,7 @@ namespace Nagi.Core
         internal LibraryUpdate LibraryUpdate { get; }
         private FrameworkElement gameStatus;
         private bool gameMenuPending;
+        internal bool FilterPresetsPending { get; private set; }
 
         private PlayniteMain(Window window, object viewModel)
         {
@@ -47,6 +50,8 @@ namespace Nagi.Core
             toggleDetails = type.GetProperty("ToggleGameDetailsCommand")?.GetValue(viewModel, null) as ICommand;
             openGameMenu = type.GetProperty("OpenGameMenuCommand")?.GetValue(viewModel, null) as ICommand;
             openSearch = type.GetProperty("OpenSearchCommand")?.GetValue(viewModel, null) as ICommand;
+            toggleFilters = type.GetProperty("ToggleFiltersCommand")?.GetValue(viewModel, null) as ICommand;
+            selectFilterPreset = type.GetProperty("SelectFilterPresetCommand")?.GetValue(viewModel, null) as ICommand;
             closeGameStatus = type.GetProperty("CloseGameStatusCommand")?.GetValue(viewModel, null) as ICommand;
             gamesView = type.GetProperty("GamesView")?.GetValue(viewModel, null);
             entries = gamesView?.GetType().GetProperty("Items")?.GetValue(gamesView, null) as IEnumerable;
@@ -259,6 +264,32 @@ namespace Nagi.Core
                 if (openSearch?.CanExecute(null) != true) return;
                 openSearch.Execute(null);
                 SearchClosed?.Invoke();
+            }), DispatcherPriority.Background);
+        }
+
+        internal bool CanOpenFilters => toggleFilters?.CanExecute(null) == true;
+        internal bool CanOpenFilterPresets => selectFilterPreset?.CanExecute(null) == true;
+
+        internal void ToggleFilters()
+        {
+            if (CanOpenFilters) toggleFilters.Execute(null);
+        }
+
+        internal void OpenFilterPresets(Action closed)
+        {
+            if (FilterPresetsPending) return;
+            FilterPresetsPending = true;
+            window.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    if (CanOpenFilterPresets && window.IsActive) selectFilterPreset.Execute(null);
+                }
+                finally
+                {
+                    FilterPresetsPending = false;
+                    closed();
+                }
             }), DispatcherPriority.Background);
         }
 

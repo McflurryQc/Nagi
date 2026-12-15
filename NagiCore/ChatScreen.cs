@@ -546,6 +546,15 @@ namespace Nagi.Core
             if (host == null || scroll != null) return;
             scroll = VisualTree.Named<ScrollViewer>(host, ScrollName);
             if (scroll == null) return;
+            if (VisualTree.Named<ScrollViewer>(host, "NagiChatDraftScroll") is ScrollViewer draft)
+            {
+                draft.ScrollChanged += (s, e) =>
+                {
+                    if (e.ExtentHeightChange != 0 || e.ViewportHeightChange != 0)
+                        draft.ScrollToEnd();
+                };
+                draft.ScrollToEnd();
+            }
             scroll.ScrollChanged += (s, e) =>
             {
                 if (e.ExtentHeightChange != 0 || e.ViewportHeightChange != 0)

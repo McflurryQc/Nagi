@@ -752,10 +752,21 @@ namespace Nagi.Core
             model.ConfirmRemove.IsFocused = model.Confirming && confirmIndex == 1;
             if (IsOpen)
             {
-                if (model.Step == ProfileStep.Picker) backdropPreview?.Select(FocusedTile?.Profile?.Id ?? keeper.SignedIn?.Id);
+                if (model.Step == ProfileStep.Picker)
+                {
+                    backdropPreview?.Select(FocusedTile?.Profile?.Id ?? keeper.SignedIn?.Id);
+                    host.Dispatcher.BeginInvoke(new Action(ShowFocusedProfile), DispatcherPriority.Loaded);
+                }
                 else backdropPreview?.Reset();
                 FocusMoved?.Invoke();
             }
+        }
+
+        private void ShowFocusedProfile()
+        {
+            if (!IsOpen || model.Step != ProfileStep.Picker) return;
+            var list = VisualTree.Named<ItemsControl>(host, "NagiProfileTiles");
+            (list?.ItemContainerGenerator.ContainerFromIndex(tileIndex) as FrameworkElement)?.BringIntoView();
         }
 
         private void ShowFocusedAvatar()

@@ -130,14 +130,15 @@ namespace Nagi.Core
         // Playnite's tile panel has no BringIndexIntoView, so ListBox.ScrollIntoView does nothing for a game far away, and its
         // ScrollToItem puts the row flush with the top. Playnite's own moves keep the offset a whole number of rows, a quarter
         // row showing above the first; a game out of view is brought in the same way, and focus waits for its cover.
-        public static void Bring(ListBox list, object item)
+        public static void Bring(ListBox list, object item, bool first = false)
         {
             var request = Requests.GetValue(list, _ => new BringRequest());
             var ticket = ++request.Ticket;
             list.SelectedItem = item;
             var panel = VisualTree.Descendants(list).OfType<VirtualizingPanel>().FirstOrDefault();
             var itemRect = panel?.GetType().GetMethod("GetItemRect", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance, null, new[] { typeof(int) }, null);
-            if (panel is IScrollInfo scroll && itemRect?.Invoke(panel, new object[] { list.Items.IndexOf(item) }) is Rect rect && rect.Height > 0)
+            if (first && panel is IScrollInfo start) start.SetVerticalOffset(0);
+            else if (panel is IScrollInfo scroll && itemRect?.Invoke(panel, new object[] { list.Items.IndexOf(item) }) is Rect rect && rect.Height > 0)
             {
                 if (rect.Top < scroll.VerticalOffset || rect.Bottom > scroll.VerticalOffset + scroll.ViewportHeight)
                     scroll.SetVerticalOffset(rect.Top - rect.Height * QuarterRow);

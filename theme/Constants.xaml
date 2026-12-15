@@ -29,7 +29,7 @@
     <SolidColorBrush x:Key="OverlayBrush" Color="{DynamicResource NagiScrimSoftColor}" />
     <SolidColorBrush x:Key="CheckBoxCheckMarkBkBrush" Color="{DynamicResource NagiBackgroundColor}" />
 
-    <sys:Double x:Key="FilterPanelWidth">300</sys:Double>
+    <sys:Double x:Key="FilterPanelWidth">376</sys:Double>
     
     <GridLength x:Key="ProgressWindowWidth">640</GridLength>
     
