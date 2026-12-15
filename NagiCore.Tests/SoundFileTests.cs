@@ -10,20 +10,21 @@ namespace Nagi.Core.Tests
         private static string PathOf(string name) => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Audio", name);
 
         [Fact]
-        public void TheThemeShipsNagisFiveSoundsAndNoMusic()
+        public void TheThemeShipsNagisFiveSoundsAndASilentBackgroundTrack()
         {
             var names = Directory.GetFiles(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Audio")).Select(Path.GetFileName).OrderBy(n => n);
 
-            Assert.Equal(new[] { "activation.wav", "back.wav", "navigation.wav", "panel.wav", "startup.wav" }, names);
+            Assert.Equal(new[] { "activation.wav", "back.wav", "background.wav", "navigation.wav", "panel.wav", "startup.wav" }, names);
         }
 
         [Theory]
-        [InlineData("navigation.wav", 60)]
-        [InlineData("activation.wav", 160)]
-        [InlineData("back.wav", 160)]
-        [InlineData("panel.wav", 260)]
-        [InlineData("startup.wav", 1700)]
-        public void SoundsAreShortQuietPcm(string name, int milliseconds)
+        [InlineData("navigation.wav", 60, false)]
+        [InlineData("activation.wav", 160, false)]
+        [InlineData("back.wav", 160, false)]
+        [InlineData("panel.wav", 260, false)]
+        [InlineData("startup.wav", 1700, false)]
+        [InlineData("background.wav", 1000, true)]
+        public void AudioFilesAreShortPcmAtTheExpectedLevel(string name, int milliseconds, bool silent)
         {
             using (var reader = new BinaryReader(File.OpenRead(PathOf(name))))
             {
@@ -43,7 +44,8 @@ namespace Nagi.Core.Tests
 
                 var peak = 0;
                 for (var i = 0; i < samples; i++) peak = Math.Max(peak, Math.Abs((int)reader.ReadInt16()));
-                Assert.InRange(peak, 1, 32767 / 2 + 1);
+                if (silent) Assert.Equal(0, peak);
+                else Assert.InRange(peak, 1, 32767 / 2 + 1);
             }
         }
     }
