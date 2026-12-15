@@ -268,6 +268,13 @@ namespace Nagi.Core
         internal bool CanHoldView => InGrid && !model.SortOpen && !FiltersOpen;
         internal bool CanOpenFilters => InGrid && !model.SortOpen && playnite?.CanOpenFilters == true;
         internal bool FiltersOpen => filterPanels?.Any(panel => panel.IsVisible) == true;
+
+        internal Guid? CoverAt(DependencyObject element)
+        {
+            if (list?.IsVisible != true || FiltersOpen || model.SortOpen) return null;
+            if (!(ItemsControl.ContainerFromElement(list, element) is ListBoxItem cover) || !cover.IsVisible) return null;
+            return LibraryFocus.IdOf(list.ItemContainerGenerator.ItemFromContainer(cover)) is Guid id ? id : (Guid?)null;
+        }
         internal event Action NativeFiltersChanged;
 
         internal bool InSortOrRail => model.SortOpen || InRail;

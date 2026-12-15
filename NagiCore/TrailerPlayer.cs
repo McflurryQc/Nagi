@@ -82,7 +82,7 @@ namespace Nagi.Core
         private static readonly TimeSpan StreamOpenLimit = TimeSpan.FromSeconds(20);
 
         private readonly LiveState live;
-        private readonly MusicHold music;
+        private readonly Action silenceMusic;
         private readonly Func<ButtonStyle?> style;
         private readonly string streamProfileFolder;
         private DispatcherTimer clock;
@@ -99,10 +99,10 @@ namespace Nagi.Core
         private bool opened;
         private bool paused;
 
-        public TrailerPlayer(LiveState live, MusicHold music, Func<ButtonStyle?> style, string streamProfileFolder)
+        public TrailerPlayer(LiveState live, Action silenceMusic, Func<ButtonStyle?> style, string streamProfileFolder)
         {
             this.live = live;
-            this.music = music;
+            this.silenceMusic = silenceMusic;
             this.style = style;
             this.streamProfileFolder = streamProfileFolder;
             live.TrailerVisibility = Visibility.Collapsed;
@@ -155,6 +155,7 @@ namespace Nagi.Core
             host.Content = model;
             live.TrailerVisibility = Visibility.Visible;
             IsOpen = true;
+            silenceMusic();
             host.UpdateLayout();
             if (streamUri != null)
             {
@@ -173,7 +174,6 @@ namespace Nagi.Core
             video.MediaOpened += OnOpened;
             video.MediaEnded += OnEnded;
             video.MediaFailed += OnFailed;
-            music.Hold(true);
             NagiLog.Info($"Trailer: {gameName} from {file}");
             try
             {
@@ -204,7 +204,6 @@ namespace Nagi.Core
                 stream.Opened += MediaOpened;
                 stream.Ended += () => Close("the trailer ended");
                 stream.Failed += Fail;
-                music.Hold(true);
                 NagiLog.Info($"Trailer: {gameName} from {uri}");
                 StartClock(StreamOpenLimit);
                 _ = stream.Open(uri);
@@ -283,7 +282,6 @@ namespace Nagi.Core
             host.Content = null;
             model = null;
             live.TrailerVisibility = Visibility.Collapsed;
-            music.Hold(false);
             NagiLog.Info("Trailer: closed, " + reason);
             var then = closed;
             closed = null;

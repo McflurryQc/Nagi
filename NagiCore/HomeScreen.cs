@@ -654,7 +654,17 @@ namespace Nagi.Core
             if (focused >= 0 && focused != index) Select(focused, false);
         }
 
-        private ItemsControl Shelf => VisualTree.Named<ItemsControl>(host, ShelfName);
+        private ItemsControl shelf;
+        private ItemsControl Shelf => shelf ?? (shelf = VisualTree.Named<ItemsControl>(host, ShelfName));
+
+        internal Guid? CoverAt(DependencyObject element)
+        {
+            if (!VisualTree.IsInside(host, element)) return null;
+            var control = Shelf;
+            var container = control == null ? null : ItemsControl.ContainerFromElement(control, element);
+            return container is FrameworkElement cover && cover.IsVisible && cover.DataContext is HomeGame game
+                ? game.Game.Id : (Guid?)null;
+        }
 
         private void FocusCover(int at)
         {

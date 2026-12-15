@@ -77,9 +77,9 @@ namespace Nagi.Core
             new SettingRow(label, description, RowKind.Choice, s => get((NagiSettings)s), (s, v) => set((NagiSettings)s, (T)v)) { Options = options };
 
         public static SettingRow Slider(string label, string description, Func<NagiSettings, int> get, Action<NagiSettings, int> set,
-            int min, int max, int step, string unit) =>
+            int min, int max, int step, Func<int, string> format) =>
             new SettingRow(label, description, RowKind.Slider, s => get((NagiSettings)s), (s, v) => set((NagiSettings)s, (int)v))
-            { Min = min, Max = max, Step = step, Unit = unit };
+            { Min = min, Max = max, Step = step, sliderText = format };
 
         public static SettingRow PaletteChoice(IEnumerable<Palette> palettes)
         {
@@ -154,7 +154,7 @@ namespace Nagi.Core
 
         public int Step { get; private set; } = 1;
 
-        public string Unit { get; private set; } = "";
+        private Func<int, string> sliderText;
 
         public bool IsSwitch => Kind == RowKind.Switch;
 
@@ -296,8 +296,10 @@ namespace Nagi.Core
                 case RowKind.Info:
                 case RowKind.Action:
                     return Words.Say(now as string);
+                case RowKind.Slider:
+                    return sliderText((int)now);
                 default:
-                    return Convert.ToString(now, CultureInfo.InvariantCulture) + Unit;
+                    return Convert.ToString(now, CultureInfo.InvariantCulture);
             }
         }
 
@@ -409,7 +411,7 @@ namespace Nagi.Core
                     SettingRow.PaletteChoice(palettes),
                     SettingRow.Choice("NagiCoreTextAccent", "NagiCoreTextAccentDescription", s => s.Accent, (s, v) => s.Accent = v, Accents),
                     SettingRow.Slider("NagiCoreTextCorners", "NagiCoreTextCornersDescription", s => s.Corners, (s, v) => s.Corners = v,
-                        NagiSettings.MinCorners, NagiSettings.MaxCorners, 2, " px"),
+                        NagiSettings.MinCorners, NagiSettings.MaxCorners, 2, v => v.ToString(CultureInfo.InvariantCulture) + " px"),
                     SettingRow.Choice("NagiCoreTextMotion", "NagiCoreTextMotionDescription", s => s.Motion, (s, v) => s.Motion = v,
                         Options<MotionStyle>("NagiCoreTextFluid", "NagiCoreTextCalm", "NagiCoreTextSnappy", "NagiCoreTextReduced")),
                     SettingRow.Switch("NagiCoreTextPerformanceMode", "NagiCoreTextPerformanceModeDescription",
@@ -483,7 +485,10 @@ namespace Nagi.Core
                         new SettingOption(ButtonStyle.Nintendo, "NagiCoreTextNintendo"))),
                 new SettingsGroup("NagiCoreTextSound",
                     SettingRow.Switch("NagiCoreTextInterfaceSounds", "NagiCoreTextInterfaceSoundsDescription", s => s.InterfaceSounds, (s, v) => s.InterfaceSounds = v),
-                    SettingRow.Switch("NagiCoreTextStartUpSound", "NagiCoreTextStartUpSoundDescription", s => s.StartupSound, (s, v) => s.StartupSound = v)),
+                    SettingRow.Switch("NagiCoreTextStartUpSound", "NagiCoreTextStartUpSoundDescription", s => s.StartupSound, (s, v) => s.StartupSound = v),
+                    SettingRow.Switch("NagiCoreTextGameMusic", "NagiCoreTextGameMusicDescription", s => s.GameMusic, (s, v) => s.GameMusic = v),
+                    SettingRow.Slider("NagiCoreTextGameMusicVolume", "NagiCoreTextGameMusicVolumeDescription", s => s.GameMusicVolume, (s, v) => s.GameMusicVolume = v,
+                        0, 100, 5, v => Words.Say("NagiCoreTextPercent", v))),
                 new SettingsGroup("NagiCoreTextAbout",
                     SettingRow.Link("NagiCoreTextRepository", "NagiCoreTextRepositoryDescription", RepositoryUrl))
                 {

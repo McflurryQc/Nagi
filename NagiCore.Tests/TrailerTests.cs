@@ -49,29 +49,5 @@ namespace Nagi.Core.Tests
             Assert.Equal(new[] { "Resume", "10 s", "Back" }, HintSets.For(HintPlace.TrailerPaused, ButtonStyle.Xbox).Select(h => h.English));
             Assert.Equal(new[] { "Back" }, HintSets.For(HintPlace.TrailerFailed, ButtonStyle.Xbox).Select(h => h.English));
         }
-
-        private sealed class Settings
-        {
-            public bool VideoIsPlaying { get; set; }
-        }
-
-        private sealed class Inner
-        {
-            private readonly Settings settings = new Settings();
-        }
-
-        private sealed class Plugin
-        {
-            private readonly string name = "UniPlaySong";
-            private readonly Inner inner = new Inner();
-        }
-
-        [Fact]
-        public void TheMusicFlagIsFoundInsideTheAddOn()
-        {
-            Assert.IsType<Settings>(MusicHold.WithFlag(new Plugin(), 3));
-            Assert.Null(MusicHold.WithFlag(new Plugin(), 1));
-            Assert.Null(MusicHold.WithFlag(new object(), 3));
-        }
     }
 }

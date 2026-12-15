@@ -130,6 +130,33 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void MusicPreferencesFollowTheProfileAndKeepVolumeInRange()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{}");
+            var other = Path.Combine(folder, "other.json");
+            File.WriteAllText(other, "{\"GameMusicVolume\":130}");
+            var store = NewStore();
+            Assert.True(store.Current.GameMusic);
+            Assert.Equal(50, store.Current.GameMusicVolume);
+
+            store.Update(settings =>
+            {
+                settings.GameMusic = false;
+                settings.GameMusicVolume = 35;
+            });
+            store.SwitchTo(other);
+            Assert.True(store.Current.GameMusic);
+            Assert.Equal(100, store.Current.GameMusicVolume);
+            store.Update(settings => settings.GameMusicVolume = -10);
+            Assert.Equal(0, store.Current.GameMusicVolume);
+
+            store.SwitchTo(FilePath);
+            Assert.False(store.Current.GameMusic);
+            Assert.Equal(35, store.Current.GameMusicVolume);
+        }
+
+        [Fact]
         public void FullScreenGameArtSwitchUsesTheProfileAndDefaultsToOffInOlderFiles()
         {
             Directory.CreateDirectory(folder);
