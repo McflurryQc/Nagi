@@ -341,7 +341,7 @@ namespace Nagi.Core
             Notify(nameof(Rows));
         }
 
-        // Only the About group has this; the theme shows the mark, wordmark, version and thanks around its rows.
+        // Only the About group has this; the theme shows the mark, wordmark and version above its rows.
         public AboutInfo About { get; set; }
 
         public ICommand Pick { get; set; }
@@ -361,17 +361,12 @@ namespace Nagi.Core
 
     public sealed class AboutInfo
     {
-        private readonly string thanks;
-
-        public AboutInfo(string version, string thanks)
+        public AboutInfo(string version)
         {
             Version = version;
-            this.thanks = thanks;
         }
 
         public string Version { get; }
-
-        public string Thanks => Words.Say(thanks);
     }
 
     // The settings screen's groups and rows. Rows whose effect belongs to a later screen (shelves, Library, HowLongToBeat)
@@ -389,8 +384,6 @@ namespace Nagi.Core
         };
 
         public const string RepositoryUrl = "https://github.com/McflurryQc/Nagi";
-
-        private const string Thanks = "NagiCoreTextAboutCredits";
 
         private const string SquareTilesNeedAKeyKey = "NagiCoreTextSquareArtKeyRequired";
         public static string SquareTilesNeedAKey => Words.English(SquareTilesNeedAKeyKey);
@@ -492,7 +485,7 @@ namespace Nagi.Core
                 new SettingsGroup("NagiCoreTextAbout",
                     SettingRow.Link("NagiCoreTextRepository", "NagiCoreTextRepositoryDescription", RepositoryUrl))
                 {
-                    About = new AboutInfo(Words.Say("NagiCoreTextVersion0", version), Thanks)
+                    About = new AboutInfo(Words.Say("NagiCoreTextVersion0", version))
                 }
             };
         }

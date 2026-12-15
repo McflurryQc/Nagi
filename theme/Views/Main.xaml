@@ -977,19 +977,6 @@
                               </DataTemplate>
                           </ItemsControl.ItemTemplate>
                       </ItemsControl>
-
-                      <ContentControl Content="{Binding Group.About}" Style="{StaticResource NagiAboutPartStyle}">
-                          <ContentControl.ContentTemplate>
-                              <DataTemplate>
-                                  <StackPanel Margin="24,24,0,0" MaxWidth="900" HorizontalAlignment="Left">
-                                      <TextBlock Text="{DynamicResource NagiSayThanks}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
-                                                 Foreground="{DynamicResource NagiInkBrush}" />
-                                      <TextBlock Text="{Binding Thanks}" Style="{DynamicResource NagiBodyText}" FontWeight="Regular" Foreground="{DynamicResource NagiMutedInkBrush}"
-                                                 TextWrapping="Wrap" LineHeight="28" Margin="0,8,0,0" />
-                                  </StackPanel>
-                              </DataTemplate>
-                          </ContentControl.ContentTemplate>
-                      </ContentControl>
                     </StackPanel>
                     </ScrollViewer>
                 </Grid>

@@ -50,7 +50,6 @@
     <sys:String x:Key="NagiCoreText1GamePlayedInTheLast30Days">1 jeu joué au cours des 30 derniers jours</sys:String>
     <sys:String x:Key="NagiCoreText1WishlistGameOnSale">1 jeu de votre liste de souhaits en solde</sys:String>
     <sys:String x:Key="NagiCoreTextAbout">À propos</sys:String>
-    <sys:String x:Key="NagiCoreTextAboutCredits">Playnite de Josef Nemec, où vit Nagi. Selene de Matthew Silva, qui a montré la voie. Manrope pour les lettres, Lucide et Simple Icons pour les icônes, et les personnes derrière Catppuccin, Tokyo Night, Nord, Gruvbox, Rosé Pine, Kanagawa et Everforest pour les palettes.</sys:String>
     <sys:String x:Key="NagiCoreTextAboutHoursToGoal">≈ {0} h pour {1}</sys:String>
     <sys:String x:Key="NagiCoreTextAccent">Accent</sys:String>
     <sys:String x:Key="NagiCoreTextAccentDescription">La couleur des contours de focus et des surlignages.</sys:String>
