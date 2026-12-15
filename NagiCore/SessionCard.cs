@@ -111,7 +111,7 @@ namespace Nagi.Core
         public const string HostName = "NagiSessionCardHost";
         public const string PanelName = "NagiSessionCardPanel";
 
-        private const double RiseDistance = 24;
+        private const double SlideDistance = 24;
         private static readonly TimeSpan AutoClose = TimeSpan.FromSeconds(8);
         private static readonly TimeSpan FrontWait = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan FrontCheck = TimeSpan.FromMilliseconds(250);
@@ -356,7 +356,7 @@ namespace Nagi.Core
         private void Animate(bool opening)
         {
             var profile = motion.Profile;
-            var fade = motion.Paced(new DoubleAnimation(opening ? 0 : 1, opening ? 1 : 0, opening ? profile.Scene : profile.Focus) { EasingFunction = motion.MoveEase });
+            var fade = motion.Paced(new DoubleAnimation(opening ? 0 : host.Opacity, opening ? 1 : 0, opening ? profile.Move : profile.Focus) { EasingFunction = motion.MoveEase });
             if (!opening)
             {
                 fade.Completed += (s, e) =>
@@ -372,7 +372,7 @@ namespace Nagi.Core
                 if (!(VisualTree.Named<FrameworkElement>(host, PanelName) is FrameworkElement panel)) return;
                 var shift = new TranslateTransform();
                 panel.RenderTransform = shift;
-                shift.BeginAnimation(TranslateTransform.YProperty, motion.Paced(new DoubleAnimation(RiseDistance, 0, profile.Scene) { EasingFunction = motion.MoveEase }));
+                shift.BeginAnimation(TranslateTransform.XProperty, motion.Paced(new DoubleAnimation(SlideDistance, 0, profile.Move) { EasingFunction = motion.MoveEase }));
             }), DispatcherPriority.Loaded);
         }
     }
