@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Web.Script.Serialization;
 using System.Windows.Input;
 using Playnite.SDK;
 using Playnite.SDK.Models;
@@ -159,7 +160,7 @@ namespace Nagi.Core
 
         private static readonly Dictionary<string, string[]> PlayniteKeys = new Dictionary<string, string[]>
         {
-            { "All", new[] { "LOCQuickFilterAllGames", "LOCAll" } },
+            { "All", new[] { "LOCQuickFilterAllGames", "LOCAll", "LOCAllGames" } },
             { "JumpBackIn", new[] { "LOCQuickFilterRecentlyPlayed" } },
             { "Installed", new[] { "LOCGameIsInstalledTitle" } },
             { "Favorites", new[] { "LOCQuickFilterFavorites", "LOCGameFavoriteTitle" } },
@@ -173,6 +174,7 @@ namespace Nagi.Core
         public static IEnumerable<string> NamesOf(string key, string label, Func<string, IEnumerable<string>> playniteWords)
         {
             yield return label;
+            if (key == "All") yield return "All games";
             if (!PlayniteKeys.TryGetValue(key, out var keys)) yield break;
             foreach (var resource in keys)
             {
@@ -202,5 +204,20 @@ namespace Nagi.Core
         }
 
         public static int Step(int current, int count, int by) => Math.Max(0, Math.Min(count - 1, current + by));
+
+        internal static FilterChip FindPresetChip(IEnumerable<FilterChip> chips, FilterPreset preset, Func<string, IEnumerable<string>> playniteWords)
+        {
+            if (preset == null) return null;
+            var saved = chips.FirstOrDefault(chip => chip.Preset.Id != Guid.Empty && chip.Preset.Id == preset.Id);
+            if (saved != null) return saved;
+
+            // Sort-only presets can have the same criteria as All. Check the built-in name as well.
+            var serializer = new JavaScriptSerializer();
+            var criteria = serializer.Serialize(preset.Settings ?? new FilterPresetSettings());
+            return chips.FirstOrDefault(chip => chip.Preset.Id == Guid.Empty
+                && NamesOf(chip.Key, chip.Preset.Name, playniteWords).Concat(new[] { chip.Label })
+                    .Any(name => string.Equals(name?.Trim(), preset.Name?.Trim(), StringComparison.InvariantCultureIgnoreCase))
+                && serializer.Serialize(chip.Preset.Settings) == criteria);
+        }
     }
 }

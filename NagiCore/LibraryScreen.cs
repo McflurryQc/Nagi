@@ -148,7 +148,7 @@ namespace Nagi.Core
         private const string SortLabelName = "NagiLibrarySortLabel";
         private const string TilePanelType = "FullscreenTilePanel";
         private const double Edge = 96;
-        private const double ListTop = 196;
+        private const double ListTop = 232;
         private const double FadeLength = 24;
         private static readonly TimeSpan SettleDelay = TimeSpan.FromMilliseconds(150);
 
@@ -165,6 +165,7 @@ namespace Nagi.Core
         private DispatcherTimer recount;
         private List<FilterChip> chips;
         private FilterChip currentChip;
+        private FilterChip quickPresetChip;
         private TabSource tabSource;
         private Guid shownId;
         private Guid wantedId;
@@ -174,6 +175,11 @@ namespace Nagi.Core
         private int shapedColumns;
         private double appliedOutset;
         private bool awaitingLayout;
+        private FrameworkElement[] filterPanels;
+        private bool filtersWereOpen;
+        private bool nativeFiltersChanged;
+        private bool quickPresetConfirmed;
+        private bool firstResultQueued;
 
         public LibraryScreen(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, Func<NagiSettings> settings)
         {
@@ -198,6 +204,14 @@ namespace Nagi.Core
             }
 
             host.Content = model;
+            filterPanels = new[] { "PART_ElemFilters", "PART_ElemFiltersAdditional", "PART_ContentFilterItems" }
+                .Select(name => VisualTree.Named<FrameworkElement>(window, name)).Where(panel => panel != null).ToArray();
+            foreach (var panel in filterPanels) panel.IsVisibleChanged += (s, e) =>
+                list.Dispatcher.BeginInvoke(new Action(FiltersVisibilityChanged), DispatcherPriority.Loaded);
+            ((System.Collections.Specialized.INotifyCollectionChanged)list.Items).CollectionChanged += (s, e) =>
+            {
+                if (FiltersOpen) nativeFiltersChanged = true;
+            };
             ResourceWriter.Set(resources, "NagiLibraryListMargin", ListMargin(0, 0));
             ResourceWriter.Set(resources, "NagiPlayniteFiltersVisibility", Visibility.Collapsed);
             settle = new DispatcherTimer(DispatcherPriority.Normal, list.Dispatcher) { Interval = SettleDelay };
@@ -209,7 +223,8 @@ namespace Nagi.Core
             api.Database.Games.ItemUpdated += (s, e) => QueueRecount();
             BuildChips(settings().TabSource);
             var active = api.MainView.GetActiveFilterPreset();
-            SelectChip(chips.FirstOrDefault(c => active != Guid.Empty && c.Preset.Id == active) ?? chips[0]);
+            var savedPreset = active == Guid.Empty ? null : api.Database.FilterPresets.Get(active);
+            SelectChip(ChipForPreset(savedPreset) ?? chips[0]);
             CountChips();
             NagiLog.Info($"Library: chips {string.Join(", ", model.Chips.Select(c => c.Text))}; opening on {currentChip.Label}");
             BuildSorts();
@@ -250,7 +265,10 @@ namespace Nagi.Core
 
         private bool InGrid => list != null && Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(list, focused);
 
-        internal bool CanHoldView => InGrid && !model.SortOpen;
+        internal bool CanHoldView => InGrid && !model.SortOpen && !FiltersOpen;
+        internal bool CanOpenFilters => InGrid && !model.SortOpen && playnite?.CanOpenFilters == true;
+        internal bool FiltersOpen => filterPanels?.Any(panel => panel.IsVisible) == true;
+        internal event Action NativeFiltersChanged;
 
         internal bool InSortOrRail => model.SortOpen || InRail;
 
@@ -261,7 +279,8 @@ namespace Nagi.Core
         public bool AtTop => !model.SortOpen && (InSortLabel || InGrid && (list.Items.Count == 0 || InFirstRow()));
 
         public HintPlace HintPlace =>
-            model.SortOpen || InSortLabel ? HintPlace.LibrarySort
+            FiltersOpen ? HintPlace.LibraryFilters
+            : model.SortOpen || InSortLabel ? HintPlace.LibrarySort
             : InRail ? HintPlace.LibraryRail
             : list.Items.Count > 0 ? HintPlace.Library : HintPlace.LibraryEmpty;
 
@@ -282,15 +301,30 @@ namespace Nagi.Core
             if (!InGrid) return false;
             switch (input.Action)
             {
+                case NagiAction.LibraryFilters:
+                case NagiAction.JumpToFirst:
+                    if (!CanOpenFilters) return false;
+                    if (input.Kind == InputKind.Press) playnite.ToggleFilters();
+                    return true;
+                case NagiAction.LibraryFilterPresets:
+                    if (playnite?.CanOpenFilterPresets != true || !api.Database.FilterPresets.Any()) return true;
+                    if (input.Kind == InputKind.Press)
+                    {
+                        var active = api.MainView.GetActiveFilterPreset();
+                        quickPresetConfirmed = false;
+                        playnite.OpenFilterPresets(() =>
+                        {
+                            var selected = api.MainView.GetActiveFilterPreset();
+                            RestoreAfterNativeFilters(quickPresetConfirmed || selected != active);
+                        });
+                    }
+                    return true;
                 case NagiAction.PreviousTab:
                 case NagiAction.NextTab:
                     if (input.Kind == InputKind.Press) StepChip(input.Action == NagiAction.NextTab ? 1 : -1);
                     return true;
                 case NagiAction.LetterJump:
                     if (input.Kind == InputKind.Press) EnterRail();
-                    return true;
-                case NagiAction.JumpToFirst:
-                    if (input.Kind == InputKind.Press && list.Items.Count > 0) LibraryFocus.Bring(list, list.Items[0]);
                     return true;
                 case NagiAction.SortFilter:
                     if (input.Kind == InputKind.Press) OpenSort();
@@ -306,13 +340,71 @@ namespace Nagi.Core
             return false;
         }
 
+        private void FiltersVisibilityChanged()
+        {
+            var open = FiltersOpen;
+            if (open == filtersWereOpen) return;
+            filtersWereOpen = open;
+            if (open)
+            {
+                nativeFiltersChanged = false;
+                NativeFiltersChanged?.Invoke();
+            }
+            else RestoreAfterNativeFilters(nativeFiltersChanged);
+        }
+
+        internal void CloseNativeFilters()
+        {
+            if (FiltersOpen) playnite.ToggleFilters();
+        }
+
+        internal void ObserveFilterPresetDialog(Window dialog)
+        {
+            if (playnite?.FilterPresetsPending != true) return;
+            // Applying the current preset can leave both its ID and the results unchanged.
+            dialog.Closing += (s, e) => quickPresetConfirmed = dialog.DialogResult == true;
+        }
+
+        internal void BackFromNativeFilters()
+        {
+            var openPanel = filterPanels.FirstOrDefault(panel => panel.IsVisible);
+            var dropDown = openPanel == null ? null
+                : VisualTree.Descendants(openPanel).OfType<ComboBox>().FirstOrDefault(combo => combo.IsDropDownOpen);
+            if (dropDown != null)
+            {
+                dropDown.IsDropDownOpen = false;
+                dropDown.Focus();
+            }
+            else if (openPanel != null && openPanel.Name != "PART_ElemFilters"
+                && VisualTree.Named<ButtonBase>(openPanel, "PART_ButtonBack") is ButtonBase back
+                && back.Command?.CanExecute(back.CommandParameter) == true)
+                back.Command.Execute(back.CommandParameter);
+            else CloseNativeFilters();
+        }
+
+        private void RestoreAfterNativeFilters(bool changed)
+        {
+            if (changed)
+            {
+                var active = api.MainView.GetActiveFilterPreset();
+                var matching = active == Guid.Empty ? null : ChipForPreset(api.Database.FilterPresets.Get(active));
+                SelectChip(matching);
+                hltbSorted = false;
+                ShowSort();
+                ShowChip();
+                QueueFirstResult();
+            }
+            else if (list.IsVisible && Window.GetWindow(list)?.IsActive == true) FocusGrid();
+            NativeFiltersChanged?.Invoke();
+        }
+
         private void StepChip(int by)
         {
             var at = model.Chips.IndexOf(currentChip);
-            var next = LibraryFilters.Step(at, model.Chips.Count, by);
+            var next = quickPresetChip != null && currentChip == quickPresetChip && by > 0
+                ? 0 : LibraryFilters.Step(at, model.Chips.Count, by);
             if (next == at) return;
             Pick(model.Chips[next]);
-            FocusGrid();
         }
 
         // Playnite's game menu is a modal window; when it closes Playnite's list focuses another cover, so the game's own
@@ -330,14 +422,24 @@ namespace Nagi.Core
 
         public void Apply(NagiSettings current)
         {
-            if (currentChip == null) return;
+            if (list == null || chips == null) return;
             if (current.TabSource != tabSource)
             {
-                var key = currentChip.Key;
+                var key = currentChip?.Key;
                 BuildChips(current.TabSource);
-                SelectChip(chips.FirstOrDefault(c => c.Key == key) ?? chips[0]);
+                var matching = chips.FirstOrDefault(c => c.Key == key);
+                if (quickPresetChip != null)
+                {
+                    matching = LibraryFilters.FindPresetChip(chips, quickPresetChip.Preset, PlayniteWords.For(api));
+                    if (matching == null)
+                    {
+                        matching = quickPresetChip;
+                        chips.Add(matching);
+                    }
+                }
+                SelectChip(matching ?? (key == null ? null : chips[0]));
                 CountChips();
-                if (currentChip.Key != key) ApplyFilter(currentChip);
+                if (key != null && matching == null) ApplyFilter(currentChip, first: true);
                 else ShowChip();
             }
 
@@ -352,22 +454,44 @@ namespace Nagi.Core
             model.Chips.Clear();
         }
 
+        private FilterChip ChipForPreset(FilterPreset preset)
+        {
+            if (preset == null) return null;
+            var matching = LibraryFilters.FindPresetChip(chips, preset, PlayniteWords.For(api));
+            if (matching != null) return matching;
+
+            RemoveQuickPresetChip();
+            quickPresetChip = LibraryFilters.Chip(new GameTab(preset.Id.ToString(), preset.Name, preset), Pick);
+            quickPresetChip.Count = Count(quickPresetChip);
+            chips.Add(quickPresetChip);
+            return quickPresetChip;
+        }
+
         private void SelectChip(FilterChip chip)
         {
             if (currentChip != null) currentChip.IsCurrent = false;
+            if (chip != quickPresetChip) RemoveQuickPresetChip();
             currentChip = chip;
-            currentChip.IsCurrent = true;
+            if (currentChip != null) currentChip.IsCurrent = true;
             UpdateVisibleChips();
+        }
+
+        private void RemoveQuickPresetChip()
+        {
+            if (quickPresetChip == null) return;
+            chips.Remove(quickPresetChip);
+            model.Chips.Remove(quickPresetChip);
+            quickPresetChip = null;
         }
 
         private void Pick(FilterChip chip)
         {
             if (!model.Chips.Contains(chip)) return;
             SelectChip(chip);
-            ApplyFilter(chip);
+            ApplyFilter(chip, first: true);
         }
 
-        private void ApplyFilter(FilterChip chip)
+        private void ApplyFilter(FilterChip chip, bool first = false)
         {
             try
             {
@@ -382,14 +506,17 @@ namespace Nagi.Core
             if (hltbSorted) ApplyHltbOrder();
             ShowSort();
             ShowChip();
-            RefreshResults();
+            if (first) QueueFirstResult();
+            else RefreshResults();
             NagiLog.Info($"Library: filter {chip.Label}, {list.Items.Count} games");
         }
 
-        private void RefreshResults()
+        private void RefreshResults(bool first = false)
         {
             var count = list.Items.Count;
-            model.EmptyMessage = count == 0 ? currentChip.EmptyMessage : null;
+            model.EmptyMessage = count == 0
+                ? (currentChip?.EmptyMessage ?? Words.Say("NagiCoreTextNothingMatchesThisFilter"))
+                : null;
             if (count == 0)
             {
                 settle.Stop();
@@ -399,7 +526,7 @@ namespace Nagi.Core
                     ShowText(null);
                 }
             }
-            else Want(LibraryFocus.Pick(list.Items.Cast<object>(), shownId), true);
+            else Want(first ? list.Items[0] : LibraryFocus.Pick(list.Items.Cast<object>(), shownId), true);
         }
 
         private void QueueRecount() => list.Dispatcher.BeginInvoke(new Action(() =>
@@ -420,25 +547,43 @@ namespace Nagi.Core
         private void CountChips()
         {
             foreach (var chip in chips)
-                chip.Count = LibraryFilters.CountGames(chip.Label,
-                    () => api.Database.GetFilteredGames(chip.Preset.Settings ?? new FilterPresetSettings()).Count());
+                chip.Count = Count(chip);
             UpdateVisibleChips();
         }
 
-        private void UpdateVisibleChips() => LibraryFilters.UpdateVisible(chips, model.Chips, currentChip, c => c.Count);
+        private int? Count(FilterChip chip) => LibraryFilters.CountGames(chip.Label,
+            () => api.Database.GetFilteredGames(chip.Preset.Settings ?? new FilterPresetSettings()).Count());
+
+        private void UpdateVisibleChips() => LibraryFilters.UpdateVisible(chips, model.Chips, currentChip,
+            chip => chip == quickPresetChip ? null : chip.Count);
 
         // More chips than fit scroll sideways, so the selected one is brought into view.
         private void ShowChip()
         {
+            if (currentChip == null) return;
             list.Dispatcher.BeginInvoke(new Action(() =>
                 VisualTree.Descendants(host).OfType<ButtonBase>().FirstOrDefault(b => b.DataContext == currentChip)?.BringIntoView()), DispatcherPriority.Loaded);
         }
 
-        private void FocusGrid()
+        // Playnite refreshes the collection and restores its own selection through the dispatcher.
+        private void QueueFirstResult()
         {
-            var item = LibraryFocus.Pick(list.Items.Cast<object>(), shownId);
+            if (firstResultQueued) return;
+            firstResultQueued = true;
+            list.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                firstResultQueued = false;
+                RefreshResults(first: true);
+                if (list.IsVisible && !FiltersOpen && !model.SortOpen && Window.GetWindow(list)?.IsActive == true)
+                    FocusGrid(first: true);
+            }), DispatcherPriority.ContextIdle);
+        }
+
+        private void FocusGrid(bool first = false)
+        {
+            var item = first && list.Items.Count > 0 ? list.Items[0] : LibraryFocus.Pick(list.Items.Cast<object>(), shownId);
             if (item == null) list.Focus();
-            else LibraryFocus.Bring(list, item);
+            else LibraryFocus.Bring(list, item, first);
         }
 
         private bool InFirstRow()

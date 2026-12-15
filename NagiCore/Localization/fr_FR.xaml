@@ -214,6 +214,8 @@
     <sys:String x:Key="NagiCoreTextFeatures">Fonctionnalités</sys:String>
     <sys:String x:Key="NagiCoreTextFighting">Combat</sys:String>
     <sys:String x:Key="NagiCoreTextFilters">Filtres</sys:String>
+    <sys:String x:Key="NagiCoreTextFiltersHoldForQuick">Filtres / maintenir pour les filtres rapides</sys:String>
+    <sys:String x:Key="NagiCoreTextQuickFilters">Filtres rapides</sys:String>
     <sys:String x:Key="NagiCoreTextFindNewAndRemovedGames">Détecter les jeux ajoutés et retirés</sys:String>
     <sys:String x:Key="NagiCoreTextFinishExtras">finir les extras</sys:String>
     <sys:String x:Key="NagiCoreTextFinishTheMainStory">finir l'histoire principale</sys:String>
@@ -613,6 +615,7 @@
     <sys:String x:Key="NagiCoreTextScroll">Défiler</sys:String>
     <sys:String x:Key="NagiCoreTextSearch">Rechercher</sys:String>
     <sys:String x:Key="NagiCoreTextSearchSteamsStore">Chercher dans la boutique Steam</sys:String>
+    <sys:String x:Key="NagiCoreTextSearchingSteam">Recherche dans Steam…</sys:String>
     <sys:String x:Key="NagiCoreTextSega">Sega</sys:String>
     <sys:String x:Key="NagiCoreTextSelect">Choisir</sys:String>
     <sys:String x:Key="NagiCoreTextSelected">Sélectionnée</sys:String>
@@ -721,6 +724,8 @@
     <sys:String x:Key="NagiCoreTextTheImagesCouldNotBeAppliedTryAgain">Impossible d’appliquer les images. Réessayez.</sys:String>
     <sys:String x:Key="NagiCoreTextThemes">Thèmes</sys:String>
     <sys:String x:Key="NagiCoreTextTheShopListCantBeReachedRightNow">La liste des boutiques est injoignable pour le moment</sys:String>
+    <sys:String x:Key="NagiCoreTextLoadingShopPrices">Chargement des prix en boutique…</sys:String>
+    <sys:String x:Key="NagiCoreTextNoShopPricesFound">Aucun prix en boutique trouvé pour ce jeu</sys:String>
     <sys:String x:Key="NagiCoreTextTheVibepolloTokenIsNotAllowedToCloseAppsGiveAToken">Le jeton Vibepollo n'a pas le droit de fermer les applications. Donnez à un jeton l'accès POST à /api/apps/close dans Vibepollo, puis entrez-le dans Paramètres Nagi &gt; Diffusion.</sys:String>
     <sys:String x:Key="NagiCoreTextThisCaptureCantBeShown">Impossible d’afficher cette capture</sys:String>
     <sys:String x:Key="NagiCoreTextThisTrailerCantBePlayed">Impossible de lire cette bande-annonce</sys:String>

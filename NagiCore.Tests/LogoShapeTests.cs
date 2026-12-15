@@ -10,6 +10,17 @@ namespace Nagi.Core.Tests
 {
     public class LogoShapeTests
     {
+        [Theory]
+        [InlineData(12, true)]
+        [InlineData(220, false)]
+        public void StoreLogoShadowUsesVisiblePixels(int shade, bool needsLightShadow)
+        {
+            var pixels = new byte[] { (byte)shade, (byte)shade, (byte)shade, 255, 0, 0, 0, 0 };
+            var logo = BitmapSource.Create(2, 1, 96, 96, PixelFormats.Bgra32, null, pixels, 8);
+
+            Assert.Equal(needsLightShadow, LogoShape.NeedsLightShadow(logo));
+        }
+
         private static BitmapSource Picture(Func<int, int, byte> alpha)
         {
             var pixels = new byte[8 * 6 * 4];

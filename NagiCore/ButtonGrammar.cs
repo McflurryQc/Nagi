@@ -3,12 +3,12 @@ using Playnite.SDK.Events;
 
 namespace Nagi.Core
 {
-    public enum PadButton { None, A, B, X, Y, LB, RB, LT, RT, Start, View, Guide, L3, R3, Up, Down, Left, Right }
+    public enum PadButton { None, A, B, X, Y, LB, RB, LT, RT, Start, View, Guide, L3, R3, Up, Down, Left, Right, FilterPresetsKey }
 
     public enum NagiAction
     {
         None, Confirm, Back, GameMenu, Search, PreviousTab, NextTab, PreviousSection, NextSection, SortFilter, SwitchScreen,
-        QuickMenu, JumpToFirst, LetterJump, MoveUp, MoveDown, MoveLeft, MoveRight, Guide
+        QuickMenu, JumpToFirst, LetterJump, MoveUp, MoveDown, MoveLeft, MoveRight, Guide, LibraryFilters, LibraryFilterPresets
     }
 
     public static class ButtonGrammar
@@ -36,6 +36,7 @@ namespace Nagi.Core
                 case PadButton.Down: return NagiAction.MoveDown;
                 case PadButton.Left: return NagiAction.MoveLeft;
                 case PadButton.Right: return NagiAction.MoveRight;
+                case PadButton.FilterPresetsKey: return NagiAction.LibraryFilterPresets;
                 default: return NagiAction.None;
             }
         }
@@ -126,6 +127,7 @@ namespace Nagi.Core
                 case Key.G: return PadButton.Guide;
                 case Key.Home: return PadButton.L3;
                 case Key.J: return PadButton.R3;
+                case Key.P: return PadButton.FilterPresetsKey;
                 case Key.Up: return PadButton.Up;
                 case Key.Down: return PadButton.Down;
                 case Key.Left: return PadButton.Left;

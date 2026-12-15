@@ -16,7 +16,11 @@ namespace Nagi.Core
         private DateTime? typedAt;
         private int asked;
 
-        public void Typed(DateTime now) => typedAt = now;
+        public void Typed(DateTime now)
+        {
+            typedAt = now;
+            asked++;
+        }
 
         public bool Due(DateTime now)
         {
@@ -84,6 +88,8 @@ namespace Nagi.Core
         private int keyIndex;
         private int resultIndex;
         private bool caps;
+        private bool waitingForResults;
+        private bool focusResultsOnArrival;
 
         public StoreSearch(LiveState live, StoreClient client, Func<string> country, Func<StoreGame, bool> owned,
             Action<List<StoreTile>> loadPictures, InputRouter input, Func<bool> canType, Dispatcher dispatcher)
@@ -128,6 +134,8 @@ namespace Nagi.Core
             Model.Note = null;
             Model.Results.Tiles.Clear();
             Model.Zone = StoreSearchZone.Keys;
+            waitingForResults = false;
+            focusResultsOnArrival = false;
             keyIndex = ChatKeyboard.Under(Model.Keys, 1, 0.5, 0);
             resultIndex = 0;
             pause.Ask();
@@ -195,7 +203,7 @@ namespace Nagi.Core
             var room = MaxText - Model.Text.Length;
             if (room <= 0) return;
             Model.Text += text.Length > room ? text.Substring(0, room) : text;
-            pause.Typed(DateTime.UtcNow);
+            QueueSearch();
         }
 
         public void Erase()
@@ -203,15 +211,31 @@ namespace Nagi.Core
             if (!IsOpen || Model.Text.Length == 0) return;
             var cut = char.IsLowSurrogate(Model.Text[Model.Text.Length - 1]) && Model.Text.Length > 1 ? 2 : 1;
             Model.Text = Model.Text.Substring(0, Model.Text.Length - cut);
-            pause.Typed(DateTime.UtcNow);
+            QueueSearch();
         }
 
         public void Submit()
         {
             if (!IsOpen) return;
             if (pause.Due(DateTime.MaxValue)) Ask(Model.Text);
+            if (waitingForResults)
+            {
+                focusResultsOnArrival = true;
+                return;
+            }
             if (Model.Results.Tiles.Count == 0) return;
             Model.Zone = StoreSearchZone.Results;
+            ShowFocus();
+        }
+
+        private void QueueSearch()
+        {
+            pause.Typed(DateTime.UtcNow);
+            waitingForResults = !string.IsNullOrWhiteSpace(Model.Text);
+            focusResultsOnArrival = false;
+            if (Model.Results.Tiles.Count != 0) Model.Results.Tiles.Clear();
+            Model.Note = waitingForResults ? Words.Say("NagiCoreTextSearchingSteam") : null;
+            Model.Zone = StoreSearchZone.Keys;
             ShowFocus();
         }
 
@@ -290,6 +314,7 @@ namespace Nagi.Core
 
         private void Show(List<StoreGame> games, string note)
         {
+            waitingForResults = false;
             var tiles = Model.Results.Tiles;
             var results = games.Select(game => new StoreTile(game, owned(game))).ToList();
             loadPictures(results);
@@ -298,6 +323,8 @@ namespace Nagi.Core
             Model.Note = note;
             resultIndex = 0;
             if (tiles.Count == 0) Model.Zone = StoreSearchZone.Keys;
+            else if (focusResultsOnArrival) Model.Zone = StoreSearchZone.Results;
+            focusResultsOnArrival = false;
             ShowFocus();
         }
 

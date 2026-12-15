@@ -57,4 +57,5 @@
     <sys:String x:Key="NagiSayWizardPreferencesTitle">Illustrations et réglages</sys:String>
     <sys:String x:Key="NagiSayWizardPreferencesHelp">Choisissez l’apparence et le comportement de Nagi. Vous pourrez modifier ces choix dans les réglages de Nagi.</sys:String>
     <sys:String x:Key="NagiSayWizardSelected">Sélectionné</sys:String>
+    <sys:String x:Key="NagiSayNoNotifications">Aucune notification</sys:String>
 </ResourceDictionary>

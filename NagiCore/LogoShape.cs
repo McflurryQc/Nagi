@@ -46,5 +46,24 @@ namespace Nagi.Core
             var scale = Math.Min(Math.Sqrt(area / (width * height)), Math.Min(maxWidth / width, maxHeight / height));
             return new Size(width * scale, height * scale);
         }
+
+        internal static bool NeedsLightShadow(BitmapSource logo)
+        {
+            const int sampleSize = 64;
+            var scale = Math.Min(1, (double)sampleSize / Math.Max(logo.PixelWidth, logo.PixelHeight));
+            var sample = new TransformedBitmap(logo, new ScaleTransform(scale, scale));
+            var bitmap = new FormatConvertedBitmap(sample, PixelFormats.Bgra32, null, 0);
+            var stride = bitmap.PixelWidth * 4;
+            var pixels = new byte[stride * bitmap.PixelHeight];
+            bitmap.CopyPixels(pixels, stride, 0);
+            int solid = 0, dark = 0;
+            for (var i = 0; i < pixels.Length; i += 4)
+            {
+                if (pixels[i + 3] < 128) continue;
+                solid++;
+                if (Contrast.Luminance(Color.FromRgb(pixels[i + 2], pixels[i + 1], pixels[i])) < 0.1) dark++;
+            }
+            return solid > 0 && dark >= solid * 0.65;
+        }
     }
 }

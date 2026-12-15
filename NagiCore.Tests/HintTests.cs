@@ -110,8 +110,8 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(HintPlace.Library, "A Open", "X Search", "Y Game settings", "LB RB Filters", "⧉ Home / hold to sort")]
-        [InlineData(HintPlace.LibraryEmpty, "X Search", "LB RB Filters", "⧉ Home / hold to sort")]
+        [InlineData(HintPlace.Library, "A Open", "X Search", "Y Game settings", "LB RB Tabs", "LS Filters / hold for quick filters", "⧉ Home / hold to sort")]
+        [InlineData(HintPlace.LibraryEmpty, "X Search", "LB RB Tabs", "LS Filters / hold for quick filters", "⧉ Home / hold to sort")]
         [InlineData(HintPlace.Friends, "A Open", "X Message", "⧉ Home")]
         [InlineData(HintPlace.Trophies, "A Open", "⧉ Sort")]
         [InlineData(HintPlace.AchievementsPage, "A Details", "X Game page", "⧉ Show", "B Back")]
@@ -148,9 +148,17 @@ namespace Nagi.Core.Tests
         [Fact]
         public void EmptyLibraryHintsUseTheChosenButtonStyle()
         {
-            var filter = HintSets.For(HintPlace.LibraryEmpty, ButtonStyle.PlayStation).Single(h => h.Label == "Filters");
+            var filter = HintSets.For(HintPlace.LibraryEmpty, ButtonStyle.PlayStation).Single(h => h.Label == "Tabs");
             Assert.Equal("L1", filter.Key);
             Assert.Equal("R1", filter.SecondKey);
+        }
+
+        [Fact]
+        public void KeyboardHintsListTheSeparateLibraryFilterKeys()
+        {
+            var hints = HintSets.For(HintPlace.Library, null);
+            Assert.Contains(hints, hint => hint.Key == "Home" && hint.Label == "Filters");
+            Assert.Contains(hints, hint => hint.Key == "P" && hint.Label == "Quick filters");
         }
 
         [Theory]

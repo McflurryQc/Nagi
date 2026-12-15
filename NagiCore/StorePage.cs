@@ -85,6 +85,7 @@ namespace Nagi.Core
     public sealed class StorePageModel : Observable
     {
         private ImageSource logo;
+        private bool logoNeedsLightShadow;
         private ImageSource background;
         private string facts;
         private string reviews;
@@ -135,6 +136,7 @@ namespace Nagi.Core
         }
         public ObservableCollection<StoreShot> Shots { get; } = new ObservableCollection<StoreShot>();
         public ImageSource Logo { get => logo; set => Set(ref logo, value); }
+        public bool LogoNeedsLightShadow { get => logoNeedsLightShadow; internal set => Set(ref logoNeedsLightShadow, value); }
         public ImageSource Background { get => background; set => Set(ref background, value); }
         public string Facts { get => facts; set => Set(ref facts, value); }
         public string Reviews { get => reviews; set => Set(ref reviews, value); }
@@ -331,7 +333,7 @@ namespace Nagi.Core
             NagiLog.Info($"Store page: {tile.Game.AppId}, {Main}");
             counts?.ShowStore(model);
             Changed?.Invoke();
-            Picture($"{StoreItems.Assets}steam/apps/{model.Game.AppId}/logo.png", LogoDecodeWidth, picture => model.Logo = picture);
+            LoadLogo(model);
             LoadDetails(model, country, opened, loadOffer);
             LoadCheck(model, opened);
         }
@@ -595,6 +597,28 @@ namespace Nagi.Core
                     ShowPrices();
                 }));
             });
+        }
+
+        private void LoadLogo(StorePageModel model)
+        {
+            var url = $"{StoreItems.Assets}steam/apps/{model.Game.AppId}/logo.png";
+            pictures.Decode(url, LogoDecodeWidth).ContinueWith(task =>
+            {
+                if (task.Status != TaskStatus.RanToCompletion || task.Result == null) return;
+                var picture = task.Result;
+                var lightShadow = false;
+                try { lightShadow = LogoShape.NeedsLightShadow(picture); }
+                catch (Exception error) when (error is ArgumentException || error is InvalidOperationException || error is NotSupportedException)
+                {
+                    NagiLog.Info("Store: logo contrast unavailable (" + error.GetType().Name + ")");
+                }
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (Model != model) return;
+                    model.LogoNeedsLightShadow = lightShadow;
+                    model.Logo = picture;
+                }));
+            }, TaskScheduler.Default);
         }
 
         private void Picture(string url, int width, Action<ImageSource> shown)

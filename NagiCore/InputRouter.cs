@@ -53,7 +53,7 @@ namespace Nagi.Core
 
         public InputRouter(Dispatcher dispatcher)
         {
-            tracker = new ButtonTracker(Deliver, () => CanHoldView?.Invoke() == true);
+            tracker = new ButtonTracker(Deliver, () => CanHoldView?.Invoke() == true, () => CanHoldLibraryFilters?.Invoke() == true);
             tracker.HoldProgressChanged += (button, progress) => HoldProgressChanged?.Invoke(button, progress);
             timer = new DispatcherTimer(DispatcherPriority.Input, dispatcher) { Interval = TimeSpan.FromMilliseconds(10) };
             timer.Tick += (s, e) => Tick();
@@ -118,6 +118,7 @@ namespace Nagi.Core
 
         internal Window InputWindow { get; set; }
         internal Func<bool> CanHoldView { get; set; }
+        internal Func<bool> CanHoldLibraryFilters { get; set; }
         internal Func<bool> IdleActivity { get; set; }
         internal bool HasHeldButtons => tracker.AnyHeld || wakeButtons.AnyHeld || wakeKeys.AnyHeld || wakeClicks.AnyHeld;
         internal bool IsTyping => Typing() || TextEntry?.Active == true;
@@ -205,6 +206,7 @@ namespace Nagi.Core
             var entry = TextEntry;
             if (entry != null && entry.Active) return TakeTyping(entry, pressed, keyDown);
             var keyButton = ButtonGrammar.FromKey(pressed, Keyboard.Modifiers);
+            if (keyDown && keyButton == PadButton.FilterPresetsKey && CanHoldLibraryFilters?.Invoke() != true) return false;
             return keyButton != PadButton.None && Route(keyButton, keyDown, InputSource.Keyboard);
         }
 

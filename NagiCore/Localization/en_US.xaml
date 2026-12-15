@@ -214,6 +214,8 @@
     <sys:String x:Key="NagiCoreTextFeatures">Features</sys:String>
     <sys:String x:Key="NagiCoreTextFighting">Fighting</sys:String>
     <sys:String x:Key="NagiCoreTextFilters">Filters</sys:String>
+    <sys:String x:Key="NagiCoreTextFiltersHoldForQuick">Filters / hold for quick filters</sys:String>
+    <sys:String x:Key="NagiCoreTextQuickFilters">Quick filters</sys:String>
     <sys:String x:Key="NagiCoreTextFindNewAndRemovedGames">Find new and removed games</sys:String>
     <sys:String x:Key="NagiCoreTextFinishExtras">finish Extras</sys:String>
     <sys:String x:Key="NagiCoreTextFinishTheMainStory">finish the main story</sys:String>
@@ -613,6 +615,7 @@
     <sys:String x:Key="NagiCoreTextScroll">Scroll</sys:String>
     <sys:String x:Key="NagiCoreTextSearch">Search</sys:String>
     <sys:String x:Key="NagiCoreTextSearchSteamsStore">Search Steam's store</sys:String>
+    <sys:String x:Key="NagiCoreTextSearchingSteam">Searching Steam…</sys:String>
     <sys:String x:Key="NagiCoreTextSega">Sega</sys:String>
     <sys:String x:Key="NagiCoreTextSelect">Select</sys:String>
     <sys:String x:Key="NagiCoreTextSelected">Selected</sys:String>
@@ -721,6 +724,8 @@
     <sys:String x:Key="NagiCoreTextTheImagesCouldNotBeAppliedTryAgain">The images could not be applied. Try again.</sys:String>
     <sys:String x:Key="NagiCoreTextThemes">Themes</sys:String>
     <sys:String x:Key="NagiCoreTextTheShopListCantBeReachedRightNow">The shop list can't be reached right now</sys:String>
+    <sys:String x:Key="NagiCoreTextLoadingShopPrices">Loading shop prices…</sys:String>
+    <sys:String x:Key="NagiCoreTextNoShopPricesFound">No shop prices found for this game</sys:String>
     <sys:String x:Key="NagiCoreTextTheVibepolloTokenIsNotAllowedToCloseAppsGiveAToken">The Vibepollo token is not allowed to close apps. Give a token POST access to /api/apps/close in Vibepollo, then enter it in Nagi settings &gt; Streaming.</sys:String>
     <sys:String x:Key="NagiCoreTextThisCaptureCantBeShown">This capture can't be shown</sys:String>
     <sys:String x:Key="NagiCoreTextThisTrailerCantBePlayed">This trailer can't be played</sys:String>

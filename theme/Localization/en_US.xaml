@@ -57,4 +57,5 @@
     <sys:String x:Key="NagiSayWizardPreferencesTitle">Game art and settings</sys:String>
     <sys:String x:Key="NagiSayWizardPreferencesHelp">Choose how Nagi looks and feels. You can change these choices later in Nagi settings.</sys:String>
     <sys:String x:Key="NagiSayWizardSelected">Selected</sys:String>
+    <sys:String x:Key="NagiSayNoNotifications">No notifications</sys:String>
 </ResourceDictionary>

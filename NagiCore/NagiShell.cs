@@ -132,7 +132,13 @@ namespace Nagi.Core
                 page.OpenNextOnCapture(newest);
                 if (playnite.OpenDetails(gameId)) restoreOnActivate = true;
             };
-            input.CanHoldView = () => Current == NagiScreen.Library && ScreenInFront() && library.CanHoldView;
+            input.CanHoldView = () => LibraryInFront() && library.CanHoldView;
+            input.CanHoldLibraryFilters = () => LibraryInFront() && library.CanOpenFilters;
+            library.NativeFiltersChanged += () =>
+            {
+                if (!library.FiltersOpen) input.Forget();
+                ShowHints();
+            };
             input.Listen(Handle, button => ScreenInFront() && (Current != NagiScreen.Library || button == PadButton.View));
             topBar.SetCurrent(Current);
         }
@@ -273,6 +279,7 @@ namespace Nagi.Core
         internal Action<Guid> EditImages { get; set; }
         internal Action<Guid, Window> OpenScreenshotSource { get; set; }
         internal bool GameMenuPending => playnite?.GameMenuPending == true;
+        internal bool FilterPresetsPending => playnite?.FilterPresetsPending == true;
 
         public NagiScreen Current { get; private set; } = NagiScreen.Library;
 
@@ -294,7 +301,8 @@ namespace Nagi.Core
             topBarElement = VisualTree.Named<FrameworkElement>(window, TopBar.ElementName);
             gameImagePicker = VisualTree.Named<FrameworkElement>(window, "NagiGameImagePickerHost");
             var list = VisualTree.Named<ListBox>(window, LibraryListName);
-            if (list != null) libraryFocus = new LibraryFocus(list, () => Current == NagiScreen.Library && window.IsActive && !page.IsOpen && !RunningViewOpen);
+            if (list != null) libraryFocus = new LibraryFocus(list, () => Current == NagiScreen.Library && window.IsActive
+                && !page.IsOpen && !RunningViewOpen && !library.FiltersOpen && !FilterPresetsPending);
             window.Activated += (s, e) =>
             {
                 if (!(GameBehind() is Guid game)) return;
@@ -413,6 +421,7 @@ namespace Nagi.Core
         private void Show(NagiScreen screen, int direction)
         {
             if (screen == NagiScreen.Home && !homeReady) return;
+            if (Current == NagiScreen.Library && screen != Current) library.CloseNativeFilters();
             returnFromAchievements = null;
             prewarm?.Stop();
             CancelRefresh();
@@ -537,6 +546,9 @@ namespace Nagi.Core
 
         private bool ScreenInFront() => !PlayniteInFront() && !page.IsOpen && !RunningViewOpen;
 
+        private bool LibraryInFront() => Current == NagiScreen.Library && ScreenInFront() && ChatInFront
+            && !wizardPreferences.IsOpen && !sessionCard.IsOpen && chat?.IsOpen != true && Trailer?.IsOpen != true;
+
         // Playnite focuses its game list as the view closes, even on Home: the screen takes focus back after it.
         private void AfterRunningView()
         {
@@ -628,6 +640,7 @@ namespace Nagi.Core
 
         private void CloseEverything()
         {
+            library.CloseNativeFilters();
             Trailer?.Close("Guide");
             signIn?.Close(false);
             themes.Close(false);
@@ -644,6 +657,27 @@ namespace Nagi.Core
         private bool Handle(NagiInput input)
         {
             if (!ScreenInFront()) return false;
+            if (Current == NagiScreen.Library && library.FiltersOpen)
+            {
+                switch (input.Action)
+                {
+                    case NagiAction.Back:
+                        if (input.Kind == InputKind.Press) library.BackFromNativeFilters();
+                        return true;
+                    case NagiAction.JumpToFirst:
+                        if (input.Kind == InputKind.Press) library.CloseNativeFilters();
+                        return true;
+                    case NagiAction.SwitchScreen:
+                    case NagiAction.PreviousSection:
+                    case NagiAction.NextSection:
+                    case NagiAction.PreviousTab:
+                    case NagiAction.NextTab:
+                    case NagiAction.LibraryFilterPresets:
+                        return true;
+                    default:
+                        return false;
+                }
+            }
             if (store?.IsFromFriends == true) return store.Handle(input);
             if (input.Action == NagiAction.SwitchScreen && !InTopBar()
                 && (Current == NagiScreen.Trophies || Current == NagiScreen.Library && library.InSortOrRail))
@@ -834,7 +868,7 @@ namespace Nagi.Core
 
         private void FocusLibrary()
         {
-            if (window == null) return;
+            if (window == null || library.FiltersOpen) return;
             if (libraryFocus != null)
             {
                 libraryFocus.Restore();

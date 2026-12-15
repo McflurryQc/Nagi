@@ -29,6 +29,21 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void EditingInvalidatesAnAnswerBeforeTheNextRequestStarts()
+        {
+            var pause = new StoreSearchPause();
+            var request = pause.Ask();
+            var edit = new DateTime(2026, 12, 4, 21, 0, 0);
+
+            pause.Typed(edit);
+
+            Assert.False(pause.Latest(request));
+            Assert.False(pause.Due(edit));
+            Assert.True(pause.Due(edit.Add(StoreSearchPause.Pause)));
+            Assert.True(pause.Latest(pause.Ask()));
+        }
+
+        [Fact]
         public void TheSearchKeyboardEndsOnSearch()
         {
             Assert.Equal("Search", ChatKeyboard.Build("Search")[ChatKeyboard.Build("Search").Count - 1].Label);

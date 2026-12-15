@@ -8,10 +8,24 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ItemsControl">
-                            <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Disabled"
-                                          VerticalScrollBarVisibility="Auto">
-                                <ItemsPresenter />
-                            </ScrollViewer>
+                            <Grid>
+                                <ScrollViewer x:Name="NotificationList" Focusable="False" HorizontalScrollBarVisibility="Disabled"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <ItemsPresenter />
+                                </ScrollViewer>
+                                <StackPanel x:Name="Empty" Visibility="Collapsed">
+                                    <TextBlock Text="{DynamicResource NagiSayNoNotifications}" Style="{DynamicResource NagiBodyText}"
+                                               Foreground="{DynamicResource NagiMutedInkBrush}" Margin="8,0,8,8" TextWrapping="Wrap" />
+                                    <ButtonEx x:Name="NagiCloseEmptyNotifications" Content="{DynamicResource LOCBackLabel}"
+                                              Style="{DynamicResource NagiNativeButton}" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="HasItems" Value="False">
+                                    <Setter TargetName="NotificationList" Property="Visibility" Value="Collapsed" />
+                                    <Setter TargetName="Empty" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>

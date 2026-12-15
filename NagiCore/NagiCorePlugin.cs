@@ -134,7 +134,8 @@ namespace Nagi.Core
                     profiles.SignedIn?.NeedsPreferencesSetup != true);
                 glass = new GlassSurfaces(app.Dispatcher, motion, path => api.Database.GetFullFilePath(path));
                 Input = new InputRouter(app.Dispatcher);
-                NativeFullscreenDialogs.Attach(glass, motion, Input, () => shell?.GameMenuPending == true);
+                NativeFullscreenDialogs.Attach(glass, motion, Input, () => shell?.GameMenuPending == true || shell?.FilterPresetsPending == true,
+                    dialog => library?.ObserveFilterPresetDialog(dialog));
                 topBar = new TopBar(app.Resources, live, app.Dispatcher);
                 hints = new HintBar(app.Resources, live);
                 Input.HoldProgressChanged += hints.SetHoldProgress;

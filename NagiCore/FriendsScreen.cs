@@ -237,6 +237,7 @@ namespace Nagi.Core
         private IReadOnlyList<StatusChoice> statuses = new StatusChoice[0];
         private FriendProfileView profile;
         private bool active;
+        private double tileAreaWidth = 1728;
 
         public bool SignedIn { get => signedIn; set => Set(ref signedIn, value); }
         public string Message { get => message; set => Set(ref message, value); }
@@ -257,6 +258,9 @@ namespace Nagi.Core
         public bool HasOffline => Offline.Count > 0;
         public string OnlineHeading => Words.Say("NagiCoreTextOnline0", Online.Count);
         public string OfflineHeading => Words.Say("NagiCoreTextOffline0", Offline.Count);
+        public double OnlineTileWidth => FriendsLayout.OnlineWidth(tileAreaWidth, 1);
+        public double PlayingTileWidth => FriendsLayout.OnlineWidth(tileAreaWidth, 2);
+        public double OfflineTileWidth => FriendsLayout.OfflineWidth(tileAreaWidth);
         internal FriendsLayout Layout { get; private set; } = new FriendsLayout(Array.Empty<int>(), 0);
         public bool StatusOpen { get => statusOpen; set => Set(ref statusOpen, value); }
         public IReadOnlyList<StatusChoice> Statuses { get => statuses; set => Set(ref statuses, value); }
@@ -272,6 +276,15 @@ namespace Nagi.Core
         }
 
         public bool ProfileOpen => profile != null;
+
+        internal void SetTileAreaWidth(double width)
+        {
+            if (width <= 0 || width == tileAreaWidth) return;
+            tileAreaWidth = width;
+            Notify(nameof(OnlineTileWidth));
+            Notify(nameof(PlayingTileWidth));
+            Notify(nameof(OfflineTileWidth));
+        }
 
         public void SetTiles(IEnumerable<FriendTile> friends)
         {
@@ -311,6 +324,7 @@ namespace Nagi.Core
         public const string FocusName = "NagiFriendsFocus";
         public const string GridName = "NagiFriendsGrid";
         private const string OfflineGridName = "NagiFriendsOffline";
+        private const string ScrollName = "NagiFriendsScroll";
         private const double RingRoom = 8;
 
         public static readonly int[] StatusOrder = { SteamRules.Online, SteamRules.Away, SteamRules.Invisible, SteamRules.Offline };
@@ -397,6 +411,16 @@ namespace Nagi.Core
             if (found == null || found == focusElement) return;
             focusElement = found;
             focusElement.IsKeyboardFocusWithinChanged += (s, e) => model.Active = focusElement.IsKeyboardFocusWithin;
+            if (VisualTree.Named<ScrollViewer>(focusElement, ScrollName) is ScrollViewer scroll)
+            {
+                // The viewport includes the ring clearance from the scroll viewer's negative margin.
+                model.SetTileAreaWidth(scroll.ViewportWidth - 2 * RingRoom);
+                scroll.ScrollChanged += (sender, args) =>
+                {
+                    if (args.ViewportWidthChange != 0)
+                        model.SetTileAreaWidth(args.ViewportWidth - 2 * RingRoom);
+                };
+            }
         }
 
         public void Show(bool shown)
