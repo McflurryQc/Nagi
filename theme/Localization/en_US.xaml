@@ -33,7 +33,6 @@
     <sys:String x:Key="NagiSaySignInTitle">Sign in to Steam</sys:String>
     <sys:String x:Key="NagiSaySortBy">SORT BY</sys:String>
     <sys:String x:Key="NagiSaySteam">Steam</sys:String>
-    <sys:String x:Key="NagiSayThanks">Thanks</sys:String>
     <sys:String x:Key="NagiSayThemePreviewNote">Moving previews a theme; choose one, then customize it.</sys:String>
     <sys:String x:Key="NagiSayTotal">Total</sys:String>
     <sys:String x:Key="NagiSayTrailer">Trailer</sys:String>

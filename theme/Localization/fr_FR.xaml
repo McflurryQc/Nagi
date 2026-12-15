@@ -33,7 +33,6 @@
     <sys:String x:Key="NagiSaySignInTitle">Se connecter à Steam</sys:String>
     <sys:String x:Key="NagiSaySortBy">TRIER PAR</sys:String>
     <sys:String x:Key="NagiSaySteam">Steam</sys:String>
-    <sys:String x:Key="NagiSayThanks">Merci</sys:String>
     <sys:String x:Key="NagiSayThemePreviewNote">Déplacez-vous pour prévisualiser un thème, choisissez-en un, puis personnalisez-le.</sys:String>
     <sys:String x:Key="NagiSayTotal">Total</sys:String>
     <sys:String x:Key="NagiSayTrailer">Bande-annonce</sys:String>
