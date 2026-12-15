@@ -48,7 +48,6 @@
     <sys:String x:Key="NagiSayCoreSetupEnable">Dans Playnite en mode bureau, appuyez sur F9 pour ouvrir les extensions. Dans Installées → Générique, sélectionnez Nagi Core, cochez Activée, puis choisissez Enregistrer.</sys:String>
     <sys:String x:Key="NagiSayCoreSetupRestart">Redémarrez Playnite, puis appuyez sur F11 en mode bureau pour revenir en plein écran.</sys:String>
     <sys:String x:Key="NagiSayCoreSetupDownload">Ouvrir la page des versions de Nagi</sys:String>
-    <sys:String x:Key="NagiSayCheckingAddons">Vérification des extensions requises…</sys:String>
     <sys:String x:Key="NagiSayRequiredAddonsTitle">Configurer les extensions requises</sys:String>
     <sys:String x:Key="NagiSayInstallAddon">Installer l’extension</sys:String>
     <sys:String x:Key="NagiSayRequiredAddonsRestart">Redémarrez Playnite après ces changements, puis revenez en mode plein écran. Nagi vérifiera les extensions de nouveau.</sys:String>

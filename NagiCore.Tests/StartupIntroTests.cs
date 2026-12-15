@@ -1,4 +1,9 @@
+using System;
 using System.Linq;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using Nagi.Core;
 using Xunit;
 
@@ -54,6 +59,43 @@ namespace Nagi.Core.Tests
             Assert.True(steps.Take(InputKind.Press, out var leave));
             Assert.True(leave);
             Assert.False(steps.Play());
+        }
+
+        [Fact]
+        public void TheVisibleSplashStillAnimatesItsLogoAndWordmark()
+        {
+            Exception failure = null;
+            var thread = new Thread(() =>
+            {
+                var wordmark = new Grid { Name = "NagiIntroWordmark" };
+                var lockup = new StackPanel { Name = StartupIntro.LockupName, Opacity = 0 };
+                lockup.Children.Add(wordmark);
+                var host = new Grid { Name = StartupIntro.HostName };
+                host.Children.Add(lockup);
+                var window = new Window { Content = host, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+                try
+                {
+                    window.Show();
+                    var motion = new MotionPublisher(new ResourceDictionary());
+                    var intro = new StartupIntro(new LiveState(), motion, true);
+                    intro.Play(window);
+
+                    Assert.True(lockup.HasAnimatedProperties);
+                    Assert.IsType<ScaleTransform>(lockup.RenderTransform);
+                    var reveal = Assert.IsType<LinearGradientBrush>(wordmark.OpacityMask);
+                    Assert.True(Assert.IsType<TranslateTransform>(reveal.RelativeTransform).HasAnimatedProperties);
+                }
+                catch (Exception error) { failure = error; }
+                finally
+                {
+                    window.Close();
+                    System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeShutdown();
+                }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            Assert.Null(failure);
         }
     }
 }

@@ -5351,7 +5351,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <!-- Recovery stays visible until Core checks the add-ons and initializes the theme. -->
+                        <!-- Recovery is the fallback when Core or a required add-on is unavailable. -->
                         <Grid x:Name="NagiCoreSetup" Panel.ZIndex="110" Visibility="{DynamicResource NagiCoreNoticeVisibility}"
                               Tag="{DynamicResource NagiCheckingAddons}"
                               Background="{DynamicResource NagiBackgroundBrush}"
@@ -5394,9 +5394,6 @@
                                                       Content="{DynamicResource LOCBackToDesktopMode}" Command="{Binding SwitchToDesktopCommand}" />
                                         </WrapPanel>
                                     </StackPanel>
-
-                                    <TextBlock x:Name="NagiCheckingAddonText" Visibility="Collapsed" Text="{DynamicResource NagiSayCheckingAddons}"
-                                               Style="{DynamicResource NagiHeadingText}" Margin="0,12,0,0" TextWrapping="Wrap" />
 
                                     <StackPanel x:Name="NagiRequiredAddonSetup" Tag="{DynamicResource NagiRequiredAddonChecks}">
                                         <StackPanel.Style>
@@ -5505,9 +5502,11 @@
                             <Setter TargetName="PART_ElemGameStatus" Property="IsEnabled" Value="False" />
                         </Trigger>
                         <DataTrigger Binding="{Binding Tag, ElementName=NagiCoreSetup}" Value="True">
-                            <Setter TargetName="NagiCoreSetupContent" Property="Visibility" Value="Collapsed" />
-                            <Setter TargetName="NagiCheckingAddonText" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="NagiRequiredAddonSetup" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="NagiCoreSetup" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="NagiIntro" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="PART_ViewHost" Property="IsEnabled" Value="False" />
+                            <Setter TargetName="PART_ElemGameDetails" Property="IsEnabled" Value="False" />
+                            <Setter TargetName="PART_ElemGameStatus" Property="IsEnabled" Value="False" />
                         </DataTrigger>
                         <Trigger SourceName="NagiRequiredAddonSetup" Property="Visibility" Value="Visible">
                             <Setter TargetName="NagiCoreSetupContent" Property="Visibility" Value="Collapsed" />
