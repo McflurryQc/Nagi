@@ -223,6 +223,7 @@ namespace Nagi.Core
         private readonly Dictionary<string, List<StoreTile>> loadingPictures = new Dictionary<string, List<StoreTile>>();
         private bool placementQueued;
         private ContentControl host;
+        private MotionPublisher motion;
         private FrameworkElement focusElement;
         private ItemsControl rowsControl;
         private ScrollViewer rowsScroll;
@@ -262,6 +263,7 @@ namespace Nagi.Core
                 () => IsShown && !Page.IsOpen && Application.Current?.MainWindow?.IsActive == true, Dispatcher.CurrentDispatcher);
             Search.Changed += () =>
             {
+                if (Search.IsOpen && model.Search == null) RevealLayer("NagiStoreSearch");
                 model.Search = Search.IsOpen ? Search.Model : null;
                 BringResultIntoView(Search.ResultIndex);
                 FocusMoved?.Invoke();
@@ -270,6 +272,7 @@ namespace Nagi.Core
             Page.Changed += () =>
             {
                 if (model.Page != Page.Model) live.BackLabel = PageBackLabel;
+                if (Page.Model != null && model.Page != Page.Model) RevealLayer("NagiStorePage");
                 model.Page = Page.Model;
                 BringShotIntoView(Page.ShotIndex, Page.Model?.TrailerFocused == true);
                 FocusMoved?.Invoke();
@@ -279,6 +282,7 @@ namespace Nagi.Core
             AllPrices.Changed += () =>
             {
                 live.BackLabel = AllPrices.Model.Page.Name;
+                if (model.AllPrices != AllPrices.Model) RevealLayer("NagiStorePrices");
                 model.AllPrices = AllPrices.Model;
                 BringOfferIntoView(AllPrices.Focus);
                 FocusMoved?.Invoke();
@@ -352,8 +356,9 @@ namespace Nagi.Core
 
         private string CurrentTab => tabIndex < model.Tabs.Count ? model.Tabs[tabIndex].Name : StoreTabs.Featured;
 
-        public void Attach(Window window)
+        public void Attach(Window window, MotionPublisher publisher)
         {
+            motion = publisher;
             host = VisualTree.Named<ContentControl>(window, HostName);
             if (host == null)
             {
@@ -366,6 +371,16 @@ namespace Nagi.Core
             _ = Task.Run(() => lists.Read(initialCountry));
             api.Database.Games.ItemCollectionChanged += (s, e) => Interlocked.Increment(ref libraryVersion);
             api.Database.Games.ItemUpdated += (s, e) => Interlocked.Increment(ref libraryVersion);
+        }
+
+        private void RevealLayer(string name)
+        {
+            if (host == null) return;
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var layer = VisualTree.Named<FrameworkElement>(host, name);
+                if (layer?.IsVisible == true) motion.Reveal(layer, y: 14, opacity: 0.45, duration: motion.Profile.Move);
+            }), DispatcherPriority.Loaded);
         }
 
         private void FindFocusElement()
@@ -572,6 +587,7 @@ namespace Nagi.Core
             tabIndex = index;
             for (var i = 0; i < model.Tabs.Count; i++) model.Tabs[i].IsCurrent = i == tabIndex;
             OpenTab(CurrentTab, changed, display: true);
+            if (changed && moved && motion != null) motion.Reveal(RowsScroll(), opacity: 0.55);
             PreloadWishlist();
         }
 

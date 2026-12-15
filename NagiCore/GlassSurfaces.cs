@@ -56,8 +56,12 @@ namespace Nagi.Core
         private readonly HashSet<string> loggedSources = new HashSet<string>();
         private readonly SolidColorBrush groundBrush = new SolidColorBrush(Colors.Black);
         private readonly RectangleGeometry groundShape = new RectangleGeometry();
+        private readonly GeometryDrawing groundFill;
         private readonly DrawingGroup ground = new DrawingGroup();
         private readonly DrawingGroup scene = new DrawingGroup();
+        private readonly Image sceneSurface;
+        private readonly VisualBrush sceneBrush;
+        private readonly Drawing sharedScene;
         private readonly DrawingGroup art = new DrawingGroup();
         private readonly DrawingGroup current = new DrawingGroup();
         private readonly DrawingGroup next = new DrawingGroup { Opacity = 0 };
@@ -87,6 +91,7 @@ namespace Nagi.Core
         private bool enabled = true;
         private GlassTone tone = GlassTone.None;
         private readonly ConditionalWeakTable<ImageDrawing, BitmapSource> untoned = new ConditionalWeakTable<ImageDrawing, BitmapSource>();
+        private ConditionalWeakTable<BitmapSource, BitmapSource> tonedPictures = new ConditionalWeakTable<BitmapSource, BitmapSource>();
         private int toneVersion;
 
         // fullPath turns a path relative to Playnite's library files into a full one.
@@ -95,12 +100,21 @@ namespace Nagi.Core
             this.dispatcher = dispatcher;
             this.motion = motion;
             this.fullPath = fullPath;
-            ground.Children.Add(new GeometryDrawing(groundBrush, null, groundShape));
+            groundFill = new GeometryDrawing(groundBrush, null, groundShape);
+            ground.Children.Add(groundFill);
             scene.Children.Add(ground);
             art.Children.Add(current);
             art.Children.Add(next);
             scene.Children.Add(art);
             scene.Children.Add(overlays);
+            sharedScene = scene;
+            if (RenderCapability.Tier >> 16 >= 2)
+            {
+                // Composite the blurred backdrop once for every glass surface in the main window. Keep placement and tint per surface.
+                sceneSurface = new Image { Source = new DrawingImage(scene), CacheMode = new BitmapCache(0.5) };
+                sceneBrush = new VisualBrush(sceneSurface) { ViewboxUnits = BrushMappingMode.Absolute };
+                sharedScene = new GeometryDrawing(sceneBrush, null, groundShape);
+            }
             startLimit = new DispatcherTimer(StartLimit, DispatcherPriority.Normal, (s, e) => Start(), dispatcher);
             startLimit.Stop();
             followLimit = new DispatcherTimer(StartLimit, DispatcherPriority.Normal, (s, e) => Settle(), dispatcher);
@@ -133,6 +147,7 @@ namespace Nagi.Core
                 var wantedTone = value ?? GlassTone.None;
                 if (tone.Equals(wantedTone)) return;
                 tone = wantedTone;
+                tonedPictures = new ConditionalWeakTable<BitmapSource, BitmapSource>();
                 PageGlass.Tone.Use(tone);
                 var version = ++toneVersion;
                 foreach (var drawing in current.Children.Concat(next.Children).OfType<DrawingGroup>().SelectMany(l => l.Children.OfType<ImageDrawing>()))
@@ -147,7 +162,8 @@ namespace Nagi.Core
         private async void Retone(ImageDrawing drawing, BitmapSource picture, GlassTone wanted, int version)
         {
             var toned = await Task.Run(() => wanted.Toned(picture));
-            if (version == toneVersion) drawing.ImageSource = toned;
+            if (version == toneVersion)
+                drawing.ImageSource = tonedPictures.GetValue(picture, _ => toned);
         }
 
         public void Refresh()
@@ -323,7 +339,7 @@ namespace Nagi.Core
             }
 
             backdrop = found;
-            groundShape.Rect = new Rect(backdrop.RenderSize);
+            SizeScene();
             backdrop.SizeChanged += OnBackdropSized;
             backdrop.LayoutUpdated += OnLayoutUpdated;
             NagiLog.Info($"Glass backdrop: {backdrop.Name} ({backdrop.GetType().Name})");
@@ -381,11 +397,9 @@ namespace Nagi.Core
 
             var top = fades.Where(f => f.IsVisible).OrderBy(f => children.FindIndex(c => VisualTree.IsInside(c, f))).LastOrDefault();
             var frontAt = top == null ? -1 : children.FindIndex(c => VisualTree.IsInside(c, top));
-            ground.Children.Clear();
             var backdropBase = children.FirstOrDefault(c => c.Name == "NagiBackdropBase");
             var glassBase = children.FirstOrDefault(c => c.Name == "NagiGlassBase") ?? backdropBase;
-            Brush baseBrush = glassBase == null ? groundBrush : (Brush)PageGlass.Brush(glassBase);
-            ground.Children.Add(new GeometryDrawing(baseBrush, null, groundShape));
+            groundFill.Brush = glassBase == null ? groundBrush : (Brush)PageGlass.Brush(glassBase);
             overlays.Children.Clear();
             foreach (var child in children.Skip(frontAt + 1).Where(c => c != backdropBase && c != glassBase && c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0))
             {
@@ -410,13 +424,26 @@ namespace Nagi.Core
 
         private void OnBackdropSized(object sender, SizeChangedEventArgs e)
         {
-            groundShape.Rect = new Rect(backdrop.RenderSize);
+            SizeScene();
             foreach (var layer in current.Children.Concat(next.Children).OfType<DrawingGroup>())
             {
                 if (layer.Children.FirstOrDefault() is ImageDrawing drawing) PlacePicture(layer, drawing);
             }
             UpdateArtMask();
             Rearrange();
+        }
+
+        private void SizeScene()
+        {
+            var size = backdrop.RenderSize;
+            var bounds = new Rect(size);
+            groundShape.Rect = bounds;
+            if (sceneSurface == null) return;
+            sceneSurface.Width = size.Width;
+            sceneSurface.Height = size.Height;
+            sceneSurface.Measure(size);
+            sceneSurface.Arrange(bounds);
+            sceneBrush.Viewbox = bounds;
         }
 
         // The art of a screen not in front (Library's while Home shows) is blurred ahead, so switching screens finds its
@@ -517,11 +544,22 @@ namespace Nagi.Core
             var path = Unblurred(Target) ?? Unblurred(ahead);
             if (!enabled || path == null || blurring != null) return;
             blurring = path;
-            Task.Run(() => GlassPicture.Blur(path)).ContinueWith(t =>
+            var wantedTone = tone;
+            var version = toneVersion;
+            Task.Run(() =>
+            {
+                var picture = GlassPicture.Blur(path);
+                return new { Picture = picture, Toned = wantedTone.Toned(picture) };
+            }).ContinueWith(t =>
             {
                 if (t.IsFaulted) NagiLog.Error("Glass blur failed", t.Exception);
-                var picture = t.IsFaulted ? null : t.Result;
-                dispatcher.BeginInvoke(new Action(() => Blurred(path, picture)));
+                var result = t.Status == TaskStatus.RanToCompletion ? t.Result : null;
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (result?.Picture != null && version == toneVersion)
+                        tonedPictures.GetValue(result.Picture, _ => result.Toned);
+                    Blurred(path, result?.Picture);
+                }));
             });
         }
 
@@ -547,7 +585,7 @@ namespace Nagi.Core
             if (picture != null)
             {
                 var layer = new DrawingGroup();
-                var drawing = new ImageDrawing { ImageSource = tone.Toned(picture) };
+                var drawing = new ImageDrawing { ImageSource = tonedPictures.GetValue(picture, tone.Toned) };
                 untoned.Add(drawing, picture);
                 PlacePicture(layer, drawing);
                 layer.Children.Add(drawing);
@@ -699,7 +737,15 @@ namespace Nagi.Core
                 || (border.TemplatedParent as FrameworkElement)?.Name == "NagiStatusPill";
             var window = modal ? Application.Current.MainWindow : Window.GetWindow(border);
             return visiblePages.LastOrDefault(page => page.IsVisible && Window.GetWindow(page) == window
-                && (page.Name == CardBackdropName || usesStoreBackdrop));
+                && (page.Name == CardBackdropName || usesStoreBackdrop) && SamplesPage(page, border));
+        }
+
+        private static bool SamplesPage(FrameworkElement page, Border border)
+        {
+            if (VisualTreeHelper.GetParent(page) is FrameworkElement backing && backing.Name == SettingsScreen.BackdropName)
+                return VisualTree.IsInside(VisualTreeHelper.GetParent(backing), border);
+            return !(page.TemplatedParent is FrameworkElement host) || host.Name != GamePage.DetailsName
+                || host.IsHitTestVisible || VisualTree.IsInside(host, border);
         }
 
         private void Paint(Border border)
@@ -719,8 +765,8 @@ namespace Nagi.Core
 
             var transform = new MatrixTransform(placement.Value);
             var behind = new DrawingGroup { Transform = transform };
-            if (page == null) behind.Children.Add(scene);
-            else behind.Children.Add(new GeometryDrawing(PageGlass.Brush(page), null, new RectangleGeometry(new Rect(page.RenderSize))));
+            if (page == null) behind.Children.Add(sharedScene);
+            else behind.Children.Add(PageGlass.Surface(page));
             if (modal && border.TryFindResource("NagiScrimSoftBrush") is Brush scrim)
                 behind.Children.Add(new GeometryDrawing(scrim, null, new RectangleGeometry(new Rect(source.RenderSize))));
             else if (host != null) AddOverlayFills(border, host, source, behind);
@@ -765,7 +811,7 @@ namespace Nagi.Core
             foreach (var at in painted)
             {
                 var surface = at.Value;
-                if (Placement(at.Key, surface.Source, surface.Modal) is Matrix now && now != surface.Transform.Matrix)
+                if (at.Key.IsVisible && Placement(at.Key, surface.Source, surface.Modal) is Matrix now && now != surface.Transform.Matrix)
                     surface.Transform.Matrix = now;
             }
         }
@@ -802,6 +848,8 @@ namespace Nagi.Core
 
         private static void AddOverlayFills(Border border, FrameworkElement host, FrameworkElement source, DrawingGroup behind)
         {
+            if (host.Name == QuickMenu.HostName && VisualTree.Named<Border>(host, QuickMenu.ScrimName)?.Background is Brush scrim)
+                behind.Children.Add(new GeometryDrawing(scrim, null, new RectangleGeometry(new Rect(source.RenderSize))));
             var fills = new Stack<GeometryDrawing>();
             foreach (var parent in Ancestors(border))
             {

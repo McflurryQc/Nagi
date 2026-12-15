@@ -169,6 +169,7 @@ namespace Nagi.Core
                 {
                     var child = VisualTreeHelper.GetChild(at, i) as FrameworkElement;
                     if (child?.Name == "NagiCardBackdrop") return child;
+                    if (child?.Name == SettingsScreen.BackdropName) return VisualTree.Named<FrameworkElement>(child, "NagiCardBackdrop");
                     if (child?.Name == "NagiBackdrop") return VisualTree.Named<FrameworkElement>(child, "NagiGlassBase");
                 }
             }
@@ -177,10 +178,8 @@ namespace Nagi.Core
 
         private static DrawingGroup Scene(FrameworkElement background)
         {
-            var bounds = new Rect(background.RenderSize);
-            var fill = PageGlass.Brush(background);
             var result = new DrawingGroup();
-            result.Children.Add(new GeometryDrawing(fill, null, new RectangleGeometry(bounds)));
+            result.Children.Add(PageGlass.Surface(background));
             return result;
         }
     }

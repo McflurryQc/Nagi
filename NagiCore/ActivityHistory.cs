@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Windows;
 using System.Windows.Media.Imaging;
 using Playnite.SDK.Models;
 
@@ -72,10 +74,19 @@ namespace Nagi.Core
             SameSession(other) && Start == other.Start && Game.SameDisplay(other.Game);
     }
 
+    public sealed class ActivityArtwork
+    {
+        internal ActivityArtwork(BitmapSource image) => Image = image;
+
+        public BitmapSource Image { get; }
+        public bool Missing => Image == null;
+    }
+
     public sealed class ActivityTile
     {
         private readonly ActivityGame game;
         private readonly int rank;
+        private ActivityArtwork preparedArtwork;
 
         private static readonly PictureCache<BitmapSource> Covers = new PictureCache<BitmapSource>(64);
 
@@ -96,14 +107,20 @@ namespace Nagi.Core
 
         public Guid GameId => game.Id;
         public string Name => game.Name;
-        // The virtualized tile template requests this property with a WPF asynchronous binding.
         public BitmapSource Cover => ReadCover(game, 240);
+        // A priority binding uses prepared art immediately and loads other realized tiles on demand.
+        public object PreparedArtwork => (object)preparedArtwork ?? DependencyProperty.UnsetValue;
+        public ActivityArtwork Artwork => preparedArtwork ?? new ActivityArtwork(Cover);
+
+        internal void PrepareArtwork() => preparedArtwork = Artwork;
 
         internal static BitmapSource ReadCover(ActivityGame game, int width)
         {
             var path = game.CoverPath;
             if (!ArtLoader.IsLocalFile(path)) return null;
-            var key = path + "|" + System.IO.File.GetLastWriteTimeUtc(path).Ticks + "|" + width;
+            string key;
+            try { key = path + "|" + File.GetLastWriteTimeUtc(path).Ticks + "|" + width; }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { return null; }
             lock (Covers)
             {
                 var cached = Covers.Get(key);
@@ -164,6 +181,19 @@ namespace Nagi.Core
         public IReadOnlyList<ActivityTile> ThisWeek { get; }
         public IReadOnlyList<ActivitySession> Recent { get; }
         public IReadOnlyList<ActivitySession> Longest { get; }
+
+        internal ActivityHistory PrepareArtwork(int visibleCount, int[] firstVisible)
+        {
+            var shelves = new[] { ThisWeek, MostPlayed, AllTime };
+            for (var row = 0; row < shelves.Length; row++)
+            {
+                var tiles = shelves[row];
+                var first = Math.Min(firstVisible[row], Math.Max(0, tiles.Count - visibleCount));
+                foreach (var tile in tiles.Skip(first).Take(visibleCount)) tile.PrepareArtwork();
+            }
+
+            return this;
+        }
         public int GamesPlayed { get; }
         public ulong Week { get; }
         public ulong Month { get; }

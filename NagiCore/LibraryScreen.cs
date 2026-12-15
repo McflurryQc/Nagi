@@ -146,6 +146,7 @@ namespace Nagi.Core
         public const string InfoName = "NagiLibraryInfo";
         public const string ChipsName = "NagiLibraryChips";
         private const string SortLabelName = "NagiLibrarySortLabel";
+        private const string EmptyName = "NagiLibraryEmpty";
         private const string TilePanelType = "FullscreenTilePanel";
         private const double Edge = 96;
         private const double ListTop = 232;
@@ -163,8 +164,12 @@ namespace Nagi.Core
         private AddonData addons;
         private DispatcherTimer settle;
         private DispatcherTimer recount;
+        private DispatcherOperation bringChip;
         private List<FilterChip> chips;
         private FilterChip currentChip;
+        private FilterChip requestedChip;
+        private GameResultsMotion categoryResults;
+        internal Action<Game> ArtworkSelected { get; set; }
         private FilterChip quickPresetChip;
         private TabSource tabSource;
         private Guid shownId;
@@ -204,6 +209,7 @@ namespace Nagi.Core
             }
 
             host.Content = model;
+            categoryResults = new GameResultsMotion(motion);
             filterPanels = new[] { "PART_ElemFilters", "PART_ElemFiltersAdditional", "PART_ContentFilterItems" }
                 .Select(name => VisualTree.Named<FrameworkElement>(window, name)).Where(panel => panel != null).ToArray();
             foreach (var panel in filterPanels) panel.IsVisibleChanged += (s, e) =>
@@ -407,8 +413,9 @@ namespace Nagi.Core
 
         private void StepChip(int by)
         {
-            var at = model.Chips.IndexOf(currentChip);
-            var next = quickPresetChip != null && currentChip == quickPresetChip && by > 0
+            var from = requestedChip ?? currentChip;
+            var at = model.Chips.IndexOf(from);
+            var next = quickPresetChip != null && from == quickPresetChip && by > 0
                 ? 0 : LibraryFilters.Step(at, model.Chips.Count, by);
             if (next == at) return;
             Pick(model.Chips[next]);
@@ -457,7 +464,7 @@ namespace Nagi.Core
         private void BuildChips(TabSource source)
         {
             tabSource = source;
-            chips = LibraryFilters.BuildTabs(api, source, home: false).Select(t => LibraryFilters.Chip(t, Pick)).ToList();
+            chips = LibraryFilters.BuildTabs(api, source, home: false).Select(t => LibraryFilters.Chip(t, chip => Pick(chip))).ToList();
             model.Chips.Clear();
         }
 
@@ -476,6 +483,7 @@ namespace Nagi.Core
 
         private void SelectChip(FilterChip chip)
         {
+            if (currentChip == chip) return;
             if (currentChip != null) currentChip.IsCurrent = false;
             if (chip != quickPresetChip) RemoveQuickPresetChip();
             currentChip = chip;
@@ -493,9 +501,15 @@ namespace Nagi.Core
 
         private void Pick(FilterChip chip)
         {
-            if (!model.Chips.Contains(chip)) return;
-            SelectChip(chip);
-            ApplyFilter(chip, first: true);
+            if (chip == (requestedChip ?? currentChip) || !model.Chips.Contains(chip)) return;
+            requestedChip = chip;
+            categoryResults.Switch(() =>
+            {
+                requestedChip = null;
+                if (chip == currentChip || !model.Chips.Contains(chip)) return;
+                SelectChip(chip);
+                ApplyFilter(chip, first: true);
+            }, list, VisualTree.Named<FrameworkElement>(host, EmptyName));
         }
 
         private void ApplyFilter(FilterChip chip, bool first = false)
@@ -568,7 +582,8 @@ namespace Nagi.Core
         private void ShowChip()
         {
             if (currentChip == null) return;
-            list.Dispatcher.BeginInvoke(new Action(() =>
+            bringChip?.Abort();
+            bringChip = list.Dispatcher.BeginInvoke(new Action(() =>
                 VisualTree.Descendants(host).OfType<ButtonBase>().FirstOrDefault(b => b.DataContext == currentChip)?.BringIntoView()), DispatcherPriority.Loaded);
         }
 
@@ -635,6 +650,7 @@ namespace Nagi.Core
             Friends?.Apply(info);
             ShowCount(info);
             ShowText(info);
+            ArtworkSelected?.Invoke(game);
         }
 
         public PlayerCounts Counts { get; set; }

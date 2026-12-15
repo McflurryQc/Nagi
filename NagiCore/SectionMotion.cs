@@ -1,0 +1,143 @@
+using System;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+
+namespace Nagi.Core
+{
+    internal sealed class SectionMotion
+    {
+        private const double Travel = 14;
+        private const double SlideOpacity = 0.72;
+        private const double ReducedOpacity = 0.62;
+        private readonly IEasingFunction slideEase = new CubicBezierEase(0.25, 0.48, 0.41, 1);
+        private readonly IEasingFunction fadeEase = new CubicBezierEase(0.2, 0.68, 0.35, 1);
+        private readonly MotionPublisher motion;
+        private readonly Action<TimeSpan> follow;
+        private FrameworkElement[] animated = Array.Empty<FrameworkElement>();
+        private FrameworkElement cached;
+        private FrameworkElement outgoingArt;
+        private FrameworkElement incomingArt;
+        private DispatcherOperation entrance;
+        private int artworkVersion;
+
+        public SectionMotion(MotionPublisher motion, Action<TimeSpan> follow)
+        {
+            this.motion = motion;
+            this.follow = follow;
+        }
+
+        public TimeSpan Switch(FrameworkElement[] next, int direction, Action publish, bool animate = true,
+            FrameworkElement previousArt = null, FrameworkElement nextArt = null, bool cacheEntrance = false)
+        {
+            var blendArt = animate && next.Length != 0 && !ReferenceEquals(previousArt, nextArt);
+            var previousOpacity = previousArt?.Opacity ?? 1;
+            var nextOpacity = ReferenceEquals(nextArt, outgoingArt) ? outgoingArt?.Opacity : null;
+            Stop();
+            if (blendArt && previousArt?.IsVisible == true)
+            {
+                outgoingArt = previousArt;
+                MotionPublisher.Hold(outgoingArt, UIElement.VisibilityProperty, Visibility.Visible);
+            }
+            publish();
+            if (!animate || next.Length == 0) return TimeSpan.Zero;
+
+            // Visibility is owned by the section bindings. The outgoing layout is already collapsed.
+            var profile = motion.Profile;
+            animated = next;
+            var x = profile.Slide ? direction * Travel : 0;
+            var opacityFactor = profile.Slide ? SlideOpacity : ReducedOpacity;
+            if (cacheEntrance && x != 0 && next.Length == 1 && next[0].CacheMode == null && RenderCapability.Tier >> 16 >= 2)
+            {
+                cached = next[0];
+                MotionPublisher.Hold(cached, UIElement.CacheModeProperty, new BitmapCache());
+            }
+            foreach (var part in animated)
+            {
+                var opacity = (double)part.GetAnimationBaseValue(UIElement.OpacityProperty);
+                MotionPublisher.Hold(part, UIElement.OpacityProperty, opacity * opacityFactor);
+                if (x != 0 && MotionPublisher.TranslationOf(part) is TranslateTransform shift)
+                    MotionPublisher.Hold(shift, TranslateTransform.XProperty, shift.X + x);
+            }
+            if (outgoingArt != null) MotionPublisher.Hold(outgoingArt, UIElement.OpacityProperty, previousOpacity);
+            if (blendArt && nextArt != null)
+            {
+                incomingArt = nextArt;
+                MotionPublisher.Hold(incomingArt, UIElement.OpacityProperty, nextOpacity ?? 0);
+            }
+
+            // Stage the starting pose before rendering, then start the clocks after the new section has been laid out.
+            entrance = next[0].Dispatcher.BeginInvoke(new Action(() =>
+            {
+                entrance = null;
+                if (cached != null)
+                {
+                    var cacheForEntrance = new ObjectAnimationUsingKeyFrames { Duration = profile.Section, FillBehavior = FillBehavior.Stop };
+                    cacheForEntrance.KeyFrames.Add(new DiscreteObjectKeyFrame(cached.CacheMode, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                    MotionPublisher.Start(cached, UIElement.CacheModeProperty, cacheForEntrance);
+                }
+                foreach (var part in next)
+                    StartEntrance(part, x, profile.Section);
+                if (blendArt) BlendArtwork(nextArt, previousOpacity, nextOpacity, profile.Section);
+                if (x != 0) follow?.Invoke(profile.Section.TimeSpan);
+            }), DispatcherPriority.Loaded);
+            return profile.Section.TimeSpan;
+        }
+
+        private void StartEntrance(FrameworkElement part, double x, Duration duration)
+        {
+            var opacity = (double)part.GetAnimationBaseValue(UIElement.OpacityProperty);
+            MotionPublisher.Start(part, UIElement.OpacityProperty, motion.Tween(part.Opacity, opacity, duration, ease: fadeEase));
+            if (x == 0 || !(part.RenderTransform is TranslateTransform shift) || shift.IsFrozen) return;
+            var atRest = (double)shift.GetAnimationBaseValue(TranslateTransform.XProperty);
+            MotionPublisher.Start(shift, TranslateTransform.XProperty, motion.Tween(shift.X, atRest, duration, ease: slideEase));
+        }
+
+        private void BlendArtwork(FrameworkElement next, double previousOpacity, double? nextOpacity, Duration duration)
+        {
+            if (next != null)
+            {
+                var target = (double)next.GetAnimationBaseValue(UIElement.OpacityProperty);
+                MotionPublisher.Start(next, UIElement.OpacityProperty, motion.Tween(nextOpacity ?? 0, target, duration));
+            }
+            if (outgoingArt == null) return;
+            var version = artworkVersion;
+            var fade = motion.Tween(previousOpacity, 0, duration, leaving: true);
+            fade.FillBehavior = FillBehavior.HoldEnd;
+            fade.Completed += (s, e) =>
+            {
+                if (version != artworkVersion) return;
+                ClearOutgoingArtwork();
+            };
+            MotionPublisher.Start(outgoingArt, UIElement.OpacityProperty, fade);
+        }
+
+        public void Stop()
+        {
+            entrance?.Abort();
+            entrance = null;
+            cached?.BeginAnimation(UIElement.CacheModeProperty, null);
+            cached = null;
+            artworkVersion++;
+            ClearOutgoingArtwork();
+            incomingArt?.BeginAnimation(UIElement.OpacityProperty, null);
+            incomingArt = null;
+            foreach (var part in animated)
+            {
+                part.BeginAnimation(UIElement.OpacityProperty, null);
+                if (part.RenderTransform is TranslateTransform shift && !shift.IsFrozen)
+                    shift.BeginAnimation(TranslateTransform.XProperty, null);
+            }
+            animated = Array.Empty<FrameworkElement>();
+        }
+
+        private void ClearOutgoingArtwork()
+        {
+            if (outgoingArt == null) return;
+            outgoingArt.BeginAnimation(UIElement.VisibilityProperty, null);
+            outgoingArt.BeginAnimation(UIElement.OpacityProperty, null);
+            outgoingArt = null;
+        }
+    }
+}

@@ -124,13 +124,13 @@ namespace Nagi.Core
                 return;
             }
 
-            Bring(list, item);
+            Bring(list, item, canFocus: showing);
         }
 
         // Playnite's tile panel has no BringIndexIntoView, so ListBox.ScrollIntoView does nothing for a game far away, and its
         // ScrollToItem puts the row flush with the top. Playnite's own moves keep the offset a whole number of rows, a quarter
         // row showing above the first; a game out of view is brought in the same way, and focus waits for its cover.
-        public static void Bring(ListBox list, object item, bool first = false)
+        public static void Bring(ListBox list, object item, bool first = false, Func<bool> canFocus = null)
         {
             var request = Requests.GetValue(list, _ => new BringRequest());
             var ticket = ++request.Ticket;
@@ -144,7 +144,7 @@ namespace Nagi.Core
                     scroll.SetVerticalOffset(rect.Top - rect.Height * QuarterRow);
             }
             else list.ScrollIntoView(item);
-            FocusWhenMade(list, item, request, ticket, 0);
+            FocusWhenMade(list, item, request, ticket, 0, canFocus);
         }
 
         private sealed class BringRequest
@@ -152,11 +152,11 @@ namespace Nagi.Core
             public int Ticket;
         }
 
-        private static void FocusWhenMade(ListBox list, object item, BringRequest request, int ticket, int tries)
+        private static void FocusWhenMade(ListBox list, object item, BringRequest request, int ticket, int tries, Func<bool> canFocus)
         {
             list.Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (!list.IsVisible || request.Ticket != ticket || !Equals(list.SelectedItem, item)) return;
+                if (canFocus?.Invoke() == false || !list.IsVisible || request.Ticket != ticket || !Equals(list.SelectedItem, item)) return;
                 if (list.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem container)
                 {
                     container.Focus();
@@ -173,7 +173,7 @@ namespace Nagi.Core
                 wait.Tick += (s, e) =>
                 {
                     wait.Stop();
-                    FocusWhenMade(list, item, request, ticket, tries + 1);
+                    FocusWhenMade(list, item, request, ticket, tries + 1, canFocus);
                 };
                 wait.Start();
             }), DispatcherPriority.Loaded);

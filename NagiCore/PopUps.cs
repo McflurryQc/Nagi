@@ -73,7 +73,7 @@ namespace Nagi.Core
         public const string HostName = "NagiPopUpHost";
         public const string CardName = "NagiPopUpCard";
         private static readonly TimeSpan OnScreen = TimeSpan.FromSeconds(5);
-        private const double SlideDistance = 60;
+        private const double SlideDistance = 32;
 
         private readonly MotionPublisher motion;
         private readonly Func<bool> canShow;
@@ -84,6 +84,7 @@ namespace Nagi.Core
         private bool showing;
         private PopUp shown;
         private bool leaving;
+        private int transitionVersion;
 
         public PopUps(Dispatcher dispatcher, MotionPublisher motion, Func<bool> canShow, Action<TimeSpan> follow = null)
         {
@@ -126,6 +127,7 @@ namespace Nagi.Core
 
         public void Clear()
         {
+            transitionVersion++;
             queue.Clear();
             stay.Stop();
             showing = false;
@@ -174,7 +176,11 @@ namespace Nagi.Core
             RefreshHint();
             host.Content = next;
             host.Visibility = Visibility.Visible;
-            host.Dispatcher.BeginInvoke(new Action(() => Animate(true)), DispatcherPriority.Loaded);
+            var ticket = ++transitionVersion;
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (ticket == transitionVersion && !leaving) Animate(true);
+            }), DispatcherPriority.Loaded);
             stay.Start();
         }
 
@@ -189,10 +195,11 @@ namespace Nagi.Core
 
         private void Leave()
         {
+            var ticket = ++transitionVersion;
             leaving = true;
             Animate(false, () =>
             {
-                if (!leaving) return;
+                if (ticket != transitionVersion) return;
                 showing = false;
                 leaving = false;
                 shown = null;
@@ -211,15 +218,23 @@ namespace Nagi.Core
             }
 
             var profile = motion.Profile;
-            var shift = card.RenderTransform as TranslateTransform ?? new TranslateTransform();
-            card.RenderTransform = shift;
-            var from = profile.Slide ? SlideDistance : 0;
-            var slide = motion.Paced(new DoubleAnimation(coming ? from : 0, coming ? 0 : from, profile.Move) { EasingFunction = motion.MoveEase });
-            var fade = motion.Paced(new DoubleAnimation(coming ? 0 : 1, coming ? 1 : 0, profile.Move) { EasingFunction = motion.MoveEase });
+            if (coming)
+            {
+                motion.Reveal(card, x: SlideDistance, opacity: 0, duration: profile.Move);
+                if (profile.Slide) follow?.Invoke(profile.Move.TimeSpan);
+                return;
+            }
+            var fade = motion.Tween(card.Opacity, 0, profile.Focus, leaving: true);
+            fade.FillBehavior = FillBehavior.HoldEnd;
             if (done != null) fade.Completed += (s, e) => done();
-            shift.BeginAnimation(TranslateTransform.XProperty, slide);
-            card.BeginAnimation(UIElement.OpacityProperty, fade);
-            if (profile.Slide) follow?.Invoke(profile.Move.TimeSpan);
+            MotionPublisher.Start(card, UIElement.OpacityProperty, fade);
+            if (profile.Slide && MotionPublisher.TranslationOf(card) is TranslateTransform shift)
+            {
+                var slide = motion.Tween(shift.X, SlideDistance, profile.Focus, leaving: true);
+                slide.FillBehavior = FillBehavior.HoldEnd;
+                MotionPublisher.Start(shift, TranslateTransform.XProperty, slide);
+                follow?.Invoke(profile.Focus.TimeSpan);
+            }
         }
 
         [DllImport("user32.dll")]

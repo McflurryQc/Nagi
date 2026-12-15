@@ -71,6 +71,16 @@ namespace Nagi.Core.Tests
         private static double Ms(Duration duration) => duration.TimeSpan.TotalMilliseconds;
 
         [Theory]
+        [InlineData(MotionStyle.Fluid, 170)]
+        [InlineData(MotionStyle.Calm, 272)]
+        [InlineData(MotionStyle.Snappy, 94)]
+        [InlineData(MotionStyle.Reduced, 105)]
+        public void GameDetailsEntranceUsesTheSelectedMotionLevel(MotionStyle style, double expected)
+        {
+            Assert.Equal(expected, Ms(Profile(style).Details));
+        }
+
+        [Theory]
         [InlineData(MotionStyle.Fluid, 200, 320, 700, 80)]
         [InlineData(MotionStyle.Calm, 320, 512, 1120, 128)]
         [InlineData(MotionStyle.Snappy, 110, 176, 385, 44)]

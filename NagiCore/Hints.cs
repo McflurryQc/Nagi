@@ -304,6 +304,9 @@ namespace Nagi.Core
         private readonly ResourceDictionary resources;
         private readonly LiveState live;
         private readonly HintList hints = new HintList();
+        private readonly HintList quickMenuHints = new HintList();
+        private readonly HintList settingsHints = new HintList();
+        private readonly HintList themesHints = new HintList();
         private ButtonStyle preference = ButtonStyle.Automatic;
         private ButtonStyle? inputStyle = ButtonStyle.Xbox;
         private readonly Dictionary<PadButton, double> heldHints = new Dictionary<PadButton, double>();
@@ -311,6 +314,7 @@ namespace Nagi.Core
         private bool reducedMotion;
         private HintPlace place;
         private bool canReset;
+        private HintList overlayHints;
         private string action;
         internal ButtonStyle? Style { get; private set; } = ButtonStyle.Xbox;
         internal event System.Action StyleChanged;
@@ -320,6 +324,9 @@ namespace Nagi.Core
             this.resources = resources;
             this.live = live;
             ResourceWriter.Set(resources, "NagiHints", hints);
+            ResourceWriter.Set(resources, "NagiQuickMenuHints", quickMenuHints);
+            ResourceWriter.Set(resources, "NagiSettingsHints", settingsHints);
+            ResourceWriter.Set(resources, "NagiThemesHints", themesHints);
             Publish();
         }
 
@@ -379,10 +386,20 @@ namespace Nagi.Core
             return template;
         }
 
-        public void Show(HintPlace next, bool reset = false, string nextAction = null)
+        public void Show(HintPlace next, bool reset = false, string nextAction = null) =>
+            Show(next, reset, nextAction, null);
+
+        internal void ShowQuickMenu(HintPlace next, string nextAction = null) => Show(next, false, nextAction, quickMenuHints);
+
+        internal void ShowSettings(HintPlace next, bool reset, string nextAction) => Show(next, reset, nextAction, settingsHints);
+
+        internal void ShowThemes(HintPlace next, string nextAction = null) => Show(next, false, nextAction, themesHints);
+
+        private void Show(HintPlace next, bool reset, string nextAction, HintList overlay)
         {
-            if (next == place && reset == canReset && nextAction == action) return;
+            if (next == place && reset == canReset && nextAction == action && overlay == overlayHints) return;
             place = next;
+            overlayHints = overlay;
             if (place != HintPlace.Library && place != HintPlace.LibraryEmpty) heldHints.Clear();
             canReset = reset;
             action = nextAction;
@@ -391,7 +408,9 @@ namespace Nagi.Core
 
         private void Publish()
         {
-            hints.ReplaceAll(showButtonHints ? HintSets.For(place, Style, canReset, action) : Enumerable.Empty<Hint>());
+            var next = showButtonHints ? HintSets.For(place, Style, canReset, action) : Enumerable.Empty<Hint>();
+            if (overlayHints == null || overlayHints == quickMenuHints) hints.ReplaceAll(next);
+            overlayHints?.ReplaceAll(next);
             foreach (var hint in hints.OfType<Hint>())
                 if (heldHints.TryGetValue(hint.HoldButton, out var progress))
                     hint.SetHoldProgress(reducedMotion ? 1 : progress);
