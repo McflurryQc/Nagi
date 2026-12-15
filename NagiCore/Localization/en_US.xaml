@@ -285,6 +285,7 @@
     <sys:String x:Key="NagiCoreTextIndie">Indie</sys:String>
     <sys:String x:Key="NagiCoreTextIndonesia">Indonesia</sys:String>
     <sys:String x:Key="NagiCoreTextIndonesianRupiah">Indonesian rupiah</sys:String>
+    <sys:String x:Key="NagiCoreTextInGame0">In game · {0}</sys:String>
     <sys:String x:Key="NagiCoreTextInGameNow">In-game now</sys:String>
     <sys:String x:Key="NagiCoreTextInGameNow0Total">In-game now · {0} total</sys:String>
     <sys:String x:Key="NagiCoreTextInLibrary">In library</sys:String>

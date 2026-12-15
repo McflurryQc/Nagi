@@ -6,6 +6,7 @@ namespace Nagi.Core
 {
     public sealed class FriendsLayout
     {
+        private const int PlayingColumns = 3;
         private const int OnlineColumns = 5;
         private const int OfflineColumns = 6;
         private const double OnlineGap = 24;
@@ -15,13 +16,13 @@ namespace Nagi.Core
 
         private sealed class Cell
         {
-            public Cell(int index, int row, int column, int span, int columns)
+            public Cell(int index, int row, int column, int columns)
             {
                 Index = index;
                 Row = row;
                 Start = (double)column / columns;
-                End = (double)(column + span) / columns;
-                Centre = (column + span / 2.0) / columns;
+                End = (double)(column + 1) / columns;
+                Centre = (column + 0.5) / columns;
             }
 
             public int Index { get; }
@@ -31,37 +32,34 @@ namespace Nagi.Core
             public double Centre { get; }
         }
 
-        public FriendsLayout(IEnumerable<int> onlineSpans, int offlineCount)
+        public FriendsLayout(int playingCount, int onlineCount, int offlineCount)
         {
-            Pack(onlineSpans, OnlineColumns);
-            Pack(Enumerable.Repeat(1, offlineCount), OfflineColumns);
+            Pack(playingCount, PlayingColumns);
+            Pack(onlineCount, OnlineColumns);
+            Pack(offlineCount, OfflineColumns);
         }
 
-        internal static double OnlineWidth(double width, int span) => TileWidth(width, OnlineColumns, OnlineGap, span);
-        internal static double OfflineWidth(double width) => TileWidth(width, OfflineColumns, OfflineGap, 1);
+        internal static double PlayingWidth(double width) => TileWidth(width, PlayingColumns, OnlineGap);
+        internal static double OnlineWidth(double width) => TileWidth(width, OnlineColumns, OnlineGap);
+        internal static double OfflineWidth(double width) => TileWidth(width, OfflineColumns, OfflineGap);
 
-        private static double TileWidth(double width, int columns, double gap, int span)
+        private static double TileWidth(double width, int columns, double gap)
         {
             // The WrapPanel includes a trailing gap. Round the column down so a row fits even with layout rounding.
             var column = Math.Floor((width + gap) / columns);
-            return Math.Max(0, column * span - gap);
+            return Math.Max(0, column - gap);
         }
 
-        private void Pack(IEnumerable<int> spans, int columns)
+        private void Pack(int count, int columns)
         {
-            var column = columns;
-            foreach (var span in spans)
+            for (var i = 0; i < count; i++)
             {
-                if (column + span > columns)
-                {
-                    rows.Add(new List<Cell>());
-                    column = 0;
-                }
+                var column = i % columns;
+                if (column == 0) rows.Add(new List<Cell>());
 
-                var cell = new Cell(cells.Count, rows.Count - 1, column, span, columns);
+                var cell = new Cell(cells.Count, rows.Count - 1, column, columns);
                 rows[cell.Row].Add(cell);
                 cells.Add(cell);
-                column += span;
             }
         }
 

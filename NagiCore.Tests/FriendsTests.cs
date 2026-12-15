@@ -354,14 +354,16 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void ASecondWideTileWrapsWhenOnlyOneColumnRemains()
+        public void APlayingRowFitsThreeCardsAndKeepsItsOwnRows()
         {
-            var layout = new FriendsLayout(new[] { 2, 2, 2, 1 }, 0);
+            var layout = new FriendsLayout(4, 5, 0);
 
-            Assert.Equal(2, layout.Step(0, NagiAction.MoveDown));
-            Assert.Equal(0, layout.Step(2, NagiAction.MoveUp));
-            Assert.Equal(3, layout.Step(1, NagiAction.MoveDown));
-            Assert.Equal(2, layout.Step(2, NagiAction.MoveLeft));
+            Assert.Equal(2, layout.Step(1, NagiAction.MoveRight));
+            Assert.Equal(2, layout.Step(2, NagiAction.MoveRight));
+            Assert.Equal(3, layout.Step(0, NagiAction.MoveDown));
+            Assert.Equal(0, layout.Step(3, NagiAction.MoveUp));
+            Assert.Equal(3, layout.Step(3, NagiAction.MoveRight));
+            Assert.Equal(4, layout.Step(3, NagiAction.MoveDown));
         }
 
         [Theory]
@@ -371,27 +373,30 @@ namespace Nagi.Core.Tests
         [InlineData(2232)]
         public void FriendsTilesFillTheAvailableWidthWithoutWrappingEarly(double width)
         {
-            var online = 2 * (FriendsLayout.OnlineWidth(width, 2) + 24) + FriendsLayout.OnlineWidth(width, 1);
+            var playing = 3 * (FriendsLayout.PlayingWidth(width) + 24) - 24;
+            var online = 5 * (FriendsLayout.OnlineWidth(width) + 24) - 24;
             var offline = 6 * (FriendsLayout.OfflineWidth(width) + 16) - 16;
 
+            Assert.InRange(width - playing, 0, 3);
             Assert.InRange(width - online, 0, 5);
             Assert.InRange(width - offline, 0, 6);
         }
 
         [Fact]
-        public void DownCrossesIntoOfflineAndUpReturnsByColumnPosition()
+        public void VerticalFocusCrossesEachSectionByColumnPosition()
         {
-            var layout = new FriendsLayout(new[] { 2, 2, 1, 1, 2, 2 }, 6);
+            var layout = new FriendsLayout(3, 7, 6);
 
-            Assert.Equal(10, layout.Step(5, NagiAction.MoveDown));
-            Assert.Equal(5, layout.Step(10, NagiAction.MoveUp));
-            Assert.Equal(4, layout.Step(8, NagiAction.MoveUp));
+            Assert.Equal(7, layout.Step(2, NagiAction.MoveDown));
+            Assert.Equal(2, layout.Step(7, NagiAction.MoveUp));
+            Assert.Equal(11, layout.Step(9, NagiAction.MoveDown));
+            Assert.Equal(9, layout.Step(11, NagiAction.MoveUp));
         }
 
         [Fact]
         public void TheOfflineGroupStartsAtTheFirstRowWhenNobodyIsOnline()
         {
-            var layout = new FriendsLayout(Array.Empty<int>(), 7);
+            var layout = new FriendsLayout(0, 0, 7);
 
             Assert.Equal(-1, layout.Step(0, NagiAction.MoveUp));
             Assert.Equal(6, layout.Step(4, NagiAction.MoveDown));
@@ -399,20 +404,19 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void RightStopsAtTheRowEndEvenWhenATileWouldNotFit()
+        public void NavigationSkipsAnEmptyOnlineSection()
         {
-            var layout = new FriendsLayout(new[] { 2, 2, 2 }, 7);
+            var layout = new FriendsLayout(3, 0, 7);
 
-            Assert.Equal(1, layout.Step(0, NagiAction.MoveRight));
-            Assert.Equal(1, layout.Step(1, NagiAction.MoveRight));
-            Assert.Equal(2, layout.Step(2, NagiAction.MoveRight));
+            Assert.Equal(6, layout.Step(1, NagiAction.MoveDown));
+            Assert.Equal(1, layout.Step(6, NagiAction.MoveUp));
             Assert.Equal(8, layout.Step(8, NagiAction.MoveRight));
         }
 
         [Fact]
         public void AShortOfflineRowHasTheCardAboveAndNothingBelow()
         {
-            var layout = new FriendsLayout(Array.Empty<int>(), 3);
+            var layout = new FriendsLayout(0, 0, 3);
 
             Assert.Equal(-1, layout.Step(2, NagiAction.MoveUp));
             Assert.Equal(2, layout.Step(2, NagiAction.MoveDown));
@@ -420,26 +424,29 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData("en", "Online · 4", "Offline · 1")]
-        [InlineData("fr", "En ligne · 4", "Hors ligne · 1")]
-        public void TheFriendsModelKeepsTheFriendListOrderWithinEachGroup(string language, string online, string offline)
+        [InlineData("en", "In game · 1", "Online · 3", "Offline · 1")]
+        [InlineData("fr", "En jeu · 1", "En ligne · 3", "Hors ligne · 1")]
+        public void TheFriendsModelKeepsTheFriendListOrderWithinEachGroup(string language, string playing, string online, string offline)
         {
             Words.Use(language);
             var model = new FriendsModel();
+            Assert.False(model.HasPlaying);
             Assert.False(model.HasOnline);
             Assert.False(model.HasOffline);
 
             SetTiles(model, Friend(1, "Riley", FriendState.Offline), Friend(2, "Sam", FriendState.Online),
                 Friend(3, "Alex", FriendState.Online, 570), Friend(4, "Jordan", FriendState.Away), Friend(5, "Casey", FriendState.Busy));
 
+            Assert.True(model.HasPlaying);
             Assert.True(model.HasOnline);
             Assert.True(model.HasOffline);
+            Assert.Equal(playing, model.PlayingHeading);
             Assert.Equal(online, model.OnlineHeading);
             Assert.Equal(offline, model.OfflineHeading);
-            Assert.Equal(new[] { "Alex", "Sam", "Casey", "Jordan" }, model.Online.Select(tile => tile.Name));
-            Assert.Equal(new[] { 2, 1, 1, 1 }, model.Online.Select(tile => tile.Span));
+            Assert.Equal("Alex", Assert.Single(model.Playing).Name);
+            Assert.Equal(new[] { "Sam", "Casey", "Jordan" }, model.Online.Select(tile => tile.Name));
             Assert.Equal("Riley", Assert.Single(model.Offline).Name);
-            Assert.Equal(model.Online.Concat(model.Offline), model.Tiles);
+            Assert.Equal(model.Playing.Concat(model.Online).Concat(model.Offline), model.Tiles);
         }
 
         [Fact]
