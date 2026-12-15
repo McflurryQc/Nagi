@@ -19,13 +19,17 @@ Requires Windows and Playnite 10 or later.
 
 ## Features
 
-- **Home and Library** let you jump back into recent games or browse, search, filter, and sort your collection with a controller.
+- **Home and Library** let you jump back into recent games or browse, search, filter, and sort your collection with a controller. Home supports optional square covers.
 - **Quick menu** opens from anywhere in Nagi. Return to or close a running game, adjust audio, control music, and access profiles, themes, settings, and power controls.
-- **Steam Friends and chat** show who’s online and what they’re playing. Send messages with quick replies or the on-screen keyboard.
-- **Steam Store** brings deals, new releases, free games, your wishlist, and price comparisons into fullscreen.
-- **Game details** surface HowLongToBeat estimates, live Steam player counts, trailers, screenshots, and captures.
+- **Steam Friends and chat** show who’s online and what they’re playing. Sign in by QR code, get friend activity and message notifications, and chat with quick replies or the on-screen keyboard.
+- **Steam Store** brings deals, new releases, free games, and your wishlist into fullscreen. Compare Steam prices across PC storefronts with **GG.deals** for current offers, historical lows, and optional keyshop prices. **IsThereAnyDeal** powers the official-shop list in **All prices**, with DRM and platform details where available.
+- **Game details** bring together HowLongToBeat estimates, live Steam player counts, trailers, and screenshots. Browse Steam and Xbox Game Bar captures or revisit your play history in the timeline.
 - **Activity and achievements** show your play sessions, weekly totals, most-played games, and achievement progress. Achievements use the Playnite Achievements add-on.
-- **Personalization** includes local profiles, color palettes, wallpapers, and Xbox, PlayStation, or Nintendo button prompts.
+- **Launch and session screens** show when a game is starting and summarize playtime, new achievements, and captures after you quit. Use the Guide button to switch between Nagi and a running game.
+- **Personalization** includes local profiles with their own favorites and appearance, live previews for palettes and wallpapers, and an idle screen. Nagi shows controller battery status and can switch button prompts automatically. Edit game artwork through SteamGridDB and preview game music on hover through UniPlaySong.
+- **Vibepollo streaming** adds **Exit stream** to the Quick menu and remembers settings for each Moonlight client. Set a client’s Performance mode, Library cover size, and startup profile.
+
+Nagi is available in English and Québec French.
 
 ## Screenshots
 
@@ -49,23 +53,24 @@ Requires Windows and Playnite 10 or later.
 
 ![Quick menu over the Library with Hollow Knight running and Return to game and Close game controls at the top](screenshots/quick-menu.jpg)
 
+## Optional integrations
+
 <details>
-<summary>Optional Vibepollo streaming setup</summary>
+<summary>Store price comparisons</summary>
+
+Add your **GG.deals key** and **IsThereAnyDeal key** in **Nagi settings → Store**. If a key is missing or rejected, the corresponding price check or shop list uses CheapShark in US dollars. Steam prices use your selected Store currency. [Get a GG.deals API key](https://gg.deals/api/) · [Get an IsThereAnyDeal API key](https://isthereanydeal.com/apps/)
+
+</details>
+
+<details>
+<summary>Vibepollo streaming setup</summary>
 
 Verified with Vibepollo 2.18.9.
 
-In Vibepollo’s **Clients → API Tokens**, create a token limited to
-`GET /api/clients/list`. In Playnite Desktop Mode, open **Add-ons → Generic →
-Nagi Core**, enter the token and your local HTTPS port (47990 by default),
-then choose **Test connection**. If Vibepollo uses a self-signed certificate,
-compare the SHA-256 fingerprint shown by Nagi with your host certificate.
-Confirm the match, test again, and save.
-
-In Nagi fullscreen, open **Nagi settings → Streaming**. Connect once
-from Moonlight to add a device. Choose **Stream look** to enable Performance
-mode for that device, or change its **Cover size** in Library. The overrides
-apply only while that device is the sole connected client and Nagi can read
-the host.
+1. In Vibepollo’s web UI, create an API token with `GET /api/clients/list` to detect clients and `POST /api/apps/close` to end the stream. [Vibepollo API documentation](https://github.com/Xenthio/Vibepollo/blob/master/docs/api.md)
+2. In fullscreen, open **Nagi settings → Streaming**. Set **HTTPS port** if it differs from the default of `47990`, then enter the **Vibepollo token**. If Nagi asks you to trust the host certificate, confirm only if the displayed SHA-256 fingerprint matches your host certificate.
+3. Connect from Moonlight to register the client. Select it under **Streaming** to set **Stream look** for Performance mode and **Cover size** for Library. With multiple Nagi profiles, you can also choose which **Profile** signs in when Playnite starts from that client. These client settings apply when Vibepollo identifies it as the only connected client.
+4. While streaming, choose **Exit stream** in the Quick menu’s power row. Nagi asks for confirmation if a game is running. When Vibepollo closes the streamed app, Playnite quits.
 
 </details>
 
