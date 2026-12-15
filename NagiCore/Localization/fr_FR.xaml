@@ -295,6 +295,10 @@
     <sys:String x:Key="NagiCoreTextInstallGameActivityToSeeYourSessionHistory">Installez GameActivity pour voir votre historique de jeu.</sys:String>
     <sys:String x:Key="NagiCoreTextInterfaceSounds">Sons de l'interface</sys:String>
     <sys:String x:Key="NagiCoreTextInterfaceSoundsDescription">Un son doux à chaque déplacement, A et B.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusic">Musique des jeux</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicDescription">Fait jouer la musique du jeu en surbrillance dans Accueil ou Bibliothèque. Nécessite UniPlaySong.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicVolume">Volume de la musique des jeux</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicVolumeDescription">Règle le volume des extraits musicaux. À 0 %, ils sont en sourdine.</sys:String>
     <sys:String x:Key="NagiCoreTextInvisible">Invisible</sys:String>
     <sys:String x:Key="NagiCoreTextIreland">Irlande</sys:String>
     <sys:String x:Key="NagiCoreTextIsOnline">Est en ligne</sys:String>

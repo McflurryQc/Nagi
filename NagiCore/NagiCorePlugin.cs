@@ -30,6 +30,8 @@ namespace Nagi.Core
         private LaunchWatch launch;
         private SessionCard sessionCard;
         private TrailerPlayer trailer;
+        private HoverMusic hoverMusic;
+        private bool musicStartupComplete;
         private SoundBoard sounds;
         private ProfileKeeper profiles;
         private ProfilesScreen profilesScreen;
@@ -234,7 +236,7 @@ namespace Nagi.Core
                 shell.OpenScreenshotSource = (id, menu) => ScreenshotSourceMenu.Open(menu, Input, api,
                     api.Database.Games.Get(id), screenshotSources,
                     () => StoreCurrencies.For(Settings.Current.StoreCountry, StoreCurrencies.WindowsRegion()).Country, page.RefreshScreenshots);
-                trailer = new TrailerPlayer(live, new MusicHold(api), () => hints.Style, Path.Combine(DataDir, "TrailerBrowser"));
+                trailer = new TrailerPlayer(live, () => hoverMusic?.Silence(), () => hints.Style, Path.Combine(DataDir, "TrailerBrowser"));
                 hints.StyleChanged += trailer.RefreshHints;
                 shell.Trailer = trailer;
                 running.InstallFolder = id => api.Database.Games.Get(id)?.InstallDirectory;
@@ -309,6 +311,7 @@ namespace Nagi.Core
                     home.ShowTimes(Settings.Current.HltbTimes);
                     library.Apply(Settings.Current);
                     sounds.Apply(Settings.Current);
+                    hoverMusic?.Apply(Settings.Current);
                     counts.Apply(Settings.Current);
                     battery.Apply(Settings.Current);
                     store?.Apply();
@@ -470,6 +473,14 @@ namespace Nagi.Core
             NagiLog.Info($"Appearance: palette {palette?.Id ?? "none"} (asked {settings.Palette}), accent {(settings.Accent.Length > 0 ? settings.Accent : "from palette")}, corners {settings.Corners}, glass {(glass.Enabled ? "blurred" : "solid")} in {watch.ElapsedMilliseconds} ms (resources {resourcesMs}, glass {glassMs})");
         }
 
+        public override void OnGameSelected(OnGameSelectedEventArgs args)
+        {
+            // Playnite can announce its initial selection before OnApplicationStarted.
+            if (!active || musicStartupComplete || hoverMusic != null) return;
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher?.CheckAccess() == true) hoverMusic = HoverMusic.Connect(PlayniteApi, dispatcher);
+        }
+
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
         {
             var app = Application.Current;
@@ -478,6 +489,8 @@ namespace Nagi.Core
             metadataProgress.Attach(PlayniteApi, app.Dispatcher);
             app.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (hoverMusic == null) hoverMusic = HoverMusic.Connect(PlayniteApi, app.Dispatcher);
+                musicStartupComplete = true;
                 var checkTime = System.Diagnostics.Stopwatch.StartNew();
                 var checks = RequiredAddons.Check(PlayniteApi.Addons);
                 NagiLog.Info($"Startup: checked required add-ons in {checkTime.ElapsedMilliseconds} ms");
@@ -500,6 +513,8 @@ namespace Nagi.Core
                 sounds.Preload();
                 sounds.Apply(Settings.Current);
                 shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi, trophies));
+                hoverMusic?.Apply(Settings.Current);
+                hoverMusic?.Attach(app.MainWindow, Input, shell.MusicCoverAt);
                 if (profilesScreen.OpenFirstSetup())
                 {
                     ResourceWriter.Set(app.Resources, "NagiCheckingAddons", false);
@@ -616,6 +631,7 @@ namespace Nagi.Core
             var game = args.Game;
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
+                hoverMusic?.Silence();
                 idle?.Reset();
                 trailer?.Close("a game is starting");
                 if (shell != null) sessionCard?.Starting(game.Id, game.Name, shell.Origin);
@@ -630,6 +646,7 @@ namespace Nagi.Core
             launch?.Started(args.Game.Id);
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
+                hoverMusic?.GameStarted(args.Game.Id);
                 idle?.Reset();
                 sessionCard?.Started(args.Game.Id);
                 profiles?.GameStarted(args.Game.Id);
@@ -650,6 +667,7 @@ namespace Nagi.Core
             shell?.AfterGame();
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
+                hoverMusic?.GameStopped(args.Game.Id);
                 pauser?.Stopped(args.Game.Id);
                 page?.RefreshAction();
                 sessionCard?.Stopped(args.Game.Id, args.ElapsedSeconds, cancelled);
@@ -662,6 +680,7 @@ namespace Nagi.Core
             metadataProgress?.Dispose();
             Application.Current?.Dispatcher.Invoke(new Action(() =>
             {
+                hoverMusic?.Dispose();
                 idle?.Dispose();
                 pauser?.Stop();
             }));

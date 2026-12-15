@@ -53,6 +53,7 @@ namespace Nagi.Core
         private Window window;
         private FrameworkElement topBarElement;
         private FrameworkElement gameImagePicker;
+        private FrameworkElement idleOverlay;
         private LibraryFocus libraryFocus;
         private readonly Dictionary<NagiScreen, Action> refresh = new Dictionary<NagiScreen, Action>();
         private readonly DispatcherTimer refreshTimer = new DispatcherTimer(DispatcherPriority.Background);
@@ -300,6 +301,7 @@ namespace Nagi.Core
             backToGame.Tick += (s, e) => BackToGame();
             topBarElement = VisualTree.Named<FrameworkElement>(window, TopBar.ElementName);
             gameImagePicker = VisualTree.Named<FrameworkElement>(window, "NagiGameImagePickerHost");
+            idleOverlay = VisualTree.Named<FrameworkElement>(window, "NagiIdle");
             var list = VisualTree.Named<ListBox>(window, LibraryListName);
             if (list != null) libraryFocus = new LibraryFocus(list, () => Current == NagiScreen.Library && window.IsActive
                 && !page.IsOpen && !RunningViewOpen && !library.FiltersOpen && !FilterPresetsPending);
@@ -548,6 +550,20 @@ namespace Nagi.Core
 
         private bool LibraryInFront() => Current == NagiScreen.Library && ScreenInFront() && ChatInFront
             && !wizardPreferences.IsOpen && !sessionCard.IsOpen && chat?.IsOpen != true && Trailer?.IsOpen != true;
+
+        internal Guid? MusicCoverAt(DependencyObject element)
+        {
+            if (!window.IsEnabled || window.WindowState == WindowState.Minimized || !ScreenInFront() || !ChatInFront
+                || !window.IsActive || live.IntroVisibility != Visibility.Collapsed || wizardPreferences.IsOpen
+                || sessionCard.IsOpen || chat?.IsOpen == true || gameImagePicker?.IsVisible == true || idleOverlay?.IsVisible == true
+                || playnite?.GameMenuPending == true || FilterPresetsPending || Trailer?.IsOpen == true) return null;
+            switch (Current)
+            {
+                case NagiScreen.Home: return home.CoverAt(element);
+                case NagiScreen.Library: return library.CoverAt(element);
+                default: return null;
+            }
+        }
 
         // Playnite focuses its game list as the view closes, even on Home: the screen takes focus back after it.
         private void AfterRunningView()

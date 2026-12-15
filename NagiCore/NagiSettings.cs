@@ -72,6 +72,8 @@ namespace Nagi.Core
         public ButtonStyle ButtonStyle { get; set; } = ButtonStyle.Automatic;
         public bool InterfaceSounds { get; set; } = true;
         public bool StartupSound { get; set; } = true;
+        public bool GameMusic { get; set; } = true;
+        public int GameMusicVolume { get; set; } = 50;
 
         public NagiSettings Clone() => (NagiSettings)MemberwiseClone();
     }

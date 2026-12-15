@@ -295,6 +295,10 @@
     <sys:String x:Key="NagiCoreTextInstallGameActivityToSeeYourSessionHistory">Install GameActivity to see your session history.</sys:String>
     <sys:String x:Key="NagiCoreTextInterfaceSounds">Interface sounds</sys:String>
     <sys:String x:Key="NagiCoreTextInterfaceSoundsDescription">A soft sound for every move, A and B.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusic">Game music</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicDescription">Play a game's song when you highlight it on Home or Library. Requires UniPlaySong.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicVolume">Game music volume</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicVolumeDescription">Set how loud game previews play. 0% mutes them.</sys:String>
     <sys:String x:Key="NagiCoreTextInvisible">Invisible</sys:String>
     <sys:String x:Key="NagiCoreTextIreland">Ireland</sys:String>
     <sys:String x:Key="NagiCoreTextIsOnline">Is online</sys:String>

@@ -18,6 +18,28 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SoundHasSeparateControlsForGameMusicAndItsVolume()
+        {
+            var sound = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Sound");
+            var music = sound.Rows.Single(r => r.Key == "Game music");
+            var volume = sound.Rows.Single(r => r.Key == "Game music volume");
+            var settings = new NagiSettings();
+            music.Refresh(settings);
+            volume.Refresh(settings);
+
+            Assert.True(music.IsOn);
+            Assert.True(volume.IsSlider);
+            Assert.Equal(0, volume.Min);
+            Assert.Equal(100, volume.Max);
+            Assert.Equal("50%", volume.ValueText);
+
+            volume.Write(settings, volume.Stepped(-1));
+            music.Write(settings, music.Activated());
+            Assert.False(settings.GameMusic);
+            Assert.Equal(45, settings.GameMusicVolume);
+        }
+
+        [Fact]
         public void SteamProfileSwitchesStartOffAndWorkIndependently()
         {
             var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Friends").Rows;
