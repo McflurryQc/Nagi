@@ -473,7 +473,9 @@ namespace Nagi.Core
             if (!active || app == null) return;
             app.Dispatcher.BeginInvoke(new Action(() =>
             {
+                var checkTime = System.Diagnostics.Stopwatch.StartNew();
                 var checks = RequiredAddons.Check(PlayniteApi.Addons);
+                NagiLog.Info($"Startup: checked required add-ons in {checkTime.ElapsedMilliseconds} ms");
                 var blocked = checks.Where(addon => !addon.IsReady).ToList();
                 if (blocked.Count != 0)
                 {
@@ -484,7 +486,6 @@ namespace Nagi.Core
                 }
 
                 Start(PlayniteApi);
-                ResourceWriter.Set(app.Resources, "NagiCheckingAddons", false);
                 glass.AdoptExisting();
                 motion.AdoptExisting();
                 motion.UseDisplay(Application.Current.MainWindow);
@@ -496,11 +497,12 @@ namespace Nagi.Core
                 shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi, trophies));
                 if (profilesScreen.OpenFirstSetup())
                 {
+                    ResourceWriter.Set(app.Resources, "NagiCheckingAddons", false);
                     profilesScreen.Closed += FinishFirstProfileStartup;
                     return;
                 }
 
-                ContinueFirstSetup();
+                ContinueFirstSetup(fromCheck: true);
             }), DispatcherPriority.Loaded);
         }
 
@@ -510,11 +512,15 @@ namespace Nagi.Core
             ContinueFirstSetup();
         }
 
-        private void ContinueFirstSetup()
+        private void ContinueFirstSetup(bool fromCheck = false)
         {
-            if (profiles.SignedIn?.NeedsAppearanceSetup == true && OpenAppearanceSetup()) return;
-            if (profiles.SignedIn?.NeedsPreferencesSetup == true && wizardPreferences.Open()) return;
-            FinishStartup();
+            if ((profiles.SignedIn?.NeedsAppearanceSetup == true && OpenAppearanceSetup()) ||
+                (profiles.SignedIn?.NeedsPreferencesSetup == true && wizardPreferences.Open()))
+            {
+                if (fromCheck) ResourceWriter.Set(Application.Current.Resources, "NagiCheckingAddons", false);
+                return;
+            }
+            FinishStartup(fromCheck);
         }
 
         private bool OpenAppearanceSetup()
@@ -549,7 +555,7 @@ namespace Nagi.Core
             FinishStartup();
         }
 
-        private void FinishStartup()
+        private void FinishStartup(bool fromCheck = false)
         {
             var window = Application.Current.MainWindow;
             trophies?.Refresh();
@@ -563,6 +569,11 @@ namespace Nagi.Core
             }
 
             intro.Play(window);
+            if (fromCheck)
+            {
+                ResourceWriter.Set(Application.Current.Resources, "NagiCheckingAddons", false);
+                if (!profilesScreen.IsOpen) shell.FocusContent();
+            }
             idle.Attach(window);
             sounds.PlayStartup(Settings.Current.StartupSound);
             ApplySquares();
