@@ -118,13 +118,14 @@ namespace Nagi.Core
                 appearance = new AppearancePublisher(app.Resources, palettes);
                 var streams = new StreamDevices(new StreamDeviceStore(DataDir), app.Dispatcher);
                 motion = new MotionPublisher(app.Resources);
-                appearance.Wallpaper = new WallpaperBackdrop(app.Resources, wallpaperSources.Pictures, motion, async key =>
+                Func<string, Task<string>> resolveWallpaper = async key =>
                 {
                     var parts = key.Split(':');
                     if (parts.Length != 3 || parts[0] != "online") return await wallpaperSources.LocalPath(wallpaperSources.Resolve(key)?.Path);
                     var saved = wallhaven.Saved(parts[1], parts[2], palettes.FirstOrDefault(p => p.Id == parts[1]));
                     return saved == null ? null : await wallhaven.FileFor(parts[1], saved, true);
-                });
+                };
+                appearance.Wallpaper = new WallpaperBackdrop(app.Resources, wallpaperSources.Pictures, motion, resolveWallpaper);
                 wallpaperWatcher = wallpaperSources.WatchOwn(key =>
                     app.Dispatcher.BeginInvoke(new Action(() => appearance.Wallpaper.FileChanged(Settings.Current, key))));
                 intro = new StartupIntro(live, motion, Settings.Current.StartupLogo &&
@@ -169,7 +170,35 @@ namespace Nagi.Core
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
                 UseStoreKeys(api, app, settingsScreen);
                 page = new GamePage(api, app.Resources, live, motion, running, () => Settings.Current, screenshotSources, storePictures);
-                profilesScreen = new ProfilesScreen(api, live, motion, profiles);
+                profilesScreen = new ProfilesScreen(api, live, motion, profiles)
+                {
+                    LoadBackdrop = async id =>
+                    {
+                        var settingsPath = profiles.Store.SettingsPath(id);
+                        var profileLook = await Task.Run(() =>
+                        {
+                            var store = new SettingsStore(settingsPath);
+                            store.Load();
+                            return store.Current;
+                        });
+                        var palette = palettes.FirstOrDefault(p => p.Id == profileLook.Palette)
+                            ?? palettes.FirstOrDefault(p => p.Id == Palette.DefaultId);
+                        if (palette == null) return null;
+
+                        WallpaperPicture picture = null;
+                        if (!string.IsNullOrEmpty(profileLook.Wallpaper))
+                        {
+                            try
+                            {
+                                var path = await resolveWallpaper(profileLook.Wallpaper);
+                                picture = await wallpaperSources.Pictures.Load(path, DisplayRate.WidthOf(app.MainWindow));
+                            }
+                            catch (Exception error) { NagiLog.Error("Profiles: wallpaper preview unavailable", error); }
+                        }
+
+                        return new ProfileBackdropScene(palette, picture, profileLook.WallpaperVeil, profileLook.Accent);
+                    }
+                };
                 profilesScreen.StartingProfile += id =>
                 {
                     if (profiles.SignedIn?.Id == id) return;

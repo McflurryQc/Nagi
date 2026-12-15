@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -221,6 +223,8 @@ namespace Nagi.Core
         private readonly ProfileKeeper keeper;
         private readonly ProfilesModel model = new ProfilesModel();
         private ContentControl host;
+        private ProfileBackdropPreview backdropPreview;
+        private Point mousePosition;
         private bool atStart;
         private bool directEdit;
         private bool touched;
@@ -250,6 +254,8 @@ namespace Nagi.Core
         public event Action Closed;
 
         internal event Action<Guid> StartingProfile;
+
+        internal Func<Guid, Task<ProfileBackdropScene>> LoadBackdrop { get; set; }
 
         public event Action FocusMoved;
 
@@ -283,7 +289,26 @@ namespace Nagi.Core
             }
 
             host.Content = model;
+            if (LoadBackdrop != null) backdropPreview = new ProfileBackdropPreview(host, motion, LoadBackdrop);
+            host.PreviewMouseMove += HoverTile;
             return true;
+        }
+
+        private void HoverTile(object sender, MouseEventArgs args)
+        {
+            if (!IsOpen || model.Step != ProfileStep.Picker) return;
+            var position = args.GetPosition(host);
+            if (mousePosition == position) return;
+            mousePosition = position;
+            if (!(args.OriginalSource is FrameworkElement element) || !(element.DataContext is ProfileTile tile) || tile.IsFocused) return;
+            for (var i = 0; i < model.Tiles.Count; i++)
+            {
+                if (model.Tiles[i] != tile) continue;
+                touched = true;
+                tileIndex = i;
+                ShowFocus();
+                break;
+            }
         }
 
         public bool Owns(PadButton button) => IsOpen;
@@ -321,6 +346,8 @@ namespace Nagi.Core
             touched = false;
             model.Confirming = false;
             model.Step = ProfileStep.Picker;
+            backdropPreview?.Reset();
+            mousePosition = Mouse.GetPosition(host);
             BuildTiles(keeper.Store.SignedInId);
             ShowScreen(start);
             NagiLog.Info("Profiles: Who's playing? " + (start ? "at start" : "from the Quick menu"));
@@ -723,7 +750,12 @@ namespace Nagi.Core
                 host.Dispatcher.BeginInvoke(new Action(ShowFocusedAvatar), DispatcherPriority.Loaded);
             model.Cancel.IsFocused = model.Confirming && confirmIndex == 0;
             model.ConfirmRemove.IsFocused = model.Confirming && confirmIndex == 1;
-            if (IsOpen) FocusMoved?.Invoke();
+            if (IsOpen)
+            {
+                if (model.Step == ProfileStep.Picker) backdropPreview?.Select(FocusedTile?.Profile?.Id ?? keeper.SignedIn?.Id);
+                else backdropPreview?.Reset();
+                FocusMoved?.Invoke();
+            }
         }
 
         private void ShowFocusedAvatar()
@@ -737,6 +769,7 @@ namespace Nagi.Core
         {
             if (!IsOpen || IsFirstSetupOpen) return;
             IsOpen = false;
+            backdropPreview?.Select(null);
             Animate(false, false);
             Closed?.Invoke();
         }
@@ -756,7 +789,11 @@ namespace Nagi.Core
             {
                 fade.Completed += (s, e) =>
                 {
-                    if (!IsOpen) live.ProfilesVisibility = Visibility.Collapsed;
+                    if (!IsOpen)
+                    {
+                        live.ProfilesVisibility = Visibility.Collapsed;
+                        backdropPreview?.Reset();
+                    }
                 };
             }
 

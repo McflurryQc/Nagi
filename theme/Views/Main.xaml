@@ -2077,8 +2077,19 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
+    <DataTemplate x:Key="NagiProfileBackdropTemplate">
+        <Grid Background="{Binding Background}" ClipToBounds="True">
+            <Rectangle>
+                <Rectangle.Fill>
+                    <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center" />
+                </Rectangle.Fill>
+            </Rectangle>
+            <Border Background="{Binding Background}" Opacity="{Binding Veil}" />
+        </Grid>
+    </DataTemplate>
+
     <DataTemplate x:Key="NagiProfilesTemplate">
-        <Grid Background="{DynamicResource NagiBackgroundBrush}" TextElement.FontFamily="{DynamicResource NagiFont}"
+        <Grid x:Name="NagiProfilesLook" Background="{DynamicResource NagiBackgroundBrush}" TextElement.FontFamily="{DynamicResource NagiFont}"
               TextElement.Foreground="{DynamicResource NagiInkBrush}">
             <Border IsHitTestVisible="False" Opacity="0.3">
                 <Border.Background>
@@ -2088,6 +2099,27 @@
                     </RadialGradientBrush>
                 </Border.Background>
             </Border>
+
+            <Grid Visibility="{Binding PickerVisibility}" IsHitTestVisible="False">
+                <Grid>
+                    <ContentControl x:Name="NagiProfileBackdropA" Focusable="False" Opacity="0"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                    ContentTemplate="{StaticResource NagiProfileBackdropTemplate}" />
+                    <ContentControl x:Name="NagiProfileBackdropB" Focusable="False" Opacity="0"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                    ContentTemplate="{StaticResource NagiProfileBackdropTemplate}" />
+                </Grid>
+                <Border Background="{DynamicResource NagiBackgroundBrush}">
+                    <Border.OpacityMask>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="Transparent" Offset="0.08" />
+                            <GradientStop Color="#C9000000" Offset="0.34" />
+                            <GradientStop Color="#C9000000" Offset="0.74" />
+                            <GradientStop Color="#99000000" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.OpacityMask>
+                </Border>
+            </Grid>
 
             <StackPanel Visibility="{Binding PickerVisibility}" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <TextBlock Text="{DynamicResource NagiSayWhoIsPlaying}" Style="{DynamicResource NagiTitleText}" HorizontalAlignment="Center" />
@@ -2099,16 +2131,13 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <StackPanel x:Name="Tile" Width="260" Margin="24,0" Opacity="0.7">
+                            <StackPanel x:Name="Tile" Width="260" Margin="24,0" Opacity="0.7" Background="Transparent">
                                 <Grid x:Name="Avatar" Width="220" Height="220" RenderTransformOrigin="0.5,0.5">
                                     <ContentControl Content="{Binding Avatar}" ContentTemplate="{StaticResource NagiAvatarTemplate}"
                                                     Visibility="{Binding AvatarVisibility}" Focusable="False" />
                                     <Grid Visibility="{Binding AddVisibility}" Margin="8">
-                                        <Ellipse StrokeThickness="2" StrokeDashArray="4 3">
-                                            <Ellipse.Stroke>
-                                                <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.5" />
-                                            </Ellipse.Stroke>
-                                        </Ellipse>
+                                        <Ellipse StrokeThickness="2" StrokeDashArray="4 3"
+                                                 Stroke="{DynamicResource NagiInkBrush}" Opacity="0.5" />
                                         <Viewbox Width="64" Height="64" HorizontalAlignment="Center" VerticalAlignment="Center">
                                             <Path Data="{DynamicResource NagiIconPlus}" Style="{DynamicResource NagiIconStyle}" />
                                         </Viewbox>

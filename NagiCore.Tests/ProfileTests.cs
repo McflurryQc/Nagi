@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Nagi.Core;
 using Xunit;
 
@@ -138,6 +140,100 @@ namespace Nagi.Core.Tests
             thread.Start();
             thread.Join();
             Assert.Null(failure);
+        }
+
+        [Fact]
+        public void PickerKeepsTheLatestBackgroundWhenAnEarlierWallpaperFinishesLate()
+        {
+            Exception failure = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+                    var first = new ContentControl { Name = "NagiProfileBackdropA", Opacity = 0 };
+                    var second = new ContentControl { Name = "NagiProfileBackdropB", Opacity = 0 };
+                    var grid = new Grid { Name = "NagiProfilesLook" };
+                    grid.Children.Add(first);
+                    grid.Children.Add(second);
+                    var label = new TextBlock();
+                    label.SetResourceReference(TextBlock.ForegroundProperty, "NagiInkBrush");
+                    grid.Children.Add(label);
+                    var host = new ContentControl { Content = grid };
+                    host.Resources["NagiInkBrush"] = Brushes.Black;
+                    host.ApplyTemplate();
+                    host.Measure(new Size(800, 450));
+                    host.Arrange(new Rect(0, 0, 800, 450));
+                    var resources = new ResourceDictionary();
+                    var motion = new MotionPublisher(resources);
+                    motion.Apply(new NagiSettings { Motion = MotionStyle.Snappy });
+                    var oldId = Guid.NewGuid();
+                    var newId = Guid.NewGuid();
+                    var oldLoad = new TaskCompletionSource<ProfileBackdropScene>();
+                    var newLoad = new TaskCompletionSource<ProfileBackdropScene>();
+                    var loadStarted = new List<Guid>();
+                    var preview = new ProfileBackdropPreview(host, motion, id =>
+                    {
+                        loadStarted.Add(id);
+                        return id == oldId ? oldLoad.Task : newLoad.Task;
+                    });
+                    var oldScene = new ProfileBackdropScene(Palette.Parse("old",
+                        "{\"Colors\":{\"Background\":\"#ABCDEF\",\"Ink\":\"#101010\"}}", null), null, WallpaperVeil.Normal);
+                    var newScene = new ProfileBackdropScene(Palette.Parse("new",
+                        "{\"Colors\":{\"Background\":\"#123456\",\"Ink\":\"#FFFFFF\"}}", null), null, WallpaperVeil.Normal, "#FF9900");
+
+                    preview.Select(oldId);
+                    WaitFor(() => loadStarted.Contains(oldId));
+                    preview.Select(newId);
+                    WaitFor(() => loadStarted.Contains(newId));
+                    newLoad.SetResult(newScene);
+                    WaitFor(() => first.Content == newScene);
+                    oldLoad.SetResult(oldScene);
+                    WaitFor(() => first.Opacity == 1 && ((SolidColorBrush)label.Foreground).Color.R == 255);
+                    Assert.Same(newScene, first.Content);
+                    Assert.Null(second.Content);
+                    var accent = ((SolidColorBrush)grid.Resources["NagiAccentBrush"]).Color;
+                    Assert.Equal(new byte[] { 255, 153, 0 }, new[] { accent.R, accent.G, accent.B });
+                    Assert.Same(Brushes.Black, host.Resources["NagiInkBrush"]);
+
+                    var frozenInk = ((SolidColorBrush)grid.Resources["NagiInkBrush"]).CloneCurrentValue();
+                    frozenInk.Freeze();
+                    grid.Resources["NagiInkBrush"] = frozenInk;
+                    motion.Apply(new NagiSettings { Motion = MotionStyle.Calm });
+                    preview.Select(oldId);
+                    WaitFor(() => second.Content == oldScene && second.Opacity > 0.2);
+                    Assert.InRange(((SolidColorBrush)label.Foreground).Color.R, (byte)17, (byte)254);
+                    WaitFor(() => second.Content == oldScene && first.Content == null &&
+                        ((SolidColorBrush)label.Foreground).Color.R == 16);
+                    var ink = ((SolidColorBrush)label.Foreground).Color;
+                    Assert.Equal(new byte[] { 16, 16, 16 }, new[] { ink.R, ink.G, ink.B });
+                    Assert.NotSame(frozenInk, grid.Resources["NagiInkBrush"]);
+                    Assert.Equal(255, frozenInk.Color.R);
+                    Assert.Null(first.Content);
+                    preview.Reset();
+                    Assert.Null(second.Content);
+                    Assert.Equal(0, second.Opacity);
+                    Assert.Equal(Colors.Black, ((SolidColorBrush)label.Foreground).Color);
+                }
+                catch (Exception error) { failure = error; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            Assert.Null(failure);
+        }
+
+        private static void WaitFor(Func<bool> ready)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(3);
+            while (!ready() && DateTime.UtcNow < deadline)
+            {
+                var frame = new DispatcherFrame();
+                Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
+                Dispatcher.PushFrame(frame);
+                Thread.Sleep(5);
+            }
+            Assert.True(ready());
         }
 
         [Fact]
