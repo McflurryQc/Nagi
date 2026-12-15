@@ -345,6 +345,7 @@ namespace Nagi.Core
         private FrameworkElement content;
         private ActivityRefresh refresh;
         private bool shown;
+        private bool preloaded;
         private readonly MotionPublisher motion;
         private readonly Action<TimeSpan> follow;
 
@@ -388,18 +389,42 @@ namespace Nagi.Core
             live.ActivityVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
             if (!shown)
             {
+                preloaded = false;
                 refresh?.Hide();
                 model.ShowFocus(null);
             }
         }
 
+        internal void Preload()
+        {
+            if (shown || refresh == null) return;
+            preloaded = true;
+            ReadHistory();
+        }
+
+        internal void RefreshAfterEntry()
+        {
+            // Idle preloading already started this visit's initial read.
+            if (!preloaded) Refresh();
+            preloaded = false;
+        }
+
         public void Refresh()
         {
             if (!shown || refresh == null) return;
+            ReadHistory();
+        }
+
+        private void ReadHistory()
+        {
             var source = PlaySessions.Find(api);
             var games = ActivityGame.Capture(api.Database.Games, path => api.Database.GetFullFilePath(path));
             var today = DateTime.Today;
-            refresh.Request(() => ActivityHistory.Read(source, games, today));
+            // Shelf cards occupy 174 DIPs including their margins. Prepare the visible band plus its edges.
+            var width = host.ActualWidth > 0 ? host.ActualWidth : Window.GetWindow(host)?.ActualWidth ?? 0;
+            var visibleCount = Math.Max(1, (int)Math.Ceiling(width / 174)) + 2;
+            var firstVisible = model.Rows.Select(row => row.Stride > 0 ? (int)(row.Scroll.HorizontalOffset / row.Stride) : 0).ToArray();
+            refresh.Request(() => ActivityHistory.Read(source, games, today).PrepareArtwork(visibleCount, firstVisible));
         }
 
         public void Focus() => Focus(null, false);
@@ -474,7 +499,7 @@ namespace Nagi.Core
             model.Show(history);
             PositionPanel();
             UpdateFocus();
-            if (focusContent && CanFocus?.Invoke() == true) Focus();
+            if (shown && focusContent && CanFocus?.Invoke() == true) Focus();
         }
 
         private void BindViews()

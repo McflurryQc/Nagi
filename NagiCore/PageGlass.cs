@@ -11,6 +11,8 @@ namespace Nagi.Core
     {
         private static readonly ConditionalWeakTable<FrameworkElement, VisualBrush> samples =
             new ConditionalWeakTable<FrameworkElement, VisualBrush>();
+        private static readonly ConditionalWeakTable<FrameworkElement, Drawing> surfaces =
+            new ConditionalWeakTable<FrameworkElement, Drawing>();
 
         private static GlassToneEffect tone;
 
@@ -18,6 +20,37 @@ namespace Nagi.Core
         internal static GlassToneEffect Tone => tone ?? (tone = new GlassToneEffect());
 
         internal static VisualBrush Brush(FrameworkElement backdrop) => samples.GetValue(backdrop, Create);
+
+        internal static Drawing Surface(FrameworkElement backdrop) => surfaces.GetValue(backdrop, CreateSurface);
+
+        private static Drawing CreateSurface(FrameworkElement backdrop)
+        {
+            var bounds = new RectangleGeometry(new Rect(backdrop.RenderSize));
+            var filtered = new GeometryDrawing(Brush(backdrop), null, bounds);
+            if (RenderCapability.Tier >> 16 < 2)
+            {
+                backdrop.SizeChanged += (s, e) => bounds.Rect = new Rect(e.NewSize);
+                return filtered;
+            }
+
+            // Composite the filtered artwork once before each glass control crops and tints it.
+            var surface = new Image { Source = new DrawingImage(filtered), CacheMode = new BitmapCache(0.25) };
+            var sample = new VisualBrush(surface) { ViewboxUnits = BrushMappingMode.Absolute };
+            void Resize()
+            {
+                var size = backdrop.RenderSize;
+                bounds.Rect = new Rect(size);
+                surface.Width = size.Width;
+                surface.Height = size.Height;
+                surface.Measure(size);
+                surface.Arrange(bounds.Rect);
+                sample.Viewbox = bounds.Rect;
+            }
+
+            Resize();
+            backdrop.SizeChanged += (s, e) => Resize();
+            return new GeometryDrawing(sample, null, bounds);
+        }
 
         private static VisualBrush Create(FrameworkElement backdrop)
         {

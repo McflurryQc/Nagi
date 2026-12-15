@@ -6,7 +6,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media.Animation;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace Nagi.Core
@@ -55,10 +55,17 @@ namespace Nagi.Core
     public sealed class SettingsScreen
     {
         public const string HostName = "NagiSettingsHost";
+        internal const string BackdropName = "NagiSettingsBackdrop";
+        internal const string PanelName = "NagiSettingsContent";
+        internal const string CategoryTitleName = "NagiSettingsCategoryTitle";
+        internal const string CategoryRowsName = "NagiSettingsCategoryRows";
+        private const double Travel = 12;
+        private const double CategoryTravel = 7;
 
         private readonly LiveState live;
         private readonly SettingsStore store;
         private readonly MotionPublisher motion;
+        private readonly Action<TimeSpan> follow;
         private readonly SettingsModel nagi;
         private SettingsModel model;
         private ISettingsSource source;
@@ -70,17 +77,24 @@ namespace Nagi.Core
         private SettingsGroup devicePage;
         private int deviceReturnRow;
         private ContentControl host;
+        private OverlayMotion transition;
+        private DispatcherOperation categoryEntrance;
+        private FrameworkElement categoryTitle;
+        private ScrollViewer categoryRows;
+        private TranslateTransform categoryShift;
+        private int shownGroupIndex;
         private int groupIndex;
         private int rowIndex;
         private bool inRows;
 
         public SettingsScreen(LiveState live, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version,
             Func<NagiSettings, KeySource> keys = null, Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null,
-            StreamDevices streams = null)
+            StreamDevices streams = null, Action<TimeSpan> follow = null)
         {
             this.live = live;
             this.store = store;
             this.motion = motion;
+            this.follow = follow;
             source = store;
             var groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused, () => store.Current);
             if (streams != null)
@@ -160,8 +174,24 @@ namespace Nagi.Core
                 return false;
             }
 
+            transition = new OverlayMotion(motion, host, () =>
+            {
+                live.SettingsVisibility = Visibility.Collapsed;
+                ResetCategoryMotion();
+            });
             host.Content = model;
+            host.Dispatcher.BeginInvoke(new Action(Prewarm), DispatcherPriority.ApplicationIdle);
             return true;
+        }
+
+        private void Prewarm()
+        {
+            if (live.SettingsVisibility != Visibility.Collapsed || VisualTree.Named<FrameworkElement>(host, PanelName) != null) return;
+            live.SettingsVisibility = Visibility.Hidden;
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (live.SettingsVisibility == Visibility.Hidden) live.SettingsVisibility = Visibility.Collapsed;
+            }), DispatcherPriority.Loaded);
         }
 
         public bool Owns(PadButton button) => IsOpen;
@@ -238,6 +268,7 @@ namespace Nagi.Core
         internal void Open(SettingsModel catalog, ISettingsSource settings)
         {
             if (host == null || IsOpen) return;
+            ResetCategoryMotion();
             model = catalog;
             source = settings;
             if (model != nagi) BindRows();
@@ -248,10 +279,22 @@ namespace Nagi.Core
             inRows = false;
             devicePage = null;
             Refresh();
-            ShowFocus();
+            ShowFocus(animateCategory: false);
             live.SettingsVisibility = Visibility.Visible;
-            var fade = motion.Paced(new DoubleAnimation(0, 1, motion.Profile.Move) { EasingFunction = motion.MoveEase });
-            host.BeginAnimation(UIElement.OpacityProperty, fade);
+            var panel = VisualTree.Named<FrameworkElement>(host, PanelName);
+            if (panel == null)
+            {
+                host.UpdateLayout();
+                panel = VisualTree.Named<FrameworkElement>(host, PanelName);
+            }
+            var backdrop = VisualTree.Named<FrameworkElement>(host, BackdropName);
+            categoryTitle = VisualTree.Named<FrameworkElement>(host, CategoryTitleName);
+            categoryRows = VisualTree.Named<ScrollViewer>(host, CategoryRowsName);
+            categoryShift = null;
+            categoryRows?.ScrollToTop();
+            var profile = motion.Profile;
+            transition.Show(panel, y: Travel, shade: backdrop, duration: profile.Settings, shadeOpacity: profile.Slide ? 0.66 : 0.32);
+            if (panel != null && profile.Slide) follow?.Invoke(profile.Settings.TimeSpan);
             NagiLog.Info("Settings: opened");
         }
 
@@ -259,7 +302,9 @@ namespace Nagi.Core
         {
             if (!IsOpen) return;
             IsOpen = false;
-            live.SettingsVisibility = Visibility.Collapsed;
+            var profile = motion.Profile;
+            transition.Hide(profile.SettingsExit);
+            if (profile.Slide) follow?.Invoke(profile.SettingsExit.TimeSpan);
             Closed?.Invoke();
         }
 
@@ -402,7 +447,7 @@ namespace Nagi.Core
             if (IsOpen) FocusMoved?.Invoke();
         }
 
-        private void ShowFocus()
+        private void ShowFocus(bool animateCategory = true)
         {
             for (var g = 0; g < groups.Count; g++)
             {
@@ -415,7 +460,7 @@ namespace Nagi.Core
             if (devicePage != null)
                 for (var r = 0; r < devicePage.Rows.Count; r++) devicePage.Rows[r].IsFocused = r == rowIndex;
 
-            model.Group = CurrentGroup;
+            ShowCategory(CurrentGroup, animateCategory);
             if (!IsOpen) return;
             FocusMoved?.Invoke();
             if (!inRows) return;
@@ -426,6 +471,65 @@ namespace Nagi.Core
                 var button = VisualTree.Descendants(host).OfType<Button>().FirstOrDefault(b => b.DataContext == row);
                 button?.BringIntoView(new Rect(0, -RingRoom, button.ActualWidth, button.ActualHeight + RingRoom * 2));
             }), DispatcherPriority.Loaded);
+        }
+
+        private void ShowCategory(SettingsGroup group, bool animate)
+        {
+            var direction = Math.Sign(groupIndex - shownGroupIndex);
+            shownGroupIndex = groupIndex;
+            if (ReferenceEquals(model.Group, group)) return;
+            animate = animate && IsOpen && host?.IsVisible == true && categoryTitle != null && categoryRows != null;
+            if (animate)
+            {
+                var profile = motion.Profile;
+                var rowsOpacity = (double)categoryRows.GetAnimationBaseValue(UIElement.OpacityProperty);
+                var continuing = categoryEntrance != null || categoryRows.Opacity < rowsOpacity * 0.995;
+                categoryEntrance?.Abort();
+                var start = profile.Slide ? 0.64 : 0.72;
+                foreach (var part in new FrameworkElement[] { categoryTitle, categoryRows })
+                {
+                    var opacity = (double)part.GetAnimationBaseValue(UIElement.OpacityProperty);
+                    MotionPublisher.Hold(part, UIElement.OpacityProperty, continuing ? part.Opacity : opacity * start);
+                }
+
+                if (profile.Slide)
+                {
+                    categoryShift = MotionPublisher.TranslationOf(categoryRows);
+                    if (categoryShift != null)
+                    {
+                        var rest = (double)categoryShift.GetAnimationBaseValue(TranslateTransform.YProperty);
+                        if (direction == 0) direction = devicePage == null ? -1 : 1;
+                        MotionPublisher.Hold(categoryShift, TranslateTransform.YProperty, continuing ? categoryShift.Y : rest + direction * CategoryTravel);
+                    }
+                }
+                else categoryShift?.BeginAnimation(TranslateTransform.YProperty, null);
+
+                // The selection commits immediately. Start the fade after its new rows have been arranged.
+                categoryEntrance = host.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    categoryEntrance = null;
+                    var duration = profile.SettingsCategory;
+                    foreach (var part in new FrameworkElement[] { categoryTitle, categoryRows })
+                        MotionPublisher.Start(part, UIElement.OpacityProperty,
+                            motion.Tween(part.Opacity, (double)part.GetAnimationBaseValue(UIElement.OpacityProperty), duration));
+                    if (categoryShift == null || !profile.Slide) return;
+                    var rest = (double)categoryShift.GetAnimationBaseValue(TranslateTransform.YProperty);
+                    MotionPublisher.Start(categoryShift, TranslateTransform.YProperty, motion.Tween(categoryShift.Y, rest, duration));
+                    follow?.Invoke(duration.TimeSpan);
+                }), DispatcherPriority.Loaded);
+            }
+
+            model.Group = group;
+            categoryRows?.ScrollToTop();
+        }
+
+        private void ResetCategoryMotion()
+        {
+            categoryEntrance?.Abort();
+            categoryEntrance = null;
+            categoryTitle?.BeginAnimation(UIElement.OpacityProperty, null);
+            categoryRows?.BeginAnimation(UIElement.OpacityProperty, null);
+            categoryShift?.BeginAnimation(TranslateTransform.YProperty, null);
         }
     }
 }
