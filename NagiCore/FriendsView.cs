@@ -158,7 +158,7 @@ namespace Nagi.Core
         }
     }
 
-    // Supplies the friends stat, Home cover avatars and the game page’s friends card.
+    // Supplies the selected game’s friends stat and the game page’s friends card.
     public sealed class FriendsOnGames
     {
         private readonly SteamAccount steam;
@@ -191,18 +191,6 @@ namespace Nagi.Core
             game.FriendRows = friends.Take(3).Select(f => new FriendRow(new FriendFace(f.Friend, steam.Avatars), FriendsText.CardLine(f), f.PlayingNow)).ToList();
         }
 
-        public void ApplyCovers(IEnumerable<HomeGame> games)
-        {
-            var list = steam.SignedIn ? steam.Friends.List().Where(f => f.InGame && f.AppId != 0).ToList() : new List<SteamFriend>();
-            foreach (var game in games)
-            {
-                var appId = SteamAppIds.Known(game.Game);
-                var friend = appId == null ? null : list.FirstOrDefault(f => f.AppId == appId.Value);
-                if (friend == null) game.FriendOnCover = null;
-                else if (game.FriendOnCover?.SteamId != friend.SteamId) game.FriendOnCover = new FriendFace(friend, steam.Avatars);
-            }
-        }
-
         public string GameNameOf(SteamFriend friend) => FriendsText.GameName(friend, library.NameOf, RecentName, steam.AppDetails.Name);
 
         private string RecentName(uint appId) => SteamWeb.NameIn(steam.Games.Snapshot(), appId);
@@ -217,9 +205,7 @@ namespace Nagi.Core
         {
             foreach (var source in shown)
             {
-                var games = source().Where(g => g != null).ToList();
-                ApplyCovers(games);
-                foreach (var game in games.Where(g => g.FriendsGlance != null || g.WantsFriends)) Apply(game);
+                foreach (var game in source().Where(game => game?.WantsFriends == true)) Apply(game);
             }
         }
     }

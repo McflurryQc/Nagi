@@ -135,7 +135,6 @@ namespace Nagi.Core
         public bool HasAchievements => trophies?.Total > 0;
 
         private FriendsGlance friendsGlance;
-        private FriendFace friendOnCover;
         private IList<FriendRow> friendRows;
         private string friendsTitle;
 
@@ -152,12 +151,6 @@ namespace Nagi.Core
 
         // Shown once: friends follow it from then on.
         public bool WantsFriends { get; private set; }
-
-        public FriendFace FriendOnCover
-        {
-            get => friendOnCover;
-            set => Set(ref friendOnCover, value);
-        }
 
         public IList<FriendRow> FriendRows
         {

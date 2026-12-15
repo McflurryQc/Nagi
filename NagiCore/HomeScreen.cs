@@ -474,7 +474,6 @@ namespace Nagi.Core
             if (squareTiles) squares?.Prefer(games);
             LoadTrophies();
             LoadTimes();
-            Friends?.ApplyCovers(model.Games);
             if (model.Games.Count == 0)
             {
                 model.Selected = null;

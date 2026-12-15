@@ -672,10 +672,6 @@
                                 </Border.Background>
                             </Border>
                         </Grid>
-                        <!-- A friend playing this game now (Nagi Core's FriendOnCover). -->
-                        <ContentControl x:Name="NagiCoverFriend" Content="{Binding FriendOnCover}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}"
-                                        Width="34" Height="34" Margin="8" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                        Focusable="False" IsTabStop="False" />
                         <Border x:Name="Ring" Margin="-6" CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="Collapsed"
                                 BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
                     </Grid>
@@ -683,9 +679,6 @@
                         <Trigger Property="IsFocused" Value="True">
                             <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
                         </Trigger>
-                        <DataTrigger Binding="{Binding FriendOnCover}" Value="{x:Null}">
-                            <Setter TargetName="NagiCoverFriend" Property="Visibility" Value="Collapsed" />
-                        </DataTrigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding IsInstalled}" Value="False" />
