@@ -32,7 +32,6 @@ namespace Nagi.Core
         public string Line { get => line; private set => Set(ref line, value); }
         public bool InGame => Friend.InGame;
         public bool IsOffline => !Friend.IsOnline;
-        public int Span => InGame ? 2 : 1;
         public string OfflineLine { get => offlineLine; private set => Set(ref offlineLine, value); }
 
         internal void Age(DateTime now)
@@ -252,16 +251,19 @@ namespace Nagi.Core
         public string Summary { get => summary; set => Set(ref summary, value); }
         public string Notice { get => notice; set => Set(ref notice, value); }
         public IReadOnlyList<FriendTile> Tiles { get; private set; } = Array.Empty<FriendTile>();
+        public IReadOnlyList<FriendTile> Playing { get; private set; } = Array.Empty<FriendTile>();
         public IReadOnlyList<FriendTile> Online { get; private set; } = Array.Empty<FriendTile>();
         public IReadOnlyList<FriendTile> Offline { get; private set; } = Array.Empty<FriendTile>();
+        public bool HasPlaying => Playing.Count > 0;
         public bool HasOnline => Online.Count > 0;
         public bool HasOffline => Offline.Count > 0;
+        public string PlayingHeading => Words.Say("NagiCoreTextInGame0", Playing.Count);
         public string OnlineHeading => Words.Say("NagiCoreTextOnline0", Online.Count);
         public string OfflineHeading => Words.Say("NagiCoreTextOffline0", Offline.Count);
-        public double OnlineTileWidth => FriendsLayout.OnlineWidth(tileAreaWidth, 1);
-        public double PlayingTileWidth => FriendsLayout.OnlineWidth(tileAreaWidth, 2);
+        public double PlayingTileWidth => FriendsLayout.PlayingWidth(tileAreaWidth);
+        public double OnlineTileWidth => FriendsLayout.OnlineWidth(tileAreaWidth);
         public double OfflineTileWidth => FriendsLayout.OfflineWidth(tileAreaWidth);
-        internal FriendsLayout Layout { get; private set; } = new FriendsLayout(Array.Empty<int>(), 0);
+        internal FriendsLayout Layout { get; private set; } = new FriendsLayout(0, 0, 0);
         public bool StatusOpen { get => statusOpen; set => Set(ref statusOpen, value); }
         public IReadOnlyList<StatusChoice> Statuses { get => statuses; set => Set(ref statuses, value); }
 
@@ -289,16 +291,20 @@ namespace Nagi.Core
         public void SetTiles(IEnumerable<FriendTile> friends)
         {
             var groups = friends.ToLookup(tile => tile.IsOffline);
-            Online = groups[false].ToArray();
+            Playing = groups[false].Where(tile => tile.InGame).ToArray();
+            Online = groups[false].Where(tile => !tile.InGame).ToArray();
             Offline = groups[true].ToArray();
-            Tiles = Online.Concat(Offline).ToArray();
-            Layout = new FriendsLayout(Online.Select(tile => tile.Span), Offline.Count);
+            Tiles = Playing.Concat(Online).Concat(Offline).ToArray();
+            Layout = new FriendsLayout(Playing.Count, Online.Count, Offline.Count);
 
             Notify(nameof(Tiles));
+            Notify(nameof(Playing));
             Notify(nameof(Online));
             Notify(nameof(Offline));
+            Notify(nameof(HasPlaying));
             Notify(nameof(HasOnline));
             Notify(nameof(HasOffline));
+            Notify(nameof(PlayingHeading));
             Notify(nameof(OnlineHeading));
             Notify(nameof(OfflineHeading));
         }
@@ -323,6 +329,7 @@ namespace Nagi.Core
         public const string HostName = "NagiFriendsHost";
         public const string FocusName = "NagiFriendsFocus";
         public const string GridName = "NagiFriendsGrid";
+        private const string PlayingGridName = "NagiFriendsPlaying";
         private const string OfflineGridName = "NagiFriendsOffline";
         private const string ScrollName = "NagiFriendsScroll";
         private const double RingRoom = 8;
@@ -746,7 +753,7 @@ namespace Nagi.Core
             model.MyStatus = Words.Say(StatusLabels[Math.Max(0, Array.IndexOf(StatusOrder, chosen))]);
             foreach (var friend in friends.Where(f => f.InGame)) friend.GameName = names.GameNameOf(friend);
             model.SetTiles(friends.Select(f => new FriendTile(f, new FriendFace(f, steam.Avatars), now)));
-            foreach (var tile in model.Online.Where(t => t.InGame && t.Friend.AppId != 0)) LoadTileArt(tile);
+            foreach (var tile in model.Playing.Where(t => t.Friend.AppId != 0)) LoadTileArt(tile);
             ShowUnread();
             model.Summary = friends.Count == 0 ? null : FriendsText.Summary(friends);
             var hiding = SteamRules.ForSession(chosen) < 0;
@@ -799,8 +806,8 @@ namespace Nagi.Core
             {
                 if (!IsShown || focus != FriendsFocus.Tile || tileIndex >= model.Tiles.Count) return;
                 var focused = model.Tiles[tileIndex];
-                var grid = focused.IsOffline ? VisualTree.Named<ItemsControl>(host, OfflineGridName) : null;
-                grid = grid ?? VisualTree.Named<ItemsControl>(host, GridName);
+                var gridName = focused.InGame ? PlayingGridName : focused.IsOffline ? OfflineGridName : GridName;
+                var grid = VisualTree.Named<ItemsControl>(host, gridName);
                 if (grid?.ItemContainerGenerator.ContainerFromItem(focused) is FrameworkElement tile)
                     tile.BringIntoView(new Rect(-RingRoom, -RingRoom, tile.ActualWidth + 2 * RingRoom, tile.ActualHeight + RingRoom));
             }), DispatcherPriority.Loaded);
