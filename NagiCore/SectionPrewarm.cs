@@ -1,13 +1,16 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Nagi.Core
 {
     public sealed class SectionPrewarm
     {
-        private readonly Queue<NagiScreen> remaining = new Queue<NagiScreen>(new[]
+        private readonly Queue<NagiScreen> remaining;
+
+        public SectionPrewarm(IEnumerable<NagiScreen> visibleSections)
         {
-            NagiScreen.Friends, NagiScreen.Trophies, NagiScreen.Store, NagiScreen.Activity
-        });
+            remaining = new Queue<NagiScreen>(visibleSections.Where(screen => screen != NagiScreen.Home && screen != NagiScreen.Library));
+        }
 
         public bool HasNext => remaining.Count > 0;
 

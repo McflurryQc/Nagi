@@ -305,6 +305,7 @@ namespace Nagi.Core
                 {
                     if (!Settings.Current.PauseOnGuide) pauser.Resume("Pause games on Guide was turned off");
                     publishDisplay(Settings.Current);
+                    shell.ReconcileSectionVisibility();
                     var effective = streams.Effective(Settings.Current);
                     effectiveCoverSize = effective.CoverSize;
                     home.ApplyTabs(Settings.Current.TabSource);

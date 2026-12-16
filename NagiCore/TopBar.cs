@@ -50,16 +50,18 @@ namespace Nagi.Core
         }
     }
 
-    // Publishes what the theme's top bar shows: the sections (NagiSections) and the user's initial (NagiUserInitial)
-    // once, and the clock, the status pill and the friends pill through NagiLive.
     public sealed class TopBar
     {
         public const string ElementName = "NagiTopBar";
 
+        private readonly ResourceDictionary resources;
         private readonly LiveState live;
+        private readonly SectionItem[] sections;
+        private NagiScreen[] visibleOrder = SectionOrder;
         private readonly DispatcherTimer clock;
         private bool clockOn = true;
         private bool batteryShown;
+        private int? friendsOnline;
 
         private static readonly NagiScreen[] SectionOrder =
             { NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Trophies, NagiScreen.Store, NagiScreen.Activity };
@@ -82,11 +84,12 @@ namespace Nagi.Core
 
         public TopBar(ResourceDictionary resources, LiveState live, Dispatcher dispatcher)
         {
+            this.resources = resources;
             this.live = live;
-            Sections = SectionOrder.Select(screen => new SectionItem(screen, SectionKey(screen), picked => Picked?.Invoke(picked))).ToList();
-            ResourceWriter.Set(resources, "NagiSections", Sections);
+            sections = SectionOrder.Select(screen => new SectionItem(screen, SectionKey(screen), Pick)).ToArray();
+            ResourceWriter.Set(resources, "NagiSections", sections);
             ResourceWriter.Set(resources, "NagiUserInitial", InitialOf(Environment.UserName));
-            ResourceWriter.Set(resources, "NagiFriendsPillOpen", new ActionCommand(() => Picked?.Invoke(NagiScreen.Friends)));
+            ResourceWriter.Set(resources, "NagiFriendsPillOpen", new ActionCommand(() => Pick(NagiScreen.Friends)));
             ShowFriends(null);
             ShowUnread(0);
             clock = new DispatcherTimer(DispatcherPriority.Background, dispatcher);
@@ -95,15 +98,22 @@ namespace Nagi.Core
 
         public event Action<NagiScreen> Picked;
 
-        public IReadOnlyList<SectionItem> Sections { get; }
+        internal IEnumerable<NagiScreen> VisibleSections => visibleOrder;
+
+        internal bool IsVisible(NagiScreen screen) => Array.IndexOf(visibleOrder, screen) >= 0;
+
+        private void Pick(NagiScreen screen)
+        {
+            if (IsVisible(screen)) Picked?.Invoke(screen);
+        }
 
         public void SetCurrent(NagiScreen screen)
         {
-            foreach (var section in Sections) section.IsCurrent = section.Screen == screen;
+            foreach (var section in sections) section.IsCurrent = section.Screen == screen;
         }
 
         // LT and RT stop at the first and last section instead of wrapping.
-        public NagiScreen Step(NagiScreen from, int by) => StepIn(Order(), from, by);
+        public NagiScreen Step(NagiScreen from, int by) => StepIn(visibleOrder, from, by);
 
         public static NagiScreen StepIn(IList<NagiScreen> order, NagiScreen from, int by)
         {
@@ -112,10 +122,34 @@ namespace Nagi.Core
             return order[Math.Max(0, Math.Min(order.Count - 1, at + by))];
         }
 
-        public int Direction(NagiScreen from, NagiScreen to) => Math.Sign(Order().IndexOf(to) - Order().IndexOf(from));
+        public int Direction(NagiScreen from, NagiScreen to) =>
+            Math.Sign(Array.IndexOf(SectionOrder, to) - Array.IndexOf(SectionOrder, from));
+
+        internal static NagiScreen[] VisibleOrder(NagiSettings settings) =>
+            SectionOrder.Where(screen => IsEnabled(screen, settings)).ToArray();
+
+        private static bool IsEnabled(NagiScreen screen, NagiSettings settings)
+        {
+            switch (screen)
+            {
+                case NagiScreen.Friends: return settings.ShowFriendsSection;
+                case NagiScreen.Trophies: return settings.ShowAchievementsSection;
+                case NagiScreen.Store: return settings.ShowStoreSection;
+                case NagiScreen.Activity: return settings.ShowActivitySection;
+                default: return true;
+            }
+        }
 
         public void Apply(NagiSettings settings)
         {
+            var order = VisibleOrder(settings);
+            if (!visibleOrder.SequenceEqual(order))
+            {
+                visibleOrder = order;
+                ResourceWriter.Set(resources, "NagiSections", sections.Where(section => IsVisible(section.Screen)).ToArray());
+            }
+
+            PublishFriendsVisibility();
             clockOn = settings.Clock;
             live.ClockVisibility = clockOn ? Visibility.Visible : Visibility.Collapsed;
             PublishStatus();
@@ -125,10 +159,15 @@ namespace Nagi.Core
         // Null hides the pill: signed out of Steam, or the friend list not there yet.
         public void ShowFriends(int? online)
         {
-            live.FriendsPillVisibility = online == null ? Visibility.Collapsed : Visibility.Visible;
+            friendsOnline = online;
+            PublishFriendsVisibility();
             live.FriendsOnlineText = (online ?? 0).ToString(Words.Culture);
             live.FriendsOnlineDot = online > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
+
+        private void PublishFriendsVisibility() =>
+            live.FriendsPillVisibility = friendsOnline.HasValue && IsVisible(NagiScreen.Friends)
+                ? Visibility.Visible : Visibility.Collapsed;
 
         public void ShowUnread(int friends)
         {
@@ -166,13 +205,6 @@ namespace Nagi.Core
         }
 
         public static string ClockText(DateTime now, CultureInfo culture) => now.ToString(culture.DateTimeFormat.ShortTimePattern, culture);
-
-        private List<NagiScreen> Order()
-        {
-            var order = new List<NagiScreen>();
-            foreach (var section in Sections) order.Add(section.Screen);
-            return order;
-        }
 
         private void Tick()
         {

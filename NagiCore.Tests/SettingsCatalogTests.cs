@@ -14,7 +14,28 @@ namespace Nagi.Core.Tests
         {
             var names = SettingsCatalog.Build(new Palette[0]).Select(g => g.Name);
 
-            Assert.Equal(new[] { "Look", "Home", "Library", "Games", "Friends", "Store", "Controls", "Sound", "About" }, names);
+            Assert.Equal(new[] { "Look", "Top bar", "Home", "Library", "Games", "Friends", "Store", "Controls", "Sound", "About" }, names);
+        }
+
+        [Fact]
+        public void TopBarSwitchesAreIndependentAndResetToOn()
+        {
+            var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows;
+            Assert.Equal(new[] { "Show Friends", "Show Achievements", "Show Store", "Show Activity" }, rows.Select(row => row.Label));
+            var settings = new NagiSettings();
+
+            foreach (var row in rows)
+            {
+                Assert.Equal(true, row.DefaultValue);
+                row.Refresh(settings);
+                Assert.True(row.IsOn);
+                row.Write(settings, row.Activated());
+
+                Assert.All(rows.Where(other => other != row), other => Assert.Equal(true, other.ValueIn(settings)));
+                Assert.Equal(false, row.ValueIn(settings));
+                row.Write(settings, row.DefaultValue);
+                Assert.Equal(true, row.ValueIn(settings));
+            }
         }
 
         [Fact]
