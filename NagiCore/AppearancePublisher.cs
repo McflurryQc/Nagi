@@ -66,6 +66,8 @@ namespace Nagi.Core
             next["NagiCornerRadiusInner"] = new CornerRadius(Math.Max(0, settings.Corners - 8));
             next["NagiCornerSize"] = (double)settings.Corners;
             next["NagiFullScreenGameArt"] = settings.FullScreenGameArt;
+            next["NagiHideLibraryGameHeader"] = settings.HideLibraryGameHeader;
+            next["NagiLibraryListTopSpace"] = settings.HideLibraryGameHeader ? 16d : 232d;
             Publish(next);
             _ = Wallpaper?.Apply(settings, palette?.IsLight == true);
             return palette;

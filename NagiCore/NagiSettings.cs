@@ -49,6 +49,7 @@ namespace Nagi.Core
         public string SteamGridDbKey { get; set; } = "";
 
         public CoverSize CoverSize { get; set; } = CoverSize.Medium;
+        public bool HideLibraryGameHeader { get; set; }
         public LibrarySort DefaultSort { get; set; } = LibrarySort.LastPlayed;
         public HltbTimes HltbTimes { get; set; } = HltbTimes.MainStory;
         public bool PlayersOnline { get; set; } = true;

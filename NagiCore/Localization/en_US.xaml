@@ -174,6 +174,8 @@
     <sys:String x:Key="NagiCoreTextDefaultOrder">Default order</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultShelf">Default shelf</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultShelfDescription">The shelf Home opens on.</sys:String>
+    <sys:String x:Key="NagiCoreTextHideLibraryGameHeader">Hide game header</sys:String>
+    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Hide the selected game's details and artwork and move the filters and covers up.</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSort">Default sort</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSortDescription">The order Library opens in.</sys:String>
     <sys:String x:Key="NagiCoreTextDesktop">Desktop</sys:String>
