@@ -307,6 +307,9 @@ namespace Nagi.Core
         private ContentControl host;
         private OverlayMotion transition;
         private Func<string, string, bool> finishSetup;
+        private Action setupComplete;
+        private Action setupBack;
+        private NagiSettings setupStart;
         private ThemesFocus focus;
         private NagiSettings trial;
         private readonly IReadOnlyList<Palette> paletteList;
@@ -389,7 +392,7 @@ namespace Nagi.Core
 
         public HintPlace HintPlace =>
             focus.Mode == ThemesMode.Picker ? HintPlace.WallpaperPicker : focus.Mode == ThemesMode.Editing ? HintPlace.ThemesEditing :
-            focus.Mode == ThemesMode.Tiles ? HintPlace.ThemesTile : model.FirstSetup ? HintPlace.WizardTheme : HintPlace.ThemesList;
+            focus.Mode == ThemesMode.Tiles ? HintPlace.ThemesTile : model.FirstSetup && setupBack == null ? HintPlace.WizardTheme : HintPlace.ThemesList;
 
         internal string HintAction => focus.Mode == ThemesMode.Tiles && tiles[focus.Tile].Row.IsAction ? "NagiCoreTextDone" : null;
 
@@ -433,25 +436,30 @@ namespace Nagi.Core
 
         public bool Owns(PadButton button) => IsOpen;
 
-        public void Open() => Open(null);
+        public void Open() => Open(null, null, null, null, null, false);
 
-        internal bool OpenFirstSetup(Func<string, string, bool> finish) => Open(finish);
+        internal bool OpenSetup(NagiSettings seed, string name, Func<string, string, bool> finish, Action completed, Action back,
+            bool showWallpaper = false) => Open(seed, name, finish, completed, back, showWallpaper);
 
         internal void Focus() => host?.Focus();
 
-        private bool Open(Func<string, string, bool> finish)
+        private bool Open(NagiSettings seed, string name, Func<string, string, bool> finish, Action completed, Action back, bool showWallpaper)
         {
             if (host == null || IsOpen || palettes.Count == 0) return false;
             ResetPicker();
             finishSetup = finish;
+            setupComplete = completed;
+            setupBack = back;
+            setupStart = seed;
             model.FirstSetup = finish != null;
             model.SetupProblem = null;
             IsOpen = true;
-            trial = store.Current.Clone();
-            focus = new ThemesFocus(ThemesMode.List, Math.Max(0, palettes.FindIndex(p => p.Id == store.Current.Palette)), 0);
+            trial = (seed ?? store.Current).Clone();
+            focus = new ThemesFocus(ThemesMode.List, Math.Max(0, palettes.FindIndex(p => p.Id == trial.Palette)), 0);
+            if (model.FirstSetup) PreviewTrial();
             shownFocus = null;
             TintPreview(palettes[focus.Palette], animate: false);
-            var name = profileName?.Invoke();
+            name = name ?? profileName?.Invoke();
             model.Heading = string.IsNullOrWhiteSpace(name) ? Words.Say("NagiCoreTextLook") : Words.Say("NagiCoreTextLook0", name);
             model.Preview = homePreview?.Invoke() ?? ThemePreview.Empty;
             Refresh();
@@ -467,6 +475,7 @@ namespace Nagi.Core
             var profile = motion.Profile;
             transition.Show(content, y: 12, shade: VisualTree.Named<FrameworkElement>(host, BackdropName),
                 duration: profile.Themes, shadeOpacity: profile.Slide ? 0.66 : 0.32);
+            if (showWallpaper) OpenPicker();
             NagiLog.Info($"Themes: opened on {palettes[focus.Palette].Id} for {model.Heading}");
             return true;
         }
@@ -490,6 +499,7 @@ namespace Nagi.Core
                     else
                     {
                         if (!model.FirstSetup) Close(false);
+                        else if (setupBack != null) LeaveSetup(setupBack);
                         return true;
                     }
 
@@ -542,7 +552,7 @@ namespace Nagi.Core
             {
                 trial.Palette = palettes[next.Palette].Id;
                 TintPreview(palettes[next.Palette], animate: true);
-                if (model.FirstSetup) trial.Wallpaper = trial.Palette == store.Current.Palette ? store.Current.Wallpaper : "";
+                if (model.FirstSetup) trial.Wallpaper = trial.Palette == setupStart.Palette ? setupStart.Wallpaper : "";
                 QueuePreview();
             }
             if (was.Mode != next.Mode && (was.Mode == ThemesMode.Picker || next.Mode == ThemesMode.Picker))
@@ -722,9 +732,9 @@ namespace Nagi.Core
                     return;
                 }
 
-                finishSetup = null;
-                model.FirstSetup = false;
-                Close(false);
+                // The saved look (or the new profile draft) owns the display at the next step.
+                previewed = false;
+                LeaveSetup(setupComplete);
                 return;
             }
 
@@ -733,6 +743,17 @@ namespace Nagi.Core
             model.Picker.MarkApplied();
             MoveTo(new ThemesFocus(ThemesMode.Tiles, focus.Palette, 0));
             ShowFocus();
+        }
+
+        private void LeaveSetup(Action next)
+        {
+            finishSetup = null;
+            setupComplete = null;
+            setupBack = null;
+            setupStart = null;
+            model.FirstSetup = false;
+            Close(false);
+            next?.Invoke();
         }
 
         private void FocusGrid()
@@ -948,7 +969,7 @@ namespace Nagi.Core
 
         private void Refresh()
         {
-            foreach (var palette in palettes) palette.IsApplied = palette.Id == store.Current.Palette;
+            UpdateAppliedPalette();
             foreach (var tile in tiles) tile.Row.Refresh(store.Current);
             if (IsOpen) FocusMoved?.Invoke();
         }
@@ -970,8 +991,14 @@ namespace Nagi.Core
                 RevealFocus(host, shownFocus);
             }
 
-            foreach (var palette in palettes) palette.IsApplied = palette.Id == store.Current.Palette;
+            UpdateAppliedPalette();
             if (IsOpen) FocusMoved?.Invoke();
+        }
+
+        private void UpdateAppliedPalette()
+        {
+            var applied = setupStart?.Palette ?? store.Current.Palette;
+            foreach (var palette in palettes) palette.IsApplied = palette.Id == applied;
         }
     }
 }

@@ -37,6 +37,8 @@ namespace Nagi.Core
         private ProfilesScreen profilesScreen;
         private ThemesScreen themesScreen;
         private WizardPreferences wizardPreferences;
+        private ProfileDraft additionalProfile;
+        private Action<NagiSettings> publishDisplay;
         private SquareKeys keys;
         private SquareArt squares;
         private StartupIntro intro;
@@ -154,7 +156,7 @@ namespace Nagi.Core
                     streams, glass.Follow);
                 var displaySettings = Settings.Current;
                 var effectivePerformance = displaySettings.PerformanceMode;
-                Action<NagiSettings> publishDisplay = current =>
+                publishDisplay = current =>
                 {
                     displaySettings = current;
                     var effective = streams.Effective(current);
@@ -164,9 +166,9 @@ namespace Nagi.Core
                 };
                 themesScreen = new ThemesScreen(live, Settings, motion, palettes, publishDisplay,
                     () => profiles.DisplayName, () => home?.ThemePreview(), wallpaperSources, wallhaven, glass.Follow);
-                wizardPreferences = new WizardPreferences(live, Settings, () => home?.ThemePreview(), profiles.Store.CompletePreferencesSetup);
+                wizardPreferences = new WizardPreferences(live, Settings, () => home?.ThemePreview(), SaveWizardPreferences);
                 wizardPreferences.BackRequested += ReturnToAppearanceSetup;
-                wizardPreferences.Finished += FinishWizardStartup;
+                wizardPreferences.Finished += FinishProfileWizard;
                 settingsScreen.ThemesRequested += themesScreen.Open;
                 themesScreen.LeftSettings += settingsScreen.Close;
                 var keyEntry = new SquareKeyEntry(api, Settings, steamGridDb, settingsScreen);
@@ -204,6 +206,7 @@ namespace Nagi.Core
                         return new ProfileBackdropScene(palette, picture, profileLook.WallpaperVeil, profileLook.Accent);
                     }
                 };
+                profilesScreen.BeginAdditionalSetup = BeginAdditionalSetup;
                 profilesScreen.StartingProfile += id =>
                 {
                     if (profiles.SignedIn?.Id == id) return;
@@ -544,29 +547,75 @@ namespace Nagi.Core
             FinishStartup(fromCheck);
         }
 
-        private bool OpenAppearanceSetup()
+        private bool BeginAdditionalSetup(ProfileDraft draft)
         {
-            if (!themesScreen.OpenFirstSetup((palette, wallpaper) =>
-                Settings.SaveAppearance(palette, wallpaper) &&
-                (profiles.SignedIn?.NeedsAppearanceSetup != true || profiles.Store.CompleteAppearanceSetup()))) return false;
+            if (!wizardPreferences.CanOpen) return false;
+            additionalProfile = draft;
+            if (OpenAppearanceSetup()) return true;
 
-            themesScreen.Closed += FinishAppearanceStartup;
+            additionalProfile = null;
+            return false;
+        }
+
+        private bool OpenAppearanceSetup(bool showWallpaper = false) =>
+            themesScreen.OpenSetup(additionalProfile?.Settings ?? Settings.Current, additionalProfile?.Profile.Name,
+                SaveWizardAppearance, FinishWizardAppearance, additionalProfile == null ? (Action)null : ReturnToAdditionalAvatar,
+                showWallpaper);
+
+        private bool SaveWizardAppearance(string palette, string wallpaper)
+        {
+            if (additionalProfile == null)
+                return Settings.SaveAppearance(palette, wallpaper) &&
+                    (profiles.SignedIn?.NeedsAppearanceSetup != true || profiles.Store.CompleteAppearanceSetup());
+
+            additionalProfile.Settings.Palette = palette;
+            additionalProfile.Settings.Wallpaper = wallpaper;
             return true;
+        }
+
+        private void ReturnToAdditionalAvatar()
+        {
+            additionalProfile = null;
+            profilesScreen.ResumeAdditionalAvatar();
         }
 
         private void ReturnToAppearanceSetup()
         {
-            if (!OpenAppearanceSetup()) return;
+            if (!OpenAppearanceSetup(showWallpaper: true)) return;
             wizardPreferences.Hide();
             shell.FocusContent();
             shell.ShowHintsNow();
         }
 
-        private void FinishAppearanceStartup()
+        private void FinishWizardAppearance()
         {
-            themesScreen.Closed -= FinishAppearanceStartup;
+            if (additionalProfile != null)
+            {
+                publishDisplay(additionalProfile.Settings.Clone());
+                wizardPreferences.Open(additionalProfile.Settings);
+                return;
+            }
+
             if (profiles.SignedIn?.NeedsPreferencesSetup == true && wizardPreferences.Open()) return;
-            FinishWizardStartup();
+            FinishProfileWizard();
+        }
+
+        private bool SaveWizardPreferences(NagiSettings draft) => additionalProfile == null
+            ? Settings.SaveFirstRunPreferences(draft) && profiles.Store.CompletePreferencesSetup()
+            : profiles.Store.AddCompleted(additionalProfile);
+
+        private void FinishProfileWizard()
+        {
+            if (additionalProfile == null)
+            {
+                FinishWizardStartup();
+                return;
+            }
+
+            var id = additionalProfile.Profile.Id;
+            additionalProfile = null;
+            publishDisplay(Settings.Current);
+            profilesScreen.FinishAdditionalSetup(id);
         }
 
         private void FinishWizardStartup()

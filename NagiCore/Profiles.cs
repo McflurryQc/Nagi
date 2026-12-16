@@ -115,6 +115,12 @@ namespace Nagi.Core
 
     // profiles.json in Nagi Core's data folder: the profiles in the order they were made and the one signed in last.
     // Each profile's Nagi settings live in profiles\<id>\settings.json.
+    internal sealed class ProfileDraft
+    {
+        internal ProfileRecord Profile { get; } = new ProfileRecord { Id = Guid.NewGuid() };
+        internal NagiSettings Settings { get; } = new NagiSettings();
+    }
+
     public sealed class ProfileStore
     {
         public const string FileName = "profiles.json";
@@ -186,6 +192,43 @@ namespace Nagi.Core
             var profile = new ProfileRecord { Id = Guid.NewGuid(), Name = ProfileRules.Clean(name), Avatar = avatar.ToString(), Created = now };
             Profiles.Add(profile);
             return profile;
+        }
+
+        internal bool AddCompleted(ProfileDraft draft)
+        {
+            var profile = draft.Profile;
+            if (!saving || !ProfileRules.CanAdd(Profiles.Count) || Find(profile.Id) != null ||
+                ProfileRules.NameProblem(profile.Name, Profiles.Select(p => p.Name)) != null) return false;
+
+            var path = SettingsPath(profile.Id);
+            var settings = new SettingsStore(path, onError);
+            if (!settings.SaveNewProfile(draft.Settings))
+            {
+                ClearDraftSettings(path);
+                return false;
+            }
+
+            Profiles.Add(profile);
+            if (Save()) return true;
+
+            Profiles.Remove(profile);
+            ClearDraftSettings(path);
+            return false;
+        }
+
+        private void ClearDraftSettings(string path)
+        {
+            try
+            {
+                File.Delete(path);
+                if (File.Exists(path + ".tmp")) File.Delete(path + ".tmp");
+                var directory = Path.GetDirectoryName(path);
+                if (Directory.Exists(directory) && !Directory.EnumerateFileSystemEntries(directory).Any()) Directory.Delete(directory);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                onError("The unfinished profile settings could not be removed", e);
+            }
         }
 
         public void Remove(Guid id)

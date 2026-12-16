@@ -237,9 +237,11 @@ namespace Nagi.Core
         private int AvatarPageCount => (gamerpics.Count + ownAvatars.Count + AvatarsPerPage - 1) / AvatarsPerPage;
         private bool importFocused;
         private bool choosingFile;
+        private bool enteringName;
         private int confirmIndex;
         private ProfileRecord editing;
         private bool adding;
+        private ProfileDraft draft;
         private string name;
 
         public ProfilesScreen(IPlayniteAPI api, LiveState live, MotionPublisher motion, ProfileKeeper keeper)
@@ -254,6 +256,7 @@ namespace Nagi.Core
         public event Action Closed;
 
         internal event Action<Guid> StartingProfile;
+        internal Func<ProfileDraft, bool> BeginAdditionalSetup { get; set; }
 
         internal Func<Guid, Task<ProfileBackdropScene>> LoadBackdrop { get; set; }
 
@@ -372,7 +375,7 @@ namespace Nagi.Core
         public bool Handle(NagiInput input)
         {
             if (!IsOpen) return false;
-            if (choosingFile) return true;
+            if (choosingFile || enteringName) return true;
             var press = input.Kind == InputKind.Press;
             if (!press && input.Kind != InputKind.Repeat) return true;
             touched = true;
@@ -527,6 +530,7 @@ namespace Nagi.Core
         {
             editing = profile;
             adding = profile == null;
+            draft = adding ? new ProfileDraft() : null;
             name = profile?.Name ?? "";
             model.StepTitle = Words.Say(model.FirstSetup ? "NagiCoreTextCreateFirstProfile" : adding ? "NagiCoreTextAddProfile" : "NagiCoreTextEditProfile");
             model.Problem = null;
@@ -543,7 +547,14 @@ namespace Nagi.Core
         // Playnite's text entry is a modal window of its own; it runs after the press that opened it is handled.
         private void AskName()
         {
-            if (!IsOpen || model.Step != ProfileStep.Name) return;
+            if (!IsOpen || model.Step != ProfileStep.Name || enteringName) return;
+            enteringName = true;
+            try { ReadName(); }
+            finally { enteringName = false; }
+        }
+
+        private void ReadName()
+        {
             var typed = api.Dialogs.SelectString(Words.Say("NagiCoreTextUpTo0Characters2", ProfileRules.MaxName), Words.Say(adding ? "NagiCoreTextNewProfile" : "NagiCoreTextProfileName"), name);
             if (typed == null || !typed.Result)
             {
@@ -578,7 +589,8 @@ namespace Nagi.Core
 
         private void ShowAvatars(AvatarChoice? focus = null)
         {
-            var current = focus ?? (editing != null && !model.FirstSetup ? AvatarChoice.Parse(editing.Avatar) : default(AvatarChoice?));
+            var savedAvatar = editing?.Avatar ?? draft?.Profile.Avatar;
+            var current = focus ?? (!model.FirstSetup && !string.IsNullOrEmpty(savedAvatar) ? AvatarChoice.Parse(savedAvatar) : default(AvatarChoice?));
             gamerpics = AvatarArt.Gamerpics(api?.Paths?.ConfigurationPath);
             ownAvatars = keeper.Pictures().Select(AvatarChoice.OfPicture)
                 .Concat(Enumerable.Range(0, AvatarChoice.Colors).Select(AvatarChoice.Color)).ToList();
@@ -688,15 +700,24 @@ namespace Nagi.Core
                 return;
             }
 
-            ProfileRecord profile;
-            if (editing == null) profile = keeper.Add(name, avatar);
-            else
+            if (draft != null)
             {
-                profile = editing;
-                keeper.Edit(profile, name, avatar);
+                draft.Profile.Name = name;
+                draft.Profile.Avatar = avatar.ToString();
+                draft.Profile.Created = DateTime.Now;
+                IsOpen = false;
+                live.ProfilesVisibility = Visibility.Collapsed;
+                backdropPreview?.Reset();
+                if (BeginAdditionalSetup?.Invoke(draft) != true)
+                {
+                    model.Problem = Words.Say("NagiCoreTextFirstProfileSaveFailed");
+                    ShowScreen(true);
+                }
+                return;
             }
 
-            BackToPicker(profile.Id);
+            keeper.Edit(editing, name, avatar);
+            BackToPicker(editing.Id);
         }
 
         private void Ask()
@@ -721,8 +742,22 @@ namespace Nagi.Core
             BackToPicker(keeper.Store.SignedInId);
         }
 
+        internal void ResumeAdditionalAvatar()
+        {
+            ShowAvatars(AvatarChoice.Parse(draft.Profile.Avatar));
+            ShowScreen(false);
+        }
+
+        internal void FinishAdditionalSetup(Guid id)
+        {
+            BackToPicker(id);
+            mousePosition = Mouse.GetPosition(host);
+            ShowScreen(false);
+        }
+
         private void BackToPicker(Guid? focus)
         {
+            draft = null;
             editing = null;
             if (directEdit)
             {

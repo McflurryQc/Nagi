@@ -54,14 +54,14 @@ namespace Nagi.Core
         private readonly LiveState live;
         private readonly SettingsStore settings;
         private readonly Func<ThemePreview> preview;
-        private readonly Func<bool> complete;
+        private readonly Func<NagiSettings, bool> complete;
         private readonly SettingRow[] rows;
         private NagiSettings draft;
         private WizardPreferencesModel model;
         private ContentControl host;
         private int position;
 
-        internal WizardPreferences(LiveState live, SettingsStore settings, Func<ThemePreview> preview, Func<bool> complete)
+        internal WizardPreferences(LiveState live, SettingsStore settings, Func<ThemePreview> preview, Func<NagiSettings, bool> complete)
         {
             this.live = live;
             this.settings = settings;
@@ -87,10 +87,12 @@ namespace Nagi.Core
 
         internal void Attach(Window window) => host = VisualTree.Named<ContentControl>(window, "NagiWizardPreferencesHost");
 
-        internal bool Open()
+        internal bool CanOpen => host != null && !IsOpen;
+
+        internal bool Open(NagiSettings profileDraft = null)
         {
-            if (host == null || IsOpen) return false;
-            if (draft == null) draft = settings.Current.Clone();
+            if (!CanOpen) return false;
+            draft = profileDraft ?? draft ?? settings.Current.Clone();
             position = 0;
             var sample = preview() ?? ThemePreview.Empty;
             model = new WizardPreferencesModel(new[]
@@ -186,7 +188,7 @@ namespace Nagi.Core
             if (!IsOpen) return;
             position = rows.Length + 1;
             ShowFocus();
-            if (!settings.SaveFirstRunPreferences(draft) || !complete())
+            if (!complete(draft))
             {
                 model.Problem = Words.Say("NagiCoreTextWizardPreferencesSaveFailed");
                 return;

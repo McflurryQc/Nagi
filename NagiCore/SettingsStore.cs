@@ -88,6 +88,14 @@ namespace Nagi.Core
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
+        internal bool SaveNewProfile(NagiSettings draft)
+        {
+            var settings = draft.Clone();
+            Normalize(settings);
+            var text = Serialize(settings, Properties.Except(SharedProperties).ToArray());
+            return Save(filePath, text, null) == text;
+        }
+
         internal bool SaveAppearance(string palette, string wallpaper) => SaveProfileSettings(settings =>
         {
             settings.Palette = palette;

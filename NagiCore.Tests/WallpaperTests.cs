@@ -647,17 +647,51 @@ namespace Nagi.Core.Tests
                     new[] { PaletteFor("nagi") }, _ => { }, () => "Player", () => ThemePreview.Empty);
                 Assert.True(screen.Attach(root));
                 string finishedWallpaper = null;
-                Assert.True(screen.OpenFirstSetup((palette, wallpaper) =>
+                var completed = false;
+                Assert.True(screen.OpenSetup(store.Current, null, (palette, wallpaper) =>
                 {
                     finishedWallpaper = wallpaper;
                     return true;
-                }));
+                }, () => completed = true, null));
                 var confirm = new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller);
                 screen.Handle(confirm);
                 Assert.True(screen.IsFirstSetupOpen);
                 screen.Handle(confirm);
                 Assert.False(screen.IsOpen);
+                Assert.True(completed);
                 Assert.Equal("", finishedWallpaper);
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public void AdditionalProfileCanBackOutOfAppearanceWithoutChangingTheSignedInLook()
+        {
+            OnDispatcher(() =>
+            {
+                var store = new SettingsStore(Path.Combine(folder, "player.json"));
+                store.Update(settings => settings.Palette = "nagi");
+                var root = new Grid();
+                var host = new ContentControl { Name = ThemesScreen.HostName };
+                root.Children.Add(host);
+                NagiSettings previewed = null;
+                var screen = new ThemesScreen(new LiveState(), store, new MotionPublisher(root.Resources),
+                    new[] { PaletteFor("nagi"), PaletteFor("nord") }, look => previewed = look, () => "Alex", () => ThemePreview.Empty);
+                Assert.True(screen.Attach(root));
+                var draft = new NagiSettings { Palette = "nord", Wallpaper = "file:lake.png" };
+                var returned = false;
+                Assert.True(screen.OpenSetup(draft, "Mia", (palette, wallpaper) => false, null, () => returned = true));
+                Assert.Equal("nord", previewed.Palette);
+                var back = new NagiInput(PadButton.B, NagiAction.Back, InputKind.Press, InputSource.Controller);
+                screen.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+                Assert.Equal(HintPlace.WallpaperPicker, screen.HintPlace);
+                screen.Handle(back);
+                Assert.True(screen.IsOpen);
+                screen.Handle(back);
+                Assert.True(returned);
+                Assert.False(screen.IsOpen);
+                Assert.Same(store.Current, previewed);
+                Assert.Equal("file:lake.png", draft.Wallpaper);
                 return Task.CompletedTask;
             });
         }

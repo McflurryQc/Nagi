@@ -219,14 +219,6 @@ namespace Nagi.Core
             return ProfileText.LastPlayed(game?.Name, game == null ? null : profile.LastPlayedAt, now);
         }
 
-        public ProfileRecord Add(string name, AvatarChoice avatar)
-        {
-            var profile = Store.Add(name, avatar, DateTime.Now);
-            Store.Save();
-            NagiLog.Info($"Profiles: added {profile.Name} ({profile.Avatar})");
-            return profile;
-        }
-
         public void Edit(ProfileRecord profile, string name, AvatarChoice avatar)
         {
             profile.Name = ProfileRules.Clean(name);
