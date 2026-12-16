@@ -205,10 +205,16 @@ namespace Nagi.Core
                     var next = GridMoves.Step(at.Palette, palettes, Columns, dx, dy);
                     return new ThemesFocus(ThemesMode.List, next, at.Tile);
                 case ThemesMode.Tiles:
-                    if (dx < 0 && at.Tile % Columns == 0)
+                    var done = tiles - 1;
+                    if (dx < 0 && (at.Tile % Columns == 0 || at.Tile == done))
                         return new ThemesFocus(ThemesMode.Picker, at.Palette, at.Tile);
-                    var tile = dy > 0 && at.Tile < Columns ? Math.Min(at.Tile + Columns, tiles - 1) :
-                        GridMoves.Step(at.Tile, tiles, Columns, dx, dy);
+                    var tile = at.Tile;
+                    if (dy > 0 && tile < done)
+                        tile = tile < Columns ? Math.Min(tile + Columns, done - 1) : done;
+                    else if (dy < 0 && tile >= Columns)
+                        tile = tile == done ? done - 1 : tile == Columns ? 0 : Columns - 1;
+                    else if (dx != 0 && tile < done)
+                        tile = GridMoves.Step(tile, done, Columns, dx, 0);
                     return new ThemesFocus(ThemesMode.Tiles, at.Palette, tile);
                 default:
                     return at;
@@ -245,8 +251,9 @@ namespace Nagi.Core
         private PaletteItem focusedPalette;
         public PaletteItem FocusedPalette { get => focusedPalette; internal set => Set(ref focusedPalette, value); }
         public SolidColorBrush PreviewAccent { get; } = new SolidColorBrush();
-        public IReadOnlyList<ThemeTile> FirstTileRow => Tiles.Take(3).ToList();
-        public IReadOnlyList<ThemeTile> SecondTileRow => Tiles.Skip(3).ToList();
+        public IReadOnlyList<ThemeTile> FirstTileRow => Tiles.Take(ThemesMoves.Columns).ToList();
+        public IReadOnlyList<ThemeTile> SecondTileRow => Tiles.Skip(ThemesMoves.Columns).Where(tile => !tile.Row.IsAction).ToList();
+        public ThemeTile DoneTile => Tiles.LastOrDefault(tile => tile.Row.IsAction);
 
         private string heading;
         private ThemePreview preview = ThemePreview.Empty;

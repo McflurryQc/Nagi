@@ -278,6 +278,137 @@ namespace Nagi.Core.Tests
             });
         }
 
+        [Fact]
+        public void ThemesTemplatesLinkGlassToThePickerAndItsPreviews()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var theme = ThemeFolder();
+                var main = XDocument.Load(Path.Combine(theme, "Views", "Main.xaml")).Root;
+                var constants = XDocument.Load(Path.Combine(theme, "Constants.xaml")).Root;
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var keys = new[]
+                {
+                    "NagiOverviewSummaryStyle", "NagiHintsPanel", "NagiHintTemplate", "NagiSettingChevronStyle",
+                    "NagiSectionKeyStyle", "NagiCoverStyle", "NagiHomeArtVeilMask", "NagiThemeGridPanel",
+                    "NagiThemeFocusRingStyle", "NagiThemeAppliedTemplate", "NagiThemePaletteStyle", "NagiThemeTileStyle",
+                    "NagiWallpaperItemStyle", "NagiWallpaperGroupTemplate", "NagiThemeSectionPreviewTemplate",
+                    "NagiThemeHomePreviewTemplate", "NagiThemesTemplate", "NagiGlassStyle", "NagiCardGlassStyle",
+                    "NagiFocusRingBorder", "NagiThemeFocusRingRadius", "NagiFooterRowHeight", "NagiCompactActionHeight", "NagiMainActionStyle",
+                    "NagiThemeTileTemplate"
+                };
+                var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
+                    new XAttribute(XNamespace.Xmlns + "sys", main.GetNamespaceOfPrefix("sys").NamespaceName),
+                    main.Elements().Concat(constants.Elements()).Where(e => keys.Contains((string)e.Attribute(x + "Key"))));
+                var resources = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
+                var palette = Palette.Parse("nagi", "{}", null);
+                var applied = new PaletteItem(palette) { IsApplied = true };
+                var focused = new PaletteItem(Palette.Parse("night", "{}", null)) { IsFocused = true };
+                var settings = ThemesScreen.TileRows.Concat(new[] { "NagiCoreTextVeil", "NagiCoreTextShuffleMyWallpapers" })
+                    .Select(key => new ThemeTile(SettingRow.Info(key, "", () => ""))).ToList();
+                var finished = false;
+                var done = new ThemeTile(SettingRow.ActionRow(() => "Terminer", () => "", () => { }))
+                {
+                    Pick = new ActionCommand(() => finished = true)
+                };
+                settings.Add(done);
+                var model = new ThemesModel(new[] { applied, focused }, settings) { FocusedPalette = focused };
+                var host = new ContentControl { Content = model, ContentTemplate = (DataTemplate)resources["NagiThemesTemplate"] };
+                var window = new Window
+                {
+                    Content = host, Width = 1920, Height = 1080, WindowStyle = WindowStyle.None, ShowActivated = false,
+                    ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
+                };
+                window.Resources.MergedDictionaries.Add(resources);
+                window.Resources["NagiSurfaceBrush"] = Brushes.SlateGray;
+                window.Resources["NagiInkBrush"] = Brushes.White;
+                window.Resources["NagiBackgroundBrush"] = Brushes.Black;
+                window.Resources["NagiButtonHintsVisibility"] = Visibility.Visible;
+
+                Button ButtonFor(object item) => VisualTree.Descendants(host).OfType<Button>()
+                    .Single(button => button.IsVisible && ReferenceEquals(button.DataContext, item));
+
+                Border[] GlassFor(Grid backdrop) => VisualTree.Descendants(host).OfType<Border>()
+                    .Where(border => border.IsVisible && ReferenceEquals(border.Tag, backdrop)).ToArray();
+
+                try
+                {
+                    window.Show();
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    var pickerBackdrop = VisualTree.Named<Grid>(host, "NagiGlassBackdrop");
+                    Assert.Equal(2, GlassFor(pickerBackdrop).Length);
+                    Assert.All(GlassFor(pickerBackdrop), border => Assert.Same(Brushes.SlateGray, border.Background));
+
+                    var homePreview = VisualTree.Named<StackPanel>(host, "ThemePreview");
+                    var homeBackdrop = VisualTree.Named<Grid>(homePreview, "NagiGlassBackdrop");
+                    Assert.Same(Brushes.SlateGray, Assert.Single(GlassFor(homeBackdrop)).Background);
+
+                    var paletteButton = ButtonFor(applied);
+                    Assert.True(((Control)paletteButton.Template.FindName("Applied", paletteButton)).IsVisible);
+                    Assert.False(((Border)paletteButton.Template.FindName("Ring", paletteButton)).IsVisible);
+                    var focusedButton = ButtonFor(focused);
+                    var ring = Assert.IsType<Border>(focusedButton.Template.FindName("Ring", focusedButton));
+                    Assert.True(ring.IsVisible);
+                    Assert.Equal(new Thickness(4), ring.BorderThickness);
+                    Assert.Equal(new Thickness(-6), ring.Margin);
+                    Assert.Equal(new CornerRadius(24), ring.CornerRadius);
+
+                    model.Picker = new WallpaperPicker(new[] { palette }, palette.Id, "", new List<WallpaperSource>(),
+                        new List<WallpaperSource>(), null, _ => { }, _ => { });
+                    model.Preview.ShowsSection = true;
+                    model.IsCustomizeStep = true;
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+
+                    var wallpaperButton = ButtonFor(model.Picker.Focused);
+                    Assert.True(((Control)wallpaperButton.Template.FindName("Applied", wallpaperButton)).IsVisible);
+                    var settingButton = ButtonFor(settings[0]);
+                    var card = Assert.Single(VisualTree.Descendants(settingButton).OfType<Border>(),
+                        border => Equals(border.Tag, GlassSurfaces.CardTag));
+                    Assert.Same(Brushes.SlateGray, card.Background);
+                    Assert.Same(pickerBackdrop, VisualTree.Named<ItemsControl>(host, "FirstThemeTileRow").Tag);
+                    var settingFill = Assert.IsType<Border>(settingButton.Template.FindName("Fill", settingButton));
+                    Assert.Equal(Colors.Transparent, ((SolidColorBrush)settingFill.Background).Color);
+                    settings[0].IsFocused = true;
+                    Assert.False(card.IsVisible);
+                    Assert.Same(Brushes.White, settingFill.Background);
+                    Assert.Same(Brushes.Black, ((TextBlock)settingButton.Template.FindName("Label", settingButton)).Foreground);
+                    Assert.Same(Brushes.Black, ((TextBlock)settingButton.Template.FindName("Value", settingButton)).Foreground);
+                    Assert.True(((Border)settingButton.Template.FindName("Ring", settingButton)).IsVisible);
+                    settings[0].IsFocused = false;
+                    Assert.True(card.IsVisible);
+                    Assert.Equal(Colors.Transparent, ((SolidColorBrush)settingFill.Background).Color);
+
+                    var doneButton = ButtonFor(done);
+                    Assert.Same(resources["NagiMainActionStyle"], doneButton.Style);
+                    Assert.Equal("Terminer", doneButton.Content);
+                    var customize = VisualTree.Named<StackPanel>(host, "CustomizePreview");
+                    var secondRow = VisualTree.Named<ItemsControl>(host, "SecondThemeTileRow");
+                    var doneOrigin = doneButton.TranslatePoint(new Point(), customize);
+                    Assert.Equal(customize.ActualWidth / 2, doneOrigin.X + doneButton.ActualWidth / 2, 3);
+                    Assert.True(doneOrigin.Y > secondRow.TranslatePoint(new Point(0, secondRow.ActualHeight), customize).Y);
+                    Assert.False(doneButton.Focusable);
+                    var doneRing = Assert.IsType<Border>(doneButton.Template.FindName("Ring", doneButton));
+                    var doneBadge = Assert.IsType<Border>(doneButton.Template.FindName("ActionBadge", doneButton));
+                    Assert.False(doneRing.IsVisible);
+                    Assert.Equal(Visibility.Collapsed, doneBadge.Visibility);
+                    done.IsFocused = true;
+                    Assert.True(doneRing.IsVisible);
+                    Assert.Equal(Visibility.Collapsed, doneBadge.Visibility);
+                    doneButton.Command.Execute(null);
+                    Assert.True(finished);
+
+                    var preview = VisualTree.Named<ContentControl>(host, "SectionPreview");
+                    var previewBackdrop = VisualTree.Named<Grid>(preview, "NagiGlassBackdrop");
+                    Assert.Equal(3, GlassFor(previewBackdrop).Length);
+                    Assert.All(GlassFor(previewBackdrop), border => Assert.Same(Brushes.SlateGray, border.Background));
+
+                    model.FirstSetup = true;
+                    Assert.False(doneButton.IsVisible);
+                }
+                finally { window.Close(); }
+            });
+        }
+
         // Playnite parses each theme file on its own, after its default theme. A StaticResource therefore finds keys of
         // the same file or of the default theme, never a Nagi key from another file: that makes Playnite drop the theme.
         [Fact]
