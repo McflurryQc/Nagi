@@ -52,7 +52,7 @@
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
-                            <RowDefinition Height="80" />
+                            <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
                         </Grid.RowDefinitions>
 
                         <Grid x:Name="NagiCardBackdrop" Grid.ColumnSpan="3" Grid.RowSpan="4" Background="{DynamicResource NagiBackgroundBrush}">
@@ -108,7 +108,7 @@
                                 <RowDefinition Height="*" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
-                                <RowDefinition Height="80" />
+                                <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
                             </Grid.RowDefinitions>
 
                             <StackPanel Grid.Row="1" HorizontalAlignment="Center" Grid.Column="1">
@@ -139,7 +139,7 @@
                                 </StackPanel>
                             </StackPanel>
 
-                            <ItemsControl Grid.Row="3" Grid.ColumnSpan="3" ItemsSource="{DynamicResource NagiHints}" Focusable="False" HorizontalAlignment="Right"
+                            <ItemsControl Grid.Row="3" Grid.ColumnSpan="3" ItemsSource="{DynamicResource NagiHints}" Visibility="{DynamicResource NagiFooterHintsVisibility}" Focusable="False" HorizontalAlignment="Right"
                                           VerticalAlignment="Bottom" Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{DynamicResource NagiHintsPanel}"
                                           ItemTemplate="{DynamicResource NagiHintTemplate}" />
                         </Grid>

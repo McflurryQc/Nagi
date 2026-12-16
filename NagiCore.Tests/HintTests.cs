@@ -198,7 +198,7 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void HintsStayHiddenAcrossFocusAndInputChangesAndReturnForTheCurrentScreen()
+        public void FooterHintsStayHiddenAcrossFocusAndInputChangesAndReturnForTheCurrentScreen()
         {
             var resources = new ResourceDictionary();
             var live = new LiveState();
@@ -209,15 +209,20 @@ namespace Nagi.Core.Tests
 
             bar.Apply(new NagiSettings { ShowButtonHints = false });
             Assert.Empty(hints);
-            Assert.Equal(Visibility.Collapsed, resources["NagiButtonHintsVisibility"]);
+            Assert.Equal(Visibility.Collapsed, resources["NagiFooterHintsVisibility"]);
+            Assert.Equal(new GridLength(0), resources["NagiFooterRowHeight"]);
+            Assert.Equal(GridLength.Auto, resources["NagiLibraryFooterRowHeight"]);
             bar.Show(HintPlace.None);
             Assert.Equal(Visibility.Collapsed, live.PlayniteHintsVisibility);
             bar.Show(HintPlace.Friends);
             bar.ObserveInput(null);
             Assert.Empty(hints);
+            Assert.Equal("Enter", resources["NagiKeyA"]);
 
             bar.Apply(new NagiSettings());
-            Assert.Equal(Visibility.Visible, resources["NagiButtonHintsVisibility"]);
+            Assert.Equal(Visibility.Visible, resources["NagiFooterHintsVisibility"]);
+            Assert.Equal(new GridLength(80), resources["NagiFooterRowHeight"]);
+            Assert.Equal(new GridLength(80), resources["NagiLibraryFooterRowHeight"]);
             Assert.Contains(hints.OfType<Hint>(), hint => hint.Key == "M" && hint.Label == "Message");
             Assert.Equal(Visibility.Collapsed, live.PlayniteHintsVisibility);
             bar.Show(HintPlace.None);
