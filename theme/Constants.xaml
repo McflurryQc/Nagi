@@ -589,6 +589,8 @@
     </LinearGradientBrush>
     <!-- Without Nagi Core the game page is Playnite's details in a plain layout; Nagi Core shows its own layer. -->
     <!-- Nagi Core sizes Library's grid and covers and takes over Playnite's preset chips. -->
+    <sys:Boolean x:Key="NagiHideLibraryGameHeader">False</sys:Boolean>
+    <sys:Double x:Key="NagiLibraryListTopSpace">0</sys:Double>
     <Thickness x:Key="NagiLibraryListMargin">25,0,25,0</Thickness>
     <Thickness x:Key="NagiLibraryCoverMargin">10</Thickness>
     <Rect x:Key="NagiLibraryCoverRect">0,0,184,276</Rect>

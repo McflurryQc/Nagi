@@ -179,6 +179,28 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void HideLibraryGameHeaderDefaultsToOffAndIsSavedPerProfile()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"Corners\":12}");
+            var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
+            store.Load();
+            var library = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Library");
+            var row = library.Rows.Single(setting => setting.Label == "Hide game header");
+            row.Refresh(store.Current);
+
+            Assert.False(store.Current.HideLibraryGameHeader);
+            Assert.Equal(false, row.DefaultValue);
+            ((ISettingsSource)store).Update(row, row.Stepped(1));
+            Assert.True(store.Current.HideLibraryGameHeader);
+
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.False(store.Current.HideLibraryGameHeader);
+            store.SwitchTo(FilePath);
+            Assert.True(store.Current.HideLibraryGameHeader);
+        }
+
+        [Fact]
         public void ButtonHintsDefaultToOnAndAreSavedPerProfile()
         {
             Directory.CreateDirectory(folder);

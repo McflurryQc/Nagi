@@ -2814,7 +2814,7 @@
          counts, the sort label and list, the letter rail and the message for a filter with no games.
          NagiLibraryHost sits above Playnite's list so the sort list covers the grid. -->
     <DataTemplate x:Key="NagiLibraryTemplate">
-        <Grid>
+        <Grid x:Name="LibraryLayout" Tag="{DynamicResource NagiHideLibraryGameHeader}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="0" MinWidth="{DynamicResource NagiScreenEdge}" />
                 <ColumnDefinition Width="*" />
@@ -2963,6 +2963,14 @@
             <DataTrigger Binding="{Binding Info}" Value="{x:Null}">
                 <Setter TargetName="NagiLibraryInfo" Property="Visibility" Value="Hidden" />
                 <Setter TargetName="LibraryBandDivider" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, ElementName=LibraryLayout}" Value="True">
+                <Setter TargetName="NagiLibraryInfo" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="LibraryBandDivider" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="NagiLibraryHeading" Property="Margin" Value="0,104,0,0" />
+                <Setter TargetName="NagiLibraryEmpty" Property="Margin" Value="0,156,0,104" />
+                <Setter TargetName="NagiLibraryRail" Property="Margin" Value="0,136,24,112" />
+                <Setter TargetName="NagiLibrarySort" Property="Margin" Value="0,120,0,0" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Info.Badge}" Value="{x:Null}">
                 <Setter TargetName="PlatformPill" Property="Visibility" Value="Collapsed" />
@@ -4993,7 +5001,7 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <Grid x:Name="NagiBackdrop" Grid.RowSpan="3">
+                            <Grid x:Name="NagiBackdrop" Grid.RowSpan="3" Tag="{DynamicResource NagiHideLibraryGameHeader}">
                                 <Grid x:Name="NagiGlassBase" Background="{DynamicResource NagiBackgroundBrush}" IsHitTestVisible="False">
                                     <Control Tag="Frost" Template="{DynamicResource NagiWallpaperLayersTemplate}" Focusable="False">
                                         <Control.Style>
@@ -5203,6 +5211,7 @@
                                 </Grid.RowDefinitions>
                                 <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiLibraryView" Grid.Row="1">
                                 <DockPanel Margin="{DynamicResource NagiLibraryListMargin}">
+                                    <Border DockPanel.Dock="Top" Height="{DynamicResource NagiLibraryListTopSpace}" />
                                     <Border DockPanel.Dock="Top" Style="{DynamicResource NagiGlassStyle}" HorizontalAlignment="Left"
                                             Height="52" CornerRadius="26" Padding="24,0" Margin="48,8,0,8"
                                             Visibility="{DynamicResource NagiPlayniteFiltersVisibility}">
@@ -5667,6 +5676,9 @@
                             <Setter TargetName="NagiLibrarySection" Property="Panel.ZIndex" Value="2" />
                             <Setter TargetName="NagiLibraryView" Property="Panel.ZIndex" Value="2" />
                             <Setter TargetName="NagiLibraryFilterPanel" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Tag, ElementName=NagiBackdrop}" Value="True">
+                            <Setter TargetName="NagiLibraryArt" Property="Visibility" Value="Collapsed" />
                         </DataTrigger>
                         <Trigger SourceName="NagiLibraryFilterPanel" Property="Visibility" Value="Visible">
                             <Setter TargetName="NagiLibraryView" Property="Opacity" Value="0.42" />
