@@ -116,7 +116,7 @@ namespace Nagi.Core
         public void Add(string path, T value)
         {
             if (path == null || value == null) return;
-            if (entries.TryGetValue(path, out var old)) order.Remove(old);
+            Remove(path);
             var node = order.AddFirst(new KeyValuePair<string, T>(path, value));
             entries[path] = node;
             while (entries.Count > capacity)
@@ -124,6 +124,13 @@ namespace Nagi.Core
                 entries.Remove(order.Last.Value.Key);
                 order.RemoveLast();
             }
+        }
+
+        public void Remove(string path)
+        {
+            if (!entries.TryGetValue(path, out var node)) return;
+            order.Remove(node);
+            entries.Remove(path);
         }
 
         public void Clear()
