@@ -133,7 +133,7 @@ namespace Nagi.Core
 
     public static class StoreGrid
     {
-        internal const double TileWidth = 264;
+        internal const double TileWidth = 260;
         internal const double TileGap = 32;
         internal const double TileStride = TileWidth + TileGap;
 
