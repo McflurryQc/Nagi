@@ -1748,7 +1748,7 @@
                             <StackPanel>
                                 <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
                                 <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,8,0,0">
-                                    <TextBlock Text="{Binding Detail, Converter={StaticResource NagiCaptionCaps}}" Style="{DynamicResource NagiCaptionText}" Opacity="0.72" />
+                                    <TextBlock Text="{Binding Detail}" Style="{DynamicResource NagiLabelText}" FontWeight="Regular" Opacity="0.72" />
                                 </Viewbox>
                             </StackPanel>
                         </DockPanel>
@@ -2376,8 +2376,8 @@
                                     <StackPanel VerticalAlignment="Bottom" Margin="24,0,24,16">
                                         <StackPanel Orientation="Horizontal">
                                             <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{DynamicResource NagiSuccessBrush}" Margin="0,0,4,0" />
-                                            <TextBlock Text="{Binding RunningStatus, Converter={StaticResource NagiCaptionCaps}}" Style="{DynamicResource NagiCaptionText}"
-                                                       Foreground="{DynamicResource NagiSuccessBrush}" />
+                                            <TextBlock Text="{Binding RunningStatus}" Style="{DynamicResource NagiLabelText}"
+                                                       FontWeight="Regular" Foreground="{DynamicResource NagiSuccessBrush}" />
                                         </StackPanel>
                                         <TextBlock x:Name="RunningTitle" Text="{Binding RunningName}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
                                                    TextTrimming="CharacterEllipsis" Margin="0,4,0,0" Visibility="Collapsed" />
@@ -2430,8 +2430,8 @@
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding DataContext.Sound.OutputName, ElementName=NagiQuickMenuGrid}"
                                                        Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding DataContext.Sound.OutputDetail, ElementName=NagiQuickMenuGrid, Converter={StaticResource NagiCaptionCaps}}"
-                                                       Style="{DynamicResource NagiCaptionText}" Opacity="0.72" Margin="0,4,0,0" />
+                                            <TextBlock Text="{Binding DataContext.Sound.OutputDetail, ElementName=NagiQuickMenuGrid}"
+                                                       Style="{DynamicResource NagiLabelText}" FontWeight="Regular" Opacity="0.72" Margin="0,4,0,0" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Button>
@@ -2465,8 +2465,8 @@
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="{Binding DataContext.Music.Line1, ElementName=NagiQuickMenuGrid}"
                                                    Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding DataContext.Music.PlayerName, ElementName=NagiQuickMenuGrid, Converter={StaticResource NagiCaptionCaps}}"
-                                                   Style="{DynamicResource NagiCaptionText}" Opacity="0.72" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding DataContext.Music.PlayerName, ElementName=NagiQuickMenuGrid}"
+                                                   Style="{DynamicResource NagiLabelText}" FontWeight="Regular" Opacity="0.72" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
                                     </StackPanel>
                                 </DockPanel>
                             </StackPanel>
