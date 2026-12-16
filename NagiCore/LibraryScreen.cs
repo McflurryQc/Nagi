@@ -69,7 +69,7 @@ namespace Nagi.Core
     public sealed class GridShape
     {
         public GridShape(int rows, int ratioWidth, int ratioHeight, Thickness coverMargin, double coverWidth, double outset, double sidePadding,
-            double fadeEnd)
+            double fadeEnd, double topInset, double bottomInset)
         {
             CoverWidth = coverWidth;
             Rows = rows;
@@ -79,6 +79,8 @@ namespace Nagi.Core
             Outset = outset;
             SidePadding = sidePadding;
             FadeEnd = fadeEnd;
+            TopInset = topInset;
+            BottomInset = bottomInset;
         }
 
         public int Rows { get; }
@@ -96,6 +98,8 @@ namespace Nagi.Core
 
         // Where the list's top fade must be fully opaque so the focused cover of the first row shows whole.
         public double FadeEnd { get; }
+        public double TopInset { get; }
+        public double BottomInset { get; }
     }
 
     public static class LibraryGrid
@@ -105,20 +109,21 @@ namespace Nagi.Core
         public const double RingGap = 6;
         public const double RingThickness = 4;
         private const double QuarterRow = 0.25;
+        private const double FirstCoverGutter = 80;
 
         public static int Columns(CoverSize size) => size == CoverSize.Small ? 9 : size == CoverSize.Large ? 5 : 7;
 
         // Playnite's tile panel makes each slot viewport height / (Rows + 0.5) tall, as wide as its aspect ratio says, and fits
         // as many columns as it can, a quarter row above the first. Rows is picked so a 2:3 cover nearly fills its slot, the
-        // ratio so exactly the wanted columns fit (a hair under, as the panel floors), and the cover margin centres a true 2:3
-        // cover in the slot. When the height limits the covers, the spare width goes between them rather than around each
-        // one, and the panel reaches out by Outset so the outer covers stay half a gap inside the given width. A focused
-        // cover grows from its bottom centre and wears its ring outside it, past its slot's edge.
+        // ratio so exactly the wanted columns fit (a hair under, as the panel floors). Cap the viewport at the height
+        // those rows need so a width-limited cover keeps the same gap instead of inheriting the spare height in its slot.
+        // Offset the viewport to align the first row while keeping the last row clear of the footer.
         public static GridShape Shape(double width, double height, int columns)
         {
             var widest = width / columns - Gap;
             var rows = Math.Max(1, (int)Math.Round(height / (widest * 1.5 + Gap) - 0.5));
-            var slotHeight = height / (rows + 0.5);
+            var viewportHeight = Math.Min(height, (widest * 1.5 + Gap) * (rows + 0.5));
+            var slotHeight = viewportHeight / (rows + 0.5);
             var coverWidth = Math.Max(1, Math.Min(widest, (slotHeight - Gap) / 1.5));
             var spacing = columns > 1 ? (width - Gap - columns * coverWidth) / (columns - 1) : Gap;
             var slotWidth = coverWidth + spacing;
@@ -126,8 +131,10 @@ namespace Nagi.Core
             var past = RingGap * LiftScale;
             var side = Math.Max(0, Math.Ceiling(coverWidth * (LiftScale - 1) / 2 + past - margin.Left) + 1);
             var liftedTop = slotHeight * QuarterRow + margin.Top - coverWidth * 1.5 * (LiftScale - 1) - past;
+            var spareHeight = height - viewportHeight;
+            var topInset = Math.Min(spareHeight, FirstCoverGutter - (slotHeight * QuarterRow + margin.Top));
             return new GridShape(rows, (int)Math.Floor(slotWidth * 1000) - 2, (int)Math.Round(slotHeight * 1000), margin, coverWidth,
-                (spacing - Gap) / 2, side, Math.Max(0, Math.Floor(liftedTop) - 2));
+                (spacing - Gap) / 2, side, Math.Max(0, Math.Floor(liftedTop) - 2), topInset, spareHeight - topInset);
         }
 
         // The ring's path sits RingGap outside the cover on every side; its stroke is centred on the rectangle.
@@ -150,6 +157,7 @@ namespace Nagi.Core
         private const string TilePanelType = "FullscreenTilePanel";
         private const double Edge = 96;
         private const double ListTop = 232;
+        private const double FilterClearance = 44;
         private const double FadeLength = 24;
         private static readonly TimeSpan SettleDelay = TimeSpan.FromMilliseconds(150);
 
@@ -179,6 +187,7 @@ namespace Nagi.Core
         private string shapeKey;
         private int shapedColumns;
         private double appliedOutset;
+        private double appliedVerticalInset;
         private bool awaitingLayout;
         private FrameworkElement[] filterPanels;
         private bool filtersWereOpen;
@@ -246,16 +255,17 @@ namespace Nagi.Core
         // The tile panel spans the screen between the edges, plus half a gap each side so a cover's own margin lines it up
         // with the band, and by the shape's outset; the list grows past that by the side padding, which its items presenter
         // gives back as room.
-        private static Thickness ListMargin(double sidePadding, double outset)
+        private static Thickness ListMargin(double sidePadding, double outset, double topInset = 0, double bottomInset = 0)
         {
             var side = Edge - LibraryGrid.Gap / 2 - outset - sidePadding;
-            return new Thickness(side, ListTop, side, 0);
+            return new Thickness(side, ListTop + topInset, side, bottomInset);
         }
 
         // Rows scrolled up fade out under the chips, ending where the focused cover of the first row starts.
-        private static Brush ListMask(double fadeEnd)
+        private static Brush ListMask(double fadeEnd, double topInset)
         {
             var end = Math.Max(FadeLength, fadeEnd);
+            var start = Math.Min(end - 1, Math.Max(end - FadeLength, FilterClearance - topInset));
             var mask = new LinearGradientBrush
             {
                 MappingMode = BrushMappingMode.Absolute,
@@ -263,7 +273,7 @@ namespace Nagi.Core
                 EndPoint = new Point(0, end)
             };
             mask.GradientStops.Add(new GradientStop(Colors.Transparent, 0));
-            mask.GradientStops.Add(new GradientStop(Colors.Transparent, (end - FadeLength) / end));
+            mask.GradientStops.Add(new GradientStop(Colors.Transparent, start / end));
             mask.GradientStops.Add(new GradientStop(Colors.Black, 1));
             mask.Freeze();
             return mask;
@@ -752,18 +762,20 @@ namespace Nagi.Core
             }
 
             var width = panel.ActualWidth - 2 * appliedOutset;
-            var shape = LibraryGrid.Shape(width, panel.ActualHeight, columns);
-            var key = $"{columns}:{shape.Rows}:{shape.RatioWidth}:{shape.RatioHeight}:{shape.SidePadding}:{shape.Outset}";
+            var height = panel.ActualHeight + appliedVerticalInset;
+            var shape = LibraryGrid.Shape(width, height, columns);
+            var key = $"{columns}:{shape.Rows}:{shape.RatioWidth}:{shape.RatioHeight}:{shape.SidePadding}:{shape.Outset:F4}:{shape.TopInset:F4}:{shape.BottomInset:F4}";
             if (key == shapeKey) return;
             var focused = shapedColumns != 0 && shapedColumns != columns && InGrid ? list.SelectedItem : null;
             var focusedId = LibraryFocus.IdOf(focused);
             shapedColumns = columns;
             shapeKey = key;
             appliedOutset = shape.Outset;
-            ResourceWriter.Set(resources, "NagiLibraryListMargin", ListMargin(shape.SidePadding, shape.Outset));
+            appliedVerticalInset = shape.TopInset + shape.BottomInset;
+            ResourceWriter.Set(resources, "NagiLibraryListMargin", ListMargin(shape.SidePadding, shape.Outset, shape.TopInset, shape.BottomInset));
             if (VisualTree.Descendants(list).OfType<ItemsPresenter>().FirstOrDefault() is ItemsPresenter presenter)
                 presenter.Margin = new Thickness(shape.SidePadding, 0, shape.SidePadding, 0);
-            ResourceWriter.Set(resources, "NagiLibraryListMask", ListMask(shape.FadeEnd));
+            ResourceWriter.Set(resources, "NagiLibraryListMask", ListMask(shape.FadeEnd, shape.TopInset));
             ResourceWriter.Set(resources, "NagiLibraryCoverMargin", shape.CoverMargin);
             ResourceWriter.Set(resources, "NagiLibraryCoverRect", new Rect(0, 0, shape.CoverWidth, shape.CoverWidth * 1.5));
             ResourceWriter.Set(resources, "NagiLibraryCoverRingRect", LibraryGrid.RingRect(shape.CoverWidth));
@@ -778,7 +790,7 @@ namespace Nagi.Core
                     if (shapedColumns == columns && InGrid && Equals(LibraryFocus.IdOf(list.SelectedItem), focusedId))
                         LibraryFocus.Bring(list, list.SelectedItem);
                 }), DispatcherPriority.Loaded);
-            NagiLog.Info($"Library: {columns} columns in {width:0}x{panel.ActualHeight:0}, {shape.Rows} rows, cover {shape.CoverWidth:0} px, margin {shape.CoverMargin}, outset {shape.Outset:0.#}, side padding {shape.SidePadding}, fade to {shape.FadeEnd}");
+            NagiLog.Info($"Library: {columns} columns in {width:0}x{height:0}, {shape.Rows} rows, cover {shape.CoverWidth:0} px, margin {shape.CoverMargin}, viewport insets {shape.TopInset:0.#}/{shape.BottomInset:0.#}, fade to {shape.FadeEnd}");
         }
 
         private bool LaidOut(UIElement panel) =>
