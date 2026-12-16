@@ -300,7 +300,13 @@
     <sys:String x:Key="NagiCoreTextInterfaceSounds">Sons de l'interface</sys:String>
     <sys:String x:Key="NagiCoreTextInterfaceSoundsDescription">Joue un son doux lors des déplacements, des sélections et des retours.</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusic">Musique des jeux</sys:String>
-    <sys:String x:Key="NagiCoreTextGameMusicDescription">Fait jouer la musique du jeu en surbrillance dans Accueil ou Bibliothèque. Nécessite UniPlaySong.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicDescription">Fait jouer la musique des jeux dans les écrans choisis ci-dessous. Nécessite UniPlaySong.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicOnHome">Jouer dans Accueil</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicOnHomeDescription">Fait jouer la musique du jeu en surbrillance dans Accueil.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicInLibrary">Jouer dans Bibliothèque</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicInLibraryDescription">Fait jouer la musique du jeu en surbrillance dans Bibliothèque.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicInGameInformation">Jouer dans les détails du jeu</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicInGameInformationDescription">Fait jouer la musique du jeu dont la page est ouverte.</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicVolume">Volume de la musique des jeux</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicVolumeDescription">Règle le volume des extraits musicaux. À 0 %, ils sont en sourdine.</sys:String>
     <sys:String x:Key="NagiCoreTextInvisible">Invisible</sys:String>

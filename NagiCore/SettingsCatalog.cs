@@ -36,6 +36,7 @@ namespace Nagi.Core
         private object value;
         private string valueText;
         private bool isChanged;
+        private bool isEnabled = true;
         private bool isFocused;
         private double fill;
 
@@ -65,12 +66,15 @@ namespace Nagi.Core
         private bool external;
         private object openingValue;
         internal Func<bool> Visible { get; set; }
+        private Func<NagiSettings, bool> enabledWhen;
         public bool RestartNeeded { get; private set; }
         public bool ShowRestartNote => RestartNeeded && IsChanged;
         public string RestartNote => Words.Say("NagiCoreTextAppliesAfterPlayniteRestarts");
 
-        public static SettingRow Switch(string label, string description, Func<NagiSettings, bool> get, Action<NagiSettings, bool> set) =>
-            new SettingRow(label, description, RowKind.Switch, s => get((NagiSettings)s), (s, v) => set((NagiSettings)s, (bool)v));
+        public static SettingRow Switch(string label, string description, Func<NagiSettings, bool> get, Action<NagiSettings, bool> set,
+            Func<NagiSettings, bool> enabledWhen = null) =>
+            new SettingRow(label, description, RowKind.Switch, s => get((NagiSettings)s), (s, v) => set((NagiSettings)s, (bool)v))
+            { enabledWhen = enabledWhen };
 
         public static SettingRow Choice<T>(string label, string description, Func<NagiSettings, T> get, Action<NagiSettings, T> set,
             params SettingOption[] options) =>
@@ -195,6 +199,12 @@ namespace Nagi.Core
             private set => Set(ref isChanged, value);
         }
 
+        public bool IsEnabled
+        {
+            get => isEnabled;
+            private set => Set(ref isEnabled, value);
+        }
+
         public bool IsFocused
         {
             get => isFocused;
@@ -213,6 +223,7 @@ namespace Nagi.Core
             var now = get(settings);
             var changedValue = !Equals(now, value);
             value = now;
+            IsEnabled = enabledWhen?.Invoke((NagiSettings)settings) ?? true;
             IsChanged = !IsInfo && !IsAction && (isSet?.Invoke((NagiSettings)settings) ?? !Equals(now, DefaultValue));
             Notify(nameof(ShowRestartNote));
             ValueText = TextOf(now);
@@ -229,6 +240,7 @@ namespace Nagi.Core
         // their ends.
         public object Stepped(int by)
         {
+            if (!IsEnabled) return value;
             switch (Kind)
             {
                 case RowKind.Switch:
@@ -256,6 +268,7 @@ namespace Nagi.Core
         // A: a switch flips and a choice moves on, coming back round to the first; a slider has nothing to do.
         public object Activated()
         {
+            if (!IsEnabled) return value;
             switch (Kind)
             {
                 case RowKind.Switch:
@@ -272,7 +285,10 @@ namespace Nagi.Core
 
         public object ValueIn(NagiSettings settings) => get(settings);
 
-        public void Write(object settings, object newValue) => set(settings, newValue);
+        public void Write(object settings, object newValue)
+        {
+            if (enabledWhen?.Invoke((NagiSettings)settings) != false) set(settings, newValue);
+        }
 
         private int IndexOfValue()
         {
@@ -497,6 +513,12 @@ namespace Nagi.Core
                     SettingRow.Switch("NagiCoreTextInterfaceSounds", "NagiCoreTextInterfaceSoundsDescription", s => s.InterfaceSounds, (s, v) => s.InterfaceSounds = v),
                     SettingRow.Switch("NagiCoreTextStartUpSound", "NagiCoreTextStartUpSoundDescription", s => s.StartupSound, (s, v) => s.StartupSound = v),
                     SettingRow.Switch("NagiCoreTextGameMusic", "NagiCoreTextGameMusicDescription", s => s.GameMusic, (s, v) => s.GameMusic = v),
+                    SettingRow.Switch("NagiCoreTextGameMusicOnHome", "NagiCoreTextGameMusicOnHomeDescription",
+                        s => s.GameMusicOnHome, (s, v) => s.GameMusicOnHome = v, enabledWhen: s => s.GameMusic),
+                    SettingRow.Switch("NagiCoreTextGameMusicInLibrary", "NagiCoreTextGameMusicInLibraryDescription",
+                        s => s.GameMusicInLibrary, (s, v) => s.GameMusicInLibrary = v, enabledWhen: s => s.GameMusic),
+                    SettingRow.Switch("NagiCoreTextGameMusicInGameInformation", "NagiCoreTextGameMusicInGameInformationDescription",
+                        s => s.GameMusicInGameInformation, (s, v) => s.GameMusicInGameInformation = v, enabledWhen: s => s.GameMusic),
                     SettingRow.Slider("NagiCoreTextGameMusicVolume", "NagiCoreTextGameMusicVolumeDescription", s => s.GameMusicVolume, (s, v) => s.GameMusicVolume = v,
                         0, 100, 5, v => Words.Say("NagiCoreTextPercent", v))),
                 new SettingsGroup("NagiCoreTextAbout",

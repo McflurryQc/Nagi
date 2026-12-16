@@ -184,6 +184,45 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void GameMusicLocationsAreLoadedAndSavedPerProfile()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"GameMusic\":false,\"GameMusicVolume\":30}");
+            var other = Path.Combine(folder, "other.json");
+            File.WriteAllText(other, "{\"GameMusicInLibrary\":false}");
+            var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
+            store.Load();
+
+            Assert.True(store.Current.GameMusicOnHome);
+            Assert.True(store.Current.GameMusicInLibrary);
+            Assert.False(store.Current.GameMusicInGameInformation);
+            store.Update(settings =>
+            {
+                settings.GameMusicOnHome = false;
+                settings.GameMusicInLibrary = false;
+                settings.GameMusicInGameInformation = true;
+            });
+
+            store.SwitchTo(other);
+            Assert.True(store.Current.GameMusicOnHome);
+            Assert.False(store.Current.GameMusicInLibrary);
+            Assert.False(store.Current.GameMusicInGameInformation);
+
+            File.WriteAllText(other, "{\"GameMusicInGameInformation\":true}");
+            Assert.True(store.Reload());
+            Assert.True(store.Current.GameMusicOnHome);
+            Assert.True(store.Current.GameMusicInLibrary);
+            Assert.True(store.Current.GameMusicInGameInformation);
+
+            store.SwitchTo(FilePath);
+            Assert.False(store.Current.GameMusic);
+            Assert.Equal(30, store.Current.GameMusicVolume);
+            Assert.False(store.Current.GameMusicOnHome);
+            Assert.False(store.Current.GameMusicInLibrary);
+            Assert.True(store.Current.GameMusicInGameInformation);
+        }
+
+        [Fact]
         public void FullScreenGameArtSwitchUsesTheProfileAndDefaultsToOffInOlderFiles()
         {
             Directory.CreateDirectory(folder);
