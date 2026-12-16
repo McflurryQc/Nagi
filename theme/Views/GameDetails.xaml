@@ -53,11 +53,11 @@
     <DataTemplate x:Key="NagiGamePageFactTemplate">
         <Grid Margin="0,0,0,8">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="132" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="AboutFactLabel" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiGameArtMutedInkBrush}"
-                       VerticalAlignment="Top" Margin="0,4,16,0" TextWrapping="Wrap" />
+                       VerticalAlignment="Top" Margin="0,4,16,0" MaxWidth="192" TextWrapping="Wrap" />
             <TextBlock Grid.Column="1" Text="{Binding Value}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiGameArtInkBrush}" TextWrapping="Wrap" />
         </Grid>
     </DataTemplate>
@@ -514,7 +514,8 @@
                                         <HtmlTextView x:Name="AboutDescription" Style="{StaticResource NagiDescriptionText}" Tag="{DynamicResource NagiFullScreenGameArt}"
                                                       PartialLoadEnabled="False" VerticalAlignment="Top" TemplatePath="{ThemeFile 'DescriptionView.html'}"
                                                       HtmlText="{Binding Description}" Visibility="{Binding HasDescription, Converter={StaticResource NagiGamePageShown}}" />
-                                        <ItemsControl Grid.Column="2" ItemsSource="{Binding AllFacts}" Focusable="False" ItemTemplate="{StaticResource NagiGamePageFactTemplate}" />
+                                        <ItemsControl Grid.Column="2" Grid.IsSharedSizeScope="True" ItemsSource="{Binding AllFacts}" Focusable="False"
+                                                      ItemTemplate="{StaticResource NagiGamePageFactTemplate}" />
                                     </Grid>
                                 </ScrollViewer>
 
