@@ -58,6 +58,33 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SectionVisibilityIsSavedPerProfileAndDefaultsToAllVisible()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"Corners\":12}");
+            var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
+            store.Load();
+            Assert.All(SectionChoices(store.Current), shown => Assert.True(shown));
+
+            store.Update(settings =>
+            {
+                settings.ShowFriendsSection = false;
+                settings.ShowAchievementsSection = false;
+                settings.ShowStoreSection = false;
+                settings.ShowActivitySection = false;
+            });
+
+            Assert.All(SectionChoices(NewStore().Current), shown => Assert.False(shown));
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.All(SectionChoices(store.Current), shown => Assert.True(shown));
+            store.SwitchTo(FilePath);
+            Assert.All(SectionChoices(store.Current), shown => Assert.False(shown));
+        }
+
+        private static bool[] SectionChoices(NagiSettings settings) =>
+            new[] { settings.ShowFriendsSection, settings.ShowAchievementsSection, settings.ShowStoreSection, settings.ShowActivitySection };
+
+        [Fact]
         public void FirstLookSavesPaletteAndWallpaperTogetherAndCanRetry()
         {
             Directory.CreateDirectory(folder);

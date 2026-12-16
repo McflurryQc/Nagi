@@ -63,6 +63,7 @@ namespace Nagi.Core
         private ChatScreen chat;
         private TrophiesScreen trophies;
         private Action returnFromAchievements;
+        private bool restoreFocusAfterMenus;
         private StoreScreen store;
         private ActivityScreen activity;
 
@@ -99,10 +100,25 @@ namespace Nagi.Core
                 ShowHints();
             };
             quickMenu.FocusMoved += ShowHints;
-            quickMenu.Closed += ShowHints;
+            quickMenu.Closed += () =>
+            {
+                if (restoreFocusAfterMenus)
+                {
+                    restoreFocusAfterMenus = false;
+                    window.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (window.IsActive && ChatInFront && chat?.IsOpen != true) FocusContent();
+                    }), DispatcherPriority.Input);
+                }
+                ShowHints();
+            };
             settings.Closed += () =>
             {
-                if (!quickMenu.ReturnFromSettings(settings.RestartPending)) FocusContent();
+                if (!quickMenu.ReturnFromSettings(settings.RestartPending))
+                {
+                    restoreFocusAfterMenus = false;
+                    FocusContent();
+                }
                 ShowHints();
             };
             home.HandedToPlaynite += () => restoreOnActivate = true;
@@ -201,7 +217,8 @@ namespace Nagi.Core
             {
                 var restore = returnFromAchievements;
                 returnFromAchievements = null;
-                restore?.Invoke();
+                if (restore != null) restore();
+                else ReconcileSectionVisibility();
             };
             trophies.GameRequested += (gameId, _) =>
             {
@@ -234,6 +251,12 @@ namespace Nagi.Core
 
             returnFromAchievements = () =>
             {
+                if (!topBar.IsVisible(previous))
+                {
+                    ShowSectionFallback();
+                    return;
+                }
+
                 if (Current != previous) Show(previous, 0);
                 reopenPage?.Invoke();
                 afterClose?.Invoke();
@@ -247,9 +270,14 @@ namespace Nagi.Core
             store.FocusMoved += ShowHints;
             store.FriendPageClosed += () =>
             {
+                if (ReconcileSectionVisibility()) return;
                 if (window?.IsActive == true) FocusContent();
                 else restoreOnActivate = true;
                 ShowHints();
+            };
+            store.Page.Closed += _ =>
+            {
+                if (Current == NagiScreen.Store) ReconcileSectionVisibility();
             };
             store.Page.PlayRequested += gameId =>
             {
@@ -351,7 +379,9 @@ namespace Nagi.Core
                 playnite.DetailsClosed += () =>
                 {
                     restoreOnActivate = false;
-                    FocusScreen();
+                    if (topBar.IsVisible(Current) || HasSectionDetail)
+                        FocusScreen();
+                    else ShowSectionFallback();
                     ShowHints();
                 };
             }
@@ -386,7 +416,7 @@ namespace Nagi.Core
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0, animate: false);
             if (Current == NagiScreen.Home)
             {
-                prewarm = new SectionPrewarm();
+                prewarm = new SectionPrewarm(topBar.VisibleSections);
                 QueuePrewarm();
             }
             window.Closed += (s, e) =>
@@ -419,11 +449,31 @@ namespace Nagi.Core
 
         public void Switch(NagiScreen screen)
         {
-            if (screen == Current) return;
+            if (screen == Current || !topBar.IsVisible(screen)) return;
             Show(screen, topBar.Direction(Current, screen));
         }
 
-        private void Show(NagiScreen screen, int direction, bool animate = true)
+        internal bool ReconcileSectionVisibility()
+        {
+            if (window == null || topBar.IsVisible(Current) || page.IsOpen || HasSectionDetail)
+                return false;
+
+            ShowSectionFallback();
+            return true;
+        }
+
+        private void ShowSectionFallback()
+        {
+            if (Current == NagiScreen.Store) store?.Search.Close();
+            var destination = homeReady ? NagiScreen.Home : NagiScreen.Library;
+            var menusOpen = settings.IsOpen || quickMenu.IsOpen;
+            restoreFocusAfterMenus = menusOpen;
+            var focus = !menusOpen && ChatInFront && chat?.IsOpen != true && window.IsActive;
+            Show(destination, topBar.Direction(Current, destination), focus: focus);
+            if (!window.IsActive) restoreOnActivate = true;
+        }
+
+        private void Show(NagiScreen screen, int direction, bool animate = true, bool focus = true)
         {
             if (screen == NagiScreen.Home && !homeReady) return;
             if (Current == NagiScreen.Library && screen != Current) library.CloseNativeFilters();
@@ -449,7 +499,7 @@ namespace Nagi.Core
                     refreshTimer.Start();
                 }
             }
-            FocusContent();
+            if (focus) FocusContent();
             ShowHints();
         }
 
@@ -482,6 +532,12 @@ namespace Nagi.Core
                 var next = prewarm.TakeNext();
                 if (!next.HasValue) return;
                 var screen = next.Value;
+                if (!topBar.IsVisible(screen))
+                {
+                    QueuePrewarm();
+                    return;
+                }
+
                 SetPrewarmVisibility(screen, Visibility.Hidden);
                 if (screen == NagiScreen.Activity) activity?.Preload();
                 window.Dispatcher.BeginInvoke(new Action(() =>
@@ -789,6 +845,9 @@ namespace Nagi.Core
         }
 
         private bool OnAchievementsPage => Current == NagiScreen.Trophies && trophies?.Page != null;
+
+        private bool HasSectionDetail => OnAchievementsPage || store?.IsFromFriends == true
+            || Current == NagiScreen.Store && store?.Page.IsOpen == true;
 
         private bool InTopBar() =>
             topBarElement != null && Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(topBarElement, focused);
