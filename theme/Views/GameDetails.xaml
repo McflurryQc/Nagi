@@ -431,7 +431,7 @@
                                                                 <RotateTransform Angle="-90" />
                                                             </Ellipse.RenderTransform>
                                                         </Ellipse>
-                                                        <TextBlock Text="{Binding Info.Trophies.Fraction, StringFormat={}{0:P0}}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
+                                                        <TextBlock Text="{Binding TrophyPercentText}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
                                                                    VerticalAlignment="Center" HorizontalAlignment="Center" />
                                                     </Grid>
                                                 </Viewbox>

@@ -90,7 +90,7 @@ namespace Nagi.Core
                 }
                 if (e.PropertyName != nameof(HomeGame.Trophies)) return;
                 Notify(nameof(TrophyRingDash));
-                Notify(nameof(TrophyLine));
+                Notify(nameof(TrophyPercentText));
                 Notify(nameof(HasCards));
                 Notify(nameof(HasOverviewCards));
             };
@@ -148,15 +148,8 @@ namespace Nagi.Core
 
         public DoubleCollection TrophyRingDash => Info.Trophies == null ? null : TrophyCount.DashFor(Info.Trophies.Fraction, RingSize, RingThickness);
 
-        public string TrophyLine
-        {
-            get
-            {
-                var trophies = Info.Trophies;
-                if (trophies == null) return null;
-                return trophies.IsComplete ? Words.Say("NagiCoreTextAllUnlocked") : Words.Say("NagiCoreText0Unlocked", Math.Floor(trophies.Fraction * 100));
-            }
-        }
+        public string TrophyPercentText =>
+            Info.Trophies == null ? null : Words.Say("NagiCoreTextPercent", Info.Trophies.Percent);
 
         public bool HasCards => beat != null || HasFacts || Info.Trophies != null || Info.HasFriendRows;
         public bool HasOverviewCards => HasHighlight || beat != null || Info.Trophies != null || Info.HasFriendRows;
