@@ -687,14 +687,17 @@
     </Style>
 
     <!-- Home's actions. The main action is the only solid light pill, with the A badge; the others sit on glass. -->
+    <sys:Double x:Key="NagiCompactActionHeight">56</sys:Double>
+
     <Style x:Key="NagiMainActionStyle" TargetType="Button">
         <Setter Property="Focusable" Value="True" />
+        <Setter Property="Height" Value="64" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
-                        <Border Height="64" CornerRadius="32" Padding="12,0,36,0" Background="{DynamicResource NagiInkBrush}">
+                        <Border x:Name="Fill" CornerRadius="32" Padding="12,0,36,0" Background="{DynamicResource NagiInkBrush}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Border MinWidth="38" Height="38" CornerRadius="19" Padding="8,0" Background="{DynamicResource NagiBackgroundBrush}"
                                         Margin="0,0,16,0" Visibility="{DynamicResource NagiButtonHintsVisibility}">
@@ -710,6 +713,10 @@
                                 BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Height" Value="{StaticResource NagiCompactActionHeight}">
+                            <Setter TargetName="Fill" Property="CornerRadius" Value="28" />
+                            <Setter TargetName="Ring" Property="CornerRadius" Value="34" />
+                        </Trigger>
                         <Trigger Property="IsFocused" Value="True">
                             <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
                         </Trigger>
@@ -721,13 +728,14 @@
 
     <Style x:Key="NagiGlassButtonStyle" TargetType="Button">
         <Setter Property="Focusable" Value="True" />
+        <Setter Property="Height" Value="64" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Padding" Value="28,0" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
-                        <Border Style="{DynamicResource NagiGlassStyle}" Height="64" MinWidth="64" CornerRadius="{DynamicResource NagiIconButtonRadius}"
+                        <Border x:Name="Fill" Style="{DynamicResource NagiGlassStyle}" MinWidth="{TemplateBinding Height}" CornerRadius="{DynamicResource NagiIconButtonRadius}"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                               TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontSize="{DynamicResource NagiTextBody}"
@@ -737,6 +745,10 @@
                                 BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Height" Value="{StaticResource NagiCompactActionHeight}">
+                            <Setter TargetName="Fill" Property="CornerRadius" Value="28" />
+                            <Setter TargetName="Ring" Property="CornerRadius" Value="34" />
+                        </Trigger>
                         <Trigger Property="IsFocused" Value="True">
                             <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
                         </Trigger>
@@ -744,6 +756,14 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <Style x:Key="NagiCompactMainActionStyle" TargetType="Button" BasedOn="{StaticResource NagiMainActionStyle}">
+        <Setter Property="Height" Value="{StaticResource NagiCompactActionHeight}" />
+    </Style>
+
+    <Style x:Key="NagiCompactGlassButtonStyle" TargetType="Button" BasedOn="{StaticResource NagiGlassButtonStyle}">
+        <Setter Property="Height" Value="{StaticResource NagiCompactActionHeight}" />
     </Style>
 
     <!-- Text over art sits where the scrims are at full strength (4.5:1 over any art); past the text they fade out. -->
