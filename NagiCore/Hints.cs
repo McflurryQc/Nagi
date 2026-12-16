@@ -40,7 +40,7 @@ namespace Nagi.Core
         }
     }
 
-    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickMusic, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, FirstProfileName, ProfileName, ProfileAvatar, ProfileAvatarPages, QuickMenuProfile, WizardTheme, WizardPreferences, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileGame, FriendProfileStoreGame, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, GamePageTimeline, GamePageTimelineTrophy, GamePageTimelineTrophies, TrophyDetail, TrophyDetailHidden, Store, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults, StorePrices, StorePricesGgDeals, Activity, ActivityEmpty, SettingsInfo, SettingsOpen, AchievementsPage, AchievementsPageHidden, GamePageShot, WallpaperPicker, Trailer, TrailerPaused, TrailerFailed, GamePageCapture, CaptureViewer, CaptureViewerClip, GamePageTimelineCapture, StorePricesEmpty, StorePricesEmptyGgDeals, LibraryFilters, ProfileNameWithDelete }
+    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickMusic, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, FirstProfileName, ProfileName, ProfileAvatar, ProfileAvatarPages, QuickMenuProfile, WizardTheme, WizardPreferences, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileGame, FriendProfileStoreGame, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, GamePageTimeline, GamePageTimelineTrophy, GamePageTimelineTrophies, TrophyDetail, TrophyDetailHidden, Store, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults, StorePrices, StorePricesGgDeals, Activity, ActivityEmpty, SettingsInfo, SettingsOpen, AchievementsPage, AchievementsPageHidden, GamePageShot, WallpaperPicker, Trailer, TrailerPaused, TrailerFailed, GamePageCapture, CaptureViewer, CaptureViewerClip, GamePageTimelineCapture, StorePricesEmpty, StorePricesEmptyGgDeals, LibraryFilters, ProfileNameWithDelete, Confirmation }
 
     public static class ButtonLabels
     {
@@ -208,7 +208,8 @@ namespace Nagi.Core
                 case HintPlace.QuickVolume: return new List<Hint> { new Hint(LeftRight, "NagiCoreTextVolume"), On(PadButton.A, action ?? "NagiCoreTextMute"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.QuickMusic: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextPlay"), new Hint(LeftRight, "NagiCoreTextTrack"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.QuickOutput: return new List<Hint> { new Hint(LeftRight, "NagiCoreTextOutput"), On(PadButton.B, "NagiCoreTextClose") };
-                case HintPlace.QuickConfirm: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextCancel") };
+                case HintPlace.QuickConfirm:
+                case HintPlace.Confirmation: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextCancel") };
                 case HintPlace.SettingsLink: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpenInBrowser"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.SettingsInfo: return new List<Hint> { On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.SettingsOpen: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.B, "NagiCoreTextBack") };
@@ -316,6 +317,7 @@ namespace Nagi.Core
         private HintPlace place;
         private bool canReset;
         private HintList overlayHints;
+        private int confirmations;
         private string action;
         internal ButtonStyle? Style { get; private set; } = ButtonStyle.Xbox;
         internal event System.Action StyleChanged;
@@ -399,6 +401,13 @@ namespace Nagi.Core
 
         internal void ShowThemes(HintPlace next, string nextAction = null) => Show(next, false, nextAction, themesHints);
 
+        // A Playnite confirmation box covers the screen; its buttons replace the hints until it closes.
+        internal void ShowConfirmation(bool open)
+        {
+            confirmations = System.Math.Max(0, confirmations + (open ? 1 : -1));
+            Publish();
+        }
+
         private void Show(HintPlace next, bool reset, string nextAction, HintList overlay)
         {
             if (next == place && reset == canReset && nextAction == action && overlay == overlayHints) return;
@@ -412,13 +421,15 @@ namespace Nagi.Core
 
         private void Publish()
         {
-            var next = showFooterHints ? HintSets.For(place, Style, canReset, action) : Enumerable.Empty<Hint>();
+            var next = !showFooterHints ? Enumerable.Empty<Hint>()
+                : confirmations > 0 ? HintSets.For(HintPlace.Confirmation, Style)
+                : HintSets.For(place, Style, canReset, action);
             if (overlayHints == null || overlayHints == quickMenuHints) hints.ReplaceAll(next);
             overlayHints?.ReplaceAll(next);
             foreach (var hint in hints.OfType<Hint>())
                 if (heldHints.TryGetValue(hint.HoldButton, out var progress))
                     hint.SetHoldProgress(reducedMotion ? 1 : progress);
-            live.PlayniteHintsVisibility = showFooterHints && place == HintPlace.None ? Visibility.Visible : Visibility.Collapsed;
+            live.PlayniteHintsVisibility = showFooterHints && place == HintPlace.None && confirmations == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 }

@@ -233,7 +233,7 @@ namespace Nagi.Core
         private static PropertyInfo buttonProperty;
         private static PropertyInfo stateProperty;
 
-        private static bool ControllerButton(KeyEventArgs key, out PadButton button, out bool down)
+        internal static bool ControllerButton(KeyEventArgs key, out PadButton button, out bool down)
         {
             button = PadButton.None;
             down = false;

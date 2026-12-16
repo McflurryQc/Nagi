@@ -28,7 +28,7 @@ namespace Nagi.Core
         private static bool releaseNotesFontRegistered;
 
         public static void Attach(GlassSurfaces glass, MotionPublisher motion, InputRouter input, Func<bool> gameMenuPending,
-            Action<Window> itemSelectionOpened)
+            Action<Window> itemSelectionOpened, Action<bool> confirmationHints)
         {
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler(OnWindowLoaded));
@@ -41,6 +41,7 @@ namespace Nagi.Core
                     if (type.Namespace != WindowNamespace) return;
 
                     if (type.Name == "SingleItemSelectionWindow") itemSelectionOpened(window);
+                    if (type.Name == SafeConfirmation.WindowName) SafeConfirmation.Attach(window, confirmationHints);
 
                     if (type.Name == "NotificationsWindow")
                     {
