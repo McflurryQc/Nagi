@@ -780,9 +780,11 @@ namespace Nagi.Core
             var shape = new RectangleGeometry(bounds);
             var layers = new DrawingGroup { ClipGeometry = shape };
             layers.Children.Add(behind);
-            var tintKey = Equals(border.Tag, CardTag) ? "NagiCardGlassColor" : "NagiLightGlassColor";
+            var card = Equals(border.Tag, CardTag);
+            var tintKey = card ? "NagiCardGlassColor" : "NagiLightGlassColor";
+            var overlay = card ? null : border.TryFindResource("NagiLightGlassBrush") as Brush;
             var tint = border.TryFindResource(tintKey) is Color color ? color : Colors.Transparent;
-            layers.Children.Add(new GeometryDrawing(new SolidColorBrush(tint), null, shape));
+            layers.Children.Add(new GeometryDrawing(overlay ?? new SolidColorBrush(tint), null, shape));
             return new DrawingBrush(layers)
             {
                 Stretch = Stretch.Fill,
