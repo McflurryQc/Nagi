@@ -173,6 +173,8 @@ namespace Nagi.Core
         public bool ShowsStatus => IsEntry || IsAction || IsInfo;
 
         public ICommand Pick { get; set; }
+        public ICommand PreviousValue { get; internal set; }
+        public ICommand NextValue { get; internal set; }
 
         // A opens the Themes screen instead of moving to the next palette.
         public bool OpensThemes { get; private set; }

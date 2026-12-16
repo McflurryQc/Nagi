@@ -250,6 +250,16 @@ namespace Nagi.Core.Tests
             Assert.Equal("≈ 18 h to finish the main story", card.Next);
         }
 
+        [Theory]
+        [InlineData(2700, "You: 45 min")]
+        [InlineData(38700, "You: 10 h 45 min")]
+        public void PlayerTimeShowsTheActualDuration(ulong seconds, string expected)
+        {
+            var card = BeatCard.For(Hades, HltbTimes.MainStory, seconds);
+
+            Assert.Equal(expected, card.You);
+        }
+
         [Fact]
         public void PastEveryTime()
         {

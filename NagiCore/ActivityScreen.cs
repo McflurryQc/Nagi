@@ -627,7 +627,7 @@ namespace Nagi.Core
                 if (focused == null) return;
                 var top = StartOf(focused);
                 var target = SnapOffset(StartsThrough(list, index), scrollOffset, top, top + focused.ActualHeight,
-                    viewport.ActualHeight * 0.88, moveUp);
+                    viewport.ActualHeight, moveUp);
                 SlideTo(target, animate);
             }), DispatcherPriority.Loaded);
         }

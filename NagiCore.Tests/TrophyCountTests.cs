@@ -43,5 +43,15 @@ namespace Nagi.Core.Tests
         {
             Assert.Equal(0, new TrophyCount(0, 12).RingDash[0]);
         }
+
+        [Theory]
+        [InlineData(5, 63, 7)]
+        [InlineData(199, 200, 99)]
+        [InlineData(63, 63, 100)]
+        [InlineData(0, 0, 0)]
+        public void CompletionPercentShowsOnlyWholePercentEarned(int unlocked, int total, int expected)
+        {
+            Assert.Equal(expected, new TrophyCount(unlocked, total).Percent);
+        }
     }
 }

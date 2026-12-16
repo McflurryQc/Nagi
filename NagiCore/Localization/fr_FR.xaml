@@ -232,7 +232,7 @@
     <sys:String x:Key="NagiCoreTextFriendComesOnlineDescription">Une notification quand un ami Steam se connecte.</sys:String>
     <sys:String x:Key="NagiCoreTextFriends">Amis</sys:String>
     <sys:String x:Key="NagiCoreTextFriendSendsAMessage">Un ami envoie un message</sys:String>
-    <sys:String x:Key="NagiCoreTextFriendSendsAMessageDescription">Une notification avec le début du message d'un ami Steam; L3 pour répondre.</sys:String>
+    <sys:String x:Key="NagiCoreTextFriendSendsAMessageDescription">Affiche un aperçu du message d’un ami Steam et permet d’y répondre.</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsSince0">Amis depuis le {0}</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsStatusesAreHiddenWhileYouAre0">Les statuts de vos amis sont masqués tant que vous êtes {0}</sys:String>
     <sys:String x:Key="NagiCoreTextFriendStartsAGame">Un ami lance un jeu</sys:String>
@@ -294,7 +294,7 @@
     <sys:String x:Key="NagiCoreTextInstallGameActivityForPlaySessionsAndPlayniteAchievementsForAchievementsToSee">Installez GameActivity pour les sessions de jeu et Playnite Achievements pour les succès afin de voir ici les journées de ce jeu.</sys:String>
     <sys:String x:Key="NagiCoreTextInstallGameActivityToSeeYourSessionHistory">Installez GameActivity pour voir votre historique de jeu.</sys:String>
     <sys:String x:Key="NagiCoreTextInterfaceSounds">Sons de l'interface</sys:String>
-    <sys:String x:Key="NagiCoreTextInterfaceSoundsDescription">Un son doux à chaque déplacement, A et B.</sys:String>
+    <sys:String x:Key="NagiCoreTextInterfaceSoundsDescription">Joue un son doux lors des déplacements, des sélections et des retours.</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusic">Musique des jeux</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicDescription">Fait jouer la musique du jeu en surbrillance dans Accueil ou Bibliothèque. Nécessite UniPlaySong.</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicVolume">Volume de la musique des jeux</sys:String>
@@ -484,7 +484,7 @@
     <sys:String x:Key="NagiCoreTextOverwhelminglyPositive">Extrêmement positives</sys:String>
     <sys:String x:Key="NagiCoreTextPalette">Palette</sys:String>
     <sys:String x:Key="NagiCoreTextPaletteAccentCorners">Palette, accent, coins</sys:String>
-    <sys:String x:Key="NagiCoreTextPaletteDescription">Les couleurs de chaque écran. A ouvre les thèmes.</sys:String>
+    <sys:String x:Key="NagiCoreTextPaletteDescription">Ouvre les thèmes pour voir les couleurs utilisées dans les écrans.</sys:String>
     <sys:String x:Key="NagiCoreTextPaste">Coller</sys:String>
     <sys:String x:Key="NagiCoreTextPastEveryTime">Tous les temps dépassés</sys:String>
     <sys:String x:Key="NagiCoreTextPause">Pause</sys:String>
@@ -812,9 +812,9 @@
     <sys:String x:Key="NagiCoreTextYesterday">Hier</sys:String>
     <sys:String x:Key="NagiCoreTextYesterday0">Hier {0}</sys:String>
     <sys:String x:Key="NagiCoreTextYesterday2">hier</sys:String>
-    <sys:String x:Key="NagiCoreTextYou0H">Vous : {0} h</sys:String>
-    <sys:String x:Key="NagiCoreTextYou0HPast1">Vous : {0} h · temps {1} dépassé</sys:String>
     <sys:String x:Key="NagiCoreTextYouHavePlayedEveryGame">Vous avez joué à tous les jeux</sys:String>
+    <sys:String x:Key="NagiCoreTextYouPlayed0">Vous : {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextYouPlayed0Past1">Vous : {0} · temps {1} dépassé</sys:String>
     <sys:String x:Key="NagiCoreTextYourFreeAPIKeyFromGgDealsSettingsAPIItStaysOn">Votre clé API gratuite de gg.deals (Settings &gt; API). Elle reste sur ce PC, scellée pour votre compte Windows.</sys:String>
     <sys:String x:Key="NagiCoreTextYourFreeAPIKeyFromIsthereanydealComSettingsAPIItStaysOn">Votre clé API gratuite de isthereanydeal.com (Settings &gt; API). Elle reste sur ce PC, scellée pour votre compte Windows.</sys:String>
     <sys:String x:Key="NagiCoreTextYourFreeAPIKeyFromSteamgriddbComPreferencesAPIItStaysOn">Votre clé API gratuite de steamgriddb.com (Preferences &gt; API). Elle reste sur ce PC, scellée pour votre compte Windows.</sys:String>

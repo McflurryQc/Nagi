@@ -159,7 +159,7 @@ namespace Nagi.Core
                 case HintPlace.LibraryEmpty:
                     hints = new List<Hint>();
                     if (place == HintPlace.Library)
-                        hints.Add(On(PadButton.A, "NagiCoreTextOpen"));
+                        hints.Add(On(PadButton.A, style.HasValue ? "NagiCoreTextOpen" : action ?? "NagiCoreTextOpen"));
                     hints.Add(On(PadButton.X, "NagiCoreTextSearch"));
                     if (place == HintPlace.Library)
                         hints.Add(On(PadButton.Y, GameSettings));

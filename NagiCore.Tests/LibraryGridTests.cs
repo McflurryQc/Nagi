@@ -25,7 +25,7 @@ namespace Nagi.Core.Tests
         {
             var shape = LibraryGrid.Shape(width, height, columns);
 
-            var slotHeight = height / (shape.Rows + 0.5);
+            var slotHeight = (height - shape.TopInset - shape.BottomInset) / (shape.Rows + 0.5);
             var slotWidth = slotHeight * shape.RatioWidth / shape.RatioHeight;
             Assert.Equal(columns, (int)Math.Floor((width + 2 * shape.Outset) / slotWidth));
 
@@ -33,7 +33,7 @@ namespace Nagi.Core.Tests
             var coverHeight = slotHeight - shape.CoverMargin.Top - shape.CoverMargin.Bottom;
             Assert.Equal(1.5, coverHeight / coverWidth, 2);
             Assert.True(shape.CoverMargin.Left >= LibraryGrid.Gap / 2 - 0.01);
-            Assert.True(shape.CoverMargin.Top >= LibraryGrid.Gap / 2 - 0.01);
+            Assert.Equal(LibraryGrid.Gap / 2, shape.CoverMargin.Top, 2);
         }
 
         [Theory]
@@ -48,7 +48,7 @@ namespace Nagi.Core.Tests
 
             Assert.True(shape.SidePadding + shape.CoverMargin.Left >= grown);
 
-            var slotHeight = height / (shape.Rows + 0.5);
+            var slotHeight = (height - shape.TopInset - shape.BottomInset) / (shape.Rows + 0.5);
             var liftedTop = slotHeight / 4 + shape.CoverMargin.Top - shape.CoverWidth * 1.5 * (LibraryGrid.LiftScale - 1)
                 - LibraryGrid.RingGap * LibraryGrid.LiftScale;
             Assert.True(shape.FadeEnd <= liftedTop);
@@ -62,13 +62,28 @@ namespace Nagi.Core.Tests
         public void TheOuterCoversLineUpWithTheBandWhateverLimitsTheirSize(double width, double height, int columns)
         {
             var shape = LibraryGrid.Shape(width, height, columns);
-            var slotWidth = (height / (shape.Rows + 0.5)) * shape.RatioWidth / shape.RatioHeight;
+            var slotHeight = (height - shape.TopInset - shape.BottomInset) / (shape.Rows + 0.5);
+            var slotWidth = slotHeight * shape.RatioWidth / shape.RatioHeight;
 
             var firstLeft = -shape.Outset + shape.CoverMargin.Left;
             var lastRight = -shape.Outset + columns * slotWidth - shape.CoverMargin.Right;
             Assert.Equal(12, firstLeft, 2);
             Assert.Equal(width - 12, lastRight, 0);
             Assert.True(shape.Outset >= 0);
+        }
+
+        [Theory]
+        [InlineData(1750, 674, 9)]
+        [InlineData(1750, 674, 7)]
+        [InlineData(1750, 674, 5)]
+        [InlineData(2388, 674, 7)]
+        public void TheFirstRowStartsAtTheSameHeightAndTheViewportStaysAboveTheFooter(double width, double height, int columns)
+        {
+            var shape = LibraryGrid.Shape(width, height, columns);
+            var slotHeight = (height - shape.TopInset - shape.BottomInset) / (shape.Rows + 0.5);
+
+            Assert.InRange(shape.TopInset + slotHeight / 4 + shape.CoverMargin.Top, 79, 81);
+            Assert.True(shape.BottomInset >= 0);
         }
 
         [Fact]

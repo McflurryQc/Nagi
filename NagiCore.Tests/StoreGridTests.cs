@@ -98,9 +98,10 @@ namespace Nagi.Core.Tests
         [Fact]
         public void MovingBetweenRowsKeepsThePlaceOnScreen()
         {
-            Assert.Equal(4, StoreGrid.Nearest(6, 584, 10, 0));
+            Assert.Equal(4, StoreGrid.Nearest(6, 2 * StoreGrid.TileStride, 10, 0));
             Assert.Equal(9, StoreGrid.Nearest(12, 0, 10, 0));
-            Assert.Equal(0, StoreGrid.Nearest(1, 876, 10, 0));
+            Assert.Equal(0, StoreGrid.Nearest(1, 3 * StoreGrid.TileStride, 10, 0));
+            Assert.Equal(41, StoreGrid.Nearest(1, 0, 50, 40 * StoreGrid.TileStride));
             Assert.Equal(0, StoreGrid.Nearest(3, 0, 0, 0));
         }
 

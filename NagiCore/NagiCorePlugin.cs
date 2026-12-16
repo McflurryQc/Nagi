@@ -173,7 +173,7 @@ namespace Nagi.Core
                 var keyRow = settingsScreen.Row("NagiCoreTextSteamGridDBKey");
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
                 UseStoreKeys(api, app, settingsScreen);
-                page = new GamePage(api, app.Resources, live, motion, running, () => Settings.Current, screenshotSources, storePictures,
+                page = new GamePage(api, live, motion, running, () => Settings.Current, screenshotSources, storePictures,
                     Path.Combine(DataDir, "Cache", "DescriptionImages"), glass.Follow);
                 profilesScreen = new ProfilesScreen(api, live, motion, profiles)
                 {

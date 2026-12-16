@@ -33,12 +33,7 @@
     
     <GridLength x:Key="ProgressWindowWidth">640</GridLength>
     
-    <RadialGradientBrush x:Key="MainBackgourndBrush" GradientOrigin="0.5,0.1" Center="0.5,0.2" RadiusX="0.5" RadiusY="0.7">
-        <RadialGradientBrush.GradientStops>
-            <GradientStop Color="{DynamicResource NagiSurfaceColor}" Offset="0" />
-            <GradientStop Color="{DynamicResource NagiBackgroundColor}" Offset="1.0" />
-        </RadialGradientBrush.GradientStops>
-    </RadialGradientBrush>
+    <SolidColorBrush x:Key="MainBackgourndBrush" Color="{DynamicResource NagiBackgroundColor}" />
 
     <LinearGradientBrush x:Key="TopBarBackgroundBrush" StartPoint="-0.5,0.5" EndPoint="1,0.5" >
         <GradientStop Color="{DynamicResource NagiSurfaceColor}" Offset="0"/>
@@ -304,7 +299,7 @@
 
     <Style x:Key="NagiGamePageCardStyle" TargetType="Border" BasedOn="{StaticResource NagiCardGlassStyle}">
         <Setter Property="CornerRadius" Value="{DynamicResource NagiCornerRadius}" />
-        <Setter Property="Padding" Value="28,24" />
+        <Setter Property="Padding" Value="24" />
         <Setter Property="Margin" Value="0,0,16,0" />
         <Setter Property="VerticalAlignment" Value="Top" />
         <Setter Property="TextElement.Foreground" Value="{DynamicResource NagiInkBrush}" />
@@ -312,7 +307,6 @@
     </Style>
 
     <Style x:Key="NagiOverviewCardStyle" TargetType="Border" BasedOn="{StaticResource NagiGamePageCardStyle}">
-        <Setter Property="Padding" Value="24,20" />
         <Setter Property="Margin" Value="8,0" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="CornerRadius" Value="{DynamicResource NagiCornerRadius}" />
@@ -329,8 +323,8 @@
     </Style>
 
     <Style x:Key="NagiCompactBadgePillStyle" TargetType="Border" BasedOn="{StaticResource NagiBadgePillStyle}">
-        <Setter Property="Height" Value="34" />
-        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="CornerRadius" Value="18" />
         <Setter Property="Padding" Value="16,0" />
     </Style>
 
@@ -493,6 +487,11 @@
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
+    <Style x:Key="NagiSectionHeadingText" TargetType="TextBlock" BasedOn="{StaticResource NagiBodyText}">
+        <Setter Property="FontWeight" Value="ExtraBold" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiMutedInkBrush}" />
+    </Style>
+
     <Style x:Key="NagiLabelText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
         <Setter Property="FontSize" Value="{DynamicResource NagiTextLabel}" />
@@ -515,9 +514,17 @@
     <Thickness x:Key="NagiScreenMargin">96</Thickness>
     <sys:Double x:Key="NagiScreenEdge">96</sys:Double>
     <Thickness x:Key="NagiHintsMargin">0,0,96,32</Thickness>
+    <GridLength x:Key="NagiFooterRowHeight">80</GridLength>
+    <Thickness x:Key="NagiScrollFocusPadding">8</Thickness>
     <sys:Double x:Key="NagiOverviewTop">140</sys:Double>
     <Thickness x:Key="NagiOverviewMargin">96,140,96,0</Thickness>
     <Thickness x:Key="NagiTopBarMargin">56,28,56,0</Thickness>
+    <Thickness x:Key="NagiHeaderSpacing">0,0,0,24</Thickness>
+    <Thickness x:Key="NagiHeadingToContentSpacing">0,0,0,16</Thickness>
+    <Thickness x:Key="NagiSectionSpacing">0,0,0,32</Thickness>
+    <Thickness x:Key="NagiMetadataSpacing">0,8,0,0</Thickness>
+    <sys:Double x:Key="NagiDenseRowHeight">64</sys:Double>
+    <Thickness x:Key="NagiDenseRowPadding">16,0</Thickness>
 
     <CornerRadius x:Key="NagiCornerRadius">18</CornerRadius>
     <CornerRadius x:Key="NagiCornerRadiusInner">10</CornerRadius>
@@ -581,7 +588,6 @@
         <GradientStop Color="#FF3A4150" Offset="1" />
     </LinearGradientBrush>
     <!-- Without Nagi Core the game page is Playnite's details in a plain layout; Nagi Core shows its own layer. -->
-    <Thickness x:Key="NagiGamePageDescriptionMargin">0</Thickness>
     <!-- Nagi Core sizes Library's grid and covers and takes over Playnite's preset chips. -->
     <Thickness x:Key="NagiLibraryListMargin">25,0,25,0</Thickness>
     <Thickness x:Key="NagiLibraryCoverMargin">10</Thickness>

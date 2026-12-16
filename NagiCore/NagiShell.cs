@@ -363,7 +363,7 @@ namespace Nagi.Core
             themes.Attach(window);
             wizardPreferences.Attach(window);
             quickMenu.Attach(window, playnite);
-            page.Attach(window, playnite, addons, () => Current == NagiScreen.Friends ? Words.Say("NagiCoreTextLibrary") : TopBar.Name(Current), CoverSection);
+            page.Attach(window, playnite, addons, () => TopBar.Name(Current), CoverSection);
             runningView.Attach(window, playnite);
             sessionCard.Attach(window, addons);
             Trailer?.Attach(window);
@@ -525,7 +525,11 @@ namespace Nagi.Core
             else if (Current == NagiScreen.Store && store != null) hints.Show(store.HintPlace, false, store.HintAction);
             else if (Current == NagiScreen.Activity) hints.Show(playnite?.CanOpenDetails == true && activity?.CanOpenFocusedGame == true
                 ? HintPlace.Activity : HintPlace.ActivityEmpty);
-            else hints.Show(library.HintPlace);
+            else
+            {
+                var place = library.HintPlace;
+                hints.Show(place, nextAction: place == HintPlace.Library ? library.KeyboardHintAction : null);
+            }
         }
 
         // Playnite's game menu is a window of its own and while it is up every button goes to Playnite; so do they while

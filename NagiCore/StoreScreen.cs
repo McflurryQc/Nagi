@@ -30,6 +30,8 @@ namespace Nagi.Core
         }
 
         public StoreGame Game { get; }
+        public double Width => StoreGrid.TileWidth;
+        public Thickness Margin => new Thickness(0, 0, StoreGrid.TileGap, 0);
         public string Name => Game.Name;
         public string PriceText { get; }
         public string OldPrice => Game.OldPrice;
@@ -76,14 +78,16 @@ namespace Nagi.Core
     {
         private bool isCurrent;
 
-        public StoreTabItem(string name)
+        public StoreTabItem(string name, Action pick)
         {
             Name = name;
             Text = StoreTabs.Label(name);
+            Pick = new ActionCommand(pick);
         }
 
         public string Name { get; }
         public string Text { get; }
+        public ICommand Pick { get; }
         public bool IsCurrent { get => isCurrent; set => Set(ref isCurrent, value); }
     }
 
@@ -100,6 +104,7 @@ namespace Nagi.Core
         private StoreAllPricesModel allPrices;
 
         public string Title => Words.Say("NagiCoreTextStore");
+        public ICommand Back { get; internal set; }
         public IReadOnlyList<StoreTabItem> Tabs { get => tabs; set => Set(ref tabs, value); }
         public ObservableCollection<StoreRowView> Rows { get; } = new ObservableCollection<StoreRowView>();
         public string Note { get => note; set => Set(ref note, value); }
@@ -129,8 +134,9 @@ namespace Nagi.Core
 
     public static class StoreGrid
     {
-        internal const double TileWidth = 264;
-        internal const double TileStride = TileWidth + 28;
+        internal const double TileWidth = 260;
+        internal const double TileGap = 32;
+        internal const double TileStride = TileWidth + TileGap;
 
         public static int Nearest(int fromIndex, double fromOffset, int toCount, double toOffset)
         {
@@ -186,7 +192,6 @@ namespace Nagi.Core
         public const string PricesListName = "NagiStorePricesList";
         public const string ResultsName = "NagiStoreResults";
         private const int TileDecodeWidth = 420;
-        private const double RowsFadeStart = 0.88;
         private const double Room = 10;
 
         private readonly IPlayniteAPI api;
@@ -278,6 +283,10 @@ namespace Nagi.Core
                 FocusMoved?.Invoke();
             };
             AllPrices = new StoreAllPrices(live, shops, Dispatcher.CurrentDispatcher);
+            model.Back = new ActionCommand(() =>
+            {
+                if (Page.IsOpen) Handle(new NagiInput(PadButton.B, NagiAction.Back, InputKind.Press, InputSource.Keyboard));
+            });
             Page.AllPricesRequested += page => AllPrices.Open(page, Country);
             AllPrices.Changed += () =>
             {
@@ -449,7 +458,7 @@ namespace Nagi.Core
             if (model.Tabs.Count != offered.Count)
             {
                 var current = CurrentTab;
-                model.Tabs = offered.Select(t => new StoreTabItem(t)).ToList();
+                model.Tabs = offered.Select((tab, index) => new StoreTabItem(tab, () => OpenTab(index, true))).ToList();
                 tabIndex = Math.Max(0, model.Tabs.ToList().FindIndex(t => t.Name == current));
             }
 
@@ -917,7 +926,7 @@ namespace Nagi.Core
                 if (rowsScroll == null || rowsControl == null || !(rowsControl.ItemContainerGenerator.ContainerFromIndex(rowIndex) is FrameworkElement row)) return;
 
                 var bounds = row.TransformToAncestor(rowsScroll).TransformBounds(new Rect(row.RenderSize));
-                var visibleBottom = rowsScroll.ViewportHeight * RowsFadeStart;
+                var visibleBottom = rowsScroll.ViewportHeight;
                 var vertical = rowsScroll.VerticalOffset;
                 if (bounds.Top < 0) vertical += bounds.Top - Room;
                 else if (bounds.Bottom > visibleBottom)
