@@ -156,7 +156,6 @@ namespace Nagi.Core
         private const string EmptyName = "NagiLibraryEmpty";
         private const string TilePanelType = "FullscreenTilePanel";
         private const double Edge = 96;
-        private const double ListTop = 232;
         private const double FilterClearance = 44;
         private const double FadeLength = 24;
         private static readonly TimeSpan SettleDelay = TimeSpan.FromMilliseconds(150);
@@ -258,7 +257,7 @@ namespace Nagi.Core
         private static Thickness ListMargin(double sidePadding, double outset, double topInset = 0, double bottomInset = 0)
         {
             var side = Edge - LibraryGrid.Gap / 2 - outset - sidePadding;
-            return new Thickness(side, ListTop + topInset, side, bottomInset);
+            return new Thickness(side, topInset, side, bottomInset);
         }
 
         // Rows scrolled up fade out under the chips, ending where the focused cover of the first row starts.

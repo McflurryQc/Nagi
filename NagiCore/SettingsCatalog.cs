@@ -435,6 +435,8 @@ namespace Nagi.Core
                 new SettingsGroup("NagiCoreTextLibrary",
                     SettingRow.Choice("NagiCoreTextCoverSize", "NagiCoreTextCoverSizeDescription", s => s.CoverSize, (s, v) => s.CoverSize = v,
                         Options<CoverSize>("NagiCoreTextSmall", "NagiCoreTextMedium", "NagiCoreTextLarge")),
+                    SettingRow.Switch("NagiCoreTextHideLibraryGameHeader", "NagiCoreTextHideLibraryGameHeaderDescription",
+                        s => s.HideLibraryGameHeader, (s, v) => s.HideLibraryGameHeader = v),
                     SettingRow.Choice("NagiCoreTextDefaultSort", "NagiCoreTextDefaultSortDescription", s => s.DefaultSort, (s, v) => s.DefaultSort = v,
                         Options<LibrarySort>("NagiCoreTextLastPlayed", "NagiCoreTextNameAZ", "NagiCoreTextNameZA", "NagiCoreTextRecentlyAdded", "NagiCoreTextMostPlayed", "NagiCoreTextHowLongToBeat"))),
                 new SettingsGroup("NagiCoreTextGames",

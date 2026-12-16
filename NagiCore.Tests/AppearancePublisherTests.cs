@@ -121,6 +121,22 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void UpdatesLibraryHeaderAndGridSpacingTogether()
+        {
+            var (resources, publisher) = NewPublisher();
+            var settings = new NagiSettings();
+
+            foreach (var hideHeader in new[] { false, true, false })
+            {
+                settings.HideLibraryGameHeader = hideHeader;
+                publisher.Apply(settings);
+
+                Assert.Equal(hideHeader, (bool)resources["NagiHideLibraryGameHeader"]);
+                Assert.Equal(hideHeader ? 16d : 232d, (double)resources["NagiLibraryListTopSpace"]);
+            }
+        }
+
+        [Fact]
         public void PublishesTheCornerRadius()
         {
             var (resources, publisher) = NewPublisher();
