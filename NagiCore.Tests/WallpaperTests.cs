@@ -554,7 +554,8 @@ namespace Nagi.Core.Tests
                 Assert.Equal("night", store.Current.Palette);
                 Assert.True(model.IsCustomizeStep && model.Preview.ShowsSection);
                 Assert.Equal(new[] { "Accent", "Corners", "Motion" }, model.FirstTileRow.Select(t => t.Row.Label));
-                Assert.Equal(new[] { "Veil", "Shuffle my wallpapers", "Done" }, model.SecondTileRow.Select(t => t.Row.Label));
+                Assert.Equal(new[] { "Veil", "Shuffle my wallpapers" }, model.SecondTileRow.Select(t => t.Row.Label));
+                Assert.Equal("Done", model.DoneTile.Row.Label);
                 Assert.Equal("", store.Current.Wallpaper);
                 Assert.Equal("Plain backdrop", model.Picker.Focused.Label);
                 Press(NagiAction.MoveRight);
@@ -621,8 +622,8 @@ namespace Nagi.Core.Tests
                 else
                 {
                     Press(NagiAction.MoveDown);
-                    Press(NagiAction.MoveRight);
-                    Press(NagiAction.MoveRight);
+                    Press(NagiAction.MoveDown);
+                    Assert.True(model.DoneTile.IsFocused);
                     Assert.Equal("NagiCoreTextDone", screen.HintAction);
                     Press(NagiAction.Confirm);
                 }

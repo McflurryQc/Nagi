@@ -63,6 +63,7 @@ namespace Nagi.Core
                     + $"p {{ font-size: 16px; }} li {{ font-size: 16px; }} a {{ color: {text}; text-decoration: underline; }}";
             }
             next["NagiCornerRadius"] = new CornerRadius(settings.Corners);
+            next["NagiThemeFocusRingRadius"] = new CornerRadius(settings.Corners + 6);
             next["NagiCornerRadiusInner"] = new CornerRadius(Math.Max(0, settings.Corners - 8));
             next["NagiCornerSize"] = (double)settings.Corners;
             next["NagiFullScreenGameArt"] = settings.FullScreenGameArt;

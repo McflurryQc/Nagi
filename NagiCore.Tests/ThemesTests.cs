@@ -35,10 +35,16 @@ namespace Nagi.Core.Tests
             Assert.Equal(ThemesMode.Picker, Move(accent, -1, 0).Mode);
             var shuffle = Move(veil, 1, 0);
             Assert.Equal(4, shuffle.Tile);
-            Assert.Equal(1, Move(shuffle, 0, -1).Tile);
-            var done = Move(shuffle, 1, 0);
+            Assert.Equal(0, Move(veil, 0, -1).Tile);
+            Assert.Equal(2, Move(shuffle, 0, -1).Tile);
+            Assert.Equal(shuffle, Move(shuffle, 1, 0));
+            var done = Move(shuffle, 0, 1);
             Assert.Equal(5, done.Tile);
-            Assert.Equal(2, Move(done, 0, -1).Tile);
+            Assert.Equal(done, Move(veil, 0, 1));
+            Assert.Equal(shuffle, Move(done, 0, -1));
+            Assert.Equal(ThemesMode.Picker, Move(done, -1, 0).Mode);
+            Assert.Equal(done, Move(done, 1, 0));
+            Assert.Equal(done, Move(done, 0, 1));
         }
 
         [Fact]
