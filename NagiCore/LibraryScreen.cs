@@ -301,8 +301,10 @@ namespace Nagi.Core
         {
             get
             {
-                if (!(LibraryFocus.IdOf(list?.SelectedItem) is Guid id)) return null;
-                var game = api.Database.Games.Get(id);
+                var focusedId = Keyboard.FocusedElement is DependencyObject focused ? CoverAt(focused) : null;
+                var id = focusedId ?? LibraryFocus.IdOf(list?.SelectedItem) as Guid?;
+                if (!id.HasValue) return null;
+                var game = api.Database.Games.Get(id.Value);
                 return game == null ? null : HomeActions.MainLabelKey(game.IsRunning || game.IsLaunching, game.IsInstalled);
             }
         }
