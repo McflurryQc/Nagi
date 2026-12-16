@@ -2865,7 +2865,7 @@
                     Background="{DynamicResource NagiInkBrush}" Opacity="0.14" IsHitTestVisible="False" />
             <!-- More chips than fit scroll sideways; Nagi Core brings the selected one into view. LB and RB change chips; the
                  chips never take focus, but a click picks one. -->
-            <DockPanel x:Name="NagiLibraryHeading" Grid.Column="1" Margin="-8,320,0,0" VerticalAlignment="Top">
+            <DockPanel x:Name="NagiLibraryHeading" Grid.Column="1" Margin="0,320,0,0" VerticalAlignment="Top">
                 <Button x:Name="NagiLibrarySortLabel" DockPanel.Dock="Right" Command="{Binding OpenSort}" Cursor="Hand" FocusVisualStyle="{x:Null}" IsTabStop="False"
                         AutomationProperties.Name="{Binding SortLabel}" Margin="24,0,0,0" VerticalAlignment="Center">
                     <Button.Template>
@@ -2887,7 +2887,7 @@
                         </ControlTemplate>
                     </Button.Template>
                 </Button>
-                <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Padding="8">
+                <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
                     <ItemsControl x:Name="NagiLibraryChips" ItemsSource="{Binding Chips}" Focusable="False" HorizontalAlignment="Left">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
