@@ -803,6 +803,30 @@
         </Setter>
     </Style>
 
+    <Style x:Key="NagiSettingChevronStyle" TargetType="Button">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="Transparent">
+                        <TextBlock x:Name="Chevron" Text="{TemplateBinding Content}" Style="{DynamicResource NagiBodyText}" Foreground="{TemplateBinding Foreground}"
+                                   Opacity="0.6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chevron" Property="Opacity" Value="1" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="NagiSettingRowStyle" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Focusable" Value="False" />
@@ -841,10 +865,12 @@
                                                  Fill="{DynamicResource NagiMutedInkBrush}" />
                                     </Border>
                                     <StackPanel x:Name="Choice" Orientation="Horizontal" Visibility="Collapsed">
-                                        <TextBlock Text="‹" Style="{DynamicResource NagiBodyText}" Opacity="0.5" VerticalAlignment="Center" />
-                                        <TextBlock Text="{Binding ValueText}" Style="{DynamicResource NagiBodyText}" Margin="12,0"
+                                        <Button Content="‹" Command="{Binding PreviousValue}" Style="{StaticResource NagiSettingChevronStyle}"
+                                                AutomationProperties.Name="{DynamicResource NagiSayPreviousValue}" />
+                                        <TextBlock Text="{Binding ValueText}" Style="{DynamicResource NagiBodyText}" Margin="4,0"
                                                    VerticalAlignment="Center" />
-                                        <TextBlock Text="›" Style="{DynamicResource NagiBodyText}" Opacity="0.5" VerticalAlignment="Center" />
+                                        <Button Content="›" Command="{Binding NextValue}" Style="{StaticResource NagiSettingChevronStyle}"
+                                                AutomationProperties.Name="{DynamicResource NagiSayNextValue}" />
                                     </StackPanel>
                                     <StackPanel x:Name="Slider" Orientation="Horizontal" Visibility="Collapsed">
                                         <Grid Width="200" Height="6" VerticalAlignment="Center">

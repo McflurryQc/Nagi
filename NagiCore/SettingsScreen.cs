@@ -120,8 +120,16 @@ namespace Nagi.Core
                 groups[g].Pick = new ActionCommand(() => PickGroup(groupAt));
                 var group = groups[g];
                 foreach (var row in group.AllRows)
-                    row.Pick = new ActionCommand(() => PickRow(groupAt, group.Rows.ToList().IndexOf(row)));
+                    BindRow(row, step => PickRow(groupAt, group.Rows.ToList().IndexOf(row), step));
             }
+        }
+
+        private static void BindRow(SettingRow row, Action<int> pick)
+        {
+            row.Pick = new ActionCommand(() => pick(0));
+            if (!row.IsChoice) return;
+            row.PreviousValue = new ActionCommand(() => pick(-1));
+            row.NextValue = new ActionCommand(() => pick(1));
         }
 
         public event Action Closed;
@@ -358,14 +366,20 @@ namespace Nagi.Core
             ShowFocus();
         }
 
-        private void PickRow(int groupAt, int rowAt)
+        private void PickRow(int groupAt, int rowAt, int step = 0)
         {
             if (!IsOpen || rowAt < 0) return;
             devicePage = null;
             groupIndex = groupAt;
             rowIndex = rowAt;
             inRows = true;
-            ActivateRow();
+            RunRow(step);
+        }
+
+        private void RunRow(int step)
+        {
+            if (step == 0) ActivateRow();
+            else Change(CurrentRow.Stepped(step));
             ShowFocus();
         }
 
@@ -385,12 +399,11 @@ namespace Nagi.Core
             for (var i = 0; i < page.Rows.Count; i++)
             {
                 var at = i;
-                page.Rows[i].Pick = new ActionCommand(() =>
+                BindRow(page.Rows[i], step =>
                 {
                     if (!IsOpen || devicePage != page) return;
                     rowIndex = at;
-                    ActivateRow();
-                    ShowFocus();
+                    RunRow(step);
                 });
                 page.Rows[i].Refresh(store.Current);
             }
@@ -400,7 +413,7 @@ namespace Nagi.Core
         {
             if (streaming == null) return;
             var at = nagi.Groups.ToList().IndexOf(streaming.Group);
-            streaming.AddDevices((row, index) => row.Pick = new ActionCommand(() => PickRow(at, index)));
+            streaming.AddDevices((row, index) => BindRow(row, step => PickRow(at, index, step)));
             foreach (var row in streaming.Group.Rows) row.Refresh(store.Current);
             if (devicePage != null)
             {

@@ -13,6 +13,8 @@
     <sys:String x:Key="NagiSayLibrary">Bibliothèque</sys:String>
     <sys:String x:Key="NagiSayLoading">Chargement…</sys:String>
     <sys:String x:Key="NagiSayName">Nom</sys:String>
+    <sys:String x:Key="NagiSayNextValue">Valeur suivante</sys:String>
+    <sys:String x:Key="NagiSayPreviousValue">Valeur précédente</sys:String>
     <sys:String x:Key="NagiSayNewMessageBelow">Nouveau message plus bas</sys:String>
     <sys:String x:Key="NagiSayNewTrophies">Nouveaux succès</sys:String>
     <sys:String x:Key="NagiSayNextTrack">Piste suivante</sys:String>
