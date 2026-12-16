@@ -673,10 +673,11 @@
     <sys:String x:Key="NagiCoreTextSpain">Spain</sys:String>
     <sys:String x:Key="NagiCoreTextSpeakers">Speakers</sys:String>
     <sys:String x:Key="NagiCoreTextSports">Sports</sys:String>
-    <sys:String x:Key="NagiCoreTextSquareArtKeyRequired">Needs a SteamGridDB key (Games) for square art; until then tiles show the top of each cover.</sys:String>
+    <sys:String x:Key="NagiCoreTextSquareArtKeyRequired">Add a SteamGridDB key in Games to download square art. Tiles use saved square art or cropped covers.</sys:String>
     <sys:String x:Key="NagiCoreTextSquareCover">Square cover</sys:String>
     <sys:String x:Key="NagiCoreTextSquareTiles">Square tiles</sys:String>
-    <sys:String x:Key="NagiCoreTextSquareTilesDescription">Square art on Home's shelf, from SteamGridDB. Library keeps its covers.</sys:String>
+    <sys:String x:Key="NagiCoreTextSquareTilesDescription">Square artwork on Home’s shelf.</sys:String>
+    <sys:String x:Key="NagiCoreTextLibrarySquareTilesDescription">Square artwork in the Library grid.</sys:String>
     <sys:String x:Key="NagiCoreTextStarting">Starting…</sys:String>
     <sys:String x:Key="NagiCoreTextStartingThrough0">Starting through {0}…</sys:String>
     <sys:String x:Key="NagiCoreTextStartUpLogo">Start-up logo</sys:String>

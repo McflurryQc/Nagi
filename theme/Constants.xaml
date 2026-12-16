@@ -585,6 +585,7 @@
     <!-- Nagi Core sizes Library's grid and covers and takes over Playnite's preset chips. -->
     <Thickness x:Key="NagiLibraryListMargin">25,0,25,0</Thickness>
     <Thickness x:Key="NagiLibraryCoverMargin">10</Thickness>
+    <AlignmentY x:Key="NagiLibraryCoverAlignment">Center</AlignmentY>
     <Rect x:Key="NagiLibraryCoverRect">0,0,184,276</Rect>
     <sys:Double x:Key="NagiHomeTileWidth">184</sys:Double>
     <Rect x:Key="NagiLibraryCoverRingRect">2,2,192,284</Rect>

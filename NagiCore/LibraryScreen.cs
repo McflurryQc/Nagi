@@ -68,10 +68,11 @@ namespace Nagi.Core
 
     public sealed class GridShape
     {
-        public GridShape(int rows, int ratioWidth, int ratioHeight, Thickness coverMargin, double coverWidth, double outset, double sidePadding,
+        public GridShape(int rows, int ratioWidth, int ratioHeight, Thickness coverMargin, double coverWidth, double coverHeight, double outset, double sidePadding,
             double fadeEnd)
         {
             CoverWidth = coverWidth;
+            CoverHeight = coverHeight;
             Rows = rows;
             RatioWidth = ratioWidth;
             RatioHeight = ratioHeight;
@@ -86,6 +87,7 @@ namespace Nagi.Core
         public int RatioHeight { get; }
         public Thickness CoverMargin { get; }
         public double CoverWidth { get; }
+        public double CoverHeight { get; }
 
         // How far the tile panel reaches past the width it was shaped for on each side, so the outer covers still line up
         // with the band when the spare width goes between the covers.
@@ -109,37 +111,38 @@ namespace Nagi.Core
         public static int Columns(CoverSize size) => size == CoverSize.Small ? 9 : size == CoverSize.Large ? 5 : 7;
 
         // Playnite's tile panel makes each slot viewport height / (Rows + 0.5) tall, as wide as its aspect ratio says, and fits
-        // as many columns as it can, a quarter row above the first. Rows is picked so a 2:3 cover nearly fills its slot, the
-        // ratio so exactly the wanted columns fit (a hair under, as the panel floors), and the cover margin centres a true 2:3
+        // as many columns as it can, a quarter row above the first. Rows is picked so a cover nearly fills its slot, the
+        // ratio so exactly the wanted columns fit (a hair under, as the panel floors), and the margin centres the
         // cover in the slot. When the height limits the covers, the spare width goes between them rather than around each
         // one, and the panel reaches out by Outset so the outer covers stay half a gap inside the given width. A focused
         // cover grows from its bottom centre and wears its ring outside it, past its slot's edge.
-        public static GridShape Shape(double width, double height, int columns)
+        public static GridShape Shape(double width, double height, int columns, bool square = false)
         {
+            var heightOverWidth = square ? 1.0 : 1.5;
             var widest = width / columns - Gap;
-            var rows = Math.Max(1, (int)Math.Round(height / (widest * 1.5 + Gap) - 0.5));
+            var rows = Math.Max(1, (int)Math.Round(height / (widest * heightOverWidth + Gap) - 0.5));
             var slotHeight = height / (rows + 0.5);
-            var coverWidth = Math.Max(1, Math.Min(widest, (slotHeight - Gap) / 1.5));
+            var coverWidth = Math.Max(1, Math.Min(widest, (slotHeight - Gap) / heightOverWidth));
+            var coverHeight = coverWidth * heightOverWidth;
+            var verticalMargin = (slotHeight - coverHeight) / 2;
             var spacing = columns > 1 ? (width - Gap - columns * coverWidth) / (columns - 1) : Gap;
             var slotWidth = coverWidth + spacing;
-            var margin = new Thickness(spacing / 2, (slotHeight - coverWidth * 1.5) / 2, spacing / 2, (slotHeight - coverWidth * 1.5) / 2);
+            var margin = new Thickness(spacing / 2, verticalMargin, spacing / 2, verticalMargin);
             var past = RingGap * LiftScale;
             var side = Math.Max(0, Math.Ceiling(coverWidth * (LiftScale - 1) / 2 + past - margin.Left) + 1);
-            var liftedTop = slotHeight * QuarterRow + margin.Top - coverWidth * 1.5 * (LiftScale - 1) - past;
-            return new GridShape(rows, (int)Math.Floor(slotWidth * 1000) - 2, (int)Math.Round(slotHeight * 1000), margin, coverWidth,
+            var liftedTop = slotHeight * QuarterRow + margin.Top - coverHeight * (LiftScale - 1) - past;
+            return new GridShape(rows, (int)Math.Floor(slotWidth * 1000) - 2, (int)Math.Round(slotHeight * 1000), margin, coverWidth, coverHeight,
                 (spacing - Gap) / 2, side, Math.Max(0, Math.Floor(liftedTop) - 2));
         }
 
         // The ring's path sits RingGap outside the cover on every side; its stroke is centred on the rectangle.
-        public static Rect RingRect(double coverWidth)
+        public static Rect RingRect(double coverWidth, double coverHeight)
         {
             var inset = RingGap - RingThickness / 2;
-            return new Rect(RingGap - inset, RingGap - inset, coverWidth + 2 * inset, coverWidth * 1.5 + 2 * inset);
+            return new Rect(RingGap - inset, RingGap - inset, coverWidth + 2 * inset, coverHeight + 2 * inset);
         }
     }
 
-    // Library is Playnite's own game list, shaped by Nagi Core: 2:3 covers across the screen in as many columns as Cover size
-    // asks, under a band with the focused game's logo and facts (NagiLibraryHost).
     public sealed partial class LibraryScreen
     {
         public const string HostName = "NagiLibraryHost";
@@ -178,6 +181,7 @@ namespace Nagi.Core
         private Panel shapedPanel;
         private string shapeKey;
         private int shapedColumns;
+        private bool shapedSquare;
         private double appliedOutset;
         private bool awaitingLayout;
         private FrameworkElement[] filterPanels;
@@ -186,7 +190,7 @@ namespace Nagi.Core
         private bool quickPresetConfirmed;
         private bool firstResultQueued;
 
-        public LibraryScreen(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, Func<NagiSettings> settings)
+        public LibraryScreen(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, Func<NagiSettings> settings, SquareArt squares)
         {
             this.api = api;
             this.resources = resources;
@@ -194,6 +198,7 @@ namespace Nagi.Core
             model = new LibraryModel(OpenSort);
             entrance = new TextEntrance(motion);
             this.settings = settings;
+            this.squares = squares;
         }
 
         public bool Attach(Window window, PlayniteMain playniteMain, AddonData addonData)
@@ -208,6 +213,7 @@ namespace Nagi.Core
                 return false;
             }
 
+            ObserveSquareTiles();
             host.Content = model;
             categoryResults = new GameResultsMotion(motion);
             filterPanels = new[] { "PART_ElemFilters", "PART_ElemFiltersAdditional", "PART_ContentFilterItems" }
@@ -727,10 +733,13 @@ namespace Nagi.Core
             {
                 shapedPanel = panel;
                 panel.SizeChanged += (s, e) => ShapeGrid();
+                QueueSquareTiles();
             }
 
             var type = panel.GetType();
-            var columns = LibraryGrid.Columns(settings().CoverSize);
+            var current = settings();
+            var columns = LibraryGrid.Columns(current.CoverSize);
+            var square = current.LibrarySquareTiles;
             // The panel already reaches out by the last outset; the shape is for the width between the band's edges. Until a
             // new margin is laid out, the panel's width still has the old outset in it.
             if (!LaidOut(panel))
@@ -740,12 +749,14 @@ namespace Nagi.Core
             }
 
             var width = panel.ActualWidth - 2 * appliedOutset;
-            var shape = LibraryGrid.Shape(width, panel.ActualHeight, columns);
-            var key = $"{columns}:{shape.Rows}:{shape.RatioWidth}:{shape.RatioHeight}:{shape.SidePadding}:{shape.Outset}";
+            var shape = LibraryGrid.Shape(width, panel.ActualHeight, columns, square);
+            var key = $"{columns}:{square}:{shape.Rows}:{shape.RatioWidth}:{shape.RatioHeight}:{shape.SidePadding}:{shape.Outset}";
             if (key == shapeKey) return;
-            var focused = shapedColumns != 0 && shapedColumns != columns && InGrid ? list.SelectedItem : null;
+            var shapeChanged = shapedColumns != columns || shapedSquare != square;
+            var focused = shapedColumns != 0 && shapeChanged && InGrid ? list.SelectedItem : null;
             var focusedId = LibraryFocus.IdOf(focused);
             shapedColumns = columns;
+            shapedSquare = square;
             shapeKey = key;
             appliedOutset = shape.Outset;
             ResourceWriter.Set(resources, "NagiLibraryListMargin", ListMargin(shape.SidePadding, shape.Outset));
@@ -753,8 +764,9 @@ namespace Nagi.Core
                 presenter.Margin = new Thickness(shape.SidePadding, 0, shape.SidePadding, 0);
             ResourceWriter.Set(resources, "NagiLibraryListMask", ListMask(shape.FadeEnd));
             ResourceWriter.Set(resources, "NagiLibraryCoverMargin", shape.CoverMargin);
-            ResourceWriter.Set(resources, "NagiLibraryCoverRect", new Rect(0, 0, shape.CoverWidth, shape.CoverWidth * 1.5));
-            ResourceWriter.Set(resources, "NagiLibraryCoverRingRect", LibraryGrid.RingRect(shape.CoverWidth));
+            ResourceWriter.Set(resources, "NagiLibraryCoverRect", new Rect(0, 0, shape.CoverWidth, shape.CoverHeight));
+            ResourceWriter.Set(resources, "NagiLibraryCoverRingRect", LibraryGrid.RingRect(shape.CoverWidth, shape.CoverHeight));
+            ResourceWriter.Set(resources, "NagiLibraryCoverAlignment", square ? AlignmentY.Top : AlignmentY.Center);
             Set(panel, Property(type, "UseHorizontalLayoutProperty"), false);
             Set(panel, Property(type, "RowsProperty"), shape.Rows);
             var ratio = type.GetProperty("ItemAspectRatio")?.PropertyType.GetConstructor(new[] { typeof(int), typeof(int) })
@@ -763,7 +775,7 @@ namespace Nagi.Core
             if (focused != null)
                 list.Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (shapedColumns == columns && InGrid && Equals(LibraryFocus.IdOf(list.SelectedItem), focusedId))
+                    if (shapedColumns == columns && shapedSquare == square && InGrid && Equals(LibraryFocus.IdOf(list.SelectedItem), focusedId))
                         LibraryFocus.Bring(list, list.SelectedItem);
                 }), DispatcherPriority.Loaded);
             NagiLog.Info($"Library: {columns} columns in {width:0}x{panel.ActualHeight:0}, {shape.Rows} rows, cover {shape.CoverWidth:0} px, margin {shape.CoverMargin}, outset {shape.Outset:0.#}, side padding {shape.SidePadding}, fade to {shape.FadeEnd}");

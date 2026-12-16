@@ -49,6 +49,7 @@ namespace Nagi.Core
         public string SteamGridDbKey { get; set; } = "";
 
         public CoverSize CoverSize { get; set; } = CoverSize.Medium;
+        public bool LibrarySquareTiles { get; set; }
         public LibrarySort DefaultSort { get; set; } = LibrarySort.LastPlayed;
         public HltbTimes HltbTimes { get; set; } = HltbTimes.MainStory;
         public bool PlayersOnline { get; set; } = true;
@@ -74,6 +75,8 @@ namespace Nagi.Core
         public bool StartupSound { get; set; } = true;
         public bool GameMusic { get; set; } = true;
         public int GameMusicVolume { get; set; } = 50;
+
+        internal bool UsesSquareArt => SquareTiles || LibrarySquareTiles;
 
         public NagiSettings Clone() => (NagiSettings)MemberwiseClone();
     }

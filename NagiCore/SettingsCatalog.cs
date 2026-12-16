@@ -398,6 +398,9 @@ namespace Nagi.Core
             var squareTiles = SettingRow.Switch("NagiCoreTextSquareTiles", "NagiCoreTextSquareTilesDescription",
                 s => s.SquareTiles, (s, v) => s.SquareTiles = v);
             squareTiles.Explain = s => s.SquareTiles && keySource(s) == KeySource.None ? SquareTilesNeedAKeyKey : null;
+            var librarySquareTiles = SettingRow.Switch("NagiCoreTextSquareTiles", "NagiCoreTextLibrarySquareTilesDescription",
+                s => s.LibrarySquareTiles, (s, v) => s.LibrarySquareTiles = v);
+            librarySquareTiles.Explain = s => s.LibrarySquareTiles && keySource(s) == KeySource.None ? SquareTilesNeedAKeyKey : null;
             return new List<SettingsGroup>
             {
                 new SettingsGroup("NagiCoreTextLook",
@@ -433,6 +436,7 @@ namespace Nagi.Core
                 new SettingsGroup("NagiCoreTextLibrary",
                     SettingRow.Choice("NagiCoreTextCoverSize", "NagiCoreTextCoverSizeDescription", s => s.CoverSize, (s, v) => s.CoverSize = v,
                         Options<CoverSize>("NagiCoreTextSmall", "NagiCoreTextMedium", "NagiCoreTextLarge")),
+                    librarySquareTiles,
                     SettingRow.Choice("NagiCoreTextDefaultSort", "NagiCoreTextDefaultSortDescription", s => s.DefaultSort, (s, v) => s.DefaultSort = v,
                         Options<LibrarySort>("NagiCoreTextLastPlayed", "NagiCoreTextNameAZ", "NagiCoreTextNameZA", "NagiCoreTextRecentlyAdded", "NagiCoreTextMostPlayed", "NagiCoreTextHowLongToBeat"))),
                 new SettingsGroup("NagiCoreTextGames",

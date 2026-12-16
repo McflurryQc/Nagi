@@ -16,14 +16,18 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(1120, 790, 7)]
-        [InlineData(1120, 790, 9)]
-        [InlineData(1120, 790, 5)]
-        [InlineData(2240, 1580, 7)]
-        [InlineData(1000, 400, 4)]
-        public void ThePanelFitsExactlyTheWantedColumnsOfTrueTwoByThreeCovers(double width, double height, int columns)
+        [InlineData(1120, 790, 7, false)]
+        [InlineData(1120, 790, 9, false)]
+        [InlineData(1120, 790, 5, false)]
+        [InlineData(2240, 1580, 7, false)]
+        [InlineData(1000, 400, 4, false)]
+        [InlineData(1120, 790, 9, true)]
+        [InlineData(1120, 790, 7, true)]
+        [InlineData(1120, 790, 5, true)]
+        [InlineData(1000, 400, 5, true)]
+        public void ThePanelFitsExactlyTheWantedColumns(double width, double height, int columns, bool square)
         {
-            var shape = LibraryGrid.Shape(width, height, columns);
+            var shape = LibraryGrid.Shape(width, height, columns, square);
 
             var slotHeight = height / (shape.Rows + 0.5);
             var slotWidth = slotHeight * shape.RatioWidth / shape.RatioHeight;
@@ -31,25 +35,29 @@ namespace Nagi.Core.Tests
 
             var coverWidth = slotWidth - shape.CoverMargin.Left - shape.CoverMargin.Right;
             var coverHeight = slotHeight - shape.CoverMargin.Top - shape.CoverMargin.Bottom;
-            Assert.Equal(1.5, coverHeight / coverWidth, 2);
+            Assert.Equal(square ? 1 : 1.5, coverHeight / coverWidth, 2);
+            Assert.Equal(square ? 1 : 1.5, shape.CoverHeight / shape.CoverWidth, 5);
             Assert.True(shape.CoverMargin.Left >= LibraryGrid.Gap / 2 - 0.01);
             Assert.True(shape.CoverMargin.Top >= LibraryGrid.Gap / 2 - 0.01);
         }
 
         [Theory]
-        [InlineData(1748, 790, 9)]
-        [InlineData(1748, 790, 7)]
-        [InlineData(1748, 790, 5)]
-        [InlineData(1748, 500, 7)]
-        public void TheFocusedCoverAndItsRingNeverPassTheSidePaddingOrTheTopFade(double width, double height, int columns)
+        [InlineData(1748, 790, 9, false)]
+        [InlineData(1748, 790, 7, false)]
+        [InlineData(1748, 790, 5, false)]
+        [InlineData(1748, 500, 7, false)]
+        [InlineData(1748, 790, 9, true)]
+        [InlineData(1748, 790, 7, true)]
+        [InlineData(1748, 500, 5, true)]
+        public void TheFocusedCoverAndItsRingNeverPassTheSidePaddingOrTheTopFade(double width, double height, int columns, bool square)
         {
-            var shape = LibraryGrid.Shape(width, height, columns);
+            var shape = LibraryGrid.Shape(width, height, columns, square);
             var grown = shape.CoverWidth * (LibraryGrid.LiftScale - 1) / 2 + LibraryGrid.RingGap * LibraryGrid.LiftScale;
 
             Assert.True(shape.SidePadding + shape.CoverMargin.Left >= grown);
 
             var slotHeight = height / (shape.Rows + 0.5);
-            var liftedTop = slotHeight / 4 + shape.CoverMargin.Top - shape.CoverWidth * 1.5 * (LibraryGrid.LiftScale - 1)
+            var liftedTop = slotHeight / 4 + shape.CoverMargin.Top - shape.CoverHeight * (LibraryGrid.LiftScale - 1)
                 - LibraryGrid.RingGap * LibraryGrid.LiftScale;
             Assert.True(shape.FadeEnd <= liftedTop);
         }
@@ -71,16 +79,18 @@ namespace Nagi.Core.Tests
             Assert.True(shape.Outset >= 0);
         }
 
-        [Fact]
-        public void TheRingSurroundsTheCoverAtItsGap()
+        [Theory]
+        [InlineData(200)]
+        [InlineData(300)]
+        public void TheRingSurroundsTheCoverAtItsGap(double height)
         {
-            var ring = LibraryGrid.RingRect(200);
+            var ring = LibraryGrid.RingRect(200, height);
             var half = LibraryGrid.RingThickness / 2;
 
             // The path is laid out RingGap outside the cover, so the cover's left edge is at RingGap.
             Assert.Equal(0, ring.Left - half, 3);
             Assert.Equal(200 + 2 * LibraryGrid.RingGap, ring.Width + 2 * half, 3);
-            Assert.Equal(300 + 2 * LibraryGrid.RingGap, ring.Height + 2 * half, 3);
+            Assert.Equal(height + 2 * LibraryGrid.RingGap, ring.Height + 2 * half, 3);
         }
     }
 }

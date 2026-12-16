@@ -673,10 +673,11 @@
     <sys:String x:Key="NagiCoreTextSpain">Espagne</sys:String>
     <sys:String x:Key="NagiCoreTextSpeakers">Haut-parleurs</sys:String>
     <sys:String x:Key="NagiCoreTextSports">Sports</sys:String>
-    <sys:String x:Key="NagiCoreTextSquareArtKeyRequired">Nécessite une clé SteamGridDB (Jeux) pour les images carrées; d'ici là, les tuiles montrent le haut de chaque jaquette.</sys:String>
+    <sys:String x:Key="NagiCoreTextSquareArtKeyRequired">Ajoutez une clé SteamGridDB dans Jeux pour télécharger des images carrées. Les tuiles affichent les images carrées enregistrées ou les jaquettes recadrées.</sys:String>
     <sys:String x:Key="NagiCoreTextSquareCover">Jaquette carrée</sys:String>
     <sys:String x:Key="NagiCoreTextSquareTiles">Tuiles carrées</sys:String>
-    <sys:String x:Key="NagiCoreTextSquareTilesDescription">Des images carrées sur l'étagère de l'accueil, depuis SteamGridDB. La bibliothèque garde ses jaquettes.</sys:String>
+    <sys:String x:Key="NagiCoreTextSquareTilesDescription">Des images carrées sur l’étagère de l’accueil.</sys:String>
+    <sys:String x:Key="NagiCoreTextLibrarySquareTilesDescription">Des images carrées dans la grille de la bibliothèque.</sys:String>
     <sys:String x:Key="NagiCoreTextStarting">Démarrage…</sys:String>
     <sys:String x:Key="NagiCoreTextStartingThrough0">Démarrage via {0}…</sys:String>
     <sys:String x:Key="NagiCoreTextStartUpLogo">Logo au démarrage</sys:String>
