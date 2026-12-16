@@ -1749,6 +1749,15 @@
         </StackPanel>
     </DataTemplate>
 
+    <Style x:Key="NagiQuickSubtitleStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource NagiTextCaption}" />
+        <Setter Property="FontWeight" Value="Regular" />
+        <Setter Property="Opacity" Value="0.72" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
     <Style x:Key="NagiQuickTilesStyle" TargetType="ItemsControl">
         <Setter Property="Focusable" Value="False" />
         <Setter Property="ItemsPanel">
@@ -1761,13 +1770,12 @@
         <Setter Property="ItemTemplate">
             <Setter.Value>
                 <DataTemplate>
-                    <Button Style="{StaticResource NagiQuickItemStyle}" MinHeight="76" Margin="8,0" HorizontalContentAlignment="Stretch">
+                    <Button Style="{StaticResource NagiQuickItemStyle}" Height="76" Margin="8,0" Padding="14,0" HorizontalContentAlignment="Stretch">
                         <DockPanel>
                             <Path Style="{StaticResource NagiQuickIconStyle}" Margin="0,0,12,0" />
                             <StackPanel>
-                                <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding Detail}" Style="{DynamicResource NagiLabelText}" FontWeight="Regular"
-                                           TextWrapping="Wrap" Margin="0,4,0,0" Opacity="0.72" />
+                                <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Detail}" Style="{StaticResource NagiQuickSubtitleStyle}" />
                             </StackPanel>
                         </DockPanel>
                     </Button>
@@ -1779,13 +1787,14 @@
     <DataTemplate x:Key="NagiQuickPowerTemplate">
         <StackPanel Margin="4,0">
             <Button Style="{StaticResource NagiQuickRoundButtonStyle}" Width="64" Height="64" HorizontalAlignment="Center"
-                    AutomationProperties.Name="{Binding Label}">
+                    AutomationProperties.Name="{Binding Label}" ToolTip="{Binding Label}">
                 <Viewbox Width="26" Height="26">
                     <Path Style="{StaticResource NagiQuickIconStyle}" />
                 </Viewbox>
             </Button>
-            <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}"
-                       Margin="0,8,0,0" TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ShortLabel}" Style="{DynamicResource NagiLabelText}" FontSize="{DynamicResource NagiTextCaption}"
+                       Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,8,0,0"
+                       TextAlignment="Center" TextTrimming="CharacterEllipsis" />
         </StackPanel>
     </DataTemplate>
 
@@ -2299,7 +2308,7 @@
                                             <TextBlock Text="{Binding DataContext.UserName, ElementName=NagiQuickMenuGrid}"
                                                        Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
                                             <TextBlock x:Name="SwitchProfileLabel" Text="{Binding Label}" Visibility="Collapsed"
-                                                       Style="{DynamicResource NagiLabelText}" Opacity="0.72" Margin="0,4,0,0" />
+                                                       Style="{StaticResource NagiQuickSubtitleStyle}" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Button>
@@ -2393,7 +2402,7 @@
                                             <TextBlock Text="{Binding DataContext.Sound.OutputName, ElementName=NagiQuickMenuGrid}"
                                                        Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding DataContext.Sound.OutputDetail, ElementName=NagiQuickMenuGrid}"
-                                                       Style="{DynamicResource NagiLabelText}" FontWeight="Regular" Opacity="0.72" Margin="0,4,0,0" />
+                                                       Style="{StaticResource NagiQuickSubtitleStyle}" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Button>
@@ -2428,7 +2437,7 @@
                                         <TextBlock Text="{Binding DataContext.Music.Line1, ElementName=NagiQuickMenuGrid}"
                                                    Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding DataContext.Music.PlayerName, ElementName=NagiQuickMenuGrid}"
-                                                   Style="{DynamicResource NagiLabelText}" FontWeight="Regular" Opacity="0.72" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+                                                   Style="{StaticResource NagiQuickSubtitleStyle}" />
                                     </StackPanel>
                                 </DockPanel>
                             </StackPanel>

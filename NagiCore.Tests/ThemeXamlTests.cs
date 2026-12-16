@@ -278,6 +278,34 @@ namespace Nagi.Core.Tests
             });
         }
 
+        [Theory]
+        [InlineData("en_US", "en-US")]
+        [InlineData("fr_FR", "fr-CA")]
+        public void QuickMenuLabelsFitOnOneLineWithAllSixPowerButtons(string language, string cultureName)
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var theme = ThemeFolder();
+            var path = Path.Combine(Path.GetDirectoryName(theme), "NagiCore", "Localization", language + ".xaml");
+            var labels = XDocument.Load(path).Root.Elements().ToDictionary(element => (string)element.Attribute(x + "Key"), element => element.Value);
+            var culture = System.Globalization.CultureInfo.GetCultureInfo(cultureName);
+            var font = new FontFamily(new Uri(theme + Path.DirectorySeparatorChar), "./Fonts/#Manrope");
+
+            void Fits(double available, double size, FontWeight weight, params string[] keys)
+            {
+                var typeface = new Typeface(font, FontStyles.Normal, weight, FontStretches.Normal);
+                foreach (var key in keys)
+                {
+                    var label = labels["NagiCoreText" + key];
+                    var text = new FormattedText(label, culture, FlowDirection.LeftToRight, typeface, size, Brushes.White, 1.0);
+                    Assert.True(text.Width <= available, label + " is wider than its Quick menu slot.");
+                }
+            }
+
+            Fits(201, 20, FontWeights.ExtraBold, "Themes", "UpdateLibrary", "NagiSettings", "PlayniteSettings");
+            Fits(201, 13, FontWeights.Regular, "PaletteAccentCorners", "FindNewAndRemovedGames", "LookScreensControls", "AudioInputLibraries", "Updating");
+            Fits(85, 13, FontWeights.SemiBold, "QuickEndStream", "Sleep", "Restart", "ShutDown", "Desktop", "QuickExit");
+        }
+
         [Fact]
         public void WizardPreferencesShowsTheCurrentWallpaperAndUsesItForGlass()
         {

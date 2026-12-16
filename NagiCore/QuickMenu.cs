@@ -25,10 +25,11 @@ namespace Nagi.Core
         private bool isFocused;
         private string detail;
 
-        public QuickItem(QuickAction action, string label, string detail, Action<QuickItem> pick)
+        public QuickItem(QuickAction action, string label, string detail, Action<QuickItem> pick, string shortLabel = null)
         {
             Action = action;
             Label = Words.Say(label);
+            ShortLabel = shortLabel == null ? Label : Words.Say(shortLabel);
             Detail = Words.Say(detail);
             Pick = new ActionCommand(() => pick(this));
         }
@@ -36,7 +37,7 @@ namespace Nagi.Core
         public QuickAction Action { get; }
 
         public string Label { get; }
-
+        public string ShortLabel { get; }
         public string Detail { get => detail; internal set => Set(ref detail, value); }
 
         public ICommand Pick { get; }
@@ -343,14 +344,14 @@ namespace Nagi.Core
                 new QuickItem(QuickAction.NagiSettings, "NagiCoreTextNagiSettings", "NagiCoreTextLookScreensControls", Activate),
                 new QuickItem(QuickAction.PlayniteSettings, "NagiCoreTextPlayniteSettings", "NagiCoreTextAudioInputLibraries", Activate)
             };
-            exitStream = new QuickItem(QuickAction.ExitStream, "NagiCoreTextExitStream", null, Activate);
+            exitStream = new QuickItem(QuickAction.ExitStream, "NagiCoreTextExitStream", null, Activate, "NagiCoreTextQuickEndStream");
             powerAlways = new[]
             {
                 new QuickItem(QuickAction.Sleep, "NagiCoreTextSleep", null, Activate),
                 new QuickItem(QuickAction.Restart, "NagiCoreTextRestart", null, Activate),
                 new QuickItem(QuickAction.ShutDown, "NagiCoreTextShutDown", null, Activate),
                 new QuickItem(QuickAction.DesktopMode, "NagiCoreTextDesktop", null, Activate),
-                new QuickItem(QuickAction.ExitPlaynite, "NagiCoreTextExitPlaynite", null, Activate)
+                new QuickItem(QuickAction.ExitPlaynite, "NagiCoreTextExitPlaynite", null, Activate, "NagiCoreTextQuickExit")
             };
             model.Power = powerAlways;
             clock = new DispatcherTimer(DispatcherPriority.Background) { Interval = ClockTick };
