@@ -14,6 +14,9 @@ namespace Nagi.Core
         private static readonly ConditionalWeakTable<FrameworkElement, Drawing> surfaces =
             new ConditionalWeakTable<FrameworkElement, Drawing>();
 
+        private static readonly ConditionalWeakTable<FrameworkElement, Border> filters =
+            new ConditionalWeakTable<FrameworkElement, Border>();
+
         private static GlassToneEffect tone;
 
         // One effect serves every page, so a palette change retones them all at once.
@@ -22,6 +25,21 @@ namespace Nagi.Core
         internal static VisualBrush Brush(FrameworkElement backdrop) => samples.GetValue(backdrop, Create);
 
         internal static Drawing Surface(FrameworkElement backdrop) => surfaces.GetValue(backdrop, CreateSurface);
+
+        internal static void UseLocalTone(FrameworkElement backdrop, GlassTone localTone)
+        {
+            if (localTone != null) Brush(backdrop);
+            if (!filters.TryGetValue(backdrop, out var filter)) return;
+            if (localTone == null)
+            {
+                filter.Effect = Tone;
+                return;
+            }
+
+            var effect = ReferenceEquals(filter.Effect, Tone) ? new GlassToneEffect() : (GlassToneEffect)filter.Effect;
+            effect.Use(localTone);
+            filter.Effect = effect;
+        }
 
         private static Drawing CreateSurface(FrameworkElement backdrop)
         {
@@ -61,6 +79,7 @@ namespace Nagi.Core
                 Effect = new BlurEffect { Radius = 5, RenderingBias = RenderingBias.Performance }
             };
             var toned = new Border { Child = small, Effect = Tone, CacheMode = new BitmapCache() };
+            filters.Add(backdrop, toned);
             var brush = new VisualBrush(toned) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute };
             void Resize()
             {

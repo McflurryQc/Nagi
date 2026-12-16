@@ -231,10 +231,19 @@ namespace Nagi.Core
             }
         }
 
-        public void Remove(Guid id)
+        public bool Remove(Guid id)
         {
-            Profiles.RemoveAll(p => p.Id == id);
-            if (SignedInId == id) SignedInId = Guid.Empty;
+            if (!ProfileRules.CanRemove(id, SignedInId, Profiles.Count)) return false;
+            var index = Profiles.FindIndex(p => p.Id == id);
+            if (index < 0) return false;
+            var profile = Profiles[index];
+            Profiles.RemoveAt(index);
+            if (!Save())
+            {
+                Profiles.Insert(index, profile);
+                return false;
+            }
+
             var profileFolder = Path.GetDirectoryName(SettingsPath(id));
             try
             {
@@ -244,6 +253,7 @@ namespace Nagi.Core
             {
                 onError("The removed profile's folder could not be deleted: " + profileFolder, e);
             }
+            return true;
         }
 
         internal bool CompleteSetup(ProfileRecord profile, string name, AvatarChoice avatar)
