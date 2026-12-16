@@ -279,6 +279,52 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void WizardPreferencesShowsTheCurrentWallpaperAndUsesItForGlass()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var theme = ThemeFolder();
+                var main = XDocument.Load(Path.Combine(theme, "Views", "Main.xaml")).Root;
+                var constants = XDocument.Load(Path.Combine(theme, "Constants.xaml")).Root;
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var keys = new[]
+                {
+                    "NagiWallpaperLayersTemplate", "NagiBackdropTemplate", "NagiGlassStyle", "NagiHintsPanel",
+                    "NagiHintTemplate", "NagiSessionButtonStyle", "NagiMainActionStyle", "NagiCompactActionHeight",
+                    "NagiWizardArtOptionTemplate", "NagiWizardPreferencesTemplate"
+                };
+                var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
+                    new XAttribute(XNamespace.Xmlns + "sys", main.GetNamespaceOfPrefix("sys").NamespaceName),
+                    main.Elements().Concat(constants.Elements()).Where(e => keys.Contains((string)e.Attribute(x + "Key"))));
+                var resources = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
+                var host = new ContentControl { Content = new object(), ContentTemplate = (DataTemplate)resources["NagiWizardPreferencesTemplate"] };
+                var window = new Window
+                {
+                    Content = host, Width = 1920, Height = 1080, WindowStyle = WindowStyle.None, ShowActivated = false,
+                    ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
+                };
+                window.Resources.MergedDictionaries.Add(resources);
+                var wallpaper = new ImageBrush();
+                window.Resources["NagiWallpaperLayerA"] = wallpaper;
+                window.Resources["NagiBackgroundBrush"] = Brushes.MistyRose;
+                try
+                {
+                    window.Show();
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    var backdrop = VisualTree.Named<Grid>(host, "NagiGlassBackdrop");
+                    var surface = Assert.Single(VisualTree.Descendants(host).OfType<Border>(),
+                        border => ReferenceEquals(border.Tag, backdrop));
+                    Assert.True(surface.IsVisible);
+                    var layers = VisualTree.Named<Control>(backdrop, "WallpaperLayers");
+                    Assert.True(layers.IsVisible);
+                    Assert.Same(wallpaper, VisualTree.Named<System.Windows.Shapes.Rectangle>(layers, "LayerA").Fill);
+                    Assert.Same(Brushes.MistyRose, Assert.IsType<Grid>(VisualTreeHelper.GetParent(layers)).Background);
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        [Fact]
         public void ThemesTemplatesLinkGlassToThePickerAndItsPreviews()
         {
             WallpaperTests.OnDispatcher(async () =>
