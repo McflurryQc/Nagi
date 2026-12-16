@@ -41,6 +41,10 @@ namespace Nagi.Core
         public bool StartupLogo { get; set; } = true;
         public IdleDelay IdleScreenAfter { get; set; }
         public IdleStyle IdleScreenStyle { get; set; }
+        public bool ShowFriendsSection { get; set; } = true;
+        public bool ShowAchievementsSection { get; set; } = true;
+        public bool ShowStoreSection { get; set; } = true;
+        public bool ShowActivitySection { get; set; } = true;
         public TabSource TabSource { get; set; } = TabSource.Nagi;
         public string DefaultShelf { get; set; } = "JumpBackIn";
         public bool SquareTiles { get; set; }
