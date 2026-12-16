@@ -416,6 +416,51 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void AdditionalProfileDraftSurvivesFailedWritesAndCommitsOnce()
+        {
+            var store = NewStore();
+            var alex = store.Add("Alex", AvatarChoice.Color(0), Now);
+            store.SignedInId = alex.Id;
+            Assert.True(store.Save());
+            var draft = new ProfileDraft();
+            draft.Profile.Name = "Mia";
+            draft.Profile.Avatar = "color:2";
+            draft.Profile.Created = Now;
+            var path = store.SettingsPath(draft.Profile.Id);
+            Assert.Empty(draft.Profile.Favorites);
+            Assert.Equal(new NagiSettings().Palette, draft.Settings.Palette);
+            Assert.False(File.Exists(path));
+            Assert.Single(store.Profiles);
+
+            draft.Settings.Palette = "nord";
+            draft.Settings.Wallpaper = "file:lake.png";
+            Directory.CreateDirectory(path + ".tmp");
+            Assert.False(store.AddCompleted(draft));
+            Assert.Single(store.Profiles);
+            Assert.False(File.Exists(path));
+            Directory.Delete(path + ".tmp");
+
+            Directory.CreateDirectory(store.FilePath + ".tmp");
+            Assert.False(store.AddCompleted(draft));
+            Assert.Single(store.Profiles);
+            Assert.False(File.Exists(path));
+            Directory.Delete(store.FilePath + ".tmp");
+
+            Assert.True(store.AddCompleted(draft));
+            Assert.False(store.AddCompleted(draft));
+            var restarted = NewStore();
+            Assert.Equal(ProfilesLoad.Loaded, restarted.Load(Now));
+            Assert.Equal(alex.Id, restarted.SignedInId);
+            Assert.Equal(2, restarted.Profiles.Count);
+            Assert.Empty(restarted.Find(draft.Profile.Id).Favorites);
+            var settings = new SettingsStore(path);
+            settings.Load();
+            Assert.Equal("nord", settings.Current.Palette);
+            Assert.Equal("file:lake.png", settings.Current.Wallpaper);
+            Assert.False(File.Exists(store.SettingsPath(alex.Id)));
+        }
+
+        [Fact]
         public void FreshProfileSetupStaysPendingAcrossRestarts()
         {
             var settingPath = Path.Combine(folder, "settings.json");
