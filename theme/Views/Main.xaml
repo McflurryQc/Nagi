@@ -5080,10 +5080,20 @@
                                  the sections, clock and user initial, and moves focus here with Up. -->
                             <Grid x:Name="NagiTopBar" Grid.Row="0" Panel.ZIndex="2" Margin="{DynamicResource NagiTopBarMargin}" Height="64">
                                 <StackPanel x:Name="SectionBar" Tag="{DynamicResource NagiLive}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                    <Border x:Name="BackPill" Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="24,0" Visibility="Collapsed">
-                                        <TextBlock VerticalAlignment="Center" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiInkBrush}"
-                                                   Text="{Binding Tag.BackLabel, RelativeSource={RelativeSource AncestorType=StackPanel}, StringFormat='‹ {0}'}" />
-                                    </Border>
+                                    <Button x:Name="BackPillButton" Height="60" Visibility="Collapsed" IsHitTestVisible="False"
+                                            Focusable="False" IsTabStop="False" Cursor="Hand"
+                                            AutomationProperties.Name="{DynamicResource LOCBackLabel}"
+                                            Content="{Binding Tag.BackLabel, ElementName=SectionBar}"
+                                            Command="{Binding Content.Back, ElementName=NagiStoreHost}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="BackPill" Style="{DynamicResource NagiGlassStyle}" CornerRadius="30" Padding="24,0">
+                                                    <TextBlock VerticalAlignment="Center" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiInkBrush}"
+                                                               Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, StringFormat='‹ {0}'}" />
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
                                     <Border Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="4"
                                             Visibility="{Binding Tag.SectionsVisibility, RelativeSource={RelativeSource AncestorType=StackPanel}, FallbackValue=Visible}">
                                         <StackPanel Orientation="Horizontal">
@@ -5627,7 +5637,10 @@
                             <Setter TargetName="StatusClock" Property="Margin" Value="16,0,0,0" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Tag.SectionsVisibility, ElementName=SectionBar}" Value="Collapsed">
-                            <Setter TargetName="BackPill" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="BackPillButton" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Tag.StorePageVisibility, ElementName=SectionBar}" Value="Visible">
+                            <Setter TargetName="BackPillButton" Property="IsHitTestVisible" Value="True" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Visibility, ElementName=PART_ElemFilters}" Value="Visible">
                             <Setter TargetName="NagiLibrarySection" Property="Panel.ZIndex" Value="2" />

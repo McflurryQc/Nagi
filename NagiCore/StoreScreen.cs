@@ -104,6 +104,7 @@ namespace Nagi.Core
         private StoreAllPricesModel allPrices;
 
         public string Title => Words.Say("NagiCoreTextStore");
+        public ICommand Back { get; internal set; }
         public IReadOnlyList<StoreTabItem> Tabs { get => tabs; set => Set(ref tabs, value); }
         public ObservableCollection<StoreRowView> Rows { get; } = new ObservableCollection<StoreRowView>();
         public string Note { get => note; set => Set(ref note, value); }
@@ -282,6 +283,10 @@ namespace Nagi.Core
                 FocusMoved?.Invoke();
             };
             AllPrices = new StoreAllPrices(live, shops, Dispatcher.CurrentDispatcher);
+            model.Back = new ActionCommand(() =>
+            {
+                if (Page.IsOpen) Handle(new NagiInput(PadButton.B, NagiAction.Back, InputKind.Press, InputSource.Keyboard));
+            });
             Page.AllPricesRequested += page => AllPrices.Open(page, Country);
             AllPrices.Changed += () =>
             {
