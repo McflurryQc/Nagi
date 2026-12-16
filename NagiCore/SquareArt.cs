@@ -103,7 +103,7 @@ namespace Nagi.Core
             indexFile = Path.Combine(folder, "square.json");
         }
 
-        // Raised on a worker thread with the game's id once its square is saved.
+        // Raised with the game's id after a download or a manual save.
         public event Action<Guid> Arrived;
 
         private bool Active => on && key != null && !refused;
@@ -125,7 +125,7 @@ namespace Nagi.Core
             return null;
         }
 
-        // first: Home's shelf, asked for before the rest of the library.
+        // Give the screen's games priority over the background queue.
         public void Apply(bool enabled, string newKey, IEnumerable<Game> first)
         {
             lock (gate)
@@ -152,7 +152,6 @@ namespace Nagi.Core
             Pump();
         }
 
-        // Home's shelf goes to the front of the queue, in shelf order.
         public void Prefer(IEnumerable<Game> games)
         {
             lock (gate)

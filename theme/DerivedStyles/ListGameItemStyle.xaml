@@ -36,6 +36,7 @@
                             </Grid.OpacityMask>
                             <Border Background="{DynamicResource NagiSurfaceBrush}" />
                             <ContentPresenter />
+                            <Border x:Name="NagiLibrarySquareArt" IsHitTestVisible="False" />
                         </Grid>
                         <!-- The margin gives the path room for the whole ring, so layout never clips its right and bottom. -->
                         <Path x:Name="Ring" Margin="-6" Visibility="Collapsed" IsHitTestVisible="False"

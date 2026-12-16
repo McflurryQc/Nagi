@@ -217,7 +217,7 @@ namespace Nagi.Core
                 runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 sessionCard = new SessionCard(api, live, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
-                    library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current)), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen, wizardPreferences, glass.Follow);
+                    library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current), squares), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen, wizardPreferences, glass.Follow);
                 shell.Streams = streams;
                 idle = new IdleScreen(app.Dispatcher, motion, Input,
                     () => shell.CanShowIdle && !api.Database.Games.Any(game => game.IsLaunching || game.IsRunning),
@@ -231,7 +231,7 @@ namespace Nagi.Core
                     var host = window == null ? null : VisualTree.Named<Grid>(window, "NagiGameImagePickerHost");
                     if (game != null && host != null)
                         new GameImagePicker(window, host, Input, game, new GameImageSave(api, squares), steamGridDb,
-                            keys.KeyFor(Settings.Current), Settings.Current.SquareTiles, shell.FocusContent, motion, glass.Follow).ShowPicker();
+                            keys.KeyFor(Settings.Current), Settings.Current.UsesSquareArt, shell.FocusContent, motion, glass.Follow).ShowPicker();
                 };
                 shell.OpenScreenshotSource = (id, menu) => ScreenshotSourceMenu.Open(menu, Input, api,
                     api.Database.Games.Get(id), screenshotSources,
@@ -615,12 +615,14 @@ namespace Nagi.Core
             else streams.Checked += decide;
         }
 
-        // Square art starts once the library is loaded and Home has its shelf, which it asks for first.
+        // Start after Playnite loads its games, so the active screen can give its games priority.
         private void ApplySquares()
         {
             var current = Settings.Current;
-            squares.Apply(current.SquareTiles, keys.KeyFor(current), home.ShelfGames);
+            var first = current.SquareTiles ? home.ShelfGames : current.LibrarySquareTiles ? library.VisibleSquareGames() : null;
+            squares.Apply(current.UsesSquareArt, keys.KeyFor(current), first);
             home.ApplyTiles(current);
+            library.ApplySquareTiles(current);
         }
 
         // Before Playnite runs the game's play action, so what is already running can be told from what the start opens.

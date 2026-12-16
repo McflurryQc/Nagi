@@ -75,10 +75,11 @@ namespace Nagi.Core.Tests
                 Assert.Null(device.CoverSize);
                 streams.SetPreference(() => device.StreamLook = true);
                 streams.SetPreference(() => device.CoverSize = CoverSize.Large);
-                var profile = new NagiSettings { CoverSize = CoverSize.Small };
+                var profile = new NagiSettings { CoverSize = CoverSize.Small, LibrarySquareTiles = true };
                 var effective = streams.Effective(profile);
                 Assert.True(effective.PerformanceMode);
                 Assert.Equal(CoverSize.Large, effective.CoverSize);
+                Assert.True(effective.LibrarySquareTiles);
                 Assert.False(profile.PerformanceMode);
                 Assert.Equal(CoverSize.Small, profile.CoverSize);
 
