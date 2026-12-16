@@ -107,6 +107,28 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
+        [InlineData(1750, 674, 0.01)]
+        [InlineData(1750, 890, 22)]
+        [InlineData(2388, 674, 45)]
+        public void MediumPortraitCoversUseTheViewportAboveTheFooter(double width, double height, double maxBottomInset)
+        {
+            var shape = LibraryGrid.Shape(width, height, LibraryGrid.Columns(CoverSize.Medium));
+
+            Assert.InRange(shape.BottomInset, 0, maxBottomInset);
+        }
+
+        [Theory]
+        [InlineData(674, 2)]
+        [InlineData(890, 3)]
+        public void MediumSquareCoversKeepTheirSizeWhenTheRemainingSpaceIsSmall(double height, int rows)
+        {
+            var shape = LibraryGrid.Shape(1750, height, LibraryGrid.Columns(CoverSize.Medium), square: true);
+
+            Assert.Equal(rows, shape.Rows);
+            Assert.Equal(226, shape.CoverWidth, 0);
+        }
+
+        [Theory]
         [InlineData(200)]
         [InlineData(300)]
         public void TheRingSurroundsTheCoverAtItsGap(double height)

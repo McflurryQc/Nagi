@@ -44,6 +44,76 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void WizardChangesArtStyleThroughTheFirstSettingsRow()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var store = new SettingsStore(Path.Combine(folder, "settings.json"));
+                var draft = new NagiSettings();
+                NagiSettings saved = null;
+                var wizard = new WizardPreferences(new LiveState(), store, settings =>
+                {
+                    saved = settings;
+                    return true;
+                });
+                var host = new ContentControl { Name = "NagiWizardPreferencesHost", Focusable = true };
+                var window = new Window { Content = host, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+                try
+                {
+                    window.Show();
+                    await Dispatcher.Yield(DispatcherPriority.Loaded);
+                    wizard.Attach(window);
+                    Assert.True(wizard.Open(draft));
+                    var model = Assert.IsType<WizardPreferencesModel>(host.Content);
+                    var art = model.Rows[0];
+                    Assert.True(art.IsFocused);
+                    Assert.Equal("Normal", art.ValueText);
+
+                    wizard.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+                    Assert.True(draft.FullScreenGameArt);
+                    Assert.True(art.IsFocused);
+                    Assert.Equal("Full art", art.ValueText);
+
+                    wizard.Hide();
+                    Assert.True(wizard.Open(draft));
+                    Assert.Equal("Full art", art.ValueText);
+                    model = Assert.IsType<WizardPreferencesModel>(host.Content);
+                    foreach (var row in model.Rows)
+                        wizard.Handle(new NagiInput(PadButton.Down, NagiAction.MoveDown, InputKind.Press, InputSource.Controller));
+                    Assert.True(model.FinishFocused);
+                    wizard.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+                    Assert.Same(draft, saved);
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        [Fact]
+        public void SteamAvatarStaysWithItsProfileAndRequiresTheSameLinkedAccount()
+        {
+            const ulong steamId = 76561198000000000UL;
+            const string avatarUrl = "https://avatars.steamstatic.com/0123456789abcdef0123456789abcdef01234567_full.jpg";
+            var store = NewStore();
+            var first = store.Add("Ari", AvatarChoice.Color(0), Now);
+            var second = store.Add("Mia", AvatarChoice.Color(1), Now);
+            first.SteamAvatarAccount = steamId;
+            first.SteamAvatarUrl = avatarUrl;
+            store.SignedInId = second.Id;
+            Assert.True(store.Save());
+
+            var reloaded = NewStore();
+            Assert.Equal(ProfilesLoad.Loaded, reloaded.Load(Now));
+            Assert.Equal(second.Id, reloaded.SignedInId);
+            var inactive = reloaded.Find(first.Id);
+            Assert.Equal(avatarUrl, inactive.SteamAvatarFor(steamId, true));
+            Assert.Null(inactive.SteamAvatarFor(steamId, false));
+            Assert.Null(inactive.SteamAvatarFor(0, true));
+            Assert.Null(inactive.SteamAvatarFor(steamId + 1, true));
+            Assert.Null(reloaded.SignedIn.SteamAvatarFor(steamId, true));
+            Assert.Equal(AvatarChoice.Color(0).ToString(), inactive.Avatar);
+        }
+
+        [Fact]
         public void AtMostEightProfiles()
         {
             Assert.True(ProfileRules.CanAdd(7));

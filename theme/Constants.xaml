@@ -175,6 +175,7 @@
     </RadialGradientBrush>
 
     <sys:Boolean x:Key="NagiFullScreenGameArt">False</sys:Boolean>
+    <sys:Boolean x:Key="NagiLibraryFullScreenGameArt">False</sys:Boolean>
 
     <Style x:Key="NagiGameArtVeilStyle" TargetType="Border">
         <Setter Property="Tag" Value="{DynamicResource NagiFullScreenGameArt}" />

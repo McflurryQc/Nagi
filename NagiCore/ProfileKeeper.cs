@@ -15,6 +15,7 @@ namespace Nagi.Core
     public sealed class AvatarView : Observable
     {
         private FriendRing ring;
+        private ImageSource picture;
 
         public FriendRing Ring
         {
@@ -26,12 +27,23 @@ namespace Nagi.Core
         {
             Letter = letter;
             Background = background;
-            Picture = picture;
+            this.picture = picture;
         }
 
         public string Letter { get; }
         public Brush Background { get; }
-        public ImageSource Picture { get; }
+        public ImageSource Picture
+        {
+            get => picture;
+            internal set
+            {
+                if (picture == value) return;
+                Set(ref picture, value);
+                Notify(nameof(PictureVisibility));
+                Notify(nameof(LetterVisibility));
+            }
+        }
+
         public Visibility PictureVisibility => Picture == null ? Visibility.Collapsed : Visibility.Visible;
         public Visibility LetterVisibility => Picture == null ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -50,10 +62,10 @@ namespace Nagi.Core
         private SettingsStore settings;
         private bool madeFirst;
         private SteamAccount steam;
-        private AvatarView localAvatar;
+        private ProfileRecord displayedProfile;
         private AvatarView displayedAvatar;
+        private ImageSource localPicture;
         private string avatarUrl;
-        private ImageSource steamPicture;
 
         public string DisplayName { get; private set; }
 
@@ -261,8 +273,23 @@ namespace Nagi.Core
             }
         }
 
-        public AvatarView ViewOf(ProfileRecord profile) => profile == SignedIn && displayedAvatar != null
-            ? displayedAvatar : ViewOf(profile.Name, AvatarChoice.Parse(profile.Avatar));
+        public AvatarView ViewOf(ProfileRecord profile)
+        {
+            if (profile == displayedProfile) return displayedAvatar;
+
+            var avatar = ViewOf(profile.Name, AvatarChoice.Parse(profile.Avatar));
+            if (steam == null || profile.SteamAvatarUrl == null) return avatar;
+
+            var path = Store.SettingsPath(profile.Id);
+            var savedSettings = new SettingsStore(path);
+            savedSettings.Load();
+            if (!savedSettings.Current.UseSteamProfile) return avatar;
+
+            var login = new SteamLogin(Path.Combine(Path.GetDirectoryName(path), SteamLogin.FileName));
+            var url = profile.SteamAvatarFor(login.SignedIn ? login.SteamId : 0, savedSettings.Current.UseSteamProfile);
+            avatar.Picture = steam.Avatars.Get(url, image => avatar.Picture = image) ?? avatar.Picture;
+            return avatar;
+        }
 
         public AvatarView ViewOf(string name, AvatarChoice avatar)
         {
@@ -304,33 +331,46 @@ namespace Nagi.Core
         {
             var profile = SignedIn;
             if (resources == null || profile == null) return;
-            localAvatar = ViewOf(profile.Name, AvatarChoice.Parse(profile.Avatar));
+            displayedProfile = profile;
+            displayedAvatar = ViewOf(profile.Name, AvatarChoice.Parse(profile.Avatar));
+            localPicture = displayedAvatar.Picture;
+            avatarUrl = null;
             RefreshAppearance();
         }
 
         private void RefreshAppearance()
         {
             var profile = SignedIn;
-            if (localAvatar == null || profile == null) return;
-            var linked = steam.SignedIn && string.Equals(Path.GetDirectoryName(steam.Connection.Login.FilePath),
+            if (displayedAvatar == null || profile != displayedProfile) return;
+
+            var login = steam.Connection.Login;
+            var linked = login?.SignedIn == true && string.Equals(Path.GetDirectoryName(login.FilePath),
                 Path.GetDirectoryName(Store.SettingsPath(profile.Id)), StringComparison.OrdinalIgnoreCase);
-            var self = linked && settings.Current.UseSteamProfile ? steam.Friends.Self() : null;
+            var account = linked ? login.SteamId : 0;
+            var useSteamProfile = settings.Current.UseSteamProfile;
+            var self = linked && useSteamProfile ? steam.Friends.Self() : null;
+            if (self?.SteamId != account) self = null;
             DisplayName = self?.Name ?? profile.Name;
-            var url = self?.AvatarUrl;
+
+            var currentUrl = self?.AvatarUrl;
+            if (SteamPictures.AvatarFileName(currentUrl) != null &&
+                (profile.SteamAvatarAccount != account || profile.SteamAvatarUrl != currentUrl))
+            {
+                profile.SteamAvatarAccount = account;
+                profile.SteamAvatarUrl = currentUrl;
+                Store.Save();
+            }
+
+            var url = profile.SteamAvatarFor(account, useSteamProfile);
             if (avatarUrl != url)
             {
                 avatarUrl = url;
-                steamPicture = steam.Avatars.Get(url, image =>
+                var avatar = displayedAvatar;
+                avatar.Picture = steam.Avatars.Get(url, image =>
                 {
-                    if (url != avatarUrl) return;
-                    steamPicture = image;
-                    RefreshAppearance();
-                });
+                    if (avatar == displayedAvatar && url == avatarUrl) avatar.Picture = image;
+                }) ?? localPicture;
             }
-
-            if (steamPicture == null) displayedAvatar = localAvatar;
-            else if (displayedAvatar?.Picture != steamPicture)
-                displayedAvatar = new AvatarView(ProfileRules.Initial(DisplayName), localAvatar.Background, steamPicture);
 
             displayedAvatar.Ring = linked && settings.Current.ShowSteamStatusRing && steam.Connection.IsOnline
                 ? FriendFace.RingOfStatus(steam.Connection.ChosenStatus) : FriendRing.None;

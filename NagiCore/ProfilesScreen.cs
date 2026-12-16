@@ -789,7 +789,7 @@ namespace Nagi.Core
             if (IsOpen)
             {
                 var previewProfile = model.Step == ProfileStep.Picker ? FocusedTile?.Profile : editing;
-                backdropPreview?.Select(previewProfile?.Id ?? keeper.SignedIn?.Id);
+                backdropPreview?.Select(previewProfile?.Id ?? Guid.Empty);
                 if (model.Step == ProfileStep.Picker)
                     host.Dispatcher.BeginInvoke(new Action(ShowFocusedProfile), DispatcherPriority.Loaded);
                 FocusMoved?.Invoke();
