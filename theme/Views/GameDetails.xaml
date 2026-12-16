@@ -139,7 +139,7 @@
                                           Content="{DynamicResource LOCGameOptions}" />
                             </StackPanel>
                         </StackPanel>
-                        <Grid Grid.Row="4" Grid.ColumnSpan="3" Visibility="{DynamicResource NagiButtonHintsVisibility}">
+                        <Grid Grid.Row="4" Grid.ColumnSpan="3" Visibility="{DynamicResource NagiFooterHintsVisibility}">
                             <StackPanel Tag="{DynamicResource NagiLive}" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                         Margin="{DynamicResource NagiHintsMargin}" Visibility="{Binding Tag.GamePagePlayniteVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}"
                                         TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontSize="{DynamicResource NagiTextLabel}"
@@ -880,7 +880,7 @@
                             <!-- One trophy large over the page (LargeTrophy, from the Trophies or the Timeline tab); B closes it. -->
                             <ContentPresenter x:Name="TrophyDetail" Grid.ColumnSpan="3" Grid.RowSpan="4" Panel.ZIndex="1" Content="{Binding LargeTrophy}" ContentTemplate="{DynamicResource NagiAchievementLargeTemplate}" />
 
-                            <ItemsControl Grid.Row="3" Grid.ColumnSpan="3" ItemsSource="{DynamicResource NagiHints}" Focusable="False" HorizontalAlignment="Right"
+                            <ItemsControl Grid.Row="3" Grid.ColumnSpan="3" ItemsSource="{DynamicResource NagiHints}" Visibility="{DynamicResource NagiFooterHintsVisibility}" Focusable="False" HorizontalAlignment="Right"
                                           VerticalAlignment="Bottom" Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{DynamicResource NagiHintsPanel}"
                                           ItemTemplate="{DynamicResource NagiHintTemplate}" />
                             <ContentPresenter Grid.ColumnSpan="3" Grid.RowSpan="4" Panel.ZIndex="3" Content="{Binding CaptureViewer}"

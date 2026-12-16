@@ -311,7 +311,7 @@ namespace Nagi.Core
         private ButtonStyle preference = ButtonStyle.Automatic;
         private ButtonStyle? inputStyle = ButtonStyle.Xbox;
         private readonly Dictionary<PadButton, double> heldHints = new Dictionary<PadButton, double>();
-        private bool showButtonHints = true;
+        private bool showFooterHints = true;
         private bool reducedMotion;
         private HintPlace place;
         private bool canReset;
@@ -333,8 +333,11 @@ namespace Nagi.Core
 
         public void Apply(NagiSettings settings)
         {
-            showButtonHints = settings.ShowButtonHints;
-            ResourceWriter.Set(resources, "NagiButtonHintsVisibility", showButtonHints ? Visibility.Visible : Visibility.Collapsed);
+            showFooterHints = settings.ShowButtonHints;
+            ResourceWriter.Set(resources, "NagiFooterHintsVisibility", showFooterHints ? Visibility.Visible : Visibility.Collapsed);
+            var footerHeight = new GridLength(showFooterHints ? 80 : 0);
+            ResourceWriter.Set(resources, "NagiFooterRowHeight", footerHeight);
+            ResourceWriter.Set(resources, "NagiLibraryFooterRowHeight", showFooterHints ? footerHeight : GridLength.Auto);
             preference = settings.ButtonStyle;
             reducedMotion = settings.Motion == MotionStyle.Reduced;
             if (!UpdateStyle()) Publish();
@@ -409,13 +412,13 @@ namespace Nagi.Core
 
         private void Publish()
         {
-            var next = showButtonHints ? HintSets.For(place, Style, canReset, action) : Enumerable.Empty<Hint>();
+            var next = showFooterHints ? HintSets.For(place, Style, canReset, action) : Enumerable.Empty<Hint>();
             if (overlayHints == null || overlayHints == quickMenuHints) hints.ReplaceAll(next);
             overlayHints?.ReplaceAll(next);
             foreach (var hint in hints.OfType<Hint>())
                 if (heldHints.TryGetValue(hint.HoldButton, out var progress))
                     hint.SetHoldProgress(reducedMotion ? 1 : progress);
-            live.PlayniteHintsVisibility = showButtonHints && place == HintPlace.None ? Visibility.Visible : Visibility.Collapsed;
+            live.PlayniteHintsVisibility = showFooterHints && place == HintPlace.None ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 }

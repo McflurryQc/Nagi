@@ -107,6 +107,68 @@ namespace Nagi.Core.Tests
             public ActivityArtwork Artwork => ready.Wait(TimeSpan.FromSeconds(3)) ? artwork : null;
         }
 
+        [Theory]
+        [InlineData("NagiSettingsContent", "NagiSettingsHints", HintPlace.SettingsSwitch)]
+        [InlineData("NagiStoreSearch", "NagiHints", HintPlace.StoreSearchKeys)]
+        public void HidingFooterHintsReleasesLayoutSpaceAndKeepsActionGlyphs(string gridName, string hintsKey, HintPlace place)
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var wpf = main.Name.Namespace;
+                var source = main.Descendants(wpf + "Grid").Single(e => (string)e.Attribute(x + "Name") == gridName);
+                var footer = new XElement(source.Elements(wpf + "ItemsControl")
+                    .Single(e => (string)e.Attribute("ItemsSource") == "{DynamicResource " + hintsKey + "}"));
+                footer.Attribute("Grid.ColumnSpan")?.Remove();
+                footer.Attribute("ItemsPanel").Remove();
+                footer.Attribute("ItemTemplate").Remove();
+                var layout = (Grid)XamlReader.Parse(new XElement(wpf + "Grid",
+                    source.Element(wpf + "Grid.RowDefinitions"), footer).ToString());
+                var actionResources = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
+                    new XAttribute(XNamespace.Xmlns + "sys", main.GetNamespaceOfPrefix("sys").NamespaceName),
+                    main.Elements().Where(e => (string)e.Attribute(x + "Key") == "NagiMainActionStyle"
+                        || (string)e.Attribute(x + "Key") == "NagiCompactActionHeight"));
+                layout.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(actionResources.ToString()));
+                layout.Resources["NagiHintsMargin"] = new Thickness(0, 0, 96, 32);
+                var button = new Button { Content = "Play", Style = (Style)layout.Resources["NagiMainActionStyle"] };
+                var footerBar = Assert.IsType<ItemsControl>(layout.Children[0]);
+                Grid.SetRow(button, Grid.GetRow(footerBar) - 1);
+                layout.Children.Add(button);
+                var hints = new HintBar(layout.Resources, new LiveState());
+                if (place == HintPlace.SettingsSwitch) hints.ShowSettings(place, false, null);
+                else hints.Show(place);
+                var size = new Size(960, 540);
+
+                void Arrange()
+                {
+                    layout.Measure(size);
+                    layout.Arrange(new Rect(size));
+                }
+
+                hints.Apply(new NagiSettings());
+                Arrange();
+                var footerRow = layout.RowDefinitions[Grid.GetRow(footerBar)];
+                var heightWithHints = footerRow.ActualHeight;
+                Assert.True(heightWithHints > 32);
+
+                hints.Apply(new NagiSettings { ShowButtonHints = false, ButtonStyle = ButtonStyle.PlayStation });
+                Arrange();
+                Assert.Equal(Visibility.Collapsed, footerBar.Visibility);
+                Assert.Equal(0, footerRow.ActualHeight);
+                Assert.Equal(size.Height, layout.RowDefinitions[Grid.GetRow(button)].ActualHeight);
+                var badge = Assert.IsType<Border>(button.Template.FindName("ActionBadge", button));
+                Assert.Equal(Visibility.Visible, badge.Visibility);
+                Assert.Equal(ButtonLabels.For(PadButton.A, ButtonStyle.PlayStation), Assert.IsType<TextBlock>(badge.Child).Text);
+
+                hints.Apply(new NagiSettings());
+                Arrange();
+                Assert.Equal(Visibility.Visible, footerBar.Visibility);
+                Assert.Equal(heightWithHints, footerRow.ActualHeight);
+                return Task.CompletedTask;
+            });
+        }
+
         [Fact]
         public void ScreenshotViewerFitsTheImageToTheWholeScreen()
         {
@@ -397,7 +459,7 @@ namespace Nagi.Core.Tests
                 window.Resources["NagiSurfaceBrush"] = Brushes.SlateGray;
                 window.Resources["NagiInkBrush"] = Brushes.White;
                 window.Resources["NagiBackgroundBrush"] = Brushes.Black;
-                window.Resources["NagiButtonHintsVisibility"] = Visibility.Visible;
+                window.Resources["NagiFooterHintsVisibility"] = Visibility.Visible;
 
                 Button ButtonFor(object item) => VisualTree.Descendants(host).OfType<Button>()
                     .Single(button => button.IsVisible && ReferenceEquals(button.DataContext, item));
