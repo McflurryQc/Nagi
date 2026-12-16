@@ -14,10 +14,11 @@ namespace Nagi.Core
         private readonly Palette palette;
         private readonly string accent;
 
-        internal ProfileBackdropScene(Palette palette, WallpaperPicture picture, WallpaperVeil veil, string accent = null)
+        internal ProfileBackdropScene(Palette palette, WallpaperPicture picture, WallpaperVeil veil, string accent = null, GlassTone glassTone = null)
         {
             this.palette = palette;
             this.accent = accent;
+            GlassTone = glassTone;
             Background = new SolidColorBrush(palette.Colors["Background"]);
             Background.Freeze();
             Picture = picture?.Image;
@@ -28,15 +29,25 @@ namespace Nagi.Core
         public ImageSource Picture { get; }
         public double Veil { get; }
 
-        internal bool TryColor(string role, out Color color) =>
-            role == "Accent" && Palette.TryParseColor(accent, out color) || palette.Colors.TryGetValue(role, out color);
+        internal GlassTone GlassTone { get; }
+
+        internal bool TryColor(string role, out Color color)
+        {
+            if (role == "LightGlass" && palette.Colors.ContainsKey("Glass"))
+            {
+                color = AppearancePublisher.LightGlass(palette);
+                return true;
+            }
+            return role == "Accent" && Palette.TryParseColor(accent, out color) || palette.Colors.TryGetValue(role, out color);
+        }
     }
 
     internal sealed class ProfileBackdropPreview
     {
         private static readonly CubicBezierEase CrossfadeEase = new CubicBezierEase(0.42, 0, 0.58, 1);
         private static readonly CubicBezierEase ColorEase = new CubicBezierEase(0.28, 0.14, 0.72, 0.86);
-        private static readonly string[] PickerColors = { "Background", "Ink", "MutedInk", "Focus", "Accent" };
+        private static readonly string[] PreviewColors =
+            { "Background", "Surface", "Ink", "MutedInk", "Focus", "OnFocus", "Accent", "LightGlass", "GlassBorder", "ScrimSoft", "Warning" };
         private readonly ContentControl host;
         private readonly MotionPublisher motion;
         private readonly Func<Guid, Task<ProfileBackdropScene>> load;
@@ -48,6 +59,7 @@ namespace Nagi.Core
         private ContentControl second;
         private ContentControl front;
         private FrameworkElement look;
+        private Grid glassBackdrop;
         private ClockGroup crossfade;
         private ClockGroup settled;
 
@@ -84,11 +96,21 @@ namespace Nagi.Core
             Clear(first);
             Clear(second);
             if (look != null)
-                foreach (var role in PickerColors) look.Resources.Remove(BrushKey(role));
+            {
+                foreach (var role in PreviewColors)
+                {
+                    var key = BrushKey(role);
+                    if (role == "LightGlass")
+                        (look.Resources[key] as SolidColorBrush)?.BeginAnimation(SolidColorBrush.ColorProperty, null);
+                    else look.Resources.Remove(key);
+                }
+            }
             first = null;
             second = null;
             front = null;
             look = null;
+            if (glassBackdrop != null) PageGlass.UseLocalTone(glassBackdrop, null);
+            glassBackdrop = null;
         }
 
         private async Task Load(Guid profile, int ticket)
@@ -138,6 +160,8 @@ namespace Nagi.Core
             var timeline = motion.Paced(new ParallelTimeline());
             timeline.Children.Add(new DoubleAnimation(0, 1, duration) { EasingFunction = CrossfadeEase });
             var newBrushes = AnimateLook(timeline, scene, duration);
+            glassBackdrop = glassBackdrop ?? VisualTree.Named<Grid>(host, "NagiGlassBackdrop");
+            if (glassBackdrop != null) PageGlass.UseLocalTone(glassBackdrop, scene.GlassTone);
             var fade = (ClockGroup)timeline.CreateClock(true);
             fade.Completed += (s, e) =>
             {
@@ -155,7 +179,7 @@ namespace Nagi.Core
             {
                 var brush = newBrushes[index];
                 brush.Value.ApplyAnimationClock(SolidColorBrush.ColorProperty, (AnimationClock)fade.Children[index + 1]);
-                look.Resources[brush.Key] = brush.Value;
+                if (!ReferenceEquals(look.Resources[brush.Key], brush.Value)) look.Resources[brush.Key] = brush.Value;
             }
             // Release the old clocks only after their brushes have been replaced.
             settled?.Controller.Remove();
@@ -167,13 +191,15 @@ namespace Nagi.Core
             var newBrushes = new List<KeyValuePair<string, SolidColorBrush>>();
             look = look ?? VisualTree.Named<FrameworkElement>(host, "NagiProfilesLook");
             if (look == null) return newBrushes;
-            foreach (var role in PickerColors)
+            foreach (var role in PreviewColors)
             {
                 if (!scene.TryColor(role, out var target)) continue;
                 var key = BrushKey(role);
                 var previous = (look.TryFindResource(key) as SolidColorBrush)?.Color ?? target;
+                var brush = role == "LightGlass" ? look.Resources[key] as SolidColorBrush : new SolidColorBrush(previous);
+                if (brush == null) continue;
                 timeline.Children.Add(BlendColor(previous, target, duration));
-                newBrushes.Add(new KeyValuePair<string, SolidColorBrush>(key, new SolidColorBrush(previous)));
+                newBrushes.Add(new KeyValuePair<string, SolidColorBrush>(key, brush));
             }
             return newBrushes;
         }

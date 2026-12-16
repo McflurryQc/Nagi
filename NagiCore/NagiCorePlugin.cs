@@ -203,7 +203,7 @@ namespace Nagi.Core
                             catch (Exception error) { NagiLog.Error("Profiles: wallpaper preview unavailable", error); }
                         }
 
-                        return new ProfileBackdropScene(palette, picture, profileLook.WallpaperVeil, profileLook.Accent);
+                        return new ProfileBackdropScene(palette, picture, profileLook.WallpaperVeil, profileLook.Accent, appearance.ToneFor(palette));
                     }
                 };
                 profilesScreen.BeginAdditionalSetup = BeginAdditionalSetup;

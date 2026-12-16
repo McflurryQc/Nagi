@@ -102,7 +102,7 @@ namespace Nagi.Core
         }
 
         public Visibility PickerVisibility => step == ProfileStep.Picker ? Visibility.Visible : Visibility.Collapsed;
-        public Visibility NameVisibility => step == ProfileStep.Name ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility NameVisibility => step == ProfileStep.Name && !confirming ? Visibility.Visible : Visibility.Collapsed;
         public Visibility AvatarStepVisibility => step == ProfileStep.Avatar ? Visibility.Visible : Visibility.Collapsed;
 
         public bool FirstSetup
@@ -131,7 +131,6 @@ namespace Nagi.Core
 
         public ProfileChoice NameField { get; } = new ProfileChoice("");
         public ProfileChoice Next { get; } = new ProfileChoice(Words.Say("NagiCoreTextNext"));
-        public ProfileChoice Remove { get; } = new ProfileChoice(Words.Say("NagiCoreTextRemoveProfile"));
         public ProfileChoice Cancel { get; } = new ProfileChoice(Words.Say("NagiCoreTextCancel"));
         public ProfileChoice ConfirmRemove { get; } = new ProfileChoice(Words.Say("NagiCoreTextRemove"));
 
@@ -150,14 +149,8 @@ namespace Nagi.Core
         public bool CanRemove
         {
             get => canRemove;
-            set
-            {
-                Set(ref canRemove, value);
-                Notify(nameof(RemoveVisibility));
-            }
+            internal set => Set(ref canRemove, value);
         }
-
-        public Visibility RemoveVisibility => canRemove ? Visibility.Visible : Visibility.Collapsed;
 
         public IReadOnlyList<ProfileChoice> Avatars
         {
@@ -196,6 +189,7 @@ namespace Nagi.Core
             {
                 Set(ref confirming, value);
                 Notify(nameof(ConfirmVisibility));
+                Notify(nameof(NameVisibility));
             }
         }
 
@@ -251,6 +245,10 @@ namespace Nagi.Core
             this.motion = motion;
             this.keeper = keeper;
             live.ProfilesVisibility = Visibility.Collapsed;
+            model.NameField.Activate = new ActionCommand(AskName);
+            model.Next.Activate = new ActionCommand(NameDone);
+            model.Cancel.Activate = new ActionCommand(CancelAsk);
+            model.ConfirmRemove.Activate = new ActionCommand(RemoveEditing);
         }
 
         public event Action Closed;
@@ -273,7 +271,9 @@ namespace Nagi.Core
                 if (model.Confirming) return HintPlace.QuickConfirm;
                 switch (model.Step)
                 {
-                    case ProfileStep.Name: return model.FirstSetup ? HintPlace.FirstProfileName : HintPlace.ProfileName;
+                    case ProfileStep.Name:
+                        if (model.FirstSetup) return HintPlace.FirstProfileName;
+                        return model.CanRemove ? HintPlace.ProfileNameWithDelete : HintPlace.ProfileName;
                     case ProfileStep.Avatar: return AvatarPageCount > 1 ? HintPlace.ProfileAvatarPages : HintPlace.ProfileAvatar;
                     default: return FocusedTile?.IsAdd == true ? HintPlace.WhoIsPlayingAdd : HintPlace.WhoIsPlaying;
                 }
@@ -328,8 +328,6 @@ namespace Nagi.Core
             directEdit = true;
             model.Confirming = false;
             model.FirstSetup = true;
-            model.NameField.Activate = new ActionCommand(AskName);
-            model.Next.Activate = new ActionCommand(NameDone);
             StartSteps(keeper.SignedIn);
             ShowScreen(true);
             return true;
@@ -411,20 +409,20 @@ namespace Nagi.Core
 
         private void HandleName(NagiAction action, bool press)
         {
-            var items = NameItems();
             switch (action)
             {
                 case NagiAction.MoveUp:
                 case NagiAction.MoveDown:
-                    nameIndex = Math.Max(0, Math.Min(items.Count - 1, nameIndex + (action == NagiAction.MoveDown ? 1 : -1)));
+                    nameIndex = action == NagiAction.MoveDown ? 1 : 0;
                     ShowFocus();
                     break;
                 case NagiAction.Confirm:
                     if (!press) break;
-                    var item = items[nameIndex];
-                    if (item == model.NameField) host.Dispatcher.BeginInvoke(new Action(AskName));
-                    else if (item == model.Next) NameDone();
-                    else Ask();
+                    if (nameIndex == 0) host.Dispatcher.BeginInvoke(new Action(AskName));
+                    else NameDone();
+                    break;
+                case NagiAction.Search:
+                    if (press) Ask();
                     break;
                 case NagiAction.Back:
                     if (press && !model.FirstSetup) BackToPicker(editing?.Id);
@@ -547,7 +545,7 @@ namespace Nagi.Core
         // Playnite's text entry is a modal window of its own; it runs after the press that opened it is handled.
         private void AskName()
         {
-            if (!IsOpen || model.Step != ProfileStep.Name || enteringName) return;
+            if (!IsOpen || model.Step != ProfileStep.Name || model.Confirming || enteringName) return;
             enteringName = true;
             try { ReadName(); }
             finally { enteringName = false; }
@@ -578,6 +576,7 @@ namespace Nagi.Core
 
         private void NameDone()
         {
+            if (!IsOpen || model.Step != ProfileStep.Name || model.Confirming || enteringName) return;
             model.Problem = Problem();
             if (model.Problem == null) ShowAvatars();
             else
@@ -694,8 +693,6 @@ namespace Nagi.Core
                 }
 
                 model.FirstSetup = false;
-                model.NameField.Activate = null;
-                model.Next.Activate = null;
                 Close();
                 return;
             }
@@ -722,6 +719,7 @@ namespace Nagi.Core
 
         private void Ask()
         {
+            if (!IsOpen || model.Step != ProfileStep.Name || !model.CanRemove || model.Confirming) return;
             model.ConfirmTitle = Words.Say("NagiCoreTextRemove0", editing.Name);
             model.Confirming = true;
             confirmIndex = 0;
@@ -737,8 +735,13 @@ namespace Nagi.Core
 
         private void RemoveEditing()
         {
-            keeper.Remove(editing);
-            model.Confirming = false;
+            if (!IsOpen || !model.Confirming) return;
+            if (!keeper.Remove(editing))
+            {
+                model.Problem = Words.Say("NagiCoreTextProfileDeleteFailed");
+                CancelAsk();
+                return;
+            }
             BackToPicker(keeper.Store.SignedInId);
         }
 
@@ -770,19 +773,12 @@ namespace Nagi.Core
             ShowFocus();
         }
 
-        private List<ProfileChoice> NameItems()
-        {
-            var items = new List<ProfileChoice> { model.NameField, model.Next };
-            if (model.CanRemove) items.Add(model.Remove);
-            return items;
-        }
-
         private void ShowFocus()
         {
             for (var i = 0; i < model.Tiles.Count; i++) model.Tiles[i].IsFocused = model.Step == ProfileStep.Picker && i == tileIndex;
-            var names = NameItems();
-            foreach (var item in new[] { model.NameField, model.Next, model.Remove })
-                item.IsFocused = !model.Confirming && model.Step == ProfileStep.Name && names.IndexOf(item) == nameIndex;
+            var onNameStep = model.Step == ProfileStep.Name && !model.Confirming;
+            model.NameField.IsFocused = onNameStep && nameIndex == 0;
+            model.Next.IsFocused = onNameStep && nameIndex == 1;
             model.ImportPicture.IsFocused = model.Step == ProfileStep.Avatar && importFocused;
             for (var i = 0; i < model.Avatars.Count; i++)
                 model.Avatars[i].IsFocused = model.Step == ProfileStep.Avatar && !importFocused && i == avatarIndex;
@@ -792,12 +788,10 @@ namespace Nagi.Core
             model.ConfirmRemove.IsFocused = model.Confirming && confirmIndex == 1;
             if (IsOpen)
             {
+                var previewProfile = model.Step == ProfileStep.Picker ? FocusedTile?.Profile : editing;
+                backdropPreview?.Select(previewProfile?.Id ?? keeper.SignedIn?.Id);
                 if (model.Step == ProfileStep.Picker)
-                {
-                    backdropPreview?.Select(FocusedTile?.Profile?.Id ?? keeper.SignedIn?.Id);
                     host.Dispatcher.BeginInvoke(new Action(ShowFocusedProfile), DispatcherPriority.Loaded);
-                }
-                else backdropPreview?.Reset();
                 FocusMoved?.Invoke();
             }
         }

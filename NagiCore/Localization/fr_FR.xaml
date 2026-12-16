@@ -588,7 +588,8 @@
     <sys:String x:Key="NagiCoreTextReleased">Sortie</sys:String>
     <sys:String x:Key="NagiCoreTextRemove">Supprimer</sys:String>
     <sys:String x:Key="NagiCoreTextRemove0">Supprimer {0}?</sys:String>
-    <sys:String x:Key="NagiCoreTextRemoveProfile">Supprimer le profil</sys:String>
+    <sys:String x:Key="NagiCoreTextDeleteProfileAction">Supprimer</sys:String>
+    <sys:String x:Key="NagiCoreTextProfileDeleteFailed">Impossible de supprimer ce profil. Réessayez.</sys:String>
     <sys:String x:Key="NagiCoreTextReplaceImage">Remplacer l’image</sys:String>
     <sys:String x:Key="NagiCoreTextReply">Répondre</sys:String>
     <sys:String x:Key="NagiCoreTextRepository">Dépôt</sys:String>

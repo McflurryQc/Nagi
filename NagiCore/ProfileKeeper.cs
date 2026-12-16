@@ -236,12 +236,11 @@ namespace Nagi.Core
             return true;
         }
 
-        public void Remove(ProfileRecord profile)
+        public bool Remove(ProfileRecord profile)
         {
-            if (!ProfileRules.CanRemove(profile.Id, Store.SignedInId, Store.Profiles.Count)) return;
-            Store.Remove(profile.Id);
-            Store.Save();
+            if (!Store.Remove(profile.Id)) return false;
             NagiLog.Info("Profiles: removed " + profile.Name);
+            return true;
         }
 
         public List<string> Pictures()

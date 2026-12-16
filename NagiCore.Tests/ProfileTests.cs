@@ -94,6 +94,85 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void DeleteShortcutConfirmsOnlyForAnotherProfile()
+        {
+            var store = NewStore();
+            var ari = store.Add("Ari", AvatarChoice.Color(0), Now);
+            var mia = store.Add("Mia", AvatarChoice.Color(2), Now);
+            store.SignedInId = ari.Id;
+            Assert.True(store.Save());
+
+            Exception failure = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+                    var keeper = new ProfileKeeper(null, folder, Path.Combine(folder, "settings.json"));
+                    keeper.Begin();
+                    var loaded = new List<Guid>();
+                    var screen = new ProfilesScreen(null, new LiveState(), new MotionPublisher(new ResourceDictionary()), keeper)
+                    {
+                        LoadBackdrop = id =>
+                        {
+                            loaded.Add(id);
+                            return Task.FromResult<ProfileBackdropScene>(null);
+                        }
+                    };
+                    var host = new ContentControl { Name = ProfilesScreen.HostName };
+                    var window = new Window { Content = host, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+                    window.Show();
+                    try
+                    {
+                        Assert.True(screen.Attach(window));
+                        var model = (ProfilesModel)host.Content;
+                        void Press(PadButton button, InputSource source = InputSource.Controller) =>
+                            screen.Handle(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Press, source));
+
+                        screen.Open(false);
+                        Press(PadButton.X);
+                        Assert.Equal(HintPlace.ProfileName, screen.HintPlace);
+                        Press(PadButton.Y);
+                        Assert.False(model.Confirming);
+                        Press(PadButton.B);
+
+                        Press(PadButton.Right);
+                        Press(PadButton.X);
+                        Assert.Equal(HintPlace.ProfileNameWithDelete, screen.HintPlace);
+                        Press(PadButton.A);
+                        Assert.Equal(ProfileStep.Avatar, model.Step);
+                        Press(PadButton.B);
+                        Press(PadButton.Y);
+                        Assert.True(model.Confirming);
+                        Assert.Equal(Visibility.Collapsed, model.NameVisibility);
+                        WaitFor(() => loaded.Contains(mia.Id));
+                        Assert.Contains("Mia", model.ConfirmTitle);
+                        Assert.True(model.Cancel.IsFocused);
+                        Press(PadButton.A);
+                        Assert.False(model.Confirming);
+                        Assert.Equal(Visibility.Visible, model.NameVisibility);
+                        Assert.Equal(ProfileStep.Name, model.Step);
+                        Assert.NotNull(keeper.Store.Find(mia.Id));
+
+                        Press(ButtonGrammar.FromKey(System.Windows.Input.Key.F, System.Windows.Input.ModifierKeys.None), InputSource.Keyboard);
+                        Assert.True(model.Cancel.IsFocused);
+                        Press(PadButton.Right);
+                        Press(PadButton.A);
+                        Assert.Equal(ProfileStep.Picker, model.Step);
+                        Assert.Equal(ari.Id, Assert.Single(model.Tiles, tile => tile.IsFocused).Profile.Id);
+                        Assert.Null(keeper.Store.Find(mia.Id));
+                    }
+                    finally { window.Close(); }
+                }
+                catch (Exception e) { failure = e; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            Assert.Null(failure);
+        }
+
+        [Fact]
         public void ControllerCanReachImportAndSaveAnInitial()
         {
             var settings = Path.Combine(folder, "settings.json");
@@ -314,15 +393,16 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(ButtonStyle.Xbox, "A", "B", "X")]
-        [InlineData(ButtonStyle.PlayStation, "✕", "◯", "▢")]
-        public void ProfileHints(ButtonStyle style, string a, string b, string x)
+        [InlineData(ButtonStyle.Xbox, "A", "B", "X", "Y")]
+        [InlineData(ButtonStyle.PlayStation, "✕", "◯", "▢", "△")]
+        public void ProfileHints(ButtonStyle style, string a, string b, string x, string y)
         {
             string Read(HintPlace place) => string.Join(" · ", HintSets.For(place, style).Select(h => h.Key + " " + h.Label));
 
             Assert.Equal(a + " Sign in · " + x + " Edit", Read(HintPlace.WhoIsPlaying));
             Assert.Equal(a + " Add profile", Read(HintPlace.WhoIsPlayingAdd));
             Assert.Equal(a + " Select · " + b + " Back", Read(HintPlace.ProfileName));
+            Assert.Equal(a + " Select · " + y + " Delete · " + b + " Back", Read(HintPlace.ProfileNameWithDelete));
             Assert.Equal(a + " Select · " + b + " Back", Read(HintPlace.ProfileAvatar));
             Assert.Equal(a + " Switch profile · " + b + " Close", Read(HintPlace.QuickMenuProfile));
         }
@@ -400,19 +480,31 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void RemovingDeletesTheProfileFolder()
+        public void RemovingSavesThePickerBeforeDeletingTheProfileFolder()
         {
             var store = NewStore();
-            store.Load(Now);
+            var ari = store.Add("Ari", AvatarChoice.Color(0), Now);
             var mia = store.Add("Mia", AvatarChoice.Color(2), Now);
+            store.SignedInId = ari.Id;
+            Assert.True(store.Save());
             var settings = store.SettingsPath(mia.Id);
             Directory.CreateDirectory(Path.GetDirectoryName(settings));
             File.WriteAllText(settings, "{}");
 
-            store.Remove(mia.Id);
+            Assert.False(store.Remove(ari.Id));
+            var blockedTempFile = store.FilePath + ".tmp";
+            Directory.CreateDirectory(blockedTempFile);
+            Assert.False(store.Remove(mia.Id));
+            Assert.Equal(new[] { ari, mia }, store.Profiles);
+            Assert.True(File.Exists(settings));
 
-            Assert.Empty(store.Profiles);
+            Directory.Delete(blockedTempFile);
+            Assert.True(store.Remove(mia.Id));
             Assert.False(Directory.Exists(Path.GetDirectoryName(settings)));
+            var restarted = NewStore();
+            Assert.Equal(ProfilesLoad.Loaded, restarted.Load(Now));
+            Assert.Equal(ari.Id, Assert.Single(restarted.Profiles).Id);
+            Assert.Equal(ari.Id, restarted.SignedInId);
         }
 
         [Fact]
