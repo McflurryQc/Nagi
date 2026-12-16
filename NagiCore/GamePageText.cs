@@ -183,8 +183,8 @@ namespace Nagi.Core
             if (playedSeconds == 0) return new BeatCard(shown, 0, null, null);
 
             var passed = parts.LastOrDefault(p => (ulong)p.Seconds <= playedSeconds);
-            var played = HltbText.Number((long)playedSeconds);
-            var you = passed == null ? Words.Say("NagiCoreTextYou0H", played) : Words.Say("NagiCoreTextYou0HPast1", played, Words.Say(passed.Passed));
+            var played = MetaText.Duration(playedSeconds);
+            var you = passed == null ? Words.Say("NagiCoreTextYouPlayed0", played) : Words.Say("NagiCoreTextYouPlayed0Past1", played, Words.Say(passed.Passed));
             var ahead = parts.FirstOrDefault(p => (ulong)p.Seconds > playedSeconds);
             var next = ahead == null ? Words.Say("NagiCoreTextPastEveryTime") : Words.Say("NagiCoreTextAboutHoursToGoal", HltbText.Number(ahead.Seconds - (long)playedSeconds), Words.Say(ahead.Goal));
             return new BeatCard(shown, Math.Min(1.0, playedSeconds / largest), you, next);

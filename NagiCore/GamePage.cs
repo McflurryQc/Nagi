@@ -90,7 +90,7 @@ namespace Nagi.Core
                 }
                 if (e.PropertyName != nameof(HomeGame.Trophies)) return;
                 Notify(nameof(TrophyRingDash));
-                Notify(nameof(TrophyLine));
+                Notify(nameof(TrophyPercentText));
                 Notify(nameof(HasCards));
                 Notify(nameof(HasOverviewCards));
             };
@@ -148,15 +148,8 @@ namespace Nagi.Core
 
         public DoubleCollection TrophyRingDash => Info.Trophies == null ? null : TrophyCount.DashFor(Info.Trophies.Fraction, RingSize, RingThickness);
 
-        public string TrophyLine
-        {
-            get
-            {
-                var trophies = Info.Trophies;
-                if (trophies == null) return null;
-                return trophies.IsComplete ? Words.Say("NagiCoreTextAllUnlocked") : Words.Say("NagiCoreText0Unlocked", Math.Floor(trophies.Fraction * 100));
-            }
-        }
+        public string TrophyPercentText =>
+            Info.Trophies == null ? null : Words.Say("NagiCoreTextPercent", Info.Trophies.Percent);
 
         public bool HasCards => beat != null || HasFacts || Info.Trophies != null || Info.HasFriendRows;
         public bool HasOverviewCards => HasHighlight || beat != null || Info.Trophies != null || Info.HasFriendRows;
@@ -187,10 +180,11 @@ namespace Nagi.Core
     {
         public const string DetailsName = "PART_ElemGameDetails";
         public const string PageName = "NagiGamePage";
-        public const string ScrollName = "PART_ScrollHtmlDescription";
+        private const string AboutScrollName = "NagiGamePageAboutScroll";
         public const string ShotsName = "NagiGamePageShots";
         private const string MainName = "NagiGamePageMain";
         private const string TabsName = "NagiGamePageTabs";
+        private const string BackName = "NagiGamePageBack";
         private const string MediaRowName = "ShotsRow";
         private const string TrailerName = "NagiGamePageTrailer";
         private const string GameMenuName = "NagiGamePageGameMenu";
@@ -209,11 +203,7 @@ namespace Nagi.Core
             }
         }
 
-        // About's facts column in the theme; the description stops short of it.
-        private const double AboutFactsWidth = 520;
-
         private readonly IPlayniteAPI api;
-        private readonly ResourceDictionary resources;
         private readonly LiveState live;
         private readonly MotionPublisher motion;
         private readonly Action<TimeSpan> follow;
@@ -231,7 +221,6 @@ namespace Nagi.Core
         private FrameworkElement details;
         private FrameworkElement page;
         private FrameworkElement tabBody;
-        private ScrollViewer description;
         private DispatcherOperation opening;
         private DispatcherOperation entrance;
         private DispatcherOperation prewarmArtwork;
@@ -258,11 +247,10 @@ namespace Nagi.Core
         private Task<IReadOnlyList<Capture>> pageCaptures;
         private string nextCapture;
 
-        internal GamePage(IPlayniteAPI api, ResourceDictionary resources, LiveState live, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings,
+        internal GamePage(IPlayniteAPI api, LiveState live, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings,
             GameScreenshotSources screenshotSources, StorePictures storePictures, string descriptionPictureFolder, Action<TimeSpan> follow)
         {
             this.api = api;
-            this.resources = resources;
             this.live = live;
             this.motion = motion;
             this.follow = follow;
@@ -323,7 +311,6 @@ namespace Nagi.Core
 
             live.GamePageVisibility = Visibility.Visible;
             live.GamePagePlayniteVisibility = Visibility.Collapsed;
-            ResourceWriter.Set(resources, "NagiGamePageDescriptionMargin", new Thickness(96, 490, 96 + AboutFactsWidth + 64, 80));
             details.IsVisibleChanged += (s, e) =>
             {
                 if (closing) return;
@@ -637,7 +624,6 @@ namespace Nagi.Core
             if (page?.RenderTransform is TranslateTransform shift && !shift.IsFrozen)
                 shift.BeginAnimation(TranslateTransform.YProperty, null);
             tabBody?.BeginAnimation(UIElement.OpacityProperty, null);
-            description?.BeginAnimation(UIElement.OpacityProperty, null);
             glide?.Stop();
             glide = null;
             captureViewer.Close();
@@ -696,8 +682,8 @@ namespace Nagi.Core
             page.DataContext = model;
             tabBody = VisualTree.Named<FrameworkElement>(page, TextEntrance.AsideName);
             if (model.IsAbout) LoadDescription(model);
-            description = VisualTree.Named<ScrollViewer>(details, ScrollName);
-            if (glide == null && description != null) glide = new ScrollGlide(description, motion);
+            if (glide == null && VisualTree.Named<ScrollViewer>(page, AboutScrollName) is ScrollViewer about)
+                glide = new ScrollGlide(about, motion);
             ReadAddons(model);
             Friends?.Apply(info);
             Counts?.Show(PlayerCounts.Page, info);
@@ -947,7 +933,6 @@ namespace Nagi.Core
             else capturesTab.TabLeft();
             glide?.Reset();
             motion.Reveal(tabBody, opacity: 0.28, duration: motion.Profile.Chip);
-            if (model.IsAbout) motion.Reveal(description, opacity: 0.28, duration: motion.Profile.Chip);
             if (wasInShots) FocusAction(0);
             else FocusMoved?.Invoke();
         }
@@ -989,6 +974,12 @@ namespace Nagi.Core
         private void OnClicked(object sender, RoutedEventArgs e)
         {
             if (!(e.OriginalSource is FrameworkElement element)) return;
+            if (element.Name == BackName)
+            {
+                e.Handled = true;
+                if (InFront && !MediaOpen) playnite.CloseDetails();
+                return;
+            }
             if (element.Name == TrailerName && model?.Tab == GamePageTab.Overview && model.Screenshots.HasTrailer)
             {
                 model.Screenshots.FocusTrailer();

@@ -232,7 +232,7 @@
     <sys:String x:Key="NagiCoreTextFriendComesOnlineDescription">A pop-up when a Steam friend comes online.</sys:String>
     <sys:String x:Key="NagiCoreTextFriends">Friends</sys:String>
     <sys:String x:Key="NagiCoreTextFriendSendsAMessage">Friend sends a message</sys:String>
-    <sys:String x:Key="NagiCoreTextFriendSendsAMessageDescription">A pop-up with the start of a Steam friend's message; L3 replies.</sys:String>
+    <sys:String x:Key="NagiCoreTextFriendSendsAMessageDescription">Preview a Steam friend's message in a pop-up with an option to reply.</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsSince0">Friends since {0}</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsStatusesAreHiddenWhileYouAre0">Friends' statuses are hidden while you are {0}</sys:String>
     <sys:String x:Key="NagiCoreTextFriendStartsAGame">Friend starts a game</sys:String>
@@ -294,7 +294,7 @@
     <sys:String x:Key="NagiCoreTextInstallGameActivityForPlaySessionsAndPlayniteAchievementsForAchievementsToSee">Install GameActivity for play sessions and Playnite Achievements for achievements to see this game's days here.</sys:String>
     <sys:String x:Key="NagiCoreTextInstallGameActivityToSeeYourSessionHistory">Install GameActivity to see your session history.</sys:String>
     <sys:String x:Key="NagiCoreTextInterfaceSounds">Interface sounds</sys:String>
-    <sys:String x:Key="NagiCoreTextInterfaceSoundsDescription">A soft sound for every move, A and B.</sys:String>
+    <sys:String x:Key="NagiCoreTextInterfaceSoundsDescription">Play a soft sound when moving, selecting or going back.</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusic">Game music</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicDescription">Play a game's song when you highlight it on Home or Library. Requires UniPlaySong.</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicVolume">Game music volume</sys:String>
@@ -484,7 +484,7 @@
     <sys:String x:Key="NagiCoreTextOverwhelminglyPositive">Overwhelmingly positive</sys:String>
     <sys:String x:Key="NagiCoreTextPalette">Palette</sys:String>
     <sys:String x:Key="NagiCoreTextPaletteAccentCorners">Palette, accent, corners</sys:String>
-    <sys:String x:Key="NagiCoreTextPaletteDescription">The colours of every screen. A opens Themes.</sys:String>
+    <sys:String x:Key="NagiCoreTextPaletteDescription">Open Themes to preview the colours used across screens.</sys:String>
     <sys:String x:Key="NagiCoreTextPaste">Paste</sys:String>
     <sys:String x:Key="NagiCoreTextPastEveryTime">Past every time</sys:String>
     <sys:String x:Key="NagiCoreTextPause">Pause</sys:String>
@@ -812,9 +812,9 @@
     <sys:String x:Key="NagiCoreTextYesterday">Yesterday</sys:String>
     <sys:String x:Key="NagiCoreTextYesterday0">Yesterday {0}</sys:String>
     <sys:String x:Key="NagiCoreTextYesterday2">yesterday</sys:String>
-    <sys:String x:Key="NagiCoreTextYou0H">You: {0} h</sys:String>
-    <sys:String x:Key="NagiCoreTextYou0HPast1">You: {0} h · past {1}</sys:String>
     <sys:String x:Key="NagiCoreTextYouHavePlayedEveryGame">You have played every game</sys:String>
+    <sys:String x:Key="NagiCoreTextYouPlayed0">You: {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextYouPlayed0Past1">You: {0} · past {1}</sys:String>
     <sys:String x:Key="NagiCoreTextYourFreeAPIKeyFromGgDealsSettingsAPIItStaysOn">Your free API key from gg.deals (Settings &gt; API). It stays on this PC, sealed for your Windows account.</sys:String>
     <sys:String x:Key="NagiCoreTextYourFreeAPIKeyFromIsthereanydealComSettingsAPIItStaysOn">Your free API key from isthereanydeal.com (Settings &gt; API). It stays on this PC, sealed for your Windows account.</sys:String>
     <sys:String x:Key="NagiCoreTextYourFreeAPIKeyFromSteamgriddbComPreferencesAPIItStaysOn">Your free API key from steamgriddb.com (Preferences &gt; API). It stays on this PC, sealed for your Windows account.</sys:String>

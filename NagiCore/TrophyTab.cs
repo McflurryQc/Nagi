@@ -133,7 +133,6 @@ namespace Nagi.Core
         public const string ListName = "NagiGamePageTrophyList";
         private const int PageSize = 24;
         private const double RowRoom = 8;
-        private const double FadeRoom = 64;
 
         private readonly TrophyPictures icons;
         private readonly HashSet<string> revealed = new HashSet<string>();
@@ -464,7 +463,7 @@ namespace Nagi.Core
             {
                 var list = VisualTree.Named<ItemsControl>(details, listName);
                 if (list?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement item)
-                    item.BringIntoView(new Rect(-RowRoom, -RowRoom, item.ActualWidth + 2 * RowRoom, item.ActualHeight + 2 * RowRoom + (Standalone ? FadeRoom : 0)));
+                    item.BringIntoView(new Rect(-RowRoom, -RowRoom, item.ActualWidth + 2 * RowRoom, item.ActualHeight + 2 * RowRoom));
             }), DispatcherPriority.Loaded);
         }
 

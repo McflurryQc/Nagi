@@ -56,27 +56,30 @@
                         </Grid.RowDefinitions>
 
                         <Grid x:Name="NagiCardBackdrop" Grid.ColumnSpan="3" Grid.RowSpan="4" Background="{DynamicResource NagiBackgroundBrush}">
-                            <Border Opacity="0.35">
-                                <Border.Background>
-                                    <RadialGradientBrush Center="0.6,0.35" GradientOrigin="0.6,0.35" RadiusX="0.8" RadiusY="0.9">
-                                        <GradientStop Color="{DynamicResource NagiAccentColor}" Offset="0" />
-                                        <GradientStop Color="{DynamicResource NagiBackgroundColor}" Offset="1" />
-                                    </RadialGradientBrush>
-                                </Border.Background>
-                            </Border>
                             <!-- FadeImage is a UserControl that keeps its own name, so Nagi Core zooms this Grid. -->
                             <Grid x:Name="NagiRunningArt">
                                 <FadeImage Stretch="UniformToFill" Source="{Binding Game.DisplayBackgroundImageObject}" />
                             </Grid>
-                            <Border Background="{DynamicResource NagiScrimSoftBrush}" IsHitTestVisible="False" />
-                            <Border IsHitTestVisible="False">
-                                <Border.Background>
-                                    <RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.6" RadiusY="0.6">
-                                        <GradientStop Color="{DynamicResource NagiScrimSoftColor}" Offset="0" />
-                                        <GradientStop Color="Transparent" Offset="1" />
-                                    </RadialGradientBrush>
-                                </Border.Background>
-                            </Border>
+                            <Grid IsHitTestVisible="False">
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Game.DisplayBackgroundImageObject, FallbackValue={x:Null}}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
+                                <Border Background="{DynamicResource NagiScrimSoftBrush}" />
+                                <Border>
+                                    <Border.Background>
+                                        <RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.6" RadiusY="0.6">
+                                            <GradientStop Color="{DynamicResource NagiScrimSoftColor}" Offset="0" />
+                                            <GradientStop Color="Transparent" Offset="1" />
+                                        </RadialGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                            </Grid>
                         </Grid>
 
                         <Image x:Name="PART_ImageCover" Visibility="Collapsed" />

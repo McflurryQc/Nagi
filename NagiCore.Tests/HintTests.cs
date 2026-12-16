@@ -162,6 +162,17 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
+        [InlineData("NagiCoreTextPlay", "Play")]
+        [InlineData("NagiCoreTextInstall", "Install")]
+        [InlineData("NagiCoreTextResume", "Resume")]
+        public void LibraryEnterHintNamesTheGameAction(string action, string expected)
+        {
+            var keyboard = HintSets.For(HintPlace.Library, null, action: action);
+            Assert.Equal(expected, keyboard.First().Label);
+            Assert.Equal("Open", HintSets.For(HintPlace.Library, ButtonStyle.Xbox, action: action).First().Label);
+        }
+
+        [Theory]
         [InlineData(HintPlace.Library, MotionStyle.Fluid, 0.5)]
         [InlineData(HintPlace.LibraryEmpty, MotionStyle.Reduced, 1.0)]
         public void HoldProgressOnlyAffectsTheLibraryViewHint(HintPlace place, MotionStyle motion, double visibleFraction)

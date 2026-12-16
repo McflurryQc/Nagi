@@ -278,7 +278,6 @@ namespace Nagi.Core
         private const int IconDecodeWidth = 128;
         private const int CoverDecodeWidth = 160;
         private const double RowRoom = 8;
-        private const double FadeRoom = 64;
 
         // Kept until Playnite closes.
         private static TrophyGameOrder order;
@@ -685,8 +684,7 @@ namespace Nagi.Core
                     row = list.ItemContainerGenerator.ContainerFromIndex(index) as FrameworkElement;
                 }
 
-                // Keep the focused row above the list's bottom fade.
-                row?.BringIntoView(new Rect(-RowRoom, -RowRoom, row.ActualWidth + 2 * RowRoom, row.ActualHeight + RowRoom + FadeRoom));
+                row?.BringIntoView(new Rect(-RowRoom, -RowRoom, row.ActualWidth + 2 * RowRoom, row.ActualHeight + 2 * RowRoom));
             }), DispatcherPriority.Loaded);
         }
 

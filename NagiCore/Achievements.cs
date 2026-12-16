@@ -34,9 +34,14 @@ namespace Nagi.Core
 
         public double Fraction { get; }
 
+        public int Percent => CompletionPercent(Unlocked, Total);
+
         public bool IsComplete => Total > 0 && Unlocked >= Total;
 
         public DoubleCollection RingDash { get; }
+
+        internal static int CompletionPercent(int unlocked, int total) =>
+            total > 0 ? (int)(100L * Math.Min(unlocked, total) / total) : 0;
 
         public static DoubleCollection DashFor(double fraction, double size = RingSize, double thickness = RingThickness)
         {
@@ -98,7 +103,7 @@ namespace Nagi.Core
         public DateTime? LastUnlock { get; }
         public bool Platinum { get; }
 
-        public int Share => Total > 0 ? (int)Math.Floor(100.0 * Unlocked / Total) : 0;
+        public int Share => TrophyCount.CompletionPercent(Unlocked, Total);
 
         public TrophyCount Count => new TrophyCount(Unlocked, Total);
 

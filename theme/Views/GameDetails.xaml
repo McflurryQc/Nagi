@@ -41,16 +41,24 @@
         <Setter Property="Foreground" Value="{DynamicResource NagiMutedInkBrush}" />
     </Style>
 
+    <Style x:Key="NagiDescriptionText" TargetType="HtmlTextView">
+        <Setter Property="HtmlFontSize" Value="{DynamicResource NagiTextBody}" />
+        <Setter Property="HtmlFontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="HtmlForeground" Value="{DynamicResource NagiInkColor}" />
+        <Setter Property="LinkForeground" Value="{DynamicResource NagiAccentColor}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    </Style>
+
     <DataTemplate x:Key="NagiGamePageFactTemplate">
         <Grid Margin="0,0,0,8">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="132" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="AboutFactLabel" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiGameArtMutedInkBrush}"
-                       VerticalAlignment="Top" Margin="0,4,0,0" />
-            <TextBlock Grid.Column="1" Text="{Binding Value}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiGameArtInkBrush}" TextWrapping="Wrap"
-                       TextTrimming="CharacterEllipsis" MaxHeight="48" />
+                       VerticalAlignment="Top" Margin="0,4,16,0" MaxWidth="192" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="1" Text="{Binding Value}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiGameArtInkBrush}" TextWrapping="Wrap" />
         </Grid>
     </DataTemplate>
 
@@ -76,7 +84,7 @@
                             <RowDefinition Height="*" />
                             <RowDefinition Height="330" />
                             <RowDefinition Height="76" />
-                            <RowDefinition Height="80" />
+                            <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
                         </Grid.RowDefinitions>
 
                         <Grid x:Name="NagiCardBackdrop" Grid.ColumnSpan="3" Grid.RowSpan="5" IsHitTestVisible="False">
@@ -155,14 +163,25 @@
                                 <RowDefinition Height="124" />
                                 <RowDefinition Height="366" />
                                 <RowDefinition Height="*" />
-                                <RowDefinition Height="80" />
+                                <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
                             </Grid.RowDefinitions>
 
                             <Grid Grid.ColumnSpan="3" Height="64" VerticalAlignment="Top" Margin="{DynamicResource NagiTopBarMargin}">
-                                <Border Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="24,0" HorizontalAlignment="Left">
-                                    <TextBlock Text="{Binding BackLabel, StringFormat='‹ {0}'}"
-                                               Style="{DynamicResource NagiBodyText}" VerticalAlignment="Center" />
-                                </Border>
+                                <Button x:Name="NagiGamePageBack" Height="60" Padding="24,0" HorizontalAlignment="Left" Focusable="False"
+                                        AutomationProperties.Name="{DynamicResource LOCBackLabel}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Pill" Style="{DynamicResource NagiGlassStyle}" CornerRadius="30" Padding="{TemplateBinding Padding}">
+                                                <TextBlock Text="{Binding BackLabel, StringFormat='‹ {0}'}" Style="{DynamicResource NagiBodyText}" VerticalAlignment="Center" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource NagiFocusBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" IsHitTestVisible="False">
                                     <Button Tag="{DynamicResource NagiLive}" Style="{DynamicResource NagiStatusPillStyle}" Focusable="False" Margin="0,0,8,0"
                                             Visibility="{Binding Tag.FriendsPillVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}">
@@ -241,14 +260,11 @@
                                 </StackPanel>
                                 <StackPanel x:Name="NagiInfoFacts" DockPanel.Dock="Top">
                                     <TextBlock Text="{Binding Info.Meta}" Style="{DynamicResource NagiBodyText}"
-                                               Foreground="{DynamicResource NagiGameArtMutedInkBrush}" Margin="0,8,0,0" />
+                                               Foreground="{DynamicResource NagiGameArtMutedInkBrush}" Margin="{DynamicResource NagiMetadataSpacing}" />
                                     <!-- Nagi Core finds these by name, moves focus between them and runs them. -->
                                     <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                                        <StackPanel.LayoutTransform>
-                                            <ScaleTransform ScaleX="0.875" ScaleY="0.875" />
-                                        </StackPanel.LayoutTransform>
-                                        <Button x:Name="NagiGamePageMain" Style="{DynamicResource NagiMainActionStyle}" Content="{Binding Info.MainAction}" />
-                                        <Button x:Name="NagiGamePageGameMenu" Style="{DynamicResource NagiGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
+                                        <Button x:Name="NagiGamePageMain" Style="{DynamicResource NagiCompactMainActionStyle}" Content="{Binding Info.MainAction}" />
+                                        <Button x:Name="NagiGamePageGameMenu" Style="{DynamicResource NagiCompactGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
                                                 AutomationProperties.Name="{DynamicResource NagiSayGameSettings}">
                                             <Path Data="{DynamicResource NagiIconSettings}" Style="{DynamicResource NagiIconStyle}" />
                                         </Button>
@@ -415,7 +431,7 @@
                                                                 <RotateTransform Angle="-90" />
                                                             </Ellipse.RenderTransform>
                                                         </Ellipse>
-                                                        <TextBlock Text="{Binding Info.Trophies.Fraction, StringFormat={}{0:P0}}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
+                                                        <TextBlock Text="{Binding TrophyPercentText}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
                                                                    VerticalAlignment="Center" HorizontalAlignment="Center" />
                                                     </Grid>
                                                 </Viewbox>
@@ -462,9 +478,9 @@
                                     </UniformGrid>
                                     <StackPanel x:Name="ShotsRow" DataContext="{Binding Screenshots}"
                                                 Visibility="{Binding HasMedia, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
-                                        <TextBlock Text="{Binding Title}" Style="{StaticResource NagiGamePageCardTitleStyle}" />
+                                        <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiSectionHeadingText}" Margin="{DynamicResource NagiHeadingToContentSpacing}" />
                                         <ScrollViewer x:Name="NagiGamePageShots" Focusable="True" FocusVisualStyle="{x:Null}" MinHeight="200"
-                                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="-8,4,-96,0">
+                                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="-8,-8,-96,0">
                                             <StackPanel Orientation="Horizontal" Margin="8">
                                                 <Button x:Name="NagiGamePageTrailer" Style="{DynamicResource NagiTrailerTileStyle}" Margin="0,0,32,0"
                                                         Visibility="{Binding HasTrailer, Converter={StaticResource NagiGamePageShown}}" />
@@ -485,15 +501,23 @@
                                     </StackPanel>
                                 </StackPanel>
 
-                                <!-- About: the description (Playnite's, laid over this column) at the left, the facts at the right. -->
-                                <Grid x:Name="About" Visibility="Collapsed">
-                                    <TextBlock x:Name="NoDescription" Text="{DynamicResource NagiSayNoDescription}" Style="{DynamicResource NagiBodyText}" FontWeight="Regular"
-                                               Foreground="{DynamicResource NagiGameArtMutedInkBrush}" Visibility="Collapsed" />
-                                    <ScrollViewer Width="520" HorizontalAlignment="Right" VerticalScrollBarVisibility="Hidden" Focusable="False">
-                                        <ItemsControl ItemsSource="{Binding AllFacts}" Focusable="False"
+                                <ScrollViewer x:Name="NagiGamePageAboutScroll" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden"
+                                              HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="48" />
+                                            <ColumnDefinition Width="0.45*" MaxWidth="520" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="NoDescription" Text="{DynamicResource NagiSayNoDescription}" Style="{DynamicResource NagiBodyText}" FontWeight="Regular"
+                                                   Foreground="{DynamicResource NagiGameArtMutedInkBrush}" Visibility="Collapsed" />
+                                        <HtmlTextView x:Name="AboutDescription" Style="{StaticResource NagiDescriptionText}" Tag="{DynamicResource NagiFullScreenGameArt}"
+                                                      PartialLoadEnabled="False" VerticalAlignment="Top" TemplatePath="{ThemeFile 'DescriptionView.html'}"
+                                                      HtmlText="{Binding Description}" Visibility="{Binding HasDescription, Converter={StaticResource NagiGamePageShown}}" />
+                                        <ItemsControl Grid.Column="2" Grid.IsSharedSizeScope="True" ItemsSource="{Binding AllFacts}" Focusable="False"
                                                       ItemTemplate="{StaticResource NagiGamePageFactTemplate}" />
-                                    </ScrollViewer>
-                                </Grid>
+                                    </Grid>
+                                </ScrollViewer>
 
                                 <!-- Trophies: the game's ring and grades at the left, its trophies at the right. Nagi Core fills
                                      Trophies (TrophyTabModel) and moves focus into NagiGamePageTrophiesFocus with Down. -->
@@ -545,7 +569,7 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <DockPanel x:Name="TrophyList" Grid.Column="1" Margin="40,0,0,0" Visibility="Collapsed">
+                                    <DockPanel x:Name="TrophyList" Grid.Column="1" Margin="32,0,0,0" Visibility="Collapsed">
                                         <Grid DockPanel.Dock="Top" Margin="0,0,0,8" Panel.ZIndex="5">
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                 <Path Data="{DynamicResource NagiIconArrowUpDown}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiMutedInkBrush}"
@@ -560,7 +584,7 @@
                                         </Grid>
                                         <Border x:Name="NagiGamePageTrophiesFocus" Focusable="True" FocusVisualStyle="{x:Null}" Background="Transparent">
                                             <ScrollViewer Tag="NagiGlassCards" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="-8,-8,-8,0">
-                                                <ItemsControl x:Name="NagiGamePageTrophyList" ItemsSource="{Binding Trophies.Rows}" Focusable="False" Margin="8" ItemTemplate="{DynamicResource NagiAchievementRowTemplate}" />
+                                            <ItemsControl x:Name="NagiGamePageTrophyList" ItemsSource="{Binding Trophies.Rows}" Focusable="False" Margin="{DynamicResource NagiScrollFocusPadding}" ItemTemplate="{DynamicResource NagiAchievementRowTemplate}" />
                                             </ScrollViewer>
                                         </Border>
                                     </DockPanel>
@@ -577,7 +601,7 @@
                                     <Border x:Name="NagiGamePageCapturesFocus" Focusable="True" FocusVisualStyle="{x:Null}" Background="Transparent" Visibility="Collapsed">
                                         <ScrollViewer x:Name="NagiGamePageCapturesScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                                                       Focusable="False" Margin="-8,-8,-8,0">
-                                            <ItemsControl x:Name="NagiGamePageCapturesList" ItemsSource="{Binding Captures.Items}" Focusable="False" Margin="8,8,8,240">
+                                            <ItemsControl x:Name="NagiGamePageCapturesList" ItemsSource="{Binding Captures.Items}" Focusable="False" Margin="{DynamicResource NagiScrollFocusPadding}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
                                                         <UniformGrid Columns="4" VerticalAlignment="Top" />
@@ -610,7 +634,7 @@
                                                                 </Border>
                                                                 <Border x:Name="Ring" Style="{DynamicResource NagiFriendsRingStyle}" />
                                                             </Grid>
-                                                            <TextBlock Text="{Binding DateText}" Style="{DynamicResource NagiLabelText}" Margin="4,10,0,0"
+                                                            <TextBlock Text="{Binding DateText}" Style="{DynamicResource NagiLabelText}" Margin="{DynamicResource NagiMetadataSpacing}"
                                                                        Foreground="{DynamicResource NagiMutedInkBrush}" />
                                                         </StackPanel>
                                                         <DataTemplate.Triggers>
@@ -641,23 +665,15 @@
                                     <TextBlock Text="{Binding Timeline.Note}" Style="{DynamicResource NagiBodyText}" FontWeight="Regular" TextWrapping="Wrap" MaxWidth="900"
                                                HorizontalAlignment="Left" Foreground="{DynamicResource NagiMutedInkBrush}" />
                                     <Border x:Name="NagiGamePageTimelineFocus" Focusable="True" FocusVisualStyle="{x:Null}" Background="Transparent" Visibility="Collapsed">
-                                        <Border.OpacityMask>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                <GradientStop Color="Transparent" Offset="0" />
-                                                <GradientStop Color="Black" Offset="0.04" />
-                                                <GradientStop Color="Black" Offset="0.9" />
-                                                <GradientStop Color="Transparent" Offset="1" />
-                                            </LinearGradientBrush>
-                                        </Border.OpacityMask>
                                         <ScrollViewer Tag="NagiGlassCards" x:Name="NagiGamePageTimelineScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                                                       Focusable="False" Margin="-8,-8,-8,0">
-                                            <StackPanel Margin="8,8,8,240">
+                                            <StackPanel Margin="{DynamicResource NagiScrollFocusPadding}">
                                                 <ItemsControl x:Name="NagiGamePageTimelineList" ItemsSource="{Binding Timeline.Days}" Focusable="False">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
                                                             <StackPanel Margin="0,0,0,16">
                                                                 <Grid>
-                                                                    <Border Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="28,20,28,20">
+                                                                    <Border Style="{DynamicResource NagiGamePageCardStyle}" Margin="0" VerticalAlignment="Stretch">
                                                                         <StackPanel>
                                                                             <DockPanel>
                                                                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -672,8 +688,8 @@
                                                                                     <TextBlock x:Name="Captured" Text="{Binding CapturedText}" Style="{DynamicResource NagiLabelText}"
                                                                                                Foreground="{DynamicResource NagiMutedInkBrush}" />
                                                                                 </StackPanel>
-                                                                                <StackPanel Orientation="Horizontal">
-                                                                                    <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" VerticalAlignment="Center" />
+                                                                                <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                                                                                    <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" VerticalAlignment="Center" />
                                                                                     <Border x:Name="Milestone" CornerRadius="{DynamicResource NagiPillRadius}" Padding="12,4,12,4" Margin="16,0,0,0" VerticalAlignment="Center"
                                                                                             BorderBrush="{DynamicResource NagiAccentBrush}" BorderThickness="2">
                                                                                         <TextBlock Text="{Binding Milestone, Converter={StaticResource StringToUpperCaseConverter}}" Style="{DynamicResource NagiCaptionText}"
@@ -841,6 +857,7 @@
                                                                     <Setter TargetName="FocusedTrophy" Property="Visibility" Value="Visible" />
                                                                     <Setter TargetName="FocusedCapture" Property="Visibility" Value="Visible" />
                                                                     <Setter TargetName="DayRing" Property="Opacity" Value="0.4" />
+                                                                    <Setter TargetName="DayRing" Property="BorderThickness" Value="2" />
                                                                 </MultiDataTrigger>
                                                                 <DataTrigger Binding="{Binding Focused}" Value="{x:Null}">
                                                                     <Setter TargetName="FocusedTrophy" Property="Visibility" Value="Collapsed" />
@@ -876,35 +893,13 @@
 
                         <ScrollViewer x:Name="PART_ScrollHtmlDescription" Grid.Row="2" Grid.Column="1"
                                       VerticalScrollBarVisibility="Hidden" Focusable="False">
-                            <Grid>
-                                <Grid.Resources>
-                                    <Style TargetType="HtmlTextView">
-                                        <Setter Property="HtmlFontSize" Value="{DynamicResource NagiTextBody}" />
-                                        <Setter Property="HtmlFontFamily" Value="{DynamicResource NagiFont}" />
-                                        <Setter Property="HtmlForeground" Value="{DynamicResource NagiInkColor}" />
-                                        <Setter Property="LinkForeground" Value="{DynamicResource NagiAccentColor}" />
-                                        <Setter Property="Focusable" Value="False" />
-                                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                                    </Style>
-                                </Grid.Resources>
-                                <HtmlTextView x:Name="PART_HtmlDescription" />
-                                <HtmlTextView x:Name="AboutDescription" Tag="{DynamicResource NagiFullScreenGameArt}" Visibility="Collapsed" PartialLoadEnabled="False"
-                                              TemplatePath="{ThemeFile 'DescriptionView.html'}" HtmlText="{Binding DataContext.Description, ElementName=NagiGamePage}" />
-                            </Grid>
+                            <HtmlTextView x:Name="PART_HtmlDescription" Style="{StaticResource NagiDescriptionText}" />
                         </ScrollViewer>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger SourceName="NagiGamePage" Property="Visibility" Value="Visible">
-                            <Setter TargetName="PART_ScrollHtmlDescription" Property="Grid.Row" Value="0" />
-                            <Setter TargetName="PART_ScrollHtmlDescription" Property="Grid.Column" Value="0" />
-                            <Setter TargetName="PART_ScrollHtmlDescription" Property="Grid.ColumnSpan" Value="3" />
-                            <Setter TargetName="PART_ScrollHtmlDescription" Property="Margin" Value="{DynamicResource NagiGamePageDescriptionMargin}" />
-                            <Setter TargetName="PART_ScrollHtmlDescription" Property="Grid.RowSpan" Value="5" />
-                            <Setter TargetName="PART_ScrollHtmlDescription" Property="Visibility"
-                                    Value="{Binding DataContext.IsAbout, ElementName=NagiGamePage, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}" />
+                            <Setter TargetName="PART_ScrollHtmlDescription" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="PART_HtmlDescription" Property="DataContext" Value="{x:Null}" />
-                            <Setter TargetName="PART_HtmlDescription" Property="Visibility" Value="Collapsed" />
-                            <Setter TargetName="AboutDescription" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <DataTrigger Binding="{Binding DataContext, ElementName=NagiGamePage}" Value="{x:Null}">
                             <Setter TargetName="NagiGamePage" Property="Opacity" Value="0" />
@@ -956,7 +951,7 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.IsAbout, ElementName=NagiGamePage}" Value="True">
                             <Setter TargetName="Overview" Property="Visibility" Value="Collapsed" />
-                            <Setter TargetName="About" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="NagiGamePageAboutScroll" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.IsTrophies, ElementName=NagiGamePage}" Value="True">
                             <Setter TargetName="Overview" Property="Visibility" Value="Collapsed" />
