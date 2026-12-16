@@ -527,6 +527,7 @@
     <Thickness x:Key="NagiDenseRowPadding">16,0</Thickness>
 
     <CornerRadius x:Key="NagiCornerRadius">18</CornerRadius>
+    <CornerRadius x:Key="NagiThemeFocusRingRadius">24</CornerRadius>
     <CornerRadius x:Key="NagiCornerRadiusInner">10</CornerRadius>
     <sys:Double x:Key="NagiCornerSize">18</sys:Double>
     <!-- WPF turns a radius above half the height into an ellipse, so a pill's radius is half its own height. -->
