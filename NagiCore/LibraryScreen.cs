@@ -297,6 +297,16 @@ namespace Nagi.Core
             : InRail ? HintPlace.LibraryRail
             : list.Items.Count > 0 ? HintPlace.Library : HintPlace.LibraryEmpty;
 
+        internal string KeyboardHintAction
+        {
+            get
+            {
+                if (!(LibraryFocus.IdOf(list?.SelectedItem) is Guid id)) return null;
+                var game = api.Database.Games.Get(id);
+                return game == null ? null : HomeActions.MainLabelKey(game.IsRunning || game.IsLaunching, game.IsInstalled);
+            }
+        }
+
         // Nagi owns input in the sort list and letter rail. In the grid, Playnite keeps the bindings Nagi leaves unhandled.
         public bool Handle(NagiInput input)
         {

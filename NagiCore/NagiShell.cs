@@ -525,7 +525,11 @@ namespace Nagi.Core
             else if (Current == NagiScreen.Store && store != null) hints.Show(store.HintPlace, false, store.HintAction);
             else if (Current == NagiScreen.Activity) hints.Show(playnite?.CanOpenDetails == true && activity?.CanOpenFocusedGame == true
                 ? HintPlace.Activity : HintPlace.ActivityEmpty);
-            else hints.Show(library.HintPlace);
+            else
+            {
+                var place = library.HintPlace;
+                hints.Show(place, nextAction: place == HintPlace.Library ? library.KeyboardHintAction : null);
+            }
         }
 
         // Playnite's game menu is a window of its own and while it is up every button goes to Playnite; so do they while
