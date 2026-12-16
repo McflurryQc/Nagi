@@ -159,10 +159,21 @@
                             </Grid.RowDefinitions>
 
                             <Grid Grid.ColumnSpan="3" Height="64" VerticalAlignment="Top" Margin="{DynamicResource NagiTopBarMargin}">
-                                <Border Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="24,0" HorizontalAlignment="Left">
-                                    <TextBlock Text="{Binding BackLabel, StringFormat='‹ {0}'}"
-                                               Style="{DynamicResource NagiBodyText}" VerticalAlignment="Center" />
-                                </Border>
+                                <Button x:Name="NagiGamePageBack" Height="60" Padding="24,0" HorizontalAlignment="Left" Focusable="False"
+                                        AutomationProperties.Name="{DynamicResource LOCBackLabel}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Pill" Style="{DynamicResource NagiGlassStyle}" CornerRadius="30" Padding="{TemplateBinding Padding}">
+                                                <TextBlock Text="{Binding BackLabel, StringFormat='‹ {0}'}" Style="{DynamicResource NagiBodyText}" VerticalAlignment="Center" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource NagiFocusBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" IsHitTestVisible="False">
                                     <Button Tag="{DynamicResource NagiLive}" Style="{DynamicResource NagiStatusPillStyle}" Focusable="False" Margin="0,0,8,0"
                                             Visibility="{Binding Tag.FriendsPillVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}">

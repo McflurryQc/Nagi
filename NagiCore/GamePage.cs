@@ -191,6 +191,7 @@ namespace Nagi.Core
         public const string ShotsName = "NagiGamePageShots";
         private const string MainName = "NagiGamePageMain";
         private const string TabsName = "NagiGamePageTabs";
+        private const string BackName = "NagiGamePageBack";
         private const string MediaRowName = "ShotsRow";
         private const string TrailerName = "NagiGamePageTrailer";
         private const string GameMenuName = "NagiGamePageGameMenu";
@@ -989,6 +990,12 @@ namespace Nagi.Core
         private void OnClicked(object sender, RoutedEventArgs e)
         {
             if (!(e.OriginalSource is FrameworkElement element)) return;
+            if (element.Name == BackName)
+            {
+                e.Handled = true;
+                if (InFront && !MediaOpen) playnite.CloseDetails();
+                return;
+            }
             if (element.Name == TrailerName && model?.Tab == GamePageTab.Overview && model.Screenshots.HasTrailer)
             {
                 model.Screenshots.FocusTrailer();
