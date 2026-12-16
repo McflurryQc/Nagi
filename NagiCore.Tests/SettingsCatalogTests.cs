@@ -61,6 +61,70 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void GameMusicLocationSwitchesAreOrderedIndependentAndResettable()
+        {
+            var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Sound").Rows;
+            Assert.Equal(new[] { "Game music", "Play on Home", "Play in Library", "Play in Game Information", "Game music volume" },
+                rows.Skip(2).Select(row => row.Key));
+            var switches = rows.Skip(3).Take(3).ToArray();
+            var settings = new NagiSettings { GameMusicVolume = 0 };
+            var defaults = new object[] { true, true, false };
+
+            Assert.Equal(defaults, switches.Select(row => row.DefaultValue));
+            foreach (var row in switches)
+            {
+                Assert.Equal(RowKind.Switch, row.Kind);
+                row.Refresh(settings);
+                row.Write(settings, row.Activated());
+                row.Refresh(settings);
+                Assert.True(row.IsChanged);
+                Assert.Equal(!(bool)row.DefaultValue, row.ValueIn(settings));
+                Assert.All(switches.Where(other => other != row), other => Assert.Equal(other.DefaultValue, other.ValueIn(settings)));
+
+                row.Write(settings, row.DefaultValue);
+                row.Refresh(settings);
+                Assert.False(row.IsChanged);
+                Assert.Equal(row.DefaultValue, row.ValueIn(settings));
+            }
+        }
+
+        [Fact]
+        public void GameMusicLocationSwitchesKeepTheirValuesWhenTheMasterSwitchIsOff()
+        {
+            var rows = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Sound").Rows;
+            var locations = rows.Skip(3).Take(3).ToArray();
+            var settings = new NagiSettings
+            {
+                GameMusic = false,
+                GameMusicOnHome = false,
+                GameMusicInGameInformation = true
+            };
+            var saved = locations.Select(row => row.ValueIn(settings)).ToArray();
+
+            foreach (var row in locations)
+            {
+                row.Refresh(settings);
+                Assert.False(row.IsEnabled);
+                Assert.Equal(row.Value, row.Activated());
+                Assert.Equal(row.Value, row.Stepped(-1));
+                Assert.Equal(row.Value, row.Stepped(1));
+                row.Write(settings, !(bool)row.Value);
+                row.Write(settings, row.DefaultValue);
+            }
+            Assert.Equal(saved, locations.Select(row => row.ValueIn(settings)));
+            rows.Last().Refresh(settings);
+            Assert.True(rows.Last().IsEnabled);
+
+            settings.GameMusic = true;
+            foreach (var row in locations)
+            {
+                row.Refresh(settings);
+                Assert.True(row.IsEnabled);
+            }
+            Assert.Equal(saved, locations.Select(row => row.Value));
+        }
+
+        [Fact]
         public void SteamProfileSwitchesStartOffAndWorkIndependently()
         {
             var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Friends").Rows;

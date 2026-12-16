@@ -11,6 +11,25 @@ using Playnite.SDK.Models;
 
 namespace Nagi.Core
 {
+    [Flags]
+    internal enum GameMusicLocation { None = 0, Home = 1, Library = 2, GameInformation = 4 }
+
+    internal enum GameMusicAction { Silence, Keep, Play }
+
+    internal readonly struct GameMusicTarget
+    {
+        public GameMusicTarget(GameMusicLocation location, Guid game, bool opening = false)
+        {
+            Location = location;
+            Game = game;
+            Opening = opening;
+        }
+
+        public GameMusicLocation Location { get; }
+        public Guid Game { get; }
+        public bool Opening { get; }
+    }
+
     internal sealed class HoverMusic : IDisposable
     {
         private readonly IPlayniteAPI api;
@@ -21,8 +40,7 @@ namespace Nagi.Core
         private readonly Stopwatch clock = Stopwatch.StartNew();
         private InputRouter input;
         private Window window;
-        private Func<DependencyObject, Guid?> coverAt;
-        private bool previewsEnabled;
+        private Func<DependencyObject, GameMusicTarget?> musicTargetAt;
         private int? musicVolume;
         private bool gameActive;
         private bool usingMouse;
@@ -45,10 +63,11 @@ namespace Nagi.Core
             return songs == null ? null : new HoverMusic(api, songs, dispatcher);
         }
 
-        public void Attach(Window mainWindow, InputRouter router, Func<DependencyObject, Guid?> findCover)
+        public void Attach(Window mainWindow, InputRouter router,
+            Func<DependencyObject, GameMusicTarget?> findTarget)
         {
             window = mainWindow;
-            coverAt = findCover;
+            musicTargetAt = findTarget;
             window.PreviewMouseMove += MouseMoved;
             window.PreviewKeyDown += KeyPressed;
             window.Deactivated += Deactivated;
@@ -59,14 +78,16 @@ namespace Nagi.Core
 
         public void Apply(NagiSettings settings)
         {
-            var enabled = settings.GameMusic && settings.GameMusicVolume > 0;
+            var wasEnabled = selection.Enabled;
+            var locationsChanged = selection.Apply(settings);
             var volume = settings.GameMusicVolume;
-            if (enabled == previewsEnabled && volume == musicVolume) return;
+            if (wasEnabled != selection.Enabled || volume != musicVolume)
+            {
+                musicVolume = volume;
+                songs.Apply(selection.Enabled, volume);
+            }
 
-            previewsEnabled = enabled;
-            musicVolume = volume;
-            if (!enabled) Silence();
-            songs.Apply(enabled, volume);
+            if (locationsChanged && window != null) CheckFocus();
         }
 
         private void MouseMoved(object sender, MouseEventArgs args)
@@ -115,17 +136,17 @@ namespace Nagi.Core
         {
             var element = (usingMouse && Mouse.OverrideCursor != Cursors.None
                 ? Mouse.DirectlyOver : Keyboard.FocusedElement) as DependencyObject;
-            var cover = previewsEnabled && !gameActive && runningGames.Count == 0 && element != null ? coverAt(element) : null;
-            if (cover == null)
+            var target = selection.Enabled && !gameActive && runningGames.Count == 0 ? musicTargetAt(element) : null;
+            switch (selection.Update(target, clock.Elapsed))
             {
-                Silence();
-                return;
-            }
-
-            if (selection.Settle(cover.Value, clock.Elapsed))
-            {
-                var game = api.Database.Games.Get(cover.Value);
-                if (game != null) songs.Play(game);
+                case GameMusicAction.Silence:
+                    songs.Silence();
+                    break;
+                case GameMusicAction.Play:
+                    var game = api.Database.Games.Get(target.Value.Game);
+                    if (game != null) songs.Play(game);
+                    else Silence();
+                    break;
             }
         }
 
@@ -150,18 +171,44 @@ namespace Nagi.Core
         private Guid? pending;
         private Guid? played;
         private TimeSpan since;
+        private GameMusicLocation locations;
 
-        public bool Settle(Guid cover, TimeSpan now)
+        public bool Enabled => locations != GameMusicLocation.None;
+
+        public bool Apply(NagiSettings settings)
         {
-            if (cover != pending)
+            var allowed = GameMusicLocation.None;
+            if (settings.GameMusic && settings.GameMusicVolume > 0)
             {
-                pending = cover;
+                if (settings.GameMusicOnHome) allowed |= GameMusicLocation.Home;
+                if (settings.GameMusicInLibrary) allowed |= GameMusicLocation.Library;
+                if (settings.GameMusicInGameInformation) allowed |= GameMusicLocation.GameInformation;
+            }
+
+            if (locations == allowed) return false;
+            locations = allowed;
+            return true;
+        }
+
+        public GameMusicAction Update(GameMusicTarget? target, TimeSpan now)
+        {
+            if (target == null || (locations & target.Value.Location) == GameMusicLocation.None
+                || (target.Value.Opening && played != target.Value.Game))
+            {
+                Clear();
+                return GameMusicAction.Silence;
+            }
+
+            var game = target.Value.Game;
+            if (game != pending)
+            {
+                pending = game;
                 since = now;
             }
 
-            if (cover == played || now - since < SettleDelay) return false;
-            played = cover;
-            return true;
+            if (game == played || now - since < SettleDelay) return GameMusicAction.Keep;
+            played = game;
+            return GameMusicAction.Play;
         }
 
         public void Clear() => played = pending = null;

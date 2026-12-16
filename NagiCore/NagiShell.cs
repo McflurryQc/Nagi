@@ -599,8 +599,9 @@ namespace Nagi.Core
             && (store?.Page.MediaOpen != true) && gameImagePicker?.IsVisible != true && playnite?.GameMenuPending != true;
 
         // The chat covers the screens but sits under Nagi's menus: it takes buttons only while none of them is open.
-        public bool ChatInFront => NagiInFront && (signIn == null || !signIn.IsOpen) && !profiles.IsOpen && !themes.IsOpen && !settings.IsOpen
-            && !quickMenu.IsOpen;
+        public bool ChatInFront => NagiInFront && MenusClosed;
+
+        private bool MenusClosed => signIn?.IsOpen != true && !profiles.IsOpen && !themes.IsOpen && !settings.IsOpen && !quickMenu.IsOpen;
 
         private bool PlayniteInFront() => window != null && (!window.IsActive || playnite != null && playnite.DetailsOpen && !page.IsOpen);
 
@@ -613,18 +614,27 @@ namespace Nagi.Core
         private bool LibraryInFront() => Current == NagiScreen.Library && ScreenInFront() && ChatInFront
             && !wizardPreferences.IsOpen && !sessionCard.IsOpen && chat?.IsOpen != true && Trailer?.IsOpen != true;
 
-        internal Guid? MusicCoverAt(DependencyObject element)
+        internal GameMusicTarget? MusicTargetAt(DependencyObject element)
         {
-            if (!window.IsEnabled || window.WindowState == WindowState.Minimized || !ScreenInFront() || !ChatInFront
+            if (!window.IsEnabled || window.WindowState == WindowState.Minimized || RunningViewOpen || !MenusClosed
                 || !window.IsActive || live.IntroVisibility != Visibility.Collapsed || wizardPreferences.IsOpen
                 || sessionCard.IsOpen || chat?.IsOpen == true || gameImagePicker?.IsVisible == true || idleOverlay?.IsVisible == true
-                || playnite?.GameMenuPending == true || FilterPresetsPending || Trailer?.IsOpen == true) return null;
-            switch (Current)
+                || playnite?.GameMenuPending == true || FilterPresetsPending || Trailer?.IsOpen == true || page.MediaOpen) return null;
+
+            if (page.DisplayedGameId is Guid game) return new GameMusicTarget(GameMusicLocation.GameInformation, game);
+            if (playnite?.DetailsOpen == true)
             {
-                case NagiScreen.Home: return home.CoverAt(element);
-                case NagiScreen.Library: return library.CoverAt(element);
-                default: return null;
+                if (page.OpeningGameId is Guid openingGame) return new GameMusicTarget(GameMusicLocation.GameInformation, openingGame, opening: true);
+                return null;
             }
+
+            if (element == null) return null;
+            if (Current == NagiScreen.Home && home.CoverAt(element) is Guid homeGame)
+                return new GameMusicTarget(GameMusicLocation.Home, homeGame);
+            if (Current == NagiScreen.Library && library.CoverAt(element) is Guid libraryGame)
+                return new GameMusicTarget(GameMusicLocation.Library, libraryGame);
+
+            return null;
         }
 
         // Playnite focuses its game list as the view closes, even on Home: the screen takes focus back after it.

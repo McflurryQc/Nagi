@@ -10,29 +10,100 @@ namespace Nagi.Core.Tests
         public void OnlyTheCoverThatSettlesStartsMusic()
         {
             var selection = new HoverMusicSelection();
-            var first = Guid.NewGuid();
-            var next = Guid.NewGuid();
+            selection.Apply(new NagiSettings());
+            var first = new GameMusicTarget(GameMusicLocation.Home, Guid.NewGuid());
+            var next = new GameMusicTarget(GameMusicLocation.Home, Guid.NewGuid());
 
-            Assert.False(selection.Settle(first, TimeSpan.Zero));
-            Assert.False(selection.Settle(next, TimeSpan.FromMilliseconds(150)));
-            Assert.False(selection.Settle(next, TimeSpan.FromMilliseconds(300)));
-            Assert.True(selection.Settle(next, TimeSpan.FromMilliseconds(350)));
-            Assert.False(selection.Settle(next, TimeSpan.FromMilliseconds(400)));
+            Assert.Equal(GameMusicAction.Keep, selection.Update(first, TimeSpan.Zero));
+            Assert.Equal(GameMusicAction.Keep, selection.Update(next, TimeSpan.FromMilliseconds(150)));
+            Assert.Equal(GameMusicAction.Keep, selection.Update(next, TimeSpan.FromMilliseconds(300)));
+            Assert.Equal(GameMusicAction.Play, selection.Update(next, TimeSpan.FromMilliseconds(350)));
+            Assert.Equal(GameMusicAction.Keep, selection.Update(next, TimeSpan.FromMilliseconds(400)));
         }
 
         [Fact]
         public void ALaunchOrLeavingTheShelfClearsThePendingSong()
         {
             var selection = new HoverMusicSelection();
-            var cover = Guid.NewGuid();
+            selection.Apply(new NagiSettings());
+            var cover = new GameMusicTarget(GameMusicLocation.Home, Guid.NewGuid());
 
-            Assert.False(selection.Settle(cover, TimeSpan.Zero));
+            Assert.Equal(GameMusicAction.Keep, selection.Update(cover, TimeSpan.Zero));
+            Assert.Equal(GameMusicAction.Silence, selection.Update(null, TimeSpan.FromMilliseconds(100)));
+            Assert.Equal(GameMusicAction.Keep, selection.Update(cover, TimeSpan.FromMilliseconds(500)));
+            Assert.Equal(GameMusicAction.Play, selection.Update(cover, TimeSpan.FromMilliseconds(700)));
             selection.Clear();
-            Assert.False(selection.Settle(cover, TimeSpan.FromMilliseconds(500)));
-            Assert.True(selection.Settle(cover, TimeSpan.FromMilliseconds(700)));
-            selection.Clear();
-            Assert.False(selection.Settle(cover, TimeSpan.FromMilliseconds(800)));
-            Assert.True(selection.Settle(cover, TimeSpan.FromSeconds(1)));
+            Assert.Equal(GameMusicAction.Keep, selection.Update(cover, TimeSpan.FromMilliseconds(800)));
+            Assert.Equal(GameMusicAction.Play, selection.Update(cover, TimeSpan.FromSeconds(1)));
+        }
+
+        [Fact]
+        public void LocationChangesSilencePlayingAndPendingSongsWithoutChangingVolume()
+        {
+            var settings = new NagiSettings();
+            var selection = new HoverMusicSelection();
+            selection.Apply(settings);
+            var game = Guid.NewGuid();
+            var home = new GameMusicTarget(GameMusicLocation.Home, game);
+            var library = new GameMusicTarget(GameMusicLocation.Library, game);
+            var information = new GameMusicTarget(GameMusicLocation.GameInformation, game);
+
+            Assert.Equal(GameMusicAction.Keep, selection.Update(home, TimeSpan.Zero));
+            settings.GameMusicOnHome = false;
+            Assert.True(selection.Apply(settings));
+            Assert.Equal(GameMusicAction.Silence, selection.Update(home, TimeSpan.FromMilliseconds(250)));
+            Assert.Equal(GameMusicAction.Keep, selection.Update(library, TimeSpan.FromMilliseconds(300)));
+            Assert.Equal(GameMusicAction.Play, selection.Update(library, TimeSpan.FromMilliseconds(500)));
+
+            settings.GameMusicInLibrary = false;
+            settings.GameMusicInGameInformation = true;
+            Assert.True(selection.Apply(settings));
+            Assert.Equal(GameMusicAction.Silence, selection.Update(library, TimeSpan.FromMilliseconds(550)));
+            Assert.Equal(GameMusicAction.Keep, selection.Update(information, TimeSpan.FromMilliseconds(600)));
+            Assert.Equal(GameMusicAction.Play, selection.Update(information, TimeSpan.FromMilliseconds(800)));
+        }
+
+        [Theory]
+        [InlineData(false, 50, true)]
+        [InlineData(true, 0, true)]
+        [InlineData(true, 50, false)]
+        public void MasterSwitchZeroVolumeOrNoLocationsSilencesPlayback(bool enabled, int volume, bool locationEnabled)
+        {
+            var selection = new HoverMusicSelection();
+            selection.Apply(new NagiSettings());
+            var cover = new GameMusicTarget(GameMusicLocation.Home, Guid.NewGuid());
+            selection.Update(cover, TimeSpan.Zero);
+            Assert.Equal(GameMusicAction.Play, selection.Update(cover, TimeSpan.FromMilliseconds(200)));
+
+            selection.Apply(new NagiSettings
+            {
+                GameMusic = enabled,
+                GameMusicVolume = volume,
+                GameMusicOnHome = locationEnabled,
+                GameMusicInLibrary = locationEnabled,
+                GameMusicInGameInformation = locationEnabled
+            });
+            Assert.False(selection.Enabled);
+            Assert.Equal(GameMusicAction.Silence, selection.Update(cover, TimeSpan.FromMilliseconds(250)));
+        }
+
+        [Fact]
+        public void AnOpeningPageCanKeepTheSameSongButCannotStartAnotherOne()
+        {
+            var selection = new HoverMusicSelection();
+            selection.Apply(new NagiSettings { GameMusicInGameInformation = true });
+            var game = Guid.NewGuid();
+            var cover = new GameMusicTarget(GameMusicLocation.Home, game);
+            var opening = new GameMusicTarget(GameMusicLocation.GameInformation, game, opening: true);
+            var information = new GameMusicTarget(GameMusicLocation.GameInformation, game);
+
+            Assert.Equal(GameMusicAction.Silence, selection.Update(opening, TimeSpan.Zero));
+            Assert.Equal(GameMusicAction.Keep, selection.Update(cover, TimeSpan.FromMilliseconds(50)));
+            Assert.Equal(GameMusicAction.Play, selection.Update(cover, TimeSpan.FromMilliseconds(250)));
+            Assert.Equal(GameMusicAction.Keep, selection.Update(opening, TimeSpan.FromMilliseconds(300)));
+            Assert.Equal(GameMusicAction.Keep, selection.Update(information, TimeSpan.FromMilliseconds(550)));
+            Assert.Equal(GameMusicAction.Silence,
+                selection.Update(new GameMusicTarget(GameMusicLocation.GameInformation, Guid.NewGuid(), opening: true), TimeSpan.FromMilliseconds(600)));
         }
 
         [Fact]

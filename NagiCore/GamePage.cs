@@ -279,6 +279,8 @@ namespace Nagi.Core
         public event Action FocusMoved;
 
         public bool IsOpen => !closing && details != null && details.IsVisible && model != null;
+        internal Guid? DisplayedGameId => IsOpen ? model.Info.Game.Id : (Guid?)null;
+        internal Guid? OpeningGameId { get; private set; }
         internal bool MediaOpen => IsOpen && (captureViewer.IsOpen || model.Screenshots.ViewerOpen);
 
         public HintPlace HintPlace =>
@@ -428,11 +430,13 @@ namespace Nagi.Core
             }
 
             var ticket = ++opened;
+            OpeningGameId = id;
             var path = game.BackgroundImage;
             var nativeArt = Uri.TryCreate(path, UriKind.Absolute, out var uri) &&
                 (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
             var picture = nativeArt ? null : await ReadArtwork(path);
             if (ticket != opened || !details.IsVisible) return;
+            OpeningGameId = null;
             trophyTab.Start(nextTrophy);
             timelineTab.Start();
             capturesTab.Start(nextCapture);
@@ -613,6 +617,7 @@ namespace Nagi.Core
         {
             opening?.Abort();
             opening = null;
+            OpeningGameId = null;
             entrance?.Abort();
             entrance = null;
             opened++;

@@ -834,6 +834,7 @@
     <Style x:Key="NagiSettingRowStyle" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsEnabled" Value="{Binding IsEnabled, FallbackValue=True}" />
         <Setter Property="Command" Value="{Binding Pick}" />
         <Setter Property="Template">
             <Setter.Value>
@@ -928,6 +929,11 @@
                             <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
                             <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource NagiBackgroundBrush}" />
                         </DataTrigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Fill" Property="Opacity" Value="0.55" />
+                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource NagiBackgroundBrush}" />
+                            <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource NagiMutedInkBrush}" />
+                        </Trigger>
                         <DataTrigger Binding="{Binding IsFocused}" Value="True">
                             <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiInkBrush}" />
                             <Setter TargetName="Fill" Property="TextElement.Foreground" Value="{DynamicResource NagiBackgroundBrush}" />
