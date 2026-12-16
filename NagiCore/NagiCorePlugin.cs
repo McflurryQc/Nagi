@@ -522,7 +522,7 @@ namespace Nagi.Core
                 sounds.Apply(Settings.Current);
                 shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi, trophies));
                 hoverMusic?.Apply(Settings.Current);
-                hoverMusic?.Attach(app.MainWindow, Input, shell.MusicCoverAt);
+                hoverMusic?.Attach(app.MainWindow, Input, shell.MusicTargetAt);
                 if (profilesScreen.OpenFirstSetup())
                 {
                     ResourceWriter.Set(app.Resources, "NagiCheckingAddons", false);

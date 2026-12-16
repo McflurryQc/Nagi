@@ -79,6 +79,9 @@ namespace Nagi.Core
         public bool InterfaceSounds { get; set; } = true;
         public bool StartupSound { get; set; } = true;
         public bool GameMusic { get; set; } = true;
+        public bool GameMusicOnHome { get; set; } = true;
+        public bool GameMusicInLibrary { get; set; } = true;
+        public bool GameMusicInGameInformation { get; set; }
         public int GameMusicVolume { get; set; } = 50;
 
         internal bool UsesSquareArt => SquareTiles || LibrarySquareTiles;

@@ -158,14 +158,14 @@ namespace Nagi.Core
             {
                 if (!inRows) return HintPlace.SettingsGroups;
                 if (CurrentRow.IsAction) return HintPlace.SettingsOpen;
-                if (CurrentRow.IsInfo) return HintPlace.SettingsInfo;
+                if (CurrentRow.IsInfo || !CurrentRow.IsEnabled) return HintPlace.SettingsInfo;
                 if (CurrentRow.IsLink) return HintPlace.SettingsLink;
                 if (CurrentRow.IsEntry) return HintPlace.SettingsEntry;
                 return CurrentRow.IsSwitch ? HintPlace.SettingsSwitch : HintPlace.SettingsValue;
             }
         }
 
-        public bool CanReset => inRows && CurrentRow.IsChanged;
+        public bool CanReset => inRows && CurrentRow.IsEnabled && CurrentRow.IsChanged;
 
         public string HintAction => inRows && CurrentRow.IsEntry ? CurrentRow.ActionLabel?.Invoke() : null;
 
@@ -318,8 +318,19 @@ namespace Nagi.Core
 
         private void Move(int by)
         {
-            if (inRows) rowIndex = Math.Max(0, Math.Min(CurrentGroup.Rows.Count - 1, rowIndex + by));
-            else SelectGroup(groupIndex + by);
+            if (!inRows)
+            {
+                SelectGroup(groupIndex + by);
+                return;
+            }
+
+            var rows = CurrentGroup.Rows;
+            for (var next = rowIndex + by; next >= 0 && next < rows.Count; next += by)
+            {
+                if (!rows[next].IsEnabled) continue;
+                rowIndex = next;
+                break;
+            }
         }
 
         private void SelectGroup(int wanted)
@@ -368,7 +379,7 @@ namespace Nagi.Core
 
         private void PickRow(int groupAt, int rowAt, int step = 0)
         {
-            if (!IsOpen || rowAt < 0) return;
+            if (!IsOpen || rowAt < 0 || !groups[groupAt].Rows[rowAt].IsEnabled) return;
             devicePage = null;
             groupIndex = groupAt;
             rowIndex = rowAt;
