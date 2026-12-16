@@ -147,7 +147,7 @@ namespace Nagi.Core
             glyph.ContentTemplate = null;
             glyph.SetResourceReference(FrameworkElement.StyleProperty, "NagiKeyCapStyle");
             glyph.SetResourceReference(ContentControl.ContentProperty, "NagiKeyKeyboardPaste");
-            hint.SetResourceReference(UIElement.VisibilityProperty, "NagiButtonHintsVisibility");
+            hint.SetResourceReference(UIElement.VisibilityProperty, "NagiFooterHintsVisibility");
             hint.Children.Add(glyph);
             hint.Children.Add(label);
             panel.Children.Add(hint);

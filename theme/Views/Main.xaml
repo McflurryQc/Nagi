@@ -261,7 +261,7 @@
                     </Canvas>
                 </Grid>
             </DockPanel>
-            <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Bottom" HorizontalAlignment="Right"
+            <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom" HorizontalAlignment="Right"
                           Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{DynamicResource NagiHintsPanel}" ItemTemplate="{DynamicResource NagiHintTemplate}" />
 
         </Grid>
@@ -364,7 +364,6 @@
     </DataTemplate>
 
     <Style x:Key="NagiSectionKeyStyle" TargetType="TextBlock">
-        <Setter Property="Visibility" Value="{DynamicResource NagiButtonHintsVisibility}" />
         <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
         <Setter Property="FontSize" Value="{DynamicResource NagiTextCaption}" />
         <Setter Property="FontWeight" Value="ExtraBold" />
@@ -701,7 +700,7 @@
                         <Border x:Name="Fill" CornerRadius="32" Padding="{TemplateBinding Padding}" Background="{DynamicResource NagiInkBrush}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Border x:Name="ActionBadge" MinWidth="38" Height="38" CornerRadius="19" Padding="8,0" Background="{DynamicResource NagiBackgroundBrush}"
-                                        Margin="0,0,16,0" Visibility="{DynamicResource NagiButtonHintsVisibility}">
+                                        Margin="0,0,16,0" Visibility="{DynamicResource NagiActionBadgeVisibility}">
                                     <TextBlock Text="{DynamicResource NagiKeyA}" FontFamily="{DynamicResource NagiFont}" FontSize="16"
                                                FontWeight="ExtraBold" Foreground="{DynamicResource NagiInkBrush}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -975,6 +974,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
+                    <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Column="1" Margin="0,64,40,24">
@@ -995,7 +995,7 @@
                     </ItemsControl>
                 </Border>
 
-                <Grid Grid.Row="1" Grid.Column="2" Margin="32,-6,0,96" ClipToBounds="True">
+                <Grid Grid.Row="1" Grid.Column="2" Margin="32,-6,0,16" ClipToBounds="True">
                     <ScrollViewer x:Name="NagiSettingsCategoryRows" Tag="NagiGlassCards" VerticalScrollBarVisibility="Hidden"
                                   HorizontalScrollBarVisibility="Disabled" Focusable="False">
                     <StackPanel x:Name="Rows" Margin="8,8">
@@ -1031,7 +1031,7 @@
                     </ScrollViewer>
                 </Grid>
 
-                <ItemsControl Grid.Row="1" Grid.ColumnSpan="4" ItemsSource="{DynamicResource NagiSettingsHints}" Focusable="False"
+                <ItemsControl Grid.Row="2" Grid.ColumnSpan="4" ItemsSource="{DynamicResource NagiSettingsHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}"
                               HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="{DynamicResource NagiHintsMargin}"
                               ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
             </Grid>
@@ -1514,14 +1514,14 @@
                             Content="{Binding Row.Label}" Command="{Binding Pick}" Tag="{Binding IsFocused}"
                             Focusable="False" IsTabStop="False" HorizontalAlignment="Center" Margin="0,24,0,0" Padding="28,0">
                         <Button.Resources>
-                            <Visibility x:Key="NagiButtonHintsVisibility">Collapsed</Visibility>
+                            <Visibility x:Key="NagiActionBadgeVisibility">Collapsed</Visibility>
                         </Button.Resources>
                     </Button>
                     <TextBlock x:Name="WizardLookProblem" Text="{Binding SetupProblem}" Margin="0,16,0,0" TextWrapping="Wrap"
                                Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiWarningBrush}" />
                 </StackPanel>
 
-                <ItemsControl Grid.Row="1" Grid.ColumnSpan="4" ItemsSource="{DynamicResource NagiThemesHints}" Focusable="False" HorizontalAlignment="Right"
+                <ItemsControl Grid.Row="1" Grid.ColumnSpan="4" ItemsSource="{DynamicResource NagiThemesHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" HorizontalAlignment="Right"
                               VerticalAlignment="Bottom" Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}"
                               ItemTemplate="{StaticResource NagiHintTemplate}" />
             </Grid>
@@ -1931,7 +1931,7 @@
                             <Button Command="{Binding Finish}" Content="{Binding FinishLabel}" Tag="{Binding FinishFocused}"
                                     DockPanel.Dock="Right" Style="{StaticResource NagiMainActionStyle}" Focusable="False" Padding="28,0">
                                 <Button.Resources>
-                                    <Visibility x:Key="NagiButtonHintsVisibility">Collapsed</Visibility>
+                                    <Visibility x:Key="NagiActionBadgeVisibility">Collapsed</Visibility>
                                 </Button.Resources>
                             </Button>
                             <Button Command="{Binding Back}" Content="{DynamicResource NagiSayBack}"
@@ -1940,7 +1940,7 @@
                     </StackPanel>
                 </Border>
             </Viewbox>
-            <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+            <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                           Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
         </Grid>
         <DataTemplate.Triggers>
@@ -1988,7 +1988,7 @@
                         <TextBlock Text="{Binding Name}" Style="{DynamicResource NagiHeadingText}" Foreground="White" TextTrimming="CharacterEllipsis"
                                    Margin="0,0,32,0" />
                     </DockPanel>
-                    <Grid Height="4" Margin="0,16,0,24">
+                    <Grid Height="4" Margin="0,16,0,0">
                         <Rectangle Fill="White" Opacity="0.25" RadiusX="2" RadiusY="2" />
                         <Rectangle Fill="{DynamicResource NagiAccentBrush}" RadiusX="2" RadiusY="2" RenderTransformOrigin="0,0.5">
                             <Rectangle.RenderTransform>
@@ -1997,13 +1997,13 @@
                         </Rectangle>
                     </Grid>
                     <ItemsControl ItemsSource="{Binding Hints}" ItemsPanel="{DynamicResource NagiHintsPanel}" ItemTemplate="{DynamicResource NagiHintTemplate}"
-                                  HorizontalAlignment="Right" Focusable="False" Visibility="{DynamicResource NagiButtonHintsVisibility}" />
+                                  HorizontalAlignment="Right" Focusable="False" Margin="0,24,0,0" Visibility="{DynamicResource NagiFooterHintsVisibility}" />
                 </StackPanel>
             </Grid>
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding FailedVisibility}">
                 <TextBlock Text="{Binding FailedText}" Style="{DynamicResource NagiHeadingText}" Foreground="White" HorizontalAlignment="Center" />
                 <ItemsControl ItemsSource="{Binding Hints}" ItemsPanel="{DynamicResource NagiHintsPanel}" ItemTemplate="{DynamicResource NagiHintTemplate}"
-                              HorizontalAlignment="Center" Focusable="False" Margin="-32,24,0,0" Visibility="{DynamicResource NagiButtonHintsVisibility}" />
+                              HorizontalAlignment="Center" Focusable="False" Margin="-32,24,0,0" />
             </StackPanel>
         </Grid>
     </DataTemplate>
@@ -2278,7 +2278,7 @@
                 </Border>
             </Grid>
 
-            <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+            <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                           Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
         </Grid>
     </DataTemplate>
@@ -2481,7 +2481,7 @@
                         </ItemsControl>
                     </StackPanel>
 
-                    <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiQuickMenuHints}" Focusable="False"
+                    <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiQuickMenuHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}"
                                   HorizontalAlignment="Right" Margin="0,24,0,0"
                                   ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiQuickHintTemplate}" />
                 </Grid>
@@ -2716,7 +2716,7 @@
                 </Grid>
             </StackPanel>
 
-            <ItemsControl Grid.Row="1" Grid.ColumnSpan="2" ItemsSource="{DynamicResource NagiHints}" Focusable="False" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+            <ItemsControl Grid.Row="1" Grid.ColumnSpan="2" ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                           Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
         </Grid>
         <DataTemplate.Triggers>
@@ -2886,11 +2886,11 @@
                     </ItemsControl>
                 </ScrollViewer>
             </DockPanel>
-            <TextBlock Grid.Column="1" x:Name="NagiLibraryEmpty" Text="{Binding EmptyMessage}" Margin="0,372,0,104" HorizontalAlignment="Center"
+            <TextBlock Grid.Column="1" x:Name="NagiLibraryEmpty" Text="{Binding EmptyMessage}" Margin="0,372,0,24" HorizontalAlignment="Center"
                        VerticalAlignment="Center" Style="{DynamicResource NagiBodyText}"
                        Foreground="{DynamicResource NagiMutedInkBrush}" />
             <ItemsControl Grid.Column="2" x:Name="NagiLibraryRail" ItemsSource="{Binding Letters}" Focusable="False" HorizontalAlignment="Right" Width="44"
-                          Margin="0,352,24,112">
+                          Margin="0,352,24,32">
                 <ItemsControl.Template>
                     <ControlTemplate TargetType="ItemsControl">
                         <DockPanel x:Name="Rail">
@@ -3301,7 +3301,7 @@
                     </ScrollViewer>
                 </Grid>
             </DockPanel>
-            <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Bottom" HorizontalAlignment="Right"
+            <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom" HorizontalAlignment="Right"
                           Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
             <ContentPresenter Grid.RowSpan="2" x:Name="Large" Content="{Binding Tab.Detail}" Margin="0,104,0,104"
                               ContentTemplate="{DynamicResource NagiAchievementLargeTemplate}" Visibility="Collapsed" />
@@ -3540,8 +3540,11 @@
                         </Grid>
                     </Grid>
                 </DockPanel>
-                <ItemsControl Grid.Row="1" Visibility="{Binding Visibility, ElementName=Section}" ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Bottom" HorizontalAlignment="Right"
-                              Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
+                <Grid Grid.Row="1" Visibility="{DynamicResource NagiFooterHintsVisibility}">
+                    <ItemsControl Visibility="{Binding Visibility, ElementName=Section}" ItemsSource="{DynamicResource NagiHints}" Focusable="False"
+                                  VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="{DynamicResource NagiHintsMargin}"
+                                  ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
+                </Grid>
                 <ContentPresenter Grid.RowSpan="2" x:Name="AchievementsPage" Content="{Binding Page}" ContentTemplate="{StaticResource NagiAchievementsPageTemplate}" />
             </Grid>
         </Border>
@@ -3769,7 +3772,7 @@
         <Setter Property="Padding" Value="0,8,24,8" />
         <Setter Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
         <Setter Property="Margin" Value="16,0,0,-8" />
-        <Setter Property="Visibility" Value="{DynamicResource NagiButtonHintsVisibility}" />
+        <Setter Property="Visibility" Value="{DynamicResource NagiFooterHintsVisibility}" />
     </Style>
 
     <DataTemplate x:Key="NagiScreenshotViewerTemplate">
@@ -3894,7 +3897,7 @@
                         </Grid>
                     </Grid>
                 </DockPanel>
-                <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Bottom" HorizontalAlignment="Right"
+                <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom" HorizontalAlignment="Right"
                               Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
 
                 <!-- The Store's search (Nagi Core's StoreSearchModel in Search): the text, the results in NagiStoreResults
@@ -3957,7 +3960,7 @@
                             </ItemsControl>
                         </Grid>
                     </DockPanel>
-                    <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Bottom" HorizontalAlignment="Right"
+                    <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom" HorizontalAlignment="Right"
                                   Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
                 </Grid>
 
@@ -4081,7 +4084,7 @@
                                     <Border Height="64" CornerRadius="32" Padding="12,0,36,0" Background="{DynamicResource NagiInkBrush}">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Border MinWidth="38" Height="38" CornerRadius="19" Padding="8,0" Background="{DynamicResource NagiBackgroundBrush}"
-                                                    Margin="0,0,16,0" Visibility="{DynamicResource NagiButtonHintsVisibility}">
+                                                    Margin="0,0,16,0">
                                                 <TextBlock Text="{DynamicResource NagiKeyA}" FontSize="16" FontWeight="ExtraBold" Foreground="{DynamicResource NagiInkBrush}"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Border>
@@ -4114,7 +4117,7 @@
                             </StackPanel>
                         </StackPanel>
                     </DockPanel>
-                    <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Bottom" HorizontalAlignment="Right"
+                    <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom" HorizontalAlignment="Right"
                                   Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
 
                 </Grid>
@@ -4225,7 +4228,7 @@
                         </ScrollViewer>
                         </Border>
                     </DockPanel>
-                    <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Bottom" HorizontalAlignment="Right"
+                    <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom" HorizontalAlignment="Right"
                                   Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
                 </Grid>
             </Grid>
@@ -4560,7 +4563,7 @@
                         </ScrollViewer>
                     </Grid>
                 </DockPanel>
-                <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Bottom" HorizontalAlignment="Right"
+                <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom" HorizontalAlignment="Right"
                               Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
 
                 <!-- A friend's profile over the section. -->
@@ -4658,7 +4661,7 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
-                    <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="{DynamicResource NagiHintsMargin}"
+                    <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="{DynamicResource NagiHintsMargin}"
                                   ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
                 </Grid>
             </Grid>
@@ -4754,7 +4757,7 @@
                                TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource NagiMutedInkBrush}" />
                 </StackPanel>
             </Border>
-            <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="{DynamicResource NagiHintsMargin}"
+            <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="{DynamicResource NagiHintsMargin}"
                           ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
         </Grid>
     </DataTemplate>
@@ -4908,7 +4911,7 @@
                     </StackPanel>
                 </Border>
             </Grid>
-            <ItemsControl Grid.Row="1" Grid.ColumnSpan="3" ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Bottom" Margin="{DynamicResource NagiHintsMargin}"
+            <ItemsControl Grid.Row="1" Grid.ColumnSpan="3" ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom" Margin="{DynamicResource NagiHintsMargin}"
                           HorizontalAlignment="Right" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
         </Grid>
         <DataTemplate.Triggers>
@@ -4950,7 +4953,7 @@
         </Border>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding HasAction}" Value="True">
-                <Setter TargetName="Action" Property="Visibility" Value="{DynamicResource NagiButtonHintsVisibility}" />
+                <Setter TargetName="Action" Property="Visibility" Value="Visible" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Face}" Value="{x:Null}">
                 <Setter TargetName="Face" Property="Visibility" Value="Collapsed" />
@@ -5181,7 +5184,7 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" SharedSizeGroup="NagiTopBarRow" />
                                     <RowDefinition Height="*" />
-                                    <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
+                                    <RowDefinition Height="{DynamicResource NagiLibraryFooterRowHeight}" />
                                 </Grid.RowDefinitions>
                                 <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiLibraryView" Grid.Row="1">
                                 <DockPanel Margin="{DynamicResource NagiLibraryListMargin}">
@@ -5216,8 +5219,8 @@
                                 </Grid>
                                 </Grid>
 
-                                <Grid x:Name="NagiLibraryFilterPanel" Grid.Row="1" Grid.RowSpan="2" Panel.ZIndex="3"
-                                      Visibility="Collapsed" Margin="96,32,96,80" HorizontalAlignment="Left" Width="400">
+                                <Grid x:Name="NagiLibraryFilterPanel" Grid.Row="1" Panel.ZIndex="3"
+                                      Visibility="Collapsed" Margin="96,32,96,0" HorizontalAlignment="Left" Width="400">
                                     <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" />
                                     <Grid Margin="12">
                                         <Filters x:Name="PART_ElemFilters" Focusable="False" />
@@ -5278,18 +5281,18 @@
                                                    Text="{DynamicResource LOCGameListExtraFiltered}" TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
 
-                                    <StackPanel Grid.ColumnSpan="5" HorizontalAlignment="Right" Margin="{DynamicResource NagiHintsMargin}" Orientation="Horizontal" VerticalAlignment="Bottom">
-                                        <StackPanel x:Name="PART_ElemProgressIndicator" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <StackPanel Grid.ColumnSpan="5" HorizontalAlignment="Right" Margin="0,0,96,0" Orientation="Horizontal" VerticalAlignment="Bottom">
+                                        <StackPanel x:Name="PART_ElemProgressIndicator" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,32">
                                             <TextBlock x:Name="PART_TextProgressTooltip"
                                                    Margin="0,0,16,0" Style="{DynamicResource NagiBodyText}" VerticalAlignment="Center" />
                                             <ContentControl Style="{DynamicResource ProgressIndicator}" Focusable="False"
                                                         Height="38" Width="38" VerticalAlignment="Center" />
                                         </StackPanel>
-                                        <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" VerticalAlignment="Bottom"
+                                        <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom" Margin="0,0,0,32"
                                                       ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
                                     </StackPanel>
                                 </Grid>
-                                <ContentControl x:Name="NagiLibraryHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
+                                <ContentControl x:Name="NagiLibraryHost" Grid.RowSpan="2" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
                                                 ContentTemplate="{DynamicResource NagiLibraryTemplate}" />
                             </Grid>
                         </Grid>

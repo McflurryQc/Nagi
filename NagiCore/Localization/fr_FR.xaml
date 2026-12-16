@@ -654,7 +654,7 @@
     <sys:String x:Key="NagiCoreTextShowActivitySection">Afficher l’activité</sys:String>
     <sys:String x:Key="NagiCoreTextShowActivitySectionDescription">Affiche la section Activité dans la barre supérieure.</sys:String>
     <sys:String x:Key="NagiCoreTextShowButtonHint">Afficher les indications de boutons</sys:String>
-    <sys:String x:Key="NagiCoreTextShowButtonHintDescription">Afficher les raccourcis de la manette et du clavier dans Nagi.</sys:String>
+    <sys:String x:Key="NagiCoreTextShowButtonHintDescription">Afficher les raccourcis de la manette et du clavier au bas des écrans.</sys:String>
     <sys:String x:Key="NagiCoreTextShowForGamesLaunchedHere">Afficher pour les jeux lancés ici</sys:String>
     <sys:String x:Key="NagiCoreTextShowFriendsSection">Afficher les amis</sys:String>
     <sys:String x:Key="NagiCoreTextShowFriendsSectionDescription">Affiche la section Amis dans la barre supérieure.</sys:String>
