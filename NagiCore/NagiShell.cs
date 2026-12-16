@@ -776,7 +776,7 @@ namespace Nagi.Core
             if (InTopBar()) return HandleTopBar(input, acts);
             if (input.Action == NagiAction.MoveUp && acts && AtTopOfContent())
             {
-                if (Current != NagiScreen.Library || library.InSortLabel || !library.FocusSortLabel()) FocusTopBar();
+                FocusTopBar();
                 return true;
             }
 
@@ -801,7 +801,7 @@ namespace Nagi.Core
                     MoveInTopBar(1);
                     break;
                 case NagiAction.MoveDown:
-                    if (Current != NagiScreen.Library || !library.FocusSortLabel()) ReturnToContent();
+                    ReturnToContent();
                     break;
                 case NagiAction.Back:
                     ReturnToContent();

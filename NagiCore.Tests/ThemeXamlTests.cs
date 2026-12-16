@@ -291,7 +291,7 @@ namespace Nagi.Core.Tests
                 {
                     "NagiWallpaperLayersTemplate", "NagiBackdropTemplate", "NagiGlassStyle", "NagiHintsPanel",
                     "NagiHintTemplate", "NagiSessionButtonStyle", "NagiMainActionStyle", "NagiCompactActionHeight",
-                    "NagiWizardArtOptionTemplate", "NagiWizardPreferencesTemplate"
+                    "NagiWizardPreferencesTemplate"
                 };
                 var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
                     new XAttribute(XNamespace.Xmlns + "sys", main.GetNamespaceOfPrefix("sys").NamespaceName),

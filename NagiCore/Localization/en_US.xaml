@@ -175,7 +175,7 @@
     <sys:String x:Key="NagiCoreTextDefaultShelf">Default shelf</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultShelfDescription">The shelf Home opens on.</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeader">Hide game header</sys:String>
-    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Hide the selected game's details and artwork and move the filters and covers up.</sys:String>
+    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Hide the selected game’s details, move the filters and covers up, and show its background art full screen.</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSort">Default sort</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSortDescription">The order Library opens in.</sys:String>
     <sys:String x:Key="NagiCoreTextDesktop">Desktop</sys:String>
@@ -857,10 +857,8 @@
     <sys:String x:Key="NagiCoreTextRequiredAddonNotLoaded">In Playnite Desktop, press F9 and check Updates for {0}, or reinstall it.</sys:String>
     <sys:String x:Key="NagiCoreTextChooseYourWallpaper">Choose your wallpaper</sys:String>
     <sys:String x:Key="NagiCoreTextWizardLookSaveFailed">Your choices couldn't be saved. Select a wallpaper to try again.</sys:String>
-    <sys:String x:Key="NagiCoreTextWizardStandardArt">Standard</sys:String>
-    <sys:String x:Key="NagiCoreTextWizardStandardArtDescription">Keep the game artwork beside your game information.</sys:String>
-    <sys:String x:Key="NagiCoreTextWizardFullScreenArt">Full screen</sys:String>
-    <sys:String x:Key="NagiCoreTextWizardFullScreenArtDescription">Let the game artwork fill the screen behind your game information.</sys:String>
+    <sys:String x:Key="NagiCoreTextWizardArtStyle">Game art style</sys:String>
+    <sys:String x:Key="NagiCoreTextWizardFullArt">Full art</sys:String>
     <sys:String x:Key="NagiCoreTextWizardPreferencesSaveFailed">Your settings couldn’t be saved. Choose Finish setup to try again.</sys:String>
     <sys:String x:Key="NagiCoreTextFinishSetup">Finish setup</sys:String>
     <sys:String x:Key="NagiCoreTextHowLongToBeatPurpose">Shows estimated completion times for your games.</sys:String>
