@@ -29,7 +29,7 @@ Requires Windows and Playnite 10 or later.
 - **Personalization** includes local profiles with their own favorites and appearance, live previews for palettes and wallpapers, and an idle screen. Nagi shows controller battery status and can switch button prompts automatically. Edit game artwork through SteamGridDB and preview game music on hover through UniPlaySong.
 - **Vibepollo streaming** adds **Exit stream** to the Quick menu and remembers settings for each Moonlight client. Set a client’s Performance mode, Library cover size, and startup profile.
 
-Nagi is available in English and Québec French.
+Nagi is available in English and French.
 
 ## Screenshots
 
