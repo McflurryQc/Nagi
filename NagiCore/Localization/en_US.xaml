@@ -812,9 +812,9 @@
     <sys:String x:Key="NagiCoreTextYesterday">Yesterday</sys:String>
     <sys:String x:Key="NagiCoreTextYesterday0">Yesterday {0}</sys:String>
     <sys:String x:Key="NagiCoreTextYesterday2">yesterday</sys:String>
-    <sys:String x:Key="NagiCoreTextYou0H">You: {0} h</sys:String>
-    <sys:String x:Key="NagiCoreTextYou0HPast1">You: {0} h · past {1}</sys:String>
     <sys:String x:Key="NagiCoreTextYouHavePlayedEveryGame">You have played every game</sys:String>
+    <sys:String x:Key="NagiCoreTextYouPlayed0">You: {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextYouPlayed0Past1">You: {0} · past {1}</sys:String>
     <sys:String x:Key="NagiCoreTextYourFreeAPIKeyFromGgDealsSettingsAPIItStaysOn">Your free API key from gg.deals (Settings &gt; API). It stays on this PC, sealed for your Windows account.</sys:String>
     <sys:String x:Key="NagiCoreTextYourFreeAPIKeyFromIsthereanydealComSettingsAPIItStaysOn">Your free API key from isthereanydeal.com (Settings &gt; API). It stays on this PC, sealed for your Windows account.</sys:String>
     <sys:String x:Key="NagiCoreTextYourFreeAPIKeyFromSteamgriddbComPreferencesAPIItStaysOn">Your free API key from steamgriddb.com (Preferences &gt; API). It stays on this PC, sealed for your Windows account.</sys:String>
