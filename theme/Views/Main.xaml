@@ -1168,14 +1168,8 @@
                         <Grid Height="112.5" Background="Transparent">
                             <Border x:Name="Thumbnail" Background="{DynamicResource NagiSurfaceBrush}"
                                     CornerRadius="{DynamicResource NagiCornerRadius}" />
-                            <Border x:Name="PaletteSample" CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="Collapsed">
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint="1,0" EndPoint="0,1">
-                                        <GradientStop Color="{DynamicResource NagiAccentColor}" Offset="0" />
-                                        <GradientStop Color="{DynamicResource NagiBackgroundColor}" Offset="0.85" />
-                                    </LinearGradientBrush>
-                                </Border.Background>
-                            </Border>
+                            <Border x:Name="PaletteSample" CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="Collapsed"
+                                    Background="{DynamicResource NagiBackgroundBrush}" BorderBrush="{DynamicResource NagiGlassBorderBrush}" BorderThickness="1" />
                             <Border CornerRadius="{DynamicResource NagiCornerRadius}">
                                 <Border.Background>
                                     <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill" />
@@ -2146,15 +2140,6 @@
     <DataTemplate x:Key="NagiProfilesTemplate">
         <Grid x:Name="NagiProfilesLook" Background="{DynamicResource NagiBackgroundBrush}" TextElement.FontFamily="{DynamicResource NagiFont}"
               TextElement.Foreground="{DynamicResource NagiInkBrush}">
-            <Border IsHitTestVisible="False" Opacity="0.3">
-                <Border.Background>
-                    <RadialGradientBrush Center="0.5,0.4" GradientOrigin="0.5,0.4" RadiusX="0.7" RadiusY="0.6">
-                        <GradientStop Color="{DynamicResource NagiAccentColor}" Offset="0" />
-                        <GradientStop Color="Transparent" Offset="1" />
-                    </RadialGradientBrush>
-                </Border.Background>
-            </Border>
-
             <Grid Visibility="{Binding PickerVisibility}" IsHitTestVisible="False">
                 <Grid>
                     <ContentControl x:Name="NagiProfileBackdropA" Focusable="False" Opacity="0"

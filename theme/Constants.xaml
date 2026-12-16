@@ -33,12 +33,7 @@
     
     <GridLength x:Key="ProgressWindowWidth">640</GridLength>
     
-    <RadialGradientBrush x:Key="MainBackgourndBrush" GradientOrigin="0.5,0.1" Center="0.5,0.2" RadiusX="0.5" RadiusY="0.7">
-        <RadialGradientBrush.GradientStops>
-            <GradientStop Color="{DynamicResource NagiSurfaceColor}" Offset="0" />
-            <GradientStop Color="{DynamicResource NagiBackgroundColor}" Offset="1.0" />
-        </RadialGradientBrush.GradientStops>
-    </RadialGradientBrush>
+    <SolidColorBrush x:Key="MainBackgourndBrush" Color="{DynamicResource NagiBackgroundColor}" />
 
     <LinearGradientBrush x:Key="TopBarBackgroundBrush" StartPoint="-0.5,0.5" EndPoint="1,0.5" >
         <GradientStop Color="{DynamicResource NagiSurfaceColor}" Offset="0"/>
