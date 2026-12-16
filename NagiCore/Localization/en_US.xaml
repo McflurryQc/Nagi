@@ -80,7 +80,7 @@
     <sys:String x:Key="NagiCoreTextAsk">Ask</sys:String>
     <sys:String x:Key="NagiCoreTextAskingSteamForACode">Asking Steam for a code…</sys:String>
     <sys:String x:Key="NagiCoreTextAudio">Audio</sys:String>
-    <sys:String x:Key="NagiCoreTextAudioInputLibraries">Audio, input, libraries</sys:String>
+    <sys:String x:Key="NagiCoreTextAudioInputLibraries">Audio and input</sys:String>
     <sys:String x:Key="NagiCoreTextAustralia">Australia</sys:String>
     <sys:String x:Key="NagiCoreTextAustralianDollar">Australian dollar</sys:String>
     <sys:String x:Key="NagiCoreTextAustria">Austria</sys:String>
@@ -175,7 +175,7 @@
     <sys:String x:Key="NagiCoreTextDefaultShelf">Default shelf</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultShelfDescription">The shelf Home opens on.</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeader">Hide game header</sys:String>
-    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Hide the selected game's details and artwork and move the filters and covers up.</sys:String>
+    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Hide the selected game’s details, move the filters and covers up, and show its background art full screen.</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSort">Default sort</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSortDescription">The order Library opens in.</sys:String>
     <sys:String x:Key="NagiCoreTextDesktop">Desktop</sys:String>
@@ -208,6 +208,8 @@
     <sys:String x:Key="NagiCoreTextEuro">Euro</sys:String>
     <sys:String x:Key="NagiCoreTextEveryStartup">Every startup</sys:String>
     <sys:String x:Key="NagiCoreTextExitPlaynite">Exit Playnite</sys:String>
+    <sys:String x:Key="NagiCoreTextQuickEndStream">End stream</sys:String>
+    <sys:String x:Key="NagiCoreTextQuickExit">Exit</sys:String>
     <sys:String x:Key="NagiCoreTextExitStream">Exit stream</sys:String>
     <sys:String x:Key="NagiCoreTextExtras">+ Extras</sys:String>
     <sys:String x:Key="NagiCoreTextExtrasPart">extras</sys:String>
@@ -218,7 +220,7 @@
     <sys:String x:Key="NagiCoreTextFilters">Filters</sys:String>
     <sys:String x:Key="NagiCoreTextFiltersHoldForQuick">Filters / hold for quick filters</sys:String>
     <sys:String x:Key="NagiCoreTextQuickFilters">Quick filters</sys:String>
-    <sys:String x:Key="NagiCoreTextFindNewAndRemovedGames">Find new and removed games</sys:String>
+    <sys:String x:Key="NagiCoreTextFindNewAndRemovedGames">Scan for changes</sys:String>
     <sys:String x:Key="NagiCoreTextFinishExtras">finish Extras</sys:String>
     <sys:String x:Key="NagiCoreTextFinishTheMainStory">finish the main story</sys:String>
     <sys:String x:Key="NagiCoreTextFinland">Finland</sys:String>
@@ -357,7 +359,7 @@
     <sys:String x:Key="NagiCoreTextLook0">Look · {0}</sys:String>
     <sys:String x:Key="NagiCoreTextLookingForTheGameOnSteamGridDB">Looking for the game on SteamGridDB…</sys:String>
     <sys:String x:Key="NagiCoreTextLookingUpScreenshots">Looking up screenshots…</sys:String>
-    <sys:String x:Key="NagiCoreTextLookScreensControls">Look, screens, controls</sys:String>
+    <sys:String x:Key="NagiCoreTextLookScreensControls">Look and controls</sys:String>
     <sys:String x:Key="NagiCoreTextLow">Low</sys:String>
     <sys:String x:Key="NagiCoreTextLowest0">Lowest {0}</sys:String>
     <sys:String x:Key="NagiCoreTextLowestEver">Lowest ever</sys:String>
@@ -780,7 +782,7 @@
     <sys:String x:Key="NagiCoreTextUnmute">Unmute</sys:String>
     <sys:String x:Key="NagiCoreTextUnnamedDevice">Unnamed device</sys:String>
     <sys:String x:Key="NagiCoreTextUnplayed">Unplayed</sys:String>
-    <sys:String x:Key="NagiCoreTextUpdateLibrary">Update library</sys:String>
+    <sys:String x:Key="NagiCoreTextUpdateLibrary">Refresh games</sys:String>
     <sys:String x:Key="NagiCoreTextUpdating">Updating…</sys:String>
     <sys:String x:Key="NagiCoreTextUpTo0Characters">Up to {0} characters</sys:String>
     <sys:String x:Key="NagiCoreTextUpTo0Characters2">Up to {0} characters.</sys:String>
@@ -857,10 +859,8 @@
     <sys:String x:Key="NagiCoreTextRequiredAddonNotLoaded">In Playnite Desktop, press F9 and check Updates for {0}, or reinstall it.</sys:String>
     <sys:String x:Key="NagiCoreTextChooseYourWallpaper">Choose your wallpaper</sys:String>
     <sys:String x:Key="NagiCoreTextWizardLookSaveFailed">Your choices couldn't be saved. Select a wallpaper to try again.</sys:String>
-    <sys:String x:Key="NagiCoreTextWizardStandardArt">Standard</sys:String>
-    <sys:String x:Key="NagiCoreTextWizardStandardArtDescription">Keep the game artwork beside your game information.</sys:String>
-    <sys:String x:Key="NagiCoreTextWizardFullScreenArt">Full screen</sys:String>
-    <sys:String x:Key="NagiCoreTextWizardFullScreenArtDescription">Let the game artwork fill the screen behind your game information.</sys:String>
+    <sys:String x:Key="NagiCoreTextWizardArtStyle">Game art style</sys:String>
+    <sys:String x:Key="NagiCoreTextWizardFullArt">Full art</sys:String>
     <sys:String x:Key="NagiCoreTextWizardPreferencesSaveFailed">Your settings couldn’t be saved. Choose Finish setup to try again.</sys:String>
     <sys:String x:Key="NagiCoreTextFinishSetup">Finish setup</sys:String>
     <sys:String x:Key="NagiCoreTextHowLongToBeatPurpose">Shows estimated completion times for your games.</sys:String>

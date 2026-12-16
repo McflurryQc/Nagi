@@ -46,7 +46,7 @@ namespace Nagi.Core.Tests
             main.Done.SetResult(true);
             await first;
             Assert.False(update.Updating);
-            Assert.Equal("Find new and removed games", update.Detail);
+            Assert.Equal("Scan for changes", update.Detail);
             main.AppSettings.DownloadMetadataOnImport = false;
             await update.Start();
             Assert.Equal(new[] { false, true, true }, main.Calls[1]);
@@ -71,7 +71,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(1, main.Runs);
             main.DatabaseUpdateRunning = false;
             Assert.False(update.Updating);
-            Assert.Equal("Find new and removed games", update.Detail);
+            Assert.Equal("Scan for changes", update.Detail);
         }
 
         [Fact]

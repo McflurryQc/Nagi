@@ -124,10 +124,14 @@ namespace Nagi.Core
             var widest = width / columns - Gap;
             var widestSlotHeight = widest * heightOverWidth + Gap;
             var rows = Math.Max(1, (int)Math.Round(height / widestSlotHeight - 0.5));
+            var areaBelowGutter = height - FirstCoverGutter + Gap / 2;
+            var bottomSpaceAtMaxWidth = areaBelowGutter - widestSlotHeight * (rows + 0.5 - QuarterRow);
+            // Keep the larger covers when the space they leave is small. Add a row to avoid a blank band.
+            if (bottomSpaceAtMaxWidth > 2 * Gap) rows++;
             var viewportRows = rows + 0.5;
 
             // Leave room for the gutter after accounting for Playnite's quarter-row offset and our half-gap.
-            var alignedHeight = (height - FirstCoverGutter + Gap / 2) / (1 - QuarterRow / viewportRows);
+            var alignedHeight = areaBelowGutter / (1 - QuarterRow / viewportRows);
             var minimumHeight = (Gap + heightOverWidth) * viewportRows;
             var viewportHeight = Math.Min(height, Math.Min(widestSlotHeight * viewportRows, Math.Max(minimumHeight, alignedHeight)));
             var slotHeight = viewportHeight / viewportRows;
@@ -159,7 +163,6 @@ namespace Nagi.Core
         public const string HostName = "NagiLibraryHost";
         public const string InfoName = "NagiLibraryInfo";
         public const string ChipsName = "NagiLibraryChips";
-        private const string SortLabelName = "NagiLibrarySortLabel";
         private const string EmptyName = "NagiLibraryEmpty";
         private const string TilePanelType = "FullscreenTilePanel";
         private const double Edge = 96;
@@ -304,15 +307,11 @@ namespace Nagi.Core
 
         internal bool InSortOrRail => model.SortOpen || InRail;
 
-        internal bool InSortLabel => Keyboard.FocusedElement is ButtonBase button && button.Name == SortLabelName;
-
-        internal bool FocusSortLabel() => VisualTree.Named<ButtonBase>(host, SortLabelName)?.Focus() == true;
-
-        public bool AtTop => !model.SortOpen && (InSortLabel || InGrid && (list.Items.Count == 0 || InFirstRow()));
+        public bool AtTop => !model.SortOpen && InGrid && (list.Items.Count == 0 || InFirstRow());
 
         public HintPlace HintPlace =>
             FiltersOpen ? HintPlace.LibraryFilters
-            : model.SortOpen || InSortLabel ? HintPlace.LibrarySort
+            : model.SortOpen ? HintPlace.LibrarySort
             : InRail ? HintPlace.LibraryRail
             : list.Items.Count > 0 ? HintPlace.Library : HintPlace.LibraryEmpty;
 
@@ -335,13 +334,6 @@ namespace Nagi.Core
             var acts = input.Kind == InputKind.Press || input.Kind == InputKind.Repeat;
             if (model.SortOpen) return HandleSort(input, acts);
             if (InRail) return HandleRail(input, acts);
-            if (InSortLabel)
-            {
-                if (input.Kind == InputKind.Press && input.Action == NagiAction.Confirm) OpenSort();
-                else if (acts && (input.Action == NagiAction.MoveDown || input.Action == NagiAction.Back)) FocusGrid();
-                return true;
-            }
-
             if (!InGrid) return false;
             switch (input.Action)
             {

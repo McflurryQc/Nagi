@@ -21,6 +21,11 @@ namespace Nagi.Core
         internal bool NeedsSetup { get; set; }
         internal bool NeedsAppearanceSetup { get; set; }
         internal bool NeedsPreferencesSetup { get; set; }
+        internal ulong SteamAvatarAccount { get; set; }
+        internal string SteamAvatarUrl { get; set; }
+
+        internal string SteamAvatarFor(ulong signedInAccount, bool useSteamProfile) =>
+            useSteamProfile && signedInAccount != 0 && signedInAccount == SteamAvatarAccount ? SteamAvatarUrl : null;
     }
 
     public enum ProfilesLoad { Missing, Loaded, Damaged, Unreadable }
@@ -338,6 +343,9 @@ namespace Nagi.Core
                             : new List<Guid>(),
                         LastGameId = GuidOf(item, "LastGameId"),
                         LastPlayedAt = DateOf(item, "LastPlayedAt"),
+                        SteamAvatarAccount = item.TryGetValue("SteamAvatarAccount", out var account) &&
+                            ulong.TryParse(account as string, NumberStyles.None, CultureInfo.InvariantCulture, out var steamId) ? steamId : 0,
+                        SteamAvatarUrl = item.TryGetValue("SteamAvatarUrl", out var steamAvatar) ? steamAvatar as string : null,
                         NeedsSetup = item.TryGetValue("NeedsSetup", out var pending) && pending is bool needsSetup && needsSetup,
                         NeedsAppearanceSetup = item.TryGetValue("NeedsAppearanceSetup", out var look) && look is bool needsLook && needsLook,
                         NeedsPreferencesSetup = item.TryGetValue("NeedsPreferencesSetup", out var preferences) && preferences is bool needsPreferences && needsPreferences
@@ -370,6 +378,8 @@ namespace Nagi.Core
                     ["Favorites"] = p.Favorites.Select(g => g.ToString()).ToList(),
                     ["LastGameId"] = p.LastGameId == Guid.Empty ? null : p.LastGameId.ToString(),
                     ["LastPlayedAt"] = p.LastPlayedAt == null ? null : Iso(p.LastPlayedAt.Value),
+                    ["SteamAvatarAccount"] = p.SteamAvatarAccount == 0 ? null : p.SteamAvatarAccount.ToString(CultureInfo.InvariantCulture),
+                    ["SteamAvatarUrl"] = p.SteamAvatarUrl,
                     ["NeedsSetup"] = p.NeedsSetup,
                     ["NeedsAppearanceSetup"] = p.NeedsAppearanceSetup,
                     ["NeedsPreferencesSetup"] = p.NeedsPreferencesSetup

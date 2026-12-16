@@ -166,7 +166,7 @@ namespace Nagi.Core
                 };
                 themesScreen = new ThemesScreen(live, Settings, motion, palettes, publishDisplay,
                     () => profiles.DisplayName, () => home?.ThemePreview(), wallpaperSources, wallhaven, glass.Follow);
-                wizardPreferences = new WizardPreferences(live, Settings, () => home?.ThemePreview(), SaveWizardPreferences);
+                wizardPreferences = new WizardPreferences(live, Settings, SaveWizardPreferences);
                 wizardPreferences.BackRequested += ReturnToAppearanceSetup;
                 wizardPreferences.Finished += FinishProfileWizard;
                 settingsScreen.ThemesRequested += themesScreen.Open;
@@ -177,10 +177,14 @@ namespace Nagi.Core
                 UseStoreKeys(api, app, settingsScreen);
                 page = new GamePage(api, live, motion, running, () => Settings.Current, screenshotSources, storePictures,
                     Path.Combine(DataDir, "Cache", "DescriptionImages"), glass.Follow);
+                var defaultPalette = palettes.FirstOrDefault(p => p.Id == Palette.DefaultId);
                 profilesScreen = new ProfilesScreen(api, live, motion, profiles)
                 {
                     LoadBackdrop = async id =>
                     {
+                        if (id == Guid.Empty)
+                            return defaultPalette == null ? null : new ProfileBackdropScene(defaultPalette, null, WallpaperVeil.Normal);
+
                         var settingsPath = profiles.Store.SettingsPath(id);
                         var profileLook = await Task.Run(() =>
                         {
@@ -189,7 +193,7 @@ namespace Nagi.Core
                             return store.Current;
                         });
                         var palette = palettes.FirstOrDefault(p => p.Id == profileLook.Palette)
-                            ?? palettes.FirstOrDefault(p => p.Id == Palette.DefaultId);
+                            ?? defaultPalette;
                         if (palette == null) return null;
 
                         WallpaperPicture picture = null;
