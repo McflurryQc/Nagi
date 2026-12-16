@@ -4,7 +4,7 @@
                     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                     mc:Ignorable="d">
 
-    <!-- Playnite fills PART_ImageCover; the cover is painted through a brush so it fills the 2:3 tile like Home's. -->
+    <!-- Playnite fills PART_ImageCover; the brush crops it to the tile's current shape. -->
     <Style x:Key="ListGameItemTemplate" TargetType="{x:Type GameListItem}">
         <Setter Property="Template">
             <Setter.Value>
@@ -19,6 +19,7 @@
                         <Border>
                             <Border.Background>
                                 <ImageBrush ImageSource="{Binding Source, ElementName=PART_ImageCover}" Stretch="UniformToFill"
+                                            AlignmentY="{DynamicResource NagiLibraryCoverAlignment}"
                                             RenderOptions.BitmapScalingMode="Fant" />
                             </Border.Background>
                         </Border>

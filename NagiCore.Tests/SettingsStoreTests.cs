@@ -253,6 +253,33 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void LibrarySquareTilesPersistAndResetIndependentlyOfHome()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"SquareTiles\":true}");
+            var store = NewStore();
+            var groups = SettingsCatalog.Build(new Palette[0]);
+            var library = groups.Single(group => group.Name == "Library");
+            var row = library.Rows.Single(item => item.Label == "Square tiles");
+            Assert.Equal(new[] { "Cover size", "Square tiles", "Hide game header", "Default sort" }, library.Rows.Select(item => item.Label));
+            row.Refresh(store.Current);
+            Assert.False(row.IsOn);
+            Assert.True(store.Current.SquareTiles);
+
+            ((ISettingsSource)store).Update(row, row.Activated());
+            row.Refresh(store.Current);
+            Assert.Equal(SettingsCatalog.SquareTilesNeedAKey, row.Description);
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.False(store.Current.LibrarySquareTiles);
+            store.SwitchTo(FilePath);
+            Assert.True(store.Current.LibrarySquareTiles);
+
+            ((ISettingsSource)store).Update(row, row.DefaultValue);
+            Assert.False(NewStore().Current.LibrarySquareTiles);
+            Assert.True(store.Current.SquareTiles);
+        }
+
+        [Fact]
         public void ASavedFileFromBeforeTheTimelineReadsItAsOn()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath));

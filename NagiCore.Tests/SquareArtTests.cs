@@ -25,6 +25,34 @@ namespace Nagi.Core.Tests
             Assert.Equal("", settings.SteamGridDbKey);
         }
 
+        [Theory]
+        [InlineData(false, false, false)]
+        [InlineData(true, false, true)]
+        [InlineData(false, true, true)]
+        [InlineData(true, true, true)]
+        public void EitherScreenCanEnableSquareArtwork(bool home, bool library, bool enabled)
+        {
+            var settings = new NagiSettings { SquareTiles = home, LibrarySquareTiles = library };
+
+            Assert.Equal(enabled, settings.UsesSquareArt);
+        }
+
+        [Fact]
+        public void AManualSquareTakesPriorityOverTheDownloadedFileWithoutAKey()
+        {
+            Directory.CreateDirectory(folder);
+            var squares = new SquareArt(folder, null, null);
+            var game = Guid.NewGuid();
+            var downloaded = Path.Combine(folder, game + ".jpg");
+            File.WriteAllText(downloaded, "");
+            Assert.Equal(downloaded, squares.FileFor(game));
+
+            var picked = squares.ManualPath(game);
+            Directory.CreateDirectory(Path.GetDirectoryName(picked));
+            File.WriteAllText(picked, "");
+            Assert.Equal(picked, squares.FileFor(game));
+        }
+
         [Fact]
         public void TheKeyIsSavedSealedAndReadBack()
         {
@@ -110,16 +138,20 @@ namespace Nagi.Core.Tests
             Assert.Equal("", settings.SteamGridDbKey);
         }
 
-        [Fact]
-        public void SquareTilesWithoutAKeySayOneIsNeeded()
+        [Theory]
+        [InlineData("Home")]
+        [InlineData("Library")]
+        public void SquareTilesWithoutAKeySayOneIsNeeded(string group)
         {
-            var row = SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows).Single(r => r.Label == "Square tiles");
+            var row = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == group).Rows.Single(r => r.Label == "Square tiles");
             var plain = row.Description;
+            var settings = new NagiSettings { SquareTiles = group == "Home", LibrarySquareTiles = group == "Library" };
 
-            row.Refresh(new NagiSettings { SquareTiles = true });
+            row.Refresh(settings);
             Assert.Equal(SettingsCatalog.SquareTilesNeedAKey, row.Description);
 
-            row.Refresh(new NagiSettings { SquareTiles = true, SteamGridDbKey = Secret.Protect(Key) });
+            settings.SteamGridDbKey = Secret.Protect(Key);
+            row.Refresh(settings);
             Assert.Equal(plain, row.Description);
         }
 
