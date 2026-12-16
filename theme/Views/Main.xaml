@@ -3603,7 +3603,7 @@
     </DataTemplate>
 
     <DataTemplate x:Key="NagiStoreTileTemplate">
-        <Grid Width="264" Margin="0,0,32,0">
+        <Grid Width="{Binding Width}" Margin="{Binding Margin}">
             <StackPanel>
                 <Grid Height="124">
                     <Border CornerRadius="{DynamicResource NagiCornerRadius}">
@@ -3850,7 +3850,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Button Style="{StaticResource NagiFilterChipStyle}" Focusable="False" IsHitTestVisible="False" />
+                                    <Button Style="{StaticResource NagiFilterChipStyle}" Command="{Binding Pick}" Focusable="False" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

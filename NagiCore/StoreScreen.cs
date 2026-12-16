@@ -30,6 +30,8 @@ namespace Nagi.Core
         }
 
         public StoreGame Game { get; }
+        public double Width => StoreGrid.TileWidth;
+        public Thickness Margin => new Thickness(0, 0, StoreGrid.TileGap, 0);
         public string Name => Game.Name;
         public string PriceText { get; }
         public string OldPrice => Game.OldPrice;
@@ -76,14 +78,16 @@ namespace Nagi.Core
     {
         private bool isCurrent;
 
-        public StoreTabItem(string name)
+        public StoreTabItem(string name, Action pick)
         {
             Name = name;
             Text = StoreTabs.Label(name);
+            Pick = new ActionCommand(pick);
         }
 
         public string Name { get; }
         public string Text { get; }
+        public ICommand Pick { get; }
         public bool IsCurrent { get => isCurrent; set => Set(ref isCurrent, value); }
     }
 
@@ -130,7 +134,8 @@ namespace Nagi.Core
     public static class StoreGrid
     {
         internal const double TileWidth = 264;
-        internal const double TileStride = TileWidth + 28;
+        internal const double TileGap = 32;
+        internal const double TileStride = TileWidth + TileGap;
 
         public static int Nearest(int fromIndex, double fromOffset, int toCount, double toOffset)
         {
@@ -449,7 +454,7 @@ namespace Nagi.Core
             if (model.Tabs.Count != offered.Count)
             {
                 var current = CurrentTab;
-                model.Tabs = offered.Select(t => new StoreTabItem(t)).ToList();
+                model.Tabs = offered.Select((tab, index) => new StoreTabItem(tab, () => OpenTab(index, true))).ToList();
                 tabIndex = Math.Max(0, model.Tabs.ToList().FindIndex(t => t.Name == current));
             }
 
