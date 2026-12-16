@@ -191,7 +191,6 @@ namespace Nagi.Core
         public const string PricesListName = "NagiStorePricesList";
         public const string ResultsName = "NagiStoreResults";
         private const int TileDecodeWidth = 420;
-        private const double RowsFadeStart = 0.88;
         private const double Room = 10;
 
         private readonly IPlayniteAPI api;
@@ -922,7 +921,7 @@ namespace Nagi.Core
                 if (rowsScroll == null || rowsControl == null || !(rowsControl.ItemContainerGenerator.ContainerFromIndex(rowIndex) is FrameworkElement row)) return;
 
                 var bounds = row.TransformToAncestor(rowsScroll).TransformBounds(new Rect(row.RenderSize));
-                var visibleBottom = rowsScroll.ViewportHeight * RowsFadeStart;
+                var visibleBottom = rowsScroll.ViewportHeight;
                 var vertical = rowsScroll.VerticalOffset;
                 if (bounds.Top < 0) vertical += bounds.Top - Room;
                 else if (bounds.Bottom > visibleBottom)

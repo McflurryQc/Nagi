@@ -515,6 +515,8 @@
     <Thickness x:Key="NagiScreenMargin">96</Thickness>
     <sys:Double x:Key="NagiScreenEdge">96</sys:Double>
     <Thickness x:Key="NagiHintsMargin">0,0,96,32</Thickness>
+    <GridLength x:Key="NagiFooterRowHeight">80</GridLength>
+    <Thickness x:Key="NagiScrollFocusPadding">8</Thickness>
     <sys:Double x:Key="NagiOverviewTop">140</sys:Double>
     <Thickness x:Key="NagiOverviewMargin">96,140,96,0</Thickness>
     <Thickness x:Key="NagiTopBarMargin">56,28,56,0</Thickness>

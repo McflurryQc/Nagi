@@ -177,7 +177,7 @@
               TextElement.Foreground="{DynamicResource NagiInkBrush}" ClipToBounds="True">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
+                <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
             </Grid.RowDefinitions>
             <DockPanel Margin="{DynamicResource NagiOverviewMargin}">
                 <Grid DockPanel.Dock="Top" Margin="0,0,0,24">
@@ -203,12 +203,6 @@
                 <TextBlock DockPanel.Dock="Top" Text="{Binding Note}" Visibility="{Binding NoteVisibility}" Style="{DynamicResource NagiLabelText}"
                            Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,0,0,16" />
                 <Grid x:Name="NagiActivityViewport" Background="Transparent" Visibility="{Binding SessionsVisibility}">
-                    <Grid.OpacityMask>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="Black" Offset="0.88" />
-                            <GradientStop Color="Transparent" Offset="1" />
-                        </LinearGradientBrush>
-                    </Grid.OpacityMask>
                     <Canvas ClipToBounds="True" Margin="-16,0,0,0">
                         <StackPanel x:Name="NagiActivityContent" Canvas.Left="16" Width="{Binding ActualWidth, ElementName=NagiActivityViewport}">
                             <ItemsControl x:Name="NagiActivityShelves" ItemsSource="{Binding Rows}" Focusable="False">
@@ -3214,7 +3208,7 @@
         <Grid Background="Transparent">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
+                <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
             </Grid.RowDefinitions>
             <Grid Grid.RowSpan="2" x:Name="NagiCardBackdrop" IsHitTestVisible="False">
                 <Grid.ColumnDefinitions>
@@ -3287,13 +3281,7 @@
                 <Grid>
                     <TextBlock Text="{Binding Tab.Note}" VerticalAlignment="Top" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}" />
                     <ScrollViewer Tag="NagiGlassCards" Focusable="False" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Margin="-8,-8,-8,0">
-                        <ScrollViewer.OpacityMask>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Color="Black" Offset="0.88" />
-                                <GradientStop Color="Transparent" Offset="1" />
-                            </LinearGradientBrush>
-                        </ScrollViewer.OpacityMask>
-                        <ItemsControl x:Name="NagiAchievementsPageList" ItemsSource="{Binding Tab.Rows}" Focusable="False" Margin="8,8,8,64"
+                        <ItemsControl x:Name="NagiAchievementsPageList" ItemsSource="{Binding Tab.Rows}" Focusable="False" Margin="{DynamicResource NagiScrollFocusPadding}"
                                       ItemTemplate="{DynamicResource NagiAchievementRowTemplate}" />
                     </ScrollViewer>
                 </Grid>
@@ -3330,7 +3318,7 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
                 </Grid.RowDefinitions>
                 <DockPanel x:Name="Section" Margin="{DynamicResource NagiOverviewMargin}" Visibility="Collapsed">
                     <Grid x:Name="Header" DockPanel.Dock="Top" Margin="0,0,0,24">
@@ -3445,16 +3433,10 @@
                             <!-- Virtualized: only the rows on screen are built, so a new list of 200+ games appears at once. -->
                             <ItemsControl x:Name="NagiTrophiesGames" Grid.Row="2" ItemsSource="{Binding Games}" Focusable="False" Margin="-8,-8,-8,0" Panel.ZIndex="-1"
                                           VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
-                                <ItemsControl.OpacityMask>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Color="Black" Offset="0.88" />
-                                        <GradientStop Color="Transparent" Offset="1" />
-                                    </LinearGradientBrush>
-                                </ItemsControl.OpacityMask>
                                 <ItemsControl.Template>
                                     <ControlTemplate TargetType="ItemsControl">
                                         <ScrollViewer Tag="NagiGlassCards" CanContentScroll="True" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                                            <ItemsPresenter Margin="8,8,8,8" />
+                                            <ItemsPresenter Margin="{DynamicResource NagiScrollFocusPadding}" />
                                         </ScrollViewer>
                                     </ControlTemplate>
                                 </ItemsControl.Template>
@@ -3835,7 +3817,7 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
                 </Grid.RowDefinitions>
                 <DockPanel Margin="{DynamicResource NagiOverviewMargin}">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
@@ -3865,15 +3847,9 @@
                         <!-- A relative mask spans what is drawn, so the transparent background stretches it over the whole
                              scroller instead of ending on the last row. -->
                         <Grid Background="Transparent" Margin="-10,-10,-10,0">
-                            <Grid.OpacityMask>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="Black" Offset="0.88" />
-                                    <GradientStop Color="Transparent" Offset="1" />
-                                </LinearGradientBrush>
-                            </Grid.OpacityMask>
                             <ScrollViewer x:Name="NagiStoreRowsScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                                           Focusable="False">
-                                <ItemsControl x:Name="NagiStoreRows" ItemsSource="{Binding Rows}" Focusable="False" Margin="10,10,0,128">
+                                <ItemsControl x:Name="NagiStoreRows" ItemsSource="{Binding Rows}" Focusable="False" Margin="10,10,0,8">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel Margin="0,0,0,24">
@@ -4428,7 +4404,7 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
                 </Grid.RowDefinitions>
                 <DockPanel Margin="{DynamicResource NagiOverviewMargin}">
                     <Grid DockPanel.Dock="Top" x:Name="Header" Margin="0,0,0,32" Panel.ZIndex="1">
@@ -5178,9 +5154,9 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" SharedSizeGroup="NagiTopBarRow" />
                                     <RowDefinition Height="*" />
-                                    <RowDefinition Height="100" />
+                                    <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
                                 </Grid.RowDefinitions>
-                                <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiLibraryView" Grid.Row="1" Grid.RowSpan="2">
+                                <Grid Tag="{DynamicResource NagiLive}" x:Name="NagiLibraryView" Grid.Row="1">
                                 <DockPanel Margin="{DynamicResource NagiLibraryListMargin}">
                                     <Border DockPanel.Dock="Top" Style="{DynamicResource NagiGlassStyle}" HorizontalAlignment="Left"
                                             Height="52" CornerRadius="26" Padding="24,0" Margin="48,8,0,8"
