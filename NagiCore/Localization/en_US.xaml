@@ -153,7 +153,7 @@
     <sys:String x:Key="NagiCoreTextCouldntEndTheStream">Couldn’t end the stream</sys:String>
     <sys:String x:Key="NagiCoreTextCover">Cover</sys:String>
     <sys:String x:Key="NagiCoreTextCoverSize">Cover size</sys:String>
-    <sys:String x:Key="NagiCoreTextCoverSizeDescription">Set how many covers fit on a row.</sys:String>
+    <sys:String x:Key="NagiCoreTextCoverSizeDescription">Choose how big covers are. Library fits as many on each row as it can.</sys:String>
     <sys:String x:Key="NagiCoreTextCozy">Cozy</sys:String>
     <sys:String x:Key="NagiCoreTextCreateAnAPITokenInVibepollosWebUIThenEnterItIn">Create an API token in Vibepollo’s web UI, then enter it in Vibepollo token below.</sys:String>
     <sys:String x:Key="NagiCoreTextCtrlV">Ctrl+V</sys:String>

@@ -153,7 +153,7 @@
     <sys:String x:Key="NagiCoreTextCouldntEndTheStream">Impossible d’arrêter la diffusion</sys:String>
     <sys:String x:Key="NagiCoreTextCover">Jaquette</sys:String>
     <sys:String x:Key="NagiCoreTextCoverSize">Taille des jaquettes</sys:String>
-    <sys:String x:Key="NagiCoreTextCoverSizeDescription">Réglez le nombre de jaquettes par rangée.</sys:String>
+    <sys:String x:Key="NagiCoreTextCoverSizeDescription">Choisissez la taille des jaquettes. La bibliothèque en place autant que possible sur chaque rangée.</sys:String>
     <sys:String x:Key="NagiCoreTextCozy">Douillet</sys:String>
     <sys:String x:Key="NagiCoreTextCreateAnAPITokenInVibepollosWebUIThenEnterItIn">Créez un jeton d’API dans l’interface web de Vibepollo, puis entrez-le dans Jeton Vibepollo ci-dessous.</sys:String>
     <sys:String x:Key="NagiCoreTextCtrlV">Ctrl+V</sys:String>
