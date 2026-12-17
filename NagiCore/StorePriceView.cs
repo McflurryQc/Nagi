@@ -86,6 +86,15 @@ namespace Nagi.Core
         private static readonly Regex Number = new Regex(@"\d(?:[\d.,\s  ']*\d)?", RegexOptions.Compiled);
         private static readonly Regex Cents = new Regex(@"[.,]\d{2}$", RegexOptions.Compiled);
 
+        private static readonly Regex NoCents = new Regex(@"[.,]00(?=\D*$)", RegexOptions.Compiled);
+
+        // A round amount written like Steam's price, without ".00": "C$ 13", "13â‚¬".
+        public static string LikeSteamWhole(decimal amount, string steamPrice)
+        {
+            var written = LikeSteam(amount, steamPrice);
+            return written == null ? null : NoCents.Replace(written, "");
+        }
+
         public static string LikeSteam(decimal amount, string steamPrice)
         {
             var match = Number.Match(steamPrice);

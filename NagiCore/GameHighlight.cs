@@ -59,12 +59,11 @@ namespace Nagi.Core
                 var earned = unlocks.Where(t => InHighlight(t.UnlockedAt.Value)).ToList();
                 var saved = media.Where(c => InHighlight(c.Taken)).ToList();
                 var counts = new List<string>();
-                if (saved.Count > 0) counts.Add(CaptureText.Count(saved.Count));
                 if (earned.Count > 0)
                 {
                     card.Unlock = new TrophyRow(earned[0], false);
                     card.Headline = card.Unlock.Name;
-                    counts.Add(Words.Count(earned.Count, "NagiCoreText0Achievement", "NagiCoreText0Achievements"));
+                    counts.Add(Words.Count(earned.Count, "NagiCoreTextUnlocked0Achievement", "NagiCoreTextUnlocked0Achievements"));
                 }
                 else
                 {
@@ -72,6 +71,7 @@ namespace Nagi.Core
                     card.Headline = saved[0].IsClip ? Words.Say("NagiCoreTextYourLatestClip") : Words.Say("NagiCoreTextYourLatestScreenshot");
                 }
 
+                if (saved.Count > 0) counts.Add(CaptureText.Count(saved.Count));
                 card.Detail = string.Join(" · ", counts);
                 card.Date = GameTimeline.Title(latest.Value.ToLocalTime(), now);
                 return card;

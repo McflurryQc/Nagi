@@ -342,7 +342,7 @@ namespace Nagi.Core
             model.Tiles = new[]
             {
                 new QuickItem(QuickAction.NagiSettings, "NagiCoreTextNagiSettings", "NagiCoreTextLookScreensControls", Activate),
-                new QuickItem(QuickAction.PlayniteSettings, "NagiCoreTextPlayniteSettings", "NagiCoreTextAudioInputLibraries", Activate)
+                new QuickItem(QuickAction.PlayniteSettings, "NagiCoreTextPlayniteSettings", "NagiCoreTextLanguageDisplayAudio", Activate)
             };
             exitStream = new QuickItem(QuickAction.ExitStream, "NagiCoreTextExitStream", null, Activate, "NagiCoreTextQuickEndStream");
             powerAlways = new[]

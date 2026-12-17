@@ -21,7 +21,7 @@ namespace Nagi.Core.Tests
         public void TopBarSwitchesAreIndependentAndResetToOn()
         {
             var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows;
-            Assert.Equal(new[] { "Show Friends", "Show Achievements", "Show Store", "Show Activity" }, rows.Select(row => row.Label));
+            Assert.Equal(new[] { "Show Friends", "Show Achievements", "Show Store", "Show Activity", "Clock", "Controller battery" }, rows.Select(row => row.Label));
             var settings = new NagiSettings();
 
             foreach (var row in rows)
@@ -64,7 +64,7 @@ namespace Nagi.Core.Tests
         public void GameMusicLocationSwitchesAreOrderedIndependentAndResettable()
         {
             var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Sound").Rows;
-            Assert.Equal(new[] { "Game music", "Play on Home", "Play in Library", "Play in Game Information", "Game music volume" },
+            Assert.Equal(new[] { "Game music", "Play on Home", "Play in Library", "Play on the game page", "Game music volume" },
                 rows.Skip(2).Select(row => row.Key));
             var switches = rows.Skip(3).Take(3).ToArray();
             var settings = new NagiSettings { GameMusicVolume = 0 };
@@ -177,7 +177,7 @@ namespace Nagi.Core.Tests
 
             refused = true;
             gg.Refresh(settings);
-            Assert.Equal("GG.deals didn't accept the key", gg.ValueText);
+            Assert.Equal("GG.deals didn’t accept the key", gg.ValueText);
 
             gg.Write(settings, null);
             Assert.Equal("", settings.GgDealsKey);
@@ -287,7 +287,7 @@ namespace Nagi.Core.Tests
             var accent = Row("Accent");
             accent.Refresh(new NagiSettings());
 
-            Assert.Equal("From palette", accent.ValueText);
+            Assert.Equal("From theme", accent.ValueText);
             Assert.False(accent.IsChanged);
         }
 
@@ -296,7 +296,7 @@ namespace Nagi.Core.Tests
         {
             var rows = SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows).Where(r => r.OpensThemes);
 
-            Assert.Equal(new[] { "Palette" }, rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Theme" }, rows.Select(r => r.Label));
         }
 
         [Theory]
@@ -329,7 +329,7 @@ namespace Nagi.Core.Tests
 
             Assert.Equal(new[] { "←→ Change", "B Back" }, plain.Select(h => h.Key + " " + h.Label));
             Assert.Equal(new[] { "←→ Change", "X Reset", "B Back" }, changed.Select(h => h.Key + " " + h.Label));
-            Assert.Equal(new[] { "A Open", "B Close" }, HintSets.For(HintPlace.SettingsGroups, ButtonStyle.Xbox).Select(h => h.Key + " " + h.Label));
+            Assert.Equal(new[] { "A Open", "B Back" }, HintSets.For(HintPlace.SettingsGroups, ButtonStyle.Xbox).Select(h => h.Key + " " + h.Label));
         }
     }
 }

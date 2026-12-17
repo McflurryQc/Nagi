@@ -196,13 +196,26 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SteamDatesAreRewrittenAndOtherTextIsKept()
+        {
+            var now = new DateTime(2026, 12, 16);
+            Assert.Equal("October 26, 2018", Dates.Steam("Oct 26, 2018", now));
+            Assert.Equal("October 22", Dates.Steam("22 Oct, 2026", now));
+            Assert.Equal("Q1 2027", Dates.Steam("Q1 2027", now));
+            Assert.Equal("December 10 · 10:31 AM", Dates.DayAndTime(new DateTime(2026, 12, 10, 10, 31, 0), now));
+
+            Words.Use("fr");
+            Assert.Equal("26 octobre 2018", Dates.Steam("Oct 26, 2018", now));
+        }
+
+        [Fact]
         public void TitlesDropTheYearOnlyInTheCurrentYear()
         {
             Assert.Equal("March 14, 2025", GameTimeline.Title(new DateTime(2025, 3, 14), Today));
             Assert.Equal("March 14", GameTimeline.Title(new DateTime(2026, 3, 14), Today));
 
             Words.Use("fr");
-            Assert.Equal("Aujourd'hui", GameTimeline.Title(Today, Today));
+            Assert.Equal("Aujourd’hui", GameTimeline.Title(Today, Today));
             Assert.Equal("14 mars 2025", GameTimeline.Title(new DateTime(2025, 3, 14), Today));
             Assert.Equal("8 mois plus tard", GameTimeline.GapText(new DateTime(2026, 9, 20), new DateTime(2026, 1, 10)));
             Assert.Equal("1 succès débloqué", GameTimeline.UnlockedText(Build(null, new[] { Unlock(Today.AddHours(9)) }).Days[0]));

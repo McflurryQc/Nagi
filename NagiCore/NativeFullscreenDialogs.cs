@@ -27,8 +27,64 @@ namespace Nagi.Core
         };
         private static bool releaseNotesFontRegistered;
 
+        // The footer hints for a Playnite window, or None to keep the screen's own.
+        internal static HintPlace ModalPlace(string windowName, bool fromGameMenu)
+        {
+            switch (windowName)
+            {
+                case "GameMenuWindow": return HintPlace.GameMenu;
+                case "TextInputWindow": return HintPlace.Keyboard;
+                case "SingleItemSelectionWindow": return HintPlace.GameMenuList;
+                case "MainMenuWindow":
+                case "NotificationsWindow":
+                case "AddonsUpdateWindow":
+                    return HintPlace.None;
+                default:
+                    return fromGameMenu ? HintPlace.GameMenuList : HintPlace.None;
+            }
+        }
+
+        private static void ShowModalHints(Window window, HintPlace place, Action<HintPlace, bool> modalHints)
+        {
+            if (place == HintPlace.None) return;
+            modalHints(place, true);
+            window.Closed += (sender, args) => modalHints(place, false);
+            RaiseHints(window);
+        }
+
+        // The page's hints sit under the dim behind a Playnite window; draw them again on top, in the same place.
+        private static void RaiseHints(Window window)
+        {
+            var root = window.FindName("GridMain") as Panel ?? window.Content as Panel ??
+                (window.Content as Decorator)?.Child as Panel;
+            if (root == null)
+            {
+                NagiLog.Info($"Hints: {window.GetType().Name} has no panel to hold them");
+                return;
+            }
+            var hints = new ItemsControl
+            {
+                Focusable = false,
+                IsHitTestVisible = false,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Bottom
+            };
+            hints.SetResourceReference(ItemsControl.ItemsSourceProperty, "NagiHints");
+            hints.SetResourceReference(ItemsControl.ItemTemplateProperty, "NagiHintTemplate");
+            hints.SetResourceReference(ItemsControl.ItemsPanelProperty, "NagiHintsPanel");
+            hints.SetResourceReference(FrameworkElement.MarginProperty, "NagiHintsMargin");
+            hints.SetResourceReference(UIElement.VisibilityProperty, "NagiFooterHintsVisibility");
+            if (root is Grid grid)
+            {
+                Grid.SetRowSpan(hints, Math.Max(1, grid.RowDefinitions.Count));
+                Grid.SetColumnSpan(hints, Math.Max(1, grid.ColumnDefinitions.Count));
+            }
+            Panel.SetZIndex(hints, int.MaxValue);
+            root.Children.Add(hints);
+        }
+
         public static void Attach(GlassSurfaces glass, MotionPublisher motion, InputRouter input, Func<bool> gameMenuPending,
-            Action<Window> itemSelectionOpened)
+            Action<Window> itemSelectionOpened, Action<HintPlace, bool> modalHints)
         {
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler(OnWindowLoaded));
@@ -41,6 +97,12 @@ namespace Nagi.Core
                     if (type.Namespace != WindowNamespace) return;
 
                     if (type.Name == "SingleItemSelectionWindow") itemSelectionOpened(window);
+                    if (type.Name == SafeConfirmation.WindowName)
+                    {
+                        SafeConfirmation.Attach(window, open => modalHints(HintPlace.Confirmation, open));
+                        RaiseHints(window);
+                    }
+                    else ShowModalHints(window, ModalPlace(type.Name, gameMenuPending()), modalHints);
 
                     if (type.Name == "NotificationsWindow")
                     {
@@ -94,7 +156,20 @@ namespace Nagi.Core
                 glass.TrackModalSurface(surface);
 
             var keys = VisualTree.Named<Grid>(keysPanel, "GridInput");
-            if (keys?.Parent is StackPanel panel) AddKeyboardPaste(window, input, keys, panel);
+            if (keys == null) return;
+            AddKeyboardPaste(window, input, keys);
+            TitleDoneKey(window, keys);
+        }
+
+        // Playnite writes its confirm key in capitals ("DONE"); Nagi's buttons use sentence case.
+        private static void TitleDoneKey(Window window, Grid keys)
+        {
+            var caps = window.TryFindResource("LOCDoneCapLabel") as string;
+            if (string.IsNullOrEmpty(caps)) return;
+            foreach (var label in VisualTree.Descendants(keys).OfType<TextBlock>().Where(text => text.Text == caps))
+                label.Text = Words.Say("NagiCoreTextDone");
+            foreach (var key in keys.Children.OfType<ContentControl>().Where(key => key.Content as string == caps))
+                key.Content = Words.Say("NagiCoreTextDone");
         }
 
         private static void LimitKeyboardInput(object sender, TextChangedEventArgs args)
@@ -114,7 +189,7 @@ namespace Nagi.Core
             if (input.Text != limited) input.SetCurrentValue(TextBox.TextProperty, limited);
         }
 
-        private static void AddKeyboardPaste(Window window, TextBox input, Grid keys, StackPanel panel)
+        private static void AddKeyboardPaste(Window window, TextBox input, Grid keys)
         {
             var capsShortcut = window.InputBindings.OfType<InputBinding>().FirstOrDefault(binding =>
                 BindingOperations.GetBinding(binding, InputBinding.CommandProperty)?.Path?.Path == "ToggleCapsCommand");
@@ -133,30 +208,22 @@ namespace Nagi.Core
                 if (!input.IsKeyboardFocusWithin) input.Select(input.Text.Length, 0);
                 input.Paste();
             });
-            var pasteText = Words.Say("NagiCoreTextPaste");
-            var label = new TextBlock { Text = pasteText, VerticalAlignment = VerticalAlignment.Center };
-            label.SetResourceReference(TextBlock.FontSizeProperty, "NagiTextLabel");
-            label.SetResourceReference(TextBlock.ForegroundProperty, "NagiInkBrush");
-            var hint = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                Margin = new Thickness(16, 4, 16, 14)
-            };
+            // The Paste key carries its RS glyph like Space carries Y, so Paste shows once.
             capsContent.Children.Remove(glyph);
             glyph.ContentTemplate = null;
             glyph.SetResourceReference(FrameworkElement.StyleProperty, "NagiKeyCapStyle");
             glyph.SetResourceReference(ContentControl.ContentProperty, "NagiKeyKeyboardPaste");
-            hint.SetResourceReference(UIElement.VisibilityProperty, "NagiFooterHintsVisibility");
-            hint.Children.Add(glyph);
-            hint.Children.Add(label);
-            panel.Children.Add(hint);
+            glyph.Margin = new Thickness(0, 0, 8, 0);
+            glyph.VerticalAlignment = VerticalAlignment.Center;
+            var pasteContent = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+            pasteContent.Children.Add(glyph);
+            pasteContent.Children.Add(new TextBlock { Text = Words.Say("NagiCoreTextPaste"), VerticalAlignment = VerticalAlignment.Center });
 
             // Playnite's button type handles the native controller confirm gesture.
             var pasteKey = (Button)Activator.CreateInstance(caps.GetType());
             pasteKey.Style = caps.Style;
             pasteKey.Command = paste;
-            pasteKey.Content = pasteText;
+            pasteKey.Content = pasteContent;
             var spaceWidth = Grid.GetColumnSpan(space) - 2;
             Grid.SetColumnSpan(space, spaceWidth);
             Grid.SetRow(pasteKey, Grid.GetRow(space));

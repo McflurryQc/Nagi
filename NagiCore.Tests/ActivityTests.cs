@@ -105,7 +105,7 @@ namespace Nagi.Core.Tests
             var clip = new Capture("session.mp4", CaptureKind.Clip, start);
             var card = GameHighlight.For(new[] { trophy, earlier }, new[] { shot, clip }, sessions, Today);
             Assert.Same(trophy, card.Unlock.Trophy);
-            Assert.Equal("2 captures · 2 achievements", card.Detail);
+            Assert.Equal("Unlocked 2 achievements · 2 captures", card.Detail);
             Assert.Equal("Today", card.Date);
             Assert.Null(card.Preview);
             Assert.Equal("20 min this week", card.Week);
@@ -118,7 +118,7 @@ namespace Nagi.Core.Tests
             Assert.Same(later, card.Preview.Capture);
             trophy.UnlockedAt = later.Taken.AddMinutes(1).ToUniversalTime();
             card = GameHighlight.For(new[] { trophy }, new[] { later }, null, Today);
-            Assert.Equal("1 achievement", card.Detail);
+            Assert.Equal("Unlocked 1 achievement", card.Detail);
             Assert.Same(trophy, card.Unlock.Trophy);
         }
 
@@ -290,8 +290,8 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData("en", "Today, 3:44 PM", "Yesterday, 4:35 PM", "Nov 18, 6:59 PM", "Nov 18, 2025, 6:59 PM")]
-        [InlineData("fr", "Aujourd'hui, 15:44", "Hier, 16:35", "18 nov., 18:59", "18 nov. 2025, 18:59")]
+        [InlineData("en", "Today · 3:44 PM", "Yesterday · 4:35 PM", "November 18 · 6:59 PM", "November 18, 2025 · 6:59 PM")]
+        [InlineData("fr", "Aujourd’hui · 15:44", "Hier · 16:35", "18 novembre · 18:59", "18 novembre 2025 · 18:59")]
         public void ShortSessionDatesFollowTheLanguage(string language, string today, string yesterday, string thisYear, string lastYear)
         {
             Words.Use(language);
@@ -331,7 +331,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(new ulong[] { 990, 1080 }, recent.Select(line => line.Session.Seconds));
             Assert.Equal(new ulong[] { 1080, 990 }, model.Lists[1].Lines.Select(line => line.Session.Seconds));
             Assert.Equal("Game", recent[0].Name);
-            Assert.Equal("Today, 3:44 PM", recent[0].When);
+            Assert.Equal("Today · 3:44 PM", recent[0].When);
             Assert.Equal("16 min", recent[0].Duration);
             Assert.Null(recent[0].Cover);
 
@@ -443,7 +443,7 @@ namespace Nagi.Core.Tests
             Assert.Same(expected, Assert.Single(model.Sessions));
             Assert.Equal(Visibility.Visible, model.TotalsVisibility);
             Assert.Contains(Words.Say("Some session history could not be read."), model.Note);
-            Assert.Contains(Words.Say("Could not open this game's page."), model.Note);
+            Assert.Contains(Words.Say("Could not open this game’s page."), model.Note);
         }
 
         [Fact]

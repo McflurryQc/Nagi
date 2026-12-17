@@ -82,7 +82,7 @@ namespace Nagi.Core.Tests
             var settings = new NagiSettings();
 
             Assert.Equal("18 px", Tile("Corners", settings).ValueText);
-            Assert.Equal("From palette", Tile("Accent", settings).ValueText);
+            Assert.Equal("From theme", Tile("Accent", settings).ValueText);
             Assert.Equal("Fluid", Tile("Motion", settings).ValueText);
         }
 

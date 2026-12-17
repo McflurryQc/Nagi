@@ -355,20 +355,20 @@ namespace Nagi.Core.Tests
         [Fact]
         public void PageHintsNameTheFocusedAction()
         {
-            Assert.Equal(new[] { "A Resume", "X Game settings", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePage, ButtonStyle.Xbox, "Resume"));
+            Assert.Equal(new[] { "A Resume", "Y Game settings", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePage, ButtonStyle.Xbox, "Resume"));
         }
 
         [Fact]
         public void AboutAddsScrolling()
         {
-            Assert.Equal(new[] { "✕ Play", "▢ Game settings", "↑↓ Scroll", "L1 R1 Tabs", "◯ Back" }, Read(HintPlace.GamePageAbout, ButtonStyle.PlayStation, "Play"));
+            Assert.Equal(new[] { "✕ Play", "△ Game settings", "↑↓ Scroll", "L1 R1 Tabs", "◯ Back" }, Read(HintPlace.GamePageAbout, ButtonStyle.PlayStation, "Play"));
         }
 
         [Fact]
         public void ScreenshotHintsOfferViewAndGameSettings()
         {
-            Assert.Equal(new[] { "A View", "X Game settings", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageShot, ButtonStyle.Xbox, null));
-            Assert.Equal(new[] { "A Trailer", "X Game settings", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageShot, ButtonStyle.Xbox, "Trailer"));
+            Assert.Equal(new[] { "A View", "Y Game settings", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageShot, ButtonStyle.Xbox, null));
+            Assert.Equal(new[] { "A Trailer", "Y Game settings", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageShot, ButtonStyle.Xbox, "Trailer"));
         }
     }
 }

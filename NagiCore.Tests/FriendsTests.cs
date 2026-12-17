@@ -133,9 +133,9 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData("en", "3 h ago", "Last online 3 h ago", "2.5 h")]
-        [InlineData("fr", "il y a 3 h", "Vu en ligne il y a 3 h", "2,5 h")]
-        public void OfflineTilesUseTimeAloneAndRecentGamesUseHoursAlone(string language, string offline, string state, string hours)
+        [InlineData("en", "3 h ago", "3 h ago", "Last online 3 h ago", "2.5 h")]
+        [InlineData("fr", "il y a 3 h", "Il y a 3 h", "Vu en ligne il y a 3 h", "2,5 h")]
+        public void OfflineTilesUseTimeAloneAndRecentGamesUseHoursAlone(string language, string offline, string tileLine, string state, string hours)
         {
             Words.Use(language);
             var now = new DateTime(2026, 12, 8, 12, 0, 0, DateTimeKind.Local);
@@ -144,11 +144,22 @@ namespace Nagi.Core.Tests
             var tile = new FriendTile(friend, new FriendFace(friend, null), now);
 
             Assert.Equal(offline, FriendsText.OfflineLine(friend, now));
-            Assert.Equal(offline, tile.OfflineLine);
+            Assert.Equal(tileLine, tile.OfflineLine);
             Assert.Equal(state, new FriendProfileView(tile).Line);
             Assert.Equal(hours, new RecentGameRow(new RecentGame { TwoWeeksMinutes = 150 }).Line);
             friend.LastOnline = null;
             Assert.Null(FriendsText.OfflineLine(friend, now));
+        }
+
+        [Theory]
+        [InlineData("en", "yesterday", "Yesterday")]
+        [InlineData("fr", "hier", "Hier")]
+        [InlineData("en", "", "")]
+        [InlineData("en", null, null)]
+        public void ALineThatStandsAloneStartsWithACapital(string language, string text, string line)
+        {
+            Words.Use(language);
+            Assert.Equal(line, Words.Capitalized(text));
         }
 
         [Fact]
@@ -375,7 +386,7 @@ namespace Nagi.Core.Tests
         {
             var playing = 3 * (FriendsLayout.PlayingWidth(width) + 24) - 24;
             var online = 5 * (FriendsLayout.OnlineWidth(width) + 24) - 24;
-            var offline = 6 * (FriendsLayout.OfflineWidth(width) + 16) - 16;
+            var offline = 6 * (FriendsLayout.OfflineWidth(width) + 24) - 24;
 
             Assert.InRange(width - playing, 0, 3);
             Assert.InRange(width - online, 0, 5);

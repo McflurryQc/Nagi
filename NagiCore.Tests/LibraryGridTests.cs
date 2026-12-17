@@ -7,27 +7,28 @@ namespace Nagi.Core.Tests
     public class LibraryGridTests
     {
         [Theory]
-        [InlineData(CoverSize.Small, 9)]
-        [InlineData(CoverSize.Medium, 7)]
-        [InlineData(CoverSize.Large, 5)]
-        public void CoverSizeSetsTheColumns(CoverSize size, int columns)
+        [InlineData(CoverSize.Small, 3)]
+        [InlineData(CoverSize.Medium, 2)]
+        [InlineData(CoverSize.Large, 1)]
+        public void CoverSizeSetsTheRows(CoverSize size, int rows)
         {
-            Assert.Equal(columns, LibraryGrid.Columns(size));
+            Assert.Equal(rows, LibraryGrid.Rows(size));
+            Assert.Equal(rows, LibraryGrid.Fit(1750, 674, size).Rows);
         }
 
         [Theory]
-        [InlineData(1120, 790, 7, false)]
-        [InlineData(1120, 790, 9, false)]
-        [InlineData(1120, 790, 5, false)]
-        [InlineData(2240, 1580, 7, false)]
-        [InlineData(1000, 400, 4, false)]
-        [InlineData(1120, 790, 9, true)]
-        [InlineData(1120, 790, 7, true)]
-        [InlineData(1120, 790, 5, true)]
-        [InlineData(1000, 400, 5, true)]
-        public void ThePanelFitsExactlyTheWantedColumns(double width, double height, int columns, bool square)
+        [InlineData(1120, 790, 7, 2, false)]
+        [InlineData(1120, 790, 9, 3, false)]
+        [InlineData(1120, 790, 5, 1, false)]
+        [InlineData(2240, 1580, 7, 2, false)]
+        [InlineData(1000, 400, 4, 1, false)]
+        [InlineData(1120, 790, 9, 3, true)]
+        [InlineData(1120, 790, 7, 2, true)]
+        [InlineData(1120, 790, 5, 1, true)]
+        [InlineData(1000, 400, 5, 1, true)]
+        public void ThePanelFitsExactlyTheWantedColumns(double width, double height, int columns, int rows, bool square)
         {
-            var shape = LibraryGrid.Shape(width, height, columns, square);
+            var shape = LibraryGrid.Shape(width, height, columns, rows, square);
 
             var slotHeight = (height - shape.TopInset - shape.BottomInset) / (shape.Rows + 0.5);
             var slotWidth = slotHeight * shape.RatioWidth / shape.RatioHeight;
@@ -42,16 +43,16 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(1748, 790, 9, false)]
-        [InlineData(1748, 790, 7, false)]
-        [InlineData(1748, 790, 5, false)]
-        [InlineData(1748, 500, 7, false)]
-        [InlineData(1748, 790, 9, true)]
-        [InlineData(1748, 790, 7, true)]
-        [InlineData(1748, 500, 5, true)]
-        public void TheFocusedCoverAndItsRingNeverPassTheSidePaddingOrTheTopFade(double width, double height, int columns, bool square)
+        [InlineData(1748, 790, CoverSize.Small, false)]
+        [InlineData(1748, 790, CoverSize.Medium, false)]
+        [InlineData(1748, 790, CoverSize.Large, false)]
+        [InlineData(1748, 500, CoverSize.Medium, false)]
+        [InlineData(1748, 790, CoverSize.Small, true)]
+        [InlineData(1748, 790, CoverSize.Medium, true)]
+        [InlineData(1748, 500, CoverSize.Large, true)]
+        public void TheFocusedCoverAndItsRingNeverPassTheSidePaddingOrTheTopFade(double width, double height, CoverSize size, bool square)
         {
-            var shape = LibraryGrid.Shape(width, height, columns, square);
+            var shape = LibraryGrid.Fit(width, height, size, square);
             var grown = shape.CoverWidth * (LibraryGrid.LiftScale - 1) / 2 + LibraryGrid.RingGap * LibraryGrid.LiftScale;
 
             Assert.True(shape.SidePadding + shape.CoverMargin.Left >= grown);
@@ -63,69 +64,90 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(1746, 788, 9)]
-        [InlineData(1746, 788, 7)]
-        [InlineData(1830, 918, 5)]
-        [InlineData(1746, 500, 7)]
-        public void TheOuterCoversLineUpWithTheBandWhateverLimitsTheirSize(double width, double height, int columns)
+        [InlineData(1746, 788, CoverSize.Small)]
+        [InlineData(1746, 788, CoverSize.Medium)]
+        [InlineData(1830, 918, CoverSize.Large)]
+        [InlineData(1746, 500, CoverSize.Medium)]
+        public void TheOuterCoversLineUpWithTheBandWhateverLimitsTheirSize(double width, double height, CoverSize size)
         {
-            var shape = LibraryGrid.Shape(width, height, columns);
+            var shape = LibraryGrid.Fit(width, height, size);
             var slotHeight = (height - shape.TopInset - shape.BottomInset) / (shape.Rows + 0.5);
             var slotWidth = slotHeight * shape.RatioWidth / shape.RatioHeight;
 
             var firstLeft = -shape.Outset + shape.CoverMargin.Left;
-            var lastRight = -shape.Outset + columns * slotWidth - shape.CoverMargin.Right;
+            var lastRight = -shape.Outset + shape.Columns * slotWidth - shape.CoverMargin.Right;
             Assert.Equal(12, firstLeft, 2);
             Assert.Equal(width - 12, lastRight, 0);
             Assert.True(shape.Outset >= 0);
         }
 
         [Theory]
-        [InlineData(1750, 674, 9, false)]
-        [InlineData(1750, 674, 7, false)]
-        [InlineData(1750, 674, 5, false)]
-        [InlineData(1750, 674, 9, true)]
-        [InlineData(1750, 674, 7, true)]
-        [InlineData(1750, 674, 5, true)]
-        [InlineData(1750, 890, 9, false)]
-        [InlineData(1750, 890, 7, false)]
-        [InlineData(1750, 890, 5, false)]
-        [InlineData(1750, 890, 9, true)]
-        [InlineData(1750, 890, 7, true)]
-        [InlineData(1750, 890, 5, true)]
-        [InlineData(2388, 674, 7, false)]
-        [InlineData(2388, 674, 7, true)]
-        public void TheFirstRowStartsAtTheSameHeightAndTheViewportStaysAboveTheFooter(double width, double height, int columns, bool square)
+        [InlineData(1750, 674, false)]
+        [InlineData(1750, 674, true)]
+        [InlineData(1750, 890, false)]
+        [InlineData(1750, 890, true)]
+        [InlineData(2388, 674, false)]
+        [InlineData(2388, 674, true)]
+        [InlineData(1120, 790, false)]
+        public void TheFirstRowStartsAtTheSameHeightAndTheViewportStaysAboveTheFooter(double width, double height, bool square)
         {
-            var shape = LibraryGrid.Shape(width, height, columns, square);
-            var slotHeight = (height - shape.TopInset - shape.BottomInset) / (shape.Rows + 0.5);
+            foreach (CoverSize size in Enum.GetValues(typeof(CoverSize)))
+            {
+                var shape = LibraryGrid.Fit(width, height, size, square);
+                var slotHeight = (height - shape.TopInset - shape.BottomInset) / (shape.Rows + 0.5);
 
-            Assert.InRange(shape.TopInset + slotHeight / 4 + shape.CoverMargin.Top, 79, 81);
-            Assert.True(shape.BottomInset >= 0);
-            Assert.Equal(LibraryGrid.Gap, slotHeight - shape.CoverHeight, 2);
-            Assert.True(shape.CoverMargin.Bottom >= LibraryGrid.RingGap);
+                Assert.InRange(shape.TopInset + slotHeight / 4 + shape.CoverMargin.Top, 79, 81);
+                Assert.True(shape.BottomInset >= 0);
+                Assert.Equal(LibraryGrid.Gap, slotHeight - shape.CoverHeight, 2);
+                Assert.True(shape.CoverMargin.Bottom >= LibraryGrid.RingGap);
+            }
         }
 
         [Theory]
-        [InlineData(1750, 674, 0.01)]
-        [InlineData(1750, 890, 22)]
-        [InlineData(2388, 674, 45)]
-        public void MediumPortraitCoversUseTheViewportAboveTheFooter(double width, double height, double maxBottomInset)
+        [InlineData(1750, 674, false)]
+        [InlineData(1750, 674, true)]
+        [InlineData(1750, 890, false)]
+        [InlineData(1750, 890, true)]
+        [InlineData(2388, 674, false)]
+        [InlineData(1120, 790, true)]
+        public void ColumnsSitAboutAsFarApartAsRows(double width, double height, bool square)
         {
-            var shape = LibraryGrid.Shape(width, height, LibraryGrid.Columns(CoverSize.Medium));
+            foreach (CoverSize size in Enum.GetValues(typeof(CoverSize)))
+            {
+                var shape = LibraryGrid.Fit(width, height, size, square);
+                var gap = shape.CoverMargin.Left + shape.CoverMargin.Right;
 
-            Assert.InRange(shape.BottomInset, 0, maxBottomInset);
+                var oneMore = LibraryGrid.Shape(width, height, shape.Columns + 1, shape.Rows, square);
+
+                Assert.True(gap >= LibraryGrid.Gap - 0.01, $"{size}: gap {gap}");
+                Assert.True(gap <= LibraryGrid.MostGap + 0.01 || oneMore.BottomInset > LibraryGrid.MostBand, $"{size}: gap {gap}, band with one more column {oneMore.BottomInset}");
+            }
+        }
+
+        // On a 1920 x 1080 screen the Library grid is 1750 x 754. Five Large covers sit 33 px apart; a sixth column would
+        // close the gaps to 24 px but leave about 150 px empty under the row.
+        [Theory]
+        [InlineData(CoverSize.Large, 5)]
+        [InlineData(CoverSize.Medium, 9)]
+        public void AGapJustPastTheLimitBeatsALargeEmptyStrip(CoverSize size, int columns)
+        {
+            var shape = LibraryGrid.Fit(1750, 754, size);
+
+            Assert.Equal(columns, shape.Columns);
+            Assert.InRange(shape.CoverMargin.Left + shape.CoverMargin.Right, LibraryGrid.Gap - 0.01, LibraryGrid.MostGap + 2);
+            Assert.InRange(shape.BottomInset, 0, LibraryGrid.MostBand);
         }
 
         [Theory]
-        [InlineData(674, 2)]
-        [InlineData(890, 3)]
-        public void MediumSquareCoversKeepTheirSizeWhenTheRemainingSpaceIsSmall(double height, int rows)
+        [InlineData(674, 13, 9, 6)]
+        [InlineData(890, 10, 7, 4)]
+        public void BiggerCoverSizesShowFewerBiggerCovers(double height, int small, int medium, int large)
         {
-            var shape = LibraryGrid.Shape(1750, height, LibraryGrid.Columns(CoverSize.Medium), square: true);
+            var sizes = new[] { CoverSize.Small, CoverSize.Medium, CoverSize.Large };
+            var shapes = Array.ConvertAll(sizes, size => LibraryGrid.Fit(1750, height, size));
 
-            Assert.Equal(rows, shape.Rows);
-            Assert.Equal(226, shape.CoverWidth, 0);
+            Assert.Equal(new[] { small, medium, large }, Array.ConvertAll(shapes, shape => shape.Columns));
+            Assert.True(shapes[0].CoverWidth < shapes[1].CoverWidth && shapes[1].CoverWidth < shapes[2].CoverWidth);
         }
 
         [Theory]

@@ -89,7 +89,7 @@ namespace Nagi.Core.Tests
             {
                 "Language", "Start with Windows", "Open in fullscreen", "After a game closes", "Check for Playnite updates",
                 "Check for add-on updates", "Check for library updates", "Screen", "Hide the mouse pointer", "Minimize when a game starts",
-                "Interface sounds", "Background music", "Quiet in the background", "Guide brings Playnite up", "Only when no game runs",
+                "Interface sound volume", "Background music volume", "Quiet in the background", "Guide brings Playnite up", "Only when no game runs",
                 "Guide opens fullscreen from desktop mode", "Download metadata on import", "Measure install sizes on update",
                 "Automatic backups", "Backup frequency"
             }, groups.SelectMany(g => g.AllRows).Select(r => r.Key));
@@ -99,14 +99,14 @@ namespace Nagi.Core.Tests
         [Fact]
         public void VolumesPreserveLivePrecisionAndSaveInPlaynitesUnits()
         {
-            var sounds = Row("Interface sounds");
+            var sounds = Row("Interface sound volume");
             Assert.Equal(new[] { "Off", "25%", "50%", "75%", "100%" }, sounds.Options.Select(o => o.Label));
             Assert.Equal("50%", sounds.ValueText);
             source.Update(sounds, sounds.Stepped(-1));
             Assert.Equal(0.25f, settings.Fullscreen.InterfaceVolume);
             Assert.Equal(1, settings.Saves);
             Assert.Equal(1, settings.Fullscreen.Saves);
-            var music = Row("Background music");
+            var music = Row("Background music volume");
             Assert.Equal("30%", music.ValueText);
             Assert.Equal(0.25, music.Stepped(-1));
             Assert.Equal(0.5, music.Stepped(1));
@@ -258,7 +258,7 @@ namespace Nagi.Core.Tests
             {
                 Assert.Equal("Paramètres Playnite", Catalog(source).Build().Title);
                 Assert.Equal("Écran 2", Row("Screen").Options.Last().Label);
-                Assert.Equal("50 %", Row("Interface sounds").ValueText);
+                Assert.Equal("50 %", Row("Interface sound volume").ValueText);
                 Assert.Equal("Une fois par semaine", Row("Check for library updates").Options.Last().Label);
                 Assert.Equal("English", Row("Language").ValueText);
             }

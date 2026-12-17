@@ -230,8 +230,10 @@ namespace Nagi.Core
         public bool IsCustomizeStep
         {
             get => customize;
-            internal set { Set(ref customize, value); Notify(nameof(IsThemeStep)); Notify(nameof(Title)); }
+            internal set { Set(ref customize, value); Notify(nameof(IsThemeStep)); Notify(nameof(Title)); Notify(nameof(WizardSteps)); }
         }
+        public IReadOnlyList<bool> WizardSteps =>
+            Core.WizardSteps.At(!FirstSetup ? 0 : IsThemeStep ? Core.WizardSteps.Theme : Core.WizardSteps.Wallpaper);
         public bool IsThemeStep => !IsCustomizeStep;
         public string Title => IsThemeStep ? Words.Say("NagiCoreTextChooseYourTheme") :
             FirstSetup ? Words.Say("NagiCoreTextChooseYourWallpaper") : Words.Say("NagiCoreTextCustomize") + " · " + FocusedPalette.Name;
@@ -239,7 +241,7 @@ namespace Nagi.Core
         public bool FirstSetup
         {
             get => firstSetup;
-            internal set { Set(ref firstSetup, value); Notify(nameof(Title)); }
+            internal set { Set(ref firstSetup, value); Notify(nameof(Title)); Notify(nameof(WizardSteps)); }
         }
 
         private string setupProblem;

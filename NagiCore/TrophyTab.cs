@@ -34,7 +34,9 @@ namespace Nagi.Core
             }
         }
 
-        public static string Label(TrophyShow show, TrophyListOrder order) => Words.Say(Shows[(int)show]) + " · " + Words.Say(Orders[(int)order]);
+        // Reads like Library's and Achievements' "Sort: …" label, after what the list shows.
+        public static string Label(TrophyShow show, TrophyListOrder order) =>
+            Words.Say(Shows[(int)show]) + " · " + Words.Say("NagiCoreTextSort0", Words.Say(Orders[(int)order]));
 
         public static string GradeName(TrophyGrade grade) => Words.Say(GradeNames[(int)grade]);
 
@@ -97,7 +99,8 @@ namespace Nagi.Core
         private bool hasSet;
         private string note;
         private string countText;
-        private string shareLine;
+        private string share;
+        private string lastUnlock;
         private DoubleCollection ringDash;
         private bool platinum;
         private IReadOnlyList<TrophyGradeCount> grades = new TrophyGradeCount[0];
@@ -109,7 +112,9 @@ namespace Nagi.Core
         public bool HasSet { get => hasSet; set => Set(ref hasSet, value); }
         public string Note { get => note; set => Set(ref note, value); }
         public string CountText { get => countText; set => Set(ref countText, value); }
-        public string ShareLine { get => shareLine; set => Set(ref shareLine, value); }
+        // The same summary as Achievements > game: count and share in the ring, the last unlock under it.
+        public string Share { get => share; set => Set(ref share, value); }
+        public string LastUnlock { get => lastUnlock; set => Set(ref lastUnlock, value); }
         public DoubleCollection RingDash { get => ringDash; set => Set(ref ringDash, value); }
         public bool Platinum { get => platinum; set => Set(ref platinum, value); }
         public IReadOnlyList<TrophyGradeCount> Grades { get => grades; set => Set(ref grades, value); }
@@ -207,7 +212,8 @@ namespace Nagi.Core
                 var count = set.Count;
                 Model.CountText = count.Text;
                 Model.RingDash = TrophyCount.DashFor(count.Fraction, GamePageModel.RingSize, GamePageModel.RingThickness);
-                Model.ShareLine = count.IsComplete ? Words.Say("NagiCoreTextAllUnlocked") : Words.Say("NagiCoreText0Unlocked", set.Share);
+                Model.Share = Words.Say("NagiCoreTextPercent", set.Share);
+                Model.LastUnlock = TrophyText.LastUnlock(set.LastUnlock, DateTime.Now) ?? Words.Say("NagiCoreTextNoUnlocksYet");
                 Model.Platinum = set.Platinum;
             }
 

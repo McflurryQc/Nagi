@@ -185,8 +185,8 @@ namespace Nagi.Core
             var local = utc.ToLocalTime();
             var time = local.ToString("t", Words.Culture);
             if (local.Date == now.Date) return time;
-            if (local.Date == now.Date.AddDays(-1)) return Words.Say("NagiCoreTextYesterday0", time);
-            return local.ToString(Words.Say("NagiCoreTextShortMonthAndDay"), Words.Culture) + " " + time;
+            if (local.Date == now.Date.AddDays(-1)) return Dates.WithTime(Words.Say("NagiCoreTextYesterday"), local);
+            return Dates.DayAndTime(local, now);
         }
     }
 

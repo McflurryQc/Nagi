@@ -68,9 +68,10 @@ namespace Nagi.Core
 
     public sealed class GridShape
     {
-        public GridShape(int rows, int ratioWidth, int ratioHeight, Thickness coverMargin, double coverWidth, double coverHeight,
+        public GridShape(int columns, int rows, int ratioWidth, int ratioHeight, Thickness coverMargin, double coverWidth, double coverHeight,
             double outset, double sidePadding, double fadeEnd, double topInset, double bottomInset)
         {
+            Columns = columns;
             CoverWidth = coverWidth;
             CoverHeight = coverHeight;
             Rows = rows;
@@ -84,6 +85,7 @@ namespace Nagi.Core
             BottomInset = bottomInset;
         }
 
+        public int Columns { get; }
         public int Rows { get; }
         public int RatioWidth { get; }
         public int RatioHeight { get; }
@@ -113,21 +115,41 @@ namespace Nagi.Core
         private const double QuarterRow = 0.25;
         private const double FirstCoverGutter = 80;
 
-        public static int Columns(CoverSize size) => size == CoverSize.Small ? 9 : size == CoverSize.Large ? 5 : 7;
+        // The widest gap between columns before Library considers one more column of narrower covers.
+        public const double MostGap = 32;
+
+        // The tallest strip one more column may leave empty under the last row without being weighed against wider gaps.
+        public const double MostBand = 70;
+
+        public static int Rows(CoverSize size) => size == CoverSize.Small ? 3 : size == CoverSize.Large ? 1 : 2;
+
+        // Cover size sets how many rows fit, and so how tall the covers are; as many columns as fit go across. When the
+        // spare width would open the gaps past MostGap, one more column of narrower covers keeps them at Gap but leaves
+        // an empty strip under the last row. Library takes whichever overshoots its limit by the smaller share.
+        public static GridShape Fit(double width, double height, CoverSize size, bool square = false)
+        {
+            var heightOverWidth = square ? 1.0 : 1.5;
+            var rows = Rows(size);
+            var slotHeight = Math.Min((height - FirstCoverGutter + Gap / 2) / (rows + 0.5 - QuarterRow), height / (rows + 0.5));
+            var coverWidth = Math.Max(1, (slotHeight - Gap) / heightOverWidth);
+            var columns = Math.Max(1, (int)Math.Floor(width / (coverWidth + Gap)));
+            var fewer = Shape(width, height, columns, rows, square);
+            var spacing = columns > 1 ? fewer.Outset * 2 + Gap : Gap;
+            if (spacing <= MostGap) return fewer;
+            var more = Shape(width, height, columns + 1, rows, square);
+            var band = more.BottomInset;
+            return band <= MostBand || (band - MostBand) / MostBand < (spacing - MostGap) / MostGap ? more : fewer;
+        }
 
         // Playnite's tile panel makes each slot viewport height / (Rows + 0.5) tall, as wide as its aspect ratio says, and fits
         // as many columns as it can, a quarter row above the first. Cap the viewport when width limits cover size so
         // the row gap stays the same. Offset the viewport to align the first row and stay clear of the footer.
-        public static GridShape Shape(double width, double height, int columns, bool square = false)
+        public static GridShape Shape(double width, double height, int columns, int rows, bool square = false)
         {
             var heightOverWidth = square ? 1.0 : 1.5;
             var widest = width / columns - Gap;
             var widestSlotHeight = widest * heightOverWidth + Gap;
-            var rows = Math.Max(1, (int)Math.Round(height / widestSlotHeight - 0.5));
             var areaBelowGutter = height - FirstCoverGutter + Gap / 2;
-            var bottomSpaceAtMaxWidth = areaBelowGutter - widestSlotHeight * (rows + 0.5 - QuarterRow);
-            // Keep the larger covers when the space they leave is small. Add a row to avoid a blank band.
-            if (bottomSpaceAtMaxWidth > 2 * Gap) rows++;
             var viewportRows = rows + 0.5;
 
             // Leave room for the gutter after accounting for Playnite's quarter-row offset and our half-gap.
@@ -146,8 +168,8 @@ namespace Nagi.Core
             var liftedTop = slotHeight * QuarterRow + margin.Top - coverHeight * (LiftScale - 1) - past;
             var spareHeight = height - viewportHeight;
             var topInset = Math.Min(spareHeight, FirstCoverGutter - (slotHeight * QuarterRow + margin.Top));
-            return new GridShape(rows, (int)Math.Floor(slotWidth * 1000) - 2, (int)Math.Round(slotHeight * 1000), margin, coverWidth,
-                coverHeight, (spacing - Gap) / 2, side, Math.Max(0, Math.Floor(liftedTop) - 2), topInset, spareHeight - topInset);
+            return new GridShape(columns, rows, (int)Math.Floor(slotWidth * 1000) - 2, (int)Math.Round(slotHeight * 1000), margin, coverWidth,
+                coverHeight, Math.Max(0, (spacing - Gap) / 2), side, Math.Max(0, Math.Floor(liftedTop) - 2), topInset, spareHeight - topInset);
         }
 
         // The ring's path sits RingGap outside the cover on every side; its stroke is centred on the rectangle.
@@ -237,7 +259,9 @@ namespace Nagi.Core
                 list.Dispatcher.BeginInvoke(new Action(FiltersVisibilityChanged), DispatcherPriority.Loaded);
             ((System.Collections.Specialized.INotifyCollectionChanged)list.Items).CollectionChanged += (s, e) =>
             {
-                if (FiltersOpen) nativeFiltersChanged = true;
+                if (!FiltersOpen) return;
+                nativeFiltersChanged = true;
+                model.EmptyMessage = list.Items.Count == 0 ? Words.Say("NagiCoreTextNothingMatchesThisFilter") : null;
             };
             ResourceWriter.Set(resources, "NagiLibraryListMargin", ListMargin(0, 0));
             ResourceWriter.Set(resources, "NagiPlayniteFiltersVisibility", Visibility.Collapsed);
@@ -310,7 +334,7 @@ namespace Nagi.Core
         public bool AtTop => !model.SortOpen && InGrid && (list.Items.Count == 0 || InFirstRow());
 
         public HintPlace HintPlace =>
-            FiltersOpen ? HintPlace.LibraryFilters
+            FiltersOpen ? (filterPanels[0].IsVisible ? HintPlace.LibraryFilters : HintPlace.LibraryFiltersList)
             : model.SortOpen ? HintPlace.LibrarySort
             : InRail ? HintPlace.LibraryRail
             : list.Items.Count > 0 ? HintPlace.Library : HintPlace.LibraryEmpty;
@@ -379,7 +403,14 @@ namespace Nagi.Core
         private void FiltersVisibilityChanged()
         {
             var open = FiltersOpen;
-            if (open == filtersWereOpen) return;
+            if (open && filterPanels[0].IsVisible) TitleSortLabel();
+            if (open == filtersWereOpen)
+            {
+                // Moving between the panel and one of its lists changes B from Close to Back.
+                if (open) NativeFiltersChanged?.Invoke();
+                return;
+            }
+
             filtersWereOpen = open;
             if (open)
             {
@@ -387,6 +418,15 @@ namespace Nagi.Core
                 NativeFiltersChanged?.Invoke();
             }
             else RestoreAfterNativeFilters(nativeFiltersChanged);
+        }
+
+        // Playnite titles its sort block "Sort By"; Nagi writes labels in sentence case.
+        private void TitleSortLabel()
+        {
+            var style = list.TryFindResource("FilterPanelText");
+            var playnite = list.TryFindResource("LOCMenuSortByTitle") as string;
+            foreach (var label in VisualTree.Descendants(filterPanels[0]).OfType<TextBlock>())
+                if (ReferenceEquals(label.Style, style) && label.Text == playnite) label.Text = Words.Say("NagiCoreTextSortBy");
         }
 
         internal void CloseNativeFilters()
@@ -755,7 +795,6 @@ namespace Nagi.Core
 
             var type = panel.GetType();
             var current = settings();
-            var columns = LibraryGrid.Columns(current.CoverSize);
             var square = current.LibrarySquareTiles;
             // The panel already reaches out by the last outset; the shape is for the width between the band's edges. Until a
             // new margin is laid out, the panel's width still has the old outset in it.
@@ -767,7 +806,8 @@ namespace Nagi.Core
 
             var width = panel.ActualWidth - 2 * appliedOutset;
             var height = panel.ActualHeight + appliedVerticalInset;
-            var shape = LibraryGrid.Shape(width, height, columns, square);
+            var shape = LibraryGrid.Fit(width, height, current.CoverSize, square);
+            var columns = shape.Columns;
             var key = $"{columns}:{square}:{shape.Rows}:{shape.RatioWidth}:{shape.RatioHeight}:{shape.SidePadding}:{shape.Outset:F4}:{shape.TopInset:F4}:{shape.BottomInset:F4}";
             if (key == shapeKey) return;
             var shapeChanged = shapedColumns != columns || shapedSquare != square;

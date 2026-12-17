@@ -88,6 +88,18 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void UnderAPriceIsWrittenLikeSteamOnceTheRowHasPrices()
+        {
+            var cheap = StoreTabs.Rows("Deals", null, StoreCurrencies.For("CA", null)).Single(r => r.Key == "cheap");
+            Assert.Equal("Under 13 CAD", new StoreRowView(cheap).Title);
+
+            cheap.Games.Add(new StoreGame { Price = "C$ 4.39", PriceCents = 439 });
+            Assert.Equal("Under C$ 13", new StoreRowView(cheap).Title);
+            Assert.Equal("10€", StorePriceView.LikeSteamWhole(10m, "4,39€"));
+            Assert.Equal("$10.50", StorePriceView.LikeSteamWhole(10.5m, "$4.39"));
+        }
+
+        [Fact]
         public void ForYouTakesTheThreeMostPlayedGenresPlusAnHourAGame()
         {
             var hours = 3600UL;

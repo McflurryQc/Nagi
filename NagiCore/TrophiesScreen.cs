@@ -189,7 +189,7 @@ namespace Nagi.Core
     {
         public static string Number(int value) => value.ToString("N0", Words.Culture);
 
-        public static string Date(DateTime utc) => utc.ToLocalTime().ToString(Words.Say("NagiCoreTextFullDate"), Words.Culture);
+        public static string Date(DateTime utc) => Dates.Day(utc.ToLocalTime(), DateTime.Now);
 
         public static string Ago(DateTime utc, DateTime now) => RelativeDate(utc.ToLocalTime(), now) ?? Date(utc);
 
@@ -199,8 +199,7 @@ namespace Nagi.Core
         public static string Since(DateTime utc, DateTime now)
         {
             var local = utc.ToLocalTime();
-            return RelativeDate(local, now) ?? local.ToString(
-                local.Year == now.Year ? Words.Say("NagiCoreTextShortMonthAndDay") : Words.Say("NagiCoreTextShortFullDate"), Words.Culture);
+            return RelativeDate(local, now) ?? Dates.Day(local, now);
         }
 
         private static string RelativeDate(DateTime local, DateTime now)
@@ -320,6 +319,11 @@ namespace Nagi.Core
 
         public bool IsShown { get; private set; }
         internal bool CanOpenGame => host != null && store.Availability == TrophyAvailability.Ready;
+
+        // Holding View sorts the games; a tap still goes Home.
+        internal bool CanHoldView => Page == null && !model.SortOpen && model.HasGames;
+
+        internal bool SortOpen => model.SortOpen;
 
         public bool AtTop => !model.SortOpen && (focus == TrophiesFocus.Latest || !model.HasLatest && gameIndex == 0 || !model.HasGames);
 
@@ -539,6 +543,7 @@ namespace Nagi.Core
                     ShowFocus();
                     break;
                 case NagiAction.Back:
+                case NagiAction.SortFilter:
                     if (!press) break;
                     model.SortOpen = false;
                     ShowFocus();

@@ -64,7 +64,7 @@ namespace Nagi.Core.Tests
             Press(NagiAction.Confirm);
             Assert.Null(requested);
             Assert.Equal(id, screen.Page.GameId);
-            Assert.Equal("All · Default order", screen.Page.Tab.Label);
+            Assert.Equal("All · Sort: Default order", screen.Page.Tab.Label);
             Assert.Equal(latest ? "Summit" : "Hidden achievement", Focused());
             Assert.Equal(System.Windows.Visibility.Collapsed, live.SectionsVisibility);
             Assert.Equal("Achievements", live.BackLabel);
@@ -96,7 +96,7 @@ namespace Nagi.Core.Tests
             Press(NagiAction.SortFilter);
             Press(NagiAction.MoveDown);
             Press(NagiAction.Confirm);
-            Assert.Equal("Unlocked · Default order", screen.Page.Tab.Label);
+            Assert.Equal("Unlocked · Sort: Default order", screen.Page.Tab.Label);
             Press(NagiAction.Back);
             Assert.Null(screen.Page);
             Assert.Equal(System.Windows.Visibility.Visible, live.SectionsVisibility);
@@ -104,7 +104,7 @@ namespace Nagi.Core.Tests
             Press(NagiAction.Confirm);
             Assert.Equal(id, screen.Page.GameId);
             Assert.Equal(latest ? "Summit" : "Earlier", Focused());
-            Assert.Equal("All · Default order", screen.Page.Tab.Label);
+            Assert.Equal("All · Sort: Default order", screen.Page.Tab.Label);
             Assert.True(screen.Page.Tab.Rows.Single(r => r.Trophy.Name == "Secret").Concealed);
 
             service.Games.Remove(game);
@@ -157,7 +157,7 @@ namespace Nagi.Core.Tests
             Assert.Equal("Today", TrophyText.Ago(Now.AddHours(-2).ToUniversalTime(), Now));
             Assert.Equal("Yesterday", TrophyText.Ago(Now.AddDays(-1).ToUniversalTime(), Now));
             Assert.Equal("2 days ago", TrophyText.Ago(Now.AddDays(-2).ToUniversalTime(), Now));
-            Assert.Equal("October 1, 2026", TrophyText.Ago(new DateTime(2026, 10, 1, 12, 0, 0, DateTimeKind.Local).ToUniversalTime(), Now));
+            Assert.Equal("October 1", TrophyText.Ago(new DateTime(2026, 10, 1, 12, 0, 0, DateTimeKind.Local).ToUniversalTime(), Now));
         }
 
         [Fact]
@@ -165,13 +165,13 @@ namespace Nagi.Core.Tests
         {
             Words.Use("fr");
 
-            Assert.Equal("Aujourd'hui", TrophyText.Ago(Now.ToUniversalTime(), Now));
+            Assert.Equal("Aujourd’hui", TrophyText.Ago(Now.ToUniversalTime(), Now));
             Assert.Equal("il y a 2 jours", TrophyText.Ago(Now.AddDays(-2).ToUniversalTime(), Now));
         }
 
         [Theory]
-        [InlineData("en", "Today", "Yesterday", "19 days ago", "Oct 26", "Oct 26, 2025")]
-        [InlineData("fr", "Aujourd'hui", "Hier", "il y a 19 jours", "26 oct.", "26 oct. 2025")]
+        [InlineData("en", "Today", "Yesterday", "19 days ago", "October 26", "October 26, 2025")]
+        [InlineData("fr", "Aujourd’hui", "Hier", "il y a 19 jours", "26 octobre", "26 octobre 2025")]
         public void SinceUsesRelativeDaysThenShortDates(string language, string today, string yesterday, string recent,
             string thisYear, string lastYear)
         {

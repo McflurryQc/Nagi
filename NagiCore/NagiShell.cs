@@ -149,7 +149,8 @@ namespace Nagi.Core
                 page.OpenNextOnCapture(newest);
                 if (playnite.OpenDetails(gameId)) restoreOnActivate = true;
             };
-            input.CanHoldView = () => LibraryInFront() && library.CanHoldView;
+            input.CanHoldView = () => LibraryInFront() && library.CanHoldView
+                || SectionInFront(NagiScreen.Trophies) && !InTopBar() && trophies?.CanHoldView == true;
             input.CanHoldLibraryFilters = () => LibraryInFront() && library.CanOpenFilters;
             library.NativeFiltersChanged += () =>
             {
@@ -611,7 +612,9 @@ namespace Nagi.Core
 
         private bool ScreenInFront() => !PlayniteInFront() && !page.IsOpen && !RunningViewOpen;
 
-        private bool LibraryInFront() => Current == NagiScreen.Library && ScreenInFront() && ChatInFront
+        private bool LibraryInFront() => SectionInFront(NagiScreen.Library);
+
+        private bool SectionInFront(NagiScreen screen) => Current == screen && ScreenInFront() && ChatInFront
             && !wizardPreferences.IsOpen && !sessionCard.IsOpen && chat?.IsOpen != true && Trailer?.IsOpen != true;
 
         internal GameMusicTarget? MusicTargetAt(DependencyObject element)
@@ -768,7 +771,8 @@ namespace Nagi.Core
             }
             if (store?.IsFromFriends == true) return store.Handle(input);
             if (input.Action == NagiAction.SwitchScreen && !InTopBar()
-                && (Current == NagiScreen.Trophies || Current == NagiScreen.Library && library.InSortOrRail))
+                && (Current == NagiScreen.Trophies && (OnAchievementsPage || trophies?.SortOpen == true)
+                    || Current == NagiScreen.Library && library.InSortOrRail))
                 input = new NagiInput(input.Button, NagiAction.SortFilter, input.Kind, input.Source);
             if (OnAchievementsPage) return trophies.Handle(input);
             var acts = input.Kind == InputKind.Press || input.Kind == InputKind.Repeat;

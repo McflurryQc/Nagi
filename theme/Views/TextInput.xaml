@@ -40,15 +40,29 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="NagiKeyboardInputSurface" Background="{DynamicResource NagiSurfaceBrush}"
-                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{DynamicResource NagiCornerRadius}" Padding="{TemplateBinding Padding}">
-                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False" VerticalAlignment="Center"
-                                      HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}" />
-                    </Border>
+                    <!-- Like Nagi's Name card: what is being typed is named above the field, with the window's note. -->
+                    <StackPanel>
+                        <TextBlock x:Name="Caption" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}, TargetNullValue='', FallbackValue=''}"
+                                   Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiInkBrush}" Margin="4,0,0,4" />
+                        <TextBlock x:Name="Note" Text="{Binding Text, RelativeSource={RelativeSource AncestorType=Window}, TargetNullValue='', FallbackValue=''}"
+                                   Style="{DynamicResource NagiLabelText}" FontWeight="Regular" Foreground="{DynamicResource NagiMutedInkBrush}"
+                                   TextWrapping="Wrap" Margin="4,0,0,12" />
+                        <Border x:Name="NagiKeyboardInputSurface" Background="{DynamicResource NagiSurfaceBrush}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{DynamicResource NagiCornerRadius}" Padding="{TemplateBinding Padding}">
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False" VerticalAlignment="Center"
+                                          HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}" />
+                        </Border>
+                    </StackPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
+                        </Trigger>
+                        <Trigger SourceName="Caption" Property="Text" Value="">
+                            <Setter TargetName="Caption" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger SourceName="Note" Property="Text" Value="">
+                            <Setter TargetName="Note" Property="Visibility" Value="Collapsed" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

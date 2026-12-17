@@ -50,6 +50,10 @@ namespace Nagi.Core
 
         public static string Number(double value, string format) => value.ToString(format, Culture);
 
+        // A phrase that starts its own line: "yesterday" becomes "Yesterday" ("hier" becomes "Hier").
+        public static string Capitalized(string text) =>
+            string.IsNullOrEmpty(text) ? text : char.ToUpper(text[0], Culture) + text.Substring(1);
+
         internal static IEnumerable<string> InEveryLanguage(string key)
         {
             yield return English(key);

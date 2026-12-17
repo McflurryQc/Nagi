@@ -65,7 +65,7 @@ namespace Nagi.Core
                 if (game.Price == null && !game.IsFree)
                 {
                     var released = Find(block, "class=\"search_released[^\"]*\">\\s*([^<]*?)\\s*<");
-                    game.Release = string.IsNullOrWhiteSpace(released) ? null : WebUtility.HtmlDecode(released);
+                    game.Release = string.IsNullOrWhiteSpace(released) ? null : Dates.Steam(WebUtility.HtmlDecode(released).Trim(), DateTime.Now);
                 }
 
                 games.Add(game);
@@ -149,7 +149,7 @@ namespace Nagi.Core
             var message = SteamWeb.At(release, "custom_release_date_message") as string;
             if (!string.IsNullOrWhiteSpace(message)) return message;
             var date = SteamWeb.Number(SteamWeb.At(release, "steam_release_date"));
-            return date > 0 ? DateTimeOffset.FromUnixTimeSeconds(date).LocalDateTime.ToString("d MMM yyyy", Words.Culture) : null;
+            return date > 0 ? Dates.Day(DateTimeOffset.FromUnixTimeSeconds(date).LocalDateTime, DateTime.Now) : null;
         }
     }
 
@@ -174,7 +174,7 @@ namespace Nagi.Core
             return new StoreDetails
             {
                 Description = Clean(SteamWeb.At(data, "short_description") as string),
-                Released = SteamWeb.At(data, "release_date", "date") as string,
+                Released = Dates.Steam(SteamWeb.At(data, "release_date", "date") as string, DateTime.Now),
                 Genres = Strings(SteamWeb.At(data, "genres"), "description").Take(3).ToList(),
                 Developer = (SteamWeb.At(data, "developers") as IEnumerable)?.OfType<string>().FirstOrDefault(),
                 Metacritic = score > 0 ? (int)score : (int?)null,

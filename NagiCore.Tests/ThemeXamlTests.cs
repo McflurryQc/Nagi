@@ -364,7 +364,7 @@ namespace Nagi.Core.Tests
             }
 
             Fits(201, 20, FontWeights.ExtraBold, "Themes", "UpdateLibrary", "NagiSettings", "PlayniteSettings");
-            Fits(201, 13, FontWeights.Regular, "PaletteAccentCorners", "FindNewAndRemovedGames", "LookScreensControls", "AudioInputLibraries", "Updating");
+            Fits(201, 13, FontWeights.Regular, "PaletteAccentCorners", "FindNewAndRemovedGames", "LookScreensControls", "LanguageDisplayAudio", "Updating");
             Fits(85, 13, FontWeights.SemiBold, "QuickEndStream", "Sleep", "Restart", "ShutDown", "Desktop", "QuickExit");
         }
 
@@ -380,7 +380,7 @@ namespace Nagi.Core.Tests
                 var keys = new[]
                 {
                     "NagiWallpaperLayersTemplate", "NagiBackdropTemplate", "NagiGlassStyle", "NagiHintsPanel",
-                    "NagiHintTemplate", "NagiSessionButtonStyle", "NagiMainActionStyle", "NagiCompactActionHeight",
+                    "NagiHintTemplate", "NagiSessionButtonStyle", "NagiDialogButtonStyle", "NagiWizardStepsPanel", "NagiWizardStepTemplate", "NagiMainActionStyle", "NagiCompactActionHeight",
                     "NagiWizardPreferencesTemplate"
                 };
                 var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
@@ -429,7 +429,7 @@ namespace Nagi.Core.Tests
                     "NagiSectionKeyStyle", "NagiCoverStyle", "NagiHomeArtVeilMask", "NagiThemeGridPanel",
                     "NagiThemeFocusRingStyle", "NagiThemeAppliedTemplate", "NagiThemePaletteStyle", "NagiThemeTileStyle",
                     "NagiWallpaperItemStyle", "NagiWallpaperGroupTemplate", "NagiThemeSectionPreviewTemplate",
-                    "NagiThemeHomePreviewTemplate", "NagiThemesTemplate", "NagiGlassStyle", "NagiCardGlassStyle",
+                    "NagiThemeHomePreviewTemplate", "NagiWizardStepsPanel", "NagiWizardStepTemplate", "NagiThemesTemplate", "NagiGlassStyle", "NagiCardGlassStyle",
                     "NagiFocusRingBorder", "NagiThemeFocusRingRadius", "NagiFooterRowHeight", "NagiCompactActionHeight", "NagiMainActionStyle",
                     "NagiThemeTileTemplate"
                 };

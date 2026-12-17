@@ -112,7 +112,7 @@ namespace Nagi.Core
             {
                 var first = new DateTime(known.Year, month, 1);
                 if (known.Day is int day && day >= 1 && day <= DateTime.DaysInMonth(known.Year, month))
-                    return new DateTime(known.Year, month, day).ToString(Words.Say("NagiCoreTextFullDate"), Words.Culture);
+                    return Dates.Day(new DateTime(known.Year, month, day), DateTime.Now);
                 return first.ToString("MMMM yyyy", Words.Culture);
             }
 
