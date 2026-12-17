@@ -1,62 +1,21 @@
 # Notices
 
-Nagi is released under the MIT License (see `LICENSE`). It bundles or derives from the third-party works listed
-below, each under its own license.
-
-## Store trailer playback
-
-- `NagiCore/Trailer/hls.min.js`: hls.js 1.6.19, https://github.com/video-dev/hls.js, Apache License 2.0.
-  The upstream notice and license accompany the bundle in `NagiCore/Trailer`.
-- Microsoft Edge WebView2 SDK 1.0.3800.47 is distributed under the BSD 3-Clause license. The SDK license and third-party
-  notices accompany the built add-on in the `Trailer` folder. The Edge WebView2 Runtime is supplied by Windows or Microsoft.
+Nagi is MIT-licensed. See [LICENSE](LICENSE).
 
 ## Playnite
 
-The theme in `theme\` was generated from Playnite's default fullscreen theme template with Playnite's Toolbox, and
-Nagi replaces its views over time.
+Nagi uses Playnite's default fullscreen theme template and its assets in
+`theme/Images/` (`applogo*`, `custom_cover_background.png`, and `ButtonPrompts/`).
+[Playnite](https://github.com/JosefNemec/Playnite) · MIT License · Copyright (c) 2020 Josef Nemec.
 
-Playnite, https://github.com/JosefNemec/Playnite, MIT License, Copyright (c) 2020 Josef Nemec.
+## Selene
 
-Assets that came with the template, as Playnite ships them:
+[Selene](https://github.com/mattxslv/Selene) inspired Nagi. `NagiCore/QrCode.cs`
+and `NagiCore/TrophySetup.cs` include code adapted from Selene under the MIT License below.
 
-- `theme\Images\applogo*`, `theme\Images\custom_cover_background.png`, `theme\Images\ButtonPrompts\`: Playnite's own,
-  under its MIT License above.
-
-## Code from Selene
-
-Nagi is written fresh, with Selene and Keven Gauthier's fork of it as reading material. These files are ported on
-purpose and keep their origin in a comment at the top.
-
-- `NagiCore\SteamProtocol.cs`, `NagiCore\SteamRules.cs`, `NagiCore\SteamLogin.cs`: Steam's client protocol over a
-  WebSocket, the rules of Nagi's Steam login and the QR sign-in, ported from Keven Gauthier's own commits in his fork
-  of Selene. `NagiCore\SteamConnection.cs` follows the same fork's connection
-  for its protocol details (message numbers, logon fields, token renewal, server list). Keven's code, reused by him
-  in Nagi under Nagi's MIT License.
-- `NagiCore\ChatStore.cs`: Steam chat (history, live messages, sending, unread, marking read), ported from `ChatData.cs`
-  in the same fork (Keven's commits f8adf40 and 9864783), with the chat text rules `PlainText`, `Preview` and
-  `Sendable` added to `SteamRules.cs` from that fork's version. Keven's code, reused by him in Nagi under Nagi's MIT
-  License.
-- `NagiCore\Achievements.cs`: the read of every game for Playnite Achievements 4.3 (`GetCachedGameIds`, then each game
-  as its own screen reads it), ported from `AchievementsData.cs` in the same fork (Keven's commit 8b96a53). Keven's
-  code, reused by him in Nagi under Nagi's MIT License.
-- `NagiCore\BigPicture.cs`: Steam's store opened in Big Picture (the link sent once Big Picture's ready line is in
-  Steam's `webhelper.txt`, Steam's windows found by their SDL class, Nagi brought back when Big Picture closes), ported
-  from `SteamShop.cs` in the same fork (Keven's commit f0a3a55). Keven's code, reused by him in Nagi under Nagi's MIT
-  License.
-- `NagiCore\GameTimeline.cs`: the rules of a game's timeline (sessions under a minute left out, a session counted on the
-  day it started, play-only days under 30 minutes dropped, "First played" only when the sessions add up to Playnite's
-  play time within 10 minutes or 10 %, the library date ending the list only when it is no later than the oldest day),
-  after `GameTimeline.cs` in the same fork (Keven's commit 90edc7f). Rewritten for Nagi's types; Keven's design, reused
-  by him in Nagi under Nagi's MIT License.
-- `NagiCore\QrCode.cs`: the QR code encoder from Selene, https://github.com/mattxslv/Selene, MIT License, Copyright (c)
-  2026 Matthew Silva. Its notice follows.
-- `NagiCore\TrophySetup.cs`: setting Playnite Achievements up from the couch (its first-time page marked done, the Steam
-  account given, the quiet check through its refresh entry, the note that resumes a check cut short, the recheck after
-  an update) and Steam desktop's most recent user, from Selene's `SeleneCore\src\AchievementsData.cs` and
-  `SeleneCore\SelenePaths.cs`, https://github.com/mattxslv/Selene, MIT License, Copyright (c) 2026 Matthew Silva. Its
-  notice follows.
-
-### Selene licence
+Nagi also reuses original code by McflurryQc in `NagiCore/` (`Achievements.cs`, `BigPicture.cs`,
+`ChatStore.cs`, `GameTimeline.cs`, `SteamConnection.cs`, `SteamLogin.cs`,
+`SteamProtocol.cs`, and `SteamRules.cs`).
 
 ```
 MIT License
@@ -82,27 +41,25 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Sounds
+## Store trailer playback
 
-The sounds in `theme\Audio` are Nagi's own, synthesized by `tools\sounds.ps1`, and under Nagi's MIT License.
+- `NagiCore/Trailer/hls.min.js` contains [hls.js](https://github.com/video-dev/hls.js) 1.6.19 under Apache License 2.0.
+  See `hls-LICENSE.txt` and `APACHE-2.0.txt` alongside the bundle.
+- Microsoft Edge WebView2 SDK 1.0.3800.47 uses the BSD 3-Clause license. Its license and third-party
+  notices ship in the add-on's `Trailer/` folder.
 
 ## Fonts
 
-- `theme\Fonts\Manrope-*.ttf`: Manrope, https://github.com/googlefonts/manrope, Copyright 2018 The Manrope Project
-  Authors, SIL Open Font License 1.1 (full text in `theme\Fonts\Manrope-OFL.txt`). The static Regular, Medium,
-  SemiBold, Bold and ExtraBold files, unmodified.
+- `theme/Fonts/Manrope-*.ttf` · [Manrope](https://github.com/googlefonts/manrope) · Copyright 2018 The
+  Manrope Project Authors · SIL Open Font License 1.1 (`Manrope-OFL.txt`).
 
 ## Icons
 
-The geometries between the "Nagi icons" markers in `theme\Media.xaml` are converted from SVG by
-`tools\make-icons.ps1`.
-
-- `NagiIcon*`: Lucide, https://lucide.dev, ISC License, Copyright (c) 2026 Lucide Icons and Contributors. Some are
-  derived from Feather, MIT License, Copyright (c) 2013-present Cole Bemis. Both notices follow below.
-  The Quick menu adds cast, headphones, music, pause, skip-back, skip-forward and volume-x.
-- `NagiPlatform*`: Simple Icons, https://simpleicons.org, CC0 1.0. The logos are trademarks of their owners and are
-  used only to show which store or console a game belongs to.
-  `NagiPlatformSwitch` uses the Nintendo Switch icon from [Simple Icons 13.21.0](https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/nintendoswitch.svg).
+- `NagiIcon*` in `theme/Media.xaml` · [Lucide](https://lucide.dev), ISC License, including icons
+  derived from Feather, MIT License. Both notices follow.
+- `NagiPlatform*` in `theme/Media.xaml` · [Simple Icons](https://simpleicons.org), CC0 1.0, including
+  the [Nintendo Switch icon from v13.21.0](https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/nintendoswitch.svg).
+  Brand logos are trademarks of their respective owners.
 
 ### Lucide licence
 
@@ -146,38 +103,25 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Wallpapers
-
-Nagi fetches online wallpapers from wallhaven.cc at run time. No wallpapers ship with Nagi.
-
 ## Palettes
 
-The files in `theme\Palettes` other than `nagi.json` take their colors from these published color schemes. Nagi
-assigns them to its own color roles and derives the translucent scrim and glass values. For 4.5:1 text contrast, the
-muted ink of Everforest and Rosé Pine Dawn is a shade between two of the scheme's own colors.
+These palettes are in `theme/Palettes/`.
 
-- `catppuccin-mocha.json`, `catppuccin-latte.json`: Catppuccin, https://github.com/catppuccin/catppuccin, MIT License,
-  Copyright (c) 2021-present Catppuccin Org.
-- `tokyo-night.json`: Tokyo Night, https://github.com/enkia/tokyo-night-vscode-theme, MIT License, by enkia.
-- `nord.json`: Nord, https://github.com/nordtheme/nord, MIT License, Copyright (c) 2016-present Sven Greb.
-- `gruvbox.json`: Gruvbox, https://github.com/morhetz/gruvbox, MIT/X11 License, by Pavel Pertsev (morhetz).
-- `rose-pine-dawn.json`: Rosé Pine, https://github.com/rose-pine/rose-pine-palette, MIT License, by the Rosé Pine
-  contributors.
-- `kanagawa.json`: Kanagawa, https://github.com/rebelot/kanagawa.nvim, MIT License, by Tommaso Laurenzi (rebelot).
-- `everforest.json`: Everforest, https://github.com/sainnhe/everforest, MIT License, by sainnhe.
+- `catppuccin-mocha.json`, `catppuccin-latte.json` · [Catppuccin](https://github.com/catppuccin/catppuccin) · MIT License · Copyright (c) 2021-present Catppuccin Org.
+- `tokyo-night.json` · [Tokyo Night](https://github.com/enkia/tokyo-night-vscode-theme) · MIT License · enkia.
+- `nord.json` · [Nord](https://github.com/nordtheme/nord) · MIT License · Copyright (c) 2016-present Sven Greb.
+- `gruvbox.json` · [Gruvbox](https://github.com/morhetz/gruvbox) · MIT/X11 License · Pavel Pertsev (morhetz).
+- `rose-pine-dawn.json` · [Rosé Pine](https://github.com/rose-pine/rose-pine-palette) · MIT License · Rosé Pine contributors.
+- `kanagawa.json` · [Kanagawa](https://github.com/rebelot/kanagawa.nvim) · MIT License · Tommaso Laurenzi (rebelot).
+- `everforest.json` · [Everforest](https://github.com/sainnhe/everforest) · MIT License · sainnhe.
 
-### Palettes from Omarchy
+### Omarchy
 
-These files take their colors from the themes of Omarchy, https://github.com/basecamp/omarchy, read from its
-`themes\<name>\colors.toml` at commit c82aef5e (Osaka Jade at 32481c89, before Omarchy replaced it). Background, surface,
-ink, accent, green and yellow are the theme's own; Nagi derives the rest as above, takes the muted ink as a shade between
-the theme's ink and background for 4.5:1 text, and uses Nagi's or Catppuccin Latte's green and yellow where the theme's
-are grey or too faint to read. Frost is Omarchy's Lumon theme. Flexoki Light is based on Flexoki,
-https://github.com/kepano/flexoki, MIT License, Copyright (c) 2023 Steph Ango.
-
-- `ethereal.json`, `flexoki-light.json`, `hackerman.json`, `last-horizon.json`, `frost.json`, `lupine.json`,
-  `matte-black.json`, `miasma.json`, `osaka-jade.json`, `retro-82.json`, `ristretto.json`, `vantablack.json`,
-  `white.json`
+`ethereal.json`, `flexoki-light.json`, `hackerman.json`, `last-horizon.json`, `frost.json`,
+`lupine.json`, `matte-black.json`, `miasma.json`, `osaka-jade.json`, `retro-82.json`,
+`ristretto.json`, `vantablack.json`, and `white.json` use colors from [Omarchy](https://github.com/basecamp/omarchy).
+Frost uses Omarchy's Lumon palette. Flexoki Light draws from [Flexoki](https://github.com/kepano/flexoki)
+· MIT License · Copyright (c) 2023 Steph Ango.
 
 ```
 MIT License
