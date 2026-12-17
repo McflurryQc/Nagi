@@ -888,4 +888,5 @@
     <sys:String x:Key="NagiCoreTextNagiCouldntDownloadOrInstallTheUpdate">Nagi couldn’t download or install the update. You can download it from the release page.</sys:String>
     <sys:String x:Key="NagiCoreTextOpenReleasePage">Open release page</sys:String>
     <sys:String x:Key="NagiCoreTextNagi0IsAvailableSelectToUpdate">Nagi {0} is available. Select this to see what’s new and update.</sys:String>
+    <sys:String x:Key="NagiCoreTextDismissAll">Dismiss all</sys:String>
 </ResourceDictionary>

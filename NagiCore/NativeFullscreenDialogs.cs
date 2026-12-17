@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
@@ -349,24 +350,68 @@ namespace Nagi.Core
             var dismiss = dismissStyle == null ? null
                 : VisualTree.Descendants(panel).OfType<Button>().FirstOrDefault(button => ReferenceEquals(button.Style, dismissStyle));
             if (dismiss != null)
+            {
                 dismiss.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(ItemsControl.HasItems))
                 {
                     Source = items,
                     Converter = new BooleanToVisibilityConverter()
                 });
+                MoveDismissBelow(dismiss, items);
+            }
 
             items.ApplyTemplate();
-            if (!(items.Template?.FindName("NagiCloseEmptyNotifications", items) is Button close)) return;
-            close.Command = new ActionCommand(window.Close);
-            close.IsVisibleChanged += (s, e) =>
+            var close = items.Template?.FindName("NagiCloseEmptyNotifications", items) as Button;
+            if (close != null)
             {
-                if (close.IsVisible) close.Focus();
+                close.Command = new ActionCommand(window.Close);
+                close.IsVisibleChanged += (s, e) =>
+                {
+                    if (close.IsVisible) close.Focus();
+                };
+            }
+
+            Func<List<Button>> stops = () => NotificationStops(items, dismiss);
+            window.PreviewKeyDown += (s, e) =>
+            {
+                var step = e.Key == Key.Up ? -1 : e.Key == Key.Down ? 1 : 0;
+                if (step == 0) return;
+                var list = stops();
+                var at = list.IndexOf(Keyboard.FocusedElement as Button);
+                if (list.Count == 0 || at < 0) return;
+                e.Handled = true;
+                var next = list[FocusStep(at, list.Count, step)];
+                next.Focus();
+                next.BringIntoView();
             };
+            // After Playnite's own behaviour focuses its first control.
             window.Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (close.IsVisible) close.Focus();
+                if (close?.IsVisible == true) close.Focus();
+                else stops().FirstOrDefault()?.Focus();
             }), System.Windows.Threading.DispatcherPriority.Input);
         }
+
+        // Dismiss all ends the card as a regular button on the right, like a dialog's buttons, instead of leading the list.
+        private static void MoveDismissBelow(Button dismiss, ItemsControl items)
+        {
+            if (!(dismiss.Parent is Panel column) || !ReferenceEquals(items.Parent, column)) return;
+            column.Children.Remove(dismiss);
+            column.Children.Insert(column.Children.IndexOf(items) + 1, dismiss);
+            dismiss.SetResourceReference(FrameworkElement.StyleProperty, "MessageBoxButton");
+            dismiss.HorizontalAlignment = HorizontalAlignment.Right;
+            dismiss.Margin = new Thickness(0, 16, 0, 0);
+            dismiss.Content = Words.Say("NagiCoreTextDismissAll");
+        }
+
+        private static List<Button> NotificationStops(ItemsControl items, Button dismiss)
+        {
+            var stops = VisualTree.Descendants(items).OfType<Button>().Where(button => button.IsVisible && button.Focusable).ToList();
+            if (dismiss?.IsVisible == true) stops.Add(dismiss);
+            return stops;
+        }
+
+        // Up and Down move one stop and stop at either end, like Nagi's own lists.
+        internal static int FocusStep(int at, int count, int step) => Math.Max(0, Math.Min(count - 1, at + step));
 
         private static void OpenAddonsUpdate(Window window, GlassSurfaces glass, MotionPublisher motion)
         {

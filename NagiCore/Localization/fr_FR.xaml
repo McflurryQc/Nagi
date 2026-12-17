@@ -888,4 +888,5 @@
     <sys:String x:Key="NagiCoreTextNagiCouldntDownloadOrInstallTheUpdate">Nagi n’a pas pu télécharger ou installer la mise à jour. Vous pouvez la télécharger à partir de la page de la version.</sys:String>
     <sys:String x:Key="NagiCoreTextOpenReleasePage">Ouvrir la page de la version</sys:String>
     <sys:String x:Key="NagiCoreTextNagi0IsAvailableSelectToUpdate">Nagi {0} est disponible. Sélectionnez cet avis pour voir les nouveautés et mettre à jour.</sys:String>
+    <sys:String x:Key="NagiCoreTextDismissAll">Tout effacer</sys:String>
 </ResourceDictionary>

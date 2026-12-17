@@ -29,6 +29,15 @@ namespace Nagi.Core.Tests
         public void CustomChoicesUseTheCancelOption() =>
             Assert.Equal(5, SafeConfirmation.SafeChoice(new[] { Ok(false), Yes(false), No(false), Cancel(false), Custom(), Custom(true) }));
 
+        [Theory]
+        [InlineData(0, -1, 0)]
+        [InlineData(0, 1, 1)]
+        [InlineData(1, 1, 2)]
+        [InlineData(2, 1, 2)]
+        [InlineData(2, -1, 1)]
+        public void NotificationFocusMovesOneStopAndStopsAtTheEnds(int at, int step, int expected) =>
+            Assert.Equal(expected, NativeFullscreenDialogs.FocusStep(at, 3, step));
+
         [Fact]
         public void CustomChoicesWithoutCancelHaveNoSafeChoice() =>
             Assert.Equal(-1, SafeConfirmation.SafeChoice(new[] { Ok(false), Yes(false), No(false), Cancel(false), Custom(), Custom() }));
