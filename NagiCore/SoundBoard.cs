@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows;
 using System.Windows.Media;
@@ -14,9 +16,9 @@ namespace Nagi.Core
 
     public static class PressSounds
     {
-        public static InterfaceSound For(NagiInput input, bool quickMenuOpen)
+        public static InterfaceSound For(NagiInput input, bool quickMenuOpen, bool enabled = true, bool openedHomeDetails = false)
         {
-            if (input.Kind == InputKind.Release) return InterfaceSound.None;
+            if (!enabled || input.Kind == InputKind.Release) return InterfaceSound.None;
             switch (input.Action)
             {
                 case NagiAction.MoveUp:
@@ -29,6 +31,8 @@ namespace Nagi.Core
                 case NagiAction.NextSection:
                     return InterfaceSound.Move;
                 case NagiAction.Confirm:
+                    return InterfaceSound.Select;
+                case NagiAction.GameMenu when openedHomeDetails && input.Kind == InputKind.Press:
                     return InterfaceSound.Select;
                 case NagiAction.Back:
                     return InterfaceSound.Back;
@@ -43,35 +47,32 @@ namespace Nagi.Core
             volume > 0 && (playniteInFront || !muteInBackground);
     }
 
-    // Plays Nagi's sounds through Playnite's own audio engine (FullscreenApplication, reached by reflection), so they
-    // share its mixer and Interface volume. If those members are missing in a later Playnite, WPF MediaPlayers play the
-    // theme's files instead.
+    // Playnite's engine keeps native and Nagi cues at the same Interface volume. WPF plays Nagi cues when that engine is unavailable.
     public sealed class SoundBoard : IDisposable
     {
-        private static readonly Dictionary<InterfaceSound, string> Files = new Dictionary<InterfaceSound, string>
-        {
-            [InterfaceSound.Move] = "navigation.wav",
-            [InterfaceSound.Select] = "activation.wav",
-            [InterfaceSound.Back] = "back.wav",
-            [InterfaceSound.Panel] = "panel.wav",
-            [InterfaceSound.Startup] = "startup.wav",
-        };
-
-        private readonly string audioFolder;
         private readonly string configPath;
         private readonly PlayniteAudio playnite;
-        private readonly Dictionary<InterfaceSound, IntPtr> loaded = new Dictionary<InterfaceSound, IntPtr>();
-        private readonly Dictionary<InterfaceSound, MediaPlayer> players = new Dictionary<InterfaceSound, MediaPlayer>();
+        private readonly Dictionary<InterfaceSound, Cue> defaults = new Dictionary<InterfaceSound, Cue>();
+        private readonly Dictionary<InterfaceSound, Cue> overrides = new Dictionary<InterfaceSound, Cue>();
+        private readonly Queue<Cue> retired = new Queue<Cue>();
+        private readonly DispatcherTimer retireTimer;
+        private DispatcherOperation quietAgain;
         private FullscreenConfig config;
         private DateTime configRead;
-        private bool quiet;
-        private bool closing;
+        private bool interfaceSounds = true;
+        private string selectedId;
+        private bool preloaded;
+        private bool awaitingEngine;
+        private bool disposed;
         private bool startupPlayed;
+        private MediaPlayer previewPlayer;
 
-        public SoundBoard(string audioFolder, string playniteConfigFolder)
+        internal SoundBoard(SoundPacks packs, string playniteConfigFolder)
         {
-            this.audioFolder = audioFolder;
+            Packs = packs;
             configPath = Path.Combine(playniteConfigFolder, "fullscreenConfig.json");
+            retireTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
+            retireTimer.Tick += (s, e) => ReleaseRetired();
             try { playnite = PlayniteAudio.Find(); }
             catch (Exception e)
             {
@@ -79,42 +80,74 @@ namespace Nagi.Core
             }
         }
 
-        // Once Playnite has opened its audio, so the first press plays without a delay.
+        internal SoundPacks Packs { get; }
+
         public void Preload()
         {
-            foreach (var sound in Files.Keys) Prepare(sound);
-            NagiLog.Info("Sounds: " + string.Join(", ", Files.Keys.Select(s => $"{s} via {Route(s)}")) +
-                         (playnite == null ? "" : $"; Playnite's move sound loaded: {playnite.HasOwnSounds}"));
+            preloaded = true;
+            DeckThemesImport.RemoveLeftovers(Packs.DownloadedFolder);
+            RefreshPacks();
+            NagiLog.Info($"Sounds: {Packs.Available.Count} packs; cues play via {Route()}");
+        }
+
+        public void RefreshPacks()
+        {
+            if (disposed) return;
+            Packs.Refresh();
+            if (preloaded) PrepareSelection();
+        }
+
+        internal void ClosePackFiles(SoundPacks.Pack pack)
+        {
+            var paths = new HashSet<string>(SoundPacks.Files.Keys.Select(pack.ClipFor)
+                .Where(clip => clip != null).Select(clip => clip.Path), StringComparer.OrdinalIgnoreCase);
+            foreach (var cue in overrides.Values.Concat(retired))
+            {
+                if (cue.Player == null || !paths.Contains(cue.Clip.Path)) continue;
+                // MediaPlayer can hold a file open. Native cues are loaded in memory and retire normally.
+                cue.Failed = true;
+                cue.Player.Close();
+                cue.Player = null;
+            }
         }
 
         public void Apply(NagiSettings settings)
         {
-            var changed = quiet != !settings.InterfaceSounds;
-            quiet = !settings.InterfaceSounds;
-            playnite?.Quiet(true);
-            if (changed) NagiLog.Info($"Sounds: interface sounds {(quiet ? "off, Playnite's own too" : "on")}");
+            if (disposed) return;
+            playnite?.Silence();
+            if (interfaceSounds != settings.InterfaceSounds)
+            {
+                interfaceSounds = settings.InterfaceSounds;
+                NagiLog.Info($"Sounds: interface sounds {(interfaceSounds ? "on" : "off, Playnite's own too")}");
+            }
+            if (string.Equals(selectedId, settings.SoundPack, StringComparison.OrdinalIgnoreCase)) return;
+            selectedId = settings.SoundPack;
+            if (preloaded) PrepareSelection();
         }
 
-        // Playnite plays its move sound whenever focus lands on an element, press or not: as screens show, when its
-        // windows close, and on top of Nagi's when a Nagi screen moves real focus. So its own sounds stay set aside and
-        // are let through only for a press Playnite handles itself, until that press has been handled.
-        public void Delivering(NagiInput input) => playnite?.Quiet(true);
-
-        public void Delivered(NagiInput input, bool taken, bool quickMenuOpen)
+        // Native views also play sounds on programmatic focus changes. Expose their cues only for input Playnite handles.
+        public void Delivering(NagiInput input)
         {
-            if (taken && !quiet) Play(PressSounds.For(input, quickMenuOpen));
+            if (!disposed) playnite?.Silence();
+        }
+
+        public void Delivered(NagiInput input, bool taken, bool quickMenuOpen, bool openedHomeDetails)
+        {
+            if (taken) Play(PressSounds.For(input, quickMenuOpen, interfaceSounds, openedHomeDetails));
         }
 
         public void PassedToPlaynite()
         {
-            if (playnite == null || quiet) return;
-            playnite.Quiet(false);
-            if (closing) return;
-            closing = true;
-            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+            if (disposed || playnite == null || !interfaceSounds) return;
+            AdoptPlayniteEngine();
+            var volume = Volume();
+            if (!Audible(volume)) return;
+            playnite.Expose(NativeHandle(InterfaceSound.Move), NativeHandle(InterfaceSound.Select), volume);
+            if (quietAgain != null) return;
+            quietAgain = Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
             {
-                closing = false;
-                playnite.Quiet(true);
+                quietAgain = null;
+                playnite.Silence();
             }));
         }
 
@@ -127,55 +160,198 @@ namespace Nagi.Core
 
         public void Dispose()
         {
-            playnite?.Quiet(false);
-            foreach (var player in players.Values) player.Close();
+            if (disposed) return;
+            disposed = true;
+            StopPreview();
+            quietAgain?.Abort();
+            playnite?.Restore();
+            retireTimer.Stop();
+            foreach (var cue in defaults.Values.Concat(overrides.Values).Concat(retired)) Release(cue);
+            defaults.Clear();
+            overrides.Clear();
+            retired.Clear();
+        }
+
+        internal async Task<bool> Preview(SoundPacks.Pack pack, CancellationToken token)
+        {
+            var heard = false;
+            var clips = new[] { InterfaceSound.Move, InterfaceSound.Select, InterfaceSound.Back, InterfaceSound.Panel, InterfaceSound.Startup }
+                .Select(pack.ClipFor).Where(clip => clip != null).Take(3);
+            foreach (var clip in clips)
+            {
+                token.ThrowIfCancellationRequested();
+                var volume = Volume();
+                if (disposed || !interfaceSounds || !Audible(volume)) break;
+
+                var player = previewPlayer = new MediaPlayer { Volume = volume };
+                var ended = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                player.MediaEnded += (s, e) => ended.TrySetResult(true);
+                player.MediaFailed += (s, e) => ended.TrySetResult(false);
+                try
+                {
+                    player.Open(new Uri(clip.Path, UriKind.Absolute));
+                    player.Play();
+                    await Task.WhenAny(ended.Task, Task.Delay(4500, token));
+                    token.ThrowIfCancellationRequested();
+                    heard |= ended.Task.Status == TaskStatus.RanToCompletion && ended.Task.Result;
+                }
+                finally
+                {
+                    if (previewPlayer == player) StopPreview();
+                }
+                await Task.Delay(120, token);
+            }
+            return heard;
+        }
+
+        internal void StopPreview()
+        {
+            var player = previewPlayer;
+            previewPlayer = null;
+            player?.Close();
         }
 
         private void Play(InterfaceSound sound)
         {
-            if (sound == InterfaceSound.None) return;
-            var volume = playnite?.InterfaceVolume ?? Config().InterfaceVolume;
-            var mute = playnite?.MuteInBackground ?? Config().MuteInBackground;
-
-            if (!PressSounds.Audible(volume, mute, PlayniteInFront()) || playnite != null && !playnite.Ready) return;
+            if (disposed || sound == InterfaceSound.None) return;
+            AdoptPlayniteEngine();
+            var cue = GetCue(overrides, sound) ?? GetCue(defaults, sound);
+            if (cue == null) return;
+            var volume = Volume();
+            if (!Audible(volume)) return;
 
             try
             {
-                Prepare(sound);
-                if (loaded.TryGetValue(sound, out var handle)) playnite.Play(handle, volume);
-                else if (players.TryGetValue(sound, out var player))
+                if (cue.Handle != IntPtr.Zero) playnite.Play(cue.Handle, volume);
+                else
                 {
-                    player.Volume = volume;
-                    player.Stop();
-                    player.Play();
+                    cue.Player.Volume = volume;
+                    cue.Player.Stop();
+                    cue.Player.Play();
                 }
             }
-            catch (Exception e)
-            {
-                NagiLog.Info($"Sounds: {sound} failed: {e.GetBaseException().Message}");
-            }
+            catch (Exception e) { MarkFailed(cue, e); }
         }
 
-        private void Prepare(InterfaceSound sound)
+        private double Volume() => playnite?.InterfaceVolume ?? Config().InterfaceVolume;
+
+        private bool Audible(double volume)
         {
-            if (loaded.ContainsKey(sound) || players.ContainsKey(sound) || playnite != null && !playnite.Ready) return;
-            var path = Path.Combine(audioFolder, Files[sound]);
-            var handle = playnite?.Load(path) ?? IntPtr.Zero;
-            if (handle != IntPtr.Zero)
-            {
-                loaded[sound] = handle;
-                return;
-            }
-
-            var player = new MediaPlayer();
-            player.Open(new Uri(path));
-            players[sound] = player;
+            var mute = playnite?.MuteInBackground ?? Config().MuteInBackground;
+            return PressSounds.Audible(volume, mute, mute && PlayniteInFront());
         }
 
-        private string Route(InterfaceSound sound) =>
-            loaded.ContainsKey(sound) ? "Playnite's audio engine"
-            : players.ContainsKey(sound) ? "MediaPlayer"
-            : "nothing yet (Playnite's audio not open)";
+        private IntPtr NativeHandle(InterfaceSound sound)
+        {
+            var selected = GetCue(overrides, sound)?.Handle ?? IntPtr.Zero;
+            return selected != IntPtr.Zero ? selected : GetCue(defaults, sound)?.Handle ?? IntPtr.Zero;
+        }
+
+        private static Cue GetCue(Dictionary<InterfaceSound, Cue> cues, InterfaceSound sound) =>
+            cues.TryGetValue(sound, out var cue) && !cue.Failed ? cue : null;
+
+        private void PrepareSelection()
+        {
+            playnite?.Silence();
+            foreach (var sound in SoundPacks.Files.Keys)
+            {
+                var fallback = Packs.DefaultClip(sound);
+                var selected = Packs.Resolve(selectedId, sound);
+                Replace(defaults, sound, fallback);
+                Replace(overrides, sound, fallback?.Matches(selected) == true ? null : selected);
+            }
+        }
+
+        private void Replace(Dictionary<InterfaceSound, Cue> cues, InterfaceSound sound, SoundPacks.Clip clip)
+        {
+            if (cues.TryGetValue(sound, out var old))
+            {
+                if (!old.Failed && old.Clip.Matches(clip)) return;
+                cues.Remove(sound);
+                Retire(old);
+            }
+            if (clip == null) return;
+            var cue = new Cue(clip) { Handle = playnite?.Load(clip.Path) ?? IntPtr.Zero };
+            if (cue.Handle == IntPtr.Zero)
+            {
+                // Before Playnite opens its audio, WPF plays the cue until the engine can take it.
+                cue.AwaitingEngine = playnite?.CanLoad == true && !playnite.Ready;
+                awaitingEngine |= cue.AwaitingEngine;
+                var player = cue.Player = new MediaPlayer();
+                player.MediaFailed += (s, e) =>
+                {
+                    if (cue.Player == player) MarkFailed(cue, e.ErrorException);
+                };
+                try { player.Open(new Uri(clip.Path, UriKind.Absolute)); }
+                catch (Exception e) { MarkFailed(cue, e); }
+            }
+            cues[sound] = cue;
+        }
+
+        private void AdoptPlayniteEngine()
+        {
+            if (!awaitingEngine || playnite?.Ready != true) return;
+            awaitingEngine = false;
+            foreach (var cue in defaults.Values.Concat(overrides.Values).Where(cue => cue.AwaitingEngine))
+            {
+                cue.AwaitingEngine = false;
+                var handle = playnite.Load(cue.Clip.Path);
+                if (handle == IntPtr.Zero) continue;
+                Retire(new Cue(cue.Clip) { Player = cue.Player });
+                cue.Player = null;
+                cue.Handle = handle;
+                cue.Failed = false;
+            }
+            NagiLog.Info("Sounds: Playnite's audio opened; cues now play via " + Route());
+        }
+
+        private void Retire(Cue cue)
+        {
+            // A cue can still be playing when it is replaced. The longest supported clip runs for three seconds.
+            cue.ReleaseAt = DateTime.UtcNow.AddSeconds(3.25);
+            retired.Enqueue(cue);
+            retireTimer.Start();
+        }
+
+        private string Route()
+        {
+            var cues = defaults.Values.Concat(overrides.Values).ToArray();
+            var engine = cues.Count(cue => cue.Handle != IntPtr.Zero);
+            if (cues.Length == 0) return "nothing (no readable cues)";
+            if (engine == cues.Length) return "Playnite's audio engine";
+            if (awaitingEngine) return "MediaPlayer until Playnite's audio opens";
+            return engine == 0 ? "MediaPlayer" : "Playnite's audio engine and MediaPlayer";
+        }
+
+        private static void MarkFailed(Cue cue, Exception error)
+        {
+            cue.Failed = true;
+            NagiLog.Info($"Sounds: {Path.GetFileName(cue.Clip.Path)} could not play: {error?.GetBaseException().Message}");
+        }
+
+        private void ReleaseRetired()
+        {
+            var now = DateTime.UtcNow;
+            while (retired.Count != 0 && retired.Peek().ReleaseAt <= now) Release(retired.Dequeue());
+            if (retired.Count == 0) retireTimer.Stop();
+        }
+
+        private void Release(Cue cue)
+        {
+            if (cue.Handle != IntPtr.Zero) playnite.DisposeSound(cue.Handle);
+            cue.Player?.Close();
+        }
+
+        private sealed class Cue
+        {
+            public Cue(SoundPacks.Clip clip) => Clip = clip;
+            public SoundPacks.Clip Clip { get; }
+            public IntPtr Handle { get; set; }
+            public MediaPlayer Player { get; set; }
+            public bool Failed { get; set; }
+            public bool AwaitingEngine { get; set; }
+            public DateTime ReleaseAt { get; set; }
+        }
 
         private static bool PlayniteInFront() => Application.Current?.Windows.Cast<Window>().Any(w => w.IsActive) == true;
 
@@ -212,8 +388,13 @@ namespace Nagi.Core
             private PropertyInfo navigateSound;
             private PropertyInfo activateSound;
             private PropertyInfo current;
-            private IntPtr savedNavigate;
-            private IntPtr savedActivate;
+            private MethodInfo loadSound;
+            private MethodInfo playSound;
+            private MethodInfo setSoundVolume;
+            private MethodInfo disposeSound;
+            private IntPtr originalNavigate;
+            private IntPtr originalActivate;
+            private bool captured;
 
             public static PlayniteAudio Find()
             {
@@ -228,33 +409,40 @@ namespace Nagi.Core
                     activateSound = type.GetProperty("ActivateSound", Any),
                     current = type.GetProperty("Current", Any | BindingFlags.DeclaredOnly),
                 };
-                var complete = found.audio != null && found.navigateSound?.PropertyType == typeof(IntPtr) && found.activateSound?.PropertyType == typeof(IntPtr);
-                return complete ? found : null;
+                if (found.audio == null || !IsWritableHandle(found.navigateSound) || !IsWritableHandle(found.activateSound)) return null;
+                var engine = found.audio.PropertyType;
+                found.loadSound = Method(engine, "LoadSound", typeof(string));
+                found.playSound = Method(engine, "PlaySound", typeof(IntPtr));
+                found.setSoundVolume = Method(engine, "SetSoundVolume", typeof(IntPtr), typeof(float));
+                found.disposeSound = Method(engine, "DisposeSound", typeof(IntPtr));
+                return found;
             }
 
-            public bool Ready => Engine != null;
-
-            public bool HasOwnSounds => Get(navigateSound) != IntPtr.Zero || savedNavigate != IntPtr.Zero;
+            private static bool IsWritableHandle(PropertyInfo property) => property?.PropertyType == typeof(IntPtr) && property.CanRead && property.CanWrite;
 
             public double? InterfaceVolume => Read("InterfaceVolume") is float volume ? volume : (double?)null;
-
             public bool? MuteInBackground => Read("MuteInBackground") as bool?;
 
             private object Engine => audio.GetValue(null);
 
-            private object Fullscreen
+            private object Read(string name)
             {
-                get
-                {
-                    var app = current?.GetValue(null);
-                    var settings = app?.GetType().GetProperty("AppSettings", Any)?.GetValue(app);
-                    return settings?.GetType().GetProperty("Fullscreen", Any)?.GetValue(settings);
-                }
+                var app = current?.GetValue(null);
+                var settings = app?.GetType().GetProperty("AppSettings", Any)?.GetValue(app);
+                var fullscreen = settings?.GetType().GetProperty("Fullscreen", Any)?.GetValue(settings);
+                return fullscreen?.GetType().GetProperty(name, Any)?.GetValue(fullscreen);
             }
+
+            public bool CanLoad => loadSound?.ReturnType == typeof(IntPtr) && playSound != null && setSoundVolume != null && disposeSound != null;
+
+            public bool Ready => Engine != null;
 
             public IntPtr Load(string path)
             {
-                try { return (IntPtr)Call(Engine, "LoadSound", path); }
+                if (!CanLoad) return IntPtr.Zero;
+                var engine = Engine;
+                if (engine == null) return IntPtr.Zero;
+                try { return (IntPtr)loadSound.Invoke(engine, new object[] { path }); }
                 catch (Exception e)
                 {
                     NagiLog.Info($"Sounds: Playnite could not load {Path.GetFileName(path)}: {e.GetBaseException().Message}");
@@ -265,43 +453,64 @@ namespace Nagi.Core
             public void Play(IntPtr sound, double volume)
             {
                 var engine = Engine;
-                Call(engine, "SetSoundVolume", sound, (float)volume);
-                Call(engine, "PlaySound", sound);
+                if (engine == null) return;
+                SetVolume(engine, sound, volume);
+                playSound.Invoke(engine, new object[] { sound });
             }
 
-
-            // Playnite plays nothing for a cleared sound; the loaded one is kept to put back.
-            public void Quiet(bool on)
+            public void DisposeSound(IntPtr sound)
             {
-                Swap(navigateSound, ref savedNavigate, on);
-                Swap(activateSound, ref savedActivate, on);
+                var engine = Engine;
+                if (engine == null) return;
+                try { disposeSound.Invoke(engine, new object[] { sound }); }
+                catch (Exception e) { NagiLog.Info($"Sounds: Playnite could not release a cue: {e.GetBaseException().Message}"); }
             }
 
-            private static void Swap(PropertyInfo sound, ref IntPtr saved, bool quiet)
+            public void Silence()
             {
-                var now = Get(sound);
-                if (quiet && now != IntPtr.Zero)
-                {
-                    saved = now;
-                    sound.SetValue(null, IntPtr.Zero);
-                }
-                else if (!quiet && now == IntPtr.Zero && saved != IntPtr.Zero)
-                {
-                    sound.SetValue(null, saved);
-                    saved = IntPtr.Zero;
-                }
+                if (!Capture()) return;
+                SetNative(IntPtr.Zero, IntPtr.Zero);
             }
 
-            private static IntPtr Get(PropertyInfo sound) => (IntPtr)sound.GetValue(null);
-
-            private object Read(string name)
+            public void Expose(IntPtr navigate, IntPtr activate, double volume)
             {
-                var fullscreen = Fullscreen;
-                return fullscreen?.GetType().GetProperty(name, Any)?.GetValue(fullscreen);
+                if (!Capture()) return;
+                var engine = Engine;
+                if (engine == null) return;
+                if (navigate == IntPtr.Zero) navigate = originalNavigate;
+                if (activate == IntPtr.Zero) activate = originalActivate;
+                SetVolume(engine, navigate, volume);
+                SetVolume(engine, activate, volume);
+                SetNative(navigate, activate);
             }
 
-            private static object Call(object target, string name, params object[] args) =>
-                target.GetType().GetMethod(name, Any, null, args.Select(a => a.GetType()).ToArray(), null).Invoke(target, args);
+            public void Restore()
+            {
+                if (captured) SetNative(originalNavigate, originalActivate);
+            }
+
+            private bool Capture()
+            {
+                if (captured) return true;
+                if (Engine == null) return false;
+                originalNavigate = (IntPtr)navigateSound.GetValue(null);
+                originalActivate = (IntPtr)activateSound.GetValue(null);
+                captured = true;
+                return true;
+            }
+
+            private void SetNative(IntPtr navigate, IntPtr activate)
+            {
+                navigateSound.SetValue(null, navigate);
+                activateSound.SetValue(null, activate);
+            }
+
+            private void SetVolume(object engine, IntPtr sound, double volume)
+            {
+                if (sound != IntPtr.Zero) setSoundVolume?.Invoke(engine, new object[] { sound, (float)volume });
+            }
+
+            private static MethodInfo Method(Type type, string name, params Type[] types) => type.GetMethod(name, Any, null, types, null);
         }
     }
 }

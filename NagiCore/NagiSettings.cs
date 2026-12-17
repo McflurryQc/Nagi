@@ -78,6 +78,7 @@ namespace Nagi.Core
         public ButtonStyle ButtonStyle { get; set; } = ButtonStyle.Automatic;
         public bool InterfaceSounds { get; set; } = true;
         public bool StartupSound { get; set; } = true;
+        public string SoundPack { get; set; } = SoundPacks.DefaultId;
         public bool GameMusic { get; set; } = true;
         public bool GameMusicOnHome { get; set; } = true;
         public bool GameMusicInLibrary { get; set; } = true;
