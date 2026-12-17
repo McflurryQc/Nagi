@@ -78,7 +78,6 @@
     <sys:String x:Key="NagiCoreTextAsk">Ask</sys:String>
     <sys:String x:Key="NagiCoreTextAskingSteamForACode">Asking Steam for a code…</sys:String>
     <sys:String x:Key="NagiCoreTextAudio">Audio</sys:String>
-    <sys:String x:Key="NagiCoreTextAudioInputLibraries">Audio and input</sys:String>
     <sys:String x:Key="NagiCoreTextAustralia">Australia</sys:String>
     <sys:String x:Key="NagiCoreTextAustralianDollar">Australian dollar</sys:String>
     <sys:String x:Key="NagiCoreTextAustria">Austria</sys:String>
@@ -87,7 +86,7 @@
     <sys:String x:Key="NagiCoreTextAway">Away</sys:String>
     <sys:String x:Key="NagiCoreTextBack">Back</sys:String>
     <sys:String x:Key="NagiCoreTextBackground">Background</sys:String>
-    <sys:String x:Key="NagiCoreTextBackgroundMusic">Background music</sys:String>
+    <sys:String x:Key="NagiCoreTextBackgroundMusicVolume">Background music volume</sys:String>
     <sys:String x:Key="NagiCoreTextBackToHome">Back to Home</sys:String>
     <sys:String x:Key="NagiCoreTextBackToLibrary">Back to Library</sys:String>
     <sys:String x:Key="NagiCoreTextBackToTheGamePage">Back to the game page</sys:String>
@@ -297,6 +296,7 @@
     <sys:String x:Key="NagiCoreTextInstallGameActivityToSeeYourSessionHistory">Install GameActivity to see your session history.</sys:String>
     <sys:String x:Key="NagiCoreTextInterfaceSounds">Interface sounds</sys:String>
     <sys:String x:Key="NagiCoreTextInterfaceSoundsDescription">Play a soft sound when moving, selecting or going back.</sys:String>
+    <sys:String x:Key="NagiCoreTextInterfaceSoundVolume">Interface sound volume</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusic">Game music</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicDescription">Play game songs in the locations you choose below. Requires UniPlaySong.</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicOnHome">Play on Home</sys:String>
@@ -333,6 +333,7 @@
     <sys:String x:Key="NagiCoreTextKuwait">Kuwait</sys:String>
     <sys:String x:Key="NagiCoreTextKuwaitiDinar">Kuwaiti dinar</sys:String>
     <sys:String x:Key="NagiCoreTextLanguage">Language</sys:String>
+    <sys:String x:Key="NagiCoreTextLanguageDisplayAudio">Language, display and audio</sys:String>
     <sys:String x:Key="NagiCoreTextLarge">Large</sys:String>
     <sys:String x:Key="NagiCoreTextLast30Days">last 30 days</sys:String>
     <sys:String x:Key="NagiCoreTextLast7Days">last 7 days</sys:String>
@@ -864,8 +865,6 @@
     <sys:String x:Key="NagiCoreTextRequiredAddonNotLoaded">In Playnite Desktop, press F9 and check Updates for {0}, or reinstall it.</sys:String>
     <sys:String x:Key="NagiCoreTextChooseYourWallpaper">Choose your wallpaper</sys:String>
     <sys:String x:Key="NagiCoreTextWizardLookSaveFailed">Your choices couldn't be saved. Select a wallpaper to try again.</sys:String>
-    <sys:String x:Key="NagiCoreTextWizardArtStyle">Game art style</sys:String>
-    <sys:String x:Key="NagiCoreTextWizardFullArt">Full art</sys:String>
     <sys:String x:Key="NagiCoreTextWizardPreferencesSaveFailed">Your settings couldn’t be saved. Choose Finish setup to try again.</sys:String>
     <sys:String x:Key="NagiCoreTextFinishSetup">Finish setup</sys:String>
     <sys:String x:Key="NagiCoreTextHowLongToBeatPurpose">Shows estimated completion times for your games.</sys:String>

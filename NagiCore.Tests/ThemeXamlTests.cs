@@ -364,7 +364,7 @@ namespace Nagi.Core.Tests
             }
 
             Fits(201, 20, FontWeights.ExtraBold, "Themes", "UpdateLibrary", "NagiSettings", "PlayniteSettings");
-            Fits(201, 13, FontWeights.Regular, "PaletteAccentCorners", "FindNewAndRemovedGames", "LookScreensControls", "AudioInputLibraries", "Updating");
+            Fits(201, 13, FontWeights.Regular, "PaletteAccentCorners", "FindNewAndRemovedGames", "LookScreensControls", "LanguageDisplayAudio", "Updating");
             Fits(85, 13, FontWeights.SemiBold, "QuickEndStream", "Sleep", "Restart", "ShutDown", "Desktop", "QuickExit");
         }
 

@@ -21,7 +21,7 @@ namespace Nagi.Core.Tests
         public void TopBarSwitchesAreIndependentAndResetToOn()
         {
             var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows;
-            Assert.Equal(new[] { "Show Friends", "Show Achievements", "Show Store", "Show Activity" }, rows.Select(row => row.Label));
+            Assert.Equal(new[] { "Show Friends", "Show Achievements", "Show Store", "Show Activity", "Clock", "Controller battery" }, rows.Select(row => row.Label));
             var settings = new NagiSettings();
 
             foreach (var row in rows)

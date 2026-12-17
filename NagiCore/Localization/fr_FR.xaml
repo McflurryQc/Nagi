@@ -78,7 +78,6 @@
     <sys:String x:Key="NagiCoreTextAsk">Demander</sys:String>
     <sys:String x:Key="NagiCoreTextAskingSteamForACode">Demande d'un code à Steam…</sys:String>
     <sys:String x:Key="NagiCoreTextAudio">Audio</sys:String>
-    <sys:String x:Key="NagiCoreTextAudioInputLibraries">Audio et manette</sys:String>
     <sys:String x:Key="NagiCoreTextAustralia">Australie</sys:String>
     <sys:String x:Key="NagiCoreTextAustralianDollar">Dollar australien</sys:String>
     <sys:String x:Key="NagiCoreTextAustria">Autriche</sys:String>
@@ -87,7 +86,7 @@
     <sys:String x:Key="NagiCoreTextAway">Absent</sys:String>
     <sys:String x:Key="NagiCoreTextBack">Retour</sys:String>
     <sys:String x:Key="NagiCoreTextBackground">Arrière-plan</sys:String>
-    <sys:String x:Key="NagiCoreTextBackgroundMusic">Musique de fond</sys:String>
+    <sys:String x:Key="NagiCoreTextBackgroundMusicVolume">Volume de la musique de fond</sys:String>
     <sys:String x:Key="NagiCoreTextBackToHome">Retour à l'accueil</sys:String>
     <sys:String x:Key="NagiCoreTextBackToLibrary">Retour à la bibliothèque</sys:String>
     <sys:String x:Key="NagiCoreTextBackToTheGamePage">Retour à la page du jeu</sys:String>
@@ -297,6 +296,7 @@
     <sys:String x:Key="NagiCoreTextInstallGameActivityToSeeYourSessionHistory">Installez GameActivity pour voir votre historique de jeu.</sys:String>
     <sys:String x:Key="NagiCoreTextInterfaceSounds">Sons de l'interface</sys:String>
     <sys:String x:Key="NagiCoreTextInterfaceSoundsDescription">Joue un son doux lors des déplacements, des sélections et des retours.</sys:String>
+    <sys:String x:Key="NagiCoreTextInterfaceSoundVolume">Volume des sons de l’interface</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusic">Musique des jeux</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicDescription">Fait jouer la musique des jeux dans les écrans choisis ci-dessous. Nécessite UniPlaySong.</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicOnHome">Jouer dans Accueil</sys:String>
@@ -333,6 +333,7 @@
     <sys:String x:Key="NagiCoreTextKuwait">Koweït</sys:String>
     <sys:String x:Key="NagiCoreTextKuwaitiDinar">Dinar koweïtien</sys:String>
     <sys:String x:Key="NagiCoreTextLanguage">Langue</sys:String>
+    <sys:String x:Key="NagiCoreTextLanguageDisplayAudio">Langue, affichage et audio</sys:String>
     <sys:String x:Key="NagiCoreTextLarge">Grande</sys:String>
     <sys:String x:Key="NagiCoreTextLast30Days">30 derniers jours</sys:String>
     <sys:String x:Key="NagiCoreTextLast7Days">7 derniers jours</sys:String>
@@ -864,8 +865,6 @@
     <sys:String x:Key="NagiCoreTextRequiredAddonNotLoaded">Dans Playnite en mode bureau, ouvrez F9 → Mises à jour pour mettre à jour {0}, ou réinstallez l’extension.</sys:String>
     <sys:String x:Key="NagiCoreTextChooseYourWallpaper">Choisissez votre fond d’écran</sys:String>
     <sys:String x:Key="NagiCoreTextWizardLookSaveFailed">Impossible d’enregistrer vos choix. Sélectionnez un fond d’écran pour réessayer.</sys:String>
-    <sys:String x:Key="NagiCoreTextWizardArtStyle">Style des illustrations</sys:String>
-    <sys:String x:Key="NagiCoreTextWizardFullArt">Plein écran</sys:String>
     <sys:String x:Key="NagiCoreTextWizardPreferencesSaveFailed">Impossible d’enregistrer vos réglages. Choisissez Terminer la configuration pour réessayer.</sys:String>
     <sys:String x:Key="NagiCoreTextFinishSetup">Terminer la configuration</sys:String>
     <sys:String x:Key="NagiCoreTextHowLongToBeatPurpose">Affiche la durée estimée pour terminer vos jeux.</sys:String>

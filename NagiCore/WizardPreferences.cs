@@ -44,11 +44,8 @@ namespace Nagi.Core
             this.settings = settings;
             this.complete = complete;
             var catalog = SettingsCatalog.Build(Array.Empty<Palette>()).SelectMany(group => group.Rows).ToList();
-            var artStyle = SettingRow.Choice("NagiCoreTextWizardArtStyle", "NagiCoreTextDisplayGameArtFullScreenDescription",
-                s => s.FullScreenGameArt, (s, v) => s.FullScreenGameArt = v,
-                new SettingOption(false, "NagiCoreTextNormal"), new SettingOption(true, "NagiCoreTextWizardFullArt"));
-            rows = new[] { artStyle }.Concat(new[] { "NagiCoreTextMotion", "NagiCoreTextCoverSize", "NagiCoreTextInterfaceSounds" }
-                .Select(key => catalog.Single(row => row.LabelKey == key))).ToArray();
+            rows = new[] { "NagiCoreTextDisplayGameArtFullScreen", "NagiCoreTextMotion", "NagiCoreTextCoverSize", "NagiCoreTextInterfaceSounds" }
+                .Select(key => catalog.Single(row => row.LabelKey == key)).ToArray();
             for (var index = 0; index < rows.Length; index++)
             {
                 var at = index;

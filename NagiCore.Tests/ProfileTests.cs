@@ -67,16 +67,16 @@ namespace Nagi.Core.Tests
                     var model = Assert.IsType<WizardPreferencesModel>(host.Content);
                     var art = model.Rows[0];
                     Assert.True(art.IsFocused);
-                    Assert.Equal("Normal", art.ValueText);
+                    Assert.Equal("Off", art.ValueText);
 
                     wizard.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
                     Assert.True(draft.FullScreenGameArt);
                     Assert.True(art.IsFocused);
-                    Assert.Equal("Full art", art.ValueText);
+                    Assert.Equal("On", art.ValueText);
 
                     wizard.Hide();
                     Assert.True(wizard.Open(draft));
-                    Assert.Equal("Full art", art.ValueText);
+                    Assert.Equal("On", art.ValueText);
                     model = Assert.IsType<WizardPreferencesModel>(host.Content);
                     foreach (var row in model.Rows)
                         wizard.Handle(new NagiInput(PadButton.Down, NagiAction.MoveDown, InputKind.Press, InputSource.Controller));
