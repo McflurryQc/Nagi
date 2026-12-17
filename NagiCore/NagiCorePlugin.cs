@@ -310,19 +310,23 @@ namespace Nagi.Core
                         }, name => ConfirmSoundPackRemoval(api, name)).Show();
                 });
                 var overTrailer = false;
-                var openedHomeDetails = false;
-                home.HandedToPlaynite += () => openedHomeDetails = true;
+                var quickMenuWasOpen = false;
+                var facts = PressFacts.None;
+                shell.DetailsOpened += () => facts |= PressFacts.OpenedDetails;
+                settingsScreen.SteppedWithin += () => facts |= PressFacts.SteppedWithin;
                 Input.Delivering += input =>
                 {
                     overTrailer = trailer.IsOpen;
-                    openedHomeDetails = false;
+                    quickMenuWasOpen = quickMenu.IsOpen;
+                    facts = hints.BackGoesNowhere ? PressFacts.BackGoesNowhere : PressFacts.None;
                 };
                 Input.Delivering += sounds.Delivering;
                 Input.Delivered += (input, taken) =>
                 {
-                    if (!overTrailer) sounds.Delivered(input, taken, quickMenu.IsOpen, openedHomeDetails);
+                    if (quickMenuWasOpen && !quickMenu.IsOpen) facts |= PressFacts.ClosedQuickMenu;
+                    if (!overTrailer) sounds.Delivered(input, taken, quickMenu.IsOpen, facts);
                 };
-                Input.PassedToPlaynite += sounds.PassedToPlaynite;
+                Input.PassedToPlaynite += (button, fresh) => sounds.PassedToPlaynite(button, fresh, hints.BackGoesNowhere);
                 publishDisplay(Settings.Current);
                 var effectiveCoverSize = streams.Effective(Settings.Current).CoverSize;
                 streams.Changed += () =>

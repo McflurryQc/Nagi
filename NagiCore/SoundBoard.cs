@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -14,11 +15,42 @@ namespace Nagi.Core
 {
     public enum InterfaceSound { None, Move, Select, Back, Panel, Startup }
 
+    // What a press did, beyond its button.
+    [Flags]
+    public enum PressFacts
+    {
+        None = 0,
+        OpenedDetails = 1,
+        ClosedQuickMenu = 2,
+        BackGoesNowhere = 4,
+        SteppedWithin = 8,
+    }
+
     public static class PressSounds
     {
-        public static InterfaceSound For(NagiInput input, bool quickMenuOpen, bool enabled = true, bool openedHomeDetails = false)
+        // A held direction ticks no faster than this, however fast it repeats.
+        public const double RepeatTickMs = 100;
+
+        // A press that opens a game's details sounds like entering a page, whichever button opened it. The Quick menu closes
+        // with the panel sound it opens with. Stepping between a list and its rows is a move, and B with nowhere to go is
+        // silent.
+        public static InterfaceSound For(NagiInput input, bool quickMenuOpen, bool enabled = true, PressFacts facts = PressFacts.None)
         {
             if (!enabled || input.Kind == InputKind.Release) return InterfaceSound.None;
+            var back = input.Action == NagiAction.Back;
+            if (facts.HasFlag(PressFacts.ClosedQuickMenu) && (back || input.Action == NagiAction.QuickMenu)) return InterfaceSound.Panel;
+            if (back && facts.HasFlag(PressFacts.BackGoesNowhere)) return InterfaceSound.None;
+            if (facts.HasFlag(PressFacts.SteppedWithin) && (back || input.Action == NagiAction.Confirm)) return InterfaceSound.Move;
+            var sound = ForAction(input, quickMenuOpen);
+            return sound == InterfaceSound.None && facts.HasFlag(PressFacts.OpenedDetails) && input.Kind == InputKind.Press
+                ? InterfaceSound.Select : sound;
+        }
+
+        public static bool Ticks(NagiInput input, double sinceLastMoveMs) =>
+            input.Kind != InputKind.Repeat || sinceLastMoveMs >= RepeatTickMs;
+
+        private static InterfaceSound ForAction(NagiInput input, bool quickMenuOpen)
+        {
             switch (input.Action)
             {
                 case NagiAction.MoveUp:
@@ -32,14 +64,24 @@ namespace Nagi.Core
                     return InterfaceSound.Move;
                 case NagiAction.Confirm:
                     return InterfaceSound.Select;
-                case NagiAction.GameMenu when openedHomeDetails && input.Kind == InputKind.Press:
-                    return InterfaceSound.Select;
                 case NagiAction.Back:
                     return InterfaceSound.Back;
                 case NagiAction.QuickMenu:
                     return quickMenuOpen ? InterfaceSound.Panel : InterfaceSound.Back;
                 default:
                     return InterfaceSound.None;
+            }
+        }
+
+        // Playnite answers A and B in its views by moving focus, which plays its move cue. Nagi voices those presses instead;
+        // null leaves a move to Playnite's cue, which stays quiet when focus cannot move.
+        public static InterfaceSound? ForPlaynite(PadButton pressed, bool backGoesNowhere = false)
+        {
+            switch (ButtonGrammar.ActionFor(pressed))
+            {
+                case NagiAction.Confirm: return InterfaceSound.Select;
+                case NagiAction.Back: return backGoesNowhere ? InterfaceSound.None : InterfaceSound.Back;
+                default: return null;
             }
         }
 
@@ -56,7 +98,12 @@ namespace Nagi.Core
         private readonly Dictionary<InterfaceSound, Cue> overrides = new Dictionary<InterfaceSound, Cue>();
         private readonly Queue<Cue> retired = new Queue<Cue>();
         private readonly DispatcherTimer retireTimer;
+        private static readonly TimeSpan NativeHold = TimeSpan.FromMilliseconds(350);
         private DispatcherOperation quietAgain;
+        private DispatcherOperation nativeHeld;
+        private DateTime nativeHeldUntil;
+        private readonly Stopwatch clock = Stopwatch.StartNew();
+        private double lastMoveMs = double.NegativeInfinity;
         private FullscreenConfig config;
         private DateTime configRead;
         private bool interfaceSounds = true;
@@ -131,14 +178,33 @@ namespace Nagi.Core
             if (!disposed) playnite?.Silence();
         }
 
-        public void Delivered(NagiInput input, bool taken, bool quickMenuOpen, bool openedHomeDetails)
+        public void Delivered(NagiInput input, bool taken, bool quickMenuOpen, PressFacts facts)
         {
-            if (taken) Play(PressSounds.For(input, quickMenuOpen, interfaceSounds, openedHomeDetails));
+            if (!taken) return;
+            var sound = PressSounds.For(input, quickMenuOpen, interfaceSounds, facts);
+            if (sound == InterfaceSound.Move)
+            {
+                if (!PressSounds.Ticks(input, clock.Elapsed.TotalMilliseconds - lastMoveMs)) return;
+                lastMoveMs = clock.Elapsed.TotalMilliseconds;
+            }
+            Play(sound);
         }
 
-        public void PassedToPlaynite()
+        // button is the controller button or navigation key the event stands for, None for a key that types; fresh marks a
+        // new press. Only events that stand for a button let Playnite's own cues through.
+        public void PassedToPlaynite(PadButton button, bool fresh, bool backGoesNowhere)
         {
-            if (disposed || playnite == null || !interfaceSounds) return;
+            if (disposed || !interfaceSounds) return;
+            var voiced = fresh ? PressSounds.ForPlaynite(button, backGoesNowhere) : null;
+            if (voiced.HasValue)
+            {
+                playnite?.Silence();
+                Play(voiced.Value);
+                HoldNativeQuiet();
+                return;
+            }
+
+            if (button == PadButton.None || playnite == null || NativeHeld) return;
             AdoptPlayniteEngine();
             var volume = Volume();
             if (!Audible(volume)) return;
@@ -150,6 +216,17 @@ namespace Nagi.Core
                 playnite.Silence();
             }));
         }
+
+        // Until the press settles, Playnite's focus change, its key copy of the press and the release stay quiet. The copy
+        // can arrive after the dispatcher goes idle, so the hold also lasts a moment.
+        private void HoldNativeQuiet()
+        {
+            nativeHeldUntil = DateTime.UtcNow + NativeHold;
+            if (nativeHeld != null) return;
+            nativeHeld = Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => nativeHeld = null));
+        }
+
+        private bool NativeHeld => nativeHeld != null || DateTime.UtcNow < nativeHeldUntil;
 
         public void PlayStartup(bool wanted)
         {
@@ -164,6 +241,7 @@ namespace Nagi.Core
             disposed = true;
             StopPreview();
             quietAgain?.Abort();
+            nativeHeld?.Abort();
             playnite?.Restore();
             retireTimer.Stop();
             foreach (var cue in defaults.Values.Concat(overrides.Values).Concat(retired)) Release(cue);

@@ -134,6 +134,28 @@ namespace Nagi.Core
         public const string UpDown = "↑↓";
         public const string GameSettings = "NagiCoreTextGameSettings";
 
+        // Home's shelf and the first level of each section offer no B: there is nothing to go back to.
+        internal static bool BackGoesNowhere(HintPlace place)
+        {
+            switch (place)
+            {
+                case HintPlace.HomeShelf:
+                case HintPlace.Library:
+                case HintPlace.LibraryEmpty:
+                case HintPlace.Friends:
+                case HintPlace.FriendsMe:
+                case HintPlace.FriendsSignIn:
+                case HintPlace.Trophies:
+                case HintPlace.TrophiesEmpty:
+                case HintPlace.Activity:
+                case HintPlace.ActivityEmpty:
+                case HintPlace.Store:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         // On the game page A reads as the focused action.
         public static IList<Hint> For(HintPlace place, ButtonStyle? style, bool canReset = false, string action = null, string trailerAudio = null)
         {
@@ -387,6 +409,8 @@ namespace Nagi.Core
         {
             foreach (var button in ButtonLabels.Published) ResourceWriter.Set(resources, ButtonLabels.PlaynitePromptKey(button), KeyCap(button));
         }
+
+        internal bool BackGoesNowhere => modals.Count == 0 && HintSets.BackGoesNowhere(place);
 
         internal void SetHoldProgress(PadButton button, double progress)
         {

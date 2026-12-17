@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using Nagi.Core;
 using Xunit;
 
@@ -52,18 +53,138 @@ namespace Nagi.Core.Tests
             Assert.Equal(InterfaceSound.None, Sound(button));
         }
 
+        private static NagiInput Press(PadButton button, InputKind kind = InputKind.Press) =>
+            new NagiInput(button, ButtonGrammar.ActionFor(button), kind, InputSource.Controller);
+
         [Fact]
-        public void HomeDetailsPlaysSelectOnlyWhenTheShortcutOpensThePage()
+        public void AShortcutPlaysSelectOnlyWhenItOpensGameDetails()
         {
             var press = new NagiInput(PadButton.X, NagiAction.GameMenu, InputKind.Press, InputSource.Controller);
             var repeat = new NagiInput(PadButton.X, NagiAction.GameMenu, InputKind.Repeat, InputSource.Controller);
 
-            Assert.Equal(InterfaceSound.Select, PressSounds.For(press, quickMenuOpen: false, openedHomeDetails: true));
-            Assert.Equal(InterfaceSound.None, PressSounds.For(press, quickMenuOpen: false, openedHomeDetails: false));
-            Assert.Equal(InterfaceSound.None, PressSounds.For(repeat, quickMenuOpen: false, openedHomeDetails: true));
-            Assert.Equal(InterfaceSound.None, PressSounds.For(press, quickMenuOpen: false, enabled: false, openedHomeDetails: true));
+            Assert.Equal(InterfaceSound.Select, PressSounds.For(press, false, facts: PressFacts.OpenedDetails));
+            Assert.Equal(InterfaceSound.None, PressSounds.For(press, false));
+            Assert.Equal(InterfaceSound.None, PressSounds.For(repeat, false, facts: PressFacts.OpenedDetails));
+            Assert.Equal(InterfaceSound.None, PressSounds.For(press, false, enabled: false, facts: PressFacts.OpenedDetails));
         }
 
+        [Fact]
+        public void BReopeningGameDetailsStillGoesBack()
+        {
+            Assert.Equal(InterfaceSound.Back, PressSounds.For(Press(PadButton.B), false, facts: PressFacts.OpenedDetails));
+        }
+
+        [Theory]
+        [InlineData(PadButton.B)]
+        [InlineData(PadButton.Start)]
+        public void ClosingTheQuickMenuPlaysThePanelSound(PadButton button)
+        {
+            Assert.Equal(InterfaceSound.Panel, PressSounds.For(Press(button), false, facts: PressFacts.ClosedQuickMenu));
+        }
+
+        [Fact]
+        public void BLeavingAQuickMenuConfirmationGoesBack()
+        {
+            Assert.Equal(InterfaceSound.Back, PressSounds.For(Press(PadButton.B), quickMenuOpen: true));
+        }
+
+        [Fact]
+        public void ConfirmClosingTheQuickMenuStillSelects()
+        {
+            Assert.Equal(InterfaceSound.Select, PressSounds.For(Press(PadButton.A), false, facts: PressFacts.ClosedQuickMenu));
+        }
+
+        [Fact]
+        public void BWithNowhereToGoIsSilent()
+        {
+            Assert.Equal(InterfaceSound.None, PressSounds.For(Press(PadButton.B), false, facts: PressFacts.BackGoesNowhere));
+            Assert.Equal(InterfaceSound.Select, PressSounds.For(Press(PadButton.A), false, facts: PressFacts.BackGoesNowhere));
+            Assert.Equal(InterfaceSound.None, PressSounds.ForPlaynite(PadButton.B, backGoesNowhere: true));
+        }
+
+        [Theory]
+        [InlineData(PadButton.A)]
+        [InlineData(PadButton.B)]
+        public void SteppingBetweenAListAndItsRowsIsAMove(PadButton button)
+        {
+            Assert.Equal(InterfaceSound.Move, PressSounds.For(Press(button), false, facts: PressFacts.SteppedWithin));
+        }
+
+        [Theory]
+        [InlineData(HintPlace.HomeShelf, true)]
+        [InlineData(HintPlace.Library, true)]
+        [InlineData(HintPlace.Friends, true)]
+        [InlineData(HintPlace.Trophies, true)]
+        [InlineData(HintPlace.Activity, true)]
+        [InlineData(HintPlace.Store, true)]
+        [InlineData(HintPlace.HomeActions, false)]
+        [InlineData(HintPlace.TopBar, false)]
+        [InlineData(HintPlace.GamePage, false)]
+        [InlineData(HintPlace.WhoIsPlaying, false)]
+        public void BGoesNowhereOnlyAtTheFirstLevel(HintPlace place, bool nowhere)
+        {
+            Assert.Equal(nowhere, HintSets.BackGoesNowhere(place));
+        }
+
+        [Theory]
+        [InlineData(HintPlace.HomeShelf)]
+        [InlineData(HintPlace.Library)]
+        [InlineData(HintPlace.Store)]
+        public void PlacesWhereBGoesNowhereOfferNoB(HintPlace place)
+        {
+            var b = ButtonLabels.For(PadButton.B, ButtonStyle.Xbox);
+            Assert.DoesNotContain(HintSets.For(place, ButtonStyle.Xbox, action: "NagiCoreTextPlay"), hint => hint.Key == b);
+        }
+
+        [Fact]
+        public void AHeldDirectionTicksNoFasterThanTheLimit()
+        {
+            Assert.True(PressSounds.Ticks(Press(PadButton.Down), 10));
+            Assert.False(PressSounds.Ticks(Press(PadButton.Down, InputKind.Repeat), PressSounds.RepeatTickMs - 1));
+            Assert.True(PressSounds.Ticks(Press(PadButton.Down, InputKind.Repeat), PressSounds.RepeatTickMs));
+        }
+
+        [Fact]
+        public void APressLeftToPlayniteSelectsAndBGoesBack()
+        {
+            Assert.Equal(InterfaceSound.Select, PressSounds.ForPlaynite(PadButton.A));
+            Assert.Equal(InterfaceSound.Back, PressSounds.ForPlaynite(PadButton.B));
+        }
+
+        [Theory]
+        [InlineData(PadButton.None)]
+        [InlineData(PadButton.Down)]
+        [InlineData(PadButton.RB)]
+        [InlineData(PadButton.X)]
+        [InlineData(PadButton.Start)]
+        public void PlayniteKeepsItsOwnCueForOtherPresses(PadButton button)
+        {
+            Assert.Null(PressSounds.ForPlaynite(button));
+        }
+
+        [Theory]
+        [InlineData(Key.Enter, PadButton.A)]
+        [InlineData(Key.Escape, PadButton.B)]
+        [InlineData(Key.Down, PadButton.Down)]
+        [InlineData(Key.Space, PadButton.A)]
+        [InlineData(Key.M, PadButton.X)]
+        public void KeysOutsideTextStandForTheirButton(Key key, PadButton button)
+        {
+            Assert.Equal(button, InputRouter.PassedKey(key, ModifierKeys.None, textual: false));
+        }
+
+        [Theory]
+        [InlineData(Key.Space, PadButton.None)]
+        [InlineData(Key.Back, PadButton.None)]
+        [InlineData(Key.M, PadButton.None)]
+        [InlineData(Key.S, PadButton.None)]
+        [InlineData(Key.Enter, PadButton.A)]
+        [InlineData(Key.Escape, PadButton.B)]
+        [InlineData(Key.Down, PadButton.Down)]
+        public void KeysThatTypeAreTextInTextAndPlaynitesWindows(Key key, PadButton button)
+        {
+            Assert.Equal(button, InputRouter.PassedKey(key, ModifierKeys.None, textual: true));
+        }
         [Fact]
         public void ReleasesAreSilent()
         {

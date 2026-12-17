@@ -48,6 +48,8 @@ namespace Nagi.Core
         private readonly IdleWakeGesture<MouseButton> wakeClicks = new IdleWakeGesture<MouseButton>();
         private KeyEventArgs lastControllerArgs;
         private bool lastControllerTaken;
+        private PadButton passedButton;
+        private bool passedFresh;
         private readonly RoutedKeyGuard routedKey = new RoutedKeyGuard();
         private bool pointerHidden;
         private Point pointerAt;
@@ -93,8 +95,10 @@ namespace Nagi.Core
 
         public event Action<NagiInput, bool> Delivered;
 
-        // A key or controller event left for Playnite: in its own windows, or one no Nagi screen took.
-        public event Action PassedToPlaynite;
+        // A key or controller event left for Playnite: in its own windows, or one no Nagi screen took. It carries the button
+        // the event stands for (None for a key that types) and whether it is a fresh press of the player's own, not a release,
+        // a repeat or Playnite's key copy of a controller press.
+        public event Action<PadButton, bool> PassedToPlaynite;
 
         private void FromWatch(PadButton button, bool down)
         {
@@ -167,11 +171,19 @@ namespace Nagi.Core
 
             if (!(input is KeyEventArgs key)) return;
             if (Take(key)) e.Cancel();
-            else PassedToPlaynite?.Invoke();
+            else PassedToPlaynite?.Invoke(passedButton, passedFresh);
         }
+
+        // Where text is written, and in Playnite's own windows, letters, Space and Backspace are text, not buttons.
+        internal static PadButton PassedKey(Key pressed, ModifierKeys modifiers, bool textual) =>
+            !textual ? ButtonGrammar.FromKey(pressed, modifiers)
+            : pressed == Key.Enter ? ButtonGrammar.FromKey(pressed, modifiers)
+            : ButtonGrammar.FromKeyWhileTyping(pressed, modifiers);
 
         private bool Take(KeyEventArgs key)
         {
+            passedButton = PadButton.None;
+            passedFresh = false;
             var otherWindow = InOtherWindow();
             if (ControllerButton(key, out var button, out var down))
             {
@@ -190,6 +202,8 @@ namespace Nagi.Core
                     }
 
                     lastControllerTaken = waking || !otherWindow && Route(button, down, InputSource.Controller);
+                    passedButton = button;
+                    passedFresh = down && !lastControllerTaken;
                 }
 
                 return lastControllerTaken;
@@ -204,6 +218,8 @@ namespace Nagi.Core
             if (padCopy && wakeCopies.Contains(pressed)) return true;
             if (keyDown && pressed != Key.None && !key.IsRepeat && !padCopy) PromptInput?.Invoke(null);
             if (pressed != Key.None && !padCopy && wakeKeys.Take(pressed, keyDown, otherWindow ? null : IdleActivity)) return true;
+            passedButton = PassedKey(pressed, Keyboard.Modifiers, otherWindow || IsTyping);
+            passedFresh = keyDown && !key.IsRepeat && !padCopy;
             if (otherWindow || (Typing() && pressed != Key.Escape)) return false;
             var entry = TextEntry;
             if (entry != null && entry.Active) return TakeTyping(entry, pressed, keyDown);
