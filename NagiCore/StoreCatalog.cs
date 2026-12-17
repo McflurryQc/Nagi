@@ -30,6 +30,8 @@ namespace Nagi.Core
         public StoreRowKind Kind { get; set; }
         public string Query { get; set; }
         public Func<StoreGame, bool> Keep { get; set; }
+        // A title that needs the row's games, such as a price written the way Steam writes this currency.
+        public Func<IReadOnlyList<StoreGame>, string> TitleFromGames { get; set; }
         public bool IsGenre { get; set; }
         public List<StoreGame> Games { get; } = new List<StoreGame>();
         public int NextPage { get; set; }
@@ -91,7 +93,7 @@ namespace Nagi.Core
                         OnSale(),
                         Search("deep", "NagiCoreTextDeepDiscounts", "specials=1", g => g.Discount >= 75),
                         Search("salereviews", "NagiCoreTextBestReviewedOnSale", "specials=1", g => g.ReviewPercent >= 90 && g.Reviews >= 2000),
-                        Search("cheap", Words.Say("NagiCoreTextUnder0", currency.Cheap), "specials=1", g => g.PriceCents > 0 && g.PriceCents <= currency.CheapCents, false)
+                        Cheap(currency)
                     };
                 case TopAndNew:
                     return new List<StoreRow> { TopSellers(), MostPlayed(), TopRated(), NewReleases(), Upcoming() };
@@ -104,6 +106,16 @@ namespace Nagi.Core
                 default:
                     return new List<StoreRow>();
             }
+        }
+
+        // "Under C$ 13": the amount takes the symbol and marks of a price Steam gave this row, else "13 CAD".
+        private static StoreRow Cheap(StoreCurrency currency)
+        {
+            var row = Search("cheap", Words.Say("NagiCoreTextUnder0", currency.Cheap), "specials=1",
+                g => g.PriceCents > 0 && g.PriceCents <= currency.CheapCents, false);
+            row.TitleFromGames = games => Words.Say("NagiCoreTextUnder0",
+                currency.CheapLike(games.FirstOrDefault(g => g.PriceCents > 0 && !string.IsNullOrEmpty(g.Price))?.Price));
+            return row;
         }
 
         private static StoreRow OnSale() => Search("sale", "NagiCoreTextOnSale", "specials=1");
@@ -278,6 +290,9 @@ namespace Nagi.Core
         public string Label => Words.Say(countryNameKey) + " · " + Words.Say(currencyNameKey);
 
         public string Cheap => (CheapCents / 100m).ToString("0.##", Words.Culture) + " " + Code;
+
+        public string CheapLike(string steamPrice) =>
+            (steamPrice == null ? null : StorePriceView.LikeSteamWhole(CheapCents / 100m, steamPrice)) ?? Cheap;
     }
 
     // Steam's price regions. "Under a price" is about ten US dollars in each currency.

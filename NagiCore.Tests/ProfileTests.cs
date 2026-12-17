@@ -67,16 +67,16 @@ namespace Nagi.Core.Tests
                     var model = Assert.IsType<WizardPreferencesModel>(host.Content);
                     var art = model.Rows[0];
                     Assert.True(art.IsFocused);
-                    Assert.Equal("Normal", art.ValueText);
+                    Assert.Equal("Off", art.ValueText);
 
                     wizard.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
                     Assert.True(draft.FullScreenGameArt);
                     Assert.True(art.IsFocused);
-                    Assert.Equal("Full art", art.ValueText);
+                    Assert.Equal("On", art.ValueText);
 
                     wizard.Hide();
                     Assert.True(wizard.Open(draft));
-                    Assert.Equal("Full art", art.ValueText);
+                    Assert.Equal("On", art.ValueText);
                     model = Assert.IsType<WizardPreferencesModel>(host.Content);
                     foreach (var row in model.Rows)
                         wizard.Handle(new NagiInput(PadButton.Down, NagiAction.MoveDown, InputKind.Press, InputSource.Controller));
@@ -472,7 +472,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(a + " Sign in · " + x + " Edit", Read(HintPlace.WhoIsPlaying));
             Assert.Equal(a + " Add profile", Read(HintPlace.WhoIsPlayingAdd));
             Assert.Equal(a + " Select · " + b + " Back", Read(HintPlace.ProfileName));
-            Assert.Equal(a + " Select · " + y + " Delete · " + b + " Back", Read(HintPlace.ProfileNameWithDelete));
+            Assert.Equal(a + " Select · " + y + " Remove · " + b + " Back", Read(HintPlace.ProfileNameWithDelete));
             Assert.Equal(a + " Select · " + b + " Back", Read(HintPlace.ProfileAvatar));
             Assert.Equal(a + " Switch profile · " + b + " Close", Read(HintPlace.QuickMenuProfile));
         }

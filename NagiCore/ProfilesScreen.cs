@@ -98,8 +98,17 @@ namespace Nagi.Core
                 Notify(nameof(PickerVisibility));
                 Notify(nameof(NameVisibility));
                 Notify(nameof(AvatarStepVisibility));
+                Notify(nameof(WizardSteps));
             }
         }
+
+        private bool inWizard;
+
+        // Adding a profile and the first setup run through the wizard; editing one does not.
+        internal bool InWizard { get => inWizard; set { inWizard = value; Notify(nameof(WizardSteps)); } }
+
+        public IReadOnlyList<bool> WizardSteps => Core.WizardSteps.At(!inWizard ? 0
+            : step == ProfileStep.Name ? Core.WizardSteps.Name : step == ProfileStep.Avatar ? Core.WizardSteps.Avatar : 0);
 
         public Visibility PickerVisibility => step == ProfileStep.Picker ? Visibility.Visible : Visibility.Collapsed;
         public Visibility NameVisibility => step == ProfileStep.Name && !confirming ? Visibility.Visible : Visibility.Collapsed;
@@ -533,11 +542,12 @@ namespace Nagi.Core
             model.StepTitle = Words.Say(model.FirstSetup ? "NagiCoreTextCreateFirstProfile" : adding ? "NagiCoreTextAddProfile" : "NagiCoreTextEditProfile");
             model.Problem = null;
             model.CanRemove = !adding && ProfileRules.CanRemove(profile.Id, keeper.Store.SignedInId, keeper.Store.Profiles.Count);
+            model.InWizard = adding || model.FirstSetup;
             ShowName();
             model.Step = ProfileStep.Name;
             nameIndex = !model.FirstSetup && (adding || directEdit) ? 0 : 1;
+            // Adding opens on the same Name card as editing; A on the field opens the keyboard.
             ShowFocus();
-            if (adding) host.Dispatcher.BeginInvoke(new Action(AskName));
         }
 
         private void ShowName() => model.NameField.Label = name.Length > 0 ? name : Words.Say("NagiCoreTextTypeAName");
@@ -554,11 +564,7 @@ namespace Nagi.Core
         private void ReadName()
         {
             var typed = api.Dialogs.SelectString(Words.Say("NagiCoreTextUpTo0Characters2", ProfileRules.MaxName), Words.Say(adding ? "NagiCoreTextNewProfile" : "NagiCoreTextProfileName"), name);
-            if (typed == null || !typed.Result)
-            {
-                if (adding && name.Length == 0) BackToPicker(null);
-                return;
-            }
+            if (typed == null || !typed.Result) return;
 
             name = ProfileRules.Clean(typed.SelectedString);
             ShowName();
@@ -646,8 +652,10 @@ namespace Nagi.Core
                 label = Guid.TryParseExact(fileName, "N", out _) ? Words.Say("NagiCoreTextCustomPicture") : fileName;
             }
 
+            // Initials need no caption: the letter and its color say it. A picture keeps its name.
             return new ProfileChoice(label, keeper.ViewOf(name, choice), choice)
             {
+                LabelVisibility = choice.IsPicture ? Visibility.Visible : Visibility.Hidden,
                 Activate = new ActionCommand(() =>
                 {
                     if (IsOpen && model.Step == ProfileStep.Avatar && !choosingFile) Finish(choice);

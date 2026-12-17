@@ -90,12 +90,12 @@ namespace Nagi.Core.Tests
 
             Words.Use("en");
             Assert.Equal("9:05 AM", ChatText.When(today, now));
-            Assert.Equal("Yesterday 9:05 AM", ChatText.When(yesterday, now));
-            Assert.Equal("Nov 20 9:05 AM", ChatText.When(earlier, now));
+            Assert.Equal("Yesterday · 9:05 AM", ChatText.When(yesterday, now));
+            Assert.Equal("November 20 · 9:05 AM", ChatText.When(earlier, now));
 
             Words.Use("fr");
-            Assert.Equal("Hier " + today.ToLocalTime().ToString("t", Words.Culture), ChatText.When(yesterday, now));
-            Assert.StartsWith("20 nov", ChatText.When(earlier, now));
+            Assert.Equal("Hier · " + today.ToLocalTime().ToString("t", Words.Culture), ChatText.When(yesterday, now));
+            Assert.StartsWith("20 novembre · ", ChatText.When(earlier, now));
         }
 
         [Fact]

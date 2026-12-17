@@ -181,11 +181,12 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void ControllerBatteryIsOnAndFollowsClockInLook()
+        public void ControllerBatteryIsOnAndFollowsClockInTopBar()
         {
             Assert.True(new NagiSettings().ControllerBattery);
-            var look = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Look").Rows.Select(r => r.Label).ToList();
-            Assert.Equal(look.IndexOf("Clock") + 1, look.IndexOf("Controller battery"));
+            var topBar = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows.Select(r => r.Label).ToList();
+            Assert.Equal(topBar.IndexOf("Clock") + 1, topBar.IndexOf("Controller battery"));
+            Assert.True(topBar.IndexOf("Clock") > 0);
         }
 
         [Fact]

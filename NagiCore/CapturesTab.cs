@@ -48,7 +48,7 @@ namespace Nagi.Core
 
     public static class CaptureText
     {
-        public static string Date(DateTime taken, DateTime today) => GameTimeline.Title(taken, today) + " · " + taken.ToString("t", Words.Culture);
+        public static string Date(DateTime taken, DateTime today) => Dates.WithTime(GameTimeline.Title(taken, today), taken);
 
         public static string Length(TimeSpan length) =>
             length.TotalHours >= 1 ? $"{(int)length.TotalHours}:{length.Minutes:00}:{length.Seconds:00}" : $"{(int)length.TotalMinutes}:{length.Seconds:00}";
@@ -354,7 +354,7 @@ namespace Nagi.Core
                     if (!Model.InGrid) return false;
                     if (press) Opened?.Invoke(Model.Items, focus);
                     return true;
-                case NagiAction.Search:
+                case NagiAction.GameMenu:
                     return Model.InGrid;
                 case NagiAction.PreviousTab:
                 case NagiAction.NextTab:

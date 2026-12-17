@@ -381,7 +381,7 @@ namespace Nagi.Core
                 case NagiAction.NextTab:
                     if (press) StepTab(input.Action == NagiAction.NextTab ? 1 : -1);
                     break;
-                case NagiAction.GameMenu:
+                case NagiAction.Search:
                     if (press) Activate(GameMenuName);
                     break;
                 case NagiAction.MoveLeft:

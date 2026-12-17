@@ -48,6 +48,7 @@ namespace Nagi.Core
         private readonly IdleWakeGesture<MouseButton> wakeClicks = new IdleWakeGesture<MouseButton>();
         private KeyEventArgs lastControllerArgs;
         private bool lastControllerTaken;
+        private readonly RoutedKeyGuard routedKey = new RoutedKeyGuard();
         private bool pointerHidden;
         private Point pointerAt;
 
@@ -198,6 +199,7 @@ namespace Nagi.Core
             if (!preview) return false;
             var pressed = key.Key == Key.System ? key.SystemKey : key.Key;
             var keyDown = key.RoutedEvent == Keyboard.PreviewKeyDownEvent;
+            routedKey.Seen(pressed, keyDown);
             var padCopy = IsPlayniteKeyCopy(pressed);
             if (padCopy && wakeCopies.Contains(pressed)) return true;
             if (keyDown && pressed != Key.None && !key.IsRepeat && !padCopy) PromptInput?.Invoke(null);
@@ -207,7 +209,9 @@ namespace Nagi.Core
             if (entry != null && entry.Active) return TakeTyping(entry, pressed, keyDown);
             var keyButton = ButtonGrammar.FromKey(pressed, Keyboard.Modifiers);
             if (keyDown && keyButton == PadButton.FilterPresetsKey && CanHoldLibraryFilters?.Invoke() != true) return false;
-            return keyButton != PadButton.None && Route(keyButton, keyDown, InputSource.Keyboard);
+            if (keyButton == PadButton.None || !Route(keyButton, keyDown, InputSource.Keyboard)) return false;
+            if (keyDown) routedKey.Routed(pressed);
+            return true;
         }
 
         // Keys that type are kept from Playnite; their characters still arrive as text input (WM_CHAR), dead keys included.
@@ -223,6 +227,9 @@ namespace Nagi.Core
 
         private bool TakeText(TextCompositionEventArgs text)
         {
+            // A key taken as a button still sends its character. Dropped until the key is let go, so it neither types into
+            // the search it opened nor makes Playnite's list jump to a game starting with that letter.
+            if (routedKey.SwallowsText) return true;
             var entry = TextEntry;
             if (entry == null || !entry.Active || text.RoutedEvent != TextCompositionManager.PreviewTextInputEvent || InOtherWindow()) return false;
             var typed = new string((text.Text ?? "").Where(c => !char.IsControl(c)).ToArray());
@@ -233,7 +240,7 @@ namespace Nagi.Core
         private static PropertyInfo buttonProperty;
         private static PropertyInfo stateProperty;
 
-        private static bool ControllerButton(KeyEventArgs key, out PadButton button, out bool down)
+        internal static bool ControllerButton(KeyEventArgs key, out PadButton button, out bool down)
         {
             button = PadButton.None;
             down = false;

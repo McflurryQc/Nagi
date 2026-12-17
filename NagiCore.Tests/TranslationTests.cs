@@ -75,7 +75,7 @@ namespace Nagi.Core.Tests
             Assert.Equal("48\u00a0700,5", Words.Number(48700.5, "N1"));
             Assert.Equal("jeu. 3 décembre", QuickMenuText.DateText(now));
             Assert.Equal("Apparence", SettingsCatalog.Build(new Palette[0]).First().Name);
-            Assert.Equal("Retour", HintSets.For(HintPlace.LibrarySort, ButtonStyle.Xbox)[1].Label);
+            Assert.Equal("Fermer", HintSets.For(HintPlace.LibrarySort, ButtonStyle.Xbox)[1].Label);
             Assert.Equal("0 jeu", Words.Count(0, "NagiCoreText0Game", "NagiCoreText0Games"));
             Assert.Equal("1 jeu", Words.Count(1, "NagiCoreText0Game", "NagiCoreText0Games"));
             Assert.Equal("332 jeux", Words.Count(332, "NagiCoreText0Game", "NagiCoreText0Games"));

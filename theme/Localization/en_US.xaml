@@ -39,7 +39,7 @@
     <sys:String x:Key="NagiSayTotal">Total</sys:String>
     <sys:String x:Key="NagiSayTrailer">Trailer</sys:String>
     <sys:String x:Key="NagiSayTrophies">ACHIEVEMENTS</sys:String>
-    <sys:String x:Key="NagiSayWhoIsPlaying">Who's playing?</sys:String>
+    <sys:String x:Key="NagiSayWhoIsPlaying">Who’s playing?</sys:String>
     <sys:String x:Key="NagiSayYouPlayed">YOU PLAYED</sys:String>
     <sys:String x:Key="NagiSayCoreSetupTitle">Set up Nagi Core</sys:String>
     <sys:String x:Key="NagiSayCoreSetupDescription">Nagi Core is the Playnite add-on that powers your Home screen, profiles, and theme settings.</sys:String>
@@ -53,8 +53,8 @@
     <sys:String x:Key="NagiSayInstallAddon">Install add-on</sys:String>
     <sys:String x:Key="NagiSayRequiredAddonsRestart">Restart Playnite after making these changes, then return to Fullscreen. Nagi will check the add-ons again.</sys:String>
     <sys:String x:Key="NagiSayFirstProfileNameHelp">Keep the suggested name or choose the name you want to see in Nagi.</sys:String>
-    <sys:String x:Key="NagiSayWizardPaletteHelp">Choose a palette to preview its colors, then confirm it to see matching wallpapers.</sys:String>
-    <sys:String x:Key="NagiSayWizardWallpaperHelp">Choose a wallpaper or keep the plain backdrop. Go back to choose a different palette.</sys:String>
+    <sys:String x:Key="NagiSayWizardPaletteHelp">Choose a theme to preview its colors, then confirm it to see matching wallpapers.</sys:String>
+    <sys:String x:Key="NagiSayWizardWallpaperHelp">Choose a wallpaper or keep the plain backdrop. Go back to choose a different theme.</sys:String>
     <sys:String x:Key="NagiSayWizardPreferencesTitle">Game art and settings</sys:String>
     <sys:String x:Key="NagiSayWizardPreferencesHelp">Choose how Nagi looks and feels. You can change these choices later in Nagi settings.</sys:String>
     <sys:String x:Key="NagiSayNoNotifications">No notifications</sys:String>

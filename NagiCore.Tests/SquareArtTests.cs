@@ -125,7 +125,7 @@ namespace Nagi.Core.Tests
             var settings = new NagiSettings();
 
             row.Refresh(settings);
-            Assert.Equal("Using the SteamGridDB add-on's key", row.ValueText);
+            Assert.Equal("Using the SteamGridDB add-on’s key", row.ValueText);
             Assert.False(row.IsChanged);
 
             source = KeySource.Own;
