@@ -514,8 +514,8 @@
     <sys:String x:Key="NagiCoreTextAvatarPictureFiles">PNG and JPEG images</sys:String>
     <sys:String x:Key="NagiCoreTextAvatarImportFailed">Couldn't add that picture. Try another PNG or JPEG image.</sys:String>
     <sys:String x:Key="NagiCoreTextCustomPicture">Custom picture</sys:String>
-    <sys:String x:Key="NagiCoreTextSeleneAvatarHelp">Choose an Xbox gamerpic from Selene, or use your own picture.</sys:String>
-    <sys:String x:Key="NagiCoreTextNoSeleneAvatarHelp">Choose an initial or use your own picture. Install Selene in Playnite to see its Xbox gamerpics here.</sys:String>
+    <sys:String x:Key="NagiCoreTextSeleneAvatarHelp">Choose an Xbox gamerpic or an initial, or use your own picture.</sys:String>
+    <sys:String x:Key="NagiCoreTextNoSeleneAvatarHelp">Choose an initial or use your own picture.</sys:String>
     <sys:String x:Key="NagiCoreTextXboxGamerpic0">Xbox gamerpic {0}</sys:String>
     <sys:String x:Key="NagiCoreTextSwitchPage">Change page</sys:String>
     <sys:String x:Key="NagiCoreTextAvatarPage0Of1">Page {0} of {1}</sys:String>

@@ -22,6 +22,7 @@ namespace Nagi.Core
         public ActionCommand Back { get; }
         public ActionCommand Finish { get; }
         public string FinishLabel => Words.Say("NagiCoreTextFinishSetup");
+        public IReadOnlyList<bool> WizardSteps { get; } = Core.WizardSteps.At(Core.WizardSteps.Settings);
         public bool FinishFocused { get => finishFocused; internal set => Set(ref finishFocused, value); }
         public string Problem { get => problem; internal set => Set(ref problem, value); }
     }

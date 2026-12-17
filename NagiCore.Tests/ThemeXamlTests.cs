@@ -380,7 +380,7 @@ namespace Nagi.Core.Tests
                 var keys = new[]
                 {
                     "NagiWallpaperLayersTemplate", "NagiBackdropTemplate", "NagiGlassStyle", "NagiHintsPanel",
-                    "NagiHintTemplate", "NagiSessionButtonStyle", "NagiDialogButtonStyle", "NagiMainActionStyle", "NagiCompactActionHeight",
+                    "NagiHintTemplate", "NagiSessionButtonStyle", "NagiDialogButtonStyle", "NagiWizardStepsPanel", "NagiWizardStepTemplate", "NagiMainActionStyle", "NagiCompactActionHeight",
                     "NagiWizardPreferencesTemplate"
                 };
                 var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
@@ -429,7 +429,7 @@ namespace Nagi.Core.Tests
                     "NagiSectionKeyStyle", "NagiCoverStyle", "NagiHomeArtVeilMask", "NagiThemeGridPanel",
                     "NagiThemeFocusRingStyle", "NagiThemeAppliedTemplate", "NagiThemePaletteStyle", "NagiThemeTileStyle",
                     "NagiWallpaperItemStyle", "NagiWallpaperGroupTemplate", "NagiThemeSectionPreviewTemplate",
-                    "NagiThemeHomePreviewTemplate", "NagiThemesTemplate", "NagiGlassStyle", "NagiCardGlassStyle",
+                    "NagiThemeHomePreviewTemplate", "NagiWizardStepsPanel", "NagiWizardStepTemplate", "NagiThemesTemplate", "NagiGlassStyle", "NagiCardGlassStyle",
                     "NagiFocusRingBorder", "NagiThemeFocusRingRadius", "NagiFooterRowHeight", "NagiCompactActionHeight", "NagiMainActionStyle",
                     "NagiThemeTileTemplate"
                 };
