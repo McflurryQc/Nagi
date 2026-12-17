@@ -243,11 +243,11 @@
                                            MaxWidth="640" Height="88" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
                                 </StackPanel>
                                 <StackPanel x:Name="NagiInfoFacts" DockPanel.Dock="Top">
-                                    <TextBlock Text="{Binding Info.MetaWithAgeRating}" Style="{DynamicResource NagiBodyText}"
+                                    <TextBlock x:Name="MetaLine" Text="{Binding Info.MetaWithAgeRating}" Style="{DynamicResource NagiBodyText}"
                                                Foreground="{DynamicResource NagiGameArtMutedInkBrush}" TextTrimming="CharacterEllipsis"
-                                               Margin="{DynamicResource NagiMetadataSpacing}" />
+                                               Margin="{DynamicResource NagiHeroTitleSpacing}" />
                                     <!-- The same chips as Home and Library, in the same order; the page adds the install state. -->
-                                    <StackPanel Orientation="Horizontal" Margin="{DynamicResource NagiMetadataSpacing}"
+                                    <StackPanel x:Name="Chips" Orientation="Horizontal" Margin="{DynamicResource NagiHeroFactsSpacing}"
                                                 TextElement.FontSize="{DynamicResource NagiTextLabel}" TextElement.FontFamily="{DynamicResource NagiFont}"
                                                 TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource NagiInkBrush}">
                                         <Border x:Name="Badge" Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0">
@@ -289,7 +289,7 @@
                                         </Border>
                                     </StackPanel>
                                     <!-- Nagi Core finds these by name, moves focus between them and runs them. -->
-                                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                    <StackPanel x:Name="Actions" Orientation="Horizontal" Margin="{DynamicResource NagiHeroActionsSpacing}">
                                         <Button x:Name="NagiGamePageMain" Style="{DynamicResource NagiCompactMainActionStyle}" Content="{Binding Info.MainAction}" />
                                         <Button x:Name="NagiGamePageGameMenu" Style="{DynamicResource NagiCompactGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
                                                 AutomationProperties.Name="{DynamicResource NagiSayGameSettings}">
@@ -297,7 +297,8 @@
                                         </Button>
                                     </StackPanel>
                                 </StackPanel>
-                                <ItemsControl x:Name="NagiGamePageTabs" ItemsSource="{Binding Tabs}" Focusable="False" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <ItemsControl x:Name="NagiGamePageTabs" ItemsSource="{Binding Tabs}" Focusable="False" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                              Margin="{DynamicResource NagiHeroActionsSpacing}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <StackPanel Orientation="Horizontal" />
@@ -979,6 +980,13 @@
                         <DataTrigger Binding="{Binding DataContext.Info.HasLogo, ElementName=NagiGamePage}" Value="True">
                             <Setter TargetName="Name" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="Logo" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <!-- A name on two lines (MaxHeight) leaves no room in the fixed header row for Home's gaps, so it uses tighter ones. -->
+                        <DataTrigger Binding="{Binding ActualHeight, ElementName=Name}" Value="152">
+                            <Setter TargetName="MetaLine" Property="Margin" Value="{DynamicResource NagiMetadataSpacing}" />
+                            <Setter TargetName="Chips" Property="Margin" Value="{DynamicResource NagiMetadataSpacing}" />
+                            <Setter TargetName="Actions" Property="Margin" Value="0,16,0,0" />
+                            <Setter TargetName="NagiGamePageTabs" Property="Margin" Value="0,16,0,0" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.Beat, ElementName=NagiGamePage}" Value="{x:Null}">
                             <Setter TargetName="BeatCard" Property="Visibility" Value="Collapsed" />
