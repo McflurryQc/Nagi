@@ -53,6 +53,8 @@ namespace Nagi.Core
 
         public static void Attach(Window window, Action<bool> showHints)
         {
+            // Nagi's dialogs keep their buttons at the bottom right.
+            if (window.FindName("StackButtons") is Panel row) row.HorizontalAlignment = HorizontalAlignment.Right;
             showHints(true);
             window.Closed += (sender, args) => showHints(false);
             window.PreviewKeyDown += OnKey;

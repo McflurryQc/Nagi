@@ -380,7 +380,7 @@ namespace Nagi.Core.Tests
                 var keys = new[]
                 {
                     "NagiWallpaperLayersTemplate", "NagiBackdropTemplate", "NagiGlassStyle", "NagiHintsPanel",
-                    "NagiHintTemplate", "NagiSessionButtonStyle", "NagiMainActionStyle", "NagiCompactActionHeight",
+                    "NagiHintTemplate", "NagiSessionButtonStyle", "NagiDialogButtonStyle", "NagiMainActionStyle", "NagiCompactActionHeight",
                     "NagiWizardPreferencesTemplate"
                 };
                 var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
