@@ -53,9 +53,32 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void HomeDetailsPlaysSelectOnlyWhenTheShortcutOpensThePage()
+        {
+            var press = new NagiInput(PadButton.X, NagiAction.GameMenu, InputKind.Press, InputSource.Controller);
+            var repeat = new NagiInput(PadButton.X, NagiAction.GameMenu, InputKind.Repeat, InputSource.Controller);
+
+            Assert.Equal(InterfaceSound.Select, PressSounds.For(press, quickMenuOpen: false, openedHomeDetails: true));
+            Assert.Equal(InterfaceSound.None, PressSounds.For(press, quickMenuOpen: false, openedHomeDetails: false));
+            Assert.Equal(InterfaceSound.None, PressSounds.For(repeat, quickMenuOpen: false, openedHomeDetails: true));
+            Assert.Equal(InterfaceSound.None, PressSounds.For(press, quickMenuOpen: false, enabled: false, openedHomeDetails: true));
+        }
+
+        [Fact]
         public void ReleasesAreSilent()
         {
             Assert.Equal(InterfaceSound.None, Sound(PadButton.A, InputKind.Release));
+        }
+
+        [Theory]
+        [InlineData(PadButton.Down)]
+        [InlineData(PadButton.A)]
+        [InlineData(PadButton.B)]
+        [InlineData(PadButton.Start)]
+        public void DisablingInterfaceSoundsSuppressesPressCuesForAnyPack(PadButton button)
+        {
+            var input = new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Press, InputSource.Controller);
+            Assert.Equal(InterfaceSound.None, PressSounds.For(input, quickMenuOpen: true, enabled: false));
         }
 
         [Theory]

@@ -39,6 +39,71 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SoundPackSelectorStepsThroughChoicesAndResetsAnUnavailableSelection()
+        {
+            var row = Row("Sound pack");
+            var settings = new NagiSettings();
+            Assert.Equal(RowKind.Action, Row("Browse sound packs").Kind);
+            row.SetOptions(new[]
+            {
+                SettingsCatalog.SoundPackOption(null),
+                new SettingOption("bundled:handheld", "Handheld"),
+                new SettingOption("custom:quiet", "Quiet")
+            });
+            row.Refresh(settings);
+            Assert.Equal("Nagi", row.ValueText);
+            row.Write(settings, row.Stepped(1));
+            row.Refresh(settings);
+            Assert.Equal("Handheld", row.ValueText);
+            row.Write(settings, row.Stepped(1));
+            row.Refresh(settings);
+            Assert.Equal("Quiet", row.ValueText);
+
+            row.SetOptions(new[] { SettingsCatalog.SoundPackOption(null) });
+            row.Refresh(settings);
+            Assert.Equal("Nagi (saved pack unavailable)", row.ValueText);
+            Assert.True(row.IsChanged);
+            Assert.Equal("custom:quiet", settings.SoundPack);
+            row.Write(settings, row.DefaultValue);
+            row.Refresh(settings);
+            Assert.Equal("Nagi", row.ValueText);
+            Assert.False(row.IsChanged);
+        }
+
+        [Fact]
+        public void StartupIsFirstAndInterfaceSoundsControlsTheSoundPackSelector()
+        {
+            var rows = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Sound").Rows;
+            Assert.Equal(new[] { "Startup sound", "Interface sounds", "Sound pack", "Browse sound packs" },
+                rows.Take(4).Select(row => row.Key));
+            Assert.DoesNotContain(rows, row => row.Key == "Open sound packs folder");
+            var settings = new NagiSettings { SoundPack = "custom:quiet", InterfaceSounds = false };
+            var pack = rows[2];
+            pack.SetOptions(new[]
+            {
+                SettingsCatalog.SoundPackOption(null),
+                new SettingOption("custom:quiet", "Quiet")
+            });
+            foreach (var row in rows.Take(4)) row.Refresh(settings);
+
+            Assert.True(rows[0].IsEnabled);
+            Assert.False(rows[3].IsEnabled);
+            Assert.False(pack.IsEnabled);
+            Assert.Equal("Quiet", pack.ValueText);
+            Assert.Equal("custom:quiet", pack.Stepped(-1));
+            Assert.Equal("custom:quiet", pack.Activated());
+            pack.Write(settings, pack.DefaultValue);
+            Assert.Equal("custom:quiet", settings.SoundPack);
+
+            rows[1].Write(settings, true);
+            pack.Refresh(settings);
+            rows[3].Refresh(settings);
+            Assert.True(pack.IsEnabled);
+            Assert.True(rows[3].IsEnabled);
+            Assert.Equal("Quiet", pack.ValueText);
+        }
+
+        [Fact]
         public void SoundHasSeparateControlsForGameMusicAndItsVolume()
         {
             var sound = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Sound");
@@ -65,8 +130,8 @@ namespace Nagi.Core.Tests
         {
             var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Sound").Rows;
             Assert.Equal(new[] { "Game music", "Play on Home", "Play in Library", "Play on the game page", "Game music volume" },
-                rows.Skip(2).Select(row => row.Key));
-            var switches = rows.Skip(3).Take(3).ToArray();
+                rows.Skip(4).Select(row => row.Key));
+            var switches = rows.Skip(5).Take(3).ToArray();
             var settings = new NagiSettings { GameMusicVolume = 0 };
             var defaults = new object[] { true, true, false };
 
@@ -92,7 +157,7 @@ namespace Nagi.Core.Tests
         public void GameMusicLocationSwitchesKeepTheirValuesWhenTheMasterSwitchIsOff()
         {
             var rows = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Sound").Rows;
-            var locations = rows.Skip(3).Take(3).ToArray();
+            var locations = rows.Skip(5).Take(3).ToArray();
             var settings = new NagiSettings
             {
                 GameMusic = false,

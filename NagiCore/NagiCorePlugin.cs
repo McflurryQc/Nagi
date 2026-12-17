@@ -96,7 +96,8 @@ namespace Nagi.Core
             var app = Application.Current;
             if (app == null) return;
 
-            var paletteFolder = Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId, "Palettes");
+            var themeFolder = Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId);
+            var paletteFolder = Path.Combine(themeFolder, "Palettes");
             var palettes = Palette.LoadFolder(paletteFolder);
             NagiLog.Info($"{palettes.Count} palettes in {paletteFolder}");
 
@@ -289,14 +290,36 @@ namespace Nagi.Core
                 shell.UseActivity(new ActivityScreen(api, live, motion, glass.Follow));
                 shell.Running = running;
                 Input.Listen(shell.HandleGuide, shell.OwnsGuide);
-                sounds = new SoundBoard(Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId, "Audio"), api.Paths.ConfigurationPath);
+                sounds = new SoundBoard(new SoundPacks(themeFolder, DataDir), api.Paths.ConfigurationPath);
                 sounds.Apply(Settings.Current);
+                settingsScreen.UseSoundPacks(sounds, () =>
+                {
+                    var window = app.MainWindow;
+                    var host = window == null ? null : VisualTree.Named<ContentControl>(window, SoundPackBrowser.HostName);
+                    if (host == null)
+                    {
+                        NagiLog.Info("Sound packs: the theme has no sound pack dialog host");
+                        return;
+                    }
+                    new SoundPackBrowser(window, host, Input, sounds, Settings, hints, motion, glass.Follow,
+                        settingsScreen.RefreshSoundPacks, settingsScreen.RestoreSoundBrowserFocus, (prompt, caption, prefill) =>
+                        {
+                            var typed = api.Dialogs.SelectString(prompt, caption, prefill);
+                            return typed != null && typed.Result ? typed.SelectedString : null;
+                        }, name => ConfirmSoundPackRemoval(api, name)).Show();
+                });
                 var overTrailer = false;
-                Input.Delivering += input => overTrailer = trailer.IsOpen;
+                var openedHomeDetails = false;
+                home.HandedToPlaynite += () => openedHomeDetails = true;
+                Input.Delivering += input =>
+                {
+                    overTrailer = trailer.IsOpen;
+                    openedHomeDetails = false;
+                };
                 Input.Delivering += sounds.Delivering;
                 Input.Delivered += (input, taken) =>
                 {
-                    if (!overTrailer) sounds.Delivered(input, taken, quickMenu.IsOpen);
+                    if (!overTrailer) sounds.Delivered(input, taken, quickMenu.IsOpen, openedHomeDetails);
                 };
                 Input.PassedToPlaynite += sounds.PassedToPlaynite;
                 publishDisplay(Settings.Current);
@@ -451,6 +474,15 @@ namespace Nagi.Core
                 Environment.NewLine + Environment.NewLine + fingerprint, Words.Say("NagiCoreTextVibepolloCertificate"), MessageBoxImage.Warning,
                 new List<MessageBoxOption> { cancel, trust });
             return answer == trust;
+        }
+
+        private static bool ConfirmSoundPackRemoval(IPlayniteAPI api, string name)
+        {
+            var cancel = new MessageBoxOption(Words.Say("NagiCoreTextCancel"), true, true);
+            var remove = new MessageBoxOption(Words.Say("NagiCoreTextRemove"));
+            var answer = api.Dialogs.ShowMessage(Words.Say("NagiCoreTextSoundPackRemovePrompt", name),
+                Words.Say("NagiCoreTextSoundPackRemove"), MessageBoxImage.None, new List<MessageBoxOption> { cancel, remove });
+            return answer == remove;
         }
 
         private void UseStoreKeys(IPlayniteAPI api, Application app, SettingsScreen settingsScreen)
@@ -752,13 +784,13 @@ namespace Nagi.Core
                 hoverMusic?.Dispose();
                 idle?.Dispose();
                 pauser?.Stop();
+                sounds?.Dispose();
             }));
             shell?.Streams?.Dispose();
             steam?.Connection.Stop();
             settingsWatcher?.Dispose();
             wallpaperWatcher?.Dispose();
             Input?.Dispose();
-            sounds?.Dispose();
             NagiLog.Info("Nagi Core stopped");
         }
 
