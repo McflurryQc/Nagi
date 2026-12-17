@@ -84,6 +84,9 @@ namespace Nagi.Core
         public bool GameMusicInGameInformation { get; set; }
         public int GameMusicVolume { get; set; } = 50;
 
+        // Shared by every profile, like the keys.
+        public bool CheckForUpdates { get; set; } = true;
+
         internal bool UsesSquareArt => SquareTiles || LibrarySquareTiles;
 
         public NagiSettings Clone() => (NagiSettings)MemberwiseClone();

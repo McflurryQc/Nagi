@@ -29,6 +29,15 @@ namespace Nagi.Core.Tests
         public void CustomChoicesUseTheCancelOption() =>
             Assert.Equal(5, SafeConfirmation.SafeChoice(new[] { Ok(false), Yes(false), No(false), Cancel(false), Custom(), Custom(true) }));
 
+        [Theory]
+        [InlineData(0, -1, 0)]
+        [InlineData(0, 1, 1)]
+        [InlineData(1, 1, 2)]
+        [InlineData(2, 1, 2)]
+        [InlineData(2, -1, 1)]
+        public void NotificationFocusMovesOneStopAndStopsAtTheEnds(int at, int step, int expected) =>
+            Assert.Equal(expected, NativeFullscreenDialogs.FocusStep(at, 3, step));
+
         [Fact]
         public void CustomChoicesWithoutCancelHaveNoSafeChoice() =>
             Assert.Equal(-1, SafeConfirmation.SafeChoice(new[] { Ok(false), Yes(false), No(false), Cancel(false), Custom(), Custom() }));
@@ -48,6 +57,25 @@ namespace Nagi.Core.Tests
 
             bar.ShowModal(HintPlace.Confirmation, false);
             Assert.Equal(home, footer.OfType<Hint>().Select(hint => hint.LabelKey));
+        }
+
+        [Fact]
+        public void ABoxOpenedFromNagiSettingsShowsItsOwnButtons()
+        {
+            var resources = new ResourceDictionary();
+            var bar = new HintBar(resources, new LiveState());
+            bar.Show(HintPlace.HomeShelf, false, "NagiCoreTextPlay");
+            bar.ShowSettings(HintPlace.SettingsOpen, false, "NagiCoreTextCheck");
+            var footer = Assert.IsType<HintList>(resources["NagiHints"]);
+
+            bar.ShowModal(HintPlace.Confirmation, true);
+            Assert.Equal(new[] { "NagiCoreTextSelect", "NagiCoreTextCancel" }, footer.OfType<Hint>().Select(hint => hint.LabelKey));
+            Assert.Equal(new[] { "NagiCoreTextSelect", "NagiCoreTextCancel" },
+                Assert.IsType<HintList>(resources["NagiSettingsHints"]).OfType<Hint>().Select(hint => hint.LabelKey));
+
+            bar.ShowModal(HintPlace.Confirmation, false);
+            Assert.Equal(new[] { "NagiCoreTextCheck", "NagiCoreTextBack" },
+                Assert.IsType<HintList>(resources["NagiSettingsHints"]).OfType<Hint>().Select(hint => hint.LabelKey));
         }
 
         [Fact]

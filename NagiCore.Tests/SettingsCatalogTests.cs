@@ -212,7 +212,7 @@ namespace Nagi.Core.Tests
         public void AboutCarriesTheVersionAndALinkThatIsNeverAChangedSetting()
         {
             var about = SettingsCatalog.Build(new Palette[0], "0.1.0").Single(g => g.About != null);
-            var link = about.Rows.Single();
+            var link = about.Rows.First();
             link.Refresh(new NagiSettings());
 
             Assert.Equal("About", about.Name);
@@ -221,6 +221,42 @@ namespace Nagi.Core.Tests
             Assert.Equal("github.com/McflurryQc/Nagi", link.ValueText);
             Assert.False(link.IsChanged);
             Assert.Null(link.Stepped(1));
+        }
+
+        [Fact]
+        public void AboutEndsWithTheUpdateSwitchOnThenCheckForUpdates()
+        {
+            var status = "";
+            var about = SettingsCatalog.Build(new Palette[0], "0.1.0", updateStatus: () => status).Single(g => g.About != null);
+            Assert.Equal(new[] { "Repository", "Check for updates automatically", "Check for updates" }, about.Rows.Select(r => r.Label));
+
+            var settings = new NagiSettings();
+            var automatic = about.Rows[1];
+            automatic.Refresh(settings);
+            Assert.True(automatic.IsSwitch);
+            Assert.True(automatic.IsOn);
+            Assert.False(automatic.IsChanged);
+            automatic.Write(settings, false);
+            automatic.Refresh(settings);
+            Assert.True(automatic.IsChanged);
+            Assert.Equal(true, automatic.DefaultValue);
+
+            var check = about.Rows[2];
+            check.Refresh(settings);
+            Assert.True(check.IsAction);
+            Assert.Equal("", check.ValueText);
+            status = "NagiCoreTextUpToDate";
+            check.Refresh(settings);
+            Assert.Equal("Up to date", check.ValueText);
+            Assert.False(check.IsChanged);
+        }
+
+        [Fact]
+        public void AnActionRowCanNameWhatAPressDoes()
+        {
+            string[] Read(string action) => HintSets.For(HintPlace.SettingsOpen, ButtonStyle.Xbox, false, action).Select(h => h.Key + " " + h.Label).ToArray();
+            Assert.Equal(new[] { "A Check", "B Back" }, Read("NagiCoreTextCheck"));
+            Assert.Equal(new[] { "A Open", "B Back" }, Read(null));
         }
 
         [Fact]

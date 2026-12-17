@@ -113,6 +113,10 @@ namespace Nagi.Core
                 Open = open
             };
 
+        // A row that does something on A and shows its outcome as its value.
+        public static SettingRow Command(string label, string description, Func<string> status) =>
+            new SettingRow(label, description, RowKind.Action, s => status(), (s, v) => { });
+
         public SettingRow UseDeviceValue(object defaultValue, Action<object> save)
         {
             deviceDefault = defaultValue;
@@ -143,7 +147,7 @@ namespace Nagi.Core
 
         public Action Open { get; set; }
 
-        // What A does on an entry row, when it is not Add or Change.
+        // What A does on an entry or action row, when it is not Add, Change or Open.
         public Func<string> ActionLabel { get; set; }
 
         public RowKind Kind { get; }
@@ -407,7 +411,8 @@ namespace Nagi.Core
         public static string SquareTilesNeedAKey => Words.English(SquareTilesNeedAKeyKey);
 
         public static List<SettingsGroup> Build(IEnumerable<Palette> palettes, string version = "", Func<NagiSettings, KeySource> keys = null,
-            Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null, Func<NagiSettings> current = null)
+            Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null, Func<NagiSettings> current = null,
+            Func<string> updateStatus = null)
         {
             var behindLogo = SettingRow.Switch("NagiCoreTextWallpaperBehindTheLogo", "NagiCoreTextWallpaperBehindTheLogoDescription",
                 s => s.WallpaperBehindLogo, (s, v) => s.WallpaperBehindLogo = v);
@@ -522,7 +527,10 @@ namespace Nagi.Core
                     SettingRow.Slider("NagiCoreTextGameMusicVolume", "NagiCoreTextGameMusicVolumeDescription", s => s.GameMusicVolume, (s, v) => s.GameMusicVolume = v,
                         0, 100, 5, v => Words.Say("NagiCoreTextPercent", v))),
                 new SettingsGroup("NagiCoreTextAbout",
-                    SettingRow.Link("NagiCoreTextRepository", "NagiCoreTextRepositoryDescription", RepositoryUrl))
+                    SettingRow.Link("NagiCoreTextRepository", "NagiCoreTextRepositoryDescription", RepositoryUrl),
+                    SettingRow.Switch("NagiCoreTextCheckForUpdatesAutomatically", "NagiCoreTextCheckForUpdatesAutomaticallyDescription",
+                        s => s.CheckForUpdates, (s, v) => s.CheckForUpdates = v),
+                    SettingRow.Command("NagiCoreTextCheckForUpdates", "NagiCoreTextCheckForUpdatesDescription", updateStatus ?? (() => "")))
                 {
                     About = new AboutInfo(Words.Say("NagiCoreTextVersion0", version))
                 }

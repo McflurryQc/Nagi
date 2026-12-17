@@ -59,8 +59,16 @@ namespace Nagi.Core
             window.Closed += (sender, args) => showHints(false);
             window.PreviewKeyDown += OnKey;
             window.PreviewKeyUp += OnKey;
+            // Playnite raises controller buttons as bubbling KeyDown and KeyUp only, and sends no key for B.
+            window.AddHandler(Keyboard.KeyDownEvent, new KeyEventHandler(OnControllerKey), true);
+            window.AddHandler(Keyboard.KeyUpEvent, new KeyEventHandler(OnControllerKey), true);
             // Playnite focuses its first button after the window loads.
             window.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => Safe(window)?.Focus()));
+        }
+
+        private static void OnControllerKey(object sender, KeyEventArgs args)
+        {
+            if (InputRouter.ControllerButton(args, out _, out _)) OnKey(sender, args);
         }
 
         private static void OnKey(object sender, KeyEventArgs args)
