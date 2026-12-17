@@ -241,6 +241,7 @@ namespace Nagi.Core
 
         private void Press(ChatKey key)
         {
+            if (key.Kind != ChatKeyKind.Send) input.Typed();
             switch (key.Kind)
             {
                 case ChatKeyKind.Text:
