@@ -54,6 +54,7 @@ namespace Nagi.Core
         private StorePrices prices;
         private StoreShops shops;
         private PopUps popUps;
+        private Updater updater;
         private MetadataProgress metadataProgress;
         private readonly RunningGames running = new RunningGames();
         private GamePauser pauser;
@@ -150,10 +151,12 @@ namespace Nagi.Core
                     () => shell != null && shell.NagiInFront && !api.Database.Games.Any(g => g.IsRunning || g.IsLaunching),
                     () => steam.SignedIn && steam.Connection.SteamId != 0 ? steam.Connection.SteamId.ToString() : null, app.Dispatcher);
                 steam.UseProfileFolder(Path.GetDirectoryName(Settings.FilePath));
+                updater = new Updater(api, app.Dispatcher, DataDir, GetType().Assembly.GetName().Version, () => Settings.Current.CheckForUpdates);
                 var settingsScreen = new SettingsScreen(live, Settings, motion, palettes, version, keys.SourceFor,
                     () => steam.SignedIn ? Words.Say("NagiCoreTextSignedInAs0", steam.Connection.Login.AccountName) : null,
                     purpose => purpose == SecretPurpose.GgDeals ? prices.KeyRefused : purpose == SecretPurpose.IsThereAnyDeal && shops.KeyRefused,
-                    streams, glass.Follow);
+                    streams, glass.Follow, () => updater.Status);
+                UseUpdates(settingsScreen);
                 var displaySettings = Settings.Current;
                 var effectivePerformance = displaySettings.PerformanceMode;
                 publishDisplay = current =>
@@ -415,6 +418,15 @@ namespace Nagi.Core
             shell.UseStore(store);
         }
 
+        private void UseUpdates(SettingsScreen settingsScreen)
+        {
+            var row = settingsScreen.Row("NagiCoreTextCheckForUpdates");
+            if (row == null) return;
+            row.ActionLabel = () => "NagiCoreTextCheck";
+            row.Open = updater.CheckNow;
+            updater.Changed += () => settingsScreen.Refresh(row);
+        }
+
         private static void UseStreamSetup(IPlayniteAPI api, StreamDevices streams, SettingsScreen settingsScreen)
         {
             var rows = settingsScreen.Streaming;
@@ -651,6 +663,7 @@ namespace Nagi.Core
             idle.Attach(window);
             sounds.PlayStartup(Settings.Current.StartupSound);
             ApplySquares();
+            updater?.StartLater();
         }
 
         private void ProfileFromStream(DateTime started)

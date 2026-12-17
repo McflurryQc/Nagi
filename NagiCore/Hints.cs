@@ -217,7 +217,7 @@ namespace Nagi.Core
                 case HintPlace.GameMenuList: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.SettingsLink: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpenInBrowser"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.SettingsInfo: return new List<Hint> { On(PadButton.B, "NagiCoreTextBack") };
-                case HintPlace.SettingsOpen: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.SettingsOpen: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextOpen"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.WizardTheme: return new List<Hint> { On(PadButton.A, "NagiCoreTextChoose") };
                 case HintPlace.WizardPreferences: return new List<Hint>
                     { new Hint(LeftRight, "NagiCoreTextChange"), On(PadButton.A, action ?? "NagiCoreTextNext"), On(PadButton.B, "NagiCoreTextBack") };
@@ -436,7 +436,8 @@ namespace Nagi.Core
             var next = !showFooterHints ? Enumerable.Empty<Hint>()
                 : modals.Count > 0 ? HintSets.For(modals[modals.Count - 1], Style)
                 : HintSets.For(place, Style, canReset, action);
-            if (overlayHints == null || overlayHints == quickMenuHints) hints.ReplaceAll(next);
+            // A Playnite window draws the main list over itself, even when it opens from Nagi settings or Themes.
+            if (overlayHints == null || overlayHints == quickMenuHints || modals.Count > 0) hints.ReplaceAll(next);
             overlayHints?.ReplaceAll(next);
             foreach (var hint in hints.OfType<Hint>())
                 if (heldHints.TryGetValue(hint.HoldButton, out var progress))

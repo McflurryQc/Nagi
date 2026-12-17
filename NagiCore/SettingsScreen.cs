@@ -89,14 +89,14 @@ namespace Nagi.Core
 
         public SettingsScreen(LiveState live, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version,
             Func<NagiSettings, KeySource> keys = null, Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null,
-            StreamDevices streams = null, Action<TimeSpan> follow = null)
+            StreamDevices streams = null, Action<TimeSpan> follow = null, Func<string> updateStatus = null)
         {
             this.live = live;
             this.store = store;
             this.motion = motion;
             this.follow = follow;
             source = store;
-            var groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused, () => store.Current);
+            var groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused, () => store.Current, updateStatus);
             if (streams != null)
             {
                 streaming = new StreamingSettings(streams, OpenDevice);
@@ -167,7 +167,7 @@ namespace Nagi.Core
 
         public bool CanReset => inRows && CurrentRow.IsEnabled && CurrentRow.IsChanged;
 
-        public string HintAction => inRows && CurrentRow.IsEntry ? CurrentRow.ActionLabel?.Invoke() : null;
+        public string HintAction => inRows && (CurrentRow.IsEntry || CurrentRow.IsAction) ? CurrentRow.ActionLabel?.Invoke() : null;
 
         private SettingsGroup CurrentGroup => devicePage ?? groups.ElementAtOrDefault(groupIndex);
 

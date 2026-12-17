@@ -9,7 +9,7 @@ using System.Web.Script.Serialization;
 
 namespace Nagi.Core
 {
-    // The signed-in profile's settings file, plus the PC's file for what every profile shares (the SteamGridDB key).
+    // The signed-in profile's settings file, plus the PC's file for what every profile shares (the keys and the update check).
     // Without a shared file, everything is kept in the one file.
     public class SettingsStore : ISettingsSource
     {
@@ -19,7 +19,8 @@ namespace Nagi.Core
             .ToArray();
 
         private static readonly PropertyInfo[] SharedProperties = Properties
-            .Where(p => p.Name == nameof(NagiSettings.SteamGridDbKey) || p.Name == nameof(NagiSettings.GgDealsKey) || p.Name == nameof(NagiSettings.IsThereAnyDealKey))
+            .Where(p => p.Name == nameof(NagiSettings.SteamGridDbKey) || p.Name == nameof(NagiSettings.GgDealsKey) || p.Name == nameof(NagiSettings.IsThereAnyDealKey)
+                || p.Name == nameof(NagiSettings.CheckForUpdates))
             .ToArray();
 
         private readonly string sharedPath;

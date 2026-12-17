@@ -58,6 +58,21 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void TheUpdateCheckSwitchIsSharedByEveryProfileAndOnByDefault()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"Corners\":12}");
+            var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
+            store.Load();
+            Assert.True(store.Current.CheckForUpdates);
+
+            store.Update(s => s.CheckForUpdates = false);
+            store.SwitchTo(Path.Combine(folder, "mia.json"));
+            Assert.False(store.Current.CheckForUpdates);
+            Assert.DoesNotContain("CheckForUpdates", File.ReadAllText(FilePath));
+        }
+
+        [Fact]
         public void SectionVisibilityIsSavedPerProfileAndDefaultsToAllVisible()
         {
             Directory.CreateDirectory(folder);

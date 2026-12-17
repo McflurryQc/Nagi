@@ -867,4 +867,26 @@
     <sys:String x:Key="NagiCoreTextRequiredAddonStatusMissing">Manquante</sys:String>
     <sys:String x:Key="NagiCoreTextRequiredAddonStatusDisabled">Désactivée</sys:String>
     <sys:String x:Key="NagiCoreTextRequiredAddonStatusNotLoaded">Échec du chargement</sys:String>
+    <sys:String x:Key="NagiCoreTextCheck">Vérifier</sys:String>
+    <sys:String x:Key="NagiCoreTextCheckForUpdates">Vérifier les mises à jour</sys:String>
+    <sys:String x:Key="NagiCoreTextCheckForUpdatesDescription">Demandez maintenant à GitHub si une nouvelle version de Nagi est sortie.</sys:String>
+    <sys:String x:Key="NagiCoreTextCheckForUpdatesAutomatically">Vérifier les mises à jour automatiquement</sys:String>
+    <sys:String x:Key="NagiCoreTextCheckForUpdatesAutomaticallyDescription">Une fois par jour, cherchez une nouvelle version de Nagi sur GitHub et proposez de l’installer. Partagé par tous les profils.</sys:String>
+    <sys:String x:Key="NagiCoreTextCheckingForUpdates">Vérification…</sys:String>
+    <sys:String x:Key="NagiCoreTextUpToDate">À jour</sys:String>
+    <sys:String x:Key="NagiCoreTextVersion0Available">Version {0} disponible</sys:String>
+    <sys:String x:Key="NagiCoreTextVersion0InstallsAtRestart">Version {0} installée au redémarrage</sys:String>
+    <sys:String x:Key="NagiCoreTextCouldntCheckForUpdates">Impossible de vérifier les mises à jour</sys:String>
+    <sys:String x:Key="NagiCoreTextUpdateAvailable">Mise à jour disponible</sys:String>
+    <sys:String x:Key="NagiCoreTextNagi0IsAvailableYouHave1">Nagi {0} est disponible. Vous avez la version {1}.</sys:String>
+    <sys:String x:Key="NagiCoreTextLater">Plus tard</sys:String>
+    <sys:String x:Key="NagiCoreTextUpdateNow">Mettre à jour</sys:String>
+    <sys:String x:Key="NagiCoreTextDownloadingNagi0">Téléchargement de Nagi {0}…</sys:String>
+    <sys:String x:Key="NagiCoreTextUpdateReady">Mise à jour prête</sys:String>
+    <sys:String x:Key="NagiCoreTextNagi0InstallsWhenPlayniteRestarts">Nagi {0} est téléchargé. Playnite l’installera à son redémarrage.</sys:String>
+    <sys:String x:Key="NagiCoreTextCouldntUpdateNagi">Impossible de mettre à jour Nagi</sys:String>
+    <sys:String x:Key="NagiCoreTextNagiCouldntDownloadOrInstallTheUpdate">Nagi n’a pas pu télécharger ou installer la mise à jour. Vous pouvez la télécharger à partir de la page de la version.</sys:String>
+    <sys:String x:Key="NagiCoreTextOpenReleasePage">Ouvrir la page de la version</sys:String>
+    <sys:String x:Key="NagiCoreTextNagi0IsAvailableSelectToUpdate">Nagi {0} est disponible. Sélectionnez cet avis pour voir les nouveautés et mettre à jour.</sys:String>
+    <sys:String x:Key="NagiCoreTextDismissAll">Tout effacer</sys:String>
 </ResourceDictionary>
