@@ -35,7 +35,7 @@ Nagi is available in English and French.
 
 | Library | Game details |
 | --- | --- |
-| [![Library and game filters](screenshots/library.jpg)](screenshots/library.jpg) | [![Resident Evil Requiem game overview with centered tabs, HowLongToBeat estimates, and screenshots](screenshots/game-details.jpg)](screenshots/game-details.jpg) |
+| [![Library and game filters](screenshots/library.jpg)](screenshots/library.jpg) | [![Resident Evil Requiem game overview with HowLongToBeat estimates, friends who play it, and screenshots](screenshots/game-details.jpg)](screenshots/game-details.jpg) |
 
 | Steam Friends | Steam Chat |
 | --- | --- |
