@@ -1,5 +1,18 @@
 AddonId: Nagi_1a652947-0ebe-4c0d-b161-cded20bbdee6
 Packages:
+  - Version: 1.1.0
+    RequiredApiVersion: 2.10.0
+    ReleaseDate: 2026-12-17
+    PackageUrl: https://github.com/McflurryQc/Nagi/releases/download/v1.1.0/Nagi_1.1.0.pthm
+    Changelog:
+      - 'Browse, preview, install, and remove sound packs in Nagi settings → Sound.'
+      - 'Use square covers in Library, hide the game header, and show only the top-bar sections you use. You can also hide footer button hints.'
+      - 'Set up new profiles with the same wizard as first run and remove profiles from the edit screen.'
+      - 'Watch ExtraMD game trailer previews across Game Information tabs. Optionally show age ratings on Home and Game Information.'
+      - 'Fullscreen screens have a more consistent look, and settings are reorganized for easier navigation.'
+      - 'Choose where game music plays with UniPlaySong.'
+      - 'Check for future updates in Nagi settings → About and install both packages with one restart.'
+      - 'Fixed several fullscreen bugs, including Library selection moving when opening Game settings, Store losing your place when going back, and some dialogs ignoring the controller’s B button.'
   - Version: 1.0.0
     RequiredApiVersion: 2.10.0
     ReleaseDate: 2026-12-15
