@@ -173,7 +173,8 @@ namespace Nagi.Core
     }
 
     // The sound of some processes muted on every active output, then given back as it was: Windows keeps an app's mute
-    // per device, so muting only the default one left the game silent on the other after a switch.
+    // per device, so muting only the default one left the game silent on the other after a switch. Also reads how loud
+    // they play, which tells the launch screen when a game has come up.
     public sealed class AppMute
     {
         private readonly List<KeyValuePair<ISimpleAudioVolume, bool>> muted = new List<KeyValuePair<ISimpleAudioVolume, bool>>();
@@ -181,6 +182,44 @@ namespace Nagi.Core
         public int Count => muted.Count;
 
         public void Mute(ICollection<int> processes)
+        {
+            try
+            {
+                EachSession(processes, control =>
+                {
+                    if (!(control is ISimpleAudioVolume volume)) return;
+                    volume.GetMute(out var before);
+                    var context = Guid.Empty;
+                    if (!before) volume.SetMute(true, ref context);
+                    muted.Add(new KeyValuePair<ISimpleAudioVolume, bool>(volume, before));
+                });
+            }
+            catch (Exception e) when (e is COMException || e is InvalidCastException)
+            {
+                NagiLog.Info("Pause: could not mute (" + e.Message + ")");
+            }
+        }
+
+        // The loudest sound these processes play right now on any active output, 0 to 1; 0 when Windows cannot say.
+        public static float Peak(ICollection<int> processes)
+        {
+            var loudest = 0f;
+            try
+            {
+                EachSession(processes, control =>
+                {
+                    if (control is IAudioMeterInformation meter && meter.GetPeakValue(out var peak) == 0) loudest = Math.Max(loudest, peak);
+                });
+            }
+            catch (Exception e) when (e is COMException || e is InvalidCastException)
+            {
+                NagiLog.Info("Launch: could not read the game's sound (" + e.Message + ")");
+            }
+            return loudest;
+        }
+
+        // Every audio session the processes own, on every active output: Windows keeps them per device.
+        private static void EachSession(ICollection<int> processes, Action<object> visit)
         {
             var enumerator = (IMMDeviceEnumerator)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")));
             try
@@ -197,17 +236,10 @@ namespace Nagi.Core
                     for (var s = 0; s < total; s++)
                     {
                         if (sessions.GetSession(s, out var control) != 0) continue;
-                        if (control.GetProcessId(out var owner) != 0 || !processes.Contains((int)owner) || !(control is ISimpleAudioVolume volume)) continue;
-                        volume.GetMute(out var before);
-                        var context = Guid.Empty;
-                        if (!before) volume.SetMute(true, ref context);
-                        muted.Add(new KeyValuePair<ISimpleAudioVolume, bool>(volume, before));
+                        if (control.GetProcessId(out var owner) != 0 || !processes.Contains((int)owner)) continue;
+                        visit(control);
                     }
                 }
-            }
-            catch (Exception e) when (e is COMException || e is InvalidCastException)
-            {
-                NagiLog.Info("Pause: could not mute (" + e.Message + ")");
             }
             finally
             {
@@ -285,6 +317,12 @@ namespace Nagi.Core
             [PreserveSig] int GetSessionInstanceIdentifier(out IntPtr id);
             [PreserveSig] int GetProcessId(out uint processId);
         }
+    }
+
+    [ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IAudioMeterInformation
+    {
+        [PreserveSig] int GetPeakValue(out float peak);
     }
 
     [ComImport, Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

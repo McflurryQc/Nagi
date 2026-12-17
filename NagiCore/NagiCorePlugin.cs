@@ -225,7 +225,7 @@ namespace Nagi.Core
                 };
                 var quickMenu = new QuickMenu(api, live, motion, running, settingsScreen, () => shell != null && shell.NagiInFront,
                     () => profiles.DisplayName, streams: streams, profiles: profilesScreen, themes: themesScreen, follow: glass.Follow);
-                launch = new LaunchWatch(api, app.Dispatcher);
+                launch = new LaunchWatch(api, app.Dispatcher, DataDir);
                 runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 sessionCard = new SessionCard(api, live, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
@@ -755,7 +755,7 @@ namespace Nagi.Core
             if (!active) return;
             running.Started(args.Game.Id, args.StartedProcessId);
             if (playing.Add(args.Game.Id) && playing.Count == 1) steam?.Connection.GameStarted();
-            launch?.Started(args.Game.Id);
+            launch?.Started(args.Game.Id, args.StartedProcessId);
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
                 hoverMusic?.GameStarted(args.Game.Id);
@@ -793,6 +793,7 @@ namespace Nagi.Core
             metadataProgress?.Dispose();
             Application.Current?.Dispatcher.Invoke(new Action(() =>
             {
+                launch?.Shutdown();
                 hoverMusic?.Dispose();
                 page?.ReleaseTrailerPreview();
                 idle?.Dispose();
