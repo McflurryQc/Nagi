@@ -481,6 +481,8 @@ namespace Nagi.Core
                     SettingRow.Switch("NagiCoreTextPlayersOnline", "NagiCoreTextPlayersOnlineDescription", s => s.PlayersOnline, (s, v) => s.PlayersOnline = v),
                     SettingRow.Switch("NagiCoreTextTimeline", "NagiCoreTextTimelineDescription", s => s.Timeline,
                         (s, v) => s.Timeline = v),
+                    SettingRow.Switch("NagiCoreTextShowAgeRating", "NagiCoreTextShowAgeRatingDescription",
+                        s => s.ShowAgeRating, (s, v) => s.ShowAgeRating = v),
                     SettingRow.Switch("NagiCoreTextPauseGamesOnGuide", "NagiCoreTextPauseGamesOnGuideDescription",
                         s => s.PauseOnGuide, (s, v) => s.PauseOnGuide = v),
                     SettingRow.Switch("NagiCoreTextAutoplayTrailerPreviews", "NagiCoreTextAutoplayTrailerPreviewsDescription",

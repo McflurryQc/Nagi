@@ -716,6 +716,7 @@ namespace Nagi.Core
                     : new Lazy<Task<string>>(() => Task.Run(() => descriptionImages.WithLoadedImages(markup))),
                 Highlight = previous?.Highlight
             };
+            RefreshAgeRating();
             ShowLargeTrophy(nameof(TrophyTabModel.Detail));
             if (tab == GamePageTab.Timeline) ShowTimeline();
             if (tab == GamePageTab.Captures) capturesTab.Show(PageCaptures());
@@ -751,6 +752,9 @@ namespace Nagi.Core
                 WatchTrailerPreview();
             }
         }
+
+        internal void RefreshAgeRating() =>
+            model?.Info.ApplyAgeRating(settings().ShowAgeRating, id => api.Database.AgeRatings.Get(id)?.Name);
 
         internal void ApplyTrailerPreviewSettings(NagiSettings effective)
         {

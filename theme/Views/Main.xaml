@@ -2760,10 +2760,9 @@
                        Width="{Binding LogoWidth}" Height="{Binding LogoHeight}" VerticalAlignment="Bottom" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
             </Grid>
             <StackPanel x:Name="NagiInfoFacts">
-                <StackPanel x:Name="HistoryLine" Orientation="Horizontal" Margin="0,24,0,0">
-                    <TextBlock Text="{Binding History}" Style="{DynamicResource NagiBodyText}"
-                               Foreground="{DynamicResource NagiGameArtMutedInkBrush}" VerticalAlignment="Center" />
-                </StackPanel>
+                <TextBlock x:Name="HistoryLine" Text="{Binding History, TargetNullValue=''}" Style="{DynamicResource NagiBodyText}"
+                           Foreground="{DynamicResource NagiGameArtMutedInkBrush}" VerticalAlignment="Center" HorizontalAlignment="Left"
+                           MaxWidth="960" TextTrimming="CharacterEllipsis" Margin="0,24,0,0" />
                 <StackPanel x:Name="Badges" Orientation="Horizontal" Height="44" Margin="0,16,0,0">
                     <Border x:Name="PlatformPill" Style="{DynamicResource NagiBadgePillStyle}" Margin="0,0,8,0">
                         <ContentControl Content="{Binding}" ContentTemplate="{DynamicResource NagiLabeledPlatformTemplate}"
@@ -2822,7 +2821,10 @@
             <DataTrigger Binding="{Binding HasAchievements}" Value="False">
                 <Setter TargetName="NagiHomeAchievements" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
-            <DataTrigger Binding="{Binding History}" Value="{x:Null}">
+            <DataTrigger Binding="{Binding Name, RelativeSource={RelativeSource AncestorType=ContentControl}}" Value="NagiHomeInfo">
+                <Setter TargetName="HistoryLine" Property="Text" Value="{Binding HistoryWithAgeRating, TargetNullValue=''}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Text, ElementName=HistoryLine}" Value="">
                 <Setter TargetName="HistoryLine" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
             <DataTrigger Binding="{Binding HasAchievements}" Value="False">

@@ -344,6 +344,8 @@ namespace Nagi.Core
                     effectiveCoverSize = effective.CoverSize;
                     home.ApplyTabs(Settings.Current.TabSource);
                     home.ShowTimes(Settings.Current.HltbTimes);
+                    home.RefreshAgeRating();
+                    page.RefreshAgeRating();
                     library.Apply(Settings.Current);
                     sounds.Apply(Settings.Current);
                     hoverMusic?.Apply(Settings.Current);

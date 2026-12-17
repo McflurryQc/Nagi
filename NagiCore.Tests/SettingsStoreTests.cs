@@ -312,6 +312,35 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void AgeRatingSwitchDefaultsOffAndCanBeSavedAndResetPerProfile()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"Corners\":12}");
+            var sharedPath = Path.Combine(folder, "shared.json");
+            var store = new SettingsStore(FilePath, sharedPath: sharedPath);
+            store.Load();
+            var row = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Games")
+                .Rows.Single(setting => setting.Label == "Show age rating");
+            row.Refresh(store.Current);
+
+            Assert.False(store.Current.ShowAgeRating);
+            Assert.Equal(false, row.DefaultValue);
+            ((ISettingsSource)store).Update(row, row.Activated());
+
+            var reopened = new SettingsStore(FilePath, sharedPath: sharedPath);
+            reopened.Load();
+            Assert.True(reopened.Current.ShowAgeRating);
+            reopened.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.False(reopened.Current.ShowAgeRating);
+            reopened.SwitchTo(FilePath);
+            Assert.True(reopened.Current.ShowAgeRating);
+
+            ((ISettingsSource)reopened).Update(row, row.DefaultValue);
+            store.Load();
+            Assert.False(store.Current.ShowAgeRating);
+        }
+
+        [Fact]
         public void HideLibraryGameHeaderDefaultsToOffAndIsSavedPerProfile()
         {
             Directory.CreateDirectory(folder);

@@ -413,6 +413,7 @@
     <sys:String x:Key="NagiCoreTextNetherlands">Pays-Bas</sys:String>
     <sys:String x:Key="NagiCoreTextNeverPlayed">Jamais joué</sys:String>
     <sys:String x:Key="NagiCoreTextNeverPlayedAdded0">Jamais joué · Ajouté {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextAgeRating0">Cote d’âge : {0}</sys:String>
     <sys:String x:Key="NagiCoreTextNewer">Plus récents</sys:String>
     <sys:String x:Key="NagiCoreTextNewestUnlocked">Derniers débloqués</sys:String>
     <sys:String x:Key="NagiCoreTextNewProfile">Nouveau profil</sys:String>
@@ -499,6 +500,8 @@
     <sys:String x:Key="NagiCoreTextPause">Pause</sys:String>
     <sys:String x:Key="NagiCoreTextPaused">En pause</sys:String>
     <sys:String x:Key="NagiCoreTextPaused0">En pause · {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextShowAgeRating">Afficher la cote d’âge</sys:String>
+    <sys:String x:Key="NagiCoreTextShowAgeRatingDescription">Affichez la cote d’âge du jeu enregistrée dans Playnite à l’accueil et sur la page du jeu.</sys:String>
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviews">Aperçu automatique des bandes-annonces</sys:String>
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviewsDescription">Lancez un aperçu en sourdine sur la page du jeu si une bande-annonce a été téléchargée.</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuide">Mettre les jeux en pause avec Guide</sys:String>
