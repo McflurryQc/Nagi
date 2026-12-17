@@ -225,6 +225,9 @@ namespace Nagi.Core
 
         public bool Owns(PadButton button) => IsOpen;
 
+        // A or B only moved between the categories and a category's rows.
+        internal event Action SteppedWithin;
+
         public bool Handle(NagiInput input)
         {
             if (host == null || !IsOpen) return false;
@@ -243,7 +246,11 @@ namespace Nagi.Core
                         devicePage = null;
                         rowIndex = deviceReturnRow;
                     }
-                    else if (inRows) inRows = false;
+                    else if (inRows)
+                    {
+                        inRows = false;
+                        SteppedWithin?.Invoke();
+                    }
                     else
                     {
                         Close();
@@ -263,7 +270,11 @@ namespace Nagi.Core
                     break;
                 case NagiAction.Confirm:
                     if (!press) return true;
-                    if (!inRows) EnterRows();
+                    if (!inRows)
+                    {
+                        EnterRows();
+                        if (inRows) SteppedWithin?.Invoke();
+                    }
                     else ActivateRow();
                     break;
                 case NagiAction.GameMenu:

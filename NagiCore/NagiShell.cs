@@ -306,6 +306,9 @@ namespace Nagi.Core
 
         public void ShowHintsNow() => ShowHints();
 
+        // Playnite's details view opened, from any screen or from Playnite's own list.
+        internal event Action DetailsOpened;
+
         internal Action<Guid> EditImages { get; set; }
         internal Action<Guid, Window> OpenScreenshotSource { get; set; }
         internal bool GameMenuPending => playnite?.GameMenuPending == true;
@@ -377,6 +380,7 @@ namespace Nagi.Core
                     input.Forget();
                     ShowHints();
                 };
+                playnite.DetailsOpened += () => DetailsOpened?.Invoke();
                 playnite.DetailsClosed += () =>
                 {
                     restoreOnActivate = false;

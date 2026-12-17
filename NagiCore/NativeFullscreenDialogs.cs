@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
@@ -27,6 +28,17 @@ namespace Nagi.Core
             KeyboardKeysStyle, "TextInputOptionsBorder"
         };
         private static bool releaseNotesFontRegistered;
+
+        // A key of Playnite's on-screen keyboard that writes, rather than its Done key.
+        internal static bool TypesOnKeyboard(object focused)
+        {
+            return focused is Button key && key.Parent is Grid keys && keys.Name == "GridInput"
+                && Window.GetWindow(key)?.GetType().Name == "TextInputWindow"
+                && !WritesNothing(BindingOperations.GetBinding(key, ButtonBase.CommandProperty)?.Path?.Path);
+        }
+
+        internal static bool WritesNothing(string command) =>
+            command == "ConfirmCommand" || command == "CancelCommand" || command == "CloseCommand";
 
         // The footer hints for a Playnite window, or None to keep the screen's own.
         internal static HintPlace ModalPlace(string windowName, bool fromGameMenu)
