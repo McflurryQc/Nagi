@@ -100,6 +100,11 @@ namespace Nagi.Core
         // a repeat or Playnite's key copy of a controller press.
         public event Action<PadButton, bool> PassedToPlaynite;
 
+        // An on-screen keyboard wrote with the press being handled: a letter, space, erase or caps, not its send key.
+        internal event Action KeyTyped;
+
+        internal void Typed() => KeyTyped?.Invoke();
+
         private void FromWatch(PadButton button, bool down)
         {
             if (button == PadButton.Guide)

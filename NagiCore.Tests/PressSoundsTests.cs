@@ -110,6 +110,28 @@ namespace Nagi.Core.Tests
             Assert.Equal(InterfaceSound.Move, PressSounds.For(Press(button), false, facts: PressFacts.SteppedWithin));
         }
 
+        [Fact]
+        public void TypingAKeyOnAnOnScreenKeyboardTicks()
+        {
+            Assert.Equal(InterfaceSound.Move, PressSounds.For(Press(PadButton.A), false, facts: PressFacts.Typed));
+            Assert.Equal(InterfaceSound.Select, PressSounds.For(Press(PadButton.A), false));
+            Assert.Equal(InterfaceSound.Back, PressSounds.For(Press(PadButton.B), false, facts: PressFacts.Typed));
+            Assert.Equal(InterfaceSound.Move, PressSounds.ForPlaynite(PadButton.A, typesOnKeyboard: true));
+            Assert.Equal(InterfaceSound.Select, PressSounds.ForPlaynite(PadButton.A, typesOnKeyboard: false));
+        }
+
+        [Theory]
+        [InlineData("ConfirmCommand", true)]
+        [InlineData("CancelCommand", true)]
+        [InlineData("CloseCommand", true)]
+        [InlineData("BackSpaceCommand", false)]
+        [InlineData("AddSpaceCommand", false)]
+        [InlineData(null, false)]
+        public void PlaynitesKeyboardDoneAndCancelKeysWriteNothing(string command, bool writesNothing)
+        {
+            Assert.Equal(writesNothing, NativeFullscreenDialogs.WritesNothing(command));
+        }
+
         [Theory]
         [InlineData(HintPlace.HomeShelf, true)]
         [InlineData(HintPlace.Library, true)]

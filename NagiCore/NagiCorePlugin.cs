@@ -314,6 +314,7 @@ namespace Nagi.Core
                 var facts = PressFacts.None;
                 shell.DetailsOpened += () => facts |= PressFacts.OpenedDetails;
                 settingsScreen.SteppedWithin += () => facts |= PressFacts.SteppedWithin;
+                Input.KeyTyped += () => facts |= PressFacts.Typed;
                 Input.Delivering += input =>
                 {
                     overTrailer = trailer.IsOpen;
@@ -326,7 +327,8 @@ namespace Nagi.Core
                     if (quickMenuWasOpen && !quickMenu.IsOpen) facts |= PressFacts.ClosedQuickMenu;
                     if (!overTrailer) sounds.Delivered(input, taken, quickMenu.IsOpen, facts);
                 };
-                Input.PassedToPlaynite += (button, fresh) => sounds.PassedToPlaynite(button, fresh, hints.BackGoesNowhere);
+                Input.PassedToPlaynite += (button, fresh) => sounds.PassedToPlaynite(button, fresh, hints.BackGoesNowhere,
+                    NativeFullscreenDialogs.TypesOnKeyboard(System.Windows.Input.Keyboard.FocusedElement));
                 publishDisplay(Settings.Current);
                 var effectiveCoverSize = streams.Effective(Settings.Current).CoverSize;
                 streams.Changed += () =>
