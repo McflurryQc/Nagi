@@ -74,12 +74,94 @@ namespace Nagi.Core.Tests
             new SeenWindow(new IntPtr(handle), Play.AddSeconds(secondsAfterPlay), fromGame);
 
         [Fact]
-        public void TheGamesWindowComesInFrontAtOnce()
+        public void TheGamesWindowIsNotALauncherLeftWaiting()
         {
-            var popup = Seen(1, 0.1);
             var game = Seen(2, 2, fromGame: true);
 
-            Assert.Same(game, LaunchWindows.InFrontNow(new[] { popup, game }, Play.AddSeconds(2.1)));
+            Assert.Null(LaunchWindows.InFrontNow(new[] { game }, Play.AddSeconds(30)));
+        }
+
+        [Fact]
+        public void ALauncherWaitingNextToTheGameStillComesInFront()
+        {
+            var game = Seen(1, 1, fromGame: true);
+            var dialog = Seen(2, 3);
+
+            Assert.Same(dialog, LaunchWindows.InFrontNow(new[] { game, dialog }, Play.AddSeconds(13)));
+        }
+
+        private static LaunchSight Sight(double? started = null, double? windowUp = null, bool covers = false, double settled = 0,
+            double sounding = 0) => new LaunchSight
+            {
+                SinceStarted = Seconds(started),
+                WindowUp = Seconds(windowUp),
+                CoversScreen = covers,
+                Settled = TimeSpan.FromSeconds(settled),
+                Sounding = TimeSpan.FromSeconds(sounding)
+            };
+
+        private static bool Ready(double? started = null, double? windowUp = null, bool covers = false, double settled = 0,
+            double sounding = 0) => LaunchReady.HandOver(Sight(started, windowUp, covers, settled, sounding));
+
+        private static TimeSpan? Seconds(double? value) => value == null ? (TimeSpan?)null : TimeSpan.FromSeconds(value.Value);
+
+        [Fact]
+        public void NothingYetKeepsTheArt()
+        {
+            Assert.False(Ready());
+            Assert.False(Ready(started: 5));
+        }
+
+        [Fact]
+        public void ASilentLoadingScreenKeepsTheArt()
+        {
+            Assert.False(Ready(started: 0.5, windowUp: 0, covers: true));
+            Assert.False(Ready(started: 0.5, windowUp: 4, covers: true, settled: 4.9));
+        }
+
+        [Fact]
+        public void TheGamesSoundOnAFullScreenWindowGetsTheHandOff()
+        {
+            Assert.False(Ready(started: 3, windowUp: 6, covers: true, settled: 1, sounding: 0.3));
+            Assert.True(Ready(started: 3, windowUp: 6, covers: true, settled: 1, sounding: 0.4));
+            Assert.Equal("the game is making sound", LaunchReady.Reason(Sight(3, 6, true, 1, 0.4)));
+        }
+
+        [Fact]
+        public void ALauncherMakingSoundStillWaitsForItsEightSeconds()
+        {
+            Assert.False(Ready(started: 1, windowUp: 2, sounding: 2));
+            Assert.True(Ready(started: 1, windowUp: 8));
+            Assert.Equal("its window has been up 8 s", LaunchReady.Reason(Sight(1, 8)));
+        }
+
+        [Fact]
+        public void ASilentGameSettledForFiveSecondsGetsTheHandOff()
+        {
+            Assert.True(Ready(started: 3, windowUp: 6, covers: true, settled: 5));
+            Assert.Equal("its window held still 5 s without sound", LaunchReady.Reason(Sight(3, 6, true, 5)));
+        }
+
+        [Fact]
+        public void AWindowSettledBeforePlayniteReportsTheStartGetsTheHandOff()
+        {
+            Assert.True(Ready(started: null, windowUp: 5, covers: true, settled: 5));
+        }
+
+        [Fact]
+        public void AFullScreenWindowThatNeverSettlesGetsTheHandOffAfterFifteenSeconds()
+        {
+            Assert.False(Ready(started: 3, windowUp: 14.9, covers: true));
+            Assert.True(Ready(started: 3, windowUp: 15, covers: true));
+            Assert.Equal("its window has been up 15 s", LaunchReady.Reason(Sight(3, 15, true)));
+        }
+
+        [Fact]
+        public void NoWindowFortyFiveSecondsAfterTheStartHandsOver()
+        {
+            Assert.False(Ready(started: 44.9));
+            Assert.True(Ready(started: 45));
+            Assert.Equal("no window of the game showed", LaunchReady.Reason(Sight(45)));
         }
 
         [Fact]
