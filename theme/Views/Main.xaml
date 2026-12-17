@@ -138,7 +138,7 @@
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="32" />
                                                 <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="170" />
+                                                <ColumnDefinition Width="240" />
                                                 <ColumnDefinition Width="Auto" SharedSizeGroup="Length" />
                                             </Grid.ColumnDefinitions>
                                             <Border Height="48" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Background="{DynamicResource NagiGlassBrush}">
@@ -150,8 +150,9 @@
                                             </Border>
                                             <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
                                                        Margin="16,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Grid.Column="2" Text="{Binding When}" Style="{DynamicResource NagiLabelText}"
-                                                       VerticalAlignment="Center" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding When}" Style="{DynamicResource NagiLabelText}" Margin="0,0,16,0"
+                                                       VerticalAlignment="Center" TextAlignment="Right" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource NagiMutedInkBrush}" />
                                             <TextBlock Grid.Column="3" Text="{Binding Duration}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
                                                        VerticalAlignment="Center" TextAlignment="Right" />
                                         </Grid>

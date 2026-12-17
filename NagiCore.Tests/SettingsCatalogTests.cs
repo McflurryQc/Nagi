@@ -177,7 +177,7 @@ namespace Nagi.Core.Tests
 
             refused = true;
             gg.Refresh(settings);
-            Assert.Equal("GG.deals didn't accept the key", gg.ValueText);
+            Assert.Equal("GG.deals didn’t accept the key", gg.ValueText);
 
             gg.Write(settings, null);
             Assert.Equal("", settings.GgDealsKey);
@@ -287,7 +287,7 @@ namespace Nagi.Core.Tests
             var accent = Row("Accent");
             accent.Refresh(new NagiSettings());
 
-            Assert.Equal("From palette", accent.ValueText);
+            Assert.Equal("From theme", accent.ValueText);
             Assert.False(accent.IsChanged);
         }
 
@@ -296,7 +296,7 @@ namespace Nagi.Core.Tests
         {
             var rows = SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows).Where(r => r.OpensThemes);
 
-            Assert.Equal(new[] { "Palette" }, rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Theme" }, rows.Select(r => r.Label));
         }
 
         [Theory]

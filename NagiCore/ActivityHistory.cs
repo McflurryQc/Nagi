@@ -62,9 +62,8 @@ namespace Nagi.Core
         {
             var days = (now.Date - start.Date).Days;
             var date = days == 0 ? Words.Say("NagiCoreTextToday") : days == 1 ? Words.Say("NagiCoreTextYesterday")
-                : start.ToString(start.Year == now.Year ? Words.Say("NagiCoreTextShortMonthAndDay") : Words.Say("NagiCoreTextShortFullDate"), Words.Culture);
-            var time = start.ToString("t", Words.Culture);
-            return Words.Say("NagiCoreText01", date, time);
+                : Dates.Day(start, now);
+            return Dates.WithTime(date, start);
         }
 
         internal bool SameSession(ActivitySession other) =>

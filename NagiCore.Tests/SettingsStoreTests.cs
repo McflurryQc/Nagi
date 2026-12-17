@@ -274,7 +274,7 @@ namespace Nagi.Core.Tests
             var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
             store.Load();
             var controls = SettingsCatalog.Build(new Palette[0]).Single(group => group.Key == "Controls");
-            var row = controls.Rows.Single(setting => setting.Key == "Show button hint");
+            var row = controls.Rows.Single(setting => setting.Key == "Show button hints");
             row.Refresh(store.Current);
 
             Assert.True(row.IsOn);
@@ -370,13 +370,13 @@ namespace Nagi.Core.Tests
             Assert.Equal(new[] { "Tabs", "Default shelf", "Square tiles" }, home.Rows.Select(r => r.Label));
             home.Rows[0].Refresh(current);
             home.Rows[1].Refresh(current);
-            Assert.Equal("Nagi's", home.Rows[0].ValueText);
+            Assert.Equal("Nagi’s", home.Rows[0].ValueText);
             Assert.Equal("Unplayed", home.Rows[1].ValueText);
 
             var tabs = home.Rows[0];
             tabs.Write(current, tabs.Stepped(1));
             tabs.Refresh(current);
-            Assert.Equal("Playnite's presets", tabs.ValueText);
+            Assert.Equal("Playnite’s presets", tabs.ValueText);
             tabs.Write(current, tabs.DefaultValue);
             Assert.Equal(TabSource.Nagi, current.TabSource);
         }

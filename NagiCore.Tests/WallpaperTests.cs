@@ -749,7 +749,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(own[0].Key, saved);
             Assert.Empty(requests);
             Assert.Equal(new[] { "Plain backdrop", "b 1", "b 2" }, picker.Groups[0].Items.Select(i => i.Label));
-            Assert.Equal("Put pictures in Nagi's Wallpapers folder", picker.Groups[1].Items.Last().Label);
+            Assert.Equal("Put pictures in Nagi’s Wallpapers folder", picker.Groups[1].Items.Last().Label);
             picker.Move(0, -1);
             Assert.Equal("Plain backdrop", picker.Focused.Label);
             picker.Move(1, 0);

@@ -28,7 +28,7 @@ namespace Nagi.Core
 
             if (offer.Platforms.Count > 0) details.Add(string.Join(", ", offer.Platforms));
             if (offer.Voucher != null) details.Add(Words.Say("NagiCoreTextCode0", offer.Voucher));
-            if (offer.Ends != null) details.Add(Words.Say("NagiCoreTextEnds0", offer.Ends.Value.ToLocalTime().ToString(Words.Say("NagiCoreTextMonthAndDay"), Words.Culture)));
+            if (offer.Ends != null) details.Add(Words.Say("NagiCoreTextEnds0", Dates.Day(offer.Ends.Value.ToLocalTime(), DateTime.Now)));
             Details = details.Count == 0 ? null : string.Join("  ·  ", details);
             Low = offer.HistoricalLow ? Words.Say("NagiCoreTextHistoricalLow") : offer.ShopLow ? Words.Say("NagiCoreTextShopLow") : null;
         }

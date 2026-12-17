@@ -46,14 +46,14 @@ namespace Nagi.Core.Tests
         [Fact]
         public void FreeGamesAndGamesNotOutYet()
         {
-            var games = SteamSearchPage.Parse(Page(25, 27, Row("21", "Free One", Free), Row("22", "Soon One", Soon, "8 Dec, 2026")), out var more);
+            var games = SteamSearchPage.Parse(Page(25, 27, Row("21", "Free One", Free), Row("22", "Soon One", Soon, "8 Dec, 2025")), out var more);
 
             Assert.False(more);
             Assert.True(games[0].IsFree);
             Assert.Null(games[0].Price);
             Assert.False(games[0].ComingSoon);
             Assert.True(games[1].ComingSoon);
-            Assert.Equal("8 Dec, 2026", games[1].Release);
+            Assert.Equal("December 8, 2025", games[1].Release);
         }
 
         [Fact]
@@ -111,7 +111,7 @@ namespace Nagi.Core.Tests
             Assert.Equal("Climb & survive.", details.Description);
             Assert.Equal("Team Seven", details.Developer);
             Assert.Equal(new[] { "Action", "Adventure", "Indie" }, details.Genres);
-            Assert.Equal("16 Jun, 2025", details.Released);
+            Assert.Equal("June 16, 2025", details.Released);
             Assert.Equal(88, details.Metacritic);
             Assert.Equal(2, details.Screenshots.Count);
             Assert.Null(StoreDetails.Parse(@"{""7"":{""success"":false}}", 7));

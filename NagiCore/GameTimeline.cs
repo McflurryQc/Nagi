@@ -106,7 +106,7 @@ namespace Nagi.Core
             var back = (today.Date - date.Date).TotalDays;
             if (back == 0) return Words.Say("NagiCoreTextToday");
             if (back == 1) return Words.Say("NagiCoreTextYesterday");
-            return date.ToString(Words.Say(date.Year == today.Year ? "NagiCoreTextMonthAndDay" : "NagiCoreTextFullDate"), Words.Culture);
+            return Dates.Day(date, today);
         }
 
         // Rounded down, so the line never claims more time than passed.

@@ -67,10 +67,11 @@ namespace Nagi.Core
         public StoreRowView(StoreRow row)
         {
             Row = row;
+            Title = row.TitleFromGames?.Invoke(row.Games) ?? row.Title;
         }
 
         public StoreRow Row { get; }
-        public string Title => Row.Title;
+        public string Title { get; }
         public ObservableCollection<StoreTile> Tiles { get; } = new ObservableCollection<StoreTile>();
     }
 
@@ -129,7 +130,7 @@ namespace Nagi.Core
         public static string WishlistSummary(int count) => count == 0 ? null
             : count == 1 ? Words.Say("NagiCoreText1WishlistGameOnSale") : Words.Say("NagiCoreText0WishlistGamesOnSale", count);
 
-        public static string Offline(DateTime savedAt) => Words.Say("NagiCoreTextOfflinePricesFrom0", savedAt.ToString(Words.Say("NagiCoreTextFullDate"), Words.Culture));
+        public static string Offline(DateTime savedAt) => Words.Say("NagiCoreTextOfflinePricesFrom0", Dates.Day(savedAt, DateTime.Now));
     }
 
     public static class StoreGrid

@@ -12,7 +12,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(StoreMainButton.GetItFree, StorePageText.Main(new StoreGame { IsFree = true, FreeToKeep = true, Discount = 100 }, false));
             Assert.Equal(StoreMainButton.ViewInSteam, StorePageText.Main(new StoreGame { Release = "Coming soon" }, false));
             Assert.Equal(StoreMainButton.BuyInSteam, StorePageText.Main(new StoreGame { Price = "$19.99" }, false));
-            Assert.Equal("Buy in Steam", StorePageText.English(StoreMainButton.BuyInSteam));
+            Assert.Equal("Buy on Steam", StorePageText.English(StoreMainButton.BuyInSteam));
         }
 
         [Fact]

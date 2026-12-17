@@ -472,7 +472,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(a + " Sign in · " + x + " Edit", Read(HintPlace.WhoIsPlaying));
             Assert.Equal(a + " Add profile", Read(HintPlace.WhoIsPlayingAdd));
             Assert.Equal(a + " Select · " + b + " Back", Read(HintPlace.ProfileName));
-            Assert.Equal(a + " Select · " + y + " Delete · " + b + " Back", Read(HintPlace.ProfileNameWithDelete));
+            Assert.Equal(a + " Select · " + y + " Remove · " + b + " Back", Read(HintPlace.ProfileNameWithDelete));
             Assert.Equal(a + " Select · " + b + " Back", Read(HintPlace.ProfileAvatar));
             Assert.Equal(a + " Switch profile · " + b + " Close", Read(HintPlace.QuickMenuProfile));
         }

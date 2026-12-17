@@ -1,0 +1,30 @@
+using System;
+using System.Globalization;
+
+namespace Nagi.Core
+{
+    // One way to write a date on every screen: "December 10", with the year only when it isn't this year,
+    // and "December 10 · 10:31 AM" when the time matters.
+    public static class Dates
+    {
+        // Steam's store answers in English (Nagi asks for l=english), as "Oct 26, 2018" or "26 Oct, 2018".
+        private static readonly string[] SteamFormats =
+        {
+            "MMM d, yyyy", "d MMM, yyyy", "MMMM d, yyyy", "d MMMM, yyyy", "d MMM yyyy", "d MMMM yyyy"
+        };
+
+        public static string Day(DateTime date, DateTime now) =>
+            date.ToString(Words.Say(date.Year == now.Year ? "NagiCoreTextMonthAndDay" : "NagiCoreTextFullDate"), Words.Culture);
+
+        public static string Time(DateTime date) => date.ToString("t", Words.Culture);
+
+        public static string WithTime(string day, DateTime date) => Words.Say("NagiCoreTextDateAndTime", day, Time(date));
+
+        public static string DayAndTime(DateTime date, DateTime now) => WithTime(Day(date, now), date);
+
+        // A date Steam wrote is rewritten in Nagi's form; anything else ("Q1 2027", "Coming soon") stays as Steam wrote it.
+        public static string Steam(string text, DateTime now) =>
+            DateTime.TryParseExact(text?.Trim(), SteamFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+                ? Day(date, now) : text;
+    }
+}

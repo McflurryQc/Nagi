@@ -112,11 +112,11 @@ namespace Nagi.Core.Tests
         [Fact]
         public void WhenSaysTheDateTheProgressOrLocked()
         {
-            var unlocked = new TrophyRow(new Trophy { Unlocked = true, UnlockedAt = new DateTime(2026, 5, 12, 12, 0, 0, DateTimeKind.Utc) }, false);
+            var unlocked = new TrophyRow(new Trophy { Unlocked = true, UnlockedAt = new DateTime(2025, 5, 12, 12, 0, 0, DateTimeKind.Utc) }, false);
             var counting = new TrophyRow(new Trophy { Progress = 12, ProgressOf = 50 }, false);
             var locked = new TrophyRow(new Trophy(), false);
 
-            Assert.Equal("May 12, 2026", unlocked.When);
+            Assert.Equal("May 12, 2025", unlocked.When);
             Assert.Equal("12 / 50", counting.When);
             Assert.Null(locked.When);
             Assert.Equal("Still locked", locked.Status);

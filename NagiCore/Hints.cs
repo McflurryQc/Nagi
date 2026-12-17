@@ -201,7 +201,7 @@ namespace Nagi.Core
                 case HintPlace.FirstProfileName: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect") };
                 case HintPlace.ProfileAvatarPages:
                     return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), Tabs("NagiCoreTextSwitchPage"), On(PadButton.B, "NagiCoreTextBack") };
-                case HintPlace.ProfileNameWithDelete: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.Y, "NagiCoreTextDeleteProfileAction"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.ProfileNameWithDelete: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.Y, "NagiCoreTextRemove"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.ProfileName:
                 case HintPlace.ProfileAvatar: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.QuickMenuProfile: return new List<Hint> { On(PadButton.A, "NagiCoreTextSwitchProfile"), On(PadButton.B, "NagiCoreTextClose") };

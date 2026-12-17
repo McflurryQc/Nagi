@@ -157,7 +157,7 @@ namespace Nagi.Core.Tests
             Assert.Equal("Today", TrophyText.Ago(Now.AddHours(-2).ToUniversalTime(), Now));
             Assert.Equal("Yesterday", TrophyText.Ago(Now.AddDays(-1).ToUniversalTime(), Now));
             Assert.Equal("2 days ago", TrophyText.Ago(Now.AddDays(-2).ToUniversalTime(), Now));
-            Assert.Equal("October 1, 2026", TrophyText.Ago(new DateTime(2026, 10, 1, 12, 0, 0, DateTimeKind.Local).ToUniversalTime(), Now));
+            Assert.Equal("October 1", TrophyText.Ago(new DateTime(2026, 10, 1, 12, 0, 0, DateTimeKind.Local).ToUniversalTime(), Now));
         }
 
         [Fact]
@@ -165,13 +165,13 @@ namespace Nagi.Core.Tests
         {
             Words.Use("fr");
 
-            Assert.Equal("Aujourd'hui", TrophyText.Ago(Now.ToUniversalTime(), Now));
+            Assert.Equal("Aujourd’hui", TrophyText.Ago(Now.ToUniversalTime(), Now));
             Assert.Equal("il y a 2 jours", TrophyText.Ago(Now.AddDays(-2).ToUniversalTime(), Now));
         }
 
         [Theory]
-        [InlineData("en", "Today", "Yesterday", "19 days ago", "Oct 26", "Oct 26, 2025")]
-        [InlineData("fr", "Aujourd'hui", "Hier", "il y a 19 jours", "26 oct.", "26 oct. 2025")]
+        [InlineData("en", "Today", "Yesterday", "19 days ago", "October 26", "October 26, 2025")]
+        [InlineData("fr", "Aujourd’hui", "Hier", "il y a 19 jours", "26 octobre", "26 octobre 2025")]
         public void SinceUsesRelativeDaysThenShortDates(string language, string today, string yesterday, string recent,
             string thisYear, string lastYear)
         {

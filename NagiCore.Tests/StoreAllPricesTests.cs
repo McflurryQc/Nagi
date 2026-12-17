@@ -37,7 +37,7 @@ namespace Nagi.Core.Tests
 
         [Theory]
         [InlineData(200, "No shop prices found for this game")]
-        [InlineData(503, "The shop list can't be reached right now")]
+        [InlineData(503, "The shop list can’t be reached right now")]
         public void WithNoOffersOnlyBackIsShownAndTheNoteExplainsWhy(int status, string note)
         {
             OnSta(() =>

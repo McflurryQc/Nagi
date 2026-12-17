@@ -25,13 +25,13 @@
     <sys:String x:Key="NagiSayPlayAgain">Rejouer</sys:String>
     <sys:String x:Key="NagiSayPlayingNow">en jeu</sys:String>
     <sys:String x:Key="NagiSayPreviousTrack">Piste précédente</sys:String>
-    <sys:String x:Key="NagiSayProfileFailed">Le profil n'a pas pu être chargé.</sys:String>
+    <sys:String x:Key="NagiSayProfileFailed">Le profil n’a pas pu être chargé.</sys:String>
     <sys:String x:Key="NagiSayProfileKeeps">Chaque profil garde son apparence et ses favoris</sys:String>
     <sys:String x:Key="NagiSayProfilePrivate">Ce profil est privé</sys:String>
     <sys:String x:Key="NagiSayQuickReplies">RÉPONSES RAPIDES</sys:String>
     <sys:String x:Key="NagiSayRecentGames">DEUX DERNIÈRES SEMAINES</sys:String>
     <sys:String x:Key="NagiSayRemoveProfileNote">Son apparence et ses favoris sont supprimés. Le temps de jeu reste avec les jeux.</sys:String>
-    <sys:String x:Key="NagiSaySignInNote">Steam pourrait vous écrire au sujet d'une connexion depuis un nouvel appareil. C'est celle-ci.</sys:String>
+    <sys:String x:Key="NagiSaySignInNote">Steam pourrait vous écrire au sujet d’une connexion depuis un nouvel appareil. C’est celle-ci.</sys:String>
     <sys:String x:Key="NagiSaySignInTitle">Se connecter à Steam</sys:String>
     <sys:String x:Key="NagiSaySortBy">TRIER PAR</sys:String>
     <sys:String x:Key="NagiSaySteam">Steam</sys:String>
@@ -53,8 +53,8 @@
     <sys:String x:Key="NagiSayInstallAddon">Installer l’extension</sys:String>
     <sys:String x:Key="NagiSayRequiredAddonsRestart">Redémarrez Playnite après ces changements, puis revenez en mode plein écran. Nagi vérifiera les extensions de nouveau.</sys:String>
     <sys:String x:Key="NagiSayFirstProfileNameHelp">Gardez le nom suggéré ou choisissez le nom qui s’affichera dans Nagi.</sys:String>
-    <sys:String x:Key="NagiSayWizardPaletteHelp">Choisissez une palette pour prévisualiser ses couleurs, puis confirmez-la pour voir les fonds d’écran assortis.</sys:String>
-    <sys:String x:Key="NagiSayWizardWallpaperHelp">Choisissez un fond d’écran ou gardez l’arrière-plan uni. Revenez en arrière pour choisir une autre palette.</sys:String>
+    <sys:String x:Key="NagiSayWizardPaletteHelp">Choisissez un thème pour prévisualiser ses couleurs, puis confirmez-le pour voir les fonds d’écran assortis.</sys:String>
+    <sys:String x:Key="NagiSayWizardWallpaperHelp">Choisissez un fond d’écran ou gardez l’arrière-plan uni. Revenez en arrière pour choisir un autre thème.</sys:String>
     <sys:String x:Key="NagiSayWizardPreferencesTitle">Illustrations et réglages</sys:String>
     <sys:String x:Key="NagiSayWizardPreferencesHelp">Choisissez l’apparence et le comportement de Nagi. Vous pourrez modifier ces choix dans les réglages de Nagi.</sys:String>
     <sys:String x:Key="NagiSayNoNotifications">Aucune notification</sys:String>

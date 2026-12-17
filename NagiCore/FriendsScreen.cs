@@ -649,7 +649,7 @@ namespace Nagi.Core
             }
 
             var since = steam.Profiles.FriendsSince(id);
-            if (since != null) facts.Add(Words.Say("NagiCoreTextFriendsSince0", since.Value.ToLocalTime().ToString(Words.Say("NagiCoreTextFullDate"), Words.Culture)));
+            if (since != null) facts.Add(Words.Say("NagiCoreTextFriendsSince0", Dates.Day(since.Value.ToLocalTime(), DateTime.Now)));
             view.Facts = facts.Count == 0 ? null : string.Join(" · ", facts);
             view.IsPrivate = profile != null && !profile.Failed && !profile.Public;
             view.Recent = profile == null || profile.Failed ? new List<RecentGameRow>() : profile.Recent.Select(RowFor).ToList();
