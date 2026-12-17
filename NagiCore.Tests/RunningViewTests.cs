@@ -45,6 +45,17 @@ namespace Nagi.Core.Tests
             Assert.Equal(new[] { b + " Cancel" }, hints.Select(h => h.Key + " " + h.Label));
         }
 
+        [Theory]
+        [InlineData(false, true, true, false)]
+        [InlineData(true, true, false, true)]
+        [InlineData(true, false, false, true)]
+        [InlineData(false, true, false, true)]
+        [InlineData(false, false, false, false)]
+        public void TheLaunchScreenLastsUntilTheHandOff(bool handedOver, bool isRunning, bool launchWaiting, bool inGame)
+        {
+            Assert.Equal(inGame, RunningViewModel.InGameNow(handedOver, isRunning, launchWaiting));
+        }
+
         [Fact]
         public void RunningWithAWindowOffersReturnToGame()
         {

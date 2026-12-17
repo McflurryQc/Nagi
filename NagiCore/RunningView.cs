@@ -6,11 +6,12 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Playnite.SDK;
+using Playnite.SDK.Models;
 
 namespace Nagi.Core
 {
-    // What the theme's NagiRunning layer binds to. While the game starts the view is the launch screen: no actions, B
-    // cancels; once it runs it offers Return to game and Back.
+    // What the theme's NagiRunning layer binds to. Until it hands over to the game the view is the launch screen: no
+    // actions, B cancels; after that it offers Return to game and Back.
     public sealed class RunningViewModel : Observable
     {
         private PauseState pause;
@@ -18,7 +19,7 @@ namespace Nagi.Core
         public const string BackLabel = "NagiCoreTextBack";
         public const string CancelLabel = "NagiCoreTextCancel";
 
-        private bool started;
+        private bool inGame;
         private bool reachable;
 
         public RunningViewModel(Guid gameId, string name, ImageSource logo, string source = null)
@@ -37,9 +38,9 @@ namespace Nagi.Core
         // The library or emulator the start goes through, when there is one to name.
         public string Source { get; }
 
-        public bool IsStarting => !started;
+        public bool IsStarting => !inGame;
 
-        public string Status => LaunchText.Status(!started, Source, Pause);
+        public string Status => LaunchText.Status(!inGame, Source, Pause);
 
         public PauseState Pause
         {
@@ -52,19 +53,23 @@ namespace Nagi.Core
         }
 
         // Return to game needs a running game whose window Nagi can bring forward; a launcher's hand-off leaves none.
-        public bool CanReturn => started && reachable;
+        public bool CanReturn => inGame && reachable;
 
-        internal string MainLabelKey => !started ? CancelLabel : CanReturn ? ReturnLabel : BackLabel;
+        internal string MainLabelKey => !inGame ? CancelLabel : CanReturn ? ReturnLabel : BackLabel;
 
         public string MainLabel => Words.English(MainLabelKey);
         public string MainText => Words.Say(MainLabelKey);
 
-        public bool Update(bool isRunning, bool canResume)
+        // In the game: the launch screen handed over, or the game runs and no launch screen waits for it (a view opened
+        // again for a running game, or a start Nagi did not watch).
+        public static bool InGameNow(bool handedOver, bool isRunning, bool launchWaiting) => handedOver || isRunning && !launchWaiting;
+
+        public bool Update(bool inGame, bool canResume)
         {
-            // Once running it stays running: a stopped game must not flash the launch screen before the view closes.
-            isRunning |= started;
-            if (isRunning == started && canResume == reachable) return false;
-            started = isRunning;
+            // Once in the game it stays there: a stopped game must not flash the launch screen before the view closes.
+            inGame |= this.inGame;
+            if (inGame == this.inGame && canResume == reachable) return false;
+            this.inGame = inGame;
             reachable = canResume;
             Notify(nameof(IsStarting));
             Notify(nameof(Status));
@@ -83,11 +88,20 @@ namespace Nagi.Core
         public const string LayerName = "NagiRunning";
         public const string ArtName = "NagiRunningArt";
         public const string ProgressName = "NagiRunningProgress";
+        public const string TitleName = "NagiRunningTitle";
+        public const string BlackName = "NagiRunningBlack";
         private static readonly string[] ActionNames = { "NagiRunningMain", "NagiRunningBack" };
         private const double ZoomedScale = 1.06;
-        private const double ProgressTrack = 320;
-        private const double ProgressSegment = 128;
-        private static readonly Duration ZoomDuration = new Duration(TimeSpan.FromSeconds(24));
+        private const double ProgressTrack = 200;
+        private const double ProgressSegment = 80;
+        private const double TitleRise = 24;
+        private static readonly Duration ZoomDuration = new Duration(TimeSpan.FromSeconds(20));
+        private static readonly TimeSpan TitleDelay = TimeSpan.FromMilliseconds(300);
+        private static readonly Duration TitleFade = new Duration(TimeSpan.FromMilliseconds(750));
+        private static readonly Duration TitleLift = new Duration(TimeSpan.FromMilliseconds(1000));
+        private static readonly Duration FadeTime = new Duration(TimeSpan.FromMilliseconds(400));
+        private static readonly IEasingFunction SoftOut = Frozen(new SineEase { EasingMode = EasingMode.EaseOut });
+        private static readonly IEasingFunction SoftInOut = Frozen(new SineEase { EasingMode = EasingMode.EaseInOut });
         private static readonly Duration ProgressSweep = new Duration(TimeSpan.FromSeconds(1.6));
         private static readonly Duration ProgressPulse = new Duration(TimeSpan.FromSeconds(0.9));
         private static readonly TimeSpan ReachCheckInterval = TimeSpan.FromSeconds(1);
@@ -159,6 +173,14 @@ namespace Nagi.Core
             if (status.IsVisible) status.Dispatcher.BeginInvoke(new Action(Opened), DispatcherPriority.Loaded);
             reachCheck = new DispatcherTimer(DispatcherPriority.Background, status.Dispatcher) { Interval = ReachCheckInterval };
             reachCheck.Tick += (s, e) => Refresh();
+            launch.FadingOut += id =>
+            {
+                if (IsOpen && model.GameId == id && model.IsStarting) FadeToBlack();
+            };
+            launch.HandedOver += id =>
+            {
+                if (IsOpen && model.GameId == id) Refresh();
+            };
             return true;
         }
 
@@ -219,10 +241,14 @@ namespace Nagi.Core
             model.Pause = Pauser?.State ?? PauseState.None;
             var game = api.Database.Games.Get(model.GameId);
             var wasStarting = model.IsStarting;
-            var changed = model.Update(game?.IsRunning == true, running.CanResume(model.GameId));
+            var changed = model.Update(InGame(game), running.CanResume(model.GameId));
             WatchReach();
             if (!changed) return;
-            if (wasStarting != model.IsStarting) ShowProgress();
+            if (wasStarting != model.IsStarting)
+            {
+                ShowProgress();
+                ClearBlack();
+            }
             NagiLog.Info($"Running view: {model.Name} {model.Status}, main action {model.MainLabel}, logo {(model.HasLogo ? "yes" : "no")}");
             if (window.IsActive && !overlayOpen()) FocusAction(model.CanReturn ? actionIndex : 0);
             else FocusMoved?.Invoke();
@@ -241,13 +267,15 @@ namespace Nagi.Core
                 }
 
                 model = new RunningViewModel(id, game.Name, ArtLoader.DecodeLogo(HomeGame.LogoPathFor(api, game)), launch.SourceFor(id));
-                model.Update(game.IsRunning, running.CanResume(id));
+                model.Update(InGame(game), running.CanResume(id));
                 model.Pause = Pauser?.State ?? PauseState.None;
                 var layer = VisualTree.Named<FrameworkElement>(status, LayerName);
                 if (layer != null) layer.DataContext = model;
-                motion.Reveal(status, opacity: 0.55, duration: motion.Profile.Move);
                 actionIndex = 0;
                 NagiLog.Info($"Running view: {model.Name} {model.Status}, main action {model.MainLabel}");
+                ClearBlack();
+                if (model.IsStarting) Enter();
+                else motion.Reveal(status, opacity: 0.55, duration: motion.Profile.Move);
                 StartZoom();
                 ShowProgress();
                 WatchReach();
@@ -340,9 +368,53 @@ namespace Nagi.Core
             art.RenderTransformOrigin = new Point(0.5, 0.5);
             art.RenderTransform = scale;
             if (!motion.Profile.Zoom) return;
-            var zoom = motion.Paced(new DoubleAnimation(1, ZoomedScale, ZoomDuration) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, zoom);
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, zoom);
+            var drift = motion.Paced(new DoubleAnimation(1, ZoomedScale, ZoomDuration) { EasingFunction = SoftOut });
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, drift);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, drift);
+        }
+
+        // The art fades in first, then the logo or name fades in while rising gently into place.
+        private void Enter()
+        {
+            motion.Reveal(status, opacity: 0, duration: motion.Profile.Scene);
+            if (!(VisualTree.Named<FrameworkElement>(status, TitleName) is FrameworkElement title)) return;
+            title.Opacity = 0;
+            title.BeginAnimation(UIElement.OpacityProperty, motion.Paced(new DoubleAnimation(0, 1, TitleFade) { BeginTime = TitleDelay, EasingFunction = SoftOut }));
+            var lift = new TranslateTransform();
+            title.RenderTransform = lift;
+            if (!motion.Profile.Slide) return;
+            lift.Y = TitleRise;
+            lift.BeginAnimation(TranslateTransform.YProperty, motion.Paced(new DoubleAnimation(TitleRise, 0, TitleLift) { BeginTime = TitleDelay, EasingFunction = SoftOut }));
+        }
+
+        // Just before the hand-off the whole launch screen fades to black, and the game then cuts in.
+        private void FadeToBlack()
+        {
+            var fade = motion.Paced(new DoubleAnimation(0, FadeTime) { EasingFunction = SoftInOut });
+            VisualTree.Named<FrameworkElement>(status, LayerName)?.BeginAnimation(UIElement.OpacityProperty, fade);
+            VisualTree.Named<FrameworkElement>(status, BlackName)?.BeginAnimation(UIElement.OpacityProperty,
+                motion.Paced(new DoubleAnimation(1, FadeTime) { EasingFunction = SoftInOut }));
+        }
+
+        // Clean again for when the player comes back to the view.
+        private void ClearBlack()
+        {
+            foreach (var name in new[] { LayerName, TitleName, BlackName })
+            {
+                var element = VisualTree.Named<FrameworkElement>(status, name);
+                if (element == null) continue;
+                element.BeginAnimation(UIElement.OpacityProperty, null);
+                element.Opacity = name == BlackName ? 0 : 1;
+            }
+        }
+
+        private bool InGame(Game game) =>
+            game != null && RunningViewModel.InGameNow(launch.WasHandedOver(game.Id), game.IsRunning, launch.Waiting(game.Id));
+
+        private static IEasingFunction Frozen(EasingFunctionBase ease)
+        {
+            ease.Freeze();
+            return ease;
         }
 
         private void StopZoom()
@@ -361,7 +433,6 @@ namespace Nagi.Core
             var shift = new TranslateTransform((ProgressTrack - ProgressSegment) / 2, 0);
             segment.RenderTransform = shift;
             segment.BeginAnimation(UIElement.OpacityProperty, null);
-            segment.Opacity = 1;
             if (model == null || !model.IsStarting) return;
             if (motion.Profile.Slide)
             {
@@ -370,7 +441,7 @@ namespace Nagi.Core
             }
             else
             {
-                var pulse = motion.Paced(new DoubleAnimation(1, 0.35, ProgressPulse) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
+                var pulse = motion.Paced(new DoubleAnimation(segment.Opacity, segment.Opacity * 0.35, ProgressPulse) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
                 segment.BeginAnimation(UIElement.OpacityProperty, pulse);
             }
         }
