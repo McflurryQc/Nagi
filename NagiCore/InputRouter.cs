@@ -227,10 +227,11 @@ namespace Nagi.Core
 
         private bool TakeText(TextCompositionEventArgs text)
         {
+            // A key taken as a button still sends its character. Dropped until the key is let go, so it neither types into
+            // the search it opened nor makes Playnite's list jump to a game starting with that letter.
+            if (routedKey.SwallowsText) return true;
             var entry = TextEntry;
             if (entry == null || !entry.Active || text.RoutedEvent != TextCompositionManager.PreviewTextInputEvent || InOtherWindow()) return false;
-            // The press that opened the entry still sends its character; drop text until that key is let go.
-            if (routedKey.SwallowsText) return true;
             var typed = new string((text.Text ?? "").Where(c => !char.IsControl(c)).ToArray());
             if (typed.Length > 0) entry.Type(typed);
             return true;

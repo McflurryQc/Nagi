@@ -681,6 +681,7 @@
     <sys:String x:Key="NagiCoreTextSomeSessionHistoryCouldNotBeRead">Une partie de votre historique de jeu n’a pas pu être lue.</sys:String>
     <sys:String x:Key="NagiCoreTextSort">Trier</sys:String>
     <sys:String x:Key="NagiCoreTextSort0">Tri : {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextSortBy">Trier par</sys:String>
     <sys:String x:Key="NagiCoreTextSoulsLike">Souls-like</sys:String>
     <sys:String x:Key="NagiCoreTextSound">Son</sys:String>
     <sys:String x:Key="NagiCoreTextSoundsGood">Ça marche!</sys:String>

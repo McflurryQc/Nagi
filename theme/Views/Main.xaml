@@ -5655,6 +5655,7 @@
                             <Setter TargetName="NagiLibraryFilterPanel" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         <Trigger SourceName="NagiLibraryFilterPanel" Property="Visibility" Value="Visible">
+                            <Setter TargetName="NagiTopBar" Property="Opacity" Value="0.42" />
                             <Setter TargetName="NagiLibraryView" Property="Opacity" Value="0.42" />
                             <Setter TargetName="NagiLibraryView" Property="IsHitTestVisible" Value="False" />
                             <Setter TargetName="NagiLibraryHost" Property="Opacity" Value="0.42" />

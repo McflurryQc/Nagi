@@ -681,6 +681,7 @@
     <sys:String x:Key="NagiCoreTextSomeSessionHistoryCouldNotBeRead">Some session history could not be read.</sys:String>
     <sys:String x:Key="NagiCoreTextSort">Sort</sys:String>
     <sys:String x:Key="NagiCoreTextSort0">Sort: {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextSortBy">Sort by</sys:String>
     <sys:String x:Key="NagiCoreTextSoulsLike">Souls-like</sys:String>
     <sys:String x:Key="NagiCoreTextSound">Sound</sys:String>
     <sys:String x:Key="NagiCoreTextSoundsGood">Sounds good!</sys:String>

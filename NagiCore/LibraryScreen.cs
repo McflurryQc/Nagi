@@ -237,7 +237,9 @@ namespace Nagi.Core
                 list.Dispatcher.BeginInvoke(new Action(FiltersVisibilityChanged), DispatcherPriority.Loaded);
             ((System.Collections.Specialized.INotifyCollectionChanged)list.Items).CollectionChanged += (s, e) =>
             {
-                if (FiltersOpen) nativeFiltersChanged = true;
+                if (!FiltersOpen) return;
+                nativeFiltersChanged = true;
+                model.EmptyMessage = list.Items.Count == 0 ? Words.Say("NagiCoreTextNothingMatchesThisFilter") : null;
             };
             ResourceWriter.Set(resources, "NagiLibraryListMargin", ListMargin(0, 0));
             ResourceWriter.Set(resources, "NagiPlayniteFiltersVisibility", Visibility.Collapsed);
@@ -310,7 +312,7 @@ namespace Nagi.Core
         public bool AtTop => !model.SortOpen && InGrid && (list.Items.Count == 0 || InFirstRow());
 
         public HintPlace HintPlace =>
-            FiltersOpen ? HintPlace.LibraryFilters
+            FiltersOpen ? (filterPanels[0].IsVisible ? HintPlace.LibraryFilters : HintPlace.LibraryFiltersList)
             : model.SortOpen ? HintPlace.LibrarySort
             : InRail ? HintPlace.LibraryRail
             : list.Items.Count > 0 ? HintPlace.Library : HintPlace.LibraryEmpty;
@@ -379,7 +381,14 @@ namespace Nagi.Core
         private void FiltersVisibilityChanged()
         {
             var open = FiltersOpen;
-            if (open == filtersWereOpen) return;
+            if (open && filterPanels[0].IsVisible) TitleSortLabel();
+            if (open == filtersWereOpen)
+            {
+                // Moving between the panel and one of its lists changes B from Close to Back.
+                if (open) NativeFiltersChanged?.Invoke();
+                return;
+            }
+
             filtersWereOpen = open;
             if (open)
             {
@@ -387,6 +396,15 @@ namespace Nagi.Core
                 NativeFiltersChanged?.Invoke();
             }
             else RestoreAfterNativeFilters(nativeFiltersChanged);
+        }
+
+        // Playnite titles its sort block "Sort By"; Nagi writes labels in sentence case.
+        private void TitleSortLabel()
+        {
+            var style = list.TryFindResource("FilterPanelText");
+            var playnite = list.TryFindResource("LOCMenuSortByTitle") as string;
+            foreach (var label in VisualTree.Descendants(filterPanels[0]).OfType<TextBlock>())
+                if (ReferenceEquals(label.Style, style) && label.Text == playnite) label.Text = Words.Say("NagiCoreTextSortBy");
         }
 
         internal void CloseNativeFilters()
