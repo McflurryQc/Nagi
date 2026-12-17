@@ -712,7 +712,7 @@ namespace Nagi.Core.Tests
             var look = SettingsCatalog.Build(new Palette[0], current: () => settings)[0];
             look.RefreshVisibility();
             var labels = look.Rows.Select(r => r.Key).ToList();
-            Assert.Equal(labels.IndexOf("Start-up logo") + 1, labels.IndexOf("Wallpaper behind the logo"));
+            Assert.Equal(labels.IndexOf("Startup logo") + 1, labels.IndexOf("Wallpaper behind the logo"));
             settings.StartupLogo = false;
             look.RefreshVisibility();
             Assert.DoesNotContain(look.Rows, r => r.Key == "Wallpaper behind the logo");

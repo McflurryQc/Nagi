@@ -3,8 +3,6 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <sys:String x:Key="NagiCoreText012">{0} {1}</sys:String>
-    <sys:String x:Key="NagiCoreText0Achievement">{0} succès</sys:String>
-    <sys:String x:Key="NagiCoreText0Achievements">{0} succès</sys:String>
     <sys:String x:Key="NagiCoreText0Badge">{0} badge</sys:String>
     <sys:String x:Key="NagiCoreText0Badges">{0} badges</sys:String>
     <sys:String x:Key="NagiCoreText0Capture">{0} capture</sys:String>
@@ -303,7 +301,7 @@
     <sys:String x:Key="NagiCoreTextGameMusicOnHomeDescription">Faites jouer la musique du jeu en surbrillance dans Accueil.</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicInLibrary">Jouer dans Bibliothèque</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicInLibraryDescription">Faites jouer la musique du jeu en surbrillance dans Bibliothèque.</sys:String>
-    <sys:String x:Key="NagiCoreTextGameMusicInGameInformation">Jouer dans les détails du jeu</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicInGameInformation">Jouer sur la page du jeu</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicInGameInformationDescription">Faites jouer la musique du jeu dont la page est ouverte.</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicVolume">Volume de la musique des jeux</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicVolumeDescription">Réglez le volume de la musique des jeux. À 0 %, elle est coupée.</sys:String>

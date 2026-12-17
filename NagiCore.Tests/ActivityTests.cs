@@ -105,7 +105,7 @@ namespace Nagi.Core.Tests
             var clip = new Capture("session.mp4", CaptureKind.Clip, start);
             var card = GameHighlight.For(new[] { trophy, earlier }, new[] { shot, clip }, sessions, Today);
             Assert.Same(trophy, card.Unlock.Trophy);
-            Assert.Equal("2 captures · 2 achievements", card.Detail);
+            Assert.Equal("Unlocked 2 achievements · 2 captures", card.Detail);
             Assert.Equal("Today", card.Date);
             Assert.Null(card.Preview);
             Assert.Equal("20 min this week", card.Week);
@@ -118,7 +118,7 @@ namespace Nagi.Core.Tests
             Assert.Same(later, card.Preview.Capture);
             trophy.UnlockedAt = later.Taken.AddMinutes(1).ToUniversalTime();
             card = GameHighlight.For(new[] { trophy }, new[] { later }, null, Today);
-            Assert.Equal("1 achievement", card.Detail);
+            Assert.Equal("Unlocked 1 achievement", card.Detail);
             Assert.Same(trophy, card.Unlock.Trophy);
         }
 

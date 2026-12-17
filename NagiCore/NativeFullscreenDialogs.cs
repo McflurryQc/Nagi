@@ -49,6 +49,38 @@ namespace Nagi.Core
             if (place == HintPlace.None) return;
             modalHints(place, true);
             window.Closed += (sender, args) => modalHints(place, false);
+            RaiseHints(window);
+        }
+
+        // The page's hints sit under the dim behind a Playnite window; draw them again on top, in the same place.
+        private static void RaiseHints(Window window)
+        {
+            var root = window.FindName("GridMain") as Panel ?? window.Content as Panel ??
+                (window.Content as Decorator)?.Child as Panel;
+            if (root == null)
+            {
+                NagiLog.Info($"Hints: {window.GetType().Name} has no panel to hold them");
+                return;
+            }
+            var hints = new ItemsControl
+            {
+                Focusable = false,
+                IsHitTestVisible = false,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Bottom
+            };
+            hints.SetResourceReference(ItemsControl.ItemsSourceProperty, "NagiHints");
+            hints.SetResourceReference(ItemsControl.ItemTemplateProperty, "NagiHintTemplate");
+            hints.SetResourceReference(ItemsControl.ItemsPanelProperty, "NagiHintsPanel");
+            hints.SetResourceReference(FrameworkElement.MarginProperty, "NagiHintsMargin");
+            hints.SetResourceReference(UIElement.VisibilityProperty, "NagiFooterHintsVisibility");
+            if (root is Grid grid)
+            {
+                Grid.SetRowSpan(hints, Math.Max(1, grid.RowDefinitions.Count));
+                Grid.SetColumnSpan(hints, Math.Max(1, grid.ColumnDefinitions.Count));
+            }
+            Panel.SetZIndex(hints, int.MaxValue);
+            root.Children.Add(hints);
         }
 
         public static void Attach(GlassSurfaces glass, MotionPublisher motion, InputRouter input, Func<bool> gameMenuPending,
@@ -66,7 +98,10 @@ namespace Nagi.Core
 
                     if (type.Name == "SingleItemSelectionWindow") itemSelectionOpened(window);
                     if (type.Name == SafeConfirmation.WindowName)
+                    {
                         SafeConfirmation.Attach(window, open => modalHints(HintPlace.Confirmation, open));
+                        RaiseHints(window);
+                    }
                     else ShowModalHints(window, ModalPlace(type.Name, gameMenuPending()), modalHints);
 
                     if (type.Name == "NotificationsWindow")

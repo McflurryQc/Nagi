@@ -37,7 +37,7 @@ namespace Nagi.Core
         internal void Age(DateTime now)
         {
             Line = FriendsText.StateLine(Friend, now);
-            OfflineLine = IsOffline ? FriendsText.OfflineLine(Friend, now) : null;
+            OfflineLine = IsOffline ? Words.Capitalized(FriendsText.OfflineLine(Friend, now)) : null;
         }
         public ImageSource Art { get => art; set => Set(ref art, value); }
 

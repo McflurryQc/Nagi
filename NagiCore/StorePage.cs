@@ -62,7 +62,7 @@ namespace Nagi.Core
         }
 
         public static string Facts(string released, IEnumerable<string> genres, string developer) =>
-            string.Join("  ·  ", new[] { released, string.Join(", ", genres ?? Enumerable.Empty<string>()), developer }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            string.Join(" · ", new[] { released, string.Join(", ", genres ?? Enumerable.Empty<string>()), developer }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
         public static string SaleEnds(DateTime? ends) => ends == null ? null : Words.Say("NagiCoreTextSaleEnds0", Dates.Day(ends.Value, DateTime.Now));
     }

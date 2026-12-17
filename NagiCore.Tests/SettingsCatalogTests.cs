@@ -64,7 +64,7 @@ namespace Nagi.Core.Tests
         public void GameMusicLocationSwitchesAreOrderedIndependentAndResettable()
         {
             var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Sound").Rows;
-            Assert.Equal(new[] { "Game music", "Play on Home", "Play in Library", "Play in Game Information", "Game music volume" },
+            Assert.Equal(new[] { "Game music", "Play on Home", "Play in Library", "Play on the game page", "Game music volume" },
                 rows.Skip(2).Select(row => row.Key));
             var switches = rows.Skip(3).Take(3).ToArray();
             var settings = new NagiSettings { GameMusicVolume = 0 };

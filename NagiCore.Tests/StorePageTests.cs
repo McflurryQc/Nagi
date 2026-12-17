@@ -52,7 +52,7 @@ namespace Nagi.Core.Tests
         [Fact]
         public void FactsLeaveOutWhatSteamDoesntGive()
         {
-            Assert.Equal("Oct 26, 2018  ·  Action, Adventure  ·  Rockstar Games",
+            Assert.Equal("Oct 26, 2018 · Action, Adventure · Rockstar Games",
                 StorePageText.Facts("Oct 26, 2018", new[] { "Action", "Adventure" }, "Rockstar Games"));
             Assert.Equal("Oct 26, 2018", StorePageText.Facts("Oct 26, 2018", new string[0], null));
         }

@@ -3,8 +3,6 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <sys:String x:Key="NagiCoreText012">{0} {1}</sys:String>
-    <sys:String x:Key="NagiCoreText0Achievement">{0} achievement</sys:String>
-    <sys:String x:Key="NagiCoreText0Achievements">{0} achievements</sys:String>
     <sys:String x:Key="NagiCoreText0Badge">{0} badge</sys:String>
     <sys:String x:Key="NagiCoreText0Badges">{0} badges</sys:String>
     <sys:String x:Key="NagiCoreText0Capture">{0} capture</sys:String>
@@ -303,7 +301,7 @@
     <sys:String x:Key="NagiCoreTextGameMusicOnHomeDescription">Play the song for the highlighted cover on Home.</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicInLibrary">Play in Library</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicInLibraryDescription">Play the song for the highlighted cover in Library.</sys:String>
-    <sys:String x:Key="NagiCoreTextGameMusicInGameInformation">Play in Game Information</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicInGameInformation">Play on the game page</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicInGameInformationDescription">Play the song for the game whose page is open.</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicVolume">Game music volume</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicVolumeDescription">Set how loud game music plays. 0% mutes it.</sys:String>
@@ -335,8 +333,8 @@
     <sys:String x:Key="NagiCoreTextLanguage">Language</sys:String>
     <sys:String x:Key="NagiCoreTextLanguageDisplayAudio">Language, display and audio</sys:String>
     <sys:String x:Key="NagiCoreTextLarge">Large</sys:String>
-    <sys:String x:Key="NagiCoreTextLast30Days">last 30 days</sys:String>
-    <sys:String x:Key="NagiCoreTextLast7Days">last 7 days</sys:String>
+    <sys:String x:Key="NagiCoreTextLast30Days">Last 30 days</sys:String>
+    <sys:String x:Key="NagiCoreTextLast7Days">Last 7 days</sys:String>
     <sys:String x:Key="NagiCoreTextLastMonth">last month</sys:String>
     <sys:String x:Key="NagiCoreTextLastOnline0">Last online {0}</sys:String>
     <sys:String x:Key="NagiCoreTextLastPlayed">Last played</sys:String>
@@ -696,9 +694,9 @@
     <sys:String x:Key="NagiCoreTextLibrarySquareTilesDescription">Show square artwork in the Library grid.</sys:String>
     <sys:String x:Key="NagiCoreTextStarting">Starting…</sys:String>
     <sys:String x:Key="NagiCoreTextStartingThrough0">Starting through {0}…</sys:String>
-    <sys:String x:Key="NagiCoreTextStartUpLogo">Start-up logo</sys:String>
+    <sys:String x:Key="NagiCoreTextStartUpLogo">Startup logo</sys:String>
     <sys:String x:Key="NagiCoreTextStartUpLogoDescription">Show the Nagi logo for a moment when Playnite starts.</sys:String>
-    <sys:String x:Key="NagiCoreTextStartUpSound">Start-up sound</sys:String>
+    <sys:String x:Key="NagiCoreTextStartUpSound">Startup sound</sys:String>
     <sys:String x:Key="NagiCoreTextStartUpSoundDescription">Play a short chime when Playnite starts.</sys:String>
     <sys:String x:Key="NagiCoreTextStartWithWindows">Start with Windows</sys:String>
     <sys:String x:Key="NagiCoreTextStatus">Status</sys:String>
@@ -820,7 +818,7 @@
     <sys:String x:Key="NagiCoreTextVolume">Volume</sys:String>
     <sys:String x:Key="NagiCoreTextWaitForASale">Wait for a sale</sys:String>
     <sys:String x:Key="NagiCoreTextWallpaperBehindTheLogo">Wallpaper behind the logo</sys:String>
-    <sys:String x:Key="NagiCoreTextWallpaperBehindTheLogoDescription">Show your wallpaper behind the start-up logo.</sys:String>
+    <sys:String x:Key="NagiCoreTextWallpaperBehindTheLogoDescription">Show your wallpaper behind the startup logo.</sys:String>
     <sys:String x:Key="NagiCoreTextWallpapers">Wallpapers</sys:String>
     <sys:String x:Key="NagiCoreTextWeeklyActivityUnavailable">Weekly activity unavailable</sys:String>
     <sys:String x:Key="NagiCoreTextWirelessAdapter">Wireless adapter</sys:String>

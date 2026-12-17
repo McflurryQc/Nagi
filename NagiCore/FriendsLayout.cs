@@ -9,8 +9,7 @@ namespace Nagi.Core
         private const int PlayingColumns = 3;
         private const int OnlineColumns = 5;
         private const int OfflineColumns = 6;
-        private const double OnlineGap = 24;
-        private const double OfflineGap = 16;
+        private const double Gap = 24;
         private readonly List<List<Cell>> rows = new List<List<Cell>>();
         private readonly List<Cell> cells = new List<Cell>();
 
@@ -39,9 +38,9 @@ namespace Nagi.Core
             Pack(offlineCount, OfflineColumns);
         }
 
-        internal static double PlayingWidth(double width) => TileWidth(width, PlayingColumns, OnlineGap);
-        internal static double OnlineWidth(double width) => TileWidth(width, OnlineColumns, OnlineGap);
-        internal static double OfflineWidth(double width) => TileWidth(width, OfflineColumns, OfflineGap);
+        internal static double PlayingWidth(double width) => TileWidth(width, PlayingColumns, Gap);
+        internal static double OnlineWidth(double width) => TileWidth(width, OnlineColumns, Gap);
+        internal static double OfflineWidth(double width) => TileWidth(width, OfflineColumns, Gap);
 
         private static double TileWidth(double width, int columns, double gap)
         {
