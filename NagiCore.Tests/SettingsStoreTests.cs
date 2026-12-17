@@ -285,6 +285,33 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void TrailerPreviewSwitchDefaultsOffAndCanBeSavedAndResetPerProfile()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"Corners\":12}");
+            var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
+            store.Load();
+            var row = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Games")
+                .Rows.Single(setting => setting.Label == "Autoplay trailer previews");
+            row.Refresh(store.Current);
+
+            Assert.False(store.Current.AutoplayTrailerPreviews);
+            Assert.Equal(false, row.DefaultValue);
+            ((ISettingsSource)store).Update(row, row.Activated());
+            Assert.True(store.Current.AutoplayTrailerPreviews);
+
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.False(store.Current.AutoplayTrailerPreviews);
+            store.SwitchTo(FilePath);
+            Assert.True(store.Current.AutoplayTrailerPreviews);
+
+            ((ISettingsSource)store).Update(row, row.DefaultValue);
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            store.SwitchTo(FilePath);
+            Assert.False(store.Current.AutoplayTrailerPreviews);
+        }
+
+        [Fact]
         public void HideLibraryGameHeaderDefaultsToOffAndIsSavedPerProfile()
         {
             Directory.CreateDirectory(folder);

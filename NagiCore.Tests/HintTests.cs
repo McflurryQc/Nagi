@@ -197,6 +197,43 @@ namespace Nagi.Core.Tests
             Assert.All(hints.OfType<Hint>(), hint => Assert.Null(hint.HoldDash));
         }
 
+        [Theory]
+        [InlineData(HintPlace.GamePage)]
+        [InlineData(HintPlace.GamePageShot)]
+        [InlineData(HintPlace.GamePageAbout)]
+        [InlineData(HintPlace.GamePageTrophies)]
+        [InlineData(HintPlace.GamePageTrophiesHidden)]
+        [InlineData(HintPlace.GamePageTimeline)]
+        [InlineData(HintPlace.GamePageTimelineTrophy)]
+        [InlineData(HintPlace.GamePageTimelineTrophies)]
+        [InlineData(HintPlace.GamePageTimelineCapture)]
+        [InlineData(HintPlace.GamePageCapture)]
+        public void TrailerAudioHintUsesRightStickAcrossGameInformationTabs(HintPlace place)
+        {
+            const string unmute = "NagiCoreTextUnmuteTrailer";
+            const string mute = "NagiCoreTextMuteTrailer";
+            var resources = new ResourceDictionary();
+            var bar = new HintBar(resources, new LiveState());
+            var hints = (HintList)resources["NagiHints"];
+
+            bar.Show(place, trailerAudio: unmute);
+            Assert.Equal(ButtonLabels.For(PadButton.R3, ButtonStyle.Xbox),
+                hints.OfType<Hint>().Single(hint => hint.LabelKey == unmute).Key);
+            if (place == HintPlace.GamePageTrophies || place == HintPlace.GamePageTrophiesHidden)
+                Assert.Contains(hints.OfType<Hint>(), hint => hint.Key == ButtonLabels.For(PadButton.View, ButtonStyle.Xbox)
+                    && hint.LabelKey == "NagiCoreTextShow");
+
+            bar.ObserveInput(null);
+            bar.Show(place, trailerAudio: mute);
+            Assert.DoesNotContain(hints.OfType<Hint>(), hint => hint.LabelKey == unmute);
+            Assert.Equal("J", hints.OfType<Hint>().Single(hint => hint.LabelKey == mute).Key);
+
+            bar.Show(place);
+            Assert.DoesNotContain(hints.OfType<Hint>(), hint => hint.LabelKey == unmute || hint.LabelKey == mute);
+            bar.Show(HintPlace.CaptureViewer, trailerAudio: unmute);
+            Assert.DoesNotContain(hints.OfType<Hint>(), hint => hint.LabelKey == unmute);
+        }
+
         [Fact]
         public void FooterHintsStayHiddenAcrossFocusAndInputChangesAndReturnForTheCurrentScreen()
         {
