@@ -38,7 +38,6 @@
     <sys:String x:Key="NagiCoreText0SessionsToday">{0} sessions aujourd’hui</sys:String>
     <sys:String x:Key="NagiCoreText0SessionToday">{0} session aujourd’hui</sys:String>
     <sys:String x:Key="NagiCoreText0ThisWeek">{0} cette semaine</sys:String>
-    <sys:String x:Key="NagiCoreText0Unlocked">{0} % débloqués</sys:String>
     <sys:String x:Key="NagiCoreText0WeekLater">{0} semaine plus tard</sys:String>
     <sys:String x:Key="NagiCoreText0WeeksAgo">il y a {0} semaines</sys:String>
     <sys:String x:Key="NagiCoreText0WeeksLater">{0} semaines plus tard</sys:String>
@@ -68,7 +67,6 @@
     <sys:String x:Key="NagiCoreTextAGame">un jeu</sys:String>
     <sys:String x:Key="NagiCoreTextAll">Tous</sys:String>
     <sys:String x:Key="NagiCoreTextAllPrices">Tous les prix</sys:String>
-    <sys:String x:Key="NagiCoreTextAllUnlocked">Tout débloqué</sys:String>
     <sys:String x:Key="NagiCoreTextAlmostEmpty">Presque vide</sys:String>
     <sys:String x:Key="NagiCoreTextAmber">Ambre</sys:String>
     <sys:String x:Key="NagiCoreTextAnAPITokenFromVibepollosWebUIWithGETAccessToApi">Un jeton d’API de l’interface web de Vibepollo avec l’accès GET à /api/clients/list et l’accès POST à /api/apps/close. Il reste sur ce PC, scellé pour votre compte Windows.</sys:String>
@@ -379,7 +377,7 @@
     <sys:String x:Key="NagiCoreTextMalaysianRinggit">Ringgit malaisien</sys:String>
     <sys:String x:Key="NagiCoreTextManually">Manuellement</sys:String>
     <sys:String x:Key="NagiCoreTextMeasureInstallSizesOnUpdate">Mesurer la taille des installations</sys:String>
-    <sys:String x:Key="NagiCoreTextMEDIA">MÉDIAS</sys:String>
+    <sys:String x:Key="NagiCoreTextMedia">Médias</sys:String>
     <sys:String x:Key="NagiCoreTextMedium">Moyenne</sys:String>
     <sys:String x:Key="NagiCoreTextMessage">Message</sys:String>
     <sys:String x:Key="NagiCoreTextMessagesCouldntBeLoaded">Les messages n'ont pas pu être chargés</sys:String>
@@ -625,7 +623,7 @@
     <sys:String x:Key="NagiCoreTextScanTheCodeWithTheSteamAppOnYourPhone">Scannez le code avec l'application Steam de votre téléphone</sys:String>
     <sys:String x:Key="NagiCoreTextScreen">Écran</sys:String>
     <sys:String x:Key="NagiCoreTextScreenshot">Capture d’écran</sys:String>
-    <sys:String x:Key="NagiCoreTextSCREENSHOTS">CAPTURES D’ÉCRAN</sys:String>
+    <sys:String x:Key="NagiCoreTextScreenshots">Captures d’écran</sys:String>
     <sys:String x:Key="NagiCoreTextScreenshotsHidden">Captures d’écran masquées</sys:String>
     <sys:String x:Key="NagiCoreTextScreenshotSource">Source des captures d’écran</sys:String>
     <sys:String x:Key="NagiCoreTextScroll">Défiler</sys:String>

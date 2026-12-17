@@ -44,7 +44,7 @@ namespace Nagi.Core.Tests
         [Fact]
         public void TheLabelNamesTheShowAndTheOrder()
         {
-            Assert.Equal("Locked · Default order", TrophyListing.Label(TrophyShow.Locked, TrophyListOrder.Default));
+            Assert.Equal("Locked · Sort: Default order", TrophyListing.Label(TrophyShow.Locked, TrophyListOrder.Default));
         }
 
         [Fact]

@@ -38,7 +38,6 @@
     <sys:String x:Key="NagiCoreText0SessionsToday">{0} sessions today</sys:String>
     <sys:String x:Key="NagiCoreText0SessionToday">{0} session today</sys:String>
     <sys:String x:Key="NagiCoreText0ThisWeek">{0} this week</sys:String>
-    <sys:String x:Key="NagiCoreText0Unlocked">{0}% unlocked</sys:String>
     <sys:String x:Key="NagiCoreText0WeekLater">{0} week later</sys:String>
     <sys:String x:Key="NagiCoreText0WeeksAgo">{0} weeks ago</sys:String>
     <sys:String x:Key="NagiCoreText0WeeksLater">{0} weeks later</sys:String>
@@ -68,7 +67,6 @@
     <sys:String x:Key="NagiCoreTextAGame">a game</sys:String>
     <sys:String x:Key="NagiCoreTextAll">All</sys:String>
     <sys:String x:Key="NagiCoreTextAllPrices">All prices</sys:String>
-    <sys:String x:Key="NagiCoreTextAllUnlocked">All unlocked</sys:String>
     <sys:String x:Key="NagiCoreTextAlmostEmpty">Almost empty</sys:String>
     <sys:String x:Key="NagiCoreTextAmber">Amber</sys:String>
     <sys:String x:Key="NagiCoreTextAnAPITokenFromVibepollosWebUIWithGETAccessToApi">An API token from Vibepollo's web UI with GET access to /api/clients/list and POST access to /api/apps/close. It stays on this PC, sealed for your Windows account.</sys:String>
@@ -379,7 +377,7 @@
     <sys:String x:Key="NagiCoreTextMalaysianRinggit">Malaysian ringgit</sys:String>
     <sys:String x:Key="NagiCoreTextManually">Manually</sys:String>
     <sys:String x:Key="NagiCoreTextMeasureInstallSizesOnUpdate">Measure install sizes on update</sys:String>
-    <sys:String x:Key="NagiCoreTextMEDIA">MEDIA</sys:String>
+    <sys:String x:Key="NagiCoreTextMedia">Media</sys:String>
     <sys:String x:Key="NagiCoreTextMedium">Medium</sys:String>
     <sys:String x:Key="NagiCoreTextMessage">Message</sys:String>
     <sys:String x:Key="NagiCoreTextMessagesCouldntBeLoaded">Messages couldn't be loaded</sys:String>
@@ -625,7 +623,7 @@
     <sys:String x:Key="NagiCoreTextScanTheCodeWithTheSteamAppOnYourPhone">Scan the code with the Steam app on your phone</sys:String>
     <sys:String x:Key="NagiCoreTextScreen">Screen</sys:String>
     <sys:String x:Key="NagiCoreTextScreenshot">Screenshot</sys:String>
-    <sys:String x:Key="NagiCoreTextSCREENSHOTS">SCREENSHOTS</sys:String>
+    <sys:String x:Key="NagiCoreTextScreenshots">Screenshots</sys:String>
     <sys:String x:Key="NagiCoreTextScreenshotsHidden">Screenshots hidden</sys:String>
     <sys:String x:Key="NagiCoreTextScreenshotSource">Screenshot source</sys:String>
     <sys:String x:Key="NagiCoreTextScroll">Scroll</sys:String>
