@@ -113,10 +113,10 @@ namespace Nagi.Core.Tests
         [InlineData(HintPlace.Library, "A Open", "X Search", "Y Game settings", "LB RB Tabs", "LS Filters / hold for quick filters", "⧉ Home / hold to sort")]
         [InlineData(HintPlace.LibraryEmpty, "X Search", "LB RB Tabs", "LS Filters / hold for quick filters", "⧉ Home / hold to sort")]
         [InlineData(HintPlace.Friends, "A Open", "X Message", "⧉ Home")]
-        [InlineData(HintPlace.Trophies, "A Open", "⧉ Sort")]
+        [InlineData(HintPlace.Trophies, "A Open", "⧉ Home / hold to sort")]
         [InlineData(HintPlace.AchievementsPage, "A Details", "X Game page", "⧉ Show", "B Back")]
         [InlineData(HintPlace.AchievementsPageHidden, "A Details", "X Game page", "Y Reveal", "⧉ Show", "B Back")]
-        [InlineData(HintPlace.Store, "A Open", "X Steam store", "Y Search", "LB RB Tabs", "⧉ Home")]
+        [InlineData(HintPlace.Store, "A Open", "X Search", "Y Steam store", "LB RB Tabs", "⧉ Home")]
         [InlineData(HintPlace.Activity, "A Open", "⧉ Home")]
         [InlineData(HintPlace.ActivityEmpty, "⧉ Home")]
         public void SectionHintsFollowTheLayout(HintPlace place, params string[] expected)

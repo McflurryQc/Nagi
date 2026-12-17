@@ -139,7 +139,7 @@ namespace Nagi.Core
                 glass = new GlassSurfaces(app.Dispatcher, motion, path => api.Database.GetFullFilePath(path));
                 Input = new InputRouter(app.Dispatcher);
                 NativeFullscreenDialogs.Attach(glass, motion, Input, () => shell?.GameMenuPending == true || shell?.FilterPresetsPending == true,
-                    dialog => library?.ObserveFilterPresetDialog(dialog), open => hints?.ShowConfirmation(open));
+                    dialog => library?.ObserveFilterPresetDialog(dialog), (modal, open) => hints?.ShowModal(modal, open));
                 topBar = new TopBar(app.Resources, live, app.Dispatcher);
                 hints = new HintBar(app.Resources, live);
                 Input.HoldProgressChanged += hints.SetHoldProgress;

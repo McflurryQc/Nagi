@@ -27,8 +27,32 @@ namespace Nagi.Core
         };
         private static bool releaseNotesFontRegistered;
 
+        // The footer hints for a Playnite window, or None to keep the screen's own.
+        internal static HintPlace ModalPlace(string windowName, bool fromGameMenu)
+        {
+            switch (windowName)
+            {
+                case "GameMenuWindow": return HintPlace.GameMenu;
+                case "TextInputWindow": return HintPlace.Keyboard;
+                case "SingleItemSelectionWindow": return HintPlace.GameMenuList;
+                case "MainMenuWindow":
+                case "NotificationsWindow":
+                case "AddonsUpdateWindow":
+                    return HintPlace.None;
+                default:
+                    return fromGameMenu ? HintPlace.GameMenuList : HintPlace.None;
+            }
+        }
+
+        private static void ShowModalHints(Window window, HintPlace place, Action<HintPlace, bool> modalHints)
+        {
+            if (place == HintPlace.None) return;
+            modalHints(place, true);
+            window.Closed += (sender, args) => modalHints(place, false);
+        }
+
         public static void Attach(GlassSurfaces glass, MotionPublisher motion, InputRouter input, Func<bool> gameMenuPending,
-            Action<Window> itemSelectionOpened, Action<bool> confirmationHints)
+            Action<Window> itemSelectionOpened, Action<HintPlace, bool> modalHints)
         {
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler(OnWindowLoaded));
@@ -41,7 +65,9 @@ namespace Nagi.Core
                     if (type.Namespace != WindowNamespace) return;
 
                     if (type.Name == "SingleItemSelectionWindow") itemSelectionOpened(window);
-                    if (type.Name == SafeConfirmation.WindowName) SafeConfirmation.Attach(window, confirmationHints);
+                    if (type.Name == SafeConfirmation.WindowName)
+                        SafeConfirmation.Attach(window, open => modalHints(HintPlace.Confirmation, open));
+                    else ShowModalHints(window, ModalPlace(type.Name, gameMenuPending()), modalHints);
 
                     if (type.Name == "NotificationsWindow")
                     {

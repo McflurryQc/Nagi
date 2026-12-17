@@ -329,7 +329,7 @@ namespace Nagi.Core.Tests
 
             Assert.Equal(new[] { "←→ Change", "B Back" }, plain.Select(h => h.Key + " " + h.Label));
             Assert.Equal(new[] { "←→ Change", "X Reset", "B Back" }, changed.Select(h => h.Key + " " + h.Label));
-            Assert.Equal(new[] { "A Open", "B Close" }, HintSets.For(HintPlace.SettingsGroups, ButtonStyle.Xbox).Select(h => h.Key + " " + h.Label));
+            Assert.Equal(new[] { "A Open", "B Back" }, HintSets.For(HintPlace.SettingsGroups, ButtonStyle.Xbox).Select(h => h.Key + " " + h.Label));
         }
     }
 }

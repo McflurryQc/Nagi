@@ -354,7 +354,7 @@ namespace Nagi.Core
                     if (!Model.InGrid) return false;
                     if (press) Opened?.Invoke(Model.Items, focus);
                     return true;
-                case NagiAction.Search:
+                case NagiAction.GameMenu:
                     return Model.InGrid;
                 case NagiAction.PreviousTab:
                 case NagiAction.NextTab:

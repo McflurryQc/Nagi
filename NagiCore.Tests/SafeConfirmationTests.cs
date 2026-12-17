@@ -43,10 +43,10 @@ namespace Nagi.Core.Tests
             var footer = Assert.IsType<HintList>(resources["NagiHints"]);
             var home = footer.OfType<Hint>().Select(hint => hint.LabelKey).ToArray();
 
-            bar.ShowConfirmation(true);
+            bar.ShowModal(HintPlace.Confirmation, true);
             Assert.Equal(new[] { "NagiCoreTextSelect", "NagiCoreTextCancel" }, footer.OfType<Hint>().Select(hint => hint.LabelKey));
 
-            bar.ShowConfirmation(false);
+            bar.ShowModal(HintPlace.Confirmation, false);
             Assert.Equal(home, footer.OfType<Hint>().Select(hint => hint.LabelKey));
         }
 
@@ -57,10 +57,10 @@ namespace Nagi.Core.Tests
             var bar = new HintBar(new ResourceDictionary(), live);
             bar.Show(HintPlace.None);
 
-            bar.ShowConfirmation(true);
+            bar.ShowModal(HintPlace.Confirmation, true);
             Assert.Equal(Visibility.Collapsed, live.PlayniteHintsVisibility);
 
-            bar.ShowConfirmation(false);
+            bar.ShowModal(HintPlace.Confirmation, false);
             Assert.Equal(Visibility.Visible, live.PlayniteHintsVisibility);
         }
     }

@@ -321,6 +321,11 @@ namespace Nagi.Core
         public bool IsShown { get; private set; }
         internal bool CanOpenGame => host != null && store.Availability == TrophyAvailability.Ready;
 
+        // Holding View sorts the games; a tap still goes Home.
+        internal bool CanHoldView => Page == null && !model.SortOpen && model.HasGames;
+
+        internal bool SortOpen => model.SortOpen;
+
         public bool AtTop => !model.SortOpen && (focus == TrophiesFocus.Latest || !model.HasLatest && gameIndex == 0 || !model.HasGames);
 
         public HintPlace HintPlace => Page != null ? pageTab.HintPlace : model.SortOpen ? HintPlace.TrophiesOrder : model.HasGames ? HintPlace.Trophies : HintPlace.TrophiesEmpty;
@@ -539,6 +544,7 @@ namespace Nagi.Core
                     ShowFocus();
                     break;
                 case NagiAction.Back:
+                case NagiAction.SortFilter:
                     if (!press) break;
                     model.SortOpen = false;
                     ShowFocus();
