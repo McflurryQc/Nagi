@@ -36,6 +36,7 @@ namespace Nagi.Core
         private ImageSource square;
         private ImageSource logo;
         private string meta;
+        private string ageRating;
         private TrophyCount trophies;
         private string mainAction;
         private string trailerPath;
@@ -188,6 +189,7 @@ namespace Nagi.Core
             {
                 Set(ref hltb, value);
                 Notify(nameof(History));
+                Notify(nameof(HistoryWithAgeRating));
             }
         }
 
@@ -201,10 +203,26 @@ namespace Nagi.Core
             {
                 Set(ref meta, value);
                 Notify(nameof(History));
+                Notify(nameof(HistoryWithAgeRating));
+                Notify(nameof(MetaWithAgeRating));
             }
         }
 
         public string History => MetaText.Home(Meta, Hltb);
+
+        public string HistoryWithAgeRating => MetaText.Append(History, ageRating);
+
+        public string MetaWithAgeRating => MetaText.Append(Meta, ageRating);
+
+        internal void ApplyAgeRating(bool show, Func<Guid, string> ratingName)
+        {
+            var name = show ? Game.AgeRatingIds?.Select(ratingName).FirstOrDefault(label => !string.IsNullOrWhiteSpace(label)) : null;
+            var text = name == null ? null : Words.Say("NagiCoreTextAgeRating0", name.Trim());
+            if (ageRating == text) return;
+            ageRating = text;
+            Notify(nameof(HistoryWithAgeRating));
+            Notify(nameof(MetaWithAgeRating));
+        }
 
         public string MainAction
         {

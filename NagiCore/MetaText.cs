@@ -20,9 +20,13 @@ namespace Nagi.Core
 
         public static string Home(string meta, HltbShown times)
         {
-            if (times == null) return meta;
-            var label = times.Value + " " + times.Label;
-            return string.IsNullOrEmpty(meta) ? label : meta + " · " + label;
+            return Append(meta, times == null ? null : times.Value + " " + times.Label);
+        }
+
+        internal static string Append(string meta, string entry)
+        {
+            if (string.IsNullOrEmpty(entry)) return meta;
+            return string.IsNullOrEmpty(meta) ? entry : meta + " · " + entry;
         }
 
         public static string PlayedTime(ulong seconds)
