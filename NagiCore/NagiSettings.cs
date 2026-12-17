@@ -58,6 +58,7 @@ namespace Nagi.Core
         public LibrarySort DefaultSort { get; set; } = LibrarySort.LastPlayed;
         public HltbTimes HltbTimes { get; set; } = HltbTimes.MainStory;
         public bool PlayersOnline { get; set; } = true;
+        public bool ShowAgeRating { get; set; }
         public bool Timeline { get; set; } = true;
         public bool AutoplayTrailerPreviews { get; set; }
         public bool PauseOnGuide { get; set; } = true;

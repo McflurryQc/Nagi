@@ -413,6 +413,7 @@
     <sys:String x:Key="NagiCoreTextNetherlands">Netherlands</sys:String>
     <sys:String x:Key="NagiCoreTextNeverPlayed">Never played</sys:String>
     <sys:String x:Key="NagiCoreTextNeverPlayedAdded0">Never played · Added {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextAgeRating0">Age rating: {0}</sys:String>
     <sys:String x:Key="NagiCoreTextNewer">Newer</sys:String>
     <sys:String x:Key="NagiCoreTextNewestUnlocked">Newest unlocked</sys:String>
     <sys:String x:Key="NagiCoreTextNewProfile">New profile</sys:String>
@@ -499,6 +500,8 @@
     <sys:String x:Key="NagiCoreTextPause">Pause</sys:String>
     <sys:String x:Key="NagiCoreTextPaused">Paused</sys:String>
     <sys:String x:Key="NagiCoreTextPaused0">Paused · {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextShowAgeRating">Show age rating</sys:String>
+    <sys:String x:Key="NagiCoreTextShowAgeRatingDescription">Show the game's age rating from Playnite on Home and in Game Information.</sys:String>
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviews">Autoplay trailer previews</sys:String>
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviewsDescription">Start a muted preview on the game page when a downloaded trailer is available.</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuide">Pause games on Guide</sys:String>

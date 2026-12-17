@@ -656,6 +656,9 @@ namespace Nagi.Core
             foreach (var game in model.Games) game.ShowTimes(mode);
         }
 
+        internal void RefreshAgeRating() =>
+            model.Info?.ApplyAgeRating(settings().ShowAgeRating, id => api.Database.AgeRatings.Get(id)?.Name);
+
         private void Select(int wanted, bool focus, bool repeating = false)
         {
             if (model.Games.Count == 0) return;
@@ -777,6 +780,7 @@ namespace Nagi.Core
             {
                 if (info != null) entrance.Settle(info);
                 model.Info = game;
+                RefreshAgeRating();
                 return;
             }
 
@@ -786,6 +790,7 @@ namespace Nagi.Core
             {
                 if (version != textVersion) return;
                 model.Info = game;
+                RefreshAgeRating();
                 entrance.Play(info);
             };
             info.BeginAnimation(UIElement.OpacityProperty, fadeOut);

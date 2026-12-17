@@ -243,8 +243,9 @@
                                            MaxWidth="640" Height="88" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
                                 </StackPanel>
                                 <StackPanel x:Name="NagiInfoFacts" DockPanel.Dock="Top">
-                                    <TextBlock Text="{Binding Info.Meta}" Style="{DynamicResource NagiBodyText}"
-                                               Foreground="{DynamicResource NagiGameArtMutedInkBrush}" Margin="{DynamicResource NagiMetadataSpacing}" />
+                                    <TextBlock Text="{Binding Info.MetaWithAgeRating}" Style="{DynamicResource NagiBodyText}"
+                                               Foreground="{DynamicResource NagiGameArtMutedInkBrush}" TextTrimming="CharacterEllipsis"
+                                               Margin="{DynamicResource NagiMetadataSpacing}" />
                                     <!-- The same chips as Home and Library, in the same order; the page adds the install state. -->
                                     <StackPanel Orientation="Horizontal" Margin="{DynamicResource NagiMetadataSpacing}"
                                                 TextElement.FontSize="{DynamicResource NagiTextLabel}" TextElement.FontFamily="{DynamicResource NagiFont}"

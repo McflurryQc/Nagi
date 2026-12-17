@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using Nagi.Core;
+using Playnite.SDK.Models;
 using Xunit;
 
 namespace Nagi.Core.Tests
@@ -36,6 +38,47 @@ namespace Nagi.Core.Tests
             var meta = MetaText.For(seconds, played ? Now.AddHours(-2) : (DateTime?)null, Now, Now);
             var times = hasTimes ? new BeatTimes(28 * 3600, 45 * 3600, 0) : null;
             Assert.Equal(expected, MetaText.Home(meta, HltbText.For(times, mode, seconds)));
+        }
+
+        [Theory]
+        [InlineData(false, "Never played · Added today · Age rating: PEGI 16", "Never played · Added today · 28 h main story · Age rating: PEGI 16")]
+        [InlineData(true, "Age rating: PEGI 16", "Age rating: PEGI 16")]
+        public void AnAgeRatingUsesTheFirstUsableSavedNameAndFollowsTheOtherFacts(bool noHistory, string page, string history)
+        {
+            var names = new[] { null, "  ", " PEGI 16 ", "ESRB T" };
+            var ids = Array.ConvertAll(names, _ => Guid.NewGuid());
+            var game = new Game("Rated") { Added = Now, AgeRatingIds = new List<Guid>(ids) };
+            var info = new HomeGame(game, _ => null);
+            if (!noHistory)
+            {
+                info.RefreshMeta(Now);
+                info.Beat = new BeatTimes(28 * 3600, 0, 0);
+                info.ShowTimes(HltbTimes.MainStory);
+            }
+
+            info.ApplyAgeRating(true, id => names[Array.IndexOf(ids, id)]);
+
+            Assert.Equal(page, info.MetaWithAgeRating);
+            Assert.Equal(history, info.HistoryWithAgeRating);
+
+            info.ApplyAgeRating(false, _ => throw new InvalidOperationException("Age ratings are off."));
+            Assert.Equal(info.Meta, info.MetaWithAgeRating);
+            Assert.Equal(info.History, info.HistoryWithAgeRating);
+        }
+
+        [Fact]
+        public void AnUnratedGameOmitsTheEntryAndSeparator()
+        {
+            var game = new Game("Unrated") { AgeRatingIds = new List<Guid> { Guid.NewGuid() } };
+            var info = new HomeGame(game, _ => null);
+            info.RefreshMeta(Now);
+
+            info.ApplyAgeRating(true, _ => " ");
+            Assert.Equal("Never played", info.HistoryWithAgeRating);
+
+            game.AgeRatingIds = null;
+            info.ApplyAgeRating(true, _ => throw new InvalidOperationException("No ratings are saved."));
+            Assert.Equal("Never played", info.MetaWithAgeRating);
         }
 
         [Theory]
