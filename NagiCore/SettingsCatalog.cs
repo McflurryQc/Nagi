@@ -483,6 +483,8 @@ namespace Nagi.Core
                         (s, v) => s.Timeline = v),
                     SettingRow.Switch("NagiCoreTextPauseGamesOnGuide", "NagiCoreTextPauseGamesOnGuideDescription",
                         s => s.PauseOnGuide, (s, v) => s.PauseOnGuide = v),
+                    SettingRow.Switch("NagiCoreTextAutoplayTrailerPreviews", "NagiCoreTextAutoplayTrailerPreviewsDescription",
+                        s => s.AutoplayTrailerPreviews, (s, v) => s.AutoplayTrailerPreviews = v),
                     SettingRow.Entry("NagiCoreTextSteamGridDBKey", "NagiCoreTextSteamGridDBKeyDescription",
                         s => KeyStatus(keySource(s)), s => SquareKeys.OwnKey(s) != null, s => s.SteamGridDbKey = "")),
                 new SettingsGroup("NagiCoreTextFriends",

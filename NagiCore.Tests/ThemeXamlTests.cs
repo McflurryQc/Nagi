@@ -35,6 +35,20 @@ namespace Nagi.Core.Tests
             Regex.Matches(xaml, @"x:Key=""([^""]+)""").Cast<Match>().Select(m => m.Groups[1].Value).ToArray();
 
         [Fact]
+        public void TrailerPreviewUsesTheGameArtFrameAndStartsHidden()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var details = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "GameDetails.xaml")).Root;
+            var host = details.Descendants().Single(e => (string)e.Attribute(x + "Name") == GamePageTrailerPreview.HostName);
+
+            Assert.Equal(details.Name.Namespace + "Grid", host.Name);
+            Assert.Equal("{DynamicResource NagiFixedGameArtFrameStyle}", (string)host.Parent.Attribute("Style"));
+            Assert.Equal("0", (string)host.Attribute("Opacity"));
+            Assert.Equal("False", (string)host.Attribute("IsHitTestVisible"));
+            Assert.Equal("False", (string)host.Attribute("Focusable"));
+        }
+
+        [Fact]
         public void ActivityCoverOnlyShowsTheTitleAfterAMissingResult()
         {
             WallpaperTests.OnDispatcher(async () =>

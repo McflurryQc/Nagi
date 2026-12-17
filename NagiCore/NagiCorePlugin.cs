@@ -167,6 +167,7 @@ namespace Nagi.Core
                     effectivePerformance = effective.PerformanceMode;
                     Publish(appearance, glass, motion, topBar, hints, effective);
                     idle?.Apply(effective);
+                    page?.ApplyTrailerPreviewSettings(effective);
                 };
                 themesScreen = new ThemesScreen(live, Settings, motion, palettes, publishDisplay,
                     () => profiles.DisplayName, () => home?.ThemePreview(), wallpaperSources, wallhaven, glass.Follow);
@@ -180,7 +181,7 @@ namespace Nagi.Core
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
                 UseStoreKeys(api, app, settingsScreen);
                 page = new GamePage(api, live, motion, running, () => Settings.Current, screenshotSources, storePictures,
-                    Path.Combine(DataDir, "Cache", "DescriptionImages"), glass.Follow);
+                    Path.Combine(DataDir, "Cache", "DescriptionImages"), glass.Follow, () => hoverMusic?.Silence());
                 var defaultPalette = palettes.FirstOrDefault(p => p.Id == Palette.DefaultId);
                 profilesScreen = new ProfilesScreen(api, live, motion, profiles)
                 {
@@ -355,6 +356,7 @@ namespace Nagi.Core
                 profiles.SignedInChanged += () =>
                 {
                     idle.Reset();
+                    page.InterruptTrailerPreview();
                     settingsWatcher.Dispose();
                     settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
                     shell.ReloadHome();
@@ -734,6 +736,7 @@ namespace Nagi.Core
             {
                 hoverMusic?.Silence();
                 idle?.Reset();
+                page?.InterruptTrailerPreview();
                 trailer?.Close("a game is starting");
                 if (shell != null) sessionCard?.Starting(game.Id, game.Name, shell.Origin);
             }));
@@ -749,6 +752,7 @@ namespace Nagi.Core
             {
                 hoverMusic?.GameStarted(args.Game.Id);
                 idle?.Reset();
+                page?.InterruptTrailerPreview();
                 sessionCard?.Started(args.Game.Id);
                 profiles?.GameStarted(args.Game.Id);
                 home?.RefreshActions();
@@ -782,6 +786,7 @@ namespace Nagi.Core
             Application.Current?.Dispatcher.Invoke(new Action(() =>
             {
                 hoverMusic?.Dispose();
+                page?.ReleaseTrailerPreview();
                 idle?.Dispose();
                 pauser?.Stop();
                 sounds?.Dispose();
