@@ -400,6 +400,8 @@
     <sys:String x:Key="NagiCoreTextMultipleDevicesConnected">Plusieurs appareils connectés</sys:String>
     <sys:String x:Key="NagiCoreTextMusic">Musique</sys:String>
     <sys:String x:Key="NagiCoreTextMute">Couper le son</sys:String>
+    <sys:String x:Key="NagiCoreTextMuteTrailer">Couper le son de la bande-annonce</sys:String>
+    <sys:String x:Key="NagiCoreTextUnmuteTrailer">Activer le son de la bande-annonce</sys:String>
     <sys:String x:Key="NagiCoreTextMuted">Muet</sys:String>
     <sys:String x:Key="NagiCoreTextMuted0">Muet · {0}</sys:String>
     <sys:String x:Key="NagiCoreTextNagiCouldNotSaveTheVibepolloConnection">Nagi n’a pas pu enregistrer la connexion à Vibepollo.</sys:String>
@@ -497,6 +499,8 @@
     <sys:String x:Key="NagiCoreTextPause">Pause</sys:String>
     <sys:String x:Key="NagiCoreTextPaused">En pause</sys:String>
     <sys:String x:Key="NagiCoreTextPaused0">En pause · {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviews">Aperçu automatique des bandes-annonces</sys:String>
+    <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviewsDescription">Lancez un aperçu en sourdine sur la page du jeu si une bande-annonce a été téléchargée.</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuide">Mettre les jeux en pause avec Guide</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuideDescription">Coupez le son du jeu et figez-le tant que Nagi est au premier plan. Les jeux en ligne sont seulement mis en sourdine.</sys:String>
     <sys:String x:Key="NagiCoreTextPC">PC</sys:String>

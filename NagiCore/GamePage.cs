@@ -210,6 +210,7 @@ namespace Nagi.Core
         private readonly IEasingFunction exitFade = new SineEase { EasingMode = EasingMode.EaseInOut };
         private readonly RunningGames running;
         private readonly Func<NagiSettings> settings;
+        private readonly Action silenceMusic;
         private readonly GameScreenshotSources screenshotSources;
         private readonly StorePictures storePictures;
         private readonly DescriptionImages descriptionImages;
@@ -236,6 +237,9 @@ namespace Nagi.Core
         private int actionIndex;
         private ScrollGlide glide;
         private DispatcherTimer countRefresh;
+        private GamePageTrailerPreview trailerPreview;
+        private bool trailerPreviewsEnabled;
+        private bool hasActiveGame;
         private GamePageTab nextTab = GamePageTab.Overview;
         private string nextAction;
         private Trophy nextTrophy;
@@ -248,7 +252,8 @@ namespace Nagi.Core
         private string nextCapture;
 
         internal GamePage(IPlayniteAPI api, LiveState live, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings,
-            GameScreenshotSources screenshotSources, StorePictures storePictures, string descriptionPictureFolder, Action<TimeSpan> follow)
+            GameScreenshotSources screenshotSources, StorePictures storePictures, string descriptionPictureFolder,
+            Action<TimeSpan> follow, Action silenceMusic)
         {
             this.api = api;
             this.live = live;
@@ -256,6 +261,7 @@ namespace Nagi.Core
             this.follow = follow;
             this.running = running;
             this.settings = settings;
+            this.silenceMusic = silenceMusic;
             this.screenshotSources = screenshotSources;
             this.storePictures = storePictures;
             descriptionImages = new DescriptionImages(pictureFolder: descriptionPictureFolder);
@@ -282,6 +288,8 @@ namespace Nagi.Core
         internal Guid? DisplayedGameId => IsOpen ? model.Info.Game.Id : (Guid?)null;
         internal Guid? OpeningGameId { get; private set; }
         internal bool MediaOpen => IsOpen && (captureViewer.IsOpen || model.Screenshots.ViewerOpen);
+        internal bool TrailerPreviewAudible => trailerPreview?.IsAudible == true;
+        internal string TrailerAudioHint => trailerPreview?.AudioHint;
 
         public HintPlace HintPlace =>
             captureViewer.IsOpen ? captureViewer.HintPlace
@@ -297,7 +305,8 @@ namespace Nagi.Core
             : actionIndex == 0 ? model?.Info.MainAction : HintSets.GameSettings;
 
 
-        public bool Attach(Window mainWindow, PlayniteMain playniteMain, AddonData addonData, Func<string> back, Action<bool> cover = null)
+        public bool Attach(Window mainWindow, PlayniteMain playniteMain, AddonData addonData, Func<string> back,
+            Action<bool> cover = null, Func<bool> previewInFront = null)
         {
             window = mainWindow;
             playnite = playniteMain;
@@ -327,11 +336,29 @@ namespace Nagi.Core
             timelineTab.Attach(details, motion);
             capturesTab.Attach(details, motion);
             captureViewer.Attach(details.Dispatcher);
+            if (previewInFront != null)
+            {
+                trailerPreview = new GamePageTrailerPreview(details.Dispatcher,
+                    () => !hasActiveGame && !running.Current.HasValue && model?.LargeTrophy == null
+                        && !trophyTab.Model.ChoicesOpen && previewInFront());
+                trailerPreview.AudioChanged += () => FocusMoved?.Invoke();
+                RefreshPreviewGameState();
+                window.Activated += (s, e) => trailerPreview?.Refresh();
+                window.Deactivated += (s, e) => trailerPreview?.Interrupt();
+            }
             api.Database.Games.ItemUpdated += (s, e) =>
             {
+                if (e.UpdatedItems == null) return;
                 var shown = model?.Info.Game.Id;
-                if (shown == null || e.UpdatedItems?.Any(u => u.NewData?.Id == shown) != true) return;
-                details.Dispatcher.BeginInvoke(new Action(() => Rebuild(shown.Value)), DispatcherPriority.Background);
+                var rebuild = shown.HasValue && e.UpdatedItems.Any(u => u.NewData?.Id == shown);
+                var gameStateChanged = trailerPreview != null && e.UpdatedItems.Any(u =>
+                    u.OldData?.IsLaunching != u.NewData?.IsLaunching || u.OldData?.IsRunning != u.NewData?.IsRunning);
+                if (!rebuild && !gameStateChanged) return;
+                details.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (gameStateChanged) RefreshPreviewGameState();
+                    if (rebuild) Rebuild(shown.Value);
+                }), DispatcherPriority.Background);
             };
             if (details.IsVisible) QueueOpening();
             else details.Dispatcher.BeginInvoke(new Action(() =>
@@ -367,6 +394,12 @@ namespace Nagi.Core
             var press = input.Kind == InputKind.Press;
             var acts = press || input.Kind == InputKind.Repeat;
             if (captureViewer.IsOpen) return captureViewer.Handle(input);
+            if (input.Button == PadButton.R3)
+            {
+                if (press) trailerPreview?.ToggleAudio(silenceMusic);
+                return true;
+            }
+
             if (model.Tab == GamePageTab.Captures && capturesTab.Handle(input)) return true;
             if (model.Tab == GamePageTab.Trophies && trophyTab.Handle(input.Action == NagiAction.SwitchScreen
                 ? new NagiInput(input.Button, NagiAction.SortFilter, input.Kind, input.Source) : input)) return true;
@@ -481,6 +514,7 @@ namespace Nagi.Core
                 details.BeginAnimation(UIElement.OpacityProperty, null);
                 if (offset != 0) follow?.Invoke(profile.Details.TimeSpan);
                 FocusAction(action);
+                WatchTrailerPreview();
             }), DispatcherPriority.Loaded);
         }
 
@@ -585,6 +619,7 @@ namespace Nagi.Core
         private void BeginClosing()
         {
             closing = true;
+            trailerPreview?.EndVisit();
             var ticket = ++opened;
             var profile = motion.Profile;
             var opacity = details.Opacity;
@@ -615,6 +650,7 @@ namespace Nagi.Core
 
         private void Closed()
         {
+            trailerPreview?.EndVisit();
             opening?.Abort();
             opening = null;
             OpeningGameId = null;
@@ -709,7 +745,45 @@ namespace Nagi.Core
         {
             if (!IsOpen || model.Info.Game.Id != id) return;
             var game = api.Database.Games.Get(id);
-            if (game != null && Build(game, model.Artwork, model.UsesNativeArtwork)) Focus();
+            if (game != null && Build(game, model.Artwork, model.UsesNativeArtwork))
+            {
+                Focus();
+                WatchTrailerPreview();
+            }
+        }
+
+        internal void ApplyTrailerPreviewSettings(NagiSettings effective)
+        {
+            var enabled = TrailerPreviewVisit.Enabled(effective);
+            if (enabled == trailerPreviewsEnabled) return;
+            trailerPreviewsEnabled = enabled;
+            WatchTrailerPreview();
+        }
+
+        internal void InterruptTrailerPreview()
+        {
+            trailerPreview?.Interrupt();
+            if (trailerPreview != null) RefreshPreviewGameState();
+        }
+
+        internal void ReleaseTrailerPreview()
+        {
+            trailerPreview?.Dispose();
+            trailerPreview = null;
+        }
+
+        private void RefreshPreviewGameState()
+        {
+            hasActiveGame = api.Database.Games.Any(game => game.IsLaunching || game.IsRunning);
+            trailerPreview?.Refresh();
+        }
+
+        private void WatchTrailerPreview()
+        {
+            if (trailerPreview == null) return;
+            var path = trailerPreviewsEnabled && IsOpen && entrance == null ? model.Screenshots.TrailerPath : null;
+            var host = path == null ? null : VisualTree.Named<Grid>(details, GamePageTrailerPreview.HostName);
+            trailerPreview.Watch(host, path, model?.Tab == GamePageTab.Overview);
         }
 
         private void ReadAddons(GamePageModel shown)
@@ -837,6 +911,7 @@ namespace Nagi.Core
             var index = shots.ShotIndex;
             if (!shots.Handle(input, StepTab, PlayTrailer)) return false;
             if (before == shots.Zone && index == shots.ShotIndex) return true;
+            trailerPreview?.Refresh();
 
             if (shots.Zone == GamePageZone.Actions)
                 FocusAction(input.Action == NagiAction.MoveUp ? actionIndex : 0);
@@ -879,6 +954,7 @@ namespace Nagi.Core
         {
             if (changed != nameof(TrophyTabModel.Detail) || model == null) return;
             model.LargeTrophy = trophyTab.Model.Detail ?? timelineTab.Model.Detail;
+            trailerPreview?.Refresh();
         }
 
         private void ShowTimeline()
@@ -930,6 +1006,7 @@ namespace Nagi.Core
             var wasInShots = model.Screenshots.Zone != GamePageZone.Actions;
             model.Screenshots.ReturnToActions();
             model.Tab = tab;
+            WatchTrailerPreview();
             motion.SelectChip(VisualTree.Named<ItemsControl>(page, TabsName), previous, model.Tabs.FirstOrDefault(item => item.IsCurrent));
             if (model.IsAbout) LoadDescription(model);
             if (tab == GamePageTab.Timeline) ShowTimeline();
@@ -956,6 +1033,7 @@ namespace Nagi.Core
             if (action == GameMenuName)
             {
                 playnite.OpenGameMenu(game.Id, Focus);
+                trailerPreview?.Refresh();
                 NagiLog.Info("Game page: game menu of " + game.Name);
                 return;
             }
@@ -970,6 +1048,7 @@ namespace Nagi.Core
         {
             var shots = model?.Screenshots;
             if (shots?.TrailerPath == null || Trailer == null) return;
+            trailerPreview?.Interrupt(manual: true);
             Trailer.Open(shots.TrailerPath, model.Info.Name, () =>
             {
                 if (model?.Screenshots == shots && model.Tab == GamePageTab.Overview) FocusShot();

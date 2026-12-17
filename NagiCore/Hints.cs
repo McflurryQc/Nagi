@@ -135,11 +135,16 @@ namespace Nagi.Core
         public const string GameSettings = "NagiCoreTextGameSettings";
 
         // On the game page A reads as the focused action.
-        public static IList<Hint> For(HintPlace place, ButtonStyle? style, bool canReset = false, string action = null)
+        public static IList<Hint> For(HintPlace place, ButtonStyle? style, bool canReset = false, string action = null, string trailerAudio = null)
         {
             Hint On(PadButton button, string label) => new Hint(ButtonLabels.For(button, style), label);
             Hint Tabs(string label) => new Hint(ButtonLabels.For(PadButton.LB, style), label, ButtonLabels.For(PadButton.RB, style));
             Hint HoldView() => new Hint(ButtonLabels.For(PadButton.View, style), "NagiCoreTextHomeHoldToSort", holdButton: PadButton.View);
+            List<Hint> WithTrailerAudio(List<Hint> pageHints)
+            {
+                if (trailerAudio != null) pageHints.Insert(pageHints.Count - 2, On(PadButton.R3, trailerAudio));
+                return pageHints;
+            }
 
             List<Hint> hints;
             switch (place)
@@ -183,13 +188,17 @@ namespace Nagi.Core
                 case HintPlace.HomeActions: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.TopBarCard: return new List<Hint> { On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.GamePageShot:
-                    return new List<Hint> { On(PadButton.A, action == "NagiCoreTextTrailer" || action == "Trailer" ? "NagiCoreTextTrailer" : "NagiCoreTextView"), On(PadButton.Y, GameSettings), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.GamePage:
                 case HintPlace.GamePageAbout:
-                    hints = new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextSelect"), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") };
-                    if (action != GameSettings) hints.Insert(1, On(PadButton.Y, GameSettings));
-                    if (place == HintPlace.GamePageAbout) hints.Insert(hints.Count - 2, new Hint(UpDown, "NagiCoreTextScroll"));
-                    return hints;
+                    var confirmAction = action ?? "NagiCoreTextSelect";
+                    if (place == HintPlace.GamePageShot)
+                        confirmAction = action == "NagiCoreTextTrailer" || action == "Trailer" ? "NagiCoreTextTrailer" : "NagiCoreTextView";
+                    hints = new List<Hint> { On(PadButton.A, confirmAction) };
+                    if (action != GameSettings || place == HintPlace.GamePageShot) hints.Add(On(PadButton.Y, GameSettings));
+                    if (place == HintPlace.GamePageAbout) hints.Add(new Hint(UpDown, "NagiCoreTextScroll"));
+                    hints.Add(Tabs("NagiCoreTextTabs"));
+                    hints.Add(On(PadButton.B, "NagiCoreTextBack"));
+                    return WithTrailerAudio(hints);
                 case HintPlace.RunningGame:
                     if (action == RunningViewModel.CancelLabel) return new List<Hint> { On(PadButton.B, RunningViewModel.CancelLabel) };
                     hints = new List<Hint> { On(PadButton.A, action ?? RunningViewModel.BackLabel) };
@@ -242,22 +251,22 @@ namespace Nagi.Core
                 case HintPlace.GamePageTrophiesHidden:
                     hints = new List<Hint> { On(PadButton.A, "NagiCoreTextDetails"), On(PadButton.View, "NagiCoreTextShow"), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") };
                     if (place == HintPlace.GamePageTrophiesHidden) hints.Insert(1, On(PadButton.Y, "NagiCoreTextReveal"));
-                    return hints;
+                    return WithTrailerAudio(hints);
                 case HintPlace.GamePageTimelineCapture:
-                    return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), new Hint(UpDown, "NagiCoreTextDays"), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") };
+                    return WithTrailerAudio(new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), new Hint(UpDown, "NagiCoreTextDays"), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") });
                 case HintPlace.GamePageTimeline:
                 case HintPlace.GamePageTimelineTrophy:
                 case HintPlace.GamePageTimelineTrophies:
                     hints = new List<Hint> { new Hint(UpDown, "NagiCoreTextDays"), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") };
                     if (place == HintPlace.GamePageTimelineTrophies) hints.Insert(0, new Hint(LeftRight, "NagiCoreTextAchievements"));
                     if (place != HintPlace.GamePageTimeline) hints.Insert(0, On(PadButton.A, "NagiCoreTextDetails"));
-                    return hints;
+                    return WithTrailerAudio(hints);
                 case HintPlace.Store: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.X, "NagiCoreTextSearch"), On(PadButton.Y, "NagiCoreTextSteamStore"), Tabs("NagiCoreTextTabs"), On(PadButton.View, "NagiCoreTextHome") };
                 case HintPlace.StorePage: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.StorePageWishlist: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextSelect"), On(PadButton.Y, "NagiCoreTextWishlist"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.StoreShot: return new List<Hint> { new Hint(LeftRight, "NagiCoreTextBrowse"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.GamePageCapture:
-                    return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.Y, GameSettings), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") };
+                    return WithTrailerAudio(new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.Y, GameSettings), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") });
                 case HintPlace.CaptureViewer: return new List<Hint> { new Hint(LeftRight, "NagiCoreTextBrowse"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.CaptureViewerClip: return new List<Hint> { On(PadButton.A, "NagiCoreTextPlay"), new Hint(LeftRight, "NagiCoreTextBrowse"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.Trailer: return new List<Hint> { On(PadButton.A, "NagiCoreTextPause"), new Hint(LeftRight, "NagiCoreText10S"), On(PadButton.B, "NagiCoreTextBack") };
@@ -324,6 +333,7 @@ namespace Nagi.Core
         private HintList overlayHints;
         private readonly List<HintPlace> modals = new List<HintPlace>();
         private string action;
+        private string trailerAudioAction;
         internal ButtonStyle? Style { get; private set; } = ButtonStyle.Xbox;
         internal event System.Action StyleChanged;
 
@@ -397,8 +407,8 @@ namespace Nagi.Core
             return template;
         }
 
-        public void Show(HintPlace next, bool reset = false, string nextAction = null) =>
-            Show(next, reset, nextAction, null);
+        public void Show(HintPlace next, bool reset = false, string nextAction = null, string trailerAudio = null) =>
+            Show(next, reset, nextAction, null, trailerAudio);
 
         internal void ShowQuickMenu(HintPlace next, string nextAction = null) => Show(next, false, nextAction, quickMenuHints);
 
@@ -420,14 +430,16 @@ namespace Nagi.Core
             Publish();
         }
 
-        private void Show(HintPlace next, bool reset, string nextAction, HintList overlay)
+        private void Show(HintPlace next, bool reset, string nextAction, HintList overlay, string trailerAudio = null)
         {
-            if (next == place && reset == canReset && nextAction == action && overlay == overlayHints) return;
+            if (next == place && reset == canReset && nextAction == action && overlay == overlayHints
+                && trailerAudio == trailerAudioAction) return;
             place = next;
             overlayHints = overlay;
             if (place != HintPlace.Library && place != HintPlace.LibraryEmpty) heldHints.Clear();
             canReset = reset;
             action = nextAction;
+            trailerAudioAction = trailerAudio;
             Publish();
         }
 
@@ -435,7 +447,7 @@ namespace Nagi.Core
         {
             var next = !showFooterHints ? Enumerable.Empty<Hint>()
                 : modals.Count > 0 ? HintSets.For(modals[modals.Count - 1], Style)
-                : HintSets.For(place, Style, canReset, action);
+                : HintSets.For(place, Style, canReset, action, trailerAudioAction);
             // A Playnite window draws the main list over itself, even when it opens from Nagi settings or Themes.
             if (overlayHints == null || overlayHints == quickMenuHints || modals.Count > 0) hints.ReplaceAll(next);
             overlayHints?.ReplaceAll(next);

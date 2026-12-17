@@ -59,6 +59,7 @@ namespace Nagi.Core
         public HltbTimes HltbTimes { get; set; } = HltbTimes.MainStory;
         public bool PlayersOnline { get; set; } = true;
         public bool Timeline { get; set; } = true;
+        public bool AutoplayTrailerPreviews { get; set; }
         public bool PauseOnGuide { get; set; } = true;
         public bool UseSteamProfile { get; set; }
         public bool ShowSteamStatusRing { get; set; }

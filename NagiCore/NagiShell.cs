@@ -394,7 +394,8 @@ namespace Nagi.Core
             themes.Attach(window);
             wizardPreferences.Attach(window);
             quickMenu.Attach(window, playnite);
-            page.Attach(window, playnite, addons, () => TopBar.Name(Current), CoverSection);
+            page.Attach(window, playnite, addons, () => TopBar.Name(Current), CoverSection,
+                () => page.DisplayedGameId.HasValue && GameMediaInFront());
             runningView.Attach(window, playnite);
             sessionCard.Attach(window, addons);
             Trailer?.Attach(window);
@@ -572,7 +573,7 @@ namespace Nagi.Core
             else if (chat != null && chat.IsOpen) hints.Show(chat.HintPlace);
             else if (sessionCard.IsOpen) hints.Show(HintPlace.SessionCard, false, sessionCard.ActionLabel);
             else if (runningView.IsOpen) hints.Show(HintPlace.RunningGame, false, runningView.ActionLabel);
-            else if (page.IsOpen) hints.Show(page.HintPlace, false, page.ActionLabel);
+            else if (page.IsOpen) hints.Show(page.HintPlace, nextAction: page.ActionLabel, trailerAudio: page.TrailerAudioHint);
             else if (store?.IsFromFriends == true) hints.Show(store.HintPlace, false, store.HintAction);
             else if (!OnAchievementsPage && InTopBar()) hints.Show(Battery != null && Battery.IsOpen ? HintPlace.TopBarCard : HintPlace.TopBar);
             else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf,
@@ -617,12 +618,15 @@ namespace Nagi.Core
         private bool SectionInFront(NagiScreen screen) => Current == screen && ScreenInFront() && ChatInFront
             && !wizardPreferences.IsOpen && !sessionCard.IsOpen && chat?.IsOpen != true && Trailer?.IsOpen != true;
 
+        private bool GameMediaInFront() =>
+            window.IsEnabled && window.WindowState != WindowState.Minimized && !RunningViewOpen && MenusClosed
+            && window.IsActive && live.IntroVisibility == Visibility.Collapsed && !wizardPreferences.IsOpen
+            && !sessionCard.IsOpen && chat?.IsOpen != true && gameImagePicker?.IsVisible != true && idleOverlay?.IsVisible != true
+            && playnite?.GameMenuPending != true && !FilterPresetsPending && Trailer?.IsOpen != true && !page.MediaOpen;
+
         internal GameMusicTarget? MusicTargetAt(DependencyObject element)
         {
-            if (!window.IsEnabled || window.WindowState == WindowState.Minimized || RunningViewOpen || !MenusClosed
-                || !window.IsActive || live.IntroVisibility != Visibility.Collapsed || wizardPreferences.IsOpen
-                || sessionCard.IsOpen || chat?.IsOpen == true || gameImagePicker?.IsVisible == true || idleOverlay?.IsVisible == true
-                || playnite?.GameMenuPending == true || FilterPresetsPending || Trailer?.IsOpen == true || page.MediaOpen) return null;
+            if (!GameMediaInFront() || page.TrailerPreviewAudible) return null;
 
             if (page.DisplayedGameId is Guid game) return new GameMusicTarget(GameMusicLocation.GameInformation, game);
             if (playnite?.DetailsOpen == true)

@@ -107,6 +107,7 @@
                             <Grid Style="{DynamicResource NagiFixedGameArtFrameStyle}">
                                 <FadeImage x:Name="PART_ImageBackground" Stretch="UniformToFill" />
                                 <Image Source="{Binding DataContext.Artwork, ElementName=NagiGamePage}" Stretch="UniformToFill" />
+                                <Grid x:Name="NagiGamePageTrailerPreview" Opacity="0" Focusable="False" IsHitTestVisible="False" />
                             </Grid>
                             <Grid VerticalAlignment="Top" Height="400" IsHitTestVisible="False" OpacityMask="{DynamicResource NagiLeftGameArtVeilMask}">
                                 <Border x:Name="GamePageArtVeil" Style="{DynamicResource NagiGameArtVeilStyle}" OpacityMask="{DynamicResource NagiUpperGameArtVeilMask}"
@@ -941,6 +942,10 @@
                             <Setter TargetName="GamePageAboutVeil" Property="DataContext" Value="{Binding DataContext.Artwork, ElementName=NagiGamePage}" />
                             <Setter TargetName="GamePageBase" Property="Tag" Value="Palette" />
                         </DataTrigger>
+                        <Trigger SourceName="NagiGamePageTrailerPreview" Property="Opacity" Value="1">
+                            <Setter TargetName="GamePageArtVeil" Property="DataContext" Value="Preview" />
+                            <Setter TargetName="GamePageAboutVeil" Property="DataContext" Value="Preview" />
+                        </Trigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding DataContext.UsesNativeArtwork, ElementName=NagiGamePage}" Value="False" />

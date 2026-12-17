@@ -400,6 +400,8 @@
     <sys:String x:Key="NagiCoreTextMultipleDevicesConnected">Multiple devices connected</sys:String>
     <sys:String x:Key="NagiCoreTextMusic">Music</sys:String>
     <sys:String x:Key="NagiCoreTextMute">Mute</sys:String>
+    <sys:String x:Key="NagiCoreTextMuteTrailer">Mute trailer</sys:String>
+    <sys:String x:Key="NagiCoreTextUnmuteTrailer">Unmute trailer</sys:String>
     <sys:String x:Key="NagiCoreTextMuted">Muted</sys:String>
     <sys:String x:Key="NagiCoreTextMuted0">Muted · {0}</sys:String>
     <sys:String x:Key="NagiCoreTextNagiCouldNotSaveTheVibepolloConnection">Nagi could not save the Vibepollo connection.</sys:String>
@@ -497,6 +499,8 @@
     <sys:String x:Key="NagiCoreTextPause">Pause</sys:String>
     <sys:String x:Key="NagiCoreTextPaused">Paused</sys:String>
     <sys:String x:Key="NagiCoreTextPaused0">Paused · {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviews">Autoplay trailer previews</sys:String>
+    <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviewsDescription">Start a muted preview on the game page when a downloaded trailer is available.</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuide">Pause games on Guide</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuideDescription">Mute the game and freeze it while Nagi is in front. Online games are only muted.</sys:String>
     <sys:String x:Key="NagiCoreTextPC">PC</sys:String>
