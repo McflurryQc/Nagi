@@ -4,6 +4,14 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <sys:String x:Key="NagiSayAchievements">Achievements</sys:String>
     <sys:String x:Key="NagiSayBack">Back</sys:String>
+    <sys:String x:Key="NagiSaySoundPackBrowserTitle">Sound packs</sys:String>
+    <sys:String x:Key="NagiSaySoundPackCatalog">Catalog</sys:String>
+    <sys:String x:Key="NagiSaySoundPackInstalled">Installed</sys:String>
+    <sys:String x:Key="NagiSaySoundPackRemove">Remove pack</sys:String>
+    <sys:String x:Key="NagiSaySoundPackClearSearch">Clear search</sys:String>
+    <sys:String x:Key="NagiSaySoundPackRetry">Retry</sys:String>
+    <sys:String x:Key="NagiSaySoundPackPreviousPage">Previous page</sys:String>
+    <sys:String x:Key="NagiSaySoundPackNextPage">Next page</sys:String>
     <sys:String x:Key="NagiSayChooseAvatar">Choose an avatar</sys:String>
     <sys:String x:Key="NagiSayDetails">Details</sys:String>
     <sys:String x:Key="NagiSayGameSettings">Game settings</sys:String>

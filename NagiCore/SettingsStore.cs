@@ -103,6 +103,8 @@ namespace Nagi.Core
             settings.Wallpaper = wallpaper;
         });
 
+        internal bool SaveSoundPack(string id) => SaveProfileSettings(settings => settings.SoundPack = id);
+
         internal bool SaveFirstRunPreferences(NagiSettings draft) => SaveProfileSettings(settings =>
         {
             settings.FullScreenGameArt = draft.FullScreenGameArt;
@@ -191,6 +193,7 @@ namespace Nagi.Core
         {
             settings.Corners = Math.Max(NagiSettings.MinCorners, Math.Min(NagiSettings.MaxCorners, settings.Corners));
             settings.GameMusicVolume = Math.Max(0, Math.Min(100, settings.GameMusicVolume));
+            settings.SoundPack = DeckThemesAudio.SelectionId(settings.SoundPack);
             settings.Palette = string.IsNullOrWhiteSpace(settings.Palette) ? Palette.DefaultId : settings.Palette.Trim();
             settings.Accent = settings.Accent?.Trim() ?? "";
             settings.Wallpaper = settings.Wallpaper ?? "";

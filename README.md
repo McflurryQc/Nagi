@@ -56,6 +56,17 @@ Nagi is available in English and French.
 ## Optional integrations
 
 <details>
+<summary>Sound packs</summary>
+
+Open **Nagi settings → Sound → Browse sound packs** to search or sort DeckThemes packs. Press **X** to preview the highlighted pack and **A** to install and use it. PS4, PS5, Switch, Switch 2, Xbox 360, and Xbox One are featured on the first page.
+
+Downloaded packs appear under **Installed** in the dialog and in **Sound pack**. They work offline, and each profile remembers its selection. Nagi is included with the theme and supplies any missing cues.
+
+To delete a download, highlight it under **Installed**, press **Y**, and confirm **Remove**. Profiles using that pack fall back to Nagi until the pack is installed again or a different sound pack is selected.
+
+</details>
+
+<details>
 <summary>Store price comparisons</summary>
 
 Add your **GG.deals key** and **IsThereAnyDeal key** in **Nagi settings → Store**. If a key is missing or rejected, the corresponding price check or shop list uses CheapShark in US dollars. Steam prices use your selected Store currency. [Get a GG.deals API key](https://gg.deals/api/) · [Get an IsThereAnyDeal API key](https://isthereanydeal.com/apps/)

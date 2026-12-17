@@ -86,6 +86,7 @@ namespace Nagi.Core
         private int groupIndex;
         private int rowIndex;
         private bool inRows;
+        private SoundBoard sounds;
 
         public SettingsScreen(LiveState live, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version,
             Func<NagiSettings, KeySource> keys = null, Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null,
@@ -145,6 +146,26 @@ namespace Nagi.Core
 
         public SettingRow Row(string label) => nagi.Groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.LabelKey == label);
 
+        internal void UseSoundPacks(SoundBoard soundBoard, Action openBrowser)
+        {
+            sounds = soundBoard;
+            Row("NagiCoreTextBrowseSoundPacks").Open = openBrowser;
+        }
+
+        internal void RestoreSoundBrowserFocus()
+        {
+            if (IsOpen) ShowFocus(animateCategory: false);
+        }
+
+        internal void RefreshSoundPacks()
+        {
+            if (sounds == null) return;
+            sounds.RefreshPacks();
+            var row = Row("NagiCoreTextSoundPack");
+            row.SetOptions(sounds.Packs.Available.Select(SettingsCatalog.SoundPackOption).ToArray());
+            Refresh(row);
+        }
+
         // After an entry row's outcome, so its hints and value show the new state.
         public void Refresh(SettingRow row)
         {
@@ -157,8 +178,8 @@ namespace Nagi.Core
             get
             {
                 if (!inRows) return HintPlace.SettingsGroups;
-                if (CurrentRow.IsAction) return HintPlace.SettingsOpen;
                 if (CurrentRow.IsInfo || !CurrentRow.IsEnabled) return HintPlace.SettingsInfo;
+                if (CurrentRow.IsAction) return HintPlace.SettingsOpen;
                 if (CurrentRow.IsLink) return HintPlace.SettingsLink;
                 if (CurrentRow.IsEntry) return HintPlace.SettingsEntry;
                 return CurrentRow.IsSwitch ? HintPlace.SettingsSwitch : HintPlace.SettingsValue;
@@ -263,7 +284,12 @@ namespace Nagi.Core
             return true;
         }
 
-        public void Open() => Open(nagi, store);
+        public void Open()
+        {
+            if (host == null || IsOpen) return;
+            RefreshSoundPacks();
+            Open(nagi, store);
+        }
 
         internal void OpenPlaynite()
         {
@@ -396,6 +422,7 @@ namespace Nagi.Core
 
         private void ActivateRow()
         {
+            if (!CurrentRow.IsEnabled) return;
             if (CurrentRow.OpensThemes) ThemesRequested?.Invoke();
             else if (CurrentRow.IsLink) OpenLink(CurrentRow);
             else if (CurrentRow.IsEntry || CurrentRow.IsAction) CurrentRow.Open?.Invoke();

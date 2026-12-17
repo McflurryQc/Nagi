@@ -9,6 +9,199 @@
 
     <pcon:StringToUpperCaseConverter x:Key="NagiCaptionCaps" xmlns:pcon="clr-namespace:Playnite.Converters;assembly=Playnite" />
 
+    <Style x:Key="NagiSoundPackItemStyle" TargetType="ListBoxItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+        <Setter Property="AutomationProperties.ItemStatus" Value="{Binding Status}" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="Margin" Value="5,4,9,4" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid>
+                        <Border x:Name="Surface" Background="{DynamicResource NagiGlassBrush}"
+                                BorderBrush="Transparent" BorderThickness="2"
+                                CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="{TemplateBinding Padding}"
+                                Height="56" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                        <Border x:Name="Ring" Margin="-4" BorderThickness="3" CornerRadius="{DynamicResource NagiCornerRadiusInner}"
+                                BorderBrush="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" IsHitTestVisible="False" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Surface" Property="Background">
+                                <Setter.Value>
+                                    <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.07" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <!-- Like the current settings category: a soft fill, so only real focus draws a ring. -->
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Surface" Property="Background">
+                                <Setter.Value>
+                                    <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.12" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                            <Setter Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <DataTemplate x:Key="NagiSoundPackBrowserTemplate">
+        <Grid KeyboardNavigation.DirectionalNavigation="Contained" KeyboardNavigation.TabNavigation="Cycle">
+            <Border x:Name="NagiSoundPackShade" Background="{DynamicResource NagiScrimSoftBrush}" />
+            <Viewbox Stretch="Uniform">
+                <Grid Width="1920" Height="1080">
+                    <Border x:Name="NagiSoundPackDialog" Tag="NagiModalGlass"
+                            Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}"
+                            Width="1260" Height="720" Padding="30,24,30,20"
+                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Grid TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="{DynamicResource NagiSaySoundPackBrowserTitle}"
+                                       FontSize="34" FontWeight="SemiBold" Margin="4,0,0,14" />
+                            <DockPanel Grid.Row="1" LastChildFill="False" Margin="0,0,0,18">
+                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                    <Button Content="{DynamicResource NagiSaySoundPackCatalog}" Command="{Binding Browse}"
+                                            Style="{DynamicResource NagiImagePickerButtonStyle}" IsEnabled="{Binding CanShowInstalled}"
+                                            x:Name="NagiSoundPackCatalog" />
+                                    <Button Content="{DynamicResource NagiSaySoundPackInstalled}" Command="{Binding Installed}"
+                                            Style="{DynamicResource NagiImagePickerButtonStyle}" IsEnabled="{Binding CanShowInstalled}"
+                                            x:Name="NagiSoundPackInstalled" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Visibility="{Binding CatalogVisibility}">
+                                    <Button Command="{Binding Search}" Style="{DynamicResource NagiImagePickerButtonStyle}"
+                                            IsEnabled="{Binding CanBrowse}" MaxWidth="365" x:Name="NagiSoundPackSearch">
+                                        <TextBlock Text="{Binding SearchText}" TextTrimming="CharacterEllipsis" />
+                                    </Button>
+                                    <Button Content="{DynamicResource NagiSaySoundPackClearSearch}" Command="{Binding Clear}"
+                                            Style="{DynamicResource NagiImagePickerButtonStyle}" IsEnabled="{Binding CanBrowse}"
+                                            Visibility="{Binding ClearVisibility}" />
+                                    <Button Content="{Binding SortText}" Command="{Binding Sort}"
+                                            Style="{DynamicResource NagiImagePickerButtonStyle}" IsEnabled="{Binding CanBrowse}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Grid Grid.Row="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.35*" />
+                                    <ColumnDefinition Width="1*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Margin="0,0,14,0">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <ListBox x:Name="NagiSoundPackResults" ItemsSource="{Binding Items}" Background="Transparent"
+                                             BorderThickness="0" ItemContainerStyle="{StaticResource NagiSoundPackItemStyle}"
+                                             FocusVisualStyle="{x:Null}" IsTabStop="False" VirtualizingPanel.IsVirtualizing="False"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                               FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="17"
+                                                               VerticalAlignment="Center" Margin="14,0,0,0" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,8,0,0"
+                                                Visibility="{Binding PagingVisibility}">
+                                        <Button x:Name="NagiSoundPackPrevious" Content="{DynamicResource NagiSaySoundPackPreviousPage}" Command="{Binding Previous}"
+                                                Style="{DynamicResource NagiImagePickerButtonStyle}" IsEnabled="{Binding CanBrowse}"
+                                                Visibility="{Binding PreviousVisibility}" />
+                                        <TextBlock Text="{Binding PageText}" FontSize="18" Margin="9,0" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                        <Button x:Name="NagiSoundPackNext" Content="{DynamicResource NagiSaySoundPackNextPage}" Command="{Binding Next}"
+                                                Style="{DynamicResource NagiImagePickerButtonStyle}" IsEnabled="{Binding CanBrowse}"
+                                                Visibility="{Binding NextVisibility}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Border Grid.Column="1" Margin="4,3,0,0" Padding="24"
+                                        Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadiusInner}"
+                                        Visibility="{Binding DetailsVisibility}">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Bottom">
+                                            <TextBlock Text="{Binding Feedback}" FontSize="18" TextWrapping="Wrap" Margin="3,0,3,10"
+                                                       Foreground="{DynamicResource NagiMutedInkBrush}"
+                                                       Visibility="{Binding FeedbackVisibility}" />
+                                            <ProgressBar IsIndeterminate="True" Height="5" Margin="3,0,3,14"
+                                                         Foreground="{DynamicResource NagiAccentBrush}" Background="{DynamicResource NagiGlassBrush}"
+                                                         Visibility="{Binding ProgressVisibility}" />
+                                            <WrapPanel>
+                                                <Button x:Name="NagiSoundPackUse" Content="{Binding UseText}" Command="{Binding Use}" IsEnabled="{Binding CanUse}"
+                                                        Visibility="{Binding UseVisibility}" Style="{DynamicResource NagiImagePickerButtonStyle}" />
+                                                <Button x:Name="NagiSoundPackPreview" Content="{Binding PreviewText}" Command="{Binding Preview}" IsEnabled="{Binding CanPreview}"
+                                                        Style="{DynamicResource NagiImagePickerButtonStyle}" />
+                                                <Button Content="{DynamicResource NagiSaySoundPackRemove}" Command="{Binding Remove}"
+                                                        Visibility="{Binding RemoveVisibility}" Style="{DynamicResource NagiImagePickerButtonStyle}" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding DetailStatus}" FontSize="19" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource NagiAccentBrush}" />
+                                            <TextBlock Text="{Binding DetailName}" FontSize="32" FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="126" Margin="0,12,0,5" />
+                                            <TextBlock Text="{Binding DetailAuthor}" FontSize="20" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <StackPanel Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                            MaxWidth="620" Visibility="{Binding CatalogStatusVisibility}">
+                                    <TextBlock Text="{Binding CatalogStatus}" TextWrapping="Wrap" FontSize="21" TextAlignment="Center"
+                                               Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                    <Button x:Name="NagiSoundPackRetry" Content="{DynamicResource NagiSaySoundPackRetry}"
+                                            Command="{Binding RetryCatalog}" Style="{DynamicResource NagiImagePickerButtonStyle}"
+                                            Visibility="{Binding RetryVisibility}" HorizontalAlignment="Center" Margin="0,16,0,0" />
+                                </StackPanel>
+                            </Grid>
+                            <Border Grid.Row="3" Margin="0,16,0,0" Padding="0,10,0,0" BorderThickness="0,1,0,0"
+                                    BorderBrush="{DynamicResource NagiGlassBorderBrush}">
+                                <DockPanel>
+                                    <Button x:Name="NagiSoundPackClose" Content="{Binding CloseText}" Command="{Binding CloseOrCancel}" DockPanel.Dock="Right"
+                                            Style="{DynamicResource NagiImagePickerButtonStyle}" />
+                                    <ItemsControl ItemsSource="{Binding Prompts}" ItemsPanel="{DynamicResource NagiHintsPanel}"
+                                                  ItemTemplate="{DynamicResource NagiHintTemplate}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Viewbox>
+        </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsInstalled}" Value="False">
+                <Setter TargetName="NagiSoundPackCatalog" Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsInstalled}" Value="True">
+                <Setter TargetName="NagiSoundPackInstalled" Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
     <Style x:Key="NagiOverviewSummaryStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
         <Setter Property="FontSize" Value="{DynamicResource NagiTextBody}" />
@@ -5375,6 +5568,9 @@
                                         ContentTemplate="{DynamicResource NagiTrailerTemplate}" />
 
                         <Grid x:Name="NagiGameImagePickerHost" Panel.ZIndex="70" Background="Transparent" Visibility="Collapsed" />
+                        <ContentControl x:Name="NagiSoundPackBrowserHost" Panel.ZIndex="70" Focusable="False"
+                                        Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                        ContentTemplate="{StaticResource NagiSoundPackBrowserTemplate}" />
 
                         <!-- Pop-ups never take focus: Nagi Core shows them here, and only a card that names its own button takes that button. -->
                         <Grid Panel.ZIndex="50" Margin="{DynamicResource NagiScreenMargin}" IsHitTestVisible="False">

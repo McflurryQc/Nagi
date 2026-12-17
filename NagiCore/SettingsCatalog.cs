@@ -66,7 +66,7 @@ namespace Nagi.Core
         private bool external;
         private object openingValue;
         internal Func<bool> Visible { get; set; }
-        private Func<NagiSettings, bool> enabledWhen;
+        internal Func<NagiSettings, bool> EnabledWhen { get; set; }
         public bool RestartNeeded { get; private set; }
         public bool ShowRestartNote => RestartNeeded && IsChanged;
         public string RestartNote => Words.Say("NagiCoreTextAppliesAfterPlayniteRestarts");
@@ -74,7 +74,7 @@ namespace Nagi.Core
         public static SettingRow Switch(string label, string description, Func<NagiSettings, bool> get, Action<NagiSettings, bool> set,
             Func<NagiSettings, bool> enabledWhen = null) =>
             new SettingRow(label, description, RowKind.Switch, s => get((NagiSettings)s), (s, v) => set((NagiSettings)s, (bool)v))
-            { enabledWhen = enabledWhen };
+            { EnabledWhen = enabledWhen };
 
         public static SettingRow Choice<T>(string label, string description, Func<NagiSettings, T> get, Action<NagiSettings, T> set,
             params SettingOption[] options) =>
@@ -156,6 +156,8 @@ namespace Nagi.Core
 
         public IReadOnlyList<SettingOption> Options { get; private set; } = new SettingOption[0];
 
+        internal void SetOptions(IReadOnlyList<SettingOption> options) => Options = options;
+
         public int Min { get; private set; }
 
         public int Max { get; private set; }
@@ -227,7 +229,7 @@ namespace Nagi.Core
             var now = get(settings);
             var changedValue = !Equals(now, value);
             value = now;
-            IsEnabled = enabledWhen?.Invoke((NagiSettings)settings) ?? true;
+            IsEnabled = EnabledWhen?.Invoke((NagiSettings)settings) ?? true;
             IsChanged = !IsInfo && !IsAction && (isSet?.Invoke((NagiSettings)settings) ?? !Equals(now, DefaultValue));
             Notify(nameof(ShowRestartNote));
             ValueText = TextOf(now);
@@ -291,7 +293,7 @@ namespace Nagi.Core
 
         public void Write(object settings, object newValue)
         {
-            if (enabledWhen?.Invoke((NagiSettings)settings) != false) set(settings, newValue);
+            if (EnabledWhen?.Invoke((NagiSettings)settings) != false) set(settings, newValue);
         }
 
         private int IndexOfValue()
@@ -515,8 +517,10 @@ namespace Nagi.Core
                         new SettingOption(ButtonStyle.PlayStation, "NagiCoreTextPlayStation"),
                         new SettingOption(ButtonStyle.Nintendo, "NagiCoreTextNintendo"))),
                 new SettingsGroup("NagiCoreTextSound",
-                    SettingRow.Switch("NagiCoreTextInterfaceSounds", "NagiCoreTextInterfaceSoundsDescription", s => s.InterfaceSounds, (s, v) => s.InterfaceSounds = v),
                     SettingRow.Switch("NagiCoreTextStartUpSound", "NagiCoreTextStartUpSoundDescription", s => s.StartupSound, (s, v) => s.StartupSound = v),
+                    SettingRow.Switch("NagiCoreTextInterfaceSounds", "NagiCoreTextInterfaceSoundsDescription", s => s.InterfaceSounds, (s, v) => s.InterfaceSounds = v),
+                    SoundPackChoice(),
+                    BrowseSoundPacks(),
                     SettingRow.Switch("NagiCoreTextGameMusic", "NagiCoreTextGameMusicDescription", s => s.GameMusic, (s, v) => s.GameMusic = v),
                     SettingRow.Switch("NagiCoreTextGameMusicOnHome", "NagiCoreTextGameMusicOnHomeDescription",
                         s => s.GameMusicOnHome, (s, v) => s.GameMusicOnHome = v, enabledWhen: s => s.GameMusic),
@@ -557,6 +561,33 @@ namespace Nagi.Core
 
         // The region's own country is saved empty, so the Store keeps following Windows' region if it changes.
         private static string RegionCountry() => StoreCurrencies.For("", StoreCurrencies.WindowsRegion()).Country;
+
+        private static SettingRow BrowseSoundPacks()
+        {
+            var row = SettingRow.Command("NagiCoreTextBrowseSoundPacks", "NagiCoreTextBrowseSoundPacksDescription", () => "");
+            row.EnabledWhen = s => s.InterfaceSounds;
+            return row;
+        }
+
+        internal static SettingRow SoundPackChoice()
+        {
+            var row = SettingRow.Choice("NagiCoreTextSoundPack", "NagiCoreTextSoundPackDescription",
+                s => s.SoundPack, (s, v) => s.SoundPack = v, SoundPackOption(null));
+            row.EnabledWhen = s => s.InterfaceSounds;
+            row.UnlistedLabel = _ => Words.Say("NagiCoreTextSoundPackUnavailable");
+            return row;
+        }
+
+        internal static SettingOption SoundPackOption(SoundPacks.Pack pack)
+        {
+            if (pack == null || pack.Id == SoundPacks.DefaultId) return new SettingOption(SoundPacks.DefaultId, "NagiCoreTextSoundPackNagi");
+            if (pack.Bundled)
+            {
+                var key = "NagiCoreTextSoundPack" + pack.Name;
+                if (Words.English(key) != key) return new SettingOption(pack.Id, key);
+            }
+            return new SettingOption(pack.Id, pack.Name, () => pack.Name);
+        }
 
         public static readonly SettingOption[] CurrencyOptions = StoreCurrencies.All.Select(c => new SettingOption(c.Country, c.CountryName, () => c.Label)).ToArray();
 

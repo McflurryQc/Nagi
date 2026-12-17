@@ -27,6 +27,31 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SoundPacksArePerProfileAndMissingChoicesAreKept()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"InterfaceSounds\":false}");
+            var shared = Path.Combine(folder, "shared.json");
+            var otherProfile = Path.Combine(folder, "other.json");
+            var store = new SettingsStore(FilePath, sharedPath: shared);
+            store.Load();
+            Assert.Equal(SoundPacks.DefaultId, store.Current.SoundPack);
+
+            store.Update(settings => { settings.SoundPack = "custom:Absent"; settings.CheckForUpdates = false; });
+            Assert.DoesNotContain(nameof(NagiSettings.SoundPack), File.ReadAllText(shared));
+            store.SwitchTo(otherProfile);
+            Assert.Equal(SoundPacks.DefaultId, store.Current.SoundPack);
+            store.Update(settings => settings.SoundPack = "custom:Other");
+
+            var restarted = new SettingsStore(FilePath, sharedPath: shared);
+            restarted.Load();
+            Assert.Equal("custom:absent", restarted.Current.SoundPack);
+            Assert.False(restarted.Current.InterfaceSounds);
+            restarted.SwitchTo(otherProfile);
+            Assert.Equal("custom:other", restarted.Current.SoundPack);
+        }
+
+        [Fact]
         public void WallpaperChoicesFollowTheProfileAndOlderFilesUseDefaults()
         {
             Directory.CreateDirectory(folder);
