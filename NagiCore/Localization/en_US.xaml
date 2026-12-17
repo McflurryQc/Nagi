@@ -867,4 +867,25 @@
     <sys:String x:Key="NagiCoreTextRequiredAddonStatusMissing">Missing</sys:String>
     <sys:String x:Key="NagiCoreTextRequiredAddonStatusDisabled">Disabled</sys:String>
     <sys:String x:Key="NagiCoreTextRequiredAddonStatusNotLoaded">Couldn’t load</sys:String>
+    <sys:String x:Key="NagiCoreTextCheck">Check</sys:String>
+    <sys:String x:Key="NagiCoreTextCheckForUpdates">Check for updates</sys:String>
+    <sys:String x:Key="NagiCoreTextCheckForUpdatesDescription">Ask GitHub now whether a newer Nagi is out.</sys:String>
+    <sys:String x:Key="NagiCoreTextCheckForUpdatesAutomatically">Check for updates automatically</sys:String>
+    <sys:String x:Key="NagiCoreTextCheckForUpdatesAutomaticallyDescription">Once a day, look for a newer Nagi on GitHub and offer to install it. Shared by every profile.</sys:String>
+    <sys:String x:Key="NagiCoreTextCheckingForUpdates">Checking…</sys:String>
+    <sys:String x:Key="NagiCoreTextUpToDate">Up to date</sys:String>
+    <sys:String x:Key="NagiCoreTextVersion0Available">Version {0} available</sys:String>
+    <sys:String x:Key="NagiCoreTextVersion0InstallsAtRestart">Version {0} installs at restart</sys:String>
+    <sys:String x:Key="NagiCoreTextCouldntCheckForUpdates">Couldn’t check for updates</sys:String>
+    <sys:String x:Key="NagiCoreTextUpdateAvailable">Update available</sys:String>
+    <sys:String x:Key="NagiCoreTextNagi0IsAvailableYouHave1">Nagi {0} is available. You have {1}.</sys:String>
+    <sys:String x:Key="NagiCoreTextLater">Later</sys:String>
+    <sys:String x:Key="NagiCoreTextUpdateNow">Update now</sys:String>
+    <sys:String x:Key="NagiCoreTextDownloadingNagi0">Downloading Nagi {0}…</sys:String>
+    <sys:String x:Key="NagiCoreTextUpdateReady">Update ready</sys:String>
+    <sys:String x:Key="NagiCoreTextNagi0InstallsWhenPlayniteRestarts">Nagi {0} is downloaded. Playnite installs it when it restarts.</sys:String>
+    <sys:String x:Key="NagiCoreTextCouldntUpdateNagi">Couldn’t update Nagi</sys:String>
+    <sys:String x:Key="NagiCoreTextNagiCouldntDownloadOrInstallTheUpdate">Nagi couldn’t download or install the update. You can download it from the release page.</sys:String>
+    <sys:String x:Key="NagiCoreTextOpenReleasePage">Open release page</sys:String>
+    <sys:String x:Key="NagiCoreTextNagi0IsAvailableSelectToUpdate">Nagi {0} is available. Select this to see what’s new and update.</sys:String>
 </ResourceDictionary>

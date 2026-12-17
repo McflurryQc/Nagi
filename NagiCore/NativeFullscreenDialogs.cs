@@ -101,6 +101,7 @@ namespace Nagi.Core
                     {
                         SafeConfirmation.Attach(window, open => modalHints(HintPlace.Confirmation, open));
                         RaiseHints(window);
+                        GlassMessageBox(window, glass);
                     }
                     else ShowModalHints(window, ModalPlace(type.Name, gameMenuPending()), modalHints);
 
@@ -143,6 +144,20 @@ namespace Nagi.Core
                 }));
             EventManager.RegisterClassHandler(typeof(CheckBox), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler(OnCheckBoxLoaded));
+        }
+
+        // The theme's MessageBoxBorder is the solid fallback; with glass on, the card shows the blurred art like Nagi's own
+        // dialogs.
+        private static void GlassMessageBox(Window window, GlassSurfaces glass)
+        {
+            var style = window.TryFindResource("MessageBoxBorder") as Style;
+            var card = style == null ? null : VisualTree.Descendants(window).OfType<Border>().FirstOrDefault(border => ReferenceEquals(border.Style, style));
+            if (card == null)
+            {
+                NagiLog.Info("Dialogs: the message box has no MessageBoxBorder card");
+                return;
+            }
+            glass.TrackModalSurface(card);
         }
 
         private static void StyleKeyboard(Window window, Border keysPanel, GlassSurfaces glass)

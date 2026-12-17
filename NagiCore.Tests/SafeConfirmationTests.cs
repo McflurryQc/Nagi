@@ -51,6 +51,25 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void ABoxOpenedFromNagiSettingsShowsItsOwnButtons()
+        {
+            var resources = new ResourceDictionary();
+            var bar = new HintBar(resources, new LiveState());
+            bar.Show(HintPlace.HomeShelf, false, "NagiCoreTextPlay");
+            bar.ShowSettings(HintPlace.SettingsOpen, false, "NagiCoreTextCheck");
+            var footer = Assert.IsType<HintList>(resources["NagiHints"]);
+
+            bar.ShowModal(HintPlace.Confirmation, true);
+            Assert.Equal(new[] { "NagiCoreTextSelect", "NagiCoreTextCancel" }, footer.OfType<Hint>().Select(hint => hint.LabelKey));
+            Assert.Equal(new[] { "NagiCoreTextSelect", "NagiCoreTextCancel" },
+                Assert.IsType<HintList>(resources["NagiSettingsHints"]).OfType<Hint>().Select(hint => hint.LabelKey));
+
+            bar.ShowModal(HintPlace.Confirmation, false);
+            Assert.Equal(new[] { "NagiCoreTextCheck", "NagiCoreTextBack" },
+                Assert.IsType<HintList>(resources["NagiSettingsHints"]).OfType<Hint>().Select(hint => hint.LabelKey));
+        }
+
+        [Fact]
         public void PlaynitesOwnPromptsStayHiddenUnderAConfirmation()
         {
             var live = new LiveState();
