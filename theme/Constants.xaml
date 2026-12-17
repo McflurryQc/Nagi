@@ -532,6 +532,10 @@
     <Thickness x:Key="NagiHeadingToContentSpacing">0,0,0,16</Thickness>
     <Thickness x:Key="NagiSectionSpacing">0,0,0,32</Thickness>
     <Thickness x:Key="NagiMetadataSpacing">0,8,0,0</Thickness>
+    <!-- The rhythm under a game's title on Home and the game page: title, history line, chips, actions. -->
+    <Thickness x:Key="NagiHeroTitleSpacing">0,24,0,0</Thickness>
+    <Thickness x:Key="NagiHeroFactsSpacing">0,16,0,0</Thickness>
+    <Thickness x:Key="NagiHeroActionsSpacing">0,32,0,0</Thickness>
     <sys:Double x:Key="NagiDenseRowHeight">64</sys:Double>
     <Thickness x:Key="NagiDenseRowPadding">16,0</Thickness>
 
