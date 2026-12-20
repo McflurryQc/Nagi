@@ -88,6 +88,56 @@ namespace Nagi.Core.Tests
             });
         }
 
+        [Theory]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        public void FirstProfileStartsInPerformanceModeOnALowEndPc(bool lowEnd, bool performance)
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var store = new SettingsStore(Path.Combine(folder, "settings.json"));
+                NagiSettings saved = null;
+                var wizard = new WizardPreferences(new LiveState(), store, settings =>
+                {
+                    saved = settings;
+                    return true;
+                }, () => lowEnd);
+                var host = new ContentControl { Name = "NagiWizardPreferencesHost", Focusable = true };
+                var window = new Window { Content = host, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+                try
+                {
+                    window.Show();
+                    await Dispatcher.Yield(DispatcherPriority.Loaded);
+                    wizard.Attach(window);
+
+                    Assert.True(wizard.Open());
+                    var model = Assert.IsType<WizardPreferencesModel>(host.Content);
+                    Assert.Equal(lowEnd, model.Note != null);
+                    foreach (var row in model.Rows)
+                        wizard.Handle(new NagiInput(PadButton.Down, NagiAction.MoveDown, InputKind.Press, InputSource.Controller));
+                    wizard.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+                    Assert.Equal(performance, saved.PerformanceMode);
+
+                    // Another profile's draft is its own: the PC check never changes it.
+                    var other = new NagiSettings();
+                    Assert.True(wizard.Open(other));
+                    Assert.Null(Assert.IsType<WizardPreferencesModel>(host.Content).Note);
+                    Assert.False(other.PerformanceMode);
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        [Theory]
+        [InlineData(2, false, false)]
+        [InlineData(1, false, true)]
+        [InlineData(0, false, true)]
+        [InlineData(2, true, true)]
+        public void LowEndPcDrawsWithoutFullAcceleration(int tier, bool software, bool lowEnd)
+        {
+            Assert.Equal(lowEnd, LowEndPc.Detected(tier, software));
+        }
+
         [Fact]
         public void SteamAvatarStaysWithItsProfileAndRequiresTheSameLinkedAccount()
         {

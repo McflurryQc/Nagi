@@ -487,19 +487,14 @@
                     <Grid.RenderTransform>
                         <ScaleTransform ScaleX="1" ScaleY="1" />
                     </Grid.RenderTransform>
-                    <!-- FadeImage's own blur did not take effect on a bound source, so the cover fallback is blurred here. -->
-                    <FadeImage Source="{Binding Art}" Tag="{DynamicResource NagiWallpaper}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    <!-- A cover shown here (no background art, no wallpaper) comes from Nagi Core already blurred. -->
+                    <FadeImage Source="{Binding ArtPicture}" Tag="{DynamicResource NagiWallpaper}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"
                                Width="{Binding ActualWidth, ElementName=NagiArtFrame}" Height="{Binding ActualHeight, ElementName=NagiArtFrame}">
                         <FadeImage.Style>
                             <Style TargetType="FadeImage">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding ArtIsCover}" Value="True">
                                         <Setter Property="Visibility" Value="Collapsed" />
-                                        <Setter Property="Effect">
-                                            <Setter.Value>
-                                                <BlurEffect Radius="60" KernelType="Gaussian" RenderingBias="Performance" />
-                                            </Setter.Value>
-                                        </Setter>
                                     </DataTrigger>
                                     <Trigger Property="Tag" Value="{x:Null}">
                                         <Setter Property="Visibility" Value="Visible" />
@@ -2115,6 +2110,7 @@
                         <TextBlock Text="{DynamicResource NagiSayWizardPreferencesTitle}" Style="{DynamicResource NagiHeadingText}" />
                         <TextBlock Text="{DynamicResource NagiSayWizardPreferencesHelp}" Style="{DynamicResource NagiBodyText}"
                                    Foreground="{DynamicResource NagiMutedInkBrush}" TextWrapping="Wrap" Margin="0,8,0,24" />
+                        <TextBlock x:Name="Note" Text="{Binding Note}" Style="{DynamicResource NagiBodyText}" TextWrapping="Wrap" Margin="0,-12,0,20" />
                         <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -2165,6 +2161,9 @@
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Problem}" Value="{x:Null}">
                 <Setter TargetName="Problem" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Note}" Value="{x:Null}">
+                <Setter TargetName="Note" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
@@ -2751,10 +2750,7 @@
                 <TextBlock x:Name="NagiHomeTitle" Text="{Binding Name}"
                            Style="{DynamicResource NagiDisplayText}" Foreground="{DynamicResource NagiGameArtInkBrush}"
                            TextWrapping="Wrap" TextTrimming="WordEllipsis" LineHeight="90" ToolTip="{Binding Name}"
-                           LineStackingStrategy="BlockLineHeight" MaxHeight="180" VerticalAlignment="Bottom">
-                    <TextBlock.Effect>
-                        <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
-                    </TextBlock.Effect>
+                           LineStackingStrategy="BlockLineHeight" MaxHeight="180" VerticalAlignment="Bottom" Effect="{DynamicResource NagiTitleShadow}">
                 </TextBlock>
                 <Image x:Name="NagiHomeLogo" Style="{DynamicResource NagiGameLogoStyle}" Source="{Binding Logo}" Visibility="Collapsed" HorizontalAlignment="Left"
                        Width="{Binding LogoWidth}" Height="{Binding LogoHeight}" VerticalAlignment="Bottom" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
@@ -3031,10 +3027,7 @@
                            Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom" RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock x:Name="BandName" Text="{Binding Info.Name}"
                                Style="{DynamicResource NagiTitleText}" Foreground="{DynamicResource NagiGameArtInkBrush}" TextTrimming="WordEllipsis"
-                               VerticalAlignment="Bottom" ToolTip="{Binding Info.Name}">
-                        <TextBlock.Effect>
-                            <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="24" ShadowDepth="0" Opacity="0.7" />
-                        </TextBlock.Effect>
+                               VerticalAlignment="Bottom" ToolTip="{Binding Info.Name}" Effect="{DynamicResource NagiBandTitleShadow}">
                     </TextBlock>
                 </Grid>
                 <StackPanel x:Name="NagiInfoFacts" Margin="{DynamicResource NagiMetadataSpacing}"
@@ -4266,10 +4259,7 @@
                             <Image x:Name="PageLogo" Style="{DynamicResource NagiGameLogoStyle}" Source="{Binding Logo}" MaxWidth="640" MaxHeight="140" Stretch="Uniform" HorizontalAlignment="Left"
                                    RenderOptions.BitmapScalingMode="HighQuality" />
                             <TextBlock x:Name="PageName" Text="{Binding Name}" Style="{DynamicResource NagiTitleText}" Foreground="{DynamicResource NagiGameArtInkBrush}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
-                                       LineHeight="70" LineStackingStrategy="BlockLineHeight" MaxHeight="140" Visibility="Collapsed">
-                                <TextBlock.Effect>
-                                    <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
-                                </TextBlock.Effect>
+                                       LineHeight="70" LineStackingStrategy="BlockLineHeight" MaxHeight="140" Visibility="Collapsed" Effect="{DynamicResource NagiTitleShadow}">
                             </TextBlock>
                             <TextBlock x:Name="Facts" Text="{Binding Facts}" Style="{DynamicResource NagiBodyText}" Margin="0,16,0,0"
                                        Foreground="{DynamicResource NagiGameArtMutedInkBrush}" />
@@ -4479,11 +4469,7 @@
                 <Setter TargetName="PageName" Property="Visibility" Value="Visible" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Page.LogoNeedsLightShadow}" Value="True">
-                <Setter TargetName="PageLogo" Property="Effect">
-                    <Setter.Value>
-                        <DropShadowEffect Color="White" BlurRadius="12" ShadowDepth="0" Opacity="0.7" />
-                    </Setter.Value>
-                </Setter>
+                <Setter TargetName="PageLogo" Property="Effect" Value="{DynamicResource NagiGameLogoLightShadow}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Page.Reviews}" Value="{x:Null}">
                 <Setter TargetName="ReviewsChip" Property="Visibility" Value="Collapsed" />

@@ -204,13 +204,18 @@
         <GradientStop Color="#00000000" Offset="1" />
     </LinearGradientBrush>
 
+    <!-- Shadows that keep titles and logos readable over game art. Elements use Nagi*Shadow (without "Effect"): Nagi Core
+         publishes these shadows there, or nothing in Performance mode. -->
+    <DropShadowEffect x:Key="NagiTitleShadowEffect" Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
+    <DropShadowEffect x:Key="NagiBandTitleShadowEffect" Color="{DynamicResource NagiBackgroundColor}" BlurRadius="24" ShadowDepth="0" Opacity="0.7" />
+    <DropShadowEffect x:Key="NagiRunningTitleShadowEffect" Color="{DynamicResource NagiBackgroundColor}" BlurRadius="36" ShadowDepth="0" Opacity="0.6" />
+    <DropShadowEffect x:Key="NagiRunningStatusShadowEffect" Color="{DynamicResource NagiBackgroundColor}" BlurRadius="14" ShadowDepth="0" Opacity="0.95" />
+    <DropShadowEffect x:Key="NagiGameLogoShadowEffect" Color="{DynamicResource NagiGameLogoShadowColor}" BlurRadius="{DynamicResource NagiGameLogoShadowRadius}"
+                      Opacity="{DynamicResource NagiGameLogoShadowOpacity}" ShadowDepth="0" />
+    <DropShadowEffect x:Key="NagiGameLogoLightShadowEffect" Color="White" BlurRadius="12" ShadowDepth="0" Opacity="0.7" />
+
     <Style x:Key="NagiGameLogoStyle" TargetType="Image">
-        <Setter Property="Effect">
-            <Setter.Value>
-                <DropShadowEffect Color="{DynamicResource NagiGameLogoShadowColor}" BlurRadius="{DynamicResource NagiGameLogoShadowRadius}"
-                                  Opacity="{DynamicResource NagiGameLogoShadowOpacity}" ShadowDepth="0" />
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Effect" Value="{DynamicResource NagiGameLogoShadow}" />
     </Style>
     <Color x:Key="NagiGameLogoShadowColor">#141820</Color>
     <sys:Double x:Key="NagiGameLogoShadowRadius">32</sys:Double>

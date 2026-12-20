@@ -100,10 +100,7 @@
                         <StackPanel Tag="{DynamicResource NagiLive}" Grid.Row="1" HorizontalAlignment="Center" Grid.Column="1"
                                     Visibility="{Binding Tag.RunningPlayniteVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}">
                             <TextBlock x:Name="PART_TextStatus" TextWrapping="Wrap" TextAlignment="Center" Style="{DynamicResource NagiHeadingText}"
-                                       Foreground="{DynamicResource NagiInkBrush}">
-                                <TextBlock.Effect>
-                                    <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
-                                </TextBlock.Effect>
+                                       Foreground="{DynamicResource NagiInkBrush}" Effect="{DynamicResource NagiTitleShadow}">
                             </TextBlock>
                             <StackPanel x:Name="PART_PanelActionButtons" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,32,0,0" />
                         </StackPanel>
@@ -129,24 +126,15 @@
                                 <Grid x:Name="NagiRunningTitle" HorizontalAlignment="Center">
                                     <TextBlock x:Name="Title" Text="{Binding Name}" Style="{DynamicResource NagiDisplayText}" TextAlignment="Center"
                                                TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxWidth="1300" MaxHeight="210" LineHeight="100"
-                                               LineStackingStrategy="BlockLineHeight" HorizontalAlignment="Center">
-                                        <TextBlock.Effect>
-                                            <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="36" ShadowDepth="0" Opacity="0.6" />
-                                        </TextBlock.Effect>
+                                               LineStackingStrategy="BlockLineHeight" HorizontalAlignment="Center" Effect="{DynamicResource NagiRunningTitleShadow}">
                                     </TextBlock>
                                     <Image x:Name="Logo" Source="{Binding Logo}" Visibility="Collapsed" HorizontalAlignment="Center"
-                                           MaxWidth="960" MaxHeight="320" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality">
-                                        <Image.Effect>
-                                            <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="36" ShadowDepth="0" Opacity="0.6" />
-                                        </Image.Effect>
+                                           MaxWidth="960" MaxHeight="320" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Effect="{DynamicResource NagiRunningTitleShadow}">
                                     </Image>
                                 </Grid>
                                 <!-- Nagi Core moves the segment while the game starts. -->
                                 <!-- A soft dark glow keeps the small status and progress lines readable over bright art. -->
-                                <StackPanel HorizontalAlignment="Center">
-                                    <StackPanel.Effect>
-                                        <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="14" ShadowDepth="0" Opacity="0.95" />
-                                    </StackPanel.Effect>
+                                <StackPanel HorizontalAlignment="Center" Effect="{DynamicResource NagiRunningStatusShadow}">
                                     <Border x:Name="Progress" Width="200" Height="3" CornerRadius="1.5" Margin="0,40,0,0" ClipToBounds="True"
                                             HorizontalAlignment="Center" Background="#40FFFFFF" Visibility="Collapsed">
                                         <Border x:Name="NagiRunningProgress" Width="80" HorizontalAlignment="Left" CornerRadius="1.5"

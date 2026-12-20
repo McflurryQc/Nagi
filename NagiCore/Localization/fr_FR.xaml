@@ -509,7 +509,8 @@
     <sys:String x:Key="NagiCoreTextPC">PC</sys:String>
     <sys:String x:Key="NagiCoreTextPercent">{0} %</sys:String>
     <sys:String x:Key="NagiCoreTextPerformanceMode">Mode performance</sys:String>
-    <sys:String x:Key="NagiCoreTextPerformanceModeDescription">Utilisez des panneaux pleins au lieu du verre flouté, pour le streaming ou les PC plus anciens.</sys:String>
+    <sys:String x:Key="NagiCoreTextPerformanceModeDescription">Utilisez des panneaux pleins au lieu du verre flouté, sans ombres ni zoom lent, pour le streaming ou les PC plus anciens.</sys:String>
+    <sys:String x:Key="NagiCoreTextPerformanceModeStartsOn">Le mode performance est activé pour ce PC. Vous pouvez le modifier dans Paramètres Nagi &gt; Apparence.</sys:String>
     <sys:String x:Key="NagiCoreTextPeru">Pérou</sys:String>
     <sys:String x:Key="NagiCoreTextPeruvianSol">Sol péruvien</sys:String>
     <sys:String x:Key="NagiCoreTextPgDn">Pg suiv.</sys:String>

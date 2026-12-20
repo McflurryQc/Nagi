@@ -111,6 +111,7 @@ namespace Nagi.Core
             settings.Motion = draft.Motion;
             settings.CoverSize = draft.CoverSize;
             settings.InterfaceSounds = draft.InterfaceSounds;
+            settings.PerformanceMode = draft.PerformanceMode;
         });
 
         private bool SaveProfileSettings(Action<NagiSettings> change)

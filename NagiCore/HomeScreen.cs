@@ -825,10 +825,30 @@ namespace Nagi.Core
             WatchArtImages();
             model.ArtIsCover = wantedArtIsCover;
             model.Art = wantedArt;
+            ShowArtPicture();
             if (!newPicture) return;
             artLoading = true;
             artTimeout.Stop();
             artTimeout.Start();
+        }
+
+        private void ShowArtPicture()
+        {
+            var path = model.Art;
+            var blurred = model.ArtIsCover && path != null ? CoverBackdrop.Cached(path) : null;
+            if (!model.ArtIsCover || path == null || blurred != null)
+            {
+                model.ArtPicture = blurred ?? path;
+                return;
+            }
+
+            _ = BlurCover(path);
+        }
+
+        private async Task BlurCover(string path)
+        {
+            var blurred = await Task.Run(() => CoverBackdrop.For(path));
+            if (model.Art == path && model.ArtIsCover) model.ArtPicture = blurred ?? path;
         }
 
         private void ArtShown()

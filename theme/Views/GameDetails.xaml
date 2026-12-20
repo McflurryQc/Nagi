@@ -234,10 +234,7 @@
                                 <StackPanel x:Name="NagiInfoTitle" DockPanel.Dock="Top">
                                     <TextBlock x:Name="Name" Text="{Binding Info.Name}" Style="{DynamicResource NagiTitleText}" Foreground="{DynamicResource NagiGameArtInkBrush}"
                                                MinHeight="88" MaxHeight="152" Padding="0,8,0,0" LineHeight="72" LineStackingStrategy="BlockLineHeight"
-                                               TextWrapping="Wrap" TextTrimming="WordEllipsis" ToolTip="{Binding Info.Name}">
-                                        <TextBlock.Effect>
-                                            <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
-                                        </TextBlock.Effect>
+                                               TextWrapping="Wrap" TextTrimming="WordEllipsis" ToolTip="{Binding Info.Name}" Effect="{DynamicResource NagiTitleShadow}">
                                     </TextBlock>
                                     <Image x:Name="Logo" Source="{Binding Info.Logo}" Style="{DynamicResource NagiGameLogoStyle}" Visibility="Collapsed" HorizontalAlignment="Left"
                                            MaxWidth="640" Height="88" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />

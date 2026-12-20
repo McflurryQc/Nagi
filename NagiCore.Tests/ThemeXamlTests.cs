@@ -49,6 +49,21 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void ShadowsOverArtComeFromTheResourcesNagiCoreSwitches()
+        {
+            var constants = Keys(File.ReadAllText(Path.Combine(ThemeFolder(), "Constants.xaml")));
+            foreach (var key in ShadowPublisher.Keys) Assert.Contains(key + ShadowPublisher.SourceSuffix, constants);
+
+            foreach (var file in Directory.GetFiles(ThemeFolder(), "*.xaml", SearchOption.AllDirectories))
+            {
+                var xaml = File.ReadAllText(file);
+                Assert.DoesNotMatch(@"<DropShadowEffect(?![^>]*x:Key)[^>]*Nagi(Background|GameLogoShadow)Color", xaml);
+                foreach (Match use in Regex.Matches(xaml, @"\{DynamicResource (Nagi\w*Shadow\w*)\}"))
+                    if (use.Groups[1].Value.EndsWith("Shadow")) Assert.Contains(use.Groups[1].Value, ShadowPublisher.Keys);
+            }
+        }
+
+        [Fact]
         public void ActivityCoverOnlyShowsTheTitleAfterAMissingResult()
         {
             WallpaperTests.OnDispatcher(async () =>
