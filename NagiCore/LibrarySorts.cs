@@ -38,6 +38,10 @@ namespace Nagi.Core
     {
         public static readonly LibrarySort[] All = (LibrarySort[])Enum.GetValues(typeof(LibrarySort));
 
+        // A saved HowLongToBeat order opens as Last played while the add-on is missing; the saved choice is not changed.
+        public static LibrarySort Opening(LibrarySort saved, bool hltbReady) =>
+            saved == LibrarySort.HowLongToBeat && !hltbReady ? LibrarySort.LastPlayed : saved;
+
         public static string Label(LibrarySort sort)
         {
             switch (sort)

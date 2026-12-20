@@ -7,8 +7,9 @@ Description: |
   Nagi (凪) is the calm when the wind drops and the sea goes smooth.
 
   A controller-first fullscreen theme for Playnite. It needs the Nagi Core
-  generic add-on, plus Extra Metadata Loader, HowLongToBeat and GameActivity;
-  Nagi shows a setup card until each one is installed and enabled.
+  generic add-on. Extra Metadata Loader, HowLongToBeat, GameActivity and
+  Playnite Achievements are recommended: Nagi works without them and offers
+  to install them during first-run setup.
 
   Install Nagi Core: playnite://playnite/installaddon/NagiCore_9b9f6bd5-3100-4149-837e-981c786bdd10
 InstallerManifestUrl: https://raw.githubusercontent.com/McflurryQc/Nagi/main/manifests/theme-installer.yaml

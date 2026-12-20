@@ -408,13 +408,43 @@ namespace Nagi.Core
         };
 
         public const string RepositoryUrl = "https://github.com/McflurryQc/Nagi";
+        internal const string CompanionAddonsRow = "NagiCoreTextCompanionAddons";
+        internal const string HowLongToBeatTimesRow = "NagiCoreTextHowLongToBeatTimes";
+        internal const string DefaultSortRow = "NagiCoreTextDefaultSort";
+        internal const string ShowAchievementsRow = "NagiCoreTextShowAchievementsSection";
+        internal const string ShowActivityRow = "NagiCoreTextShowActivitySection";
+
+        // Rows that depend on a missing add-on stay in place but greyed out, saying which add-on they need; their saved
+        // values are kept for when it returns. Default sort also skips HowLongToBeat, and a saved HowLongToBeat order
+        // reads as Last played, which is what Library opens with.
+        internal static void FollowAddons(IEnumerable<SettingsGroup> groups, IReadOnlyCollection<CompanionAddonCheck> checks)
+        {
+            var rows = groups.SelectMany(group => group.AllRows).ToList();
+            SettingRow Row(string label) => rows.FirstOrDefault(row => row.LabelKey == label);
+            void NeedAddon(string label, string addon, string explainKey)
+            {
+                var row = Row(label);
+                if (row == null || CompanionAddons.IsReady(checks, addon)) return;
+                row.EnabledWhen = s => false;
+                row.Explain = s => explainKey;
+            }
+
+            NeedAddon(HowLongToBeatTimesRow, CompanionAddons.HowLongToBeat, "NagiCoreTextNeedsHowLongToBeat");
+            NeedAddon(ShowAchievementsRow, CompanionAddons.PlayniteAchievements, "NagiCoreTextNeedsPlayniteAchievements");
+            NeedAddon(ShowActivityRow, CompanionAddons.GameActivity, "NagiCoreTextNeedsGameActivity");
+
+            var sort = Row(DefaultSortRow);
+            if (sort == null || CompanionAddons.IsReady(checks, CompanionAddons.HowLongToBeat)) return;
+            sort.SetOptions(sort.Options.Where(option => !Equals(option.Value, LibrarySort.HowLongToBeat)).ToArray());
+            sort.UnlistedLabel = value => Equals(value, LibrarySort.HowLongToBeat) ? Words.Say("NagiCoreTextLastPlayed") : null;
+        }
 
         private const string SquareTilesNeedAKeyKey = "NagiCoreTextSquareArtKeyRequired";
         public static string SquareTilesNeedAKey => Words.English(SquareTilesNeedAKeyKey);
 
         public static List<SettingsGroup> Build(IEnumerable<Palette> palettes, string version = "", Func<NagiSettings, KeySource> keys = null,
             Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null, Func<NagiSettings> current = null,
-            Func<string> updateStatus = null)
+            Func<string> updateStatus = null, Func<string> companionStatus = null)
         {
             var behindLogo = SettingRow.Switch("NagiCoreTextWallpaperBehindTheLogo", "NagiCoreTextWallpaperBehindTheLogoDescription",
                 s => s.WallpaperBehindLogo, (s, v) => s.WallpaperBehindLogo = v);
@@ -450,11 +480,11 @@ namespace Nagi.Core
                 new SettingsGroup("NagiCoreTextTopBar",
                     SettingRow.Switch("NagiCoreTextShowFriendsSection", "NagiCoreTextShowFriendsSectionDescription",
                         s => s.ShowFriendsSection, (s, v) => s.ShowFriendsSection = v),
-                    SettingRow.Switch("NagiCoreTextShowAchievementsSection", "NagiCoreTextShowAchievementsSectionDescription",
+                    SettingRow.Switch(ShowAchievementsRow, "NagiCoreTextShowAchievementsSectionDescription",
                         s => s.ShowAchievementsSection, (s, v) => s.ShowAchievementsSection = v),
                     SettingRow.Switch("NagiCoreTextShowStoreSection", "NagiCoreTextShowStoreSectionDescription",
                         s => s.ShowStoreSection, (s, v) => s.ShowStoreSection = v),
-                    SettingRow.Switch("NagiCoreTextShowActivitySection", "NagiCoreTextShowActivitySectionDescription",
+                    SettingRow.Switch(ShowActivityRow, "NagiCoreTextShowActivitySectionDescription",
                         s => s.ShowActivitySection, (s, v) => s.ShowActivitySection = v),
                     SettingRow.Switch("NagiCoreTextClock", "NagiCoreTextClockDescription", s => s.Clock, (s, v) => s.Clock = v),
                     SettingRow.Switch("NagiCoreTextControllerBattery", "NagiCoreTextControllerBatteryDescription", s => s.ControllerBattery,
@@ -473,10 +503,10 @@ namespace Nagi.Core
                     librarySquareTiles,
                     SettingRow.Switch("NagiCoreTextHideLibraryGameHeader", "NagiCoreTextHideLibraryGameHeaderDescription",
                         s => s.HideLibraryGameHeader, (s, v) => s.HideLibraryGameHeader = v),
-                    SettingRow.Choice("NagiCoreTextDefaultSort", "NagiCoreTextDefaultSortDescription", s => s.DefaultSort, (s, v) => s.DefaultSort = v,
+                    SettingRow.Choice(DefaultSortRow, "NagiCoreTextDefaultSortDescription", s => s.DefaultSort, (s, v) => s.DefaultSort = v,
                         Options<LibrarySort>("NagiCoreTextLastPlayed", "NagiCoreTextNameAZ", "NagiCoreTextNameZA", "NagiCoreTextRecentlyAdded", "NagiCoreTextMostPlayed", "NagiCoreTextHowLongToBeat"))),
                 new SettingsGroup("NagiCoreTextGames",
-                    SettingRow.Choice("NagiCoreTextHowLongToBeatTimes", "NagiCoreTextHowLongToBeatTimesDescription", s => s.HltbTimes, (s, v) => s.HltbTimes = v,
+                    SettingRow.Choice(HowLongToBeatTimesRow, "NagiCoreTextHowLongToBeatTimesDescription", s => s.HltbTimes, (s, v) => s.HltbTimes = v,
                         Options<HltbTimes>("NagiCoreTextMainStoryLabel", "NagiCoreTextMainExtras", "NagiCoreTextMainExtras100", "NagiCoreTextCompletionist", "NagiCoreTextOff")),
                     SettingRow.Switch("NagiCoreTextPlayersOnline", "NagiCoreTextPlayersOnlineDescription", s => s.PlayersOnline, (s, v) => s.PlayersOnline = v),
                     SettingRow.Switch("NagiCoreTextTimeline", "NagiCoreTextTimelineDescription", s => s.Timeline,
@@ -538,7 +568,8 @@ namespace Nagi.Core
                     SettingRow.Link("NagiCoreTextRepository", "NagiCoreTextRepositoryDescription", RepositoryUrl),
                     SettingRow.Switch("NagiCoreTextCheckForUpdatesAutomatically", "NagiCoreTextCheckForUpdatesAutomaticallyDescription",
                         s => s.CheckForUpdates, (s, v) => s.CheckForUpdates = v),
-                    SettingRow.Command("NagiCoreTextCheckForUpdates", "NagiCoreTextCheckForUpdatesDescription", updateStatus ?? (() => "")))
+                    SettingRow.Command("NagiCoreTextCheckForUpdates", "NagiCoreTextCheckForUpdatesDescription", updateStatus ?? (() => "")),
+                    SettingRow.Command(CompanionAddonsRow, "NagiCoreTextCompanionAddonsDescription", companionStatus ?? (() => "")))
                 {
                     About = new AboutInfo(Words.Say("NagiCoreTextVersion0", version))
                 }

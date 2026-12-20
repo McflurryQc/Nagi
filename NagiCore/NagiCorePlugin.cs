@@ -37,6 +37,8 @@ namespace Nagi.Core
         private ProfilesScreen profilesScreen;
         private ThemesScreen themesScreen;
         private WizardPreferences wizardPreferences;
+        private IReadOnlyList<CompanionAddonCheck> companionChecks = Array.Empty<CompanionAddonCheck>();
+        private CompanionAddonsCard companionCard;
         private ProfileDraft additionalProfile;
         private Action<NagiSettings> publishDisplay;
         private SquareKeys keys;
@@ -143,6 +145,7 @@ namespace Nagi.Core
                 NativeFullscreenDialogs.Attach(glass, motion, Input, () => shell?.GameMenuPending == true || shell?.FilterPresetsPending == true,
                     dialog => library?.ObserveFilterPresetDialog(dialog), (modal, open) => hints?.ShowModal(modal, open));
                 topBar = new TopBar(app.Resources, live, app.Dispatcher);
+                topBar.HideWithoutAddon(CompanionAddons.SectionsWithoutAddon(companionChecks));
                 hints = new HintBar(app.Resources, live);
                 Input.HoldProgressChanged += hints.SetHoldProgress;
                 Input.PromptInput += hints.ObserveInput;
@@ -156,8 +159,12 @@ namespace Nagi.Core
                 var settingsScreen = new SettingsScreen(live, Settings, motion, palettes, version, keys.SourceFor,
                     () => steam.SignedIn ? Words.Say("NagiCoreTextSignedInAs0", steam.Connection.Login.AccountName) : null,
                     purpose => purpose == SecretPurpose.GgDeals ? prices.KeyRefused : purpose == SecretPurpose.IsThereAnyDeal && shops.KeyRefused,
-                    streams, glass.Follow, () => updater.Status);
+                    streams, glass.Follow, () => updater.Status, () => CompanionAddons.Summary(companionChecks));
                 UseUpdates(settingsScreen);
+                settingsScreen.FollowAddons(companionChecks);
+                companionCard = new CompanionAddonsCard(live, companionChecks);
+                var companionRow = settingsScreen.Row(SettingsCatalog.CompanionAddonsRow);
+                if (companionRow != null) companionRow.Open = () => shell.OpenCompanionAddons(fromSettings: true);
                 var displaySettings = Settings.Current;
                 var effectivePerformance = displaySettings.PerformanceMode;
                 publishDisplay = current =>
@@ -231,6 +238,8 @@ namespace Nagi.Core
                 shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
                     library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current), squares), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen, wizardPreferences, glass.Follow);
                 shell.Streams = streams;
+                shell.CompanionAddons = companionCard;
+                companionCard.Closed += shell.CompanionAddonsClosed;
                 idle = new IdleScreen(app.Dispatcher, motion, Input,
                     () => shell.CanShowIdle && !api.Database.Games.Any(game => game.IsLaunching || game.IsRunning),
                     () => api.Database.Games.Where(game => !game.Hidden && IdleArtwork.CanResolve(game.BackgroundImage))
@@ -284,6 +293,7 @@ namespace Nagi.Core
                 Input.Listen(profilesScreen.Handle, profilesScreen.Owns);
                 Input.Listen(wizardPreferences.Handle, wizardPreferences.Owns);
                 Input.Listen(trailer.Handle, trailer.Owns);
+                Input.Listen(companionCard.Handle, companionCard.Owns);
                 intro.Listen(Input);
                 StartFriends(api, app, live, settingsScreen);
                 shell.UseTrophies(new TrophiesScreen(api, live, trophies));
@@ -303,7 +313,7 @@ namespace Nagi.Core
                         return;
                     }
                     new SoundPackBrowser(window, host, Input, sounds, Settings, hints, motion, glass.Follow,
-                        settingsScreen.RefreshSoundPacks, settingsScreen.RestoreSoundBrowserFocus, (prompt, caption, prefill) =>
+                        settingsScreen.RefreshSoundPacks, settingsScreen.RestoreFocus, (prompt, caption, prefill) =>
                         {
                             var typed = api.Dialogs.SelectString(prompt, caption, prefill);
                             return typed != null && typed.Result ? typed.SelectedString : null;
@@ -554,16 +564,9 @@ namespace Nagi.Core
                 if (hoverMusic == null) hoverMusic = HoverMusic.Connect(PlayniteApi, app.Dispatcher);
                 musicStartupComplete = true;
                 var checkTime = System.Diagnostics.Stopwatch.StartNew();
-                var checks = RequiredAddons.Check(PlayniteApi.Addons);
-                NagiLog.Info($"Startup: checked required add-ons in {checkTime.ElapsedMilliseconds} ms");
-                var blocked = checks.Where(addon => !addon.IsReady).ToList();
-                if (blocked.Count != 0)
-                {
-                    NagiLog.Info("Startup paused for required add-ons: " + string.Join(", ", blocked.Select(addon => addon.Name)));
-                    ResourceWriter.Set(app.Resources, "NagiRequiredAddonChecks", checks);
-                    ResourceWriter.Set(app.Resources, "NagiCheckingAddons", false);
-                    return;
-                }
+                companionChecks = CompanionAddons.Check(PlayniteApi.Addons);
+                NagiLog.Info($"Startup: checked companion add-ons in {checkTime.ElapsedMilliseconds} ms: "
+                    + string.Join(", ", companionChecks.Select(addon => $"{addon.Name} {(addon.IsReady ? "ready" : addon.StatusLabel)}")));
 
                 Start(PlayniteApi);
                 glass.AdoptExisting();
@@ -681,6 +684,7 @@ namespace Nagi.Core
             shell.FocusContent();
             shell.ShowHintsNow();
             FinishStartup();
+            if (companionCard?.AllReady == false) shell.OpenCompanionAddons(fromSettings: false);
         }
 
         private void FinishStartup(bool fromCheck = false)
