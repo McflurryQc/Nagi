@@ -916,8 +916,9 @@ namespace Nagi.Core
                     if (profiles == null) switchProfile?.Invoke();
                     else
                     {
-                        profiles.Open(false);
-                        if (!profiles.IsOpen) ResumeFrom(action);
+                        profiles.OpenForSwitch();
+                        if (profiles.IsOpen) returnTo = null;
+                        else ResumeFrom(action);
                     }
                     break;
                 case QuickAction.EditProfile:

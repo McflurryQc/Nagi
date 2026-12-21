@@ -168,6 +168,25 @@ namespace Nagi.Core
             PublishTileSize();
             if (squares != null) squares.Arrived += id => host.Dispatcher.BeginInvoke(new Action(() => SquareArrived(id)));
             BuildTabs(settings().TabSource);
+            LoadStartupShelf();
+            recount = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher) { Interval = LibraryFilters.RecountDelay };
+            recount.Tick += (s, e) => OnLibraryChanged();
+            api.Database.Games.ItemCollectionChanged += (s, e) => QueueRecount();
+            api.Database.Games.ItemUpdated += (s, e) => QueueRecount(e.UpdatedItems?.Where(u => u.NewData != null).Select(u => u.NewData.Id).ToList());
+            host.Dispatcher.BeginInvoke(new Action(CountTabs), DispatcherPriority.Background);
+            return true;
+        }
+
+        internal void LoadStartupShelf()
+        {
+            requestedTab = null;
+            onActions = false;
+            foreach (var tab in tabs)
+            {
+                tab.RememberedGame = null;
+                tab.RememberedIndex = 0;
+            }
+
             var initial = tabs.FirstOrDefault(t => t.Key == settings().DefaultShelf) ?? tabs[0];
             var games = initial.Games(api.Database.Games);
             if (games.Count == 0 && initial != tabs[0])
@@ -177,13 +196,9 @@ namespace Nagi.Core
             }
 
             SelectTab(initial);
-            Load(games: games);
-            recount = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher) { Interval = LibraryFilters.RecountDelay };
-            recount.Tick += (s, e) => OnLibraryChanged();
-            api.Database.Games.ItemCollectionChanged += (s, e) => QueueRecount();
-            api.Database.Games.ItemUpdated += (s, e) => QueueRecount(e.UpdatedItems?.Where(u => u.NewData != null).Select(u => u.NewData.Id).ToList());
-            host.Dispatcher.BeginInvoke(new Action(CountTabs), DispatcherPriority.Background);
-            return true;
+            snapShelf = true;
+            try { Load(games: games); }
+            finally { snapShelf = false; }
         }
 
         public void Focus(DispatcherPriority priority = DispatcherPriority.Loaded) => host.Dispatcher.BeginInvoke(new Action(() =>
@@ -458,6 +473,7 @@ namespace Nagi.Core
             requestedTab = tab;
             categoryResults.Switch(() =>
             {
+                if (requestedTab != tab) return;
                 requestedTab = null;
                 if (tab == currentTab || !model.Tabs.Contains(tab)) return;
                 RememberTab();
