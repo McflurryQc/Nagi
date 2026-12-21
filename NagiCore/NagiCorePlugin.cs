@@ -20,7 +20,7 @@ namespace Nagi.Core
         private SettingsWatcher settingsWatcher;
         private GlassSurfaces glass;
         private MotionPublisher motion;
-        private ShadowPublisher shadows;
+        private PerformanceEffects performanceEffects;
         private NagiShell shell;
         private TopBar topBar;
         private HintBar hints;
@@ -126,7 +126,7 @@ namespace Nagi.Core
                 appearance = new AppearancePublisher(app.Resources, palettes);
                 var streams = new StreamDevices(new StreamDeviceStore(DataDir), app.Dispatcher);
                 motion = new MotionPublisher(app.Resources);
-                shadows = new ShadowPublisher(app.Resources);
+                performanceEffects = new PerformanceEffects(app.Resources);
                 Func<string, Task<string>> resolveWallpaper = async key =>
                 {
                     var parts = key.Split(':');
@@ -168,7 +168,7 @@ namespace Nagi.Core
                     var effective = streams.Effective(current);
                     effectivePerformance = effective.PerformanceMode;
                     Publish(appearance, glass, motion, topBar, hints, effective);
-                    shadows.Apply(effective);
+                    performanceEffects.Apply(effective);
                     idle?.Apply(effective);
                     page?.ApplyTrailerPreviewSettings(effective);
                 };

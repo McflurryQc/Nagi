@@ -138,6 +138,34 @@ namespace Nagi.Core.Tests
             Assert.Equal(lowEnd, LowEndPc.Detected(tier, software));
         }
 
+        [Theory]
+        [InlineData(new long[] { 512L << 20 }, true)]                 // integrated graphics only
+        [InlineData(new long[] { 16L << 30 }, false)]                 // a discrete GPU
+        [InlineData(new long[] { 512L << 20, 8L << 30 }, false)]      // a hybrid laptop counts as capable
+        [InlineData(new long[] { 2L << 30 }, false)]                  // exactly 2 GB is enough
+        public void LowEndPcHasNoAdapterWithTwoGigabytesOfItsOwnMemory(long[] memory, bool lowEnd)
+        {
+            Assert.Equal(lowEnd, LowEndPc.Detected(2, false, memory));
+        }
+
+        [Fact]
+        public void UnreadableVideoMemoryLeavesTheDecisionToAcceleration()
+        {
+            Assert.False(LowEndPc.Detected(2, false, null));
+            Assert.True(LowEndPc.Detected(0, false, null));
+        }
+
+        [Fact]
+        public void VideoMemoryIsReadInEveryFormDriversWriteIt()
+        {
+            Assert.Equal(16L << 30, LowEndPc.MemorySize(16L << 30));
+            Assert.Equal(3L << 30, LowEndPc.MemorySize(unchecked((int)(3L << 30))));
+            Assert.Equal(512L << 20, LowEndPc.MemorySize(BitConverter.GetBytes((uint)(512 << 20))));
+            Assert.Equal(8L << 30, LowEndPc.MemorySize(BitConverter.GetBytes(8L << 30)));
+            Assert.Null(LowEndPc.MemorySize(null));
+            Assert.Null(LowEndPc.MemorySize("x"));
+        }
+
         [Fact]
         public void SteamAvatarStaysWithItsProfileAndRequiresTheSameLinkedAccount()
         {

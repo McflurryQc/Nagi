@@ -114,6 +114,13 @@ namespace Nagi.Core
 
         private double Stride => TileWidth + CoverGap;
 
+        // The tile's width, and the rectangle its rounded clip cuts.
+        private void PublishTileSize()
+        {
+            ResourceWriter.Set(resources, "NagiHomeTileWidth", TileWidth);
+            ResourceWriter.Set(resources, "NagiHomeTileRect", new Rect(0, 0, TileWidth, SquareSide));
+        }
+
         // Details opens Playnite's own view; the shell gives focus back when it closes.
         public event Action HandedToPlaynite;
         public event Action<Guid> AchievementsRequested;
@@ -156,7 +163,7 @@ namespace Nagi.Core
             achievements = addons.Achievements;
             hltb = addons.Hltb;
             squareTiles = settings().SquareTiles;
-            ResourceWriter.Set(resources, "NagiHomeTileWidth", TileWidth);
+            PublishTileSize();
             if (squares != null) squares.Arrived += id => host.Dispatcher.BeginInvoke(new Action(() => SquareArrived(id)));
             BuildTabs(settings().TabSource);
             var initial = tabs.FirstOrDefault(t => t.Key == settings().DefaultShelf) ?? tabs[0];
@@ -571,7 +578,7 @@ namespace Nagi.Core
             if (current.SquareTiles != squareTiles)
             {
                 squareTiles = current.SquareTiles;
-                ResourceWriter.Set(resources, "NagiHomeTileWidth", TileWidth);
+                PublishTileSize();
                 foreach (var game in model.Games) game.Square = null;
                 LoadCovers(model.Games, index);
                 snapShelf = true;

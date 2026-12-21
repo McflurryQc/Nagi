@@ -52,15 +52,49 @@ namespace Nagi.Core.Tests
         public void ShadowsOverArtComeFromTheResourcesNagiCoreSwitches()
         {
             var constants = Keys(File.ReadAllText(Path.Combine(ThemeFolder(), "Constants.xaml")));
-            foreach (var key in ShadowPublisher.Keys) Assert.Contains(key + ShadowPublisher.SourceSuffix, constants);
+            foreach (var key in PerformanceEffects.Shadows) Assert.Contains(key + PerformanceEffects.ShadowSuffix, constants);
 
             foreach (var file in Directory.GetFiles(ThemeFolder(), "*.xaml", SearchOption.AllDirectories))
             {
                 var xaml = File.ReadAllText(file);
                 Assert.DoesNotMatch(@"<DropShadowEffect(?![^>]*x:Key)[^>]*Nagi(Background|GameLogoShadow)Color", xaml);
                 foreach (Match use in Regex.Matches(xaml, @"\{DynamicResource (Nagi\w*Shadow\w*)\}"))
-                    if (use.Groups[1].Value.EndsWith("Shadow")) Assert.Contains(use.Groups[1].Value, ShadowPublisher.Keys);
+                    if (use.Groups[1].Value.EndsWith("Shadow")) Assert.Contains(use.Groups[1].Value, PerformanceEffects.Shadows);
             }
+        }
+
+        [Fact]
+        public void ArtMasksComeFromTheResourcesNagiCoreSwitchesAndEveryFrameHasItsPerformanceFade()
+        {
+            var constants = Keys(File.ReadAllText(Path.Combine(ThemeFolder(), "Constants.xaml")));
+            foreach (var key in PerformanceEffects.Masks)
+            {
+                Assert.Contains(key + PerformanceEffects.MaskSuffix, constants);
+                Assert.DoesNotContain(key, constants);
+            }
+
+            var frames = 0;
+            var fades = 0;
+            foreach (var file in Directory.GetFiles(ThemeFolder(), "*.xaml", SearchOption.AllDirectories))
+            {
+                var xaml = File.ReadAllText(file);
+                foreach (var key in PerformanceEffects.Masks) Assert.DoesNotContain("{StaticResource " + key + "}", xaml);
+                frames += Regex.Matches(xaml, @"Style=""\{DynamicResource Nagi\w*GameArtFrameStyle\}""").Count;
+                fades += Regex.Matches(xaml, @"Style=""\{DynamicResource NagiArtFadeStyle\}""").Count;
+            }
+            Assert.True(frames > 0);
+            Assert.Equal(frames, fades);
+        }
+
+        [Fact]
+        public void EveryPaletteFadeHasItsShapeAndOnlyPublishedFadesAreUsed()
+        {
+            var constants = Keys(File.ReadAllText(Path.Combine(ThemeFolder(), "Constants.xaml")));
+            foreach (var key in PaletteFades.Keys) Assert.Contains(key + PaletteFades.ShapeSuffix, constants);
+
+            foreach (var file in Directory.GetFiles(ThemeFolder(), "*.xaml", SearchOption.AllDirectories))
+                foreach (Match use in Regex.Matches(File.ReadAllText(file), @"\{DynamicResource (Nagi\w*Fade)\}"))
+                    Assert.Contains(use.Groups[1].Value, PaletteFades.Keys);
         }
 
         [Fact]
