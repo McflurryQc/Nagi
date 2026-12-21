@@ -40,7 +40,7 @@ namespace Nagi.Core
         }
     }
 
-    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickMusic, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, FirstProfileName, ProfileName, ProfileAvatar, ProfileAvatarPages, QuickMenuProfile, WizardTheme, WizardPreferences, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileGame, FriendProfileStoreGame, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, GamePageTimeline, GamePageTimelineTrophy, GamePageTimelineTrophies, TrophyDetail, TrophyDetailHidden, Store, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults, StorePrices, StorePricesGgDeals, Activity, ActivityEmpty, SettingsInfo, SettingsOpen, AchievementsPage, AchievementsPageHidden, GamePageShot, WallpaperPicker, Trailer, TrailerPaused, TrailerFailed, GamePageCapture, CaptureViewer, CaptureViewerClip, GamePageTimelineCapture, StorePricesEmpty, StorePricesEmptyGgDeals, LibraryFilters, ProfileNameWithDelete, Confirmation, GameMenu, GameMenuList, Keyboard, LibraryFiltersList, GamePageNews, NewsReader }
+    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickMusic, QuickConfirm, GamePage, GamePageAbout, RunningGame, SessionCard, WhoIsPlaying, WhoIsPlayingAdd, FirstProfileName, ProfileName, ProfileAvatar, ProfileAvatarPages, QuickMenuProfile, WizardTheme, WizardPreferences, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileGame, FriendProfileStoreGame, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, GamePageTimeline, GamePageTimelineTrophy, GamePageTimelineTrophies, TrophyDetail, TrophyDetailHidden, Store, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults, StorePrices, StorePricesGgDeals, Activity, ActivityEmpty, SettingsInfo, SettingsOpen, AchievementsPage, AchievementsPageHidden, GamePageShot, WallpaperPicker, Trailer, TrailerPaused, TrailerFailed, GamePageCapture, CaptureViewer, CaptureViewerClip, GamePageTimelineCapture, StorePricesEmpty, StorePricesEmptyGgDeals, LibraryFilters, ProfileNameWithDelete, Confirmation, GameMenu, GameMenuList, Keyboard, LibraryFiltersList, GamePageNews, NewsReader, GamePageOneTab, GamePageShotOneTab }
 
     public static class ButtonLabels
     {
@@ -210,15 +210,18 @@ namespace Nagi.Core
                 case HintPlace.HomeActions: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.TopBarCard: return new List<Hint> { On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.GamePageShot:
+                case HintPlace.GamePageShotOneTab:
                 case HintPlace.GamePage:
+                case HintPlace.GamePageOneTab:
                 case HintPlace.GamePageAbout:
+                    var shot = place == HintPlace.GamePageShot || place == HintPlace.GamePageShotOneTab;
                     var confirmAction = action ?? "NagiCoreTextSelect";
-                    if (place == HintPlace.GamePageShot)
+                    if (shot)
                         confirmAction = action == "NagiCoreTextTrailer" || action == "Trailer" ? "NagiCoreTextTrailer" : "NagiCoreTextView";
                     hints = new List<Hint> { On(PadButton.A, confirmAction) };
-                    if (action != GameSettings || place == HintPlace.GamePageShot) hints.Add(On(PadButton.Y, GameSettings));
+                    if (action != GameSettings || shot) hints.Add(On(PadButton.Y, GameSettings));
                     if (place == HintPlace.GamePageAbout) hints.Add(new Hint(UpDown, "NagiCoreTextScroll"));
-                    hints.Add(Tabs("NagiCoreTextTabs"));
+                    if (place != HintPlace.GamePageOneTab && place != HintPlace.GamePageShotOneTab) hints.Add(Tabs("NagiCoreTextTabs"));
                     hints.Add(On(PadButton.B, "NagiCoreTextBack"));
                     return WithTrailerAudio(hints);
                 case HintPlace.RunningGame:
