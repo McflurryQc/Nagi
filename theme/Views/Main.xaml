@@ -5688,7 +5688,7 @@
                                         Visibility="{Binding Tag.ThemesVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiThemesTemplate}" />
 
-                        <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiProfilesHost" Focusable="False" IsTabStop="False"
+                        <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiProfilesHost" Focusable="True" IsTabStop="False"
                                         Visibility="{Binding Tag.ProfilesVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiProfilesTemplate}" />
 
@@ -5946,7 +5946,6 @@
                             <Setter TargetName="PART_ListGameItems" Property="Focusable" Value="False" />
                             <Setter TargetName="PART_ElemGameDetails" Property="IsEnabled" Value="False" />
                             <Setter TargetName="PART_ElemGameStatus" Property="IsEnabled" Value="False" />
-                            <Setter TargetName="NagiProfilesHost" Property="Focusable" Value="True" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Content.FirstSetup, ElementName=NagiThemesHost}" Value="True">
                             <Setter TargetName="PART_ViewHost" Property="Visibility" Value="Collapsed" />

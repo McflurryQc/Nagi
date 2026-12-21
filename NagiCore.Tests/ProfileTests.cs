@@ -277,7 +277,13 @@ namespace Nagi.Core.Tests
                         void Press(PadButton button, InputSource source = InputSource.Controller) =>
                             screen.Handle(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Press, source));
 
-                        screen.Open(false);
+                        screen.OpenForSwitch();
+                        Press(PadButton.B);
+                        screen.Close();
+                        Assert.True(screen.IsOpen);
+                        Assert.Equal(ProfileStep.Picker, model.Step);
+                        Assert.Equal(ari.Id, Assert.Single(model.Tiles, tile => tile.IsFocused).Profile.Id);
+
                         Press(PadButton.X);
                         Assert.Equal(HintPlace.ProfileName, screen.HintPlace);
                         Press(PadButton.Y);
