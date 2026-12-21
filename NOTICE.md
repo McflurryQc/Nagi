@@ -13,6 +13,10 @@ Nagi uses Playnite's default fullscreen theme template and its assets in
 [Selene](https://github.com/mattxslv/Selene) inspired Nagi. `NagiCore/QrCode.cs`
 and `NagiCore/TrophySetup.cs` include code adapted from Selene under the MIT License below.
 
+The startup focus behavior in `NagiCore/StartupIntro.cs`, `NagiCore/ForegroundWindow.cs`,
+and `NagiCore/LaunchWatch.cs` adapts the startup window handoff from Keven's Selene fork.
+`NagiCore/ForegroundWindow.cs` also contains the foreground helper moved from `BigPicture.cs`.
+
 Nagi also reuses original code by McflurryQc in `NagiCore/` (`Achievements.cs`, `BigPicture.cs`,
 `ChatStore.cs`, `GameTimeline.cs`, `SteamConnection.cs`, `SteamLogin.cs`,
 `SteamProtocol.cs`, and `SteamRules.cs`).
