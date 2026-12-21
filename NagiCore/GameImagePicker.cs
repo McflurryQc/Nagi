@@ -33,7 +33,7 @@ namespace Nagi.Core
         private readonly Action restoreScreenFocus;
         private readonly TextBlock heading = Text(34, "NagiInkBrush");
         private readonly TextBlock message = Text(20, "NagiMutedInkBrush");
-        private readonly TextBlock progress = Text(18, "NagiMutedInkBrush");
+        private readonly ItemsControl progress = new ItemsControl { Focusable = false, IsHitTestVisible = false };
         private readonly ContentControl body = new ContentControl { Focusable = false };
         private readonly TranslateTransform galleryShift = new TranslateTransform();
         private readonly StackPanel footer = new StackPanel { Orientation = Orientation.Horizontal };
@@ -59,6 +59,8 @@ namespace Nagi.Core
         private bool closed;
         private bool editingFromReview;
         private bool changingGallery;
+        private bool canGoToPreviousPage;
+        private bool canGoToNextPage;
 
         internal GameImagePicker(Window owner, Grid host, InputRouter input, Game game, GameImageSave save, SteamGridDb web,
             string key, bool squareTiles, Action restoreScreenFocus, MotionPublisher motion, Action<TimeSpan> followGlass)
@@ -158,6 +160,8 @@ namespace Nagi.Core
             message.TextWrapping = TextWrapping.Wrap;
             progress.VerticalAlignment = VerticalAlignment.Center;
             progress.Margin = new Thickness(16, 0, 0, 0);
+            progress.SetResourceReference(ItemsControl.ItemsPanelProperty, "NagiWizardStepsPanel");
+            progress.SetResourceReference(ItemsControl.ItemTemplateProperty, "NagiWizardStepTemplate");
             var titleRow = new DockPanel();
             DockPanel.SetDock(progress, Dock.Right);
             titleRow.Children.Add(progress);
@@ -232,7 +236,7 @@ namespace Nagi.Core
                     VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                     HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
                 };
-                AddAction(Words.Say("NagiCoreTextCancel"), Close);
+                AddAction(Words.Say("NagiCoreTextCancel"), Close, PadButton.B);
                 FocusButton(first);
             }
             catch (Exception e)
@@ -270,13 +274,13 @@ namespace Nagi.Core
             var lookup = pages.TryGetValue(pageKey, out var cached) ? Task.FromResult(cached)
                 : LookupPage(kind, page, cancel, detail => error = detail);
             if (!await leaving || cancel.IsCancellationRequested) return;
-            var incoming = BuildGallery(title, kind, page, cancel);
+            var incoming = BuildGallery(title, kind, cancel);
             var ready = lookup.IsCompleted;
             if (!ready) EnterGallery(direction);
             var result = await lookup;
             if (cancel.IsCancellationRequested) return;
             if (result != null && cached == null) pages[pageKey] = result;
-            PublishChoices(incoming, kind, result, cancel, error, fadeNewTiles: !ready);
+            PublishChoices(incoming, kind, page, result, cancel, error, fadeNewTiles: !ready);
             if (ready) EnterGallery(direction);
         }
 
@@ -293,7 +297,7 @@ namespace Nagi.Core
             }
         }
 
-        private UniformGrid BuildGallery(string title, GameImageKind kind, int page, CancellationToken cancel)
+        private UniformGrid BuildGallery(string title, GameImageKind kind, CancellationToken cancel)
         {
             ResetStep(title, Words.Say("NagiCoreTextLoadingImages"));
             var landscape = kind == GameImageKind.Background;
@@ -301,12 +305,11 @@ namespace Nagi.Core
             {
                 Columns = landscape ? 2 : 4,
                 Rows = landscape ? 3 : 2,
-                Width = kind == GameImageKind.Cover ? 620 : kind == GameImageKind.Square ? 840 : 1060,
+                Width = kind == GameImageKind.Cover ? 520 : kind == GameImageKind.Square ? 760 : 1060,
                 HorizontalAlignment = HorizontalAlignment.Center
             };
             body.Content = grid;
-            AddAction(step == 0 && !editingFromReview ? Words.Say("NagiCoreTextCancel") : Words.Say("NagiCoreTextBack"), Back);
-            if (page > 0) paging.Children.Add(ActionButton(Words.Say("NagiCoreTextPreviousPage"), () => ChangePage(-1)));
+            AddAction(step == 0 && !editingFromReview ? Words.Say("NagiCoreTextCancel") : Words.Say("NagiCoreTextBack"), Back, PadButton.B);
             var currentLabel = Words.Say("NagiCoreTextCurrent");
             var current = ArtworkButton(kind, new GameImageChoice(), currentLabel, () => Choose(kind, null), out var currentPreview, out var caption);
             AutomationProperties.SetName(current, currentLabel);
@@ -316,9 +319,16 @@ namespace Nagi.Core
             return grid;
         }
 
-        private void PublishChoices(UniformGrid grid, GameImageKind kind, GameImagePage result, CancellationToken cancel,
+        private void PublishChoices(UniformGrid grid, GameImageKind kind, int page, GameImagePage result, CancellationToken cancel,
             string error, bool fadeNewTiles)
         {
+            canGoToPreviousPage = page > 0;
+            canGoToNextPage = result?.More == true;
+            if (canGoToPreviousPage)
+                paging.Children.Add(HintedActionButton(Words.Say("NagiCoreTextPreviousPage"), () => ChangePage(-1), PadButton.LB));
+            if (canGoToNextPage)
+                paging.Children.Add(HintedActionButton(Words.Say("NagiCoreTextNextPage"), () => ChangePage(1), PadButton.RB));
+
             if (result == null)
             {
                 message.Text = error;
@@ -327,7 +337,6 @@ namespace Nagi.Core
             }
 
             message.Text = result.Choices.Length == 0 ? Words.Say("NagiCoreTextNoImagesOnThisPage") : "";
-            if (result.More) paging.Children.Add(ActionButton(Words.Say("NagiCoreTextNextPage"), () => ChangePage(1)));
             selected.TryGetValue(kind, out var previous);
             Button chosen = null;
             foreach (var choice in result.Choices)
@@ -356,10 +365,12 @@ namespace Nagi.Core
                 Content = GalleryPreview(kind, choice.Preview, Words.Say("NagiCoreTextLoading"))
             };
             var art = new Grid();
+            if (kind == GameImageKind.Cover || kind == GameImageKind.Square)
+            {
+                art.Height = 165;
+                art.Width = kind == GameImageKind.Cover ? art.Height * 2 / 3 : art.Height;
+            }
             art.Children.Add(preview);
-            var ring = new Border();
-            ring.SetResourceReference(Border.StyleProperty, "NagiImagePickerArtworkFocusStyle");
-            art.Children.Add(ring);
             var card = new DockPanel();
             caption = Text(15, "NagiMutedInkBrush", choice.Size);
             caption.TextAlignment = TextAlignment.Center;
@@ -379,9 +390,16 @@ namespace Nagi.Core
                 pill.SetResourceReference(Border.CornerRadiusProperty, "NagiPillRadius");
                 art.Children.Add(pill);
             }
+            var frame = new Border { Child = art };
+            if (kind == GameImageKind.Cover || kind == GameImageKind.Square)
+            {
+                frame.HorizontalAlignment = HorizontalAlignment.Center;
+                frame.VerticalAlignment = VerticalAlignment.Center;
+            }
+            frame.SetResourceReference(Border.StyleProperty, "NagiImagePickerArtworkFocusStyle");
             DockPanel.SetDock(caption, Dock.Bottom);
             card.Children.Add(caption);
-            card.Children.Add(art);
+            card.Children.Add(frame);
             return ActionButton(card, action, "NagiImagePickerGalleryStyle");
         }
 
@@ -392,7 +410,7 @@ namespace Nagi.Core
             if (kind == GameImageKind.Icon || kind == GameImageKind.Logo) return Mat(PictureOrText(image, fallback));
             var frame = new Border
             {
-                Background = new ImageBrush(image) { Stretch = Stretch.UniformToFill }
+                Background = new ImageBrush(image) { Stretch = Stretch.Uniform }
             };
             frame.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadiusInner");
             return frame;
@@ -476,7 +494,7 @@ namespace Nagi.Core
 
         private void ChangePage(int delta)
         {
-            if (changingGallery) return;
+            if (changingGallery || saving || closing || !(delta < 0 ? canGoToPreviousPage : canGoToNextPage)) return;
             pageNumbers[step] += delta;
             _ = ShowStep(delta);
         }
@@ -494,6 +512,7 @@ namespace Nagi.Core
         private void ShowReview(string error = null)
         {
             Reset(Words.Say("NagiCoreTextReviewImages"), error ?? "", 1160, 655, reserveMessage: true);
+            ShowProgress();
             var hasChanges = selected.Count > 0;
             if (!hasChanges)
             {
@@ -532,7 +551,7 @@ namespace Nagi.Core
                 }, "NagiImagePickerArtStyle"));
             }
 
-            AddAction(Words.Say("NagiCoreTextBack"), Back);
+            AddAction(Words.Say("NagiCoreTextBack"), Back, PadButton.B);
             AddAction(Words.Say("NagiCoreTextCancel"), Close);
             var done = hasChanges ? AddAction(Words.Say("NagiCoreTextApply"), () => _ = Apply()) : AddAction(Words.Say("NagiCoreTextClose"), Close);
             FocusButton(done);
@@ -592,6 +611,8 @@ namespace Nagi.Core
                 button.Command.Execute(null);
             else if (press.Button == PadButton.B && press.Kind == InputKind.Press) Back();
             else if (changingGallery) return true;
+            else if (press.Button == PadButton.LB && press.Kind == InputKind.Press) ChangePage(-1);
+            else if (press.Button == PadButton.RB && press.Kind == InputKind.Press) ChangePage(1);
             else if (press.Button == PadButton.Up) Move(FocusNavigationDirection.Up);
             else if (press.Button == PadButton.Down) Move(FocusNavigationDirection.Down);
             else if (press.Button == PadButton.Left) Move(FocusNavigationDirection.Left);
@@ -608,7 +629,7 @@ namespace Nagi.Core
         private void ShowNotice(string text, Action retry)
         {
             Reset(Words.Say("NagiCoreTextEditImages"), text);
-            var close = AddAction(Words.Say("NagiCoreTextClose"), Close);
+            var close = AddAction(Words.Say("NagiCoreTextClose"), Close, PadButton.B);
             FocusButton(retry == null ? close : AddAction(Words.Say("NagiCoreTextRetry"), retry));
         }
 
@@ -620,7 +641,8 @@ namespace Nagi.Core
             message.Text = detail;
             message.MinHeight = reserveMessage ? 26 : 0;
             message.Visibility = reserveMessage || !string.IsNullOrEmpty(detail) ? Visibility.Visible : Visibility.Collapsed;
-            progress.Text = "";
+            progress.Visibility = Visibility.Collapsed;
+            canGoToPreviousPage = canGoToNextPage = false;
             body.Content = null;
             footer.Children.Clear();
             paging.Children.Clear();
@@ -629,7 +651,15 @@ namespace Nagi.Core
         private void ResetStep(string title, string detail)
         {
             Reset(title, detail, 1160, 655, reserveMessage: true);
-            progress.Text = Words.Say("NagiCoreTextStep0Of1", step + 1, steps.Length);
+            ShowProgress();
+        }
+
+        private void ShowProgress()
+        {
+            var count = steps.Length + 1; // The last dot is Review.
+            progress.ItemsSource = Enumerable.Range(0, count).Select(index => index == step).ToArray();
+            AutomationProperties.SetName(progress, Words.Say("NagiCoreTextStep0Of1", step + 1, count));
+            progress.Visibility = Visibility.Visible;
         }
 
         private CancellationToken BeginRequest()
@@ -652,10 +682,23 @@ namespace Nagi.Core
             if (!closed && !closing && button?.IsVisible == true) button.Focus();
         }), DispatcherPriority.Input);
 
-        private Button AddAction(string label, Action action)
+        private Button AddAction(string label, Action action, PadButton shortcut = PadButton.None)
         {
-            var button = ActionButton(label, action);
+            var button = shortcut == PadButton.None ? ActionButton(label, action) : HintedActionButton(label, action, shortcut);
             footer.Children.Add(button);
+            return button;
+        }
+
+        private static Button HintedActionButton(string label, Action action, PadButton shortcut)
+        {
+            var cap = new ContentControl { Margin = new Thickness(0, 0, 8, 0) };
+            cap.SetResourceReference(FrameworkElement.StyleProperty, "NagiKeyCapStyle");
+            cap.SetResourceReference(ContentControl.ContentProperty, "NagiKey" + shortcut);
+            var text = Text(20, "NagiInkBrush", label);
+            text.VerticalAlignment = VerticalAlignment.Center;
+            var content = new StackPanel { Orientation = Orientation.Horizontal, Children = { cap, text } };
+            var button = ActionButton(content, action);
+            AutomationProperties.SetName(button, label);
             return button;
         }
 
