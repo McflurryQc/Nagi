@@ -5701,7 +5701,7 @@
                                              HorizontalAlignment="Left" Focusable="False" />
                                     <StackPanel x:Name="NagiCoreSetupContent">
                                         <TextBlock Text="{DynamicResource NagiSayCoreSetupTitle}" Style="{DynamicResource NagiHeadingText}"
-                                                   AutomationProperties.HeadingLevel="Level1" Margin="0,12,0,8" TextWrapping="Wrap" />
+                                                   Margin="0,12,0,8" TextWrapping="Wrap" />
                                         <TextBlock Text="{DynamicResource NagiSayCoreSetupDescription}" Style="{DynamicResource NagiBodyText}"
                                                    Foreground="{DynamicResource NagiMutedInkBrush}" TextWrapping="Wrap" />
 
@@ -5740,7 +5740,7 @@
                                             </Style>
                                         </StackPanel.Style>
                                         <TextBlock Text="{DynamicResource NagiSayRequiredAddonsTitle}" Style="{DynamicResource NagiHeadingText}"
-                                                   AutomationProperties.HeadingLevel="Level1" Margin="0,12,0,12" TextWrapping="Wrap" />
+                                                   Margin="0,12,0,12" TextWrapping="Wrap" />
                                         <ScrollViewer MaxHeight="430" Focusable="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                             <ItemsControl Focusable="False" ItemsSource="{Binding Tag, ElementName=NagiRequiredAddonSetup}">
                                                 <ItemsControl.ItemTemplate>

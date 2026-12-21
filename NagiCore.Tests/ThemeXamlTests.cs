@@ -581,5 +581,27 @@ namespace Nagi.Core.Tests
                 Assert.True(missing.Count == 0, $"{file.Substring(theme.Length + 1)} uses StaticResource {string.Join(", ", missing)} from another file");
             }
         }
+
+        // Playnite only requires .NET Framework 4.6.2, and loose theme XAML is not compiled against it. These members came
+        // with 4.7.1 or 4.8; on an older runtime the template fails to parse and fullscreen crashes on open.
+        [Fact]
+        public void ThemeXamlAvoidsMembersNewerThanNet462()
+        {
+            var newer = new[] { "HeadingLevel", "IsDialog", "LiveSetting", "PositionInSet", "SizeOfSet" };
+            var theme = ThemeFolder();
+            var files = Directory.GetFiles(theme, "*.xaml", SearchOption.AllDirectories)
+                .Where(f => !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar)
+                            && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar));
+
+            foreach (var file in files)
+            {
+                var used = Regex.Matches(File.ReadAllText(file), @"AutomationProperties\.(\w+)").Cast<Match>()
+                    .Select(m => m.Groups[1].Value)
+                    .Where(newer.Contains)
+                    .Distinct()
+                    .ToList();
+                Assert.True(used.Count == 0, $"{file.Substring(theme.Length + 1)} uses AutomationProperties.{string.Join(", ", used)}, which needs .NET 4.7.1+");
+            }
+        }
     }
 }
