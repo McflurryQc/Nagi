@@ -350,7 +350,7 @@ namespace Nagi.Core
             capturesTab.Opened += (items, at) => captureViewer.Open(items, at, model?.Info.Name, capturesTab.FocusAt);
             timelineTab.CaptureOpened += (items, at) => captureViewer.Open(items, at, model?.Info.Name, timelineTab.FocusCapture);
             captureViewer.Changed += () => FocusMoved?.Invoke();
-            newsTab = new NewsTab(news, async (url, width) => await storePictures.Decode(url, width));
+            newsTab = new NewsTab(news, async (url, width) => await storePictures.Decode(url, width), follow);
             newsTab.FocusMoved += () => FocusMoved?.Invoke();
             newsTab.LeftList += () => FocusAction(actionIndex);
             newsTab.Arrived += ShowLatestNews;
