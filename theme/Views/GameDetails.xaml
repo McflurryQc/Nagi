@@ -648,12 +648,14 @@
 
                                     <!-- The label sits in its own row so the summary card and the list start level. -->
                                     <Grid Grid.Column="1" Margin="32,0,0,8" Panel.ZIndex="5" Visibility="{Binding Visibility, ElementName=TrophyList}">
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <TextBlock Text="{Binding Trophies.Label}" Style="{DynamicResource NagiLabelText}" VerticalAlignment="Center"
-                                                       Foreground="{DynamicResource NagiMutedInkBrush}" />
-                                        </StackPanel>
+                                        <Border Style="{DynamicResource NagiSortPillStyle}" Visibility="{Binding Trophies.Label, Converter={StaticResource NullToVisibilityConverter}}">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Data="{DynamicResource NagiIconArrowUpDown}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiAccentBrush}" />
+                                                <TextBlock Text="{Binding Trophies.Label}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Border>
                                         <Canvas HorizontalAlignment="Right">
-                                            <ContentPresenter x:Name="TrophyChoices" Canvas.Top="36" Canvas.Right="0" Content="{Binding Trophies}"
+                                            <ContentPresenter x:Name="TrophyChoices" Canvas.Top="44" Canvas.Right="0" Content="{Binding Trophies}"
                                                               ContentTemplate="{DynamicResource NagiAchievementChoicesTemplate}" Visibility="Collapsed" />
                                         </Canvas>
                                     </Grid>

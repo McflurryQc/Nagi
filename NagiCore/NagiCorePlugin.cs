@@ -233,10 +233,10 @@ namespace Nagi.Core
                     target.Load();
                     wallpaperSources.Shuffle(target, wallpaperRandom);
                 };
-                var quickMenu = new QuickMenu(api, live, motion, running, settingsScreen, () => shell != null && shell.NagiInFront,
+                var quickMenu = new QuickMenu(api, live, motion, running, settingsScreen, () => shell != null && shell.NagiInFront && !profilesScreen.IsOpen,
                     () => profiles.DisplayName, streams: streams, profiles: profilesScreen, themes: themesScreen, follow: glass.Follow);
                 launch = new LaunchWatch(api, app.Dispatcher, DataDir);
-                runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen);
+                runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen || profilesScreen.IsOpen);
                 sessionCard = new SessionCard(api, live, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
                     library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current), squares), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen, wizardPreferences, glass.Follow);
@@ -370,7 +370,7 @@ namespace Nagi.Core
                     shell.ReconcileSectionVisibility();
                     var effective = streams.Effective(Settings.Current);
                     effectiveCoverSize = effective.CoverSize;
-                    home.ApplyTabs(Settings.Current.TabSource);
+                    home.ApplyTabs(Settings.Current);
                     home.ShowTimes(Settings.Current.HltbTimes);
                     home.RefreshAgeRating();
                     page.RefreshAgeRating();
@@ -389,7 +389,6 @@ namespace Nagi.Core
                     page.InterruptTrailerPreview();
                     settingsWatcher.Dispose();
                     settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
-                    shell.ReloadHome();
                 };
                 ResourceWriter.Set(app.Resources, "NagiCoreNoticeVisibility", Visibility.Collapsed);
             });
@@ -715,7 +714,7 @@ namespace Nagi.Core
             steam?.Connection.Start();
             if (profiles.AskAtStart)
             {
-                profilesScreen.Open(true);
+                profilesScreen.OpenAtStartup();
                 ProfileFromStream(DateTime.UtcNow);
             }
 

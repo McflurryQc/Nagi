@@ -570,6 +570,8 @@
     <sys:String x:Key="NagiCoreTextPopularUpcoming">Popular upcoming</sys:String>
     <sys:String x:Key="NagiCoreTextPortugal">Portugal</sys:String>
     <sys:String x:Key="NagiCoreTextPositive">Positive</sys:String>
+    <sys:String x:Key="NagiCoreTextPresetLabels">Preset labels</sys:String>
+    <sys:String x:Key="NagiCoreTextPresetLabelsDescription">Show Playnite’s presets as text, text and their platform’s icon, or the icon only. A preset without a known platform keeps its name.</sys:String>
     <sys:String x:Key="NagiCoreTextPreviewUnavailable">Preview unavailable</sys:String>
     <sys:String x:Key="NagiCoreTextPreviousPage">Previous page</sys:String>
     <sys:String x:Key="NagiCoreTextPricesFromCheapShark">Prices from CheapShark</sys:String>

@@ -128,9 +128,10 @@ namespace Nagi.Core
             runningView.Left += AfterRunningView;
             sessionCard.FocusMoved += ShowHints;
             profiles.FocusMoved += ShowHints;
+            profiles.SignedIn += ShowSignedInHome;
             profiles.Closed += () =>
             {
-                if (!quickMenu.ResumeFrom(QuickAction.EditProfile) && !quickMenu.ResumeFrom(QuickAction.SwitchProfile)) FocusContent();
+                if (!quickMenu.ResumeFrom(QuickAction.EditProfile)) FocusContent();
                 ShowHints();
             };
             sessionCard.Closed += () =>
@@ -348,6 +349,12 @@ namespace Nagi.Core
                 && playnite?.DetailsOpen != true && !page.IsOpen && !RunningViewOpen && !library.FiltersOpen && !FilterPresetsPending);
             window.Activated += (s, e) =>
             {
+                if (profiles.IsSignInOpen)
+                {
+                    profiles.Focus();
+                    return;
+                }
+
                 if (!(GameBehind() is Guid game)) return;
                 if (DateTime.Now - broughtUp < ComingUp)
                 {
@@ -393,7 +400,8 @@ namespace Nagi.Core
                 playnite.DetailsClosed += () =>
                 {
                     restoreOnActivate = false;
-                    if (topBar.IsVisible(Current) || HasSectionDetail)
+                    if (profiles.IsSignInOpen) profiles.Focus();
+                    else if (topBar.IsVisible(Current) || HasSectionDetail)
                         FocusScreen();
                     else ShowSectionFallback();
                     ShowHints();
@@ -460,10 +468,26 @@ namespace Nagi.Core
             }), DispatcherPriority.ApplicationIdle);
         }
 
-        // Another profile signed in: its favorites change Home's shelves.
-        public void ReloadHome()
+        private void ShowSignedInHome()
         {
-            if (homeReady) home.Reload();
+            var switchingProfile = profiles.IsSwitchingProfile;
+            if (switchingProfile)
+            {
+                if (Current == NagiScreen.Store)
+                {
+                    store?.AllPrices.Close();
+                    store?.Page.Close();
+                    store?.Search.Close();
+                }
+                CloseEverything();
+            }
+
+            if (homeReady)
+            {
+                home.LoadStartupShelf();
+                if (switchingProfile || Current != NagiScreen.Home)
+                    Show(NagiScreen.Home, 0, animate: false, focus: false);
+            }
         }
 
         public void Switch(NagiScreen screen)
@@ -676,7 +700,7 @@ namespace Nagi.Core
         internal void FocusContent()
         {
             if (wizardPreferences.IsOpen) wizardPreferences.Focus();
-            else if (profiles.IsFirstSetupOpen) profiles.Focus();
+            else if (profiles.IsFirstSetupOpen || profiles.IsSignInOpen) profiles.Focus();
             else if (themes.IsFirstSetupOpen) themes.Focus();
             else if (runningView.IsOpen) runningView.Focus();
             else if (page.IsOpen) page.Focus();
@@ -694,11 +718,13 @@ namespace Nagi.Core
             else FocusLibrary();
         }
 
-        public bool OwnsGuide(PadButton button) => button == PadButton.Guide && !profiles.IsFirstSetupOpen && !themes.IsFirstSetupOpen && !wizardPreferences.IsOpen;
+        public bool OwnsGuide(PadButton button) => button == PadButton.Guide && !profiles.IsFirstSetupOpen
+            && !profiles.IsSignInOpen && !themes.IsFirstSetupOpen && !wizardPreferences.IsOpen;
 
         private void BackToGame()
         {
             backToGame.Stop();
+            if (profiles.IsSignInOpen) return;
             if (window == null || !window.IsActive || !(Running?.Current is Guid game)) return;
             CloseEverything();
             NagiLog.Info("Guide: back to the game");
@@ -712,7 +738,7 @@ namespace Nagi.Core
         // Guide swaps between the running game and Nagi; with no game it goes Home from anywhere.
         public bool HandleGuide(NagiInput input)
         {
-            if (input.Action != NagiAction.Guide) return false;
+            if (input.Action != NagiAction.Guide || profiles.IsSignInOpen) return false;
             if (input.Kind == InputKind.Press)
             {
                 guideEcho = window == null || !window.IsActive || DateTime.Now - broughtUp < GuideEcho;

@@ -89,6 +89,7 @@ namespace Nagi.Core
         private GameResultsMotion categoryResults;
         internal Action<Game> ArtworkSelected { get; set; }
         private TabSource tabSource;
+        private SectionLabels presetLabels;
         private DispatcherTimer recount;
         private readonly HashSet<Guid> updatedGames = new HashSet<Guid>();
         private bool snapShelf;
@@ -167,7 +168,27 @@ namespace Nagi.Core
             squareTiles = settings().SquareTiles;
             PublishTileSize();
             if (squares != null) squares.Arrived += id => host.Dispatcher.BeginInvoke(new Action(() => SquareArrived(id)));
+            presetLabels = settings().ShownPresetLabels;
             BuildTabs(settings().TabSource);
+            LoadStartupShelf();
+            recount = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher) { Interval = LibraryFilters.RecountDelay };
+            recount.Tick += (s, e) => OnLibraryChanged();
+            api.Database.Games.ItemCollectionChanged += (s, e) => QueueRecount();
+            api.Database.Games.ItemUpdated += (s, e) => QueueRecount(e.UpdatedItems?.Where(u => u.NewData != null).Select(u => u.NewData.Id).ToList());
+            host.Dispatcher.BeginInvoke(new Action(CountTabs), DispatcherPriority.Background);
+            return true;
+        }
+
+        internal void LoadStartupShelf()
+        {
+            requestedTab = null;
+            onActions = false;
+            foreach (var tab in tabs)
+            {
+                tab.RememberedGame = null;
+                tab.RememberedIndex = 0;
+            }
+
             var initial = tabs.FirstOrDefault(t => t.Key == settings().DefaultShelf) ?? tabs[0];
             var games = initial.Games(api.Database.Games);
             if (games.Count == 0 && initial != tabs[0])
@@ -177,13 +198,9 @@ namespace Nagi.Core
             }
 
             SelectTab(initial);
-            Load(games: games);
-            recount = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher) { Interval = LibraryFilters.RecountDelay };
-            recount.Tick += (s, e) => OnLibraryChanged();
-            api.Database.Games.ItemCollectionChanged += (s, e) => QueueRecount();
-            api.Database.Games.ItemUpdated += (s, e) => QueueRecount(e.UpdatedItems?.Where(u => u.NewData != null).Select(u => u.NewData.Id).ToList());
-            host.Dispatcher.BeginInvoke(new Action(CountTabs), DispatcherPriority.Background);
-            return true;
+            snapShelf = true;
+            try { Load(games: games); }
+            finally { snapShelf = false; }
         }
 
         public void Focus(DispatcherPriority priority = DispatcherPriority.Loaded) => host.Dispatcher.BeginInvoke(new Action(() =>
@@ -357,6 +374,7 @@ namespace Nagi.Core
                 tab.RememberedIndex = old.RememberedIndex;
             }
 
+            foreach (var tab in tabs) tab.Labels = presetLabels;
             model.Tabs.Clear();
         }
 
@@ -376,9 +394,11 @@ namespace Nagi.Core
                 default:
                     var preset = tab.Preset;
                     var filter = preset.Settings ?? new FilterPresetSettings();
-                    return new ShelfTab(tab.Key, tab.Label, "NagiCoreTextNoGamesMatchThisFilter",
+                    var presetTab = new ShelfTab(tab.Key, tab.Label, "NagiCoreTextNoGamesMatchThisFilter",
                         games => HomeShelves.Preset(api.Database.GetFilteredGames(filter), filter.Hidden, preset.SortingOrder, preset.SortingOrderDirection),
                         () => api.Database.GetFilteredGames(filter).Count(g => filter.Hidden || !g.Hidden), PickTab);
+                    presetTab.ShowIcon(LibraryFilters.IconKey(api, preset), key => host.TryFindResource(key) as Geometry);
+                    return presetTab;
             }
         }
 
@@ -386,12 +406,19 @@ namespace Nagi.Core
             Func<Game, bool> matches) =>
             new ShelfTab(key, label, emptyMessage, shelf, () => api.Database.Games.Count(matches), PickTab);
 
-        public void ApplyTabs(TabSource source)
+        public void ApplyTabs(NagiSettings current)
         {
-            if (currentTab == null || tabSource == source) return;
+            if (currentTab == null) return;
+            presetLabels = current.ShownPresetLabels;
+            if (tabSource == current.TabSource)
+            {
+                foreach (var tab in tabs) tab.Labels = presetLabels;
+                return;
+            }
+
             RememberTab();
             var key = currentTab.Key;
-            BuildTabs(source);
+            BuildTabs(current.TabSource);
             SelectTab(tabs.FirstOrDefault(t => t.Key == key) ?? tabs[0]);
             if (currentTab.Key != key) Load(currentTab.RememberedGame, currentTab.RememberedIndex);
             CountTabs();
@@ -458,6 +485,7 @@ namespace Nagi.Core
             requestedTab = tab;
             categoryResults.Switch(() =>
             {
+                if (requestedTab != tab) return;
                 requestedTab = null;
                 if (tab == currentTab || !model.Tabs.Contains(tab)) return;
                 RememberTab();

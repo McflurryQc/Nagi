@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Nagi.Core;
 using Playnite.SDK.Models;
@@ -450,6 +451,62 @@ namespace Nagi.Core.Tests
             Assert.Equal(GamePageTab.Timeline, PageTabs.Step(tabs, GamePageTab.Timeline, 1));
             Assert.Equal(GamePageTab.Captures, PageTabs.Step(tabs, GamePageTab.Timeline, -1));
             Assert.True(new NagiSettings().Timeline);
+        }
+
+        [Fact]
+        public void OnlyTabsWithContentAreShownInTheirOrder()
+        {
+            var all = PageTabs.For(true, true);
+            Assert.Equal(all, PageTabs.Shown(all, _ => true, GamePageTab.Overview));
+            Assert.Equal(new[] { GamePageTab.Overview, GamePageTab.About, GamePageTab.Timeline },
+                PageTabs.Shown(all, t => t == GamePageTab.About || t == GamePageTab.Timeline, GamePageTab.Overview));
+            Assert.Equal(new[] { GamePageTab.Overview }, PageTabs.Shown(all, _ => false, GamePageTab.Overview));
+        }
+
+        [Fact]
+        public void TheCurrentTabStaysWhileEmpty()
+        {
+            Assert.Equal(new[] { GamePageTab.Overview, GamePageTab.Captures },
+                PageTabs.Shown(PageTabs.For(true, true), _ => false, GamePageTab.Captures));
+        }
+
+        [Fact]
+        public void SwitchedOffTabsStayHiddenWithContent()
+        {
+            Assert.Equal(new[] { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies, GamePageTab.Captures },
+                PageTabs.Shown(PageTabs.For(false), _ => true, GamePageTab.Overview));
+        }
+
+        [Fact]
+        public void JoiningTabsKeepTheCurrentTabMarked()
+        {
+            var game = new HomeGame(new Game { Name = "Celeste" }, _ => null);
+            var model = new GamePageModel(game, "Home", new List<GameFact>(), new List<GameFact>(), false, _ => { },
+                tabs: new[] { GamePageTab.Overview, GamePageTab.Captures }) { Tab = GamePageTab.Captures };
+            Assert.False(model.HasOneTab);
+
+            model.ShowTabs(new[] { GamePageTab.Overview, GamePageTab.Trophies, GamePageTab.Captures, GamePageTab.News });
+
+            Assert.Equal(new[] { GamePageTab.Captures }, model.Tabs.Where(t => t.IsCurrent).Select(t => t.Tab));
+            Assert.Equal(GamePageTab.News, PageTabs.Step(model.TabOrder, model.Tab, 1));
+            Assert.Equal(GamePageTab.Trophies, PageTabs.Step(model.TabOrder, model.Tab, -1));
+        }
+
+        [Fact]
+        public void OverviewAloneHasOneTab()
+        {
+            var model = new GamePageModel(new HomeGame(new Game { Name = "Manual" }, _ => null), "Home", new List<GameFact>(), new List<GameFact>(), false, _ => { },
+                tabs: new[] { GamePageTab.Overview });
+            Assert.True(model.HasOneTab);
+            Assert.True(model.Tabs.Single().IsCurrent);
+        }
+
+        [Fact]
+        public void OverviewAloneLeavesOutTheTabsHint()
+        {
+            Assert.Equal(new[] { "A Play", "Y Game settings", "B Back" }, Read(HintPlace.GamePageOneTab, ButtonStyle.Xbox, "Play"));
+            Assert.Equal(new[] { "A View", "Y Game settings", "B Back" }, Read(HintPlace.GamePageShotOneTab, ButtonStyle.Xbox, null));
+            Assert.Equal(new[] { "A Open", "Y Game settings", "B Back" }, Read(HintPlace.GamePageDlcOneTab, ButtonStyle.Xbox, "Play"));
         }
 
         [Fact]
