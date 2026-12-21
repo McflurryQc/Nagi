@@ -211,6 +211,10 @@ namespace Nagi.Core
             return tabs;
         }
 
+        // The candidates with something to show, in their order. Overview and the current tab always stay.
+        public static IReadOnlyList<GamePageTab> Shown(IEnumerable<GamePageTab> candidates, Func<GamePageTab, bool> has, GamePageTab current) =>
+            candidates.Where(tab => tab == GamePageTab.Overview || tab == current || has(tab)).ToList();
+
         public static string Label(GamePageTab tab)
         {
             switch (tab)

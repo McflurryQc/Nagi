@@ -56,6 +56,8 @@ namespace Nagi.Core
 
         private BeatCard beat;
         private GamePageTab tab;
+        private IList<PageTabItem> tabs;
+        private readonly Action<GamePageTab> pickTab;
         private TrophyRow largeTrophy;
         private GameHighlight highlight;
         private NewsItem latestNews;
@@ -77,14 +79,13 @@ namespace Nagi.Core
             Screenshots = screenshots ?? new GamePageShots();
             Captures = captures ?? new CapturesTabModel();
             CaptureViewer = captureViewer ?? new CaptureViewerModel();
-            TabOrder = tabs ?? PageTabs.For(false);
+            this.pickTab = pickTab;
             BackLabel = backLabel;
             InstallText = Core.InstallText.For(info.Game.IsInstalled, info.Game.InstallSize);
             Facts = facts;
             AllFacts = allFacts;
             HasDescription = hasDescription;
-            Tabs = TabOrder.Select(t => new PageTabItem(t, pickTab)).ToList();
-            Tabs[0].IsCurrent = true;
+            ShowTabs(tabs ?? PageTabs.For(false));
             info.PropertyChanged += (s, e) =>
             {
                 if (e.PropertyName == nameof(HomeGame.FriendRows))
@@ -110,10 +111,20 @@ namespace Nagi.Core
         public ImageSource Artwork { get; internal set; }
         public bool UsesNativeArtwork { get; internal set; }
         public string Description { get => description; internal set => Set(ref description, value); }
-        public IList<PageTabItem> Tabs { get; }
+        public IList<PageTabItem> Tabs { get => tabs; private set => Set(ref tabs, value); }
         public TrophyTabModel Trophies { get; }
         public TimelineTabModel Timeline { get; }
-        public IReadOnlyList<GamePageTab> TabOrder { get; }
+        public IReadOnlyList<GamePageTab> TabOrder { get; private set; }
+        public bool HasOneTab => TabOrder.Count == 1;
+
+        // Tabs join while the page is open, as their data arrives.
+        internal void ShowTabs(IReadOnlyList<GamePageTab> order)
+        {
+            TabOrder = order;
+            Tabs = order.Select(t => new PageTabItem(t, pickTab) { IsCurrent = t == tab }).ToList();
+            Notify(nameof(TabOrder));
+            Notify(nameof(HasOneTab));
+        }
         public GamePageShots Screenshots { get; }
         public CapturesTabModel Captures { get; }
         public CaptureViewerModel CaptureViewer { get; }
@@ -273,6 +284,8 @@ namespace Nagi.Core
         private bool trailerPreviewsEnabled;
         private bool hasActiveGame;
         private GamePageTab nextTab = GamePageTab.Overview;
+        // The open game's tabs known to have something to show. Kept on Rebuild so tabs never drop out and back.
+        private readonly HashSet<GamePageTab> filled = new HashSet<GamePageTab>();
         private string nextAction;
         private Trophy nextTrophy;
         private readonly TrophyTab trophyTab;
@@ -317,6 +330,10 @@ namespace Nagi.Core
             newsTab.FocusMoved += () => FocusMoved?.Invoke();
             newsTab.LeftList += () => FocusAction(actionIndex);
             newsTab.Arrived += ShowLatestNews;
+            newsTab.Model.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(NewsTabModel.State) && newsTab.Model.HasItems) Filled(GamePageTab.News);
+            };
         }
 
         public event Action FocusMoved;
@@ -337,7 +354,8 @@ namespace Nagi.Core
             : model?.Tab == GamePageTab.Captures && capturesTab.HintPlace != HintPlace.None ? capturesTab.HintPlace
             : model?.Tab == GamePageTab.Timeline && timelineTab.HintPlace != HintPlace.None ? timelineTab.HintPlace
             : model?.Screenshots.Zone == GamePageZone.Viewer ? HintPlace.StoreShot
-            : model?.Screenshots.Zone == GamePageZone.Shots ? HintPlace.GamePageShot
+            : model?.Screenshots.Zone == GamePageZone.Shots ? (model.HasOneTab ? HintPlace.GamePageShotOneTab : HintPlace.GamePageShot)
+            : model?.HasOneTab == true ? HintPlace.GamePageOneTab
             : HintPlace.GamePage;
 
         public string ActionLabel => model?.Screenshots.TrailerFocused == true ? "NagiCoreTextTrailer"
@@ -513,6 +531,8 @@ namespace Nagi.Core
             var picture = nativeArt ? null : await ReadArtwork(path);
             if (ticket != opened || !details.IsVisible) return;
             OpeningGameId = null;
+            filled.Clear();
+            if (nextTab != GamePageTab.Overview) filled.Add(nextTab);
             trophyTab.Start(nextTrophy);
             timelineTab.Start();
             capturesTab.Start(nextCapture);
@@ -603,6 +623,7 @@ namespace Nagi.Core
         {
             if (model == null) return;
             pageCaptures = null;
+            Filled(GamePageTab.Captures);
             var wasInGrid = capturesTab.InGrid;
             capturesTab.Start(path);
             if (wasInGrid) FocusAction(actionIndex);
@@ -736,9 +757,9 @@ namespace Nagi.Core
                 return false;
             }
 
-            var tabs = PageTabs.For(settings().Timeline, ShowsNews(game));
+            var candidates = PageTabs.For(settings().Timeline, ShowsNews(game));
             var tab = model?.Tab ?? nextTab;
-            if (!tabs.Contains(tab)) tab = GamePageTab.Overview;
+            if (!candidates.Contains(tab)) tab = GamePageTab.Overview;
             var info = new HomeGame(game, key => details.TryFindResource(key) as Geometry)
             {
                 LogoPath = HomeGame.LogoPathFor(api, game)
@@ -749,9 +770,13 @@ namespace Nagi.Core
             var source = GameFactSource.From(game);
             var markup = game.Description;
             var textOnly = DescriptionImages.WithoutImages(markup);
+            var aboutFacts = GameFacts.About(source);
+            var hasDescription = !string.IsNullOrWhiteSpace(markup);
+            if (hasDescription || aboutFacts.Count > 0) filled.Add(GamePageTab.About);
+            var tabs = PageTabs.Shown(candidates, filled.Contains, tab);
             var previous = model;
-            model = new GamePageModel(info, previous?.BackLabel ?? backLabel(), GameFacts.Card(source), GameFacts.About(source),
-                !string.IsNullOrWhiteSpace(markup), ShowTab, trophyTab.Model, tabs, timelineTab.Model, previous?.Screenshots, capturesTab.Model, captureViewer.Model,
+            model = new GamePageModel(info, previous?.BackLabel ?? backLabel(), GameFacts.Card(source), aboutFacts,
+                hasDescription, ShowTab, trophyTab.Model, tabs, timelineTab.Model, previous?.Screenshots, capturesTab.Model, captureViewer.Model,
                 newsTab.Model, newsTab.Reader)
             {
                 Tab = tab,
@@ -861,6 +886,7 @@ namespace Nagi.Core
                 details.Dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (shown != model || !IsOpen) return;
+                    if (set != null && set.Total > 0) Filled(GamePageTab.Trophies);
                     shown.Info.Trophies = trophies;
                     shown.TrophyGrades = GameTrophyText.Grades(set);
                     shown.TrophyLastUnlock = TrophyText.LastUnlock(set?.LastUnlock, DateTime.Now);
@@ -885,9 +911,19 @@ namespace Nagi.Core
                 try { media = await captures; }
                 catch (Exception e) { NagiLog.Error("Game page: personal captures unavailable", e); }
                 if (shown != model || !IsOpen) return;
+                if (media?.Count > 0) Filled(GamePageTab.Captures);
                 var card = GameHighlight.For(set?.Trophies, media, history, DateTime.Now);
                 shown.Highlight = card;
                 if (card.Unlock != null) icons.Load(new[] { card.Unlock }, details.Dispatcher);
+                if (settings().Timeline && !filled.Contains(GamePageTab.Timeline))
+                {
+                    var game = shown.Info.Game;
+                    var playtime = game.Playtime;
+                    var added = game.Added;
+                    var hasDays = await Task.Run(() => GameTimeline.Build(history, set?.Trophies, playtime, added, media).Days.Count > 0);
+                    if (shown != model || !IsOpen) return;
+                    if (hasDays) Filled(GamePageTab.Timeline);
+                }
                 if (card.Preview != null) card.Preview.Picture = await capturePictures.Tile(card.Preview.Capture);
             }
             catch (Exception e) { NagiLog.Error("Game page: highlight unavailable", e); }
@@ -1039,6 +1075,17 @@ namespace Nagi.Core
         private void StepTab(int step) => ShowTab(PageTabs.Step(model.TabOrder, model.Tab, step));
 
         private bool ShowsNews(Game game) => settings().SteamNews && GameNews.Eligible(game);
+
+        private void Filled(GamePageTab tab)
+        {
+            if (!filled.Add(tab) || model == null || !IsOpen) return;
+            var order = PageTabs.Shown(PageTabs.For(settings().Timeline, ShowsNews(model.Info.Game)), filled.Contains, model.Tab);
+            if (order.SequenceEqual(model.TabOrder)) return;
+            model.ShowTabs(order);
+            details.Dispatcher.BeginInvoke(new Action(() => SlidingPill.In(page, SlidingPill.ChipPillName, motion)?.Follow()),
+                DispatcherPriority.Loaded);
+            FocusMoved?.Invoke();
+        }
 
         private void ShowLatestNews(NewsItem latest)
         {
