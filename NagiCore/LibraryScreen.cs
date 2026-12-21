@@ -552,6 +552,7 @@ namespace Nagi.Core
             currentChip = chip;
             if (currentChip != null) currentChip.IsCurrent = true;
             UpdateVisibleChips();
+            SlidingPill.In(host, SlidingPill.ChipPillName, motion)?.Follow();
         }
 
         private void RemoveQuickPresetChip()

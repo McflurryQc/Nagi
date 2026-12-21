@@ -75,7 +75,7 @@ namespace Nagi.Core
         public ObservableCollection<StoreTile> Tiles { get; } = new ObservableCollection<StoreTile>();
     }
 
-    public sealed class StoreTabItem : Observable
+    public sealed class StoreTabItem : Observable, ICurrentItem
     {
         private bool isCurrent;
 
@@ -230,6 +230,9 @@ namespace Nagi.Core
         private bool placementQueued;
         private ContentControl host;
         private MotionPublisher motion;
+
+        // Tells the glass to follow surfaces that move without layout, such as the tiles' badges while a tab slides in.
+        public Action<TimeSpan> FollowGlass { get; set; }
         private FrameworkElement focusElement;
         private ItemsControl rowsControl;
         private ScrollViewer rowsScroll;
@@ -594,10 +597,12 @@ namespace Nagi.Core
             index = Math.Max(0, Math.Min(model.Tabs.Count - 1, index));
             if (moved && index == tabIndex) return;
             var changed = index != tabIndex;
+            var direction = Math.Sign(index - tabIndex);
             tabIndex = index;
             for (var i = 0; i < model.Tabs.Count; i++) model.Tabs[i].IsCurrent = i == tabIndex;
+            if (motion != null) SlidingPill.In(host, SlidingPill.ChipPillName, motion)?.Follow();
             OpenTab(CurrentTab, changed, display: true);
-            if (changed && moved && motion != null) motion.Reveal(RowsScroll(), opacity: 0.55);
+            if (changed && moved && motion != null) motion.SlideTab(RowsScroll(), direction, FollowGlass);
             PreloadWishlist();
         }
 

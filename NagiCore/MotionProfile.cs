@@ -44,6 +44,7 @@ namespace Nagi.Core
             Lift = lift;
             Slide = slide;
             Zoom = zoom;
+            Depth = zoom;
         }
 
         public MotionStyle Style { get; }
@@ -108,6 +109,9 @@ namespace Nagi.Core
 
         public bool Zoom { get; }
 
+        // A focused cover's shadow and resting light sweep; off with Performance mode and with Motion Reduced, like Zoom.
+        public bool Depth { get; }
+
         public static MotionProfile For(NagiSettings settings)
         {
             var performance = settings.PerformanceMode;
@@ -121,7 +125,7 @@ namespace Nagi.Core
         }
 
         public override string ToString() =>
-            $"{Style}: focus {Focus.TimeSpan.TotalMilliseconds} ms, move {Move.TimeSpan.TotalMilliseconds}, scene {Scene.TimeSpan.TotalMilliseconds}, lift {(Lift ? "on" : "off")}, slide {(Slide ? "on" : "off")}, zoom {(Zoom ? "on" : "off")}, text drift {Drift} px, facts after {Stagger.TotalMilliseconds} ms";
+            $"{Style}: focus {Focus.TimeSpan.TotalMilliseconds} ms, move {Move.TimeSpan.TotalMilliseconds}, scene {Scene.TimeSpan.TotalMilliseconds}, lift {(Lift ? "on" : "off")}, slide {(Slide ? "on" : "off")}, zoom {(Zoom ? "on" : "off")}, depth {(Depth ? "on" : "off")}, text drift {Drift} px, facts after {Stagger.TotalMilliseconds} ms";
 
         private static Duration Of(double ms) => new Duration(TimeSpan.FromMilliseconds(Math.Round(ms)));
     }

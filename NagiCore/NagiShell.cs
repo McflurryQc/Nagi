@@ -37,6 +37,7 @@ namespace Nagi.Core
         private readonly QuickMenu quickMenu;
         private readonly MotionPublisher motion;
         private readonly SectionMotion sectionMotion;
+        private SlidingPill sectionPill;
         private readonly GamePage page;
         private readonly RunningView runningView;
         private readonly SessionCard sessionCard;
@@ -411,6 +412,10 @@ namespace Nagi.Core
             trophies?.Attach(window);
             store?.Attach(window, motion);
             activity?.Attach(window);
+            sectionPill = SlidingPill.In(window, SlidingPill.SectionPillName, motion);
+            // The settle lives as long as Library's art frame, which holds it through its events.
+            ArtSettle.Attach(motion, VisualTree.Named<FrameworkElement>(window, "NagiLibraryArtFrame"),
+                VisualTree.Named<FrameworkElement>(window, "NagiLibraryArtZoom"));
             foreach (NagiScreen screen in Enum.GetValues(typeof(NagiScreen)))
                 sectionParts[screen] = FindSectionParts(screen).ToArray();
             if (Battery != null)
@@ -902,6 +907,18 @@ namespace Nagi.Core
             if (UIElementAutomationPeer.CreatePeerForElement(button)?.GetPattern(PatternInterface.Invoke) is IInvokeProvider invoke) invoke.Invoke();
         }
 
+        // The screen behind the start-up logo fades in as the logo leaves, the top bar settling down from just above.
+        // The section and its art only fade: moving full-screen art would show its edges.
+        public void EnterFromIntro(Duration duration)
+        {
+            if (window == null) return;
+            var parts = SectionParts(Current).Where(part => part.IsVisible).ToList();
+            var art = SectionArtwork(Current);
+            if (art != null && art.IsVisible && !parts.Any(part => art.IsDescendantOf(part))) parts.Add(art);
+            foreach (var part in parts) motion.Reveal(part, opacity: 0, duration: duration);
+            if (topBarElement?.IsVisible == true) motion.Reveal(topBarElement, y: -16, opacity: 0, duration: duration);
+        }
+
         private FrameworkElement[] SectionParts(NagiScreen screen) =>
             sectionParts.TryGetValue(screen, out var parts) ? parts : Array.Empty<FrameworkElement>();
 
@@ -947,6 +964,7 @@ namespace Nagi.Core
             store?.Show(Current == NagiScreen.Store);
             activity?.Show(Current == NagiScreen.Activity);
             topBar.SetCurrent(Current);
+            sectionPill?.Follow();
         }
 
         private void FocusLibrary()

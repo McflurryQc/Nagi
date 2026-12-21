@@ -11,6 +11,30 @@ namespace Nagi.Core.Tests
 {
     public class MotionTests
     {
+        [Fact]
+        public void AMoveBetweenCoversPointsFromTheOldCoverToTheNewOne()
+        {
+            var step = MotionPublisher.Step(new Point(100, 300), new Point(400, 300));
+
+            Assert.Equal(new Vector(1, 0), step);
+        }
+
+        [Fact]
+        public void ADiagonalMoveIsAUnitVector()
+        {
+            var step = MotionPublisher.Step(new Point(0, 0), new Point(300, 400)).Value;
+
+            Assert.Equal(1, step.Length, 6);
+            Assert.Equal(0.6, step.X, 6);
+            Assert.Equal(0.8, step.Y, 6);
+        }
+
+        [Fact]
+        public void CoversInTheSamePlaceGiveNoDirection()
+        {
+            Assert.Null(MotionPublisher.Step(new Point(10, 10), new Point(10.5, 10)));
+        }
+
         private static double[] Samples(IEasingFunction ease) =>
             Enumerable.Range(0, 101).Select(i => ease.Ease(i / 100.0)).ToArray();
 
@@ -92,7 +116,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(move, Ms(profile.Move));
             Assert.Equal(scene, Ms(profile.Scene));
             Assert.Equal(textDelay, profile.TextDelay.TotalMilliseconds);
-            Assert.True(profile.Lift && profile.Slide && profile.Zoom);
+            Assert.True(profile.Lift && profile.Slide && profile.Zoom && profile.Depth);
         }
 
         [Theory]
@@ -116,6 +140,7 @@ namespace Nagi.Core.Tests
             Assert.False(profile.Lift);
             Assert.False(profile.Slide);
             Assert.False(profile.Zoom);
+            Assert.False(profile.Depth);
             Assert.Equal(320, Ms(profile.Scene));
         }
 
@@ -123,11 +148,12 @@ namespace Nagi.Core.Tests
         [InlineData(MotionStyle.Fluid)]
         [InlineData(MotionStyle.Calm)]
         [InlineData(MotionStyle.Snappy)]
-        public void PerformanceModeStopsTheZoomAndShortensCrossfadesToTheMove(MotionStyle motion)
+        public void PerformanceModeStopsTheZoomAndCoverDepthAndShortensCrossfadesToTheMove(MotionStyle motion)
         {
             var profile = Profile(motion, performance: true);
 
             Assert.False(profile.Zoom);
+            Assert.False(profile.Depth);
             Assert.True(profile.Lift);
             Assert.Equal(Ms(profile.Move), Ms(profile.Scene));
         }

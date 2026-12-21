@@ -635,6 +635,16 @@
     <sys:Double x:Key="NagiFocusRingThickness">4</sys:Double>
     <Thickness x:Key="NagiFocusRingBorder">4</Thickness>
     <sys:Double x:Key="NagiFocusScale">1.05</sys:Double>
+    <!-- A focused cover's raised look: the shadow under it and the band of light Nagi Core sweeps across it once the
+         selection rests. Nagi Core moves its own copy of the band's brush. -->
+    <sys:Double x:Key="NagiFocusShadowRadius">40</sys:Double>
+    <sys:Double x:Key="NagiFocusShadowDepth">14</sys:Double>
+    <sys:Double x:Key="NagiFocusShadowOpacity">0.6</sys:Double>
+    <LinearGradientBrush x:Key="NagiFocusSheenBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#00FFFFFF" Offset="0.3" />
+        <GradientStop Color="#2EFFFFFF" Offset="0.5" />
+        <GradientStop Color="#00FFFFFF" Offset="0.7" />
+    </LinearGradientBrush>
     <sys:Double x:Key="NagiIconButtonSize">64</sys:Double>
     <CornerRadius x:Key="NagiIconButtonRadius">32</CornerRadius>
     <sys:Double x:Key="NagiIconSize">24</sys:Double>

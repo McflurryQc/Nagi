@@ -28,6 +28,7 @@ namespace Nagi.Core
         private const string BackdropName = "NagiBackdrop";
         private const string CardBackdropName = "NagiCardBackdrop";
         private const string LocalBackdropName = "NagiGlassBackdrop";
+        internal const string StatusRowName = "NagiStatusRow";
         private const int CacheSize = 32;
 
         // FadeImage loads a picture on its own task before crossfading; if no crossfade is seen by then, the glass moves on.
@@ -732,9 +733,10 @@ namespace Nagi.Core
 
         private Grid VisiblePageBackdrop(Border border, bool modal)
         {
-            // The linked backdrop also serves the back and status pills above the Store detail template.
+            // The linked backdrop also serves the back pill and the whole status row (update, notifications, friends,
+            // battery and clock) above the Store detail template.
             var usesStoreBackdrop = border.Name == "BackPill"
-                || (border.TemplatedParent as FrameworkElement)?.Name == "NagiStatusPill";
+                || Ancestors(border).Any(parent => parent.Name == StatusRowName);
             var window = modal ? Application.Current.MainWindow : Window.GetWindow(border);
             return visiblePages.LastOrDefault(page => page.IsVisible && Window.GetWindow(page) == window
                 && (page.Name == CardBackdropName || usesStoreBackdrop) && SamplesPage(page, border));

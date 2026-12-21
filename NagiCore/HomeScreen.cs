@@ -69,6 +69,7 @@ namespace Nagi.Core
         private int heldFrom = -1;
         private DispatcherTimer artTimeout;
         private readonly HashSet<Image> watchedArtImages = new HashSet<Image>();
+        private ArtSettle artSettle;
         private string wantedArt;
         private bool wantedArtIsCover;
         private bool artLoading;
@@ -158,6 +159,7 @@ namespace Nagi.Core
             host.Content = model;
             categoryResults = new GameResultsMotion(motion);
             artHost.Content = model;
+            artSettle = ArtSettle.Attach(motion, artHost);
             host.AddHandler(UIElement.GotFocusEvent, new RoutedEventHandler(OnFocused));
             host.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
             achievements = addons.Achievements;
@@ -434,6 +436,7 @@ namespace Nagi.Core
             currentTab = tab;
             currentTab.IsCurrent = true;
             UpdateVisibleTabs();
+            SlidingPill.In(host, SlidingPill.ChipPillName, motion)?.Follow();
         }
 
         private void StepTab(int by)
@@ -868,6 +871,7 @@ namespace Nagi.Core
 
         private void WatchArtImages()
         {
+            artSettle?.Watch();
             foreach (var image in VisualTree.Descendants(artHost).OfType<Image>())
             {
                 if (!watchedArtImages.Add(image)) continue;
