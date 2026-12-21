@@ -166,7 +166,6 @@ namespace Nagi.Core
         public string GamesTitle => Words.Say("NagiCoreTextGames");
         public IReadOnlyList<TrophyGameRow> Games { get => games; set { Set(ref games, value); Notify(nameof(HasGames)); } }
         public bool HasGames => games.Count > 0;
-        public string SortPrefix => Words.Say("NagiCoreTextSort0", "");
         public string SortLabel => Words.Say("NagiCoreTextSort0", SortOrder);
         public string SortOrder
         {

@@ -34,9 +34,9 @@ namespace Nagi.Core
             }
         }
 
-        // Reads like Library's and Achievements' "Sort: …" label, after what the list shows.
+        // The theme puts the sort icon before it, as on Library's and Achievements' sort pills.
         public static string Label(TrophyShow show, TrophyListOrder order) =>
-            Words.Say(Shows[(int)show]) + " · " + Words.Say("NagiCoreTextSort0", Words.Say(Orders[(int)order]));
+            Words.Say(Shows[(int)show]) + " · " + Words.Say(Orders[(int)order]);
 
         public static string GradeName(TrophyGrade grade) => Words.Say(GradeNames[(int)grade]);
 
@@ -123,7 +123,7 @@ namespace Nagi.Core
         public bool ChoicesOpen { get => choicesOpen; set => Set(ref choicesOpen, value); }
 
         public IReadOnlyList<TrophyChoice> Choices { get; } = TrophyListing.Shows.Select((s, i) => new TrophyChoice(s, i == 0 ? "NagiCoreTextShow" : null))
-            .Concat(TrophyListing.Orders.Select((o, i) => new TrophyChoice(o, i == 0 ? "Order" : null))).ToList();
+            .Concat(TrophyListing.Orders.Select((o, i) => new TrophyChoice(o, i == 0 ? "NagiCoreTextSortBy" : null))).ToList();
 
         public TrophyRow Detail { get => detail; set { Set(ref detail, value); Notify(nameof(HasDetail)); } }
         public bool HasDetail => detail != null;

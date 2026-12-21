@@ -64,7 +64,7 @@ namespace Nagi.Core.Tests
             Press(NagiAction.Confirm);
             Assert.Null(requested);
             Assert.Equal(id, screen.Page.GameId);
-            Assert.Equal("All · Sort: Default order", screen.Page.Tab.Label);
+            Assert.Equal("All · Default order", screen.Page.Tab.Label);
             Assert.Equal(latest ? "Summit" : "Hidden achievement", Focused());
             Assert.Equal(System.Windows.Visibility.Collapsed, live.SectionsVisibility);
             Assert.Equal("Achievements", live.BackLabel);
@@ -96,7 +96,7 @@ namespace Nagi.Core.Tests
             Press(NagiAction.SortFilter);
             Press(NagiAction.MoveDown);
             Press(NagiAction.Confirm);
-            Assert.Equal("Unlocked · Sort: Default order", screen.Page.Tab.Label);
+            Assert.Equal("Unlocked · Default order", screen.Page.Tab.Label);
             Press(NagiAction.Back);
             Assert.Null(screen.Page);
             Assert.Equal(System.Windows.Visibility.Visible, live.SectionsVisibility);
@@ -104,7 +104,7 @@ namespace Nagi.Core.Tests
             Press(NagiAction.Confirm);
             Assert.Equal(id, screen.Page.GameId);
             Assert.Equal(latest ? "Summit" : "Earlier", Focused());
-            Assert.Equal("All · Sort: Default order", screen.Page.Tab.Label);
+            Assert.Equal("All · Default order", screen.Page.Tab.Label);
             Assert.True(screen.Page.Tab.Rows.Single(r => r.Trophy.Name == "Secret").Concealed);
 
             service.Games.Remove(game);

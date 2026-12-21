@@ -44,7 +44,6 @@ namespace Nagi.Core
             }
         }
 
-        public string SortPrefix => Words.Say("NagiCoreTextSort0", "");
         public string SortLabel => SortOrder == null ? null : Words.Say("NagiCoreTextSort0", SortOrder);
 
         public bool SortOpen

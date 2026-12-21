@@ -41,10 +41,24 @@ namespace Nagi.Core.Tests
             Assert.Equal("Fifth,Second,Fourth", Names(TrophyShow.Locked, TrophyListOrder.RarestFirst));
         }
 
-        [Fact]
-        public void TheLabelNamesTheShowAndTheOrder()
+        [Theory]
+        [InlineData("en", "Locked · Default order")]
+        [InlineData("fr", "Verrouillés · Ordre par défaut")]
+        public void TheLabelNamesTheShowAndTheOrder(string language, string expected)
         {
-            Assert.Equal("Locked · Sort: Default order", TrophyListing.Label(TrophyShow.Locked, TrophyListOrder.Default));
+            Words.Use(language);
+            Assert.Equal(expected, TrophyListing.Label(TrophyShow.Locked, TrophyListOrder.Default));
+        }
+
+        [Theory]
+        [InlineData("en", "Show", "Sort by")]
+        [InlineData("fr", "Afficher", "Trier par")]
+        public void TheChoiceGroupsHaveLocalizedHeadings(string language, string show, string sortBy)
+        {
+            Words.Use(language);
+            var model = new TrophyTabModel();
+
+            Assert.Equal(new[] { show, null, null, sortBy, null, null }, model.Choices.Select(choice => choice.Group));
         }
 
         [Fact]
