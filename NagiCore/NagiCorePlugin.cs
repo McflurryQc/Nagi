@@ -312,7 +312,7 @@ namespace Nagi.Core
                     refreshDlcOwnership();
                 };
                 steam.Connection.LoggedOn += () => app.Dispatcher.BeginInvoke(refreshDlcOwnership);
-                shell.UseActivity(new ActivityScreen(api, live, motion, glass.Follow));
+                shell.UseActivity(new ActivityScreen(api, live, motion, trophies, glass.Follow));
                 shell.Running = running;
                 Input.Listen(shell.HandleGuide, shell.OwnsGuide);
                 sounds = new SoundBoard(new SoundPacks(themeFolder, DataDir), api.Paths.ConfigurationPath);

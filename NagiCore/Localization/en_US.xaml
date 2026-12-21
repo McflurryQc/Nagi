@@ -54,6 +54,10 @@
     <sys:String x:Key="NagiCoreTextAchievementsEmptyNote">No achievements yet: play a game that has some, or wait for the check to finish</sys:String>
     <sys:String x:Key="NagiCoreTextAction">Action</sys:String>
     <sys:String x:Key="NagiCoreTextActivity">Activity</sys:String>
+    <sys:String x:Key="NagiCoreTextAchievementMilestones">Achievement milestones</sys:String>
+    <sys:String x:Key="NagiCoreTextLatestAchievementCompletion">Latest 100% completion</sys:String>
+    <sys:String x:Key="NagiCoreTextLatestUltraRareAchievement">Latest ultra rare achievement</sys:String>
+    <sys:String x:Key="NagiCoreTextLatestRareAchievement">Latest rare achievement</sys:String>
     <sys:String x:Key="NagiCoreTextAdd">Add</sys:String>
     <sys:String x:Key="NagiCoreTextAddASteamGridDBKeyInNagiSettingsUnderGames">Add a SteamGridDB key in Nagi settings under Games.</sys:String>
     <sys:String x:Key="NagiCoreTextAddedToYourLibrary0">Added to your library · {0}</sys:String>

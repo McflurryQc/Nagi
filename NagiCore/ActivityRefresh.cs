@@ -4,22 +4,24 @@ using System.Windows.Threading;
 
 namespace Nagi.Core
 {
-    public sealed class ActivityRefresh : IDisposable
+    public sealed class ActivityRefresh<T> : IDisposable
     {
         private readonly Dispatcher dispatcher;
-        private readonly Action<ActivityHistory> publish;
-        private Func<ActivityHistory> pending;
+        private readonly Action<T> publish;
+        private readonly T failure;
+        private Func<T> pending;
         private int revision;
         private bool reading;
         private bool disposed;
 
-        public ActivityRefresh(Dispatcher dispatcher, Action<ActivityHistory> publish)
+        public ActivityRefresh(Dispatcher dispatcher, Action<T> publish, T failure)
         {
             this.dispatcher = dispatcher;
             this.publish = publish;
+            this.failure = failure;
         }
 
-        public void Request(Func<ActivityHistory> read)
+        public void Request(Func<T> read)
         {
             if (disposed) return;
             revision++;
@@ -49,8 +51,8 @@ namespace Nagi.Core
 
             Task.Run(read).ContinueWith(task =>
             {
-                var result = task.Status == TaskStatus.RanToCompletion ? task.Result : ActivityHistory.Unavailable(ActivityHistoryState.Unreadable);
-                if (task.IsFaulted) NagiLog.Error("Activity: history read failed", task.Exception);
+                var result = task.Status == TaskStatus.RanToCompletion ? task.Result : failure;
+                if (task.IsFaulted) NagiLog.Error("Activity: background read failed", task.Exception);
                 dispatcher.BeginInvoke(new Action(() =>
                 {
                     reading = false;

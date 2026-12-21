@@ -338,6 +338,83 @@
         </Setter>
     </Style>
 
+    <Style x:Key="NagiActivityMilestonesStyle" TargetType="ListBox" BasedOn="{StaticResource NagiActivityShelfStyle}">
+        <Setter Property="ItemContainerStyle">
+            <Setter.Value>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                    <Setter Property="AutomationProperties.Name">
+                        <Setter.Value>
+                            <MultiBinding StringFormat="{}{0} · {1} · {2} · {3}">
+                                <Binding Path="Milestone.Label" />
+                                <Binding Path="Name" />
+                                <Binding Path="Milestone.AchievementName" />
+                                <Binding Path="Milestone.Date" />
+                            </MultiBinding>
+                        </Setter.Value>
+                    </Setter>
+                    <Setter Property="Margin" Value="8,8,16,8" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Grid Width="442" Height="108">
+                                    <Border Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}">
+                                        <ContentPresenter Margin="14,8" />
+                                    </Border>
+                                    <Border x:Name="Ring" CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="Collapsed"
+                                            IsHitTestVisible="False" BorderBrush="{DynamicResource NagiFocusBrush}"
+                                            BorderThickness="{DynamicResource NagiFocusRingBorder}" />
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                        <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="54" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Height="76" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Background="{DynamicResource NagiGlassBrush}">
+                            <Grid>
+                                <ContentControl Content="{Binding Milestone.Grade}" ContentTemplate="{DynamicResource NagiTrophyGradeTemplate}"
+                                                Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Border CornerRadius="{DynamicResource NagiCornerRadiusInner}">
+                                    <Border.Background>
+                                        <ImageBrush ImageSource="{Binding Artwork.Image}" Stretch="UniformToFill" />
+                                    </Border.Background>
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Milestone.Label}" Style="{DynamicResource NagiLabelText}"
+                                       Foreground="{DynamicResource NagiMutedInkBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Name}" Style="{DynamicResource NagiBodyText}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="Achievement" Text="{Binding Milestone.AchievementName}"
+                                       Style="{DynamicResource NagiLabelText}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Milestone.Date}" Style="{DynamicResource NagiLabelText}"
+                                       Foreground="{DynamicResource NagiMutedInkBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Milestone.AchievementName}" Value="{x:Null}">
+                            <Setter TargetName="Achievement" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="NagiActivityListStyle" TargetType="ListBox">
         <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
         <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
@@ -439,13 +516,21 @@
                                         <Grid Margin="{DynamicResource NagiSectionSpacing}">
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="40" />
-                                                <RowDefinition Height="253" />
+                                                <RowDefinition x:Name="ShelfHeight" Height="253" />
                                                 <RowDefinition Height="Auto" />
                                             </Grid.RowDefinitions>
                                             <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiSectionHeadingText}" VerticalAlignment="Bottom" Margin="{DynamicResource NagiHeadingToContentSpacing}" />
                                             <ListBox x:Name="NagiActivityShelf" Grid.Row="1" Margin="-8,-12,0,-10" ItemsSource="{Binding Tiles}" Style="{StaticResource NagiActivityShelfStyle}" />
-                                            <ContentPresenter Grid.Row="2" Content="{Binding}" ContentTemplate="{StaticResource NagiFocusLineTemplate}" VerticalAlignment="Top" Margin="{DynamicResource NagiMetadataSpacing}" />
+                                            <ContentPresenter x:Name="FocusLine" Grid.Row="2" Content="{Binding}" ContentTemplate="{StaticResource NagiFocusLineTemplate}" VerticalAlignment="Top" Margin="{DynamicResource NagiMetadataSpacing}" />
                                         </Grid>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsMilestones}" Value="True">
+                                                <Setter TargetName="ShelfHeight" Property="Height" Value="124" />
+                                                <Setter TargetName="NagiActivityShelf" Property="Margin" Value="-8,0,0,0" />
+                                                <Setter TargetName="NagiActivityShelf" Property="Style" Value="{StaticResource NagiActivityMilestonesStyle}" />
+                                                <Setter TargetName="FocusLine" Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

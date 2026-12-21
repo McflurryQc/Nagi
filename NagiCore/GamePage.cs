@@ -295,6 +295,8 @@ namespace Nagi.Core
         private readonly HashSet<GamePageTab> filled = new HashSet<GamePageTab>();
         private string nextAction;
         private Trophy nextTrophy;
+        private bool nextClosesOnBack;
+        private bool closesOnBack;
         private readonly TrophyTab trophyTab;
         private readonly TimelineTab timelineTab;
         private readonly CapturePictures capturePictures = new CapturePictures();
@@ -472,9 +474,9 @@ namespace Nagi.Core
         private bool InFront => IsOpen && window.IsActive && !playnite.GameStatusOpen;
 
         public bool Owns(PadButton button) => InFront && button != PadButton.Guide
-            && (button != PadButton.B || model.Screenshots.ViewerOpen || captureViewer.IsOpen || newsTab.ReaderOpen);
+            && (button != PadButton.B || closesOnBack || model.Screenshots.ViewerOpen || captureViewer.IsOpen || newsTab.ReaderOpen);
 
-        // Playnite handles B unless an overlay on the page takes it. Guide opens the Quick menu.
+        // From a milestone, close through Playnite even when the achievement list owns keyboard focus.
         public bool Handle(NagiInput input)
         {
             if (!InFront) return false;
@@ -497,6 +499,9 @@ namespace Nagi.Core
             switch (input.Action)
             {
                 case NagiAction.Back:
+                    if (!closesOnBack) return false;
+                    if (press) playnite.CloseDetails();
+                    return true;
                 case NagiAction.QuickMenu:
                     return false;
                 case NagiAction.PreviousTab:
@@ -572,6 +577,8 @@ namespace Nagi.Core
             filled.Clear();
             if (nextTab != GamePageTab.Overview) filled.Add(nextTab);
             trophyTab.Start(nextTrophy, settings().AchievementsOrder);
+            closesOnBack = nextClosesOnBack;
+            nextClosesOnBack = false;
             timelineTab.Start();
             capturesTab.Start(nextCapture);
             newsTab.Start(game, ShowsNews(game));
@@ -736,20 +743,22 @@ namespace Nagi.Core
         }
 
         // The tab the page opens on next, and the trophy focused there; Overview otherwise.
-        public void OpenNextOn(GamePageTab tab, Trophy trophy)
+        public void OpenNextOn(GamePageTab tab, Trophy trophy, bool closeOnBack = false)
         {
             nextTab = tab;
             nextTrophy = trophy;
+            nextClosesOnBack = closeOnBack;
         }
 
         internal Action RememberForReopen(Guid gameId)
         {
             var tab = model.Tab;
+            var closeOnBack = closesOnBack;
             var action = ActionNames[Math.Min(actionIndex, ActionNames.Length - 1)];
             var dlcAt = model.Screenshots.Zone == GamePageZone.Dlc ? model.Screenshots.DlcIndex : (int?)null;
             return () =>
             {
-                OpenNextOn(tab, null);
+                OpenNextOn(tab, null, closeOnBack);
                 nextAction = action;
                 nextDlc = dlcAt;
                 if (playnite.OpenDetails(gameId)) return;
@@ -845,6 +854,7 @@ namespace Nagi.Core
             captureViewer.Close();
             newsTab.Stop();
             model = null;
+            closesOnBack = false;
             // The hidden HTML view otherwise keeps rendering the last description when the palette changes.
             if (page != null) page.DataContext = null;
             pageCaptures = null;

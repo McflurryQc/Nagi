@@ -306,11 +306,13 @@ namespace Nagi.Core
             activity.FocusEmpty += FocusTopBar;
             activity.CanFocus = () => Current == NagiScreen.Activity && ChatInFront && !page.IsOpen && !RunningViewOpen
                 && !sessionCard.IsOpen && (chat == null || !chat.IsOpen);
-            activity.OpenGame = gameId =>
+            activity.OpenGame = (gameId, tab, achievement, fromMilestone) =>
             {
                 if (playnite == null) return false;
+                page.OpenNextOn(tab, achievement, fromMilestone);
+                if (playnite.OpenDetails(gameId)) return true;
                 page.OpenNextOn(GamePageTab.Overview, null);
-                return playnite.OpenDetails(gameId);
+                return false;
             };
         }
 
