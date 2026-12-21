@@ -184,7 +184,8 @@ namespace Nagi.Core
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
                 UseStoreKeys(api, app, settingsScreen);
                 page = new GamePage(api, live, motion, running, () => Settings.Current, screenshotSources, storePictures,
-                    Path.Combine(DataDir, "Cache", "DescriptionImages"), glass.Follow, () => hoverMusic?.Silence());
+                    Path.Combine(DataDir, "Cache", "DescriptionImages"), glass.Follow, () => hoverMusic?.Silence(),
+                    new GameNews(new NewsClient(version).Fetch, name => steamSearch.Find(name, playerCountClient.Search), PlayerCounts.Online));
                 var defaultPalette = palettes.FirstOrDefault(p => p.Id == Palette.DefaultId);
                 profilesScreen = new ProfilesScreen(api, live, motion, profiles)
                 {

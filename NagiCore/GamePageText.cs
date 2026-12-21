@@ -191,14 +191,25 @@ namespace Nagi.Core
         }
     }
 
-    public enum GamePageTab { Overview, About, Trophies, Captures, Timeline }
+    public static class OverviewCardRules
+    {
+        public const int MaxCards = 4;
+
+        public static bool ShowsFriends(bool highlight, bool times, bool trophies, bool friends, bool news) =>
+            friends && new[] { highlight, times, trophies, friends, news }.Count(shown => shown) <= MaxCards;
+    }
+
+    public enum GamePageTab { Overview, About, Trophies, Captures, Timeline, News }
 
     public static class PageTabs
     {
-        public static IReadOnlyList<GamePageTab> For(bool timeline) =>
-            timeline
-                ? new[] { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies, GamePageTab.Captures, GamePageTab.Timeline }
-                : new[] { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies, GamePageTab.Captures };
+        public static IReadOnlyList<GamePageTab> For(bool timeline, bool news = false)
+        {
+            var tabs = new List<GamePageTab> { GamePageTab.Overview, GamePageTab.About, GamePageTab.Trophies, GamePageTab.Captures };
+            if (timeline) tabs.Add(GamePageTab.Timeline);
+            if (news) tabs.Add(GamePageTab.News);
+            return tabs;
+        }
 
         public static string Label(GamePageTab tab)
         {
@@ -209,6 +220,7 @@ namespace Nagi.Core
                 case GamePageTab.Trophies: return Words.Say("NagiCoreTextAchievements");
                 case GamePageTab.Captures: return Words.Say("NagiCoreTextCaptures");
                 case GamePageTab.Timeline: return Words.Say("NagiCoreTextTimeline");
+                case GamePageTab.News: return Words.Say("NagiCoreTextNews");
                 default: throw new ArgumentOutOfRangeException(nameof(tab));
             }
         }

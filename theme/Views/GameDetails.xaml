@@ -507,6 +507,25 @@
                                                 </ItemsControl>
                                             </StackPanel>
                                         </Border>
+                                        <Border x:Name="NagiGamePageNewsCard" Style="{DynamicResource NagiOverviewCardStyle}" Visibility="{Binding HasLatestNews, Converter={StaticResource NagiGamePageShown}}">
+                                            <DockPanel DataContext="{Binding LatestNews}">
+                                                <TextBlock DockPanel.Dock="Top" Text="{Binding DataContext.LatestNewsTitle, ElementName=NagiGamePage}" Style="{StaticResource NagiGamePageCardTitleStyle}" />
+                                                <Grid DockPanel.Dock="Left" Width="128" Height="72" Margin="0,0,14,0" VerticalAlignment="Center">
+                                                    <Border Background="{DynamicResource NagiMutedInkBrush}" Opacity="0.16" CornerRadius="6" />
+                                                    <Border CornerRadius="6">
+                                                        <Border.Background>
+                                                            <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
+                                                        </Border.Background>
+                                                    </Border>
+                                                </Grid>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding KindAndDate}" Style="{DynamicResource NagiCaptionText}" Foreground="{DynamicResource NagiAccentBrush}"
+                                                               FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" Margin="0,4,0,0"
+                                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="60" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
                                     </UniformGrid>
                                     <StackPanel x:Name="ShotsRow" DataContext="{Binding Screenshots}"
                                                 Visibility="{Binding HasMedia, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
@@ -909,10 +928,158 @@
                                         </ScrollViewer>
                                     </Border>
                                 </Grid>
+
+                                <!-- News: the game's Steam posts, newest first. Nagi Core fills News (NewsTabModel), moves focus into
+                                     NagiGamePageNewsFocus with Down and glides NagiGamePageNewsScroll to the focused post. -->
+                                <Grid x:Name="NewsTab" Visibility="Collapsed">
+                                    <TextBlock x:Name="NewsNote" Text="{Binding News.Note}" Style="{DynamicResource NagiBodyText}" FontWeight="Regular" TextWrapping="Wrap" MaxWidth="900"
+                                               HorizontalAlignment="Left" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                    <Border x:Name="NagiGamePageNewsFocus" Focusable="True" FocusVisualStyle="{x:Null}" Background="Transparent" Visibility="Collapsed">
+                                        <ScrollViewer Tag="NagiGlassCards" x:Name="NagiGamePageNewsScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
+                                                      Focusable="False" Margin="-8,-8,-8,0">
+                                            <ItemsControl x:Name="NagiGamePageNewsList" ItemsSource="{Binding News.Items}" Focusable="False" Margin="{DynamicResource NagiScrollFocusPadding}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Height="164" Margin="0,0,0,16">
+                                                            <Border Style="{DynamicResource NagiGamePageCardStyle}" Margin="0" Padding="16" VerticalAlignment="Stretch">
+                                                                <DockPanel>
+                                                                    <Grid DockPanel.Dock="Left" Width="235" Margin="0,0,24,0">
+                                                                        <Border CornerRadius="{DynamicResource NagiCornerRadius}">
+                                                                            <Border.Background>
+                                                                                <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.08" />
+                                                                            </Border.Background>
+                                                                        </Border>
+                                                                        <Border CornerRadius="{DynamicResource NagiCornerRadius}">
+                                                                            <Border.Background>
+                                                                                <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
+                                                                            </Border.Background>
+                                                                        </Border>
+                                                                    </Grid>
+                                                                    <StackPanel VerticalAlignment="Center">
+                                                                        <TextBlock Text="{Binding KindAndDate}" Style="{DynamicResource NagiCaptionText}" Foreground="{DynamicResource NagiAccentBrush}"
+                                                                                   FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
+                                                                        <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" Margin="0,4,0,0"
+                                                                                   TextTrimming="CharacterEllipsis" />
+                                                                        <TextBlock Text="{Binding Summary}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}"
+                                                                                   Margin="0,6,0,0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="48" />
+                                                                    </StackPanel>
+                                                                </DockPanel>
+                                                            </Border>
+                                                            <Border x:Name="Ring" Style="{DynamicResource NagiFriendsRingStyle}" />
+                                                        </Grid>
+                                                        <DataTemplate.Triggers>
+                                                            <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                                                                <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </DataTemplate.Triggers>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Grid>
                             </Grid>
 
                             <!-- One trophy large over the page (LargeTrophy, from the Trophies or the Timeline tab); B closes it. -->
                             <ContentPresenter x:Name="TrophyDetail" Grid.ColumnSpan="3" Grid.RowSpan="4" Panel.ZIndex="1" Content="{Binding LargeTrophy}" ContentTemplate="{DynamicResource NagiAchievementLargeTemplate}" />
+
+                            <!-- One Steam post over the page (NewsReader): Nagi Core fades NagiNewsReaderShade and slides NagiNewsReaderCard in,
+                                 glides NagiNewsReaderScroll with Up and Down, and shows the post's QR code on Y. Under the hints, which stay readable. -->
+                            <ContentPresenter x:Name="NagiNewsReader" Grid.ColumnSpan="3" Grid.RowSpan="4" Panel.ZIndex="1" Content="{Binding NewsReader}" Focusable="False"
+                                              Visibility="{Binding DataContext.NewsReader.IsShown, ElementName=NagiGamePage, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
+                                <ContentPresenter.ContentTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Border x:Name="NagiNewsReaderShade" Background="{DynamicResource NagiScrimBrush}" />
+                                            <Border x:Name="NagiNewsReaderCard" Style="{DynamicResource NagiGamePageCardStyle}" Margin="0,56,0,120" Padding="0"
+                                                    MaxWidth="1100" HorizontalAlignment="Center" VerticalAlignment="Stretch">
+                                                <Grid>
+                                                    <ScrollViewer x:Name="NagiNewsReaderScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                                        <StackPanel Margin="48,40,48,48">
+                                                            <Grid x:Name="Header" Height="320" Margin="0,0,0,28">
+                                                                <Border CornerRadius="{DynamicResource NagiCornerRadius}">
+                                                                    <Border.Background>
+                                                                        <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.08" />
+                                                                    </Border.Background>
+                                                                </Border>
+                                                                <Border CornerRadius="{DynamicResource NagiCornerRadius}">
+                                                                    <Border.Background>
+                                                                        <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
+                                                                    </Border.Background>
+                                                                </Border>
+                                                            </Grid>
+                                                            <TextBlock Text="{Binding Item.KindAndDate}" Style="{DynamicResource NagiCaptionText}" Foreground="{DynamicResource NagiAccentBrush}" FontWeight="ExtraBold" />
+                                                            <TextBlock Text="{Binding Item.Title}" Style="{DynamicResource NagiHeadingText}" TextWrapping="Wrap" Margin="0,6,0,24" />
+                                                            <ItemsControl ItemsSource="{Binding Blocks}" Focusable="False">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Grid Margin="0,0,0,14">
+                                                                            <TextBlock x:Name="Text" Text="{Binding Text}" Style="{DynamicResource NagiBodyText}" FontWeight="Regular" TextWrapping="Wrap" />
+                                                                            <DockPanel x:Name="Item" Visibility="Collapsed">
+                                                                                <TextBlock DockPanel.Dock="Left" Text="•" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiAccentBrush}" Margin="8,0,14,0" />
+                                                                                <TextBlock Text="{Binding Text}" Style="{DynamicResource NagiBodyText}" FontWeight="Regular" TextWrapping="Wrap" />
+                                                                            </DockPanel>
+                                                                            <Grid x:Name="Media" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,6,0,6">
+                                                                                <Border x:Name="MediaPlaceholder" Width="480" Height="270" CornerRadius="{DynamicResource NagiCornerRadius}">
+                                                                                    <Border.Background>
+                                                                                        <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.08" />
+                                                                                    </Border.Background>
+                                                                                </Border>
+                                                                                <Image Source="{Binding Picture}" Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="560" HorizontalAlignment="Left" />
+                                                                                <Border x:Name="VideoMark" CornerRadius="{DynamicResource NagiPillRadius}" Background="#99000000" Padding="10,4,12,4"
+                                                                                        HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12" Visibility="Collapsed">
+                                                                                    <StackPanel Orientation="Horizontal">
+                                                                                        <Path Data="{DynamicResource NagiIconPlay}" Stroke="White" StrokeThickness="2" Stretch="Uniform" Width="14" Height="14" VerticalAlignment="Center" />
+                                                                                        <TextBlock Text="{Binding VideoText}" Style="{DynamicResource NagiCaptionText}" Foreground="White" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                                                                    </StackPanel>
+                                                                                </Border>
+                                                                            </Grid>
+                                                                        </Grid>
+                                                                        <DataTemplate.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsHeading}" Value="True">
+                                                                                <Setter TargetName="Text" Property="FontWeight" Value="ExtraBold" />
+                                                                                <Setter TargetName="Text" Property="Margin" Value="0,12,0,0" />
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding IsItem}" Value="True">
+                                                                                <Setter TargetName="Text" Property="Visibility" Value="Collapsed" />
+                                                                                <Setter TargetName="Item" Property="Visibility" Value="Visible" />
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding IsPicture}" Value="True">
+                                                                                <Setter TargetName="Text" Property="Visibility" Value="Collapsed" />
+                                                                                <Setter TargetName="Media" Property="Visibility" Value="Visible" />
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding HasPicture}" Value="True">
+                                                                                <Setter TargetName="MediaPlaceholder" Property="Visibility" Value="Collapsed" />
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding IsVideo}" Value="True">
+                                                                                <Setter TargetName="VideoMark" Property="Visibility" Value="Visible" />
+                                                                            </DataTrigger>
+                                                                        </DataTemplate.Triggers>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </StackPanel>
+                                                    </ScrollViewer>
+                                                    <Grid x:Name="Qr" Visibility="Collapsed">
+                                                        <Border CornerRadius="{DynamicResource NagiCornerRadius}" Background="{DynamicResource NagiBackgroundBrush}" Opacity="0.96" />
+                                                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <Border Background="White" Padding="20" CornerRadius="{DynamicResource NagiCornerRadius}" HorizontalAlignment="Center">
+                                                                <Image Source="{Binding Qr}" Width="320" Height="320" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                                            </Border>
+                                                            <TextBlock Text="{Binding QrText}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" HorizontalAlignment="Center" Margin="0,24,0,0" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding QrShown}" Value="True">
+                                                <Setter TargetName="Qr" Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ContentPresenter.ContentTemplate>
+                            </ContentPresenter>
 
                             <!-- Above the large trophy, whose shade would dim them; under the screenshot and capture viewers. -->
                             <ItemsControl Grid.Row="3" Grid.ColumnSpan="3" Panel.ZIndex="1" ItemsSource="{DynamicResource NagiHints}" Visibility="{DynamicResource NagiFooterHintsVisibility}" Focusable="False" HorizontalAlignment="Right"
@@ -998,7 +1165,7 @@
                         <DataTrigger Binding="{Binding DataContext.Info.Trophies, ElementName=NagiGamePage}" Value="{x:Null}">
                             <Setter TargetName="TrophyCard" Property="Visibility" Value="Collapsed" />
                         </DataTrigger>
-                        <DataTrigger Binding="{Binding DataContext.Info.HasFriendRows, ElementName=NagiGamePage}" Value="False">
+                        <DataTrigger Binding="{Binding DataContext.ShowsFriendsCard, ElementName=NagiGamePage}" Value="False">
                             <Setter TargetName="FriendsCard" Property="Visibility" Value="Collapsed" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Tag, ElementName=AboutDescription}" Value="True">
@@ -1020,6 +1187,14 @@
                         <DataTrigger Binding="{Binding DataContext.IsCaptures, ElementName=NagiGamePage}" Value="True">
                             <Setter TargetName="Overview" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="CapturesTab" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.IsNews, ElementName=NagiGamePage}" Value="True">
+                            <Setter TargetName="Overview" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="NewsTab" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.News.HasItems, ElementName=NagiGamePage}" Value="True">
+                            <Setter TargetName="NagiGamePageNewsFocus" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="NewsNote" Property="Visibility" Value="Collapsed" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.Captures.HasItems, ElementName=NagiGamePage}" Value="True">
                             <Setter TargetName="NagiGamePageCapturesFocus" Property="Visibility" Value="Visible" />
