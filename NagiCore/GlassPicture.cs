@@ -19,21 +19,21 @@ namespace Nagi.Core
             return Blur(picture);
         }
 
-        internal static BitmapSource Blur(BitmapSource picture)
+        internal static BitmapSource Blur(BitmapSource picture, int width = DecodeWidth, int radius = BlurRadius)
         {
             if (picture == null) return null;
-            if (picture.PixelWidth > DecodeWidth)
+            if (picture.PixelWidth > width)
             {
-                var scale = DecodeWidth / (double)picture.PixelWidth;
+                var scale = width / (double)picture.PixelWidth;
                 picture = new TransformedBitmap(picture, new ScaleTransform(scale, scale));
             }
             var converted = new FormatConvertedBitmap(picture, PixelFormats.Pbgra32, null, 0);
-            var width = converted.PixelWidth;
+            var pixelWidth = converted.PixelWidth;
             var height = converted.PixelHeight;
-            var pixels = new byte[width * height * 4];
-            converted.CopyPixels(pixels, width * 4, 0);
-            BoxBlur.Apply(pixels, width, height, BlurRadius);
-            var blurred = BitmapSource.Create(width, height, 96, 96, PixelFormats.Pbgra32, null, pixels, width * 4);
+            var pixels = new byte[pixelWidth * height * 4];
+            converted.CopyPixels(pixels, pixelWidth * 4, 0);
+            BoxBlur.Apply(pixels, pixelWidth, height, radius);
+            var blurred = BitmapSource.Create(pixelWidth, height, 96, 96, PixelFormats.Pbgra32, null, pixels, pixelWidth * 4);
             blurred.Freeze();
             return blurred;
         }

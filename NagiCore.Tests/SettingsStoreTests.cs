@@ -154,7 +154,8 @@ namespace Nagi.Core.Tests
                 FullScreenGameArt = true,
                 Motion = MotionStyle.Reduced,
                 CoverSize = CoverSize.Small,
-                InterfaceSounds = false
+                InterfaceSounds = false,
+                PerformanceMode = true
             };
             var temp = FilePath + ".tmp";
             Directory.CreateDirectory(temp);
@@ -169,6 +170,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(MotionStyle.Reduced, reloaded.Motion);
             Assert.Equal(CoverSize.Small, reloaded.CoverSize);
             Assert.False(reloaded.InterfaceSounds);
+            Assert.True(reloaded.PerformanceMode);
             Assert.Equal("nord", reloaded.Palette);
             Assert.Equal("file:lake.png", reloaded.Wallpaper);
         }

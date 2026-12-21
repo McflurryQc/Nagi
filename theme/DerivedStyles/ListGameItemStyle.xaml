@@ -21,19 +21,12 @@
                         <Grid.RenderTransform>
                             <ScaleTransform ScaleX="1" ScaleY="1" />
                         </Grid.RenderTransform>
-                        <Grid x:Name="Face" ClipToBounds="True">
-                            <Grid.OpacityMask>
-                                <DrawingBrush Stretch="Fill" ViewportUnits="Absolute" Viewport="{DynamicResource NagiLibraryCoverRect}">
-                                    <DrawingBrush.Drawing>
-                                        <GeometryDrawing Brush="Black">
-                                            <GeometryDrawing.Geometry>
-                                                <RectangleGeometry Rect="{DynamicResource NagiLibraryCoverRect}"
-                                                                   RadiusX="{DynamicResource NagiCornerSize}" RadiusY="{DynamicResource NagiCornerSize}" />
-                                            </GeometryDrawing.Geometry>
-                                        </GeometryDrawing>
-                                    </DrawingBrush.Drawing>
-                                </DrawingBrush>
-                            </Grid.OpacityMask>
+                        <!-- A clip, not an opacity mask: a mask draws every cover into an extra layer each frame. -->
+                        <Grid x:Name="Face">
+                            <Grid.Clip>
+                                <RectangleGeometry Rect="{DynamicResource NagiLibraryCoverRect}"
+                                                   RadiusX="{DynamicResource NagiCornerSize}" RadiusY="{DynamicResource NagiCornerSize}" />
+                            </Grid.Clip>
                             <Border Background="{DynamicResource NagiSurfaceBrush}" />
                             <ContentPresenter />
                             <Border x:Name="NagiLibrarySquareArt" IsHitTestVisible="False" />

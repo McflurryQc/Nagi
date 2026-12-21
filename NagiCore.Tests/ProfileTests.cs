@@ -88,6 +88,84 @@ namespace Nagi.Core.Tests
             });
         }
 
+        [Theory]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        public void FirstProfileStartsInPerformanceModeOnALowEndPc(bool lowEnd, bool performance)
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var store = new SettingsStore(Path.Combine(folder, "settings.json"));
+                NagiSettings saved = null;
+                var wizard = new WizardPreferences(new LiveState(), store, settings =>
+                {
+                    saved = settings;
+                    return true;
+                }, () => lowEnd);
+                var host = new ContentControl { Name = "NagiWizardPreferencesHost", Focusable = true };
+                var window = new Window { Content = host, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+                try
+                {
+                    window.Show();
+                    await Dispatcher.Yield(DispatcherPriority.Loaded);
+                    wizard.Attach(window);
+
+                    Assert.True(wizard.Open());
+                    var model = Assert.IsType<WizardPreferencesModel>(host.Content);
+                    Assert.Equal(lowEnd, model.Note != null);
+                    foreach (var row in model.Rows)
+                        wizard.Handle(new NagiInput(PadButton.Down, NagiAction.MoveDown, InputKind.Press, InputSource.Controller));
+                    wizard.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+                    Assert.Equal(performance, saved.PerformanceMode);
+
+                    // Another profile's draft is its own: the PC check never changes it.
+                    var other = new NagiSettings();
+                    Assert.True(wizard.Open(other));
+                    Assert.Null(Assert.IsType<WizardPreferencesModel>(host.Content).Note);
+                    Assert.False(other.PerformanceMode);
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        [Theory]
+        [InlineData(2, false, false)]
+        [InlineData(1, false, true)]
+        [InlineData(0, false, true)]
+        [InlineData(2, true, true)]
+        public void LowEndPcDrawsWithoutFullAcceleration(int tier, bool software, bool lowEnd)
+        {
+            Assert.Equal(lowEnd, LowEndPc.Detected(tier, software));
+        }
+
+        [Theory]
+        [InlineData(new long[] { 512L << 20 }, true)]                 // integrated graphics only
+        [InlineData(new long[] { 16L << 30 }, false)]                 // a discrete GPU
+        [InlineData(new long[] { 512L << 20, 8L << 30 }, false)]      // a hybrid laptop counts as capable
+        [InlineData(new long[] { 2L << 30 }, false)]                  // exactly 2 GB is enough
+        public void LowEndPcHasNoAdapterWithTwoGigabytesOfItsOwnMemory(long[] memory, bool lowEnd)
+        {
+            Assert.Equal(lowEnd, LowEndPc.Detected(2, false, memory));
+        }
+
+        [Fact]
+        public void UnreadableVideoMemoryLeavesTheDecisionToAcceleration()
+        {
+            Assert.False(LowEndPc.Detected(2, false, null));
+            Assert.True(LowEndPc.Detected(0, false, null));
+        }
+
+        [Fact]
+        public void VideoMemoryIsReadInEveryFormDriversWriteIt()
+        {
+            Assert.Equal(16L << 30, LowEndPc.MemorySize(16L << 30));
+            Assert.Equal(3L << 30, LowEndPc.MemorySize(unchecked((int)(3L << 30))));
+            Assert.Equal(512L << 20, LowEndPc.MemorySize(BitConverter.GetBytes((uint)(512 << 20))));
+            Assert.Equal(8L << 30, LowEndPc.MemorySize(BitConverter.GetBytes(8L << 30)));
+            Assert.Null(LowEndPc.MemorySize(null));
+            Assert.Null(LowEndPc.MemorySize("x"));
+        }
+
         [Fact]
         public void SteamAvatarStaysWithItsProfileAndRequiresTheSameLinkedAccount()
         {

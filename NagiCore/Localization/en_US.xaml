@@ -509,7 +509,8 @@
     <sys:String x:Key="NagiCoreTextPC">PC</sys:String>
     <sys:String x:Key="NagiCoreTextPercent">{0}%</sys:String>
     <sys:String x:Key="NagiCoreTextPerformanceMode">Performance mode</sys:String>
-    <sys:String x:Key="NagiCoreTextPerformanceModeDescription">Use solid panels instead of blurred glass, for streaming or older PCs.</sys:String>
+    <sys:String x:Key="NagiCoreTextPerformanceModeDescription">Use solid panels instead of blurred glass, without shadows or slow zoom, for streaming or older PCs.</sys:String>
+    <sys:String x:Key="NagiCoreTextPerformanceModeStartsOn">Performance mode is on for this PC. You can change it in Nagi settings &gt; Look.</sys:String>
     <sys:String x:Key="NagiCoreTextPeru">Peru</sys:String>
     <sys:String x:Key="NagiCoreTextPeruvianSol">Peruvian sol</sys:String>
     <sys:String x:Key="NagiCoreTextPgDn">PgDn</sys:String>
