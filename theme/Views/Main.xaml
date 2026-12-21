@@ -3185,12 +3185,14 @@
                  chips never take focus, but a click picks one. -->
             <DockPanel x:Name="NagiLibraryHeading" Grid.Column="1" Margin="0,320,0,0" VerticalAlignment="Top">
                 <Button x:Name="NagiLibrarySortLabel" DockPanel.Dock="Right" Command="{Binding OpenSort}" Cursor="Hand" Focusable="False"
-                        AutomationProperties.Name="{Binding SortLabel}" Margin="24,0,-10,0" VerticalAlignment="Center">
+                        AutomationProperties.Name="{Binding SortLabel}" Margin="24,0,0,0" VerticalAlignment="Center">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="Pill" Background="Transparent" CornerRadius="{DynamicResource NagiPillRadius}" Padding="10,5">
-                                <TextBlock x:Name="Label" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}"><Run
-                                    Text="{Binding SortPrefix, Mode=OneWay}" /><Run x:Name="Order" Text="{Binding SortOrder, Mode=OneWay}" Foreground="{DynamicResource NagiInkBrush}" /></TextBlock>
+                            <Border x:Name="Pill" Style="{DynamicResource NagiSortPillStyle}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{DynamicResource NagiIconArrowUpDown}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiAccentBrush}" />
+                                    <TextBlock x:Name="Label" Text="{Binding SortOrder}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
@@ -3257,7 +3259,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             <Border Grid.Column="1" x:Name="NagiLibrarySort" Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="12"
-                    Width="340" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,336,0,0" Visibility="Collapsed">
+                    Width="340" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,372,0,0" Visibility="Collapsed">
                 <StackPanel>
                     <TextBlock Text="{DynamicResource NagiSaySortBy}" Margin="24,8,0,8" Style="{DynamicResource NagiCaptionText}"
                                Foreground="{DynamicResource NagiMutedInkBrush}" />
@@ -3282,7 +3284,7 @@
                 <Setter TargetName="NagiLibraryHeading" Property="Margin" Value="0,104,0,0" />
                 <Setter TargetName="NagiLibraryEmpty" Property="Margin" Value="0,156,0,104" />
                 <Setter TargetName="NagiLibraryRail" Property="Margin" Value="0,136,24,112" />
-                <Setter TargetName="NagiLibrarySort" Property="Margin" Value="0,120,0,0" />
+                <Setter TargetName="NagiLibrarySort" Property="Margin" Value="0,156,0,0" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Info.Badge}" Value="{x:Null}">
                 <Setter TargetName="PlatformPill" Property="Visibility" Value="Collapsed" />
@@ -3531,7 +3533,7 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <StackPanel>
-                            <TextBlock x:Name="Group" Text="{Binding Group}" Style="{DynamicResource NagiCaptionText}" Margin="24,8,0,8"
+                            <TextBlock x:Name="Group" Text="{Binding Group, Converter={StaticResource NagiCaptionCaps}}" Style="{DynamicResource NagiCaptionText}" Margin="24,8,0,8"
                                        Foreground="{DynamicResource NagiMutedInkBrush}" Visibility="Collapsed" />
                             <Border x:Name="Row" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="20,12" Margin="0,4">
                                 <DockPanel>
@@ -3628,9 +3630,14 @@
                     </StackPanel>
                 </StackPanel>
                 <Grid DockPanel.Dock="Top" Margin="0,0,0,8" Panel.ZIndex="1">
-                    <TextBlock Text="{Binding Tab.Label}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}" HorizontalAlignment="Right" />
+                    <Border Style="{DynamicResource NagiSortPillStyle}" Visibility="{Binding Tab.Label, Converter={StaticResource NullToVisibilityConverter}}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{DynamicResource NagiIconArrowUpDown}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiAccentBrush}" />
+                            <TextBlock Text="{Binding Tab.Label}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
                     <Canvas HorizontalAlignment="Right">
-                        <ContentPresenter x:Name="Choices" Canvas.Right="0" Canvas.Top="32" Content="{Binding Tab}"
+                        <ContentPresenter x:Name="Choices" Canvas.Right="0" Canvas.Top="44" Content="{Binding Tab}"
                                           ContentTemplate="{DynamicResource NagiAchievementChoicesTemplate}" Visibility="Collapsed" />
                     </Canvas>
                 </Grid>
@@ -3741,12 +3748,15 @@
 
                             <DockPanel x:Name="GamesHead" Grid.Row="1" Margin="{DynamicResource NagiHeadingToContentSpacing}" Visibility="Collapsed">
                                 <Grid DockPanel.Dock="Right">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}" AutomationProperties.Name="{Binding SortLabel}"><Run
-                                            Text="{Binding SortPrefix, Mode=OneWay}" /><Run Text="{Binding SortOrder, Mode=OneWay}" Foreground="{DynamicResource NagiInkBrush}" /></TextBlock>
-                                    </StackPanel>
+                                    <Border Style="{DynamicResource NagiSortPillStyle}">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="{DynamicResource NagiIconArrowUpDown}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiAccentBrush}" />
+                                            <TextBlock Text="{Binding SortOrder}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                       AutomationProperties.Name="{Binding SortLabel}" />
+                                        </StackPanel>
+                                    </Border>
                                     <Canvas>
-                                        <Border x:Name="OrderList" Canvas.Top="36" Canvas.Right="0" Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}"
+                                        <Border x:Name="OrderList" Canvas.Top="44" Canvas.Right="0" Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}"
                                                 Padding="12" Width="340" Visibility="Collapsed" Panel.ZIndex="5">
                                             <ItemsControl ItemsSource="{Binding Orders}" Focusable="False">
                                                 <ItemsControl.Template>
