@@ -72,9 +72,32 @@ namespace Nagi.Core.Tests
  {""id"":2,""success"":1,""name"":""Shoot Free"",""appid"":2,""type"":0,""is_free"":true,""assets"":{""asset_url_format"":""steam/apps/2/${FILENAME}"",""header"":""h.jpg""}},
  {""id"":3,""success"":1,""name"":""Keep Me"",""appid"":3,""type"":0,""best_purchase_option"":{""final_price_in_cents"":""0"",""original_price_in_cents"":""1999"",""discount_pct"":100}},
  {""id"":4,""success"":1,""name"":""Later"",""appid"":4,""type"":0,""release"":{""is_coming_soon"":true,""custom_release_date_message"":""Q2 2027""}},
- {""id"":5,""success"":1,""name"":""A Soundtrack"",""appid"":5,""type"":4},
- {""id"":6,""success"":2,""appid"":6}
+ {""id"":5,""success"":1,""name"":""An Expansion"",""appid"":5,""type"":4,""is_free"":true},
+ {""id"":6,""success"":2,""appid"":6},
+ {""id"":7,""success"":1,""name"":""A Soundtrack"",""appid"":7,""type"":11,""best_purchase_option"":{""final_price_in_cents"":""374"",""original_price_in_cents"":""374"",""formatted_final_price"":""C$ 3.74""}},
+ {""id"":8,""success"":1,""visible"":false,""name"":""Hidden Pack"",""appid"":8,""type"":4}
 ]}}";
+
+        [Fact]
+        public void DlcItemsKeepExpansionsAndSoundtracksButNotHiddenOnes()
+        {
+            var dlc = StoreItems.Parse(Items, StoreItemKinds.Dlc);
+
+            Assert.Equal(new[] { 5, 7 }, dlc.Select(g => g.AppId));
+            Assert.True(dlc[0].IsFree);
+            Assert.Equal("C$ 3.74", dlc[1].Price);
+        }
+
+        [Fact]
+        public void DetailsGiveTheDlcIdsInSteamsOrder()
+        {
+            const string json = @"{""1091500"":{""success"":true,""data"":{""type"":""game"",""name"":""Cyberpunk 2077"",""dlc"":[2138330,1495710,2060310]}}}";
+
+            Assert.Equal(new[] { 2138330, 1495710, 2060310 }, StoreDetails.ParseDlc(json, 1091500));
+            Assert.Empty(StoreDetails.ParseDlc(@"{""7"":{""success"":true,""data"":{""type"":""game""}}}", 7));
+            Assert.Null(StoreDetails.ParseDlc(@"{""7"":{""success"":false}}", 7));
+            Assert.Null(StoreDetails.ParseDlc("not json", 7));
+        }
 
         [Fact]
         public void ItemsByIdAreGamesOnlyWithPricesAndPictures()

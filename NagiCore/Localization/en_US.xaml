@@ -951,4 +951,9 @@
     <sys:String x:Key="NagiCoreTextPhone">Phone</sys:String>
     <sys:String x:Key="NagiCoreTextSteamNews">Steam news</sys:String>
     <sys:String x:Key="NagiCoreTextSteamNewsDescription">Show the developer’s Steam posts on the game page.</sys:String>
+    <sys:String x:Key="NagiCoreTextSteamDlc">Steam DLC</sys:String>
+    <sys:String x:Key="NagiCoreTextSteamDlcDescription">Show the game’s Steam DLC on the game page.</sys:String>
+    <sys:String x:Key="NagiCoreTextDlc">DLC</sys:String>
+    <sys:String x:Key="NagiCoreTextDlcOwned">Owned</sys:String>
+    <sys:String x:Key="NagiCoreTextDlcTotal">DLC · {0}</sys:String>
 </ResourceDictionary>

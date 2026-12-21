@@ -183,9 +183,15 @@ namespace Nagi.Core
                 var keyRow = settingsScreen.Row("NagiCoreTextSteamGridDBKey");
                 if (keyRow != null) keyRow.Open = () => keyEntry.Ask(keyRow);
                 UseStoreKeys(api, app, settingsScreen);
+                var dlcCacheFolder = Path.Combine(DataDir, "Cache", "Dlc");
+                var dlcOwnership = new SteamDlcOwnership(steam.Connection, Path.Combine(dlcCacheFolder, "ownership.json"));
                 page = new GamePage(api, live, motion, running, () => Settings.Current, screenshotSources, storePictures,
                     Path.Combine(DataDir, "Cache", "DescriptionImages"), glass.Follow, () => hoverMusic?.Silence(),
-                    new GameNews(new NewsClient(version).Fetch, name => steamSearch.Find(name, playerCountClient.Search), PlayerCounts.Online));
+                    new GameNews(new NewsClient(version).Fetch, name => steamSearch.Find(name, playerCountClient.Search), PlayerCounts.Online),
+                    new GameDlc(storeClient.DlcIds, (ids, country) => storeClient.Items(ids, country, kinds: StoreItemKinds.Dlc),
+                        name => steamSearch.Find(name, playerCountClient.Search), PlayerCounts.Online,
+                        cachePath: Path.Combine(dlcCacheFolder, "catalog.json"),
+                        remembered: name => steamSearch.TryGet(name, out var appId) ? appId : null), dlcOwnership);
                 var defaultPalette = palettes.FirstOrDefault(p => p.Id == Palette.DefaultId);
                 profilesScreen = new ProfilesScreen(api, live, motion, profiles)
                 {
@@ -292,6 +298,18 @@ namespace Nagi.Core
                 StartFriends(api, app, live, settingsScreen);
                 shell.UseTrophies(new TrophiesScreen(api, live, trophies));
                 StartStore(api, app, live, storeClient, storePictures, counts);
+                store.Page.DlcOwnership = dlcOwnership;
+                Action refreshDlcOwnership = () =>
+                {
+                    page.RefreshDlcOwnership();
+                    store.Page.RefreshDlcOwnership();
+                };
+                steam.Connection.LoginChanged += () =>
+                {
+                    dlcOwnership.Forget();
+                    refreshDlcOwnership();
+                };
+                steam.Connection.LoggedOn += () => app.Dispatcher.BeginInvoke(refreshDlcOwnership);
                 shell.UseActivity(new ActivityScreen(api, live, motion, glass.Follow));
                 shell.Running = running;
                 Input.Listen(shell.HandleGuide, shell.OwnsGuide);

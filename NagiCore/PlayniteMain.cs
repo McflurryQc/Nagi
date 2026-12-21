@@ -257,7 +257,7 @@ namespace Nagi.Core
 
         public bool OpenDetails(Guid gameId)
         {
-            var entry = Select(gameId);
+            var entry = SelectedGameId == gameId ? selectedGame.GetValue(viewModel, null) : Select(gameId);
             if (entry == null || toggleDetails == null || !toggleDetails.CanExecute(entry)) return false;
             RequestedDetailsGame = gameId;
             toggleDetails.Execute(entry);

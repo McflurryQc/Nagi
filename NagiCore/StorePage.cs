@@ -17,8 +17,8 @@ namespace Nagi.Core
 
     public static class StorePageText
     {
-        public static StoreMainButton Main(StoreGame game, bool owned) =>
-            owned ? StoreMainButton.Play : game.IsFree ? StoreMainButton.GetItFree : game.ComingSoon ? StoreMainButton.ViewInSteam : StoreMainButton.BuyInSteam;
+        public static StoreMainButton Main(StoreGame game, bool owned, bool dlcOwned = false) =>
+            dlcOwned ? StoreMainButton.ViewInSteam : owned ? StoreMainButton.Play : game.IsFree ? StoreMainButton.GetItFree : game.ComingSoon ? StoreMainButton.ViewInSteam : StoreMainButton.BuyInSteam;
 
         public static string Label(StoreMainButton button) => Words.Say(LabelKey(button));
 
@@ -117,7 +117,8 @@ namespace Nagi.Core
         public StoreTile Tile { get; private set; }
         public StoreGame Game => Tile.Game;
         public string Name => Game.Name;
-        public string Price => showOffer ? Tile.PriceText : null;
+        public bool DlcOwned => Tile.DlcOwned;
+        public string Price => DlcOwned ? Tile.OwnershipText : showOffer ? Tile.PriceText : null;
         public string OldPrice => Tile.OldPrice;
         public bool HasOldPrice => Tile.HasOldPrice;
         public string Discount => Tile.DiscountText;
@@ -125,9 +126,21 @@ namespace Nagi.Core
 
         internal void SetOffer(StoreGame offer)
         {
-            Tile = new StoreTile(offer, Tile.InLibrary);
+            Tile = new StoreTile(offer, Tile.InLibrary) { DlcOwned = DlcOwned };
             showOffer = true;
             Notify(nameof(Name));
+            NotifyOffer();
+        }
+
+        internal void SetDlcOwned(bool owned)
+        {
+            Tile.DlcOwned = owned;
+            NotifyOffer();
+            Notify(nameof(SaleEnds));
+        }
+
+        private void NotifyOffer()
+        {
             Notify(nameof(Price));
             Notify(nameof(OldPrice));
             Notify(nameof(HasOldPrice));
@@ -142,7 +155,7 @@ namespace Nagi.Core
         public string Reviews { get => reviews; set => Set(ref reviews, value); }
         public string Metacritic { get => metacritic; set => Set(ref metacritic, value); }
         public PlayingNowShown PlayingNow { get => playingNow; set => Set(ref playingNow, value); }
-        public string SaleEnds { get => saleEnds; set => Set(ref saleEnds, value); }
+        public string SaleEnds { get => DlcOwned ? null : saleEnds; set => Set(ref saleEnds, value); }
         public string Description { get => description; set => Set(ref description, value); }
         public string MainLabel { get => mainLabel; set => Set(ref mainLabel, value); }
         public bool ShowWishlist { get => showWishlist; set => Set(ref showWishlist, value); }
@@ -314,19 +327,24 @@ namespace Nagi.Core
             }
         }
 
-        public void Open(StoreTile tile, string country, bool loadOffer = false)
+        internal SteamDlcOwnership DlcOwnership { get; set; }
+        private bool isDlc;
+
+        public void Open(StoreTile tile, string country, bool loadOffer = false, IReadOnlyCollection<int> kinds = null)
         {
+            isDlc = kinds == StoreItemKinds.Dlc;
+            tile.DlcOwned = isDlc && DlcOwnership?.Kept(tile.Game.AppId, out _) == true;
             var model = new StorePageModel(tile, showOffer: !loadOffer) { Background = tile.Picture, Facts = tile.Game.Release };
             model.PlayTrailer = new ActionCommand(() => OpenTrailer(model));
             Model = model;
             opened++;
             currency = StoreCurrencies.For(country, null);
             model.StoreCurrency = currency.Code;
-            Main = StorePageText.Main(tile.Game, ownedGame(tile.Game) != null);
+            Main = StorePageText.Main(tile.Game, !isDlc && ownedGame(tile.Game) != null, model.DlcOwned);
             model.MainLabel = StorePageText.Label(Main);
             model.SaleEnds = StorePageText.SaleEnds(tile.Game.SaleEnds);
             model.Reviews = StorePageText.Reviews(tile.Game.ReviewPercent, tile.Game.Reviews);
-            model.ShowWishlist = wishlist != null && signedIn() && Main != StoreMainButton.Play;
+            model.ShowWishlist = wishlist != null && signedIn() && !model.DlcOwned && Main != StoreMainButton.Play;
             if (model.ShowWishlist) ShowWishlist(model, opened);
             shotIndex = 0;
             live.StorePageVisibility = Visibility.Visible;
@@ -334,8 +352,35 @@ namespace Nagi.Core
             counts?.ShowStore(model);
             Changed?.Invoke();
             LoadLogo(model);
-            LoadDetails(model, country, opened, loadOffer);
+            LoadDetails(model, country, opened, loadOffer, kinds);
             LoadCheck(model, opened);
+            RefreshDlcOwnership();
+        }
+
+        internal async void RefreshDlcOwnership()
+        {
+            var model = Model;
+            if (!isDlc || model == null || DlcOwnership == null) return;
+            var appId = model.Game.AppId;
+            var revision = DlcOwnership.Revision;
+            ApplyDlcOwnership(model, DlcOwnership.Kept(appId, out var fresh) == true);
+            if (fresh) return;
+            var owned = await DlcOwnership.Check(appId);
+            if (ReferenceEquals(model, Model) && revision == DlcOwnership.Revision)
+                ApplyDlcOwnership(model, owned == true);
+        }
+
+        private void ApplyDlcOwnership(StorePageModel model, bool owned)
+        {
+            if (owned == model.DlcOwned) return;
+            model.SetDlcOwned(owned);
+            Main = StorePageText.Main(model.Game, false, owned);
+            model.MainLabel = StorePageText.Label(Main);
+            if (owned && model.FocusedButton == StorePageButton.Wishlist) model.ButtonIndex = 0;
+            model.ShowWishlist = !owned && wishlist != null && signedIn();
+            if (model.ShowWishlist) ShowWishlist(model, opened);
+            if (!owned) LoadCheck(model, opened);
+            ShowPrices();
         }
 
         public void Close()
@@ -513,7 +558,7 @@ namespace Nagi.Core
             });
         }
 
-        private void LoadDetails(StorePageModel model, string country, int openedAs, bool loadOffer)
+        private void LoadDetails(StorePageModel model, string country, int openedAs, bool loadOffer, IReadOnlyCollection<int> kinds)
         {
             var game = model.Game;
             client.Details(game.AppId, country).ContinueWith(task =>
@@ -547,7 +592,7 @@ namespace Nagi.Core
                 }));
             });
 
-            client.Items(new[] { game.AppId }, country, true).ContinueWith(task =>
+            client.Items(new[] { game.AppId }, country, reviews: true, kinds: kinds).ContinueWith(task =>
             {
                 var found = task.Status == TaskStatus.RanToCompletion ? task.Result?.FirstOrDefault(item => item.AppId == game.AppId) : null;
                 if (found == null) return;
@@ -574,7 +619,7 @@ namespace Nagi.Core
         {
             var model = Model;
             if (model == null) return;
-            model.Prices = StorePriceView.Build(model.Check, model.Game, currency, keyshops());
+            model.Prices = model.DlcOwned ? null : StorePriceView.Build(model.Check, model.Game, currency, keyshops());
             var focused = model.FocusedButton;
             model.ShowAllPrices = model.Prices != null;
             if (focused == StorePageButton.AllPrices && !model.ShowAllPrices) model.ButtonIndex = 0;

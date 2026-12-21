@@ -36,6 +36,33 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void OwningDlcReplacesItsOfferWithoutTurningItIntoAPlayableGame()
+        {
+            var game = new StoreGame { Price = "$19.99", OldPrice = "$29.99", Discount = 33 };
+            var tile = new StoreTile(game, false);
+            var page = new StorePageModel(tile) { SaleEnds = "Sale ends tomorrow" };
+
+            page.SetDlcOwned(true);
+
+            Assert.True(tile.HasOwnershipBadge);
+            Assert.Equal("Owned", tile.OwnershipText);
+            Assert.Null(tile.PriceText);
+            Assert.Equal("Owned", page.Price);
+            Assert.Null(page.SaleEnds);
+            Assert.False(page.HasOldPrice);
+            Assert.False(page.HasDiscount);
+            Assert.Equal(StoreMainButton.ViewInSteam, StorePageText.Main(game, false, page.DlcOwned));
+
+            page.SetDlcOwned(false);
+
+            Assert.False(tile.HasOwnershipBadge);
+            Assert.Equal("$19.99", page.Price);
+            Assert.Equal("Sale ends tomorrow", page.SaleEnds);
+            Assert.True(page.HasOldPrice);
+            Assert.True(page.HasDiscount);
+        }
+
+        [Fact]
         public void ReviewsUseSteamsWords()
         {
             Assert.Null(StorePageText.ReviewWords(100, 9));
