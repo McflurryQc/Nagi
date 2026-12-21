@@ -62,6 +62,7 @@ namespace Nagi.Core
         public bool PlayersOnline { get; set; } = true;
         public bool ShowAgeRating { get; set; }
         public bool Timeline { get; set; } = true;
+        public bool SteamNews { get; set; } = true;
         public bool AutoplayTrailerPreviews { get; set; }
         public bool PauseOnGuide { get; set; } = true;
         public bool UseSteamProfile { get; set; }
