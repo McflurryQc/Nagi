@@ -4019,7 +4019,7 @@
                     </Border>
                     <Border x:Name="Owned" Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="8,4" Margin="8"
                             HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">
-                        <TextBlock Text="{Binding InLibraryText}" Style="{DynamicResource NagiCaptionText}" />
+                        <TextBlock Text="{Binding OwnershipText}" Style="{DynamicResource NagiCaptionText}" />
                     </Border>
                     <Border x:Name="Low" Background="{DynamicResource NagiSuccessBrush}" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="8,4" Margin="8"
                             HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="Collapsed">
@@ -4042,7 +4042,7 @@
             <DataTrigger Binding="{Binding HasOldPrice}" Value="True">
                 <Setter TargetName="OldPrice" Property="Visibility" Value="Visible" />
             </DataTrigger>
-            <DataTrigger Binding="{Binding InLibrary}" Value="True">
+            <DataTrigger Binding="{Binding HasOwnershipBadge}" Value="True">
                 <Setter TargetName="Owned" Property="Visibility" Value="Visible" />
             </DataTrigger>
             <DataTrigger Binding="{Binding IsHistoricalLow}" Value="True">
@@ -5471,7 +5471,7 @@
                                             Visibility="{Binding Tag.TrophiesVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                             ContentTemplate="{DynamicResource NagiTrophiesTemplate}" />
 
-                            <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiStoreHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
+                            <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiStoreHost" Grid.RowSpan="3" Panel.ZIndex="2" Focusable="False" IsTabStop="False"
                                             Visibility="{Binding Tag.StoreVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                             ContentTemplate="{DynamicResource NagiStoreTemplate}" />
 

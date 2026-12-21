@@ -80,7 +80,7 @@ namespace Nagi.Core
             return new StorePageResult(games, more);
         }
 
-        public async Task<List<StoreGame>> Items(IList<int> ids, string country, bool reviews = false)
+        public async Task<List<StoreGame>> Items(IList<int> ids, string country, bool reviews = false, IReadOnlyCollection<int> kinds = null)
         {
             var games = new List<StoreGame>();
             for (var at = 0; at < ids.Count; at += 50)
@@ -89,9 +89,18 @@ namespace Nagi.Core
                 var input = "{\"ids\":[" + string.Join(",", batch.Select(id => "{\"appid\":" + id + "}")) + "],\"context\":{\"language\":\"english\",\"country_code\":\"" +
                             country + "\"},\"data_request\":{\"include_assets\":true,\"include_release\":true,\"include_all_purchase_options\":true" +
                             (reviews ? ",\"include_reviews\":true" : "") + "}}";
-                var json = await Get("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" + Uri.EscapeDataString(input), "items").ConfigureAwait(false);
+                var url = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" + Uri.EscapeDataString(input);
+                var json = await Get(url, "items").ConfigureAwait(false);
                 if (json == null) return at == 0 ? null : games;
-                var byId = StoreItems.Parse(json).ToDictionary(g => g.AppId);
+                var parsed = StoreItems.Read(json, kinds);
+                if (parsed == null)
+                {
+                    if (kinds == null) continue;
+                    DropAnswer(url, json);
+                    return at == 0 ? null : games;
+                }
+
+                var byId = parsed.ToDictionary(g => g.AppId);
                 foreach (var id in batch)
                 {
                     if (!byId.TryGetValue(id, out var game)) continue;
@@ -135,9 +144,23 @@ namespace Nagi.Core
 
         public async Task<StoreDetails> Details(int appId, string country)
         {
-            var json = await Get("https://store.steampowered.com/api/appdetails?l=english&cc=" + country + "&appids=" + appId, "details").ConfigureAwait(false);
+            var json = await Get(DetailsUrl(appId, country), "details").ConfigureAwait(false);
             return json == null ? null : StoreDetails.Parse(json, appId);
         }
+
+        // From the same answer as Details, so the game's Store page reuses it.
+        public async Task<IReadOnlyList<int>> DlcIds(int appId, string country)
+        {
+            var url = DetailsUrl(appId, country);
+            var json = await Get(url, "details").ConfigureAwait(false);
+            if (json == null) return null;
+            var listed = StoreDetails.ParseDlc(json, appId);
+            if (listed == null) DropAnswer(url, json);
+            return listed;
+        }
+
+        private static string DetailsUrl(int appId, string country) =>
+            "https://store.steampowered.com/api/appdetails?l=english&cc=" + country + "&appids=" + appId;
 
         private async Task AddPictures(List<StoreGame> games, string country)
         {
@@ -208,6 +231,12 @@ namespace Nagi.Core
                 if (first) NagiLog.Info(message);
                 return null;
             }
+        }
+
+        private void DropAnswer(string url, string json)
+        {
+            lock (answers)
+                if (answers.TryGetValue(url, out var kept) && ReferenceEquals(kept.Item2, json)) answers.Remove(url);
         }
 
         public void Forget()

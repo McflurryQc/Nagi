@@ -65,6 +65,14 @@ namespace Nagi.Core
         public SteamState State { get; private set; }
 
         public bool IsOnline => State == SteamState.Online;
+        internal bool ActiveAccountOnline
+        {
+            get
+            {
+                var account = login;
+                return IsOnline && account?.SignedIn == true && runLogin == account && live?.SteamId == account.SteamId;
+            }
+        }
 
         public SteamLogin Login => login;
 
