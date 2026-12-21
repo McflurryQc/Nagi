@@ -61,11 +61,10 @@
 
     <DataTemplate x:Key="NagiSoundPackBrowserTemplate">
         <Grid KeyboardNavigation.DirectionalNavigation="Contained" KeyboardNavigation.TabNavigation="Cycle">
-            <Border x:Name="NagiSoundPackShade" Background="{DynamicResource NagiScrimSoftBrush}" />
+            <Border x:Name="NagiSoundPackShade" Background="{DynamicResource NagiDialogShadeBrush}" />
             <Viewbox Stretch="Uniform">
                 <Grid Width="1920" Height="1080">
-                    <Border x:Name="NagiSoundPackDialog" Tag="NagiModalGlass"
-                            Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}"
+                    <Border x:Name="NagiSoundPackDialog" Style="{DynamicResource NagiDialogGlassStyle}"
                             Width="1260" Height="720" Padding="30,24,30,20"
                             HorizontalAlignment="Center" VerticalAlignment="Center">
                         <Grid TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
@@ -3604,8 +3603,8 @@
 
     <DataTemplate x:Key="NagiAchievementLargeTemplate">
         <Grid>
-            <Border Background="{DynamicResource NagiScrimBrush}" Opacity="0.8" />
-            <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Width="760" Padding="48,44" HorizontalAlignment="Center"
+            <Border Background="{DynamicResource NagiDialogShadeBrush}" />
+            <Border Style="{DynamicResource NagiDialogGlassStyle}" Width="760" Padding="48,44" HorizontalAlignment="Center"
                     VerticalAlignment="Center">
                 <StackPanel>
                     <Grid Width="176" Height="176" HorizontalAlignment="Center">
@@ -3780,10 +3779,10 @@
                     </ScrollViewer>
                 </Grid>
             </DockPanel>
+            <ContentPresenter Grid.RowSpan="2" x:Name="Large" Tag="NagiDialogOverlay" Content="{Binding Tab.Detail}"
+                              ContentTemplate="{DynamicResource NagiAchievementLargeTemplate}" Visibility="Collapsed" />
             <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom" HorizontalAlignment="Right"
                           Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
-            <ContentPresenter Grid.RowSpan="2" x:Name="Large" Content="{Binding Tab.Detail}" Margin="0,104,0,104"
-                              ContentTemplate="{DynamicResource NagiAchievementLargeTemplate}" Visibility="Collapsed" />
         </Grid>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Logo}" Value="{x:Null}">
@@ -5053,8 +5052,9 @@
                               Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
 
                 <!-- A friend's profile over the section. -->
-                <Grid Grid.RowSpan="2" x:Name="Profile" Visibility="Collapsed" Background="Transparent">
-                    <Border Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="48,40" Width="820"
+                <Grid Grid.RowSpan="2" x:Name="Profile" Tag="NagiDialogOverlay" Visibility="Collapsed">
+                    <Border Background="{DynamicResource NagiDialogShadeBrush}" />
+                    <Border Style="{DynamicResource NagiDialogGlassStyle}" Padding="48,40" Width="820"
                             HorizontalAlignment="Center" VerticalAlignment="Center" DataContext="{Binding Profile}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
@@ -5845,8 +5845,8 @@
                                         Visibility="{Binding Tag.TrailerVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiTrailerTemplate}" />
 
-                        <Grid x:Name="NagiGameImagePickerHost" Panel.ZIndex="70" Background="Transparent" Visibility="Collapsed" />
-                        <ContentControl x:Name="NagiSoundPackBrowserHost" Panel.ZIndex="70" Focusable="False"
+                        <Grid x:Name="NagiGameImagePickerHost" Tag="NagiDialogOverlay" Panel.ZIndex="70" Background="Transparent" Visibility="Collapsed" />
+                        <ContentControl x:Name="NagiSoundPackBrowserHost" Tag="NagiDialogOverlay" Panel.ZIndex="70" Focusable="False"
                                         Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                         ContentTemplate="{StaticResource NagiSoundPackBrowserTemplate}" />
 

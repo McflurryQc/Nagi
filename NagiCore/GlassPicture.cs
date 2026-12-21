@@ -19,7 +19,7 @@ namespace Nagi.Core
             return Blur(picture);
         }
 
-        internal static BitmapSource Blur(BitmapSource picture, int width = DecodeWidth, int radius = BlurRadius)
+        internal static BitmapSource Blur(BitmapSource picture, int width = DecodeWidth, int radius = BlurRadius, GlassTone tone = null)
         {
             if (picture == null) return null;
             if (picture.PixelWidth > width)
@@ -33,6 +33,7 @@ namespace Nagi.Core
             var pixels = new byte[pixelWidth * height * 4];
             converted.CopyPixels(pixels, pixelWidth * 4, 0);
             BoxBlur.Apply(pixels, pixelWidth, height, radius);
+            tone?.Apply(pixels);
             var blurred = BitmapSource.Create(pixelWidth, height, 96, 96, PixelFormats.Pbgra32, null, pixels, pixelWidth * 4);
             blurred.Freeze();
             return blurred;

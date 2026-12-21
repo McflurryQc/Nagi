@@ -559,6 +559,45 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void InPageDialogsShareGlassAndKeepTheirOverlayTargets()
+        {
+            var theme = ThemeFolder();
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(theme, "Views", "Main.xaml"));
+            var details = XDocument.Load(Path.Combine(theme, "Views", "GameDetails.xaml"));
+
+            XElement Named(XContainer document, string name) =>
+                document.Descendants().Single(element => (string)element.Attribute(x + "Name") == name);
+
+            void AssertTreatment(XElement template, XElement panel, XElement shade)
+            {
+                Assert.Contains(panel, template.Descendants());
+                Assert.Contains(shade, template.Descendants());
+                Assert.Equal("{DynamicResource NagiDialogGlassStyle}", (string)panel.Attribute("Style"));
+                Assert.Equal("{DynamicResource NagiDialogShadeBrush}", (string)shade.Attribute("Background"));
+            }
+
+            var reader = Named(details, "NagiNewsReader");
+            AssertTreatment(reader, Named(reader, "NagiNewsReaderCard"), Named(reader, "NagiNewsReaderShade"));
+            var achievement = main.Root.Elements().Single(element => (string)element.Attribute(x + "Key") == "NagiAchievementLargeTemplate");
+            var achievementLayers = achievement.Element(achievement.Name.Namespace + "Grid").Elements().ToArray();
+            AssertTreatment(achievement, achievementLayers[1], achievementLayers[0]);
+
+            var friends = main.Root.Elements().Single(element => (string)element.Attribute(x + "Key") == "NagiFriendsTemplate");
+            var profile = Named(friends, "Profile");
+            var profileLayers = profile.Elements().ToArray();
+            AssertTreatment(profile, profileLayers[1], profileLayers[0]);
+            var sound = main.Root.Elements().Single(element => (string)element.Attribute(x + "Key") == "NagiSoundPackBrowserTemplate");
+            AssertTreatment(sound, Named(sound, "NagiSoundPackDialog"), Named(sound, "NagiSoundPackShade"));
+
+            foreach (var overlay in new[]
+            {
+                reader, Named(details, "TrophyDetail"), Named(main, "Large"), profile, Named(main, "NagiSoundPackBrowserHost")
+            })
+                Assert.Equal(DialogBackdrop.OverlayTag, (string)overlay.Attribute("Tag"));
+        }
+
+        [Fact]
         public void ThemesTemplatesLinkGlassToThePickerAndItsPreviews()
         {
             WallpaperTests.OnDispatcher(async () =>
