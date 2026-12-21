@@ -261,6 +261,7 @@ namespace Nagi.Core
         }
 
         public event Action Closed;
+        internal event Action SignedIn;
 
         internal event Action<Guid> StartingProfile;
         internal Func<ProfileDraft, bool> BeginAdditionalSetup { get; set; }
@@ -272,6 +273,8 @@ namespace Nagi.Core
         public bool IsOpen { get; private set; }
 
         internal bool IsFirstSetupOpen => IsOpen && model.FirstSetup;
+        internal bool IsSignInOpen => IsOpen && !directEdit;
+        internal bool IsSwitchingProfile => IsSignInOpen && !atStart;
 
         public HintPlace HintPlace
         {
@@ -353,19 +356,23 @@ namespace Nagi.Core
             ShowScreen(false);
         }
 
-        public void Open(bool start)
+        internal void OpenAtStartup() => OpenPicker(atStartup: true);
+
+        internal void OpenForSwitch() => OpenPicker(atStartup: false);
+
+        private void OpenPicker(bool atStartup)
         {
             if (host == null || !keeper.Enabled || IsFirstSetupOpen) return;
             directEdit = false;
-            atStart = start;
+            atStart = atStartup;
             touched = false;
             model.Confirming = false;
             model.Step = ProfileStep.Picker;
             backdropPreview?.Reset();
             mousePosition = Mouse.GetPosition(host);
             BuildTiles(keeper.Store.SignedInId);
-            ShowScreen(start);
-            NagiLog.Info("Profiles: Who's playing? " + (start ? "at start" : "from the Quick menu"));
+            ShowScreen(atStartup);
+            NagiLog.Info("Profiles: Who's playing? " + (atStartup ? "at start" : "from the Quick menu"));
         }
 
         private void ShowScreen(bool instant)
@@ -373,7 +380,7 @@ namespace Nagi.Core
             IsOpen = true;
             live.ProfilesVisibility = Visibility.Visible;
             transition.Show(instant: instant);
-            if (model.FirstSetup) Focus();
+            if (model.FirstSetup || IsSignInOpen) Focus();
             ShowFocus();
         }
 
@@ -409,9 +416,6 @@ namespace Nagi.Core
                     break;
                 case NagiAction.GameMenu:
                     if (press && !FocusedTile.IsAdd) StartSteps(FocusedTile.Profile);
-                    break;
-                case NagiAction.Back:
-                    if (press && !atStart) Close();
                     break;
             }
         }
@@ -530,7 +534,8 @@ namespace Nagi.Core
         {
             if (atStart) StartingProfile?.Invoke(profile.Id);
             keeper.SignIn(profile.Id);
-            Close();
+            SignedIn?.Invoke();
+            Hide();
         }
 
         private void StartSteps(ProfileRecord profile)
@@ -820,7 +825,12 @@ namespace Nagi.Core
 
         public void Close()
         {
-            if (!IsOpen || IsFirstSetupOpen) return;
+            if (!IsOpen || IsFirstSetupOpen || IsSignInOpen) return;
+            Hide();
+        }
+
+        private void Hide()
+        {
             IsOpen = false;
             backdropPreview?.Select(null);
             transition.Hide();
