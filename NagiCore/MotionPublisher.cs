@@ -1,20 +1,32 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Shapes;
+using System.Windows.Threading;
 
 namespace Nagi.Core
 {
-    // Runs the theme's motion for the current Motion setting: scales a control's NagiFocusLift part when it takes or
+    // Runs the theme's motion for the current Motion setting: lifts a control's NagiFocusLift part when it takes or
     // loses focus, gives Playnite's background crossfade (FadeImage, 500 ms linear) the scene duration and the move
     // curve, and publishes the values as Nagi* resources.
     public sealed class MotionPublisher
     {
         public const string LiftPartName = "NagiFocusLift";
+        public const string RingPartName = "NagiFocusRing";
+        public const string ShadowPartName = "NagiFocusShadow";
+        public const string SheenPartName = "NagiFocusSheen";
+
+        // How long the selection must rest on a cover before its light sweeps: longer than a held direction's repeat.
+        private static readonly TimeSpan SheenRest = TimeSpan.FromMilliseconds(150);
+
+        // A cover taking focus this soon after another lost it is the same move; its direction steers the arriving art.
+        private static readonly TimeSpan HandoverWindow = TimeSpan.FromMilliseconds(150);
 
         private static readonly string[] FadeStoryboards = { "Image1FadeIn", "Image1FadeOut", "Image2FadeIn", "Image2FadeOut", "BorderDarkenFadeOut" };
 
@@ -23,6 +35,12 @@ namespace Nagi.Core
         private bool fadeWarned;
         private MotionProfile profile = MotionProfile.For(new NagiSettings());
         private WeakReference<Control> lastLifted;
+        private WeakReference<Control> resting;
+        private DispatcherTimer sheenTimer;
+        private WeakReference<Control> left;
+        private readonly Stopwatch sinceLeft = new Stopwatch();
+        private readonly Stopwatch sinceStep = new Stopwatch();
+        private Vector step;
 
         public MotionPublisher(ResourceDictionary resources)
         {
@@ -32,7 +50,13 @@ namespace Nagi.Core
             EventManager.RegisterClassHandler(typeof(UserControl), FrameworkElement.SizeChangedEvent, new SizeChangedEventHandler(OnUserControlSized));
             EventManager.RegisterClassHandler(typeof(Control), UIElement.GotFocusEvent, new RoutedEventHandler(OnFocusChanged));
             EventManager.RegisterClassHandler(typeof(Control), UIElement.LostFocusEvent, new RoutedEventHandler(OnFocusChanged));
+            EventManager.RegisterClassHandler(typeof(Path), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnPathLoaded));
         }
+
+        // The direction of the last move between two covers, as a unit vector on screen, if it happened within the
+        // given time; null otherwise.
+        internal Vector? RecentStep(TimeSpan within) =>
+            sinceStep.IsRunning && sinceStep.Elapsed <= within ? step : (Vector?)null;
 
         public IEasingFunction MoveEase { get; }
 
@@ -103,40 +127,17 @@ namespace Nagi.Core
             else shift.BeginAnimation(TranslateTransform.YProperty, null);
         }
 
-        internal void SelectChip(FrameworkElement root, object previous, object current)
+        // A tab's new content slides in from the side its pill moved toward (direction -1 or 1) while it fades up, in
+        // step with the pill; glass inside is told to follow. With Motion Reduced it only fades.
+        internal void SlideTab(FrameworkElement body, int direction, Action<TimeSpan> followGlass)
         {
-            if (root == null || current == null || ReferenceEquals(previous, current)) return;
-            foreach (var button in VisualTree.Descendants(root).OfType<Button>())
-            {
-                var selected = ReferenceEquals(button.DataContext, current);
-                if (!selected && !ReferenceEquals(button.DataContext, previous)) continue;
-                if (!(button.Template?.FindName("NagiChipTint", button) is FrameworkElement tint) ||
-                    !(button.Template.FindName("NagiChipFace", button) is FrameworkElement face) ||
-                    !(face.RenderTransform is ScaleTransform scale)) continue;
-
-                if (!selected)
-                {
-                    tint.BeginAnimation(UIElement.OpacityProperty, null);
-                    if (!scale.IsFrozen)
-                    {
-                        scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-                        scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-                    }
-                    continue;
-                }
-
-                Reveal(tint, opacity: 0, duration: profile.Chip);
-                if (!profile.Lift) continue;
-                if (scale.IsFrozen)
-                {
-                    scale = scale.Clone();
-                    face.RenderTransform = scale;
-                }
-                var settle = Tween(0.91, 1, profile.Chip, ease: SurfaceEase);
-                Start(scale, ScaleTransform.ScaleXProperty, settle);
-                Start(scale, ScaleTransform.ScaleYProperty, settle);
-            }
+            if (body == null) return;
+            Reveal(body, x: direction * TabTravel, opacity: TabStartOpacity, duration: profile.Chip);
+            if (direction != 0 && profile.Slide) followGlass?.Invoke(profile.Chip.TimeSpan);
         }
+
+        private const double TabTravel = 40;
+        private const double TabStartOpacity = 0.2;
 
         internal static TranslateTransform TranslationOf(FrameworkElement element)
         {
@@ -162,7 +163,11 @@ namespace Nagi.Core
             ResourceWriter.Set(resources, "NagiEaseMove", MoveEase);
             ResourceWriter.Set(resources, "NagiEaseFocus", FocusEase);
             foreach (var fade in LiveFades()) Tune(fade);
-            if (lastLifted != null && lastLifted.TryGetTarget(out var control)) Lift(control);
+            if (lastLifted != null && lastLifted.TryGetTarget(out var control))
+            {
+                Lift(control);
+                Raise(control, control.IsFocused, animate: false);
+            }
             NagiLog.Info("Motion: " + profile);
         }
 
@@ -182,12 +187,30 @@ namespace Nagi.Core
         // Focus events bubble, so each ancestor control sees them too; only the control that changed is lifted.
         private void OnFocusChanged(object sender, RoutedEventArgs e)
         {
-            if (ReferenceEquals(sender, e.OriginalSource) && sender is Control control) Lift(control);
+            if (!ReferenceEquals(sender, e.OriginalSource) || !(sender is Control control)) return;
+            if (!Lift(control)) return;
+            Raise(control, control.IsFocused, animate: true);
+            if (!control.IsFocused)
+            {
+                left = new WeakReference<Control>(control);
+                sinceLeft.Restart();
+            }
+            else if (left != null && left.TryGetTarget(out var previous) && !ReferenceEquals(previous, control) &&
+                     sinceLeft.Elapsed <= HandoverWindow && Centre(previous) is Point from && Centre(control) is Point to &&
+                     Step(from, to) is Vector moved)
+            {
+                step = moved;
+                sinceStep.Restart();
+            }
         }
 
-        private void Lift(Control control)
+        private void OnPathLoaded(object sender, RoutedEventArgs e) => SlidingPill.Of(sender as Path, this);
+
+        // A cover grows from its centre and settles back on the same ease-out curve, so the cover leaving and the one
+        // arriving read as one exchange.
+        private bool Lift(Control control)
         {
-            if (!(control.Template?.FindName(LiftPartName, control) is UIElement lift) || !(lift.RenderTransform is ScaleTransform scale)) return;
+            if (!(control.Template?.FindName(LiftPartName, control) is UIElement lift) || !(lift.RenderTransform is ScaleTransform scale)) return false;
             if (control.IsFocused) lastLifted = new WeakReference<Control>(control);
             if (scale.IsFrozen)
             {
@@ -198,11 +221,154 @@ namespace Nagi.Core
 
             var lifted = control.IsFocused && profile.Lift;
             var to = lifted ? (control.TryFindResource("NagiFocusScale") is double value ? value : 1.05) : 1.0;
-            var animation = Paced(new DoubleAnimation(to, profile.Focus) { EasingFunction = lifted ? FocusEase : MoveEase });
+            var animation = Paced(new DoubleAnimation(to, profile.Move) { EasingFunction = MoveEase });
             animation.Freeze();
             scale.BeginAnimation(ScaleTransform.ScaleXProperty, animation);
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, animation);
+            return true;
         }
+
+        // The direction of a move from one cover's centre to another's, as a unit vector; null when they coincide.
+        internal static Vector? Step(Point from, Point to)
+        {
+            var moved = to - from;
+            if (moved.Length < 1) return null;
+            moved.Normalize();
+            return moved;
+        }
+
+        private static Point? Centre(Control control)
+        {
+            if (!control.IsVisible || !(PresentationSource.FromVisual(control)?.RootVisual is Visual root)) return null;
+            try
+            {
+                return control.TransformToAncestor(root).Transform(new Point(control.ActualWidth / 2, control.ActualHeight / 2));
+            }
+            catch (InvalidOperationException)
+            {
+                return null;
+            }
+        }
+
+        // The ring fades with the lift; with Depth, a shadow fades in under the cover and its light sweeps once the
+        // selection rests. Each part is optional, and nothing here holds up focus.
+        private void Raise(Control control, bool focused, bool animate)
+        {
+            var template = control.Template;
+            if (template == null || !(template.FindName(LiftPartName, control) is UIElement)) return;
+            var ring = template.FindName(RingPartName, control) as UIElement;
+            var shadow = template.FindName(ShadowPartName, control) as UIElement;
+            var sheen = template.FindName(SheenPartName, control) as FrameworkElement;
+            var time = profile.Move;
+
+            if (sheen != null) StopSweep(sheen);
+            if (!animate)
+            {
+                ring?.BeginAnimation(UIElement.OpacityProperty, null);
+                ring?.BeginAnimation(UIElement.VisibilityProperty, null);
+                if (shadow == null) return;
+                shadow.BeginAnimation(UIElement.OpacityProperty, null);
+                if (focused && profile.Depth) Hold(shadow, UIElement.VisibilityProperty, Visibility.Visible);
+                else shadow.BeginAnimation(UIElement.VisibilityProperty, null);
+                return;
+            }
+
+            if (ring != null)
+            {
+                if (focused)
+                {
+                    ring.BeginAnimation(UIElement.VisibilityProperty, null);
+                    Start(ring, UIElement.OpacityProperty, Tween(0, BaseOpacity(ring), time));
+                }
+                else
+                {
+                    Linger(ring, time);
+                    Start(ring, UIElement.OpacityProperty, Tween(ring.Opacity, 0, time));
+                }
+            }
+
+            if (shadow != null)
+            {
+                if (focused && profile.Depth)
+                {
+                    Hold(shadow, UIElement.VisibilityProperty, Visibility.Visible);
+                    Start(shadow, UIElement.OpacityProperty, Tween(0, BaseOpacity(shadow), time));
+                }
+                else if (!focused && shadow.Visibility == Visibility.Visible)
+                {
+                    Linger(shadow, time);
+                    Start(shadow, UIElement.OpacityProperty, Tween(shadow.Opacity, 0, time));
+                }
+                else
+                {
+                    shadow.BeginAnimation(UIElement.VisibilityProperty, null);
+                }
+            }
+
+            if (sheen != null && focused && profile.Depth) AwaitRest(control);
+        }
+
+        // Keeps a part visible for one fade after its trigger hides it. Both clocks start on the same tick, so the part
+        // hides on the frame its opacity returns to rest.
+        private void Linger(UIElement element, Duration duration)
+        {
+            var keep = new ObjectAnimationUsingKeyFrames { Duration = duration, FillBehavior = FillBehavior.Stop };
+            keep.KeyFrames.Add(new DiscreteObjectKeyFrame(Visibility.Visible, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+            Start(element, UIElement.VisibilityProperty, Paced(keep));
+        }
+
+        private static double BaseOpacity(UIElement element) => (double)element.GetAnimationBaseValue(UIElement.OpacityProperty);
+
+        private void AwaitRest(Control control)
+        {
+            resting = new WeakReference<Control>(control);
+            if (sheenTimer == null)
+            {
+                // Background priority: a busy frame delays the light rather than the next move.
+                sheenTimer = new DispatcherTimer(DispatcherPriority.Background, control.Dispatcher) { Interval = SheenRest };
+                sheenTimer.Tick += (s, e) =>
+                {
+                    sheenTimer.Stop();
+                    if (resting != null && resting.TryGetTarget(out var rested) && rested.IsFocused && profile.Depth) Sweep(rested);
+                };
+            }
+
+            sheenTimer.Stop();
+            sheenTimer.Start();
+        }
+
+        private void Sweep(Control control)
+        {
+            if (!(control.Template?.FindName(SheenPartName, control) is FrameworkElement sheen) || !(SheenShift(sheen) is TranslateTransform shift)) return;
+            var time = profile.Scene;
+            Linger(sheen, time);
+            Start(shift, TranslateTransform.XProperty, Tween(-1, 1, time));
+        }
+
+        private static void StopSweep(FrameworkElement sheen)
+        {
+            sheen.BeginAnimation(UIElement.VisibilityProperty, null);
+            if (SheenBrush(sheen)?.RelativeTransform is TranslateTransform shift && !shift.IsFrozen) shift.BeginAnimation(TranslateTransform.XProperty, null);
+        }
+
+        // The band's brush comes from a shared resource; each cover moves its own copy, kept under the resource
+        // reference so a palette change still replaces it.
+        private static TranslateTransform SheenShift(FrameworkElement sheen)
+        {
+            var brush = SheenBrush(sheen);
+            if (brush == null) return null;
+            if (!brush.IsFrozen && brush.RelativeTransform is TranslateTransform own && !own.IsFrozen) return own;
+            var copy = brush.Clone();
+            var shift = new TranslateTransform();
+            copy.RelativeTransform = shift;
+            if (sheen is Border border) border.SetCurrentValue(Border.BackgroundProperty, copy);
+            else if (sheen is Shape shape) shape.SetCurrentValue(Shape.FillProperty, copy);
+            else return null;
+            return shift;
+        }
+
+        private static Brush SheenBrush(FrameworkElement sheen) =>
+            sheen is Border border ? border.Background : sheen is Shape shape ? shape.Fill : null;
 
         private static bool IsFadeImage(FrameworkElement element) => element.GetType().FullName == "Playnite.Controls.FadeImage";
 

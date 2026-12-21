@@ -311,7 +311,7 @@ namespace Nagi.Core
         }
     }
 
-    public sealed class ShelfTab : Observable
+    public sealed class ShelfTab : Observable, ICurrentItem
     {
         private bool isCurrent;
 

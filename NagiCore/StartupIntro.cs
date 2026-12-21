@@ -56,6 +56,11 @@ namespace Nagi.Core
         public static readonly TimeSpan Hold = TimeSpan.FromSeconds(1.55);
         private const double EntranceSpeed = 0.85;
         private const double StartScale = 0.94;
+        private const double LeaveScale = 1.04;
+
+        // The backdrop thins slowly at first, so the logo is gone before the screen behind shows through, and slowly at
+        // the end, so the screen settles in rather than snapping clear.
+        private static readonly IEasingFunction Crossfade = FrozenEase(new CubicBezierEase(0.45, 0, 0.55, 1));
 
         private readonly LiveState live;
         private readonly MotionPublisher motion;
@@ -149,15 +154,39 @@ namespace Nagi.Core
                 motion.Paced(new DoubleAnimation(-edgeWidth, 1, profile.Scene) { BeginTime = profile.TextDelay, SpeedRatio = EntranceSpeed }));
         }
 
+        // Called with the crossfade's duration as the logo starts to leave, so the screen behind can fade in with it.
+        public Action<Duration> Leaving { get; set; }
+
+        // The logo leaves first, growing a little as it fades; the backdrop then thins over the screen arriving behind.
         private void FadeAway(string why)
         {
             hold.Stop();
             listening?.Dispose();
             listening = null;
             NagiLog.Info("Start-up logo: " + why);
-            var fade = motion.Paced(new DoubleAnimation(1, 0, motion.Profile.Scene) { EasingFunction = motion.MoveEase });
+            var profile = motion.Profile;
+            if (VisualTree.Named<FrameworkElement>(host, LockupName) is FrameworkElement lockup)
+            {
+                var away = new Duration(TimeSpan.FromTicks(profile.Scene.TimeSpan.Ticks / 2));
+                lockup.BeginAnimation(UIElement.OpacityProperty, motion.Paced(new DoubleAnimation(0, away) { EasingFunction = motion.ExitEase }));
+                if (profile.Slide && lockup.RenderTransform is ScaleTransform scale && !scale.IsFrozen)
+                {
+                    var grow = motion.Paced(new DoubleAnimation(LeaveScale, away) { EasingFunction = motion.MoveEase });
+                    scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+                    scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+                }
+            }
+
+            var fade = motion.Paced(new DoubleAnimation(1, 0, profile.Scene) { EasingFunction = Crossfade });
             fade.Completed += (s, e) => Finish();
             host.BeginAnimation(UIElement.OpacityProperty, fade);
+            Leaving?.Invoke(profile.Scene);
+        }
+
+        private static IEasingFunction FrozenEase(CubicBezierEase ease)
+        {
+            ease.Freeze();
+            return ease;
         }
 
         private void Finish()

@@ -441,6 +441,7 @@ namespace Nagi.Core
                 pictures, () => Settings.Current.StoreCountry, () => steam != null && steam.SignedIn,
                 new StoreWishlist(steam.Connection), counts, Input,
                 prices, shops, () => Settings.Current.KeyshopPrices);
+            store.FollowGlass = glass.Follow;
             store.Page.WishlistRefused += () => popUps?.Show(new PopUp("store:wishlist", null, Words.Say("NagiCoreTextWishlist"), Words.Say("NagiCoreTextSteamDidntChangeYourWishlist")));
             store.Page.TrailerRequested += trailer.OpenStream;
             steam.Connection.LoginChanged += () => app.Dispatcher.BeginInvoke(new Action(() =>
@@ -699,6 +700,7 @@ namespace Nagi.Core
                 ProfileFromStream(DateTime.UtcNow);
             }
 
+            intro.Leaving = shell == null ? null : (Action<Duration>)shell.EnterFromIntro;
             intro.Play(window);
             if (fromCheck)
             {

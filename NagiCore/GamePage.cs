@@ -26,7 +26,7 @@ namespace Nagi.Core
         public GridLength After { get; }
     }
 
-    public sealed class PageTabItem : Observable
+    public sealed class PageTabItem : Observable, ICurrentItem
     {
         private bool isCurrent;
 
@@ -183,7 +183,6 @@ namespace Nagi.Core
         private const string AboutScrollName = "NagiGamePageAboutScroll";
         public const string ShotsName = "NagiGamePageShots";
         private const string MainName = "NagiGamePageMain";
-        private const string TabsName = "NagiGamePageTabs";
         private const string BackName = "NagiGamePageBack";
         private const string MediaRowName = "ShotsRow";
         private const string TrailerName = "NagiGamePageTrailer";
@@ -722,6 +721,9 @@ namespace Nagi.Core
             if (tab == GamePageTab.Captures) capturesTab.Show(PageCaptures());
             LoadTrailerThumbnail(model.Screenshots, GameTrailer.PathFor(api, game));
             page.DataContext = model;
+            // The tab pill sits on the new page's tab once its buttons are laid out, without sliding from the last page.
+            details.Dispatcher.BeginInvoke(new Action(() => SlidingPill.In(page, SlidingPill.ChipPillName, motion)?.Follow()),
+                DispatcherPriority.Loaded);
             tabBody = VisualTree.Named<FrameworkElement>(page, TextEntrance.AsideName);
             if (model.IsAbout) LoadDescription(model);
             if (glide == null && VisualTree.Named<ScrollViewer>(page, AboutScrollName) is ScrollViewer about)
@@ -1005,20 +1007,21 @@ namespace Nagi.Core
         private void ShowTab(GamePageTab tab)
         {
             if (model == null || model.Tab == tab) return;
-            var previous = model.Tabs.FirstOrDefault(item => item.IsCurrent);
+            var order = model.TabOrder.ToList();
+            var direction = Math.Sign(order.IndexOf(tab) - order.IndexOf(model.Tab));
             if (model.Tab == GamePageTab.Trophies) trophyTab.TabLeft();
             var wasInShots = model.Screenshots.Zone != GamePageZone.Actions;
             model.Screenshots.ReturnToActions();
             model.Tab = tab;
             WatchTrailerPreview();
-            motion.SelectChip(VisualTree.Named<ItemsControl>(page, TabsName), previous, model.Tabs.FirstOrDefault(item => item.IsCurrent));
+            SlidingPill.In(page, SlidingPill.ChipPillName, motion)?.Follow();
             if (model.IsAbout) LoadDescription(model);
             if (tab == GamePageTab.Timeline) ShowTimeline();
             else timelineTab.TabLeft();
             if (tab == GamePageTab.Captures) capturesTab.Show(PageCaptures());
             else capturesTab.TabLeft();
             glide?.Reset();
-            motion.Reveal(tabBody, opacity: 0.28, duration: motion.Profile.Chip);
+            motion.SlideTab(tabBody, direction, follow);
             if (wasInShots) FocusAction(0);
             else FocusMoved?.Invoke();
         }

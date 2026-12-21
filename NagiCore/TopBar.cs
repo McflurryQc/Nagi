@@ -26,7 +26,7 @@ namespace Nagi.Core
         public void Execute(object parameter) => run();
     }
 
-    public sealed class SectionItem : Observable
+    public sealed class SectionItem : Observable, ICurrentItem
     {
         private bool isCurrent;
 

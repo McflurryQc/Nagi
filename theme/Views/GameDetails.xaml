@@ -289,20 +289,29 @@
                                         </Button>
                                     </StackPanel>
                                 </StackPanel>
-                                <ItemsControl x:Name="NagiGamePageTabs" ItemsSource="{Binding Tabs}" Focusable="False" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                              Margin="{DynamicResource NagiHeroActionsSpacing}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <!-- LB and RB change tabs; the tabs never take focus, but a click picks one. -->
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Button Style="{DynamicResource NagiShelfChipStyle}" Command="{Binding Pick}" Focusable="False" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                <Grid HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{DynamicResource NagiHeroActionsSpacing}">
+                                    <ItemsControl x:Name="NagiGamePageTabs" ItemsSource="{Binding Tabs}" Focusable="False">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <!-- LB and RB change tabs; the tabs never take focus, but a click picks one. -->
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{DynamicResource NagiShelfChipStyle}" Command="{Binding Pick}" Focusable="False" Tag="NagiSlidingPill" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <!-- The current tab's tint, which Nagi Core slides between tabs, as on Home and in Library. -->
+                                    <Canvas IsHitTestVisible="False">
+                                        <Path x:Name="NagiChipPill" Fill="{DynamicResource NagiAccentBrush}" Opacity="0.34">
+                                            <Path.Data>
+                                                <RectangleGeometry RadiusX="22" RadiusY="22" />
+                                            </Path.Data>
+                                        </Path>
+                                    </Canvas>
+                                </Grid>
                             </DockPanel>
 
                             <Grid x:Name="NagiInfoAside" Grid.Row="2" Grid.Column="1">
