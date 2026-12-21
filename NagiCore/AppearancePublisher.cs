@@ -51,6 +51,7 @@ namespace Nagi.Core
                 SetColor(next, "GameArtVeil", artVeil);
                 SetColor(next, "GameArtInk", GameArtForeground(palette, artVeil, settings.FullScreenGameArt, muted: false));
                 SetColor(next, "GameArtMutedInk", GameArtForeground(palette, artVeil, settings.FullScreenGameArt, muted: true));
+                PaletteFades.Add(next, resources);
             }
 
             if (Palette.TryParseColor(settings.Accent, out var accent)) SetColor(next, "Accent", accent);
@@ -95,7 +96,13 @@ namespace Nagi.Core
         private static bool Same(ResourceDictionary a, ResourceDictionary b) =>
             a.Count == b.Count && b.Keys.Cast<object>().All(key => a.Contains(key) && Equals(ValueOf(a[key]), ValueOf(b[key])));
 
-        private static object ValueOf(object value) => value is SolidColorBrush brush ? (object)brush.Color : value;
+        private static object ValueOf(object value)
+        {
+            if (value is SolidColorBrush brush) return brush.Color;
+            if (value is GradientBrush gradient)
+                return gradient.GetType().Name + string.Join(";", gradient.GradientStops.Select(s => s.Color + "@" + s.Offset));
+            return value;
+        }
 
         // The tone keeps text readable wherever the art is too bright, so the tints only carry the palette's color: cards
         // take the palette's glass, and chrome floating over the scene a clearer version of it.

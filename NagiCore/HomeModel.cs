@@ -263,6 +263,7 @@ namespace Nagi.Core
         private HomeGame info;
         private string art;
         private bool artIsCover;
+        private string artPicture;
         private string emptyMessage;
 
         public ResettableCollection<HomeGame> Games { get; } = new ResettableCollection<HomeGame>();
@@ -291,6 +292,13 @@ namespace Nagi.Core
         {
             get => artIsCover;
             set => Set(ref artIsCover, value);
+        }
+
+        // The file the art shows: the background, or the cover's blurred copy (CoverBackdrop).
+        public string ArtPicture
+        {
+            get => artPicture;
+            set => Set(ref artPicture, value);
         }
 
         public ObservableCollection<ShelfTab> Tabs { get; } = new ObservableCollection<ShelfTab>();
