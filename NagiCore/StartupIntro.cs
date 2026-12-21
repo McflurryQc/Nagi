@@ -1,5 +1,9 @@
 using System;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -54,6 +58,8 @@ namespace Nagi.Core
 
         // From the start of the fade in to the start of the fade out.
         public static readonly TimeSpan Hold = TimeSpan.FromSeconds(1.55);
+        private static readonly TimeSpan ForegroundWait = TimeSpan.FromSeconds(5);
+        private static readonly TimeSpan FocusRetry = TimeSpan.FromMilliseconds(500);
         private const double EntranceSpeed = 0.85;
         private const double StartScale = 0.94;
         private const double LeaveScale = 1.04;
@@ -92,34 +98,107 @@ namespace Nagi.Core
             listening = steps.Covering ? input.Listen(Handle) : null;
         }
 
-        public void Play(Window window)
+        public void Play(Window window, Action playSound = null)
         {
-            if (steps.Phase == IntroPhase.Off) return;
+            if (steps.Phase == IntroPhase.Off)
+            {
+                playSound?.Invoke();
+                return;
+            }
             if (router != null) Listen(router);
             host = VisualTree.Named<FrameworkElement>(window, HostName);
             if (host == null)
             {
                 NagiLog.Info($"Start-up logo: the theme has no {HostName}");
                 Finish();
+                playSound?.Invoke();
                 return;
             }
 
+            if (steps.Phase == IntroPhase.Waiting && window.IsVisible && window.IsEnabled &&
+                window.WindowState != WindowState.Minimized)
+            {
+                var handle = new WindowInteropHelper(window).Handle;
+                if (handle != IntPtr.Zero)
+                {
+                    WaitForForeground(window, handle, playSound);
+                    return;
+                }
+            }
+
+            StartAnimation(playSound);
+        }
+
+        private void WaitForForeground(Window window, IntPtr handle, Action playSound)
+        {
+            var waiting = Stopwatch.StartNew();
+            var lastAttempt = -FocusRetry;
+            var cancellation = new CancellationTokenSource();
+            var token = cancellation.Token;
+            Task attempt = null;
+            var check = new DispatcherTimer(DispatcherPriority.Background, window.Dispatcher)
+            {
+                Interval = TimeSpan.FromMilliseconds(50)
+            };
+            void StopWaiting()
+            {
+                check.Stop();
+                cancellation.Cancel();
+                cancellation.Dispose();
+            }
+
+            check.Tick += (s, e) =>
+            {
+                if (!host.IsLoaded)
+                {
+                    StopWaiting();
+                    Finish();
+                    return;
+                }
+
+                var foreground = ForegroundWindow.Current;
+                var elapsed = waiting.Elapsed;
+                if (steps.Phase == IntroPhase.Waiting && foreground != handle && elapsed < ForegroundWait &&
+                    window.IsVisible && window.IsEnabled && window.WindowState != WindowState.Minimized)
+                {
+                    if (foreground != IntPtr.Zero && elapsed - lastAttempt >= FocusRetry &&
+                        (attempt == null || attempt.IsCompleted) && !LaunchWatch.LooksLikeFullscreenGame(foreground))
+                    {
+                        lastAttempt = elapsed;
+                        attempt = Task.Run(() => ForegroundWindow.TryStartupFocus(handle, foreground, token));
+                    }
+                    return;
+                }
+
+                StopWaiting();
+                if (steps.Phase == IntroPhase.Waiting)
+                    NagiLog.Info(foreground == handle ? "Start-up logo: fullscreen window is in the foreground"
+                        : "Start-up logo: Windows did not transfer focus before the intro");
+                StartAnimation(playSound);
+            };
+            check.Start();
+        }
+
+        private void StartAnimation(Action playSound)
+        {
             if (steps.Phase == IntroPhase.Leaving)
             {
                 FadeAway("skipped while loading");
-                return;
+            }
+            else if (steps.Play())
+            {
+                ShowLockup();
+                hold.Start();
+                NagiLog.Info("Start-up logo: shown");
             }
 
-            if (!steps.Play()) return;
-            ShowLockup();
-            hold.Start();
-            NagiLog.Info("Start-up logo: shown");
+            playSound?.Invoke();
         }
 
         private bool Handle(NagiInput input)
         {
             if (!steps.Take(input.Kind, out var leave)) return false;
-            if (leave && host != null) FadeAway("skipped by " + input.Button);
+            if (leave && hold.IsEnabled) FadeAway("skipped by " + input.Button);
             return true;
         }
 

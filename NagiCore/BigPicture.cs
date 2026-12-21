@@ -66,8 +66,8 @@ namespace Nagi.Core
                     {
                         Thread.Sleep(i == 0 ? 500 : 400);
                         var window = BigPictureWindow();
-                        if (window == IntPtr.Zero || GetForegroundWindow() == window) break;
-                        BringToFront(window);
+                        if (window == IntPtr.Zero || ForegroundWindow.Current == window) break;
+                        ForegroundWindow.BringToFront(window);
                     }
 
                     WatchUntilClosed(opened, desktopBefore, nagi);
@@ -209,7 +209,7 @@ namespace Nagi.Core
 
             if (opened != generation) return;
             NagiLog.Info("Big Picture: closed");
-            if (nagi != IntPtr.Zero) BringToFront(nagi);
+            if (nagi != IntPtr.Zero) ForegroundWindow.BringToFront(nagi);
             if (!desktopBefore)
             {
                 for (var i = 0; i < 20; i++)
@@ -230,13 +230,13 @@ namespace Nagi.Core
             for (var i = 0; i < 8 && opened == generation; i++)
             {
                 Thread.Sleep(250);
-                if (GetForegroundWindow() == nagi)
+                if (ForegroundWindow.Current == nagi)
                 {
                     NagiLog.Info("Big Picture: back in Nagi");
                     return;
                 }
 
-                BringToFront(nagi);
+                ForegroundWindow.BringToFront(nagi);
             }
 
             NagiLog.Info("Big Picture: Nagi isn't in front after Big Picture");
@@ -279,20 +279,8 @@ namespace Nagi.Core
             return found;
         }
 
-        private static void BringToFront(IntPtr handle)
-        {
-            if (IsIconic(handle)) ShowWindow(handle, RestoreCommand);
-            var front = GetWindowThreadProcessId(GetForegroundWindow(), out _);
-            var me = GetCurrentThreadId();
-            var attached = front != 0 && front != me && AttachThreadInput(me, front, true);
-            BringWindowToTop(handle);
-            SetForegroundWindow(handle);
-            if (attached) AttachThreadInput(me, front, false);
-        }
-
         private const int AnyProcess = -1;
         private const uint CloseMessage = 0x0010;
-        private const int RestoreCommand = 9;
 
         private delegate bool EnumWindowsProc(IntPtr handle, IntPtr parameter);
 
@@ -301,14 +289,7 @@ namespace Nagi.Core
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr handle, StringBuilder text, int max);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr handle, StringBuilder text, int max);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr handle, out uint processId);
-        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int processId);
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr handle, uint message, IntPtr w, IntPtr l);
-        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr handle);
-        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr handle, int command);
-        [DllImport("user32.dll")] private static extern bool BringWindowToTop(IntPtr handle);
-        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr handle);
-        [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint attach, uint to, bool on);
-        [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
     }
 }

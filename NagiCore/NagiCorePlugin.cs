@@ -719,14 +719,13 @@ namespace Nagi.Core
             }
 
             intro.Leaving = shell == null ? null : (Action<Duration>)shell.EnterFromIntro;
-            intro.Play(window);
             if (fromCheck)
             {
                 ResourceWriter.Set(Application.Current.Resources, "NagiCheckingAddons", false);
                 if (!profilesScreen.IsOpen) shell.FocusContent();
             }
             idle.Attach(window);
-            sounds.PlayStartup(Settings.Current.StartupSound);
+            intro.Play(window, () => sounds.PlayStartup(Settings.Current.StartupSound));
             ApplySquares();
             updater?.StartLater();
         }

@@ -74,15 +74,23 @@ namespace Nagi.Core.Tests
                 lockup.Children.Add(wordmark);
                 var host = new Grid { Name = StartupIntro.HostName };
                 host.Children.Add(lockup);
-                var window = new Window { Content = host, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+                var window = new Window
+                {
+                    Content = host, IsEnabled = false, ShowActivated = false, ShowInTaskbar = false, Opacity = 0
+                };
                 try
                 {
                     window.Show();
                     var motion = new MotionPublisher(new ResourceDictionary());
                     var intro = new StartupIntro(new LiveState(), motion, true);
-                    intro.Play(window);
+                    var soundStarted = false;
+                    intro.Play(window, () =>
+                    {
+                        Assert.True(lockup.HasAnimatedProperties);
+                        soundStarted = true;
+                    });
 
-                    Assert.True(lockup.HasAnimatedProperties);
+                    Assert.True(soundStarted);
                     Assert.IsType<ScaleTransform>(lockup.RenderTransform);
                     var reveal = Assert.IsType<LinearGradientBrush>(wordmark.OpacityMask);
                     Assert.True(Assert.IsType<TranslateTransform>(reveal.RelativeTransform).HasAnimatedProperties);

@@ -650,10 +650,15 @@ namespace Nagi.Core
             }
         }
 
+        internal static bool LooksLikeFullscreenGame(IntPtr handle) =>
+            !Win32.HasDesktopFrame(handle) && Win32.Bounds(handle, out var bounds) && Win32.CoversMonitor(handle, bounds, 1);
+
         private static class Win32
         {
             private const int OwnerWindow = 4;
+            private const int WindowStyle = -16;
             private const int ExtendedStyle = -20;
+            private const long Caption = 0x00C00000;
             private const long ToolWindow = 0x80;
             private const int RestoreCommand = 9;
             private const uint QueryLimited = 0x1000;
@@ -712,6 +717,9 @@ namespace Nagi.Core
                 var screen = info.Monitor;
                 return bounds.Right - bounds.Left >= (screen.Right - screen.Left) * share && bounds.Bottom - bounds.Top >= (screen.Bottom - screen.Top) * share;
             }
+
+            public static bool HasDesktopFrame(IntPtr handle) =>
+                IsZoomed(handle) || (GetWindowLongPtr(handle, WindowStyle).ToInt64() & Caption) == Caption;
 
             public static bool IsHung(IntPtr handle) => IsHungAppWindow(handle);
 
@@ -819,6 +827,9 @@ namespace Nagi.Core
 
             [DllImport("user32.dll")]
             private static extern bool IsHungAppWindow(IntPtr handle);
+
+            [DllImport("user32.dll")]
+            private static extern bool IsZoomed(IntPtr handle);
 
             [DllImport("user32.dll", EntryPoint = "IsWindow")]
             private static extern bool IsWindowHandle(IntPtr handle);
