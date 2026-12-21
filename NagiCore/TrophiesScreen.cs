@@ -283,6 +283,7 @@ namespace Nagi.Core
         private readonly IPlayniteAPI api;
         private readonly LiveState live;
         private readonly TrophyStore store;
+        private readonly Func<NagiSettings> settings;
         private readonly TrophyTab pageTab = new TrophyTab(standalone: true);
         private readonly TrophiesModel model = new TrophiesModel();
         private readonly Dictionary<string, ImageSource> pictures = new Dictionary<string, ImageSource>();
@@ -296,11 +297,12 @@ namespace Nagi.Core
         private IReadOnlyList<TrophySet> shownSets;
         private bool awaitingRefresh;
 
-        public TrophiesScreen(IPlayniteAPI api, LiveState live, TrophyStore store)
+        public TrophiesScreen(IPlayniteAPI api, LiveState live, TrophyStore store, Func<NagiSettings> settings = null)
         {
             this.api = api;
             this.live = live;
             this.store = store;
+            this.settings = settings;
             pageTab.FocusMoved += () => FocusMoved?.Invoke();
             live.TrophiesVisibility = Visibility.Collapsed;
             store.Changed += () =>
@@ -464,7 +466,7 @@ namespace Nagi.Core
             var page = new AchievementsPageModel(set, pageTab.Model) { UseWallpaper = background == null || host == null };
             model.Page = page;
             live.BackLabel = Words.Say("NagiCoreTextAchievements");
-            pageTab.Start(focusRow);
+            pageTab.Start(focusRow, settings?.Invoke().AchievementsOrder ?? TrophyListOrder.Default);
             UpdatePage(set);
 
             if (game == null || host == null) return;
@@ -495,7 +497,7 @@ namespace Nagi.Core
         {
             model.Page = null;
             live.BackLabel = null;
-            pageTab.Start(null);
+            pageTab.Start(null, TrophyListOrder.Default);
             ShowFocus();
         }
 

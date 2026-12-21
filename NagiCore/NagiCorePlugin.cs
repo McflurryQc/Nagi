@@ -296,7 +296,7 @@ namespace Nagi.Core
                 Input.Listen(trailer.Handle, trailer.Owns);
                 intro.Listen(Input);
                 StartFriends(api, app, live, settingsScreen);
-                shell.UseTrophies(new TrophiesScreen(api, live, trophies));
+                shell.UseTrophies(new TrophiesScreen(api, live, trophies, () => Settings.Current));
                 StartStore(api, app, live, storeClient, storePictures, counts);
                 store.Page.DlcOwnership = dlcOwnership;
                 Action refreshDlcOwnership = () =>

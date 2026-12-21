@@ -69,6 +69,7 @@ namespace Nagi.Core
         public bool SteamNews { get; set; } = true;
         public bool SteamDlc { get; set; } = true;
         public bool AutoplayTrailerPreviews { get; set; }
+        public TrophyListOrder AchievementsOrder { get; set; } = TrophyListOrder.Default;
         public bool PauseOnGuide { get; set; } = true;
         public bool UseSteamProfile { get; set; }
         public bool ShowSteamStatusRing { get; set; }
