@@ -426,6 +426,10 @@ namespace Nagi.Core
             var librarySquareTiles = SettingRow.Switch("NagiCoreTextSquareTiles", "NagiCoreTextLibrarySquareTilesDescription",
                 s => s.LibrarySquareTiles, (s, v) => s.LibrarySquareTiles = v);
             librarySquareTiles.Explain = s => s.LibrarySquareTiles && keySource(s) == KeySource.None ? SquareTilesNeedAKeyKey : null;
+            var presetLabels = SettingRow.Choice("NagiCoreTextPresetLabels", "NagiCoreTextPresetLabelsDescription",
+                s => s.PresetLabels, (s, v) => s.PresetLabels = v,
+                Options<SectionLabels>("NagiCoreTextTextOnly", "NagiCoreTextTextAndIcon", "NagiCoreTextIconOnly"));
+            presetLabels.Visible = () => (current?.Invoke().TabSource ?? TabSource.Playnite) == TabSource.Playnite;
             return new List<SettingsGroup>
             {
                 new SettingsGroup("NagiCoreTextLook",
@@ -465,6 +469,7 @@ namespace Nagi.Core
                     SettingRow.Choice("NagiCoreTextTabs", "NagiCoreTextTabsDescription",
                         s => s.TabSource, (s, v) => s.TabSource = v,
                         new SettingOption(TabSource.Nagi, "NagiCoreTextNagis"), new SettingOption(TabSource.Playnite, "NagiCoreTextPlaynitesPresets")),
+                    presetLabels,
                     SettingRow.Choice("NagiCoreTextDefaultShelf", "NagiCoreTextDefaultShelfDescription", s => s.DefaultShelf, (s, v) => s.DefaultShelf = v,
                         new SettingOption("JumpBackIn", "NagiCoreTextRecent"), new SettingOption("Installed", "NagiCoreTextLibraryFilterInstalled"),
                         new SettingOption("Favorites", "NagiCoreTextFavorites"), new SettingOption("NeverPlayed", "NagiCoreTextUnplayed")),

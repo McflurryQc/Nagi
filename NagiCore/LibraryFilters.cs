@@ -4,12 +4,50 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Web.Script.Serialization;
 using System.Windows.Input;
+using System.Windows.Media;
 using Playnite.SDK;
 using Playnite.SDK.Models;
+using Playnite.SDK.Plugins;
 
 namespace Nagi.Core
 {
-    public sealed class FilterChip : Observable, ICurrentItem
+    // A Home tab or Library chip that can show its preset's platform icon, as the Preset labels setting says.
+    public abstract class IconTab : Observable
+    {
+        private Geometry icon;
+        private bool iconIsOutline;
+        private SectionLabels labels;
+
+        public Geometry Icon
+        {
+            get => icon;
+            private set => Set(ref icon, value);
+        }
+
+        public bool IconIsOutline
+        {
+            get => iconIsOutline;
+            private set => Set(ref iconIsOutline, value);
+        }
+
+        // What an icon-only tab shows beside its icon; nothing on Home.
+        public virtual string CountText => null;
+
+        // Stays Text without an icon, so a tab never loses its name.
+        public SectionLabels Labels
+        {
+            get => labels;
+            set => Set(ref labels, Icon == null ? SectionLabels.Text : value);
+        }
+
+        internal void ShowIcon(string key, Func<string, Geometry> find)
+        {
+            Icon = key == null ? null : find(key);
+            IconIsOutline = Icon != null && key == PlatformBadge.PcIcon;
+        }
+    }
+
+    public sealed class FilterChip : IconTab, ICurrentItem
     {
         private int? count;
         private bool isCurrent;
@@ -35,6 +73,8 @@ namespace Nagi.Core
 
         public string Text => count == null ? Label : $"{Label} · {count}";
 
+        public override string CountText => count?.ToString();
+
         public int? Count
         {
             get => count;
@@ -42,6 +82,7 @@ namespace Nagi.Core
             {
                 Set(ref count, value);
                 Notify(nameof(Text));
+                Notify(nameof(CountText));
             }
         }
 
@@ -103,6 +144,22 @@ namespace Nagi.Core
             source == TabSource.Playnite
                 ? BuildTabs(source, home, ReadPresets(api), PlayniteWords.For(api))
                 : BuildTabs(source, home, Enumerable.Empty<FilterPreset>(), null);
+
+        public static string IconKey(IPlayniteAPI api, FilterPreset preset)
+        {
+            try
+            {
+                return PresetBadge.KeyFor(preset,
+                    id => api.Addons.Plugins.OfType<LibraryPlugin>().FirstOrDefault(p => p.Id == id)?.Name,
+                    id => api.Database.Sources.Get(id)?.Name,
+                    id => api.Database.Platforms.Get(id));
+            }
+            catch (Exception e)
+            {
+                NagiLog.Error($"Preset {preset?.Name} could not be matched to a platform", e);
+                return null;
+            }
+        }
 
         public static FilterChip Chip(GameTab tab, Action<FilterChip> pick)
         {

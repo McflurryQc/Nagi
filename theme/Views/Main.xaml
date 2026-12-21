@@ -2938,14 +2938,32 @@
                         <Border x:Name="Pill" Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiPillRadius}" />
                         <Border x:Name="NagiChipTint" CornerRadius="{DynamicResource NagiPillRadius}" Background="{DynamicResource NagiAccentBrush}" Opacity="0" />
                         <Border x:Name="Fill" CornerRadius="{DynamicResource NagiPillRadius}" Background="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
-                        <!-- Two stacked names, ink and accent, so Nagi Core can crossfade them when a row's pill slides. -->
+                        <!-- Two stacked names, ink and accent, so Nagi Core can crossfade them when a row's pill slides.
+                             Each carries the preset's platform icon in its own colour (Preset labels). -->
                         <Grid Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
-                            <TextBlock x:Name="NagiChipLabel" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
-                                       FontFamily="{DynamicResource NagiFont}" FontSize="{TemplateBinding FontSize}"
-                                       FontWeight="SemiBold" Foreground="{DynamicResource NagiInkBrush}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock x:Name="NagiChipLabelOn" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
-                                       FontFamily="{DynamicResource NagiFont}" FontSize="{TemplateBinding FontSize}" Opacity="0"
-                                       FontWeight="SemiBold" Foreground="{DynamicResource NagiAccentBrush}" TextTrimming="CharacterEllipsis" />
+                            <!-- A dock panel, not a stack panel, so a long name still trims inside a chip's MaxWidth. -->
+                            <DockPanel x:Name="NagiChipLabel">
+                                <Grid x:Name="ChipIcon" DockPanel.Dock="Left" Width="20" Height="20" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                    <Path x:Name="ChipLogo" Data="{Binding Icon}" Stretch="Uniform" Fill="{Binding Foreground, ElementName=ChipText}" />
+                                    <Viewbox x:Name="ChipOutline" Visibility="Collapsed">
+                                        <Path Data="{Binding Icon}" Style="{DynamicResource NagiIconStyle}" Stroke="{Binding Foreground, ElementName=ChipText}" />
+                                    </Viewbox>
+                                </Grid>
+                                <TextBlock x:Name="ChipText" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                           FontFamily="{DynamicResource NagiFont}" FontSize="{TemplateBinding FontSize}" VerticalAlignment="Center"
+                                           FontWeight="SemiBold" Foreground="{DynamicResource NagiInkBrush}" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                            <DockPanel x:Name="NagiChipLabelOn" Opacity="0">
+                                <Grid x:Name="ChipIconOn" DockPanel.Dock="Left" Width="20" Height="20" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                    <Path x:Name="ChipLogoOn" Data="{Binding Icon}" Stretch="Uniform" Fill="{Binding Foreground, ElementName=ChipTextOn}" />
+                                    <Viewbox x:Name="ChipOutlineOn" Visibility="Collapsed">
+                                        <Path Data="{Binding Icon}" Style="{DynamicResource NagiIconStyle}" Stroke="{Binding Foreground, ElementName=ChipTextOn}" />
+                                    </Viewbox>
+                                </Grid>
+                                <TextBlock x:Name="ChipTextOn" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                           FontFamily="{DynamicResource NagiFont}" FontSize="{TemplateBinding FontSize}" VerticalAlignment="Center"
+                                           FontWeight="SemiBold" Foreground="{DynamicResource NagiAccentBrush}" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
                         </Grid>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -2963,9 +2981,37 @@
                         </Trigger>
                         <Trigger Property="IsFocused" Value="True">
                             <Setter TargetName="Fill" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="NagiChipLabel" Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
-                            <Setter TargetName="NagiChipLabelOn" Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                            <Setter TargetName="ChipText" Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                            <Setter TargetName="ChipTextOn" Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
                         </Trigger>
+                        <!-- Preset labels (Nagi Core setting): a preset with a known platform shows its icon before or instead of its name. -->
+                        <DataTrigger Binding="{Binding Labels}" Value="TextAndIcon">
+                            <Setter TargetName="ChipIcon" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="ChipIconOn" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Labels}" Value="Icon">
+                            <Setter TargetName="ChipIcon" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="ChipIconOn" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="ChipText" Property="Text" Value="{Binding CountText}" />
+                            <Setter TargetName="ChipTextOn" Property="Text" Value="{Binding CountText}" />
+                            <Setter Property="Padding" Value="16,0" />
+                        </DataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Labels}" Value="Icon" />
+                                <Condition Binding="{Binding CountText}" Value="{x:Null}" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="ChipText" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="ChipTextOn" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="ChipIcon" Property="Margin" Value="0" />
+                            <Setter TargetName="ChipIconOn" Property="Margin" Value="0" />
+                        </MultiDataTrigger>
+                        <DataTrigger Binding="{Binding IconIsOutline}" Value="True">
+                            <Setter TargetName="ChipLogo" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="ChipLogoOn" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="ChipOutline" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="ChipOutlineOn" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
