@@ -65,6 +65,9 @@ namespace Nagi.Core
             RaiseHints(window);
         }
 
+        internal static bool UsesDialogGlass(string windowName, bool fromGameMenu) =>
+            windowName == "GameMenuWindow" || (fromGameMenu && ModalPlace(windowName, true) == HintPlace.GameMenuList);
+
         // The page's hints sit under the dim behind a Playnite window; draw them again on top, in the same place.
         private static void RaiseHints(Window window)
         {
@@ -97,6 +100,7 @@ namespace Nagi.Core
         }
 
         public static void Attach(GlassSurfaces glass, MotionPublisher motion, InputRouter input, Func<bool> gameMenuPending,
+            Func<bool> filterPresetsPending,
             Action<Window> itemSelectionOpened, Action<HintPlace, bool> modalHints)
         {
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
@@ -106,17 +110,20 @@ namespace Nagi.Core
                 {
                     var window = (Window)sender;
                     var type = window.GetType();
-                    if (type.Name != "GameMenuWindow") GameMenuMotion.RestoreDimmerForFollowup(window, motion);
+                    var fromGameMenu = gameMenuPending();
+                    var dialogGlass = type.Namespace == WindowNamespace && UsesDialogGlass(type.Name, fromGameMenu);
+                    if (type.Name != "GameMenuWindow") GameMenuMotion.UseDimmerForFollowup(window, motion, dialogGlass);
                     if (type.Namespace != WindowNamespace) return;
+                    var fromGameMenuOrFilters = fromGameMenu || filterPresetsPending();
 
                     if (type.Name == "SingleItemSelectionWindow") itemSelectionOpened(window);
                     if (type.Name == SafeConfirmation.WindowName)
                     {
                         SafeConfirmation.Attach(window, open => modalHints(HintPlace.Confirmation, open));
                         RaiseHints(window);
-                        GlassMessageBox(window, glass);
+                        GlassMessageBox(window, glass, dialogGlass);
                     }
-                    else ShowModalHints(window, ModalPlace(type.Name, gameMenuPending()), modalHints);
+                    else ShowModalHints(window, ModalPlace(type.Name, fromGameMenuOrFilters), modalHints);
 
                     if (type.Name == "NotificationsWindow")
                     {
@@ -138,7 +145,7 @@ namespace Nagi.Core
 
                     var isKeyboard = type.Name == "TextInputWindow";
                     var isMainMenu = type.Name == "MainMenuWindow";
-                    if (!isKeyboard && !isMainMenu && !gameMenuPending()) return;
+                    if (!isKeyboard && !isMainMenu && !fromGameMenuOrFilters) return;
 
                     // The keyboard receives the release of the press that opened it.
                     if (isKeyboard) input.Forget();
@@ -148,7 +155,7 @@ namespace Nagi.Core
                     var styles = styleKeys.Select(key => window.TryFindResource(key)).OfType<Style>().ToArray();
                     var panels = VisualTree.Descendants(window).OfType<Border>().Where(panel => styles.Contains(panel.Style)).ToArray();
                     foreach (var panel in panels)
-                        ShowFloatingCard(panel, glass, motion, isKeyboard ? 0 : 32, isKeyboard ? 16 : 0);
+                        ShowFloatingCard(panel, glass, motion, isKeyboard ? 0 : 32, isKeyboard ? 16 : 0, dialogGlass);
                     if (isKeyboard)
                     {
                         var keys = panels.FirstOrDefault(panel => ReferenceEquals(panel.Style, window.TryFindResource(KeyboardKeysStyle)));
@@ -159,9 +166,7 @@ namespace Nagi.Core
                 new RoutedEventHandler(OnCheckBoxLoaded));
         }
 
-        // The theme's MessageBoxBorder is the solid fallback; with glass on, the card shows the blurred art like Nagi's own
-        // dialogs.
-        private static void GlassMessageBox(Window window, GlassSurfaces glass)
+        private static void GlassMessageBox(Window window, GlassSurfaces glass, bool dialogGlass)
         {
             var style = window.TryFindResource("MessageBoxBorder") as Style;
             var card = style == null ? null : VisualTree.Descendants(window).OfType<Border>().FirstOrDefault(border => ReferenceEquals(border.Style, style));
@@ -170,7 +175,8 @@ namespace Nagi.Core
                 NagiLog.Info("Dialogs: the message box has no MessageBoxBorder card");
                 return;
             }
-            glass.TrackModalSurface(card);
+            if (dialogGlass) glass.TrackDialogSurface(card);
+            else glass.TrackModalSurface(card);
         }
 
         private static void StyleKeyboard(Window window, Border keysPanel, GlassSurfaces glass)
@@ -460,9 +466,11 @@ namespace Nagi.Core
             ShowFloatingCard(panel, glass, motion);
         }
 
-        private static void ShowFloatingCard(Border panel, GlassSurfaces glass, MotionPublisher motion, double x = 32, double y = 0)
+        private static void ShowFloatingCard(Border panel, GlassSurfaces glass, MotionPublisher motion,
+            double x = 32, double y = 0, bool dialogGlass = false)
         {
-            glass.TrackModalSurface(panel);
+            if (dialogGlass) glass.TrackDialogSurface(panel);
+            else glass.TrackModalSurface(panel);
             var profile = motion.Profile;
             motion.Reveal(panel, x, y, opacity: 0, duration: profile.Move);
             if (profile.Slide) glass.Follow(profile.Move.TimeSpan);

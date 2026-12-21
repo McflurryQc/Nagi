@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace Nagi.Core
@@ -40,20 +41,25 @@ namespace Nagi.Core
 
             var animation = new GameMenuMotion(menu, layout, panel, glass, motion);
             Menus.Add(menu, animation);
-            MuteNativeDimmer(menu.Owner);
+            SetNativeDimmer(DialogBackdrop.PageWindow(menu), null);
             animation.WrapRows(items);
             animation.transition.Show(panel, y: Travel, shade: animation.shade, duration: motion.Profile.GameMenu);
-            glass.TrackModalSurface(panel);
+            glass.TrackDialogSurface(panel);
             animation.Follow(motion.Profile.GameMenu);
         }
 
-        private static void MuteNativeDimmer(Window owner)
+        private static void SetNativeDimmer(Window owner, Brush shade)
         {
-            if (owner == null || NativeDimmers.TryGetValue(owner, out _) ||
-                !(VisualTree.Named<Border>(owner, "BorderDim") is Border dimmer)) return;
-            NativeDimmers.Add(owner, dimmer);
-            MotionPublisher.Hold(dimmer, UIElement.OpacityProperty, 0d);
-            dimmer.IsVisibleChanged += OnNativeDimmerVisibility;
+            if (owner == null ||
+                !(VisualTree.Named<Border>(owner, DialogBackdrop.NativeDimmerName) is Border dimmer)) return;
+            if (!NativeDimmers.TryGetValue(owner, out _))
+            {
+                NativeDimmers.Add(owner, dimmer);
+                dimmer.IsVisibleChanged += OnNativeDimmerVisibility;
+            }
+            MotionPublisher.Hold(dimmer, UIElement.OpacityProperty, shade == null ? 0d : 1d);
+            if (shade == null) dimmer.BeginAnimation(Border.BackgroundProperty, null);
+            else MotionPublisher.Hold(dimmer, Border.BackgroundProperty, shade);
         }
 
         private static void OnNativeDimmerVisibility(object sender, DependencyPropertyChangedEventArgs args)
@@ -63,11 +69,17 @@ namespace Nagi.Core
         }
 
         // A menu action can open a second modal without the owner's native dimmer ever collapsing.
-        public static void RestoreDimmerForFollowup(Window window, MotionPublisher motion)
+        public static void UseDimmerForFollowup(Window window, MotionPublisher motion, bool useDialogShade)
         {
-            var owner = window.Owner;
-            if (owner == null || !NativeDimmers.TryGetValue(owner, out var dimmer) ||
+            var owner = DialogBackdrop.PageWindow(window);
+            if (owner == null || ReferenceEquals(owner, window) ||
                 owner.OwnedWindows.OfType<Window>().Any(child => child.IsVisible && For(child) != null)) return;
+            if (useDialogShade && window.TryFindResource(DialogBackdrop.ShadeResource) is Brush shade)
+            {
+                SetNativeDimmer(owner, shade);
+                return;
+            }
+            if (!NativeDimmers.TryGetValue(owner, out var dimmer)) return;
             RestoreNativeDimmer(owner);
             motion.Reveal(dimmer, opacity: 0, duration: motion.Profile.GameMenu);
         }
@@ -78,6 +90,7 @@ namespace Nagi.Core
             NativeDimmers.Remove(owner);
             dimmer.IsVisibleChanged -= OnNativeDimmerVisibility;
             dimmer.BeginAnimation(UIElement.OpacityProperty, null);
+            dimmer.BeginAnimation(Border.BackgroundProperty, null);
         }
 
         private GameMenuMotion(Window menu, Grid layout, Border panel, GlassSurfaces glass, MotionPublisher motion)
@@ -88,7 +101,7 @@ namespace Nagi.Core
             this.glass = glass;
             this.motion = motion;
             shade = new Border { IsHitTestVisible = false };
-            shade.SetResourceReference(Border.BackgroundProperty, "NagiScrimSoftBrush");
+            shade.SetResourceReference(Border.BackgroundProperty, DialogBackdrop.ShadeResource);
             Grid.SetColumnSpan(shade, Math.Max(1, layout.ColumnDefinitions.Count));
             Grid.SetRowSpan(shade, Math.Max(1, layout.RowDefinitions.Count));
             layout.Children.Insert(0, shade);
@@ -114,15 +127,15 @@ namespace Nagi.Core
             {
                 if (inPlace != null && ReferenceEquals(button.ContentTemplate, inPlace)) continue;
                 if (button.Command != null && !(button.Command is AfterExitCommand))
-                    button.SetCurrentValue(ButtonBase.CommandProperty, new AfterExitCommand(this, button.Command));
+                    button.SetCurrentValue(ButtonBase.CommandProperty, new AfterExitCommand(this, button.Command, keepShade: true));
             }
         }
 
-        private void Exit(Action command)
+        private void Exit(Action command, bool keepShade)
         {
             if (Closing || !menu.IsVisible) return;
             afterExit = command;
-            transition.Hide(motion.Profile.GameMenuExit);
+            transition.Hide(motion.Profile.GameMenuExit, keepShade);
             Follow(motion.Profile.GameMenuExit);
         }
 
@@ -141,7 +154,7 @@ namespace Nagi.Core
                 {
                     layout.ClearValue(UIElement.OpacityProperty);
                     layout.ClearValue(UIElement.IsHitTestVisibleProperty);
-                    transition.Show(panel, y: Travel, shade: shade, duration: motion.Profile.GameMenu);
+                    transition.Show(panel, y: Travel, shade: shade, duration: motion.Profile.GameMenu, shadeOpacity: 1);
                     Follow(motion.Profile.GameMenu);
                 }
             }), DispatcherPriority.Input);
@@ -156,11 +169,13 @@ namespace Nagi.Core
         {
             private readonly GameMenuMotion owner;
             private readonly ICommand command;
+            private readonly bool keepShade;
 
-            public AfterExitCommand(GameMenuMotion owner, ICommand command)
+            public AfterExitCommand(GameMenuMotion owner, ICommand command, bool keepShade = false)
             {
                 this.owner = owner;
                 this.command = command;
+                this.keepShade = keepShade;
             }
 
             public event EventHandler CanExecuteChanged
@@ -174,7 +189,7 @@ namespace Nagi.Core
             public void Execute(object parameter) => owner.Exit(() =>
             {
                 if (command.CanExecute(parameter)) command.Execute(parameter);
-            });
+            }, keepShade);
         }
     }
 }

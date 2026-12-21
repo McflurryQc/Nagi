@@ -38,7 +38,7 @@ namespace Nagi.Core
         private readonly TranslateTransform galleryShift = new TranslateTransform();
         private readonly StackPanel footer = new StackPanel { Orientation = Orientation.Horizontal };
         private readonly StackPanel paging = new StackPanel { Orientation = Orientation.Horizontal };
-        private readonly Border surface = new Border { Tag = GlassSurfaces.ModalTag };
+        private readonly Border surface = new Border();
         private readonly Border shade = new Border { IsHitTestVisible = false };
         private readonly TaskCompletionSource<bool> entrance = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly Dictionary<GameImageKind, GameImageChoice> selected = new Dictionary<GameImageKind, GameImageChoice>();
@@ -94,7 +94,8 @@ namespace Nagi.Core
             else
                 _ = FindGame();
             var profile = motion.Profile;
-            transition.Show(surface, y: 12, shade: shade, duration: profile.EditImages, shown: () => entrance.TrySetResult(true));
+            transition.Show(surface, y: 12, shade: shade, duration: profile.EditImages, shadeOpacity: 1,
+                shown: () => entrance.TrySetResult(true));
             host.Visibility = Visibility.Visible;
             if (profile.Slide) followGlass(profile.EditImages.TimeSpan);
         }
@@ -181,9 +182,8 @@ namespace Nagi.Core
             KeyboardNavigation.SetDirectionalNavigation(panel, KeyboardNavigationMode.Contained);
             KeyboardNavigation.SetTabNavigation(panel, KeyboardNavigationMode.Cycle);
             surface.Child = panel;
-            surface.SetResourceReference(FrameworkElement.StyleProperty, "NagiGlassStyle");
-            surface.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadius");
-            shade.SetResourceReference(Border.BackgroundProperty, "NagiScrimSoftBrush");
+            surface.SetResourceReference(FrameworkElement.StyleProperty, "NagiDialogGlassStyle");
+            shade.SetResourceReference(Border.BackgroundProperty, DialogBackdrop.ShadeResource);
             var stage = new Grid { Width = 1920, Height = 1080 };
             surface.HorizontalAlignment = HorizontalAlignment.Center;
             surface.VerticalAlignment = VerticalAlignment.Center;

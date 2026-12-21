@@ -67,7 +67,7 @@ namespace Nagi.Core
             if (shift != null) Move(resume ? new Vector(shift.X, shift.Y) : travel, new Vector(), time);
         }
 
-        public void Hide(Duration? duration = null)
+        public void Hide(Duration? duration = null, bool keepShade = false)
         {
             var exit = ++version;
             closing = true;
@@ -84,7 +84,7 @@ namespace Nagi.Core
                 host.BeginAnimation(UIElement.IsHitTestVisibleProperty, null);
                 ResetShift();
             };
-            if (scrim != null)
+            if (scrim != null && !keepShade)
             {
                 var shade = motion.Tween(scrim.Opacity, 0, time, ease: scrimEase);
                 shade.FillBehavior = FillBehavior.HoldEnd;

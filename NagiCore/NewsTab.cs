@@ -140,6 +140,7 @@ namespace Nagi.Core
 
         private readonly GameNews news;
         private readonly Func<string, int, Task<ImageSource>> pictures;
+        private readonly Action<TimeSpan> followGlass;
         private FrameworkElement details;
         private Dispatcher dispatcher;
         private MotionPublisher motion;
@@ -152,10 +153,11 @@ namespace Nagi.Core
         private int build;
         private int reading;
 
-        public NewsTab(GameNews news, Func<string, int, Task<ImageSource>> pictures)
+        public NewsTab(GameNews news, Func<string, int, Task<ImageSource>> pictures, Action<TimeSpan> followGlass = null)
         {
             this.news = news;
             this.pictures = pictures;
+            this.followGlass = followGlass;
         }
 
         public NewsTabModel Model { get; } = new NewsTabModel();
@@ -428,6 +430,7 @@ namespace Nagi.Core
                 readerMotion = new OverlayMotion(motion, host, () => Reader.IsShown = false);
                 readerMotion.Show(VisualTree.Named<FrameworkElement>(host, ReaderCardName), y: 24,
                     shade: VisualTree.Named<FrameworkElement>(host, ReaderShadeName), duration: motion.Profile.Details);
+                if (motion.Profile.Slide) followGlass?.Invoke(motion.Profile.Details.TimeSpan);
             }), DispatcherPriority.Loaded);
             NagiLog.Info("Steam news: reading " + item.Title);
             FocusMoved?.Invoke();
@@ -440,7 +443,11 @@ namespace Nagi.Core
             Reader.IsOpen = false;
             Reader.QrShown = false;
             if (instant || readerMotion == null) Reader.IsShown = false;
-            else readerMotion.Hide(motion.Profile.DetailsExit);
+            else
+            {
+                readerMotion.Hide(motion.Profile.DetailsExit);
+                if (motion.Profile.Slide) followGlass?.Invoke(motion.Profile.DetailsExit.TimeSpan);
+            }
             readerGlide?.Stop();
             if (!instant && Model.InList)
             {
