@@ -58,6 +58,7 @@ namespace Nagi.Core
         private GamePageTab tab;
         private TrophyRow largeTrophy;
         private GameHighlight highlight;
+        private NewsItem latestNews;
         private string trophyGrades;
         private string trophyLastUnlock;
         private string description;
@@ -65,9 +66,12 @@ namespace Nagi.Core
 
         public GamePageModel(HomeGame info, string backLabel, IList<GameFact> facts, IList<GameFact> allFacts, bool hasDescription,
             Action<GamePageTab> pickTab, TrophyTabModel trophies = null, IReadOnlyList<GamePageTab> tabs = null,
-            TimelineTabModel timeline = null, GamePageShots screenshots = null, CapturesTabModel captures = null, CaptureViewerModel captureViewer = null)
+            TimelineTabModel timeline = null, GamePageShots screenshots = null, CapturesTabModel captures = null, CaptureViewerModel captureViewer = null,
+            NewsTabModel news = null, NewsReaderModel newsReader = null)
         {
             Info = info;
+            News = news ?? new NewsTabModel();
+            NewsReader = newsReader ?? new NewsReaderModel();
             Trophies = trophies ?? new TrophyTabModel();
             Timeline = timeline ?? new TimelineTabModel();
             Screenshots = screenshots ?? new GamePageShots();
@@ -86,13 +90,13 @@ namespace Nagi.Core
                 if (e.PropertyName == nameof(HomeGame.FriendRows))
                 {
                     Notify(nameof(HasCards));
-                    Notify(nameof(HasOverviewCards));
+                    NotifyOverviewCards();
                 }
                 if (e.PropertyName != nameof(HomeGame.Trophies)) return;
                 Notify(nameof(TrophyRingDash));
                 Notify(nameof(TrophyPercentText));
                 Notify(nameof(HasCards));
-                Notify(nameof(HasOverviewCards));
+                NotifyOverviewCards();
             };
         }
 
@@ -121,11 +125,27 @@ namespace Nagi.Core
             {
                 Set(ref highlight, value);
                 Notify(nameof(HasHighlight));
-                Notify(nameof(HasOverviewCards));
+                NotifyOverviewCards();
             }
         }
 
         public bool HasHighlight => highlight != null;
+        public NewsTabModel News { get; }
+        public NewsReaderModel NewsReader { get; }
+        public string LatestNewsTitle => Words.Say("NagiCoreTextLATESTNEWS");
+
+        public NewsItem LatestNews
+        {
+            get => latestNews;
+            internal set
+            {
+                Set(ref latestNews, value);
+                Notify(nameof(HasLatestNews));
+                NotifyOverviewCards();
+            }
+        }
+
+        public bool HasLatestNews => latestNews != null;
         public string TrophyGrades { get => trophyGrades; internal set => Set(ref trophyGrades, value); }
         public string TrophyLastUnlock { get => trophyLastUnlock; internal set => Set(ref trophyLastUnlock, value); }
 
@@ -140,7 +160,7 @@ namespace Nagi.Core
                 Set(ref beat, value);
                 Notify(nameof(BeatMarks));
                 Notify(nameof(HasCards));
-                Notify(nameof(HasOverviewCards));
+                NotifyOverviewCards();
             }
         }
 
@@ -152,7 +172,17 @@ namespace Nagi.Core
             Info.Trophies == null ? null : Words.Say("NagiCoreTextPercent", Info.Trophies.Percent);
 
         public bool HasCards => beat != null || HasFacts || Info.Trophies != null || Info.HasFriendRows;
-        public bool HasOverviewCards => HasHighlight || beat != null || Info.Trophies != null || Info.HasFriendRows;
+        public bool HasOverviewCards => HasHighlight || beat != null || Info.Trophies != null || Info.HasFriendRows || HasLatestNews;
+
+        // Overview holds at most four cards. With all five, Latest news takes the friends card's place: the header's
+        // friends pill still shows who plays.
+        public bool ShowsFriendsCard => OverviewCardRules.ShowsFriends(HasHighlight, beat != null, Info.Trophies != null, Info.HasFriendRows, HasLatestNews);
+
+        private void NotifyOverviewCards()
+        {
+            Notify(nameof(HasOverviewCards));
+            Notify(nameof(ShowsFriendsCard));
+        }
 
         public GamePageTab Tab
         {
@@ -165,9 +195,11 @@ namespace Nagi.Core
                 Notify(nameof(IsTrophies));
                 Notify(nameof(IsCaptures));
                 Notify(nameof(IsTimeline));
+                Notify(nameof(IsNews));
             }
         }
 
+        public bool IsNews => tab == GamePageTab.News;
         public bool IsAbout => tab == GamePageTab.About;
         public bool IsTrophies => tab == GamePageTab.Trophies;
         public bool IsCaptures => tab == GamePageTab.Captures;
@@ -187,6 +219,7 @@ namespace Nagi.Core
         private const string MediaRowName = "ShotsRow";
         private const string TrailerName = "NagiGamePageTrailer";
         private const string GameMenuName = "NagiGamePageGameMenu";
+        private const string NewsCardName = "NagiGamePageNewsCard";
         private const double EntranceTravel = 12;
         private static readonly string[] ActionNames = { MainName, GameMenuName };
 
@@ -247,12 +280,13 @@ namespace Nagi.Core
         private readonly CapturePictures capturePictures = new CapturePictures();
         private readonly CapturesTab capturesTab;
         private readonly CaptureViewer captureViewer;
+        private readonly NewsTab newsTab;
         private Task<IReadOnlyList<Capture>> pageCaptures;
         private string nextCapture;
 
         internal GamePage(IPlayniteAPI api, LiveState live, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings,
             GameScreenshotSources screenshotSources, StorePictures storePictures, string descriptionPictureFolder,
-            Action<TimeSpan> follow, Action silenceMusic)
+            Action<TimeSpan> follow, Action silenceMusic, GameNews news)
         {
             this.api = api;
             this.live = live;
@@ -279,6 +313,10 @@ namespace Nagi.Core
             capturesTab.Opened += (items, at) => captureViewer.Open(items, at, model?.Info.Name, capturesTab.FocusAt);
             timelineTab.CaptureOpened += (items, at) => captureViewer.Open(items, at, model?.Info.Name, timelineTab.FocusCapture);
             captureViewer.Changed += () => FocusMoved?.Invoke();
+            newsTab = new NewsTab(news, async (url, width) => await storePictures.Decode(url, width));
+            newsTab.FocusMoved += () => FocusMoved?.Invoke();
+            newsTab.LeftList += () => FocusAction(actionIndex);
+            newsTab.Arrived += ShowLatestNews;
         }
 
         public event Action FocusMoved;
@@ -292,6 +330,8 @@ namespace Nagi.Core
 
         public HintPlace HintPlace =>
             captureViewer.IsOpen ? captureViewer.HintPlace
+            : newsTab.ReaderOpen ? newsTab.HintPlace
+            : model?.Tab == GamePageTab.News && newsTab.HintPlace != HintPlace.None ? newsTab.HintPlace
             : model?.Tab == GamePageTab.About ? HintPlace.GamePageAbout
             : model?.Tab == GamePageTab.Trophies && trophyTab.HintPlace != HintPlace.None ? trophyTab.HintPlace
             : model?.Tab == GamePageTab.Captures && capturesTab.HintPlace != HintPlace.None ? capturesTab.HintPlace
@@ -334,6 +374,7 @@ namespace Nagi.Core
             trophyTab.Attach(details);
             timelineTab.Attach(details, motion);
             capturesTab.Attach(details, motion);
+            newsTab.Attach(details, motion);
             captureViewer.Attach(details.Dispatcher);
             if (previewInFront != null)
             {
@@ -384,7 +425,7 @@ namespace Nagi.Core
         private bool InFront => IsOpen && window.IsActive && !playnite.GameStatusOpen;
 
         public bool Owns(PadButton button) => InFront && button != PadButton.Guide
-            && (button != PadButton.B || model.Screenshots.ViewerOpen || captureViewer.IsOpen);
+            && (button != PadButton.B || model.Screenshots.ViewerOpen || captureViewer.IsOpen || newsTab.ReaderOpen);
 
         // Playnite handles B unless an overlay on the page takes it. Guide opens the Quick menu.
         public bool Handle(NagiInput input)
@@ -393,6 +434,7 @@ namespace Nagi.Core
             var press = input.Kind == InputKind.Press;
             var acts = press || input.Kind == InputKind.Repeat;
             if (captureViewer.IsOpen) return captureViewer.Handle(input);
+            if (newsTab.ReaderOpen) return newsTab.Handle(input);
             if (input.Button == PadButton.R3)
             {
                 if (press) trailerPreview?.ToggleAudio(silenceMusic);
@@ -403,6 +445,7 @@ namespace Nagi.Core
             if (model.Tab == GamePageTab.Trophies && trophyTab.Handle(input.Action == NagiAction.SwitchScreen
                 ? new NagiInput(input.Button, NagiAction.SortFilter, input.Kind, input.Source) : input)) return true;
             if (model.Tab == GamePageTab.Timeline && timelineTab.Handle(input)) return true;
+            if (model.Tab == GamePageTab.News && newsTab.Handle(input)) return true;
             if (model.Tab == GamePageTab.Overview && HandleShots(input)) return true;
             switch (input.Action)
             {
@@ -436,7 +479,8 @@ namespace Nagi.Core
         {
             if (!IsOpen) return;
             if (model.Tab == GamePageTab.Trophies && trophyTab.InList) VisualTree.Named<FrameworkElement>(details, TrophyTab.FocusName)?.Focus();
-            else if (captureViewer.IsOpen) FocusMoved?.Invoke();
+            else if (captureViewer.IsOpen || newsTab.ReaderOpen) FocusMoved?.Invoke();
+            else if (model.Tab == GamePageTab.News && newsTab.InList) newsTab.TakeFocus();
             else if (model.Tab == GamePageTab.Captures && capturesTab.InGrid) capturesTab.TakeFocus();
             else if (model.Tab == GamePageTab.Timeline && timelineTab.InDays) timelineTab.TakeFocus();
             else if (model.Screenshots.Zone == GamePageZone.Shots) FocusShot();
@@ -472,6 +516,7 @@ namespace Nagi.Core
             trophyTab.Start(nextTrophy);
             timelineTab.Start();
             capturesTab.Start(nextCapture);
+            newsTab.Start(game, ShowsNews(game));
             capturePictures.Clear();
             pageCaptures = null;
             var built = Build(game, picture, nativeArt);
@@ -667,6 +712,7 @@ namespace Nagi.Core
             glide?.Stop();
             glide = null;
             captureViewer.Close();
+            newsTab.Stop();
             model = null;
             // The hidden HTML view otherwise keeps rendering the last description when the palette changes.
             if (page != null) page.DataContext = null;
@@ -690,7 +736,7 @@ namespace Nagi.Core
                 return false;
             }
 
-            var tabs = PageTabs.For(settings().Timeline);
+            var tabs = PageTabs.For(settings().Timeline, ShowsNews(game));
             var tab = model?.Tab ?? nextTab;
             if (!tabs.Contains(tab)) tab = GamePageTab.Overview;
             var info = new HomeGame(game, key => details.TryFindResource(key) as Geometry)
@@ -705,7 +751,8 @@ namespace Nagi.Core
             var textOnly = DescriptionImages.WithoutImages(markup);
             var previous = model;
             model = new GamePageModel(info, previous?.BackLabel ?? backLabel(), GameFacts.Card(source), GameFacts.About(source),
-                !string.IsNullOrWhiteSpace(markup), ShowTab, trophyTab.Model, tabs, timelineTab.Model, previous?.Screenshots, capturesTab.Model, captureViewer.Model)
+                !string.IsNullOrWhiteSpace(markup), ShowTab, trophyTab.Model, tabs, timelineTab.Model, previous?.Screenshots, capturesTab.Model, captureViewer.Model,
+                newsTab.Model, newsTab.Reader)
             {
                 Tab = tab,
                 Artwork = picture,
@@ -713,7 +760,8 @@ namespace Nagi.Core
                 Description = textOnly,
                 DescriptionWithImages = textOnly == markup ? null
                     : new Lazy<Task<string>>(() => Task.Run(() => descriptionImages.WithLoadedImages(markup))),
-                Highlight = previous?.Highlight
+                Highlight = previous?.Highlight,
+                LatestNews = previous?.LatestNews
             };
             RefreshAgeRating();
             ShowLargeTrophy(nameof(TrophyTabModel.Detail));
@@ -990,6 +1038,16 @@ namespace Nagi.Core
 
         private void StepTab(int step) => ShowTab(PageTabs.Step(model.TabOrder, model.Tab, step));
 
+        private bool ShowsNews(Game game) => settings().SteamNews && GameNews.Eligible(game);
+
+        private void ShowLatestNews(NewsItem latest)
+        {
+            if (model == null || !IsOpen) return;
+            model.LatestNews = latest;
+            if (latest != null && model.Tab == GamePageTab.Overview)
+                motion.Reveal(VisualTree.Named<FrameworkElement>(page, NewsCardName), opacity: 0, duration: motion.Profile.Chip);
+        }
+
         private async void LoadDescription(GamePageModel shown)
         {
             if (!shown.HasDescription || shown.DescriptionWithImages == null) return;
@@ -1020,6 +1078,7 @@ namespace Nagi.Core
             else timelineTab.TabLeft();
             if (tab == GamePageTab.Captures) capturesTab.Show(PageCaptures());
             else capturesTab.TabLeft();
+            if (tab != GamePageTab.News) newsTab.TabLeft();
             glide?.Reset();
             motion.SlideTab(tabBody, direction, follow);
             if (wasInShots) FocusAction(0);
@@ -1068,7 +1127,7 @@ namespace Nagi.Core
             if (element.Name == BackName)
             {
                 e.Handled = true;
-                if (InFront && !MediaOpen) playnite.CloseDetails();
+                if (InFront && !MediaOpen && !newsTab.ReaderOpen) playnite.CloseDetails();
                 return;
             }
             if (element.Name == TrailerName && model?.Tab == GamePageTab.Overview && model.Screenshots.HasTrailer)

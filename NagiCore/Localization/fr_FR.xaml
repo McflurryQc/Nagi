@@ -937,4 +937,16 @@
     <sys:String x:Key="NagiCoreTextOpenReleasePage">Ouvrir la page de la version</sys:String>
     <sys:String x:Key="NagiCoreTextNagi0IsAvailableSelectToUpdate">Nagi {0} est disponible. Sélectionnez cet avis pour voir les nouveautés et mettre à jour.</sys:String>
     <sys:String x:Key="NagiCoreTextDismissAll">Tout effacer</sys:String>
+    <sys:String x:Key="NagiCoreTextNews">Actualités</sys:String>
+    <sys:String x:Key="NagiCoreTextLATESTNEWS">DERNIÈRE ACTUALITÉ</sys:String>
+    <sys:String x:Key="NagiCoreTextPatchNotes">Notes de mise à jour</sys:String>
+    <sys:String x:Key="NagiCoreTextVideo">Vidéo</sys:String>
+    <sys:String x:Key="NagiCoreTextLookingForNews">Recherche des actualités…</sys:String>
+    <sys:String x:Key="NagiCoreTextNoNewsForThisGame">Aucune actualité pour ce jeu</sys:String>
+    <sys:String x:Key="NagiCoreTextNewsIsUnavailableOffline">Les actualités ne sont pas disponibles hors ligne</sys:String>
+    <sys:String x:Key="NagiCoreTextScanToReadOnYourPhone">Scannez pour lire sur votre téléphone</sys:String>
+    <sys:String x:Key="NagiCoreTextRead">Lire</sys:String>
+    <sys:String x:Key="NagiCoreTextPhone">Téléphone</sys:String>
+    <sys:String x:Key="NagiCoreTextSteamNews">Actualités Steam</sys:String>
+    <sys:String x:Key="NagiCoreTextSteamNewsDescription">Affichez les publications Steam du développeur sur la page du jeu.</sys:String>
 </ResourceDictionary>

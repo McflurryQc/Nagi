@@ -204,7 +204,7 @@ namespace Nagi.Core
                 Search(game);
         }
 
-        private static bool Online()
+        internal static bool Online()
         {
             try { return NetworkInterface.GetIsNetworkAvailable(); }
             catch (Exception) { return true; }
