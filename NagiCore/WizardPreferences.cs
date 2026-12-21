@@ -9,6 +9,7 @@ namespace Nagi.Core
     public sealed class WizardPreferencesModel : Observable
     {
         private string problem;
+        private string note;
         private bool finishFocused;
 
         internal WizardPreferencesModel(IReadOnlyList<SettingRow> rows, Action back, Action finish)
@@ -25,6 +26,9 @@ namespace Nagi.Core
         public IReadOnlyList<bool> WizardSteps { get; } = Core.WizardSteps.At(Core.WizardSteps.Settings);
         public bool FinishFocused { get => finishFocused; internal set => Set(ref finishFocused, value); }
         public string Problem { get => problem; internal set => Set(ref problem, value); }
+
+        // Says why Performance mode starts on, when it does; null otherwise.
+        public string Note { get => note; internal set => Set(ref note, value); }
     }
 
     public sealed class WizardPreferences
@@ -32,17 +36,20 @@ namespace Nagi.Core
         private readonly LiveState live;
         private readonly SettingsStore settings;
         private readonly Func<NagiSettings, bool> complete;
+        private readonly Func<bool> lowEndPc;
         private readonly SettingRow[] rows;
         private NagiSettings draft;
+        private bool performanceChosenForPc;
         private WizardPreferencesModel model;
         private ContentControl host;
         private int position;
 
-        internal WizardPreferences(LiveState live, SettingsStore settings, Func<NagiSettings, bool> complete)
+        internal WizardPreferences(LiveState live, SettingsStore settings, Func<NagiSettings, bool> complete, Func<bool> lowEndPc = null)
         {
             this.live = live;
             this.settings = settings;
             this.complete = complete;
+            this.lowEndPc = lowEndPc;
             var catalog = SettingsCatalog.Build(Array.Empty<Palette>()).SelectMany(group => group.Rows).ToList();
             rows = new[] { "NagiCoreTextDisplayGameArtFullScreen", "NagiCoreTextMotion", "NagiCoreTextCoverSize", "NagiCoreTextInterfaceSounds" }
                 .Select(key => catalog.Single(row => row.LabelKey == key)).ToArray();
@@ -67,9 +74,24 @@ namespace Nagi.Core
         internal bool Open(NagiSettings profileDraft = null)
         {
             if (!CanOpen) return false;
-            draft = profileDraft ?? draft ?? settings.Current.Clone();
+            if (profileDraft == null && draft == null)
+            {
+                // Only the first profile, on first launch: a profile someone already set up keeps its choice.
+                draft = settings.Current.Clone();
+                performanceChosenForPc = !draft.PerformanceMode && lowEndPc?.Invoke() == true;
+                if (performanceChosenForPc) draft.PerformanceMode = true;
+            }
+            else if (profileDraft != null)
+            {
+                draft = profileDraft;
+                performanceChosenForPc = false;
+            }
+
             position = 0;
-            model = new WizardPreferencesModel(rows, Back, Finish);
+            model = new WizardPreferencesModel(rows, Back, Finish)
+            {
+                Note = performanceChosenForPc ? Words.Say("NagiCoreTextPerformanceModeStartsOn") : null
+            };
             foreach (var row in rows) row.Refresh(draft);
             host.Content = model;
             IsOpen = true;
@@ -147,6 +169,7 @@ namespace Nagi.Core
 
             Hide();
             draft = null;
+            performanceChosenForPc = false;
             Finished?.Invoke();
         }
 

@@ -516,19 +516,14 @@
                     <Grid.RenderTransform>
                         <ScaleTransform ScaleX="1" ScaleY="1" />
                     </Grid.RenderTransform>
-                    <!-- FadeImage's own blur did not take effect on a bound source, so the cover fallback is blurred here. -->
-                    <FadeImage Source="{Binding Art}" Tag="{DynamicResource NagiWallpaper}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    <!-- A cover shown here (no background art, no wallpaper) comes from Nagi Core already blurred. -->
+                    <FadeImage Source="{Binding ArtPicture}" Tag="{DynamicResource NagiWallpaper}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"
                                Width="{Binding ActualWidth, ElementName=NagiArtFrame}" Height="{Binding ActualHeight, ElementName=NagiArtFrame}">
                         <FadeImage.Style>
                             <Style TargetType="FadeImage">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding ArtIsCover}" Value="True">
                                         <Setter Property="Visibility" Value="Collapsed" />
-                                        <Setter Property="Effect">
-                                            <Setter.Value>
-                                                <BlurEffect Radius="60" KernelType="Gaussian" RenderingBias="Performance" />
-                                            </Setter.Value>
-                                        </Setter>
                                     </DataTrigger>
                                     <Trigger Property="Tag" Value="{x:Null}">
                                         <Setter Property="Visibility" Value="Visible" />
@@ -538,6 +533,7 @@
                         </FadeImage.Style>
                     </FadeImage>
                 </Grid>
+                <Border Style="{DynamicResource NagiArtFadeStyle}" />
             </Grid>
             <Grid Grid.ColumnSpan="2" Grid.RowSpan="2" VerticalAlignment="Bottom" Height="880"
                   IsHitTestVisible="False" OpacityMask="{DynamicResource NagiLeftGameArtVeilMask}">
@@ -872,14 +868,12 @@
                                                   ShadowDepth="{DynamicResource NagiFocusShadowDepth}" Opacity="{DynamicResource NagiFocusShadowOpacity}" />
                             </Border.Effect>
                         </Border>
+                        <!-- A clip, not an opacity mask: a mask draws every tile into an extra layer each frame. -->
                         <Grid x:Name="Face">
-                            <Grid.OpacityMask>
-                                <VisualBrush>
-                                    <VisualBrush.Visual>
-                                        <Border Width="{DynamicResource NagiHomeTileWidth}" Height="276" Background="Black" CornerRadius="{DynamicResource NagiCornerRadius}" />
-                                    </VisualBrush.Visual>
-                                </VisualBrush>
-                            </Grid.OpacityMask>
+                            <Grid.Clip>
+                                <RectangleGeometry Rect="{DynamicResource NagiHomeTileRect}"
+                                                   RadiusX="{DynamicResource NagiCornerSize}" RadiusY="{DynamicResource NagiCornerSize}" />
+                            </Grid.Clip>
                             <Border Background="{DynamicResource NagiSurfaceBrush}">
                                 <TextBlock Text="{Binding Name}" TextWrapping="Wrap" TextAlignment="Center" Margin="16"
                                            VerticalAlignment="Center"
@@ -1553,6 +1547,7 @@
                         </Grid.RowDefinitions>
                         <Grid Style="{DynamicResource NagiColumnGameArtFrameStyle}">
                             <Image Source="{Binding Art}" Stretch="UniformToFill" />
+                            <Border Style="{DynamicResource NagiArtFadeStyle}" />
                         </Grid>
                         <Grid Grid.ColumnSpan="2" Grid.RowSpan="2" VerticalAlignment="Bottom" Height="880"
                               OpacityMask="{DynamicResource NagiLeftGameArtVeilMask}">
@@ -2153,6 +2148,7 @@
                         <TextBlock Text="{DynamicResource NagiSayWizardPreferencesTitle}" Style="{DynamicResource NagiHeadingText}" />
                         <TextBlock Text="{DynamicResource NagiSayWizardPreferencesHelp}" Style="{DynamicResource NagiBodyText}"
                                    Foreground="{DynamicResource NagiMutedInkBrush}" TextWrapping="Wrap" Margin="0,8,0,24" />
+                        <TextBlock x:Name="Note" Text="{Binding Note}" Style="{DynamicResource NagiBodyText}" TextWrapping="Wrap" Margin="0,-12,0,20" />
                         <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -2203,6 +2199,9 @@
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Problem}" Value="{x:Null}">
                 <Setter TargetName="Problem" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Note}" Value="{x:Null}">
+                <Setter TargetName="Note" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
@@ -2371,16 +2370,7 @@
                                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                     ContentTemplate="{StaticResource NagiProfileBackdropTemplate}" />
                 </Grid>
-                <Border Background="{DynamicResource NagiBackgroundBrush}">
-                    <Border.OpacityMask>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="Transparent" Offset="0.08" />
-                            <GradientStop Color="#C9000000" Offset="0.34" />
-                            <GradientStop Color="#C9000000" Offset="0.74" />
-                            <GradientStop Color="#99000000" Offset="1" />
-                        </LinearGradientBrush>
-                    </Border.OpacityMask>
-                </Border>
+                <Border Background="{DynamicResource NagiProfileShadeFade}" />
             </Grid>
 
             <StackPanel Visibility="{Binding PickerVisibility}" Margin="{DynamicResource NagiScreenMargin}" VerticalAlignment="Center">
@@ -2607,14 +2597,7 @@
                                             <ImageBrush ImageSource="{Binding RunningArt}" Stretch="UniformToFill" />
                                         </Border.Background>
                                     </Border>
-                                    <Border CornerRadius="{DynamicResource NagiCornerRadiusInner}" Background="{DynamicResource NagiSurfaceBrush}">
-                                        <Border.OpacityMask>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                <GradientStop Color="#00000000" Offset="0.3" />
-                                                <GradientStop Color="Black" Offset="1" />
-                                            </LinearGradientBrush>
-                                        </Border.OpacityMask>
-                                    </Border>
+                                    <Border CornerRadius="{DynamicResource NagiCornerRadiusInner}" Background="{DynamicResource NagiRunningCardFade}" />
                                     <StackPanel VerticalAlignment="Bottom" Margin="24,0,24,16">
                                         <StackPanel Orientation="Horizontal">
                                             <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{DynamicResource NagiSuccessBrush}" Margin="0,0,4,0" />
@@ -2789,10 +2772,7 @@
                 <TextBlock x:Name="NagiHomeTitle" Text="{Binding Name}"
                            Style="{DynamicResource NagiDisplayText}" Foreground="{DynamicResource NagiGameArtInkBrush}"
                            TextWrapping="Wrap" TextTrimming="WordEllipsis" LineHeight="90" ToolTip="{Binding Name}"
-                           LineStackingStrategy="BlockLineHeight" MaxHeight="180" VerticalAlignment="Bottom">
-                    <TextBlock.Effect>
-                        <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
-                    </TextBlock.Effect>
+                           LineStackingStrategy="BlockLineHeight" MaxHeight="180" VerticalAlignment="Bottom" Effect="{DynamicResource NagiTitleShadow}">
                 </TextBlock>
                 <Image x:Name="NagiHomeLogo" Style="{DynamicResource NagiGameLogoStyle}" Source="{Binding Logo}" Visibility="Collapsed" HorizontalAlignment="Left"
                        Width="{Binding LogoWidth}" Height="{Binding LogoHeight}" VerticalAlignment="Bottom" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
@@ -3100,10 +3080,7 @@
                            Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom" RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock x:Name="BandName" Text="{Binding Info.Name}"
                                Style="{DynamicResource NagiTitleText}" Foreground="{DynamicResource NagiGameArtInkBrush}" TextTrimming="WordEllipsis"
-                               VerticalAlignment="Bottom" ToolTip="{Binding Info.Name}">
-                        <TextBlock.Effect>
-                            <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="24" ShadowDepth="0" Opacity="0.7" />
-                        </TextBlock.Effect>
+                               VerticalAlignment="Bottom" ToolTip="{Binding Info.Name}" Effect="{DynamicResource NagiBandTitleShadow}">
                     </TextBlock>
                 </Grid>
                 <StackPanel x:Name="NagiInfoFacts" Margin="{DynamicResource NagiMetadataSpacing}"
@@ -3566,6 +3543,7 @@
                             </Style>
                         </Rectangle.Style>
                     </Rectangle>
+                    <Border Style="{DynamicResource NagiArtFadeStyle}" />
                 </Grid>
             </Grid>
             <DockPanel Margin="{DynamicResource NagiOverviewMargin}">
@@ -4292,6 +4270,7 @@
                         <Control Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" />
                         <Grid Style="{DynamicResource NagiFixedGameArtFrameStyle}">
                             <Image Source="{Binding Background}" Stretch="UniformToFill" />
+                            <Border Style="{DynamicResource NagiArtFadeStyle}" />
                         </Grid>
                         <Border Style="{DynamicResource NagiGameArtVeilStyle}" DataContext="{Binding Background}">
                             <Border.OpacityMask>
@@ -4355,10 +4334,7 @@
                             <Image x:Name="PageLogo" Style="{DynamicResource NagiGameLogoStyle}" Source="{Binding Logo}" MaxWidth="640" MaxHeight="140" Stretch="Uniform" HorizontalAlignment="Left"
                                    RenderOptions.BitmapScalingMode="HighQuality" />
                             <TextBlock x:Name="PageName" Text="{Binding Name}" Style="{DynamicResource NagiTitleText}" Foreground="{DynamicResource NagiGameArtInkBrush}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
-                                       LineHeight="70" LineStackingStrategy="BlockLineHeight" MaxHeight="140" Visibility="Collapsed">
-                                <TextBlock.Effect>
-                                    <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
-                                </TextBlock.Effect>
+                                       LineHeight="70" LineStackingStrategy="BlockLineHeight" MaxHeight="140" Visibility="Collapsed" Effect="{DynamicResource NagiTitleShadow}">
                             </TextBlock>
                             <TextBlock x:Name="Facts" Text="{Binding Facts}" Style="{DynamicResource NagiBodyText}" Margin="0,16,0,0"
                                        Foreground="{DynamicResource NagiGameArtMutedInkBrush}" />
@@ -4568,11 +4544,7 @@
                 <Setter TargetName="PageName" Property="Visibility" Value="Visible" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Page.LogoNeedsLightShadow}" Value="True">
-                <Setter TargetName="PageLogo" Property="Effect">
-                    <Setter.Value>
-                        <DropShadowEffect Color="White" BlurRadius="12" ShadowDepth="0" Opacity="0.7" />
-                    </Setter.Value>
-                </Setter>
+                <Setter TargetName="PageLogo" Property="Effect" Value="{DynamicResource NagiGameLogoLightShadow}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Page.Reviews}" Value="{x:Null}">
                 <Setter TargetName="ReviewsChip" Property="Visibility" Value="Collapsed" />
@@ -5359,6 +5331,7 @@
                                                        Width="{Binding ActualWidth, ElementName=NagiLibraryArtFrame}"
                                                        Height="{Binding ActualHeight, ElementName=NagiLibraryArtFrame}" />
                                         </Grid>
+                                        <Border Style="{DynamicResource NagiArtFadeStyle}" />
                                     </Grid>
                                     <Grid Grid.ColumnSpan="2" VerticalAlignment="Top" Height="400"
                                           IsHitTestVisible="False" OpacityMask="{DynamicResource NagiLeftGameArtVeilMask}">
@@ -5572,8 +5545,7 @@
                                         <ColumnDefinition Width="0" MinWidth="{DynamicResource NagiScreenEdge}" />
                                     </Grid.ColumnDefinitions>
 
-                                    <Border Grid.ColumnSpan="5" Background="{DynamicResource NagiBackgroundBrush}"
-                                            OpacityMask="{DynamicResource NagiFadeInMask}" />
+                                    <Border Grid.ColumnSpan="5" Background="{DynamicResource NagiFooterFade}" />
 
                                     <StackPanel Tag="{DynamicResource NagiLive}" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
                                                 Visibility="{Binding Tag.PlayniteHintsVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}">
@@ -5699,15 +5671,7 @@
                                     <Rectangle RenderTransformOrigin="0.5,0.5" />
                                 </Border>
                             </Grid>
-                            <Border x:Name="NagiIdleArtworkShade" Background="{DynamicResource NagiBackgroundBrush}">
-                                <Border.OpacityMask>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Color="Transparent" Offset="0.42" />
-                                        <GradientStop Color="#D9000000" Offset="0.77" />
-                                        <GradientStop Color="Black" Offset="1" />
-                                    </LinearGradientBrush>
-                                </Border.OpacityMask>
-                            </Border>
+                            <Border x:Name="NagiIdleArtworkShade" Background="{DynamicResource NagiIdleArtworkFade}" />
                             <Grid x:Name="NagiIdleGameLayout" Margin="{DynamicResource NagiScreenMargin}" VerticalAlignment="Bottom"
                                   TextElement.Foreground="{DynamicResource NagiInkBrush}">
                                 <Grid.ColumnDefinitions>
@@ -5728,15 +5692,7 @@
                                 </StackPanel>
                             </Grid>
                             <Grid x:Name="NagiIdleWallpaperLayout" Visibility="Collapsed">
-                                <Border Background="{DynamicResource NagiBackgroundBrush}">
-                                    <Border.OpacityMask>
-                                        <RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.46" RadiusY="0.55">
-                                            <GradientStop Color="#DE000000" Offset="0" />
-                                            <GradientStop Color="#B8000000" Offset="0.52" />
-                                            <GradientStop Color="Transparent" Offset="1" />
-                                        </RadialGradientBrush>
-                                    </Border.OpacityMask>
-                                </Border>
+                                <Border Background="{DynamicResource NagiIdleWallpaperFade}" />
                                 <Viewbox StretchDirection="DownOnly" Margin="{DynamicResource NagiScreenMargin}"
                                          HorizontalAlignment="Center" VerticalAlignment="Center">
                                     <StackPanel TextElement.Foreground="{DynamicResource NagiInkBrush}">

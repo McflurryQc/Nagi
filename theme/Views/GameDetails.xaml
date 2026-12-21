@@ -108,6 +108,7 @@
                                 <FadeImage x:Name="PART_ImageBackground" Stretch="UniformToFill" />
                                 <Image Source="{Binding DataContext.Artwork, ElementName=NagiGamePage}" Stretch="UniformToFill" />
                                 <Grid x:Name="NagiGamePageTrailerPreview" Opacity="0" Focusable="False" IsHitTestVisible="False" />
+                                <Border Style="{DynamicResource NagiArtFadeStyle}" />
                             </Grid>
                             <Grid VerticalAlignment="Top" Height="400" IsHitTestVisible="False" OpacityMask="{DynamicResource NagiLeftGameArtVeilMask}">
                                 <Border x:Name="GamePageArtVeil" Style="{DynamicResource NagiGameArtVeilStyle}" OpacityMask="{DynamicResource NagiUpperGameArtVeilMask}"
@@ -116,14 +117,8 @@
                             <Grid Visibility="{Binding DataContext.IsAbout, ElementName=NagiGamePage, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
                                 <!-- Full strength begins at y=490, where both About viewports start. -->
                                 <Border x:Name="GamePageAboutVeil" Margin="0,390,0,0" Style="{DynamicResource NagiGameArtVeilStyle}"
-                                        DataContext="{Binding Source, ElementName=PART_ImageBackground}">
-                                    <Border.OpacityMask>
-                                        <LinearGradientBrush MappingMode="Absolute" StartPoint="0,0" EndPoint="0,100">
-                                            <GradientStop Color="#00000000" Offset="0" />
-                                            <GradientStop Color="#FF000000" Offset="1" />
-                                        </LinearGradientBrush>
-                                    </Border.OpacityMask>
-                                </Border>
+                                        Background="{DynamicResource NagiAboutVeilFade}"
+                                        DataContext="{Binding Source, ElementName=PART_ImageBackground}" />
                             </Grid>
                         </Grid>
 
@@ -234,10 +229,7 @@
                                 <StackPanel x:Name="NagiInfoTitle" DockPanel.Dock="Top">
                                     <TextBlock x:Name="Name" Text="{Binding Info.Name}" Style="{DynamicResource NagiTitleText}" Foreground="{DynamicResource NagiGameArtInkBrush}"
                                                MinHeight="88" MaxHeight="152" Padding="0,8,0,0" LineHeight="72" LineStackingStrategy="BlockLineHeight"
-                                               TextWrapping="Wrap" TextTrimming="WordEllipsis" ToolTip="{Binding Info.Name}">
-                                        <TextBlock.Effect>
-                                            <DropShadowEffect Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
-                                        </TextBlock.Effect>
+                                               TextWrapping="Wrap" TextTrimming="WordEllipsis" ToolTip="{Binding Info.Name}" Effect="{DynamicResource NagiTitleShadow}">
                                     </TextBlock>
                                     <Image x:Name="Logo" Source="{Binding Info.Logo}" Style="{DynamicResource NagiGameLogoStyle}" Visibility="Collapsed" HorizontalAlignment="Left"
                                            MaxWidth="640" Height="88" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />

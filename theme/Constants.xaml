@@ -82,19 +82,19 @@
 
     <sys:Double x:Key="NagiWallpaperVeil">0</sys:Double>
 
+    <!-- Fades in a palette colour: each Nagi*FadeShape gives the fade as black stops, and Nagi Core publishes Nagi*Fade, the
+         same gradient in the palette's colour. It looks like the colour under an opacity mask without the mask's extra layer. -->
+    <LinearGradientBrush x:Key="NagiWallpaperVeilFadeShape" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#FF000000" Offset="0" />
+        <GradientStop Color="#00000000" Offset="0.75" />
+    </LinearGradientBrush>
+
     <ControlTemplate x:Key="NagiWallpaperLayersTemplate" TargetType="Control">
         <Grid ClipToBounds="True">
             <Rectangle x:Name="LayerA" Fill="{DynamicResource NagiWallpaperLayerA}" />
             <Rectangle x:Name="LayerB" Fill="{DynamicResource NagiWallpaperLayerB}" />
             <Border Background="{DynamicResource NagiBackgroundBrush}" Opacity="{DynamicResource NagiWallpaperVeil}" />
-            <Border Background="{DynamicResource NagiBackgroundBrush}" Opacity="{DynamicResource NagiWallpaperVeil}">
-                <Border.OpacityMask>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                        <GradientStop Color="Black" Offset="0" />
-                        <GradientStop Color="Transparent" Offset="0.75" />
-                    </LinearGradientBrush>
-                </Border.OpacityMask>
-            </Border>
+            <Border Background="{DynamicResource NagiWallpaperVeilFade}" Opacity="{DynamicResource NagiWallpaperVeil}" />
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="Tag" Value="Frost">
@@ -146,14 +146,59 @@
     <SolidColorBrush x:Key="NagiPriceElsewhereBrush" Color="#FFB794F6" />
     <SolidColorBrush x:Key="NagiPriceElsewhereFillBrush" Color="#FF3C2955" />
 
-    <LinearGradientBrush x:Key="NagiFadeInMask" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="Transparent" Offset="0" />
-        <GradientStop Color="Black" Offset="0.6" />
+    <LinearGradientBrush x:Key="NagiFooterFadeShape" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00000000" Offset="0" />
+        <GradientStop Color="#FF000000" Offset="0.6" />
+    </LinearGradientBrush>
+
+    <!-- "Who's playing?": the profile's art shows at the top and dims behind the faces. -->
+    <LinearGradientBrush x:Key="NagiProfileShadeFadeShape" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00000000" Offset="0.08" />
+        <GradientStop Color="#C9000000" Offset="0.34" />
+        <GradientStop Color="#C9000000" Offset="0.74" />
+        <GradientStop Color="#99000000" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- The Quick menu's running game card, in the surface colour. -->
+    <LinearGradientBrush x:Key="NagiRunningCardFadeShape" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00000000" Offset="0.3" />
+        <GradientStop Color="#FF000000" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- The idle screen over a game's art, and over the wallpaper. -->
+    <LinearGradientBrush x:Key="NagiIdleArtworkFadeShape" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00000000" Offset="0.42" />
+        <GradientStop Color="#D9000000" Offset="0.77" />
+        <GradientStop Color="#FF000000" Offset="1" />
+    </LinearGradientBrush>
+    <RadialGradientBrush x:Key="NagiIdleWallpaperFadeShape" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.46" RadiusY="0.55">
+        <GradientStop Color="#DE000000" Offset="0" />
+        <GradientStop Color="#B8000000" Offset="0.52" />
+        <GradientStop Color="#00000000" Offset="1" />
+    </RadialGradientBrush>
+
+    <!-- The running game's vignette keeps the middle of the art bright and darkens the edges and the bottom. -->
+    <RadialGradientBrush x:Key="NagiRunningVignetteFadeShape" Center="0.5,0.45" GradientOrigin="0.5,0.45" RadiusX="0.75" RadiusY="0.75">
+        <GradientStop Color="#36000000" Offset="0" />
+        <GradientStop Color="#50000000" Offset="0.45" />
+        <GradientStop Color="#FF000000" Offset="1" />
+    </RadialGradientBrush>
+    <LinearGradientBrush x:Key="NagiRunningBottomFadeShape" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00000000" Offset="0.62" />
+        <GradientStop Color="#FF000000" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- The game page's About veil, in the art veil colour: full strength 100 px below its top. -->
+    <LinearGradientBrush x:Key="NagiAboutVeilFadeShape" MappingMode="Absolute" StartPoint="0,0" EndPoint="0,100">
+        <GradientStop Color="#00000000" Offset="0" />
+        <GradientStop Color="#FF000000" Offset="1" />
     </LinearGradientBrush>
 
     <!-- A smoothstep sampled into stops: a straight ramp shows a line where it starts. The curve is fully clear well before
-         the frame's left edge and by its bottom, or bright art shows where the frame ends. -->
-    <RadialGradientBrush x:Key="NagiArtMask" Center="1,0.22" GradientOrigin="1,0.22" RadiusX="0.95" RadiusY="0.78">
+         the frame's left edge and by its bottom, or bright art shows where the frame ends. Frames use NagiArtMask, which Nagi
+         Core publishes from this source, or nothing in Performance mode: NagiArtFade then covers the art instead, the same
+         curve in the background colour. -->
+    <RadialGradientBrush x:Key="NagiArtMaskSource" Center="1,0.22" GradientOrigin="1,0.22" RadiusX="0.95" RadiusY="0.78">
         <GradientStop Color="#FF000000" Offset="0.45" />
         <GradientStop Color="#F8000000" Offset="0.505" />
         <GradientStop Color="#E5000000" Offset="0.56" />
@@ -167,12 +212,48 @@
         <GradientStop Color="#00000000" Offset="1" />
     </RadialGradientBrush>
 
-    <RadialGradientBrush x:Key="NagiFullScreenArtMask" Center="0.72,0.18" GradientOrigin="0.72,0.18" RadiusX="0.74" RadiusY="0.82">
+    <RadialGradientBrush x:Key="NagiArtFadeShape" Center="1,0.22" GradientOrigin="1,0.22" RadiusX="0.95" RadiusY="0.78">
+        <GradientStop Color="#00000000" Offset="0.45" />
+        <GradientStop Color="#07000000" Offset="0.505" />
+        <GradientStop Color="#1A000000" Offset="0.56" />
+        <GradientStop Color="#37000000" Offset="0.615" />
+        <GradientStop Color="#5A000000" Offset="0.67" />
+        <GradientStop Color="#7F000000" Offset="0.725" />
+        <GradientStop Color="#A5000000" Offset="0.78" />
+        <GradientStop Color="#C8000000" Offset="0.835" />
+        <GradientStop Color="#E4000000" Offset="0.89" />
+        <GradientStop Color="#F8000000" Offset="0.945" />
+        <GradientStop Color="#FF000000" Offset="1" />
+    </RadialGradientBrush>
+
+    <RadialGradientBrush x:Key="NagiFullScreenArtMaskSource" Center="0.72,0.18" GradientOrigin="0.72,0.18" RadiusX="0.74" RadiusY="0.82">
         <GradientStop Color="#FF000000" Offset="0.25" />
         <GradientStop Color="#CC000000" Offset="0.50" />
         <GradientStop Color="#66000000" Offset="0.76" />
         <GradientStop Color="#33000000" Offset="1" />
     </RadialGradientBrush>
+
+    <RadialGradientBrush x:Key="NagiFullScreenArtFadeShape" Center="0.72,0.18" GradientOrigin="0.72,0.18" RadiusX="0.74" RadiusY="0.82">
+        <GradientStop Color="#00000000" Offset="0.25" />
+        <GradientStop Color="#33000000" Offset="0.50" />
+        <GradientStop Color="#99000000" Offset="0.76" />
+        <GradientStop Color="#CC000000" Offset="1" />
+    </RadialGradientBrush>
+
+    <Visibility x:Key="NagiPerformanceVisibility">Collapsed</Visibility>
+
+    <!-- The last child of every art frame: shown only in Performance mode, when the frame has no mask. -->
+    <Style x:Key="NagiArtFadeStyle" TargetType="Border">
+        <Setter Property="Tag" Value="{Binding Tag, RelativeSource={RelativeSource AncestorType=Grid}}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Visibility" Value="{DynamicResource NagiPerformanceVisibility}" />
+        <Setter Property="Background" Value="{DynamicResource NagiArtFade}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                <Setter Property="Background" Value="{DynamicResource NagiFullScreenArtFade}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
 
     <sys:Boolean x:Key="NagiFullScreenGameArt">False</sys:Boolean>
     <sys:Boolean x:Key="NagiLibraryFullScreenGameArt">False</sys:Boolean>
@@ -204,13 +285,18 @@
         <GradientStop Color="#00000000" Offset="1" />
     </LinearGradientBrush>
 
+    <!-- Shadows that keep titles and logos readable over game art. Elements use Nagi*Shadow (without "Effect"): Nagi Core
+         publishes these shadows there, or nothing in Performance mode. -->
+    <DropShadowEffect x:Key="NagiTitleShadowEffect" Color="{DynamicResource NagiBackgroundColor}" BlurRadius="32" ShadowDepth="0" Opacity="0.7" />
+    <DropShadowEffect x:Key="NagiBandTitleShadowEffect" Color="{DynamicResource NagiBackgroundColor}" BlurRadius="24" ShadowDepth="0" Opacity="0.7" />
+    <DropShadowEffect x:Key="NagiRunningTitleShadowEffect" Color="{DynamicResource NagiBackgroundColor}" BlurRadius="36" ShadowDepth="0" Opacity="0.6" />
+    <DropShadowEffect x:Key="NagiRunningStatusShadowEffect" Color="{DynamicResource NagiBackgroundColor}" BlurRadius="14" ShadowDepth="0" Opacity="0.95" />
+    <DropShadowEffect x:Key="NagiGameLogoShadowEffect" Color="{DynamicResource NagiGameLogoShadowColor}" BlurRadius="{DynamicResource NagiGameLogoShadowRadius}"
+                      Opacity="{DynamicResource NagiGameLogoShadowOpacity}" ShadowDepth="0" />
+    <DropShadowEffect x:Key="NagiGameLogoLightShadowEffect" Color="White" BlurRadius="12" ShadowDepth="0" Opacity="0.7" />
+
     <Style x:Key="NagiGameLogoStyle" TargetType="Image">
-        <Setter Property="Effect">
-            <Setter.Value>
-                <DropShadowEffect Color="{DynamicResource NagiGameLogoShadowColor}" BlurRadius="{DynamicResource NagiGameLogoShadowRadius}"
-                                  Opacity="{DynamicResource NagiGameLogoShadowOpacity}" ShadowDepth="0" />
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Effect" Value="{DynamicResource NagiGameLogoShadow}" />
     </Style>
     <Color x:Key="NagiGameLogoShadowColor">#141820</Color>
     <sys:Double x:Key="NagiGameLogoShadowRadius">32</sys:Double>
@@ -231,14 +317,14 @@
         <Setter Property="Tag" Value="{DynamicResource NagiFullScreenGameArt}" />
         <Setter Property="ClipToBounds" Value="True" />
         <Setter Property="IsHitTestVisible" Value="False" />
-        <Setter Property="OpacityMask" Value="{StaticResource NagiArtMask}" />
+        <Setter Property="OpacityMask" Value="{DynamicResource NagiArtMask}" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
                 <Setter Property="Width" Value="Auto" />
                 <Setter Property="Height" Value="Auto" />
                 <Setter Property="HorizontalAlignment" Value="Stretch" />
                 <Setter Property="VerticalAlignment" Value="Stretch" />
-                <Setter Property="OpacityMask" Value="{StaticResource NagiFullScreenArtMask}" />
+                <Setter Property="OpacityMask" Value="{DynamicResource NagiFullScreenArtMask}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
@@ -620,6 +706,7 @@
     <AlignmentY x:Key="NagiLibraryCoverAlignment">Center</AlignmentY>
     <Rect x:Key="NagiLibraryCoverRect">0,0,184,276</Rect>
     <sys:Double x:Key="NagiHomeTileWidth">184</sys:Double>
+    <Rect x:Key="NagiHomeTileRect">0,0,184,276</Rect>
     <Rect x:Key="NagiLibraryCoverRingRect">2,2,192,284</Rect>
     <Visibility x:Key="NagiPlayniteFiltersVisibility">Visible</Visibility>
     <x:Null x:Key="NagiLibraryListMask" />
