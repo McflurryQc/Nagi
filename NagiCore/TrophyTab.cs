@@ -185,11 +185,10 @@ namespace Nagi.Core
             listName = itemsName;
         }
 
-        // A new page: All in the default order, nothing revealed; trophy, when given, is focused once the data is read.
-        public void Start(Trophy focus)
+        public void Start(Trophy focus, TrophyListOrder order)
         {
             show = TrophyShow.All;
-            order = TrophyListOrder.Default;
+            this.order = order;
             revealed.Clear();
             wanted = focus;
             if (Standalone) row = 0;

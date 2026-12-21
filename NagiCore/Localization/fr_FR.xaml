@@ -504,6 +504,8 @@
     <sys:String x:Key="NagiCoreTextShowAgeRatingDescription">Affichez la cote d’âge du jeu enregistrée dans Playnite à l’accueil et sur la page du jeu.</sys:String>
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviews">Aperçu automatique des bandes-annonces</sys:String>
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviewsDescription">Lancez un aperçu en sourdine sur la page du jeu si une bande-annonce a été téléchargée.</sys:String>
+    <sys:String x:Key="NagiCoreTextAchievementsOrder">Ordre des succès</sys:String>
+    <sys:String x:Key="NagiCoreTextAchievementsOrderDescription">Choisissez l’ordre dans lequel les succès d’un jeu s’ouvrent.</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuide">Mettre les jeux en pause avec Guide</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuideDescription">Coupez le son du jeu et figez-le tant que Nagi est au premier plan. Les jeux en ligne sont seulement mis en sourdine.</sys:String>
     <sys:String x:Key="NagiCoreTextPC">PC</sys:String>

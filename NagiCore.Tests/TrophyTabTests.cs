@@ -61,13 +61,30 @@ namespace Nagi.Core.Tests
             Assert.Equal(new[] { show, null, null, sortBy, null, null }, model.Choices.Select(choice => choice.Group));
         }
 
+        [Theory]
+        [InlineData("en", "All · Newest unlocked")]
+        [InlineData("fr", "Tous · Derniers débloqués")]
+        public void OpensInTheStartingOrderAndFocusesTheRequestedUnlock(string language, string label)
+        {
+            Words.Use(language);
+            var trophies = Trophies();
+            var tab = new TrophyTab();
+
+            tab.Start(trophies[0], TrophyListOrder.NewestUnlocked);
+            tab.Use(new TrophySet(Guid.NewGuid(), "Game", trophies));
+
+            Assert.Equal(label, tab.Model.Label);
+            Assert.Equal(new[] { "Third", "First", "Second", "Fourth", "Fifth" }, tab.Model.Rows.Select(row => row.Name));
+            Assert.Equal("First", Assert.Single(tab.Model.Rows, row => row.IsFocused).Name);
+        }
+
         [Fact]
         public void StandaloneFocusStopsAtBothEnds()
         {
             var tab = new TrophyTab(standalone: true);
             var left = false;
             tab.LeftList += () => left = true;
-            tab.Start(null);
+            tab.Start(null, TrophyListOrder.Default);
             tab.Use(new TrophySet(Guid.NewGuid(), "Game", Trophies()));
             void Press(NagiAction action) => tab.Handle(new NagiInput(PadButton.A, action, InputKind.Press, InputSource.Controller));
 

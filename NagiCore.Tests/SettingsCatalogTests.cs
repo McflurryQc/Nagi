@@ -246,6 +246,18 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void AchievementsOrderUsesTheSameChoicesAsView()
+        {
+            var row = Row("Achievements order");
+            Assert.Equal(RowKind.Choice, row.Kind);
+            Assert.Equal(TrophyListOrder.Default, row.DefaultValue);
+            Assert.Equal(new[] { TrophyListOrder.Default, TrophyListOrder.NewestUnlocked, TrophyListOrder.RarestFirst },
+                row.Options.Select(option => (TrophyListOrder)option.Value));
+            Assert.Equal(new[] { "Default order", "Newest unlocked", "Rarest first" },
+                row.Options.Select(option => option.Label));
+        }
+
+        [Fact]
         public void SteamProfileSwitchesStartOffAndWorkIndependently()
         {
             var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Friends").Rows;
@@ -268,8 +280,8 @@ namespace Nagi.Core.Tests
         {
             var games = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Games");
 
-            Assert.Equal(new[] { "HowLongToBeat times", "Players online", "Timeline", "Steam news", "Steam DLC", "Show age rating", "Pause games on Guide",
-                "Autoplay trailer previews", "SteamGridDB key" }, games.Rows.Select(r => r.Label));
+            Assert.Equal(new[] { "HowLongToBeat times", "Players online", "Timeline", "Steam news", "Steam DLC", "Show age rating",
+                "Pause games on Guide", "Autoplay trailer previews", "Achievements order", "SteamGridDB key" }, games.Rows.Select(r => r.Label));
         }
 
         [Fact]

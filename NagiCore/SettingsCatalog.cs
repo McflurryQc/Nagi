@@ -498,6 +498,8 @@ namespace Nagi.Core
                         s => s.PauseOnGuide, (s, v) => s.PauseOnGuide = v),
                     SettingRow.Switch("NagiCoreTextAutoplayTrailerPreviews", "NagiCoreTextAutoplayTrailerPreviewsDescription",
                         s => s.AutoplayTrailerPreviews, (s, v) => s.AutoplayTrailerPreviews = v),
+                    SettingRow.Choice("NagiCoreTextAchievementsOrder", "NagiCoreTextAchievementsOrderDescription",
+                        s => s.AchievementsOrder, (s, v) => s.AchievementsOrder = v, Options<TrophyListOrder>(TrophyListing.Orders)),
                     SettingRow.Entry("NagiCoreTextSteamGridDBKey", "NagiCoreTextSteamGridDBKeyDescription",
                         s => KeyStatus(keySource(s)), s => SquareKeys.OwnKey(s) != null, s => s.SteamGridDbKey = "")),
                 new SettingsGroup("NagiCoreTextFriends",
