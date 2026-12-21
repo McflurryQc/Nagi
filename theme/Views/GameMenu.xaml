@@ -248,8 +248,9 @@
     </Style>
 
     <Style x:Key="NagiImagePickerArtworkFocusStyle" TargetType="Border">
-        <Setter Property="IsHitTestVisible" Value="False" />
         <Setter Property="BorderThickness" Value="3" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Padding" Value="2" />
         <Setter Property="CornerRadius" Value="{DynamicResource NagiCornerRadiusInner}" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
