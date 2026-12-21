@@ -54,6 +54,10 @@
     <sys:String x:Key="NagiCoreTextAchievementsEmptyNote">Aucun succès pour l’instant : jouez à un jeu qui en a, ou attendez la fin de la recherche</sys:String>
     <sys:String x:Key="NagiCoreTextAction">Action</sys:String>
     <sys:String x:Key="NagiCoreTextActivity">Activité</sys:String>
+    <sys:String x:Key="NagiCoreTextAchievementMilestones">Faits marquants des succès</sys:String>
+    <sys:String x:Key="NagiCoreTextLatestAchievementCompletion">Dernier jeu terminé à 100 %</sys:String>
+    <sys:String x:Key="NagiCoreTextLatestUltraRareAchievement">Dernier succès ultra rare</sys:String>
+    <sys:String x:Key="NagiCoreTextLatestRareAchievement">Dernier succès rare</sys:String>
     <sys:String x:Key="NagiCoreTextAdd">Ajouter</sys:String>
     <sys:String x:Key="NagiCoreTextAddASteamGridDBKeyInNagiSettingsUnderGames">Ajoutez une clé SteamGridDB sous Jeux dans les paramètres Nagi.</sys:String>
     <sys:String x:Key="NagiCoreTextAddedToYourLibrary0">Ajouté à votre bibliothèque · {0}</sys:String>
