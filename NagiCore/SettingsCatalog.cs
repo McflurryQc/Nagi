@@ -485,6 +485,8 @@ namespace Nagi.Core
                         (s, v) => s.Timeline = v),
                     SettingRow.Switch("NagiCoreTextSteamNews", "NagiCoreTextSteamNewsDescription", s => s.SteamNews,
                         (s, v) => s.SteamNews = v),
+                    SettingRow.Switch("NagiCoreTextSteamDlc", "NagiCoreTextSteamDlcDescription", s => s.SteamDlc,
+                        (s, v) => s.SteamDlc = v),
                     SettingRow.Switch("NagiCoreTextShowAgeRating", "NagiCoreTextShowAgeRatingDescription",
                         s => s.ShowAgeRating, (s, v) => s.ShowAgeRating = v),
                     SettingRow.Switch("NagiCoreTextPauseGamesOnGuide", "NagiCoreTextPauseGamesOnGuideDescription",

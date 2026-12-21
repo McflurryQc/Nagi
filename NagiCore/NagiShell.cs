@@ -158,7 +158,7 @@ namespace Nagi.Core
                 if (!library.FiltersOpen) input.Forget();
                 ShowHints();
             };
-            input.Listen(Handle, button => ScreenInFront() && (Current != NagiScreen.Library || button == PadButton.View));
+            input.Listen(Handle, button => ScreenInFront() && (Current != NagiScreen.Library || button == PadButton.View || store?.IsFromElsewhere == true));
             topBar.SetCurrent(Current);
         }
 
@@ -200,7 +200,9 @@ namespace Nagi.Core
                 page.OpenNextOn(GamePageTab.Overview, null);
                 if (playnite.OpenDetails(gameId)) restoreOnActivate = true;
             };
-            friends.StoreGameRequested += game => store?.OpenFromFriend(game);
+            friends.StoreGameRequested += game => store?.OpenFrom(
+                new StoreOrigin(Words.Say("NagiCoreTextFriends"), FocusAfterStorePage),
+                new StoreTile(new StoreGame { AppId = game.AppId, Name = game.Name }, false) { Picture = game.Picture }, loadOffer: true);
             signIn.FocusMoved += ShowHints;
             signIn.Closed += approved =>
             {
@@ -270,11 +272,10 @@ namespace Nagi.Core
             store = storeScreen;
             refresh[NagiScreen.Store] = store.RefreshAfterSwitch;
             store.FocusMoved += ShowHints;
-            store.FriendPageClosed += () =>
+            page.DlcStorePageRequested += (origin, tile) => store.OpenFrom(origin, tile);
+            store.ElsewherePageClosed += back =>
             {
-                if (ReconcileSectionVisibility()) return;
-                if (window?.IsActive == true) FocusContent();
-                else restoreOnActivate = true;
+                (back ?? FocusAfterStorePage)();
                 ShowHints();
             };
             store.Page.Closed += _ =>
@@ -287,6 +288,13 @@ namespace Nagi.Core
                 page.OpenNextOn(GamePageTab.Overview, null);
                 if (playnite.OpenDetails(gameId)) restoreOnActivate = true;
             };
+        }
+
+        private void FocusAfterStorePage()
+        {
+            if (ReconcileSectionVisibility()) return;
+            if (window?.IsActive == true) FocusContent();
+            else restoreOnActivate = true;
         }
 
         public void UseActivity(ActivityScreen activityScreen)
@@ -491,7 +499,7 @@ namespace Nagi.Core
             returnFromAchievements = null;
             prewarm?.Stop();
             CancelRefresh();
-            store?.CloseFriendPage();
+            store?.CloseElsewherePage();
             var previousArt = SectionArtwork(Current);
             var nextArt = SectionArtwork(screen);
             var delay = sectionMotion.Switch(SectionParts(screen), direction, () =>
@@ -583,7 +591,7 @@ namespace Nagi.Core
             else if (sessionCard.IsOpen) hints.Show(HintPlace.SessionCard, false, sessionCard.ActionLabel);
             else if (runningView.IsOpen) hints.Show(HintPlace.RunningGame, false, runningView.ActionLabel);
             else if (page.IsOpen) hints.Show(page.HintPlace, nextAction: page.ActionLabel, trailerAudio: page.TrailerAudioHint);
-            else if (store?.IsFromFriends == true) hints.Show(store.HintPlace, false, store.HintAction);
+            else if (store?.IsFromElsewhere == true) hints.Show(store.HintPlace, false, store.HintAction);
             else if (!OnAchievementsPage && InTopBar()) hints.Show(Battery != null && Battery.IsOpen ? HintPlace.TopBarCard : HintPlace.TopBar);
             else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf,
                 nextAction: home.OnActions ? null : home.ShelfActionLabel);
@@ -677,8 +685,8 @@ namespace Nagi.Core
 
         private void FocusScreen()
         {
-            if (Current == NagiScreen.Home) home.Focus();
-            else if (store?.IsFromFriends == true) store.Focus();
+            if (store?.IsFromElsewhere == true) store.Focus();
+            else if (Current == NagiScreen.Home) home.Focus();
             else if (Current == NagiScreen.Friends) friends?.Focus();
             else if (Current == NagiScreen.Trophies) trophies?.Focus();
             else if (Current == NagiScreen.Store) store?.Focus();
@@ -753,7 +761,7 @@ namespace Nagi.Core
             quickMenu.Close();
             chat?.Close();
             sessionCard.Close();
-            store?.CloseFriendPage();
+            store?.CloseElsewherePage();
             page.CloseImmediately();
             if (RunningViewOpen) playnite?.CloseRunningView();
         }
@@ -782,7 +790,17 @@ namespace Nagi.Core
                         return false;
                 }
             }
-            if (store?.IsFromFriends == true) return store.Handle(input);
+            if (store?.IsFromElsewhere == true)
+            {
+                if (store.CanSwitchFromOutsidePage && IsSectionShoulder(input.Action))
+                {
+                    if (input.Kind == InputKind.Press)
+                        Switch(topBar.Step(Current, input.Action == NagiAction.NextTab || input.Action == NagiAction.NextSection ? 1 : -1));
+                    return true;
+                }
+
+                return store.Handle(input);
+            }
             if (input.Action == NagiAction.SwitchScreen && !InTopBar()
                 && (Current == NagiScreen.Trophies && (OnAchievementsPage || trophies?.SortOpen == true)
                     || Current == NagiScreen.Library && library.InSortOrRail))
@@ -813,6 +831,10 @@ namespace Nagi.Core
             if (Current == NagiScreen.Activity) return activity == null || activity.Handle(input);
             return Current == NagiScreen.Home ? home.Handle(input) : library.Handle(input);
         }
+
+        private static bool IsSectionShoulder(NagiAction action) =>
+            action == NagiAction.PreviousTab || action == NagiAction.NextTab
+            || action == NagiAction.PreviousSection || action == NagiAction.NextSection;
 
         // In the top bar the shell takes every button, so nothing reaches the screen under it.
         private bool HandleTopBar(NagiInput input, bool acts)
@@ -873,7 +895,7 @@ namespace Nagi.Core
 
         private bool OnAchievementsPage => Current == NagiScreen.Trophies && trophies?.Page != null;
 
-        private bool HasSectionDetail => OnAchievementsPage || store?.IsFromFriends == true
+        private bool HasSectionDetail => OnAchievementsPage || store?.IsFromElsewhere == true
             || Current == NagiScreen.Store && store?.Page.IsOpen == true;
 
         private bool InTopBar() =>

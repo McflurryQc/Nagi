@@ -143,6 +143,117 @@ namespace Nagi.Core.Tests
             }
         }
 
+        [Fact]
+        public void DownFromTheScreenshotsReachesTheDlcAndUpReturnsToTheSameScreenshot()
+        {
+            var shots = WithShots();
+            shots.ShowDlc(Dlc(2));
+            StoreTile opened = null;
+
+            Press(shots, NagiAction.MoveDown);
+            Press(shots, NagiAction.MoveRight);
+            Press(shots, NagiAction.MoveRight);
+            Assert.True(Press(shots, NagiAction.MoveDown));
+            Assert.Equal(GamePageZone.Dlc, shots.Zone);
+            Assert.True(shots.Dlc.Active);
+            Assert.True(shots.Dlc.Tiles[0].IsFocused);
+            Assert.All(shots.Shots, shot => Assert.False(shot.IsFocused));
+
+            Press(shots, NagiAction.MoveRight);
+            Press(shots, NagiAction.MoveRight);
+            Assert.True(shots.Dlc.Tiles[1].IsFocused);
+            Assert.False(shots.Dlc.Tiles[0].IsFocused);
+            Assert.True(shots.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller), null, null, tile => opened = tile));
+            Assert.Same(shots.Dlc.Tiles[1], opened);
+            Assert.False(Press(shots, NagiAction.MoveDown));
+
+            Press(shots, NagiAction.MoveUp);
+            Assert.Equal(GamePageZone.Shots, shots.Zone);
+            Assert.True(shots.Shots[2].IsFocused);
+            Assert.False(shots.Dlc.Active);
+            Assert.All(shots.Dlc.Tiles, tile => Assert.False(tile.IsFocused));
+        }
+
+        [Fact]
+        public void WithoutMediaDownGoesFromTheActionsToTheDlcAndBack()
+        {
+            var shots = new GamePageShots();
+            shots.ShowDlc(Dlc(1));
+
+            Assert.True(Press(shots, NagiAction.MoveDown));
+            Assert.Equal(GamePageZone.Dlc, shots.Zone);
+            Press(shots, NagiAction.MoveUp);
+            Assert.Equal(GamePageZone.Actions, shots.Zone);
+        }
+
+        [Fact]
+        public void ShouldersLeaveTheDlcForTheActions()
+        {
+            var shots = new GamePageShots();
+            shots.ShowDlc(Dlc(2));
+            var tab = GamePageTab.Overview;
+            Press(shots, NagiAction.MoveDown);
+
+            Assert.True(Press(shots, NagiAction.NextTab, step => tab = PageTabs.Step(PageTabs.For(false), tab, step)));
+            Assert.Equal(GamePageTab.About, tab);
+            Assert.Equal(GamePageZone.Actions, shots.Zone);
+            Assert.All(shots.Dlc.Tiles, tile => Assert.False(tile.IsFocused));
+        }
+
+        [Fact]
+        public void BackFromADlcPageFocusesTheSameTileAndUpLandsOnTheTrailer()
+        {
+            var shots = WithShots();
+            shots.SetTrailer("VideoTrailer.mp4");
+            shots.ShowDlc(Dlc(3));
+
+            shots.FocusDlc(2);
+            Assert.True(shots.Dlc.Tiles[2].IsFocused);
+            Assert.Equal(2, shots.DlcIndex);
+            Assert.False(shots.BeginLookup(true));
+            Assert.Equal(GamePageZone.Dlc, shots.Zone);
+            Press(shots, NagiAction.MoveUp);
+            Assert.True(shots.TrailerFocused);
+        }
+
+        [Fact]
+        public void AFocusedDlcRowCanShrinkAndDisappear()
+        {
+            var shots = WithShots();
+            shots.ShowDlc(Dlc(3));
+            shots.FocusDlc(2);
+
+            shots.ShowDlc(Dlc(1));
+            Assert.Equal(GamePageZone.Dlc, shots.Zone);
+            Assert.True(shots.Dlc.Tiles[0].IsFocused);
+
+            shots.ShowDlc(DlcRead.None);
+            Assert.Equal(GamePageZone.Actions, shots.Zone);
+            Assert.False(shots.Dlc.Active);
+        }
+
+        [Fact]
+        public void NoDlcLeavesDownOnTheScreenshots()
+        {
+            var shots = WithShots();
+            shots.ShowDlc(DlcRead.None);
+            Press(shots, NagiAction.MoveDown);
+
+            Assert.False(Press(shots, NagiAction.MoveDown));
+            Assert.Equal(GamePageZone.Shots, shots.Zone);
+            Assert.False(shots.Dlc.HasDlc);
+        }
+
+        [Fact]
+        public void TheDlcTitleGivesSteamsTotalOnlyWhenTheRowShowsFewer()
+        {
+            Assert.Equal("DLC", DlcText.Title(3, 3));
+            Assert.Equal("DLC · 109", DlcText.Title(30, 109));
+        }
+
+        private static DlcRead Dlc(int count) =>
+            new DlcRead(Enumerable.Range(1, count).Select(id => new StoreGame { AppId = id, Name = "DLC " + id, Price = "C$ 4.99" }).ToList(), count);
+
         private static GamePageShots WithShots()
         {
             var shots = new GamePageShots();
@@ -369,6 +480,7 @@ namespace Nagi.Core.Tests
         {
             Assert.Equal(new[] { "A View", "Y Game settings", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageShot, ButtonStyle.Xbox, null));
             Assert.Equal(new[] { "A Trailer", "Y Game settings", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageShot, ButtonStyle.Xbox, "Trailer"));
+            Assert.Equal(new[] { "A Open", "Y Game settings", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageDlc, ButtonStyle.Xbox, "Play"));
         }
     }
 }

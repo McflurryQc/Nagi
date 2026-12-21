@@ -236,7 +236,7 @@ namespace Nagi.Core.Tests
         {
             var games = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Games");
 
-            Assert.Equal(new[] { "HowLongToBeat times", "Players online", "Timeline", "Steam news", "Show age rating", "Pause games on Guide",
+            Assert.Equal(new[] { "HowLongToBeat times", "Players online", "Timeline", "Steam news", "Steam DLC", "Show age rating", "Pause games on Guide",
                 "Autoplay trailer previews", "SteamGridDB key" }, games.Rows.Select(r => r.Label));
         }
 

@@ -315,7 +315,11 @@
                             </DockPanel>
 
                             <Grid x:Name="NagiInfoAside" Grid.Row="2" Grid.Column="1">
-                                <StackPanel x:Name="Overview">
+                                <!-- Nagi Core glides Overview up while the DLC row is focused. The margins give back the room
+                                     the cards' edges and the media row's reach past the right edge need inside its clip. -->
+                                <ScrollViewer x:Name="NagiGamePageOverviewScroll" Focusable="False" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
+                                              Margin="-8,-8,-96,0">
+                                <StackPanel Margin="8,8,96,0">
                                     <UniformGrid Rows="1" Height="224" Margin="-8,0,-8,16"
                                                  Visibility="{Binding HasOverviewCards, Converter={StaticResource NagiGamePageShown}}">
                                         <Border Style="{DynamicResource NagiOverviewCardStyle}" Visibility="{Binding HasHighlight, Converter={StaticResource NagiGamePageShown}}">
@@ -550,7 +554,26 @@
                                             </StackPanel>
                                         </ScrollViewer>
                                     </StackPanel>
+                                    <!-- Nagi Core fills the game's Steam DLC (Screenshots.Dlc) and moves focus into NagiGamePageDlc. -->
+                                    <StackPanel x:Name="DlcRow" DataContext="{Binding Screenshots.Dlc}" Margin="0,16,0,0"
+                                                Visibility="{Binding HasDlc, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
+                                        <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiSectionHeadingText}" Margin="{DynamicResource NagiHeadingToContentSpacing}" />
+                                        <ScrollViewer x:Name="NagiGamePageDlc" Focusable="True" FocusVisualStyle="{x:Null}"
+                                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="-10,-10,-96,0">
+                                            <!-- The Store tile's focus ring reads Active two ItemsControls up, as in the Store's rows. -->
+                                            <ItemsControl Focusable="False" Margin="10">
+                                                <ItemsControl ItemsSource="{Binding Tiles}" ItemTemplate="{DynamicResource NagiStoreTileTemplate}" Focusable="False">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Orientation="Horizontal" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                </ItemsControl>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </StackPanel>
                                 </StackPanel>
+                                </ScrollViewer>
 
                                 <ScrollViewer x:Name="NagiGamePageAboutScroll" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden"
                                               HorizontalScrollBarVisibility="Disabled" Focusable="False">
@@ -1173,23 +1196,23 @@
                             <Setter TargetName="AboutDescription" Property="LinkForeground" Value="{DynamicResource NagiGameArtInkColor}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.IsAbout, ElementName=NagiGamePage}" Value="True">
-                            <Setter TargetName="Overview" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="NagiGamePageOverviewScroll" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="NagiGamePageAboutScroll" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.IsTrophies, ElementName=NagiGamePage}" Value="True">
-                            <Setter TargetName="Overview" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="NagiGamePageOverviewScroll" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="TrophiesTab" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.IsTimeline, ElementName=NagiGamePage}" Value="True">
-                            <Setter TargetName="Overview" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="NagiGamePageOverviewScroll" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="TimelineTab" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.IsCaptures, ElementName=NagiGamePage}" Value="True">
-                            <Setter TargetName="Overview" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="NagiGamePageOverviewScroll" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="CapturesTab" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.IsNews, ElementName=NagiGamePage}" Value="True">
-                            <Setter TargetName="Overview" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="NagiGamePageOverviewScroll" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="NewsTab" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.News.HasItems, ElementName=NagiGamePage}" Value="True">

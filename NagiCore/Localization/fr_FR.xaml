@@ -949,4 +949,9 @@
     <sys:String x:Key="NagiCoreTextPhone">Téléphone</sys:String>
     <sys:String x:Key="NagiCoreTextSteamNews">Actualités Steam</sys:String>
     <sys:String x:Key="NagiCoreTextSteamNewsDescription">Affichez les publications Steam du développeur sur la page du jeu.</sys:String>
+    <sys:String x:Key="NagiCoreTextSteamDlc">DLC Steam</sys:String>
+    <sys:String x:Key="NagiCoreTextSteamDlcDescription">Affichez le contenu téléchargeable Steam du jeu sur la page du jeu.</sys:String>
+    <sys:String x:Key="NagiCoreTextDlc">Contenu téléchargeable</sys:String>
+    <sys:String x:Key="NagiCoreTextDlcOwned">Possédé</sys:String>
+    <sys:String x:Key="NagiCoreTextDlcTotal">Contenu téléchargeable · {0}</sys:String>
 </ResourceDictionary>

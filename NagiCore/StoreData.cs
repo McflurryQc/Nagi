@@ -84,19 +84,32 @@ namespace Nagi.Core
         }
     }
 
+    // Steam's store app types (EStoreAppType) the Store and the game page's DLC row keep.
+    public static class StoreItemKinds
+    {
+        public static readonly IReadOnlyCollection<int> Games = new[] { 0 };
+        public static readonly IReadOnlyCollection<int> Dlc = new[] { 4, 11 };
+    }
+
     public static class StoreItems
     {
         public const string Assets = "https://shared.akamai.steamstatic.com/store_item_assets/";
 
-        public static List<StoreGame> Parse(string json)
+        public static List<StoreGame> Parse(string json, IReadOnlyCollection<int> kinds = null) =>
+            Read(json, kinds) ?? new List<StoreGame>();
+
+        internal static List<StoreGame> Read(string json, IReadOnlyCollection<int> kinds)
         {
+            if (!(SteamWeb.At(SteamWeb.Parse(json), "response", "store_items") is object[] items)) return null;
+            kinds = kinds ?? StoreItemKinds.Games;
             var games = new List<StoreGame>();
-            if (!(SteamWeb.At(SteamWeb.Parse(json), "response", "store_items") is IEnumerable items)) return games;
             foreach (var item in items)
             {
                 var name = SteamWeb.At(item, "name") as string;
                 var success = SteamWeb.At(item, "success");
-                if (string.IsNullOrEmpty(name) || (success != null && SteamWeb.Number(success) != 1) || SteamWeb.Number(SteamWeb.At(item, "type")) != 0) continue;
+                if (string.IsNullOrEmpty(name) || (success != null && SteamWeb.Number(success) != 1)
+                    || SteamWeb.At(item, "visible") is bool visible && !visible
+                    || !kinds.Contains((int)SteamWeb.Number(SteamWeb.At(item, "type")))) continue;
                 var game = new StoreGame { AppId = (int)SteamWeb.Number(SteamWeb.At(item, "appid")), Name = name, Picture = Picture(item) };
                 var option = SteamWeb.At(item, "best_purchase_option");
                 if (option != null)
@@ -183,6 +196,16 @@ namespace Nagi.Core
                 Trailer = trailer,
                 TrailerThumbnail = trailerThumbnail
             };
+        }
+
+        // The game's DLC app ids in Steam's order; null when Steam has nothing for the app.
+        public static IReadOnlyList<int> ParseDlc(string json, int appId)
+        {
+            var data = SteamWeb.At(SteamWeb.Parse(json), appId.ToString(CultureInfo.InvariantCulture), "data") as Dictionary<string, object>;
+            if (data == null) return null;
+            if (!data.TryGetValue("dlc", out var listed)) return Array.Empty<int>();
+            return (listed as object[])?.Select(SteamWeb.Number).Where(id => id > 0 && id <= int.MaxValue)
+                .Select(id => (int)id).Distinct().ToList();
         }
 
         private static Uri FindTrailer(object movies, out Uri thumbnail)

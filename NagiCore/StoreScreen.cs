@@ -13,10 +13,25 @@ using Playnite.SDK;
 
 namespace Nagi.Core
 {
+    internal sealed class StoreOrigin
+    {
+        public StoreOrigin(string backLabel, Action returnTo, bool isDlc = false)
+        {
+            BackLabel = backLabel;
+            ReturnTo = returnTo;
+            IsDlc = isDlc;
+        }
+
+        public string BackLabel { get; }
+        public Action ReturnTo { get; }
+        public bool IsDlc { get; }
+    }
+
     public sealed class StoreTile : Observable
     {
         private bool isFocused;
         private bool inLibrary;
+        private bool dlcOwned;
         private bool isHistoricalLow;
         private ImageSource picture;
         private Func<ImageSource> readPicture;
@@ -25,21 +40,48 @@ namespace Nagi.Core
         {
             Game = game;
             inLibrary = owned;
-            PriceText = StoreText.Price(game);
-            DiscountText = game.Discount > 0 && !game.IsFree ? "-" + game.Discount + "%" : game.FreeToKeep ? "-100%" : null;
+            offerPrice = StoreText.Price(game);
+            offerDiscount = game.Discount > 0 && !game.IsFree ? "-" + game.Discount + "%" : game.FreeToKeep ? "-100%" : null;
         }
 
         public StoreGame Game { get; }
         public double Width => StoreGrid.TileWidth;
         public Thickness Margin => new Thickness(0, 0, StoreGrid.TileGap, 0);
         public string Name => Game.Name;
-        public string PriceText { get; }
-        public string OldPrice => Game.OldPrice;
-        public bool HasOldPrice => !string.IsNullOrEmpty(Game.OldPrice);
-        public string DiscountText { get; }
+        private readonly string offerPrice;
+        private readonly string offerDiscount;
+        public string PriceText => DlcOwned ? null : offerPrice;
+        public string OldPrice => DlcOwned ? null : Game.OldPrice;
+        public bool HasOldPrice => !string.IsNullOrEmpty(OldPrice);
+        public string DiscountText => DlcOwned ? null : offerDiscount;
         public bool HasDiscount => DiscountText != null;
-        public bool InLibrary { get => inLibrary; set => Set(ref inLibrary, value); }
-        public string InLibraryText => Words.Say("NagiCoreTextInLibrary");
+        public bool InLibrary
+        {
+            get => inLibrary;
+            set
+            {
+                Set(ref inLibrary, value);
+                Notify(nameof(HasOwnershipBadge));
+            }
+        }
+        public bool DlcOwned
+        {
+            get => dlcOwned;
+            internal set
+            {
+                if (dlcOwned == value) return;
+                Set(ref dlcOwned, value);
+                Notify(nameof(HasOwnershipBadge));
+                Notify(nameof(OwnershipText));
+                Notify(nameof(PriceText));
+                Notify(nameof(OldPrice));
+                Notify(nameof(HasOldPrice));
+                Notify(nameof(DiscountText));
+                Notify(nameof(HasDiscount));
+            }
+        }
+        public bool HasOwnershipBadge => InLibrary || DlcOwned;
+        public string OwnershipText => Words.Say(DlcOwned ? "NagiCoreTextDlcOwned" : "NagiCoreTextInLibrary");
         public bool IsHistoricalLow { get => isHistoricalLow; set => Set(ref isHistoricalLow, value); }
         public string HistoricalLowText => Words.Say("NagiCoreTextHistoricalLow");
         public ImageSource Picture
@@ -192,7 +234,7 @@ namespace Nagi.Core
         public const string ShotsName = "NagiStoreShots";
         public const string PricesListName = "NagiStorePricesList";
         public const string ResultsName = "NagiStoreResults";
-        private const int TileDecodeWidth = 420;
+        internal const int TileDecodeWidth = 420;
         private const double Room = 10;
 
         private readonly IPlayniteAPI api;
@@ -310,11 +352,13 @@ namespace Nagi.Core
             {
                 live.BackLabel = null;
                 model.Page = null;
-                if (IsFromFriends)
+                if (IsFromElsewhere)
                 {
-                    IsFromFriends = false;
-                    live.StoreVisibility = Visibility.Collapsed;
-                    FriendPageClosed?.Invoke();
+                    IsFromElsewhere = false;
+                    live.StoreVisibility = IsShown ? Visibility.Visible : Visibility.Collapsed;
+                    var back = origin?.ReturnTo;
+                    origin = null;
+                    ElsewherePageClosed?.Invoke(back);
                     return;
                 }
 
@@ -347,11 +391,17 @@ namespace Nagi.Core
 
         public bool IsShown { get; private set; }
 
-        internal bool IsFromFriends { get; private set; }
+        // A store page opened from another screen (a friend's game, a game's DLC) over that screen, not in the Store.
+        internal bool IsFromElsewhere { get; private set; }
+        internal bool CanSwitchFromOutsidePage => origin?.IsDlc == true && !AllPrices.IsOpen
+            && Page.Model?.Zone != StorePageZone.Viewer;
 
-        internal event Action FriendPageClosed;
+        // With the way back to the screen it was opened from, when that screen gave one.
+        internal event Action<Action> ElsewherePageClosed;
 
-        private string PageBackLabel => IsFromFriends ? Words.Say("NagiCoreTextFriends") : Words.Say("NagiCoreTextStore");
+        private StoreOrigin origin;
+
+        private string PageBackLabel => origin?.BackLabel ?? Words.Say("NagiCoreTextStore");
 
         public StoreModel Model => model;
 
@@ -408,23 +458,25 @@ namespace Nagi.Core
             };
         }
 
-        internal void OpenFromFriend(RecentGameRow row)
+        internal void OpenFrom(StoreOrigin source, StoreTile tile, bool loadOffer = false)
         {
             AllPrices.Close();
             Page.Close();
             Search.Close();
             BuildOwned();
-            IsFromFriends = true;
+            IsFromElsewhere = true;
+            origin = source;
             live.StoreVisibility = Visibility.Visible;
-            var tile = new StoreTile(new StoreGame { AppId = row.AppId, Name = row.Name }, false) { Picture = row.Picture };
-            Page.Open(tile, Country, loadOffer: true);
+            Page.Open(tile, Country, loadOffer, source.IsDlc ? StoreItemKinds.Dlc : null);
             Focus();
         }
 
-        internal void CloseFriendPage()
+        // Leaving for another section or Home: the page closes without going back where it came from.
+        internal void CloseElsewherePage()
         {
-            if (!IsFromFriends) return;
+            if (!IsFromElsewhere) return;
             AllPrices.Close();
+            origin = null;
             Page.Close();
         }
 
@@ -510,7 +562,7 @@ namespace Nagi.Core
             {
                 host?.Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (!IsShown && !IsFromFriends) return;
+                    if (!IsShown && !IsFromElsewhere) return;
                     FindFocusElement();
                     if (focusElement != null) Focus();
                 }), DispatcherPriority.Loaded);
@@ -989,7 +1041,7 @@ namespace Nagi.Core
             if (host == null || index < 0) return;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (!IsShown && !IsFromFriends) return;
+                if (!IsShown && !IsFromElsewhere) return;
                 var list = VisualTree.Named<ScrollViewer>(host, PricesListName);
                 var offers = list == null ? null : VisualTree.Descendants(list).OfType<ItemsControl>().FirstOrDefault();
                 if (offers?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement offer)
@@ -1002,7 +1054,7 @@ namespace Nagi.Core
             if (host == null || (!trailerFocused && index < 0)) return;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (!IsShown && !IsFromFriends) return;
+                if (!IsShown && !IsFromElsewhere) return;
                 var shots = VisualTree.Named<ScrollViewer>(host, ShotsName);
                 if (trailerFocused)
                 {

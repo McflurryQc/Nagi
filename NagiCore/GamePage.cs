@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -63,6 +64,7 @@ namespace Nagi.Core
         private string trophyLastUnlock;
         private string description;
         internal Lazy<Task<string>> DescriptionWithImages { get; set; }
+        internal bool OverviewRead { get; set; }
 
         public GamePageModel(HomeGame info, string backLabel, IList<GameFact> facts, IList<GameFact> allFacts, bool hasDescription,
             Action<GamePageTab> pickTab, TrophyTabModel trophies = null, IReadOnlyList<GamePageTab> tabs = null,
@@ -220,6 +222,11 @@ namespace Nagi.Core
         private const string TrailerName = "NagiGamePageTrailer";
         private const string GameMenuName = "NagiGamePageGameMenu";
         private const string NewsCardName = "NagiGamePageNewsCard";
+        private const string OverviewName = "NagiGamePageOverviewScroll";
+        private const string DlcRowName = "DlcRow";
+        public const string DlcName = "NagiGamePageDlc";
+        private const int DlcPicturesAhead = 6;
+        private const double DlcRowRoom = 12;
         private const double EntranceTravel = 12;
         private static readonly string[] ActionNames = { MainName, GameMenuName };
 
@@ -281,14 +288,31 @@ namespace Nagi.Core
         private readonly CapturesTab capturesTab;
         private readonly CaptureViewer captureViewer;
         private readonly NewsTab newsTab;
+        private readonly GameDlc dlc;
+        private readonly SteamDlcOwnership dlcOwnership;
+        private readonly HashSet<StoreTile> dlcPictures = new HashSet<StoreTile>();
+        private UIElement overviewRows;
+        private ScrollGlide overviewGlide;
+        private int? nextDlc;
+        private DlcReturn nextDlcReturn;
         private Task<IReadOnlyList<Capture>> pageCaptures;
         private string nextCapture;
 
+        private sealed class DlcReturn
+        {
+            public GamePageModel Page { get; set; }
+            public DateTime? Modified { get; set; }
+            public Task<IReadOnlyList<Capture>> Captures { get; set; }
+            public Stopwatch Time { get; } = new Stopwatch();
+        }
+
         internal GamePage(IPlayniteAPI api, LiveState live, MotionPublisher motion, RunningGames running, Func<NagiSettings> settings,
             GameScreenshotSources screenshotSources, StorePictures storePictures, string descriptionPictureFolder,
-            Action<TimeSpan> follow, Action silenceMusic, GameNews news)
+            Action<TimeSpan> follow, Action silenceMusic, GameNews news, GameDlc dlc, SteamDlcOwnership dlcOwnership)
         {
             this.api = api;
+            this.dlc = dlc;
+            this.dlcOwnership = dlcOwnership;
             this.live = live;
             this.motion = motion;
             this.follow = follow;
@@ -321,6 +345,9 @@ namespace Nagi.Core
 
         public event Action FocusMoved;
 
+        // A DLC tile was chosen: its Store page opens with the game's name as the way back, and the action reopens this page.
+        internal event Action<StoreOrigin, StoreTile> DlcStorePageRequested;
+
         public bool IsOpen => !closing && details != null && details.IsVisible && model != null;
         internal Guid? DisplayedGameId => IsOpen ? model.Info.Game.Id : (Guid?)null;
         internal Guid? OpeningGameId { get; private set; }
@@ -336,6 +363,7 @@ namespace Nagi.Core
             : model?.Tab == GamePageTab.Trophies && trophyTab.HintPlace != HintPlace.None ? trophyTab.HintPlace
             : model?.Tab == GamePageTab.Captures && capturesTab.HintPlace != HintPlace.None ? capturesTab.HintPlace
             : model?.Tab == GamePageTab.Timeline && timelineTab.HintPlace != HintPlace.None ? timelineTab.HintPlace
+            : model?.Screenshots.Zone == GamePageZone.Dlc ? HintPlace.GamePageDlc
             : model?.Screenshots.Zone == GamePageZone.Viewer ? HintPlace.StoreShot
             : model?.Screenshots.Zone == GamePageZone.Shots ? HintPlace.GamePageShot
             : HintPlace.GamePage;
@@ -371,6 +399,7 @@ namespace Nagi.Core
             };
             playnite.DetailsOpened += Reopen;
             details.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
+            details.AddHandler(Mouse.MouseUpEvent, new MouseButtonEventHandler(OnDlcClicked));
             trophyTab.Attach(details);
             timelineTab.Attach(details, motion);
             capturesTab.Attach(details, motion);
@@ -484,6 +513,7 @@ namespace Nagi.Core
             else if (model.Tab == GamePageTab.Captures && capturesTab.InGrid) capturesTab.TakeFocus();
             else if (model.Tab == GamePageTab.Timeline && timelineTab.InDays) timelineTab.TakeFocus();
             else if (model.Screenshots.Zone == GamePageZone.Shots) FocusShot();
+            else if (model.Screenshots.Zone == GamePageZone.Dlc) FocusDlcTile();
             else if (model.Screenshots.ViewerOpen) FocusMoved?.Invoke();
             else FocusAction(actionIndex);
         }), DispatcherPriority.ContextIdle);
@@ -498,6 +528,8 @@ namespace Nagi.Core
         private async void Opened()
         {
             opening = null;
+            var resume = nextDlcReturn;
+            nextDlcReturn = null;
             if (model != null || !details.IsVisible) return;
             if (!((playnite.RequestedDetailsGame ?? playnite.SelectedGameId) is Guid id) || !(api.Database.Games.Get(id) is Game game))
             {
@@ -506,6 +538,12 @@ namespace Nagi.Core
             }
 
             var ticket = ++opened;
+            if (resume?.Page.Info.Game.Id == id && resume.Modified == game.Modified && settings().SteamDlc && FindPage() != null)
+            {
+                ResumeDlcPage(resume, game, ticket);
+                return;
+            }
+
             OpeningGameId = id;
             var path = game.BackgroundImage;
             var nativeArt = Uri.TryCreate(path, UriKind.Absolute, out var uri) &&
@@ -525,6 +563,8 @@ namespace Nagi.Core
             nextCapture = null;
             var action = nextAction;
             nextAction = null;
+            var dlcAt = nextDlc;
+            nextDlc = null;
             if (!built)
             {
                 details.BeginAnimation(UIElement.OpacityProperty, null);
@@ -533,16 +573,70 @@ namespace Nagi.Core
             previousBackLabel = live.BackLabel;
             live.BackLabel = model.BackLabel;
             actionIndex = 0;
-            Reveal(ticket, Array.IndexOf(ActionNames, action));
+            overviewGlide?.Reset();
+            Reveal(ticket, Array.IndexOf(ActionNames, action), dlcAt);
             _ = details.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (ticket != opened) return;
-                var country = StoreCurrencies.For(settings().StoreCountry, StoreCurrencies.WindowsRegion()).Country;
-                RefreshScreenshots(screenshotSources.RequestFor(game, country));
+                RefreshScreenshots(screenshotSources.RequestFor(game, StoreCountry()));
             }), DispatcherPriority.Background);
         }
 
-        private void Reveal(int ticket, int action)
+        private void ResumeDlcPage(DlcReturn resume, Game game, int ticket)
+        {
+            model = resume.Page;
+            pageCaptures = resume.Captures;
+            nextAction = null;
+            nextDlc = null;
+            previousBackLabel = live.BackLabel;
+            live.BackLabel = model.BackLabel;
+            model.Info.RefreshAction();
+            BindPage();
+            entrance = details.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (ticket != opened || !details.IsVisible) return;
+                var scroller = VisualTree.Named<ScrollViewer>(page, DlcName);
+                scroller?.Focus();
+                if (scroller != null) AlignDlcTile(scroller, model.Screenshots, instant: true);
+
+                // WPF applies the queued scroll offsets during layout. Show the page once the tile's in place.
+                entrance = details.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    entrance = null;
+                    if (ticket != opened || !details.IsVisible) return;
+                    RevealBackdrop();
+                    FocusMoved?.Invoke();
+                    WatchTrailerPreview();
+                    NagiLog.Info($"Game page: DLC return restored {game.Name} in {resume.Time.ElapsedMilliseconds} ms");
+                    details.Dispatcher.BeginInvoke(new Action(() => RefreshResumedDlcPage(resume.Page, game, ticket)),
+                        DispatcherPriority.Background);
+                }), DispatcherPriority.Loaded);
+            }), DispatcherPriority.Loaded);
+        }
+
+        private void RefreshResumedDlcPage(GamePageModel shown, Game game, int ticket)
+        {
+            if (ticket != opened || shown != model || !IsOpen) return;
+            RefreshAgeRating();
+            ResumeCounts(shown.Info);
+            RefreshDlcOwnership();
+            LoadDlc(shown, alreadyShown: true);
+            if (!shown.OverviewRead) ReadAddons(shown);
+            if (shown.News.State == NewsState.Loading && ShowsNews(game)) newsTab.Start(game, true);
+
+            var shots = shown.Screenshots;
+            if (shots.IsLoading || shotRequest?.GameId != game.Id || !screenshotSources.IsCurrent(shotRequest))
+                RefreshScreenshots(screenshotSources.RequestFor(game, StoreCountry()));
+            else
+                foreach (var shot in shots.Shots.Where(shot => shot.Picture == null))
+                    LoadShotPicture(shot, StorePage.ShotDecodeWidth, ticket, shotRequest, picture => shot.Picture = picture);
+
+            if (shots.HasTrailer && shots.TrailerPicture == null) LoadTrailerThumbnail(shots, shots.TrailerPath);
+        }
+
+        private string StoreCountry() => StoreCurrencies.For(settings().StoreCountry, StoreCurrencies.WindowsRegion()).Country;
+
+        private void Reveal(int ticket, int action, int? dlcAt = null)
         {
             var profile = motion.Profile;
             var offset = profile.Slide ? EntranceTravel : 0;
@@ -553,13 +647,23 @@ namespace Nagi.Core
                 if (ticket != opened || !details.IsVisible) return;
                 // The prepared artwork is visible from the first frame. Only the foreground needs to move.
                 motion.Reveal(page, y: offset, opacity: opacity, duration: profile.Details);
-                if (VisualTree.Named<FrameworkElement>(details, "NagiCardBackdrop")?.IsVisible == true)
-                    coverScreen?.Invoke(true);
-                details.BeginAnimation(UIElement.OpacityProperty, null);
+                RevealBackdrop();
                 if (offset != 0) follow?.Invoke(profile.Details.TimeSpan);
-                FocusAction(action);
+                if (dlcAt is int tile && model.Tab == GamePageTab.Overview && model.Screenshots.Dlc.HasDlc)
+                {
+                    model.Screenshots.FocusDlc(tile);
+                    FocusDlcTile(instant: true);
+                }
+                else FocusAction(action);
                 WatchTrailerPreview();
             }), DispatcherPriority.Loaded);
+        }
+
+        private void RevealBackdrop()
+        {
+            if (VisualTree.Named<FrameworkElement>(details, "NagiCardBackdrop")?.IsVisible == true)
+                coverScreen?.Invoke(true);
+            details.BeginAnimation(UIElement.OpacityProperty, null);
         }
 
         private async Task<ImageSource> ReadArtwork(string path)
@@ -621,13 +725,16 @@ namespace Nagi.Core
         {
             var tab = model.Tab;
             var action = ActionNames[Math.Min(actionIndex, ActionNames.Length - 1)];
+            var dlcAt = model.Screenshots.Zone == GamePageZone.Dlc ? model.Screenshots.DlcIndex : (int?)null;
             return () =>
             {
                 OpenNextOn(tab, null);
                 nextAction = action;
+                nextDlc = dlcAt;
                 if (playnite.OpenDetails(gameId)) return;
                 OpenNextOn(GamePageTab.Overview, null);
                 nextAction = null;
+                nextDlc = null;
             };
         }
 
@@ -711,6 +818,9 @@ namespace Nagi.Core
             tabBody?.BeginAnimation(UIElement.OpacityProperty, null);
             glide?.Stop();
             glide = null;
+            overviewGlide?.Stop();
+            overviewGlide = null;
+            dlcPictures.Clear();
             captureViewer.Close();
             newsTab.Stop();
             model = null;
@@ -768,16 +878,39 @@ namespace Nagi.Core
             if (tab == GamePageTab.Timeline) ShowTimeline();
             if (tab == GamePageTab.Captures) capturesTab.Show(PageCaptures());
             LoadTrailerThumbnail(model.Screenshots, GameTrailer.PathFor(api, game));
+            BindPage();
+            if (model.IsAbout) LoadDescription(model);
+            ReadAddons(model);
+            LoadDlc(model);
+            Friends?.Apply(info);
+            ResumeCounts(info);
+            NagiLog.Info($"Game page: {game.Name}, {model.InstallText}, from {model.BackLabel}, facts {model.Facts.Count}, about {model.AllFacts.Count}");
+            return true;
+        }
+
+        private void BindPage()
+        {
             page.DataContext = model;
-            // The tab pill sits on the new page's tab once its buttons are laid out, without sliding from the last page.
+            // The tab pill sits on the page's tab once its buttons are laid out.
             details.Dispatcher.BeginInvoke(new Action(() => SlidingPill.In(page, SlidingPill.ChipPillName, motion)?.Follow()),
                 DispatcherPriority.Loaded);
             tabBody = VisualTree.Named<FrameworkElement>(page, TextEntrance.AsideName);
-            if (model.IsAbout) LoadDescription(model);
             if (glide == null && VisualTree.Named<ScrollViewer>(page, AboutScrollName) is ScrollViewer about)
                 glide = new ScrollGlide(about, motion);
-            ReadAddons(model);
-            Friends?.Apply(info);
+            if (overviewGlide == null && VisualTree.Named<ScrollViewer>(page, OverviewName) is ScrollViewer overview)
+            {
+                overviewGlide = new ScrollGlide(overview, motion);
+                if (overview.Content is UIElement rows && rows != overviewRows)
+                {
+                    overviewRows = rows;
+                    // Focus and BringIntoView inside Overview would jump it; only the DLC row's glide moves it.
+                    rows.AddHandler(FrameworkElement.RequestBringIntoViewEvent, new RequestBringIntoViewEventHandler((s, e) => e.Handled = true));
+                }
+            }
+        }
+
+        private void ResumeCounts(HomeGame info)
+        {
             Counts?.Show(PlayerCounts.Page, info);
             if (countRefresh == null)
             {
@@ -787,8 +920,6 @@ namespace Nagi.Core
 
             countRefresh.Stop();
             countRefresh.Start();
-            NagiLog.Info($"Game page: {game.Name}, {model.InstallText}, from {model.BackLabel}, facts {model.Facts.Count}, about {model.AllFacts.Count}");
-            return true;
         }
 
         // A metadata download or an install changes the game while its page is open.
@@ -887,6 +1018,7 @@ namespace Nagi.Core
                 if (shown != model || !IsOpen) return;
                 var card = GameHighlight.For(set?.Trophies, media, history, DateTime.Now);
                 shown.Highlight = card;
+                shown.OverviewRead = true;
                 if (card.Unlock != null) icons.Load(new[] { card.Unlock }, details.Dispatcher);
                 if (card.Preview != null) card.Preview.Picture = await capturePictures.Tile(card.Preview.Capture);
             }
@@ -916,6 +1048,8 @@ namespace Nagi.Core
                     shots.Show(found);
                     if (!hadMedia && shots.HasMedia && model.Tab == GamePageTab.Overview)
                         motion.Reveal(VisualTree.Named<FrameworkElement>(page, MediaRowName), opacity: 0, duration: motion.Profile.Chip);
+                    // The media row arriving above a focused DLC row pushes it down; keep it on screen.
+                    if (!hadMedia && shots.Zone == GamePageZone.Dlc) FocusDlcTile(instant: true);
                     foreach (var shot in found)
                         LoadShotPicture(shot, StorePage.ShotDecodeWidth, openedAs, request, picture =>
                         {
@@ -931,7 +1065,7 @@ namespace Nagi.Core
 
         private void LoadTrailerThumbnail(GamePageShots shots, string path)
         {
-            if (!shots.SetTrailer(path) || path == null) return;
+            if ((!shots.SetTrailer(path) && shots.TrailerPicture != null) || path == null) return;
             capturePictures.ClipTile(path).ContinueWith(task =>
             {
                 if (task.IsFaulted) NagiLog.Error("Game page: trailer thumbnail failed", task.Exception);
@@ -960,16 +1094,20 @@ namespace Nagi.Core
         {
             var shots = model.Screenshots;
             var before = shots.Zone;
-            if (before == GamePageZone.Actions && (input.Action != NagiAction.MoveDown || !shots.HasMedia
-                || VisualTree.Named<ScrollViewer>(details, ShotsName) == null)) return false;
+            var below = shots.HasMedia ? ShotsName : shots.Dlc.HasDlc ? DlcName : null;
+            if (before == GamePageZone.Actions && (input.Action != NagiAction.MoveDown || below == null
+                || VisualTree.Named<ScrollViewer>(details, below) == null)) return false;
             var index = shots.ShotIndex;
-            if (!shots.Handle(input, StepTab, PlayTrailer)) return false;
-            if (before == shots.Zone && index == shots.ShotIndex) return true;
+            var tile = shots.DlcIndex;
+            if (!shots.Handle(input, StepTab, PlayTrailer, OpenDlc)) return false;
+            if (before == shots.Zone && index == shots.ShotIndex && tile == shots.DlcIndex) return true;
             trailerPreview?.Refresh();
+            if (before == GamePageZone.Dlc && shots.Zone != GamePageZone.Dlc) overviewGlide?.GlideTo(0);
 
             if (shots.Zone == GamePageZone.Actions)
                 FocusAction(input.Action == NagiAction.MoveUp ? actionIndex : 0);
             else if (shots.Zone == GamePageZone.Shots) FocusShot();
+            else if (shots.Zone == GamePageZone.Dlc) FocusDlcTile();
             else
             {
                 var shot = shots.FocusedShot;
@@ -1002,6 +1140,152 @@ namespace Nagi.Core
                 if (list?.ItemContainerGenerator.ContainerFromIndex(shots.ShotIndex) is FrameworkElement shot)
                     shot.BringIntoView(new Rect(-10, 0, shot.ActualWidth + 20, shot.ActualHeight));
             }), DispatcherPriority.Loaded);
+        }
+
+        private async void LoadDlc(GamePageModel shown, bool alreadyShown = false)
+        {
+            var game = shown.Info.Game;
+            if (dlc == null || !settings().SteamDlc || !GameDlc.Eligible(game)) return;
+            var country = StoreCountry();
+            if (dlc.TryGetCached(game, country, out var kept, out var fresh))
+            {
+                if (!alreadyShown) ShowDlc(shown, kept, false);
+                if (fresh) return;
+            }
+
+            try
+            {
+                var read = await dlc.For(game, country);
+                if (shown == model && IsOpen && read != kept) ShowDlc(shown, read, true);
+            }
+            catch (Exception e)
+            {
+                NagiLog.Error("Game page: DLC unavailable", e);
+            }
+        }
+
+        private void ShowDlc(GamePageModel shown, DlcRead read, bool arriving)
+        {
+            var shots = shown.Screenshots;
+            var hadDlc = shots.Dlc.HasDlc;
+            var wasInRow = shots.Zone == GamePageZone.Dlc;
+            shots.ShowDlc(read);
+            if (wasInRow && shots.Zone == GamePageZone.Actions)
+            {
+                overviewGlide?.GlideTo(0);
+                FocusAction(0);
+            }
+            if (!shots.Dlc.HasDlc) return;
+            LoadDlcPictures(shots);
+            RefreshDlcOwnership();
+            NagiLog.Info($"Game page: {shown.Info.Name} DLC {shots.Dlc.Tiles.Count} of {read.Total}");
+            if (arriving && !hadDlc && shown.Tab == GamePageTab.Overview)
+                motion.Reveal(VisualTree.Named<FrameworkElement>(page, DlcRowName), opacity: 0, duration: motion.Profile.Chip);
+        }
+
+        internal void RefreshDlcOwnership()
+        {
+            var row = model?.Screenshots.Dlc;
+            if (row == null) return;
+            var tiles = row.Tiles;
+            var revision = dlcOwnership.Revision;
+            foreach (var tile in tiles)
+            {
+                tile.DlcOwned = dlcOwnership.Kept(tile.Game.AppId, out var fresh) == true;
+                if (!fresh) ResolveDlcOwnership(tile, tiles, revision);
+            }
+        }
+
+        private async void ResolveDlcOwnership(StoreTile tile, IReadOnlyList<StoreTile> tiles, int revision)
+        {
+            var owned = await dlcOwnership.Check(tile.Game.AppId);
+            if (revision == dlcOwnership.Revision && model?.Screenshots.Dlc.Tiles == tiles)
+                tile.DlcOwned = owned == true;
+        }
+
+        // Pictures for the tiles on screen and a few past the focused one.
+        private void LoadDlcPictures(GamePageShots shots)
+        {
+            var tiles = shots.Dlc.Tiles;
+            var last = Math.Min(tiles.Count - 1, shots.DlcIndex + DlcPicturesAhead);
+            for (var i = 0; i <= last; i++)
+            {
+                var tile = tiles[i];
+                if (tile.Picture != null || string.IsNullOrEmpty(tile.Game.Picture) || !dlcPictures.Add(tile)) continue;
+                storePictures.Decode(tile.Game.Picture, StoreScreen.TileDecodeWidth).ContinueWith(task =>
+                {
+                    if (task.IsFaulted) NagiLog.Error("Game page: DLC picture failed", task.Exception);
+                    if (task.Status != TaskStatus.RanToCompletion || task.Result == null) return;
+                    details.Dispatcher.BeginInvoke(new Action(() => tile.Picture = task.Result));
+                }, TaskScheduler.Default);
+            }
+        }
+
+        private void FocusDlcTile(bool instant = false)
+        {
+            var shots = model.Screenshots;
+            var scroller = VisualTree.Named<ScrollViewer>(details, DlcName);
+            scroller?.Focus();
+            FocusMoved?.Invoke();
+            LoadDlcPictures(shots);
+            if (scroller == null) return;
+            details.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (model?.Screenshots != shots || shots.Zone != GamePageZone.Dlc) return;
+                AlignDlcTile(scroller, shots, instant);
+            }), DispatcherPriority.Loaded);
+        }
+
+        private void AlignDlcTile(ScrollViewer scroller, GamePageShots shots, bool instant)
+        {
+            var list = VisualTree.Descendants(scroller).OfType<ItemsControl>().FirstOrDefault(c => c.ItemsSource == shots.Dlc.Tiles);
+            if (list?.ItemContainerGenerator.ContainerFromIndex(shots.DlcIndex) is FrameworkElement tile)
+                tile.BringIntoView(new Rect(-10, 0, tile.ActualWidth + 20, tile.ActualHeight));
+            ShowDlcRow(instant);
+        }
+
+        // Overview glides up until the DLC row's bottom is on screen.
+        private void ShowDlcRow(bool instant)
+        {
+            var overview = VisualTree.Named<ScrollViewer>(page, OverviewName);
+            var row = VisualTree.Named<FrameworkElement>(page, DlcRowName);
+            if (overview == null || row == null || overviewGlide == null || !VisualTree.IsInside(overview, row)) return;
+            var bottom = row.TransformToAncestor(overview).Transform(new Point(0, row.ActualHeight)).Y + overview.VerticalOffset;
+            var target = bottom + DlcRowRoom - overview.ViewportHeight;
+            if (instant) overviewGlide.JumpTo(target);
+            else overviewGlide.GlideTo(target);
+        }
+
+        private void OpenDlc(StoreTile tile)
+        {
+            if (tile == null || model == null || DlcStorePageRequested == null) return;
+            var name = model.Info.Name;
+            var resume = new DlcReturn { Page = model, Modified = model.Info.Game.Modified, Captures = pageCaptures };
+            var reopen = RememberForReopen(model.Info.Game.Id);
+            NagiLog.Info($"Game page: DLC {tile.Game.AppId} of {name}");
+            CloseImmediately();
+            DlcStorePageRequested(new StoreOrigin(name, () =>
+            {
+                resume.Time.Start();
+                nextDlcReturn = resume;
+                reopen();
+                if (!playnite.DetailsOpen) nextDlcReturn = null;
+            }, isDlc: true), new StoreTile(tile.Game.Copy(), false) { Picture = tile.Picture });
+        }
+
+        private void OnDlcClicked(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton != MouseButton.Left || model?.Tab != GamePageTab.Overview || !InFront || MediaOpen || newsTab.ReaderOpen
+                || !(e.OriginalSource is FrameworkElement element) || !(element.DataContext is StoreTile tile)) return;
+            var tiles = model.Screenshots.Dlc.Tiles;
+            for (var at = 0; at < tiles.Count; at++)
+            {
+                if (tiles[at] != tile) continue;
+                e.Handled = true;
+                model.Screenshots.FocusDlc(at);
+                OpenDlc(tile);
+                return;
+            }
         }
 
         private void ShowLargeTrophy(string changed)
@@ -1080,6 +1364,7 @@ namespace Nagi.Core
             else capturesTab.TabLeft();
             if (tab != GamePageTab.News) newsTab.TabLeft();
             glide?.Reset();
+            overviewGlide?.Reset();
             motion.SlideTab(tabBody, direction, follow);
             if (wasInShots) FocusAction(0);
             else FocusMoved?.Invoke();
@@ -1199,12 +1484,14 @@ namespace Nagi.Core
             scroller.BeginAnimation(OffsetProperty, motion.Paced(new DoubleAnimation(from, target, motion.Profile.Move) { EasingFunction = motion.MoveEase }));
         }
 
-        public void Reset()
+        public void JumpTo(double offset)
         {
             Stop();
-            target = 0;
-            scroller.ScrollToVerticalOffset(0);
+            target = Math.Max(0, Math.Min(scroller.ScrollableHeight, offset));
+            scroller.ScrollToVerticalOffset(target);
         }
+
+        public void Reset() => JumpTo(0);
 
         public void Stop() => scroller.BeginAnimation(OffsetProperty, null);
     }
