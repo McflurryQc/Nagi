@@ -146,6 +146,8 @@ namespace Nagi.Core
         private ScrollGlide glide;
         private ScrollGlide readerGlide;
         private OverlayMotion readerMotion;
+        private NewsRead displayed;
+        private NewsRead deferred;
         private int focus;
         private int build;
         private int reading;
@@ -190,28 +192,45 @@ namespace Nagi.Core
         // A new page: its news is asked for at once, for the Latest news card, when the game may have any.
         public void Start(Game game, bool shown)
         {
-            var mine = ++build;
+            build++;
             focus = 0;
+            displayed = null;
+            deferred = null;
             CloseReader(instant: true);
             Model.InList = false;
             Model.Items.Clear();
             Model.State = NewsState.Loading;
             Glide?.Reset();
-            if (!shown || game == null) return;
-            news.For(game).ContinueWith(t =>
+            if (shown && game != null) Refresh(game);
+        }
+
+        public async void Refresh(Game game)
+        {
+            var mine = ++build;
+            Task Publish(NewsRead read) => dispatcher.InvokeAsync(() => Show(mine, read)).Task;
+            try
             {
-                if (t.IsFaulted) NagiLog.Error("Steam news: reading failed", t.Exception);
-                var read = t.Status == TaskStatus.RanToCompletion ? t.Result : new NewsRead(NewsState.Empty);
-                dispatcher?.BeginInvoke(new Action(() =>
-                {
-                    if (mine == build) Fill(read);
-                }));
-            }, TaskScheduler.Default);
+                var read = await news.For(game, Publish);
+                await Publish(read);
+            }
+            catch (Exception e)
+            {
+                NagiLog.Error("Steam news: reading failed", e);
+                if (displayed == null) Show(mine, new NewsRead(NewsState.Empty));
+            }
+        }
+
+        private void Show(int mine, NewsRead read)
+        {
+            if (mine != build || displayed == read) return;
+            if (Model.InList || Reader.IsOpen) deferred = read;
+            else Fill(read);
         }
 
         public void Stop()
         {
             build++;
+            deferred = null;
             CloseReader(instant: true);
             Model.InList = false;
         }
@@ -221,6 +240,7 @@ namespace Nagi.Core
             if (!Model.InList) return;
             Model.InList = false;
             ShowFocus();
+            if (deferred != null) Fill(deferred);
         }
 
         public bool Handle(NagiInput input)
@@ -292,6 +312,9 @@ namespace Nagi.Core
 
         private void Fill(NewsRead read)
         {
+            displayed = read;
+            deferred = null;
+            focus = 0;
             var today = DateTime.Now;
             Model.Items.Clear();
             foreach (var post in read.Posts) Model.Items.Add(new NewsItem(post, today));
@@ -315,8 +338,7 @@ namespace Nagi.Core
 
         private void Leave()
         {
-            Model.InList = false;
-            ShowFocus();
+            TabLeft();
             Glide?.GlideTo(0);
             LeftList?.Invoke();
         }

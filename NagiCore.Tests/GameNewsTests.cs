@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Nagi.Core;
@@ -45,10 +46,18 @@ namespace Nagi.Core.Tests
         [InlineData("not json")]
         [InlineData("{}")]
         [InlineData(@"{""appnews"":{""newsitems"":""nope""}}")]
-        public void AnUnexpectedAnswerHasNoPosts(string json)
+        [InlineData(@"{""appnews"":{""newsitems"":[null]}}")]
+        [InlineData(@"{""appnews"":{""newsitems"":[{""feedname"":""steam_community_announcements"",""title"":""Post"",""date"":999999999999}]}}")]
+        public void AnUnusableAnswerIsNotAnEmptyFeed(string json)
         {
-            Assert.Empty(NewsClient.Parse(json));
+            Assert.Null(NewsClient.Parse(json));
         }
+
+        [Theory]
+        [InlineData(@"{""appnews"":{""newsitems"":[]}}")]
+        [InlineData(@"{""appnews"":{""newsitems"":[{""feedname"":""pcgamer""}]}}")]
+        public void AFeedWithoutOfficialPostsCanBeSavedAsEmpty(string json) =>
+            Assert.Empty(NewsClient.Parse(json));
 
         [Fact]
         public void MarkupBecomesHeadingsParagraphsItemsAndPictures()
@@ -160,60 +169,147 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void NewsIsKeptFor30Minutes()
+        public async Task NewsIsKeptAcrossRestartsUntilExactlyTwentyFourHours()
         {
-            var clock = new DateTime(2026, 12, 21, 12, 0, 0);
-            var cache = new NewsCache(() => clock);
-            var asked = 0;
-            var news = new GameNews(id => { asked++; return Task.FromResult<IReadOnlyList<NewsPost>>(new[] { Post(clock) }); },
-                name => Task.FromResult<int?>(null), () => true, cache);
+            var folder = Path.Combine(Path.GetTempPath(), "nagi-news-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var clock = new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc);
+                var asked = 0;
+                var online = true;
+                GameNews NewSession() => new GameNews(id =>
+                {
+                    asked++;
+                    return Task.FromResult<IReadOnlyList<NewsPost>>(asked == 1
+                        ? new[] { Post(clock) } : Array.Empty<NewsPost>());
+                }, _ => throw new InvalidOperationException("The saved name match should be used"), () => online,
+                    folder, remembered: name => name == "Game" ? 10 : (int?)null, utcNow: () => clock);
 
-            Assert.Equal(NewsState.Posts, news.For(10, false, "Game").Result.State);
-            clock = clock.AddMinutes(29);
-            news.For(10, false, "Game").Wait();
-            Assert.Equal(1, asked);
-            clock = clock.AddMinutes(2);
-            news.For(10, false, "Game").Wait();
+                Assert.Equal(NewsState.Posts, (await NewSession().For(10, false, "Game")).State);
+                clock = clock.AddHours(24).AddMilliseconds(-1);
+                Assert.Equal(NewsState.Posts, (await NewSession().For(10, false, "Game")).State);
+                Assert.Equal(1, asked);
+
+                clock = clock.AddMilliseconds(1);
+                online = false;
+                var reopened = NewSession();
+                Assert.Equal(NewsState.Posts, (await reopened.For(10, false, "Game")).State);
+                Assert.Equal(NewsState.Posts, (await reopened.For(null, true, "Game")).State);
+                Assert.Equal(NewsState.Offline, (await reopened.For(20, false, "Other game")).State);
+                Assert.Equal(1, asked);
+
+                online = true;
+                Assert.Equal(NewsState.Empty, (await reopened.For(10, false, "Game")).State);
+                Assert.Equal(NewsState.Empty, (await NewSession().For(10, false, "Game")).State);
+                Assert.Equal(2, asked);
+            }
+            finally
+            {
+                if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+            }
+        }
+
+        [Fact]
+        public async Task TwoOpensUseSavedPostsWhileSharingARefresh()
+        {
+            var clock = new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc);
+            var savedPost = Post(clock);
+            var updatedPost = Post(clock.AddDays(1));
+            var reply = new TaskCompletionSource<IReadOnlyList<NewsPost>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var firstSaved = new TaskCompletionSource<NewsRead>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var secondSaved = new TaskCompletionSource<NewsRead>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var asked = 0;
+            var news = new GameNews(_ =>
+            {
+                if (System.Threading.Interlocked.Increment(ref asked) == 1)
+                    return Task.FromResult<IReadOnlyList<NewsPost>>(new[] { savedPost });
+                started.TrySetResult(true);
+                return reply.Task;
+            }, _ => Task.FromResult<int?>(null), () => true, utcNow: () => clock);
+
+            await news.For(10, false, "Game");
+            clock = clock.AddHours(24);
+            var first = news.For(10, false, "Game", read =>
+            {
+                firstSaved.SetResult(read);
+                return Task.CompletedTask;
+            });
+            await started.Task;
+            var second = news.For(10, false, "Game", read =>
+            {
+                secondSaved.SetResult(read);
+                return Task.CompletedTask;
+            });
+
+            Assert.Same(savedPost, Assert.Single((await firstSaved.Task).Posts));
+            Assert.Same(savedPost, Assert.Single((await secondSaved.Task).Posts));
+            Assert.False(first.IsCompleted);
+            Assert.False(second.IsCompleted);
+            reply.SetResult(new[] { updatedPost });
+            Assert.Same(updatedPost, Assert.Single((await first).Posts));
+            Assert.Same(await first, await second);
             Assert.Equal(2, asked);
         }
 
         [Fact]
-        public void NoRequestWithoutAnAppIdOrWhileOffline()
+        public async Task FailedRefreshKeepsTheSavedAnswerAndCanRetry()
+        {
+            var clock = new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc);
+            var asked = 0;
+            var original = Post(clock);
+            var newer = Post(clock.AddDays(1));
+            var news = new GameNews(_ =>
+            {
+                asked++;
+                IReadOnlyList<NewsPost> posts = asked == 2 ? null : new[] { asked == 1 ? original : newer };
+                return Task.FromResult(posts);
+            }, _ => Task.FromResult<int?>(null), () => true, utcNow: () => clock);
+
+            var saved = await news.For(10, false, "Game");
+            clock = clock.AddHours(24);
+            Assert.Same(saved, await news.For(10, false, "Game"));
+            Assert.Same(newer, Assert.Single((await news.For(10, false, "Game")).Posts));
+            Assert.Equal(3, asked);
+        }
+
+        [Fact]
+        public async Task NoRequestWithoutAnAppIdOrWhileOffline()
         {
             var asked = 0;
             var searched = 0;
             Func<int, Task<IReadOnlyList<NewsPost>>> fetch = id => { asked++; return Task.FromResult<IReadOnlyList<NewsPost>>(new NewsPost[0]); };
 
             var console = new GameNews(fetch, name => { searched++; return Task.FromResult<int?>(1); }, () => true);
-            Assert.Equal(NewsState.Empty, console.For(null, false, "Zelda").Result.State);
+            Assert.Equal(NewsState.Empty, (await console.For(null, false, "Zelda")).State);
 
             var offline = new GameNews(fetch, name => { searched++; return Task.FromResult<int?>(1); }, () => false);
-            Assert.Equal(NewsState.Offline, offline.For(10, false, "Game").Result.State);
-            Assert.Equal(NewsState.Offline, offline.For(null, true, "Game").Result.State);
+            Assert.Equal(NewsState.Offline, (await offline.For(10, false, "Game")).State);
+            Assert.Equal(NewsState.Offline, (await offline.For(null, true, "Game")).State);
 
             Assert.Equal(0, asked);
             Assert.Equal(0, searched);
         }
 
         [Fact]
-        public void AGameFoundByNameGetsItsNews()
+        public async Task AGameFoundByNameGetsItsNews()
         {
             int? fetched = null;
             var news = new GameNews(id => { fetched = id; return Task.FromResult<IReadOnlyList<NewsPost>>(new NewsPost[0]); },
                 name => Task.FromResult<int?>(1172470), () => true);
 
-            Assert.Equal(NewsState.Empty, news.For(null, true, "Apex Legends").Result.State);
+            Assert.Equal(NewsState.Empty, (await news.For(null, true, "Apex Legends")).State);
             Assert.Equal(1172470, fetched);
         }
 
         [Fact]
-        public void AFailedRequestShowsNoNewsAndIsAskedAgain()
+        public async Task AFailedRequestShowsNoNewsAndIsAskedAgain()
         {
             var asked = 0;
             var news = new GameNews(id => { asked++; return Task.FromResult<IReadOnlyList<NewsPost>>(null); }, name => Task.FromResult<int?>(null), () => true);
 
-            Assert.Equal(NewsState.Empty, news.For(10, false, "Game").Result.State);
-            news.For(10, false, "Game").Wait();
+            Assert.Equal(NewsState.Empty, (await news.For(10, false, "Game")).State);
+            await news.For(10, false, "Game");
             Assert.Equal(2, asked);
         }
 
