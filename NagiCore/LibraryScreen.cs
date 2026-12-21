@@ -210,6 +210,7 @@ namespace Nagi.Core
         internal Action<Game> ArtworkSelected { get; set; }
         private FilterChip quickPresetChip;
         private TabSource tabSource;
+        private SectionLabels presetLabels;
         private Guid shownId;
         private Guid wantedId;
         private int textVersion;
@@ -271,6 +272,7 @@ namespace Nagi.Core
             list.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnFocused), true);
             api.Database.Games.ItemCollectionChanged += (s, e) => QueueRecount();
             api.Database.Games.ItemUpdated += (s, e) => QueueRecount();
+            presetLabels = settings().ShownPresetLabels;
             BuildChips(settings().TabSource);
             var active = api.MainView.GetActiveFilterPreset();
             var savedPreset = active == Guid.Empty ? null : api.Database.FilterPresets.Get(active);
@@ -499,6 +501,8 @@ namespace Nagi.Core
         public void Apply(NagiSettings current)
         {
             if (list == null || chips == null) return;
+            presetLabels = current.ShownPresetLabels;
+            foreach (var chip in chips) chip.Labels = presetLabels;
             if (current.TabSource != tabSource)
             {
                 var key = currentChip?.Key;
@@ -527,7 +531,14 @@ namespace Nagi.Core
         {
             tabSource = source;
             chips = LibraryFilters.BuildTabs(api, source, home: false).Select(t => LibraryFilters.Chip(t, chip => Pick(chip))).ToList();
+            foreach (var chip in chips.Where(c => c.Preset.Id != Guid.Empty)) ShowPresetIcon(chip);
             model.Chips.Clear();
+        }
+
+        private void ShowPresetIcon(FilterChip chip)
+        {
+            chip.ShowIcon(LibraryFilters.IconKey(api, chip.Preset), key => host.TryFindResource(key) as Geometry);
+            chip.Labels = presetLabels;
         }
 
         private FilterChip ChipForPreset(FilterPreset preset)
@@ -538,6 +549,7 @@ namespace Nagi.Core
 
             RemoveQuickPresetChip();
             quickPresetChip = LibraryFilters.Chip(new GameTab(preset.Id.ToString(), preset.Name, preset), Pick);
+            ShowPresetIcon(quickPresetChip);
             quickPresetChip.Count = Count(quickPresetChip);
             chips.Add(quickPresetChip);
             return quickPresetChip;

@@ -570,6 +570,8 @@
     <sys:String x:Key="NagiCoreTextPopularUpcoming">À venir populaires</sys:String>
     <sys:String x:Key="NagiCoreTextPortugal">Portugal</sys:String>
     <sys:String x:Key="NagiCoreTextPositive">Positives</sys:String>
+    <sys:String x:Key="NagiCoreTextPresetLabels">Libellés des préréglages</sys:String>
+    <sys:String x:Key="NagiCoreTextPresetLabelsDescription">Affichez les préréglages de Playnite en texte, en texte avec l’icône de leur plateforme ou en icône seulement. Un préréglage sans plateforme connue garde son nom.</sys:String>
     <sys:String x:Key="NagiCoreTextPreviewUnavailable">Aperçu indisponible</sys:String>
     <sys:String x:Key="NagiCoreTextPreviousPage">Page précédente</sys:String>
     <sys:String x:Key="NagiCoreTextPricesFromCheapShark">Prix selon CheapShark</sys:String>

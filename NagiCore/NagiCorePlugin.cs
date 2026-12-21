@@ -352,7 +352,7 @@ namespace Nagi.Core
                     shell.ReconcileSectionVisibility();
                     var effective = streams.Effective(Settings.Current);
                     effectiveCoverSize = effective.CoverSize;
-                    home.ApplyTabs(Settings.Current.TabSource);
+                    home.ApplyTabs(Settings.Current);
                     home.ShowTimes(Settings.Current.HltbTimes);
                     home.RefreshAgeRating();
                     page.RefreshAgeRating();

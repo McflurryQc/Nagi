@@ -391,16 +391,93 @@ namespace Nagi.Core.Tests
                 {
                     window.Show();
                     var tint = Assert.IsType<Border>(button.Template.FindName("NagiChipTint", button));
-                    var name = Assert.IsType<TextBlock>(button.Template.FindName(SlidingPill.ChipLabelName, button));
-                    var accent = Assert.IsType<TextBlock>(button.Template.FindName(SlidingPill.ChipLabelOnName, button));
+                    var name = Assert.IsType<DockPanel>(button.Template.FindName(SlidingPill.ChipLabelName, button));
+                    var accent = Assert.IsType<DockPanel>(button.Template.FindName(SlidingPill.ChipLabelOnName, button));
                     Assert.Equal(1, name.Opacity);
                     Assert.Equal(0, accent.Opacity);
+                    Assert.False(((FrameworkElement)button.Template.FindName("ChipIcon", button)).IsVisible);
 
                     model.IsCurrent = true;
                     Assert.Equal(0, name.Opacity);
                     Assert.Equal(1, accent.Opacity);
                     Assert.Equal(tintOpacity, tint.Opacity, 3);
                     Assert.Equal(tintShown, tint.IsVisible);
+                }
+                finally { window.Close(); }
+                return Task.CompletedTask;
+            });
+        }
+
+        [Theory]
+        [InlineData(SectionLabels.Text, null, false, "Steam", true)]
+        [InlineData(SectionLabels.TextAndIcon, null, true, "Steam", true)]
+        [InlineData(SectionLabels.TextAndIcon, 120, true, "Steam · 120", true)]
+        [InlineData(SectionLabels.Icon, 120, true, "120", true)]
+        [InlineData(SectionLabels.Icon, null, true, null, false)]
+        public void PresetChipsShowTheirIconAsPresetLabelsSay(SectionLabels labels, int? count, bool iconShown, string text, bool textShown)
+        {
+            var chip = IconChip("Steam");
+            chip.Labels = labels;
+            chip.Count = count;
+            ShowChip(chip, double.PositiveInfinity, button =>
+            {
+                foreach (var suffix in new[] { "", "On" })
+                {
+                    var icon = (FrameworkElement)button.Template.FindName("ChipIcon" + suffix, button);
+                    var label = Assert.IsType<TextBlock>(button.Template.FindName("ChipText" + suffix, button));
+                    Assert.Equal(iconShown, icon.Visibility == Visibility.Visible);
+                    Assert.Equal(textShown, label.Visibility == Visibility.Visible);
+                    if (textShown) Assert.Equal(text, label.Text);
+                }
+                var logo = (System.Windows.Shapes.Path)button.Template.FindName("ChipLogo", button);
+                Assert.Same(chip.Icon, logo.Data);
+            });
+        }
+
+        [Fact]
+        public void ALongPresetNameStillTrimsBesideItsIcon()
+        {
+            var chip = IconChip("Steam games I keep meaning to finish one of these days, honestly");
+            chip.Labels = SectionLabels.TextAndIcon;
+            ShowChip(chip, 320, button =>
+            {
+                var label = (TextBlock)button.Template.FindName("ChipText", button);
+                // 320 less the chip's 20 px padding each side and the 20 px icon with its 8 px gap.
+                Assert.True(label.ActualWidth <= 320 - 40 - 28, $"name is {label.ActualWidth} px wide");
+            });
+        }
+
+        private static FilterChip IconChip(string name)
+        {
+            var chip = LibraryFilters.Chip(new GameTab("1", name, new Playnite.SDK.Models.FilterPreset { Id = Guid.NewGuid(), Name = name }), _ => { });
+            chip.ShowIcon("NagiPlatformSteam", _ => Geometry.Parse("M0,0 L10,0 L10,10 Z"));
+            return chip;
+        }
+
+        private static void ShowChip(FilterChip chip, double maxWidth, Action<Button> check)
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                const string styleKey = "NagiFilterChipStyle";
+                var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
+                    main.Elements().Single(e => (string)e.Attribute(x + "Key") == styleKey));
+                var resources = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
+                var button = new Button
+                {
+                    DataContext = chip, Style = (Style)resources[styleKey], Content = chip.Text, MaxWidth = maxWidth,
+                    HorizontalAlignment = HorizontalAlignment.Left
+                };
+                var window = new Window
+                {
+                    Content = button, Width = 800, Height = 100, ShowActivated = false, ShowInTaskbar = false,
+                    WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
+                };
+                try
+                {
+                    window.Show();
+                    check(button);
                 }
                 finally { window.Close(); }
                 return Task.CompletedTask;

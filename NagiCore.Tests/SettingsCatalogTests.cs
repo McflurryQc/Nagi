@@ -42,6 +42,38 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void PresetLabelsFollowTabsOnlyWithPlaynitesPresetsAndResetToTextOnly()
+        {
+            var settings = new NagiSettings();
+            var home = SettingsCatalog.Build(new Palette[0], current: () => settings).Single(g => g.Name == "Home");
+            home.RefreshVisibility();
+            Assert.Equal(new[] { "Tabs", "Default shelf", "Square tiles" }, home.Rows.Select(r => r.Label));
+
+            settings.TabSource = TabSource.Playnite;
+            home.RefreshVisibility();
+            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles" }, home.Rows.Select(r => r.Label));
+
+            var row = home.Rows[1];
+            Assert.Equal(SectionLabels.Text, row.DefaultValue);
+            row.Refresh(settings);
+            Assert.Equal("Text only", row.ValueText);
+            row.Write(settings, row.Stepped(1));
+            row.Refresh(settings);
+            row.Write(settings, row.Stepped(1));
+            row.Refresh(settings);
+            Assert.Equal(SectionLabels.Icon, settings.PresetLabels);
+            Assert.Equal("Icon only", row.ValueText);
+
+            settings.TabSource = TabSource.Nagi;
+            home.RefreshVisibility();
+            Assert.DoesNotContain(home.Rows, r => r.Label == "Preset labels");
+            Assert.Equal(SectionLabels.Icon, settings.PresetLabels);
+
+            row.Write(settings, row.DefaultValue);
+            Assert.Equal(SectionLabels.Text, settings.PresetLabels);
+        }
+
+        [Fact]
         public void TopBarSwitchesAreIndependentAndResetToOn()
         {
             var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows.Skip(1).ToList();

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Windows.Media;
 using Nagi.Core;
 using Playnite.SDK.Models;
 using Xunit;
@@ -238,6 +239,50 @@ namespace Nagi.Core.Tests
             LibraryFilters.UpdateVisible(chips, visible, chips[3], c => c.Count);
             Assert.Equal(new[] { "All", "Favorites", "Unplayed" }, visible.Select(c => c.Label));
         }
+
+        [Fact]
+        public void APresetChipWithoutAnIconKeepsItsName()
+        {
+            var chip = LibraryFilters.Chip(new GameTab("1", "Backlog", Preset("Backlog")), c => { });
+            chip.ShowIcon(null, key => Geometry.Empty);
+
+            chip.Labels = SectionLabels.Icon;
+
+            Assert.Null(chip.Icon);
+            Assert.Equal(SectionLabels.Text, chip.Labels);
+        }
+
+        [Fact]
+        public void APresetChipWithAnIconFollowsPresetLabelsAndShowsItsCount()
+        {
+            var chip = LibraryFilters.Chip(new GameTab("1", "Steam", Preset("Steam")), c => { });
+            chip.ShowIcon("NagiPlatformSteam", key => Geometry.Empty);
+            Assert.False(chip.IconIsOutline);
+            Assert.Null(chip.CountText);
+
+            chip.Labels = SectionLabels.Icon;
+            chip.Count = 120;
+
+            Assert.Same(Geometry.Empty, chip.Icon);
+            Assert.Equal(SectionLabels.Icon, chip.Labels);
+            Assert.Equal("120", chip.CountText);
+            Assert.Equal("Steam · 120", chip.Text);
+        }
+
+        [Fact]
+        public void ThePcIconIsDrawnAsAnOutline()
+        {
+            var chip = LibraryFilters.Chip(new GameTab("1", "PC", Preset("PC")), c => { });
+            chip.ShowIcon(PlatformBadge.PcIcon, key => Geometry.Empty);
+            Assert.True(chip.IconIsOutline);
+        }
+
+        [Theory]
+        [InlineData(TabSource.Playnite, SectionLabels.Icon, SectionLabels.Icon)]
+        [InlineData(TabSource.Playnite, SectionLabels.TextAndIcon, SectionLabels.TextAndIcon)]
+        [InlineData(TabSource.Nagi, SectionLabels.Icon, SectionLabels.Text)]
+        public void PresetLabelsOnlyCountWithPlaynitesPresets(TabSource source, SectionLabels chosen, SectionLabels shown) =>
+            Assert.Equal(shown, new NagiSettings { TabSource = source, PresetLabels = chosen }.ShownPresetLabels);
 
         private static IEnumerable<FilterChip> BuiltInChips(Action<FilterChip> pick) =>
             LibraryFilters.BuildTabs(TabSource.Nagi, false, Enumerable.Empty<FilterPreset>(), NoWords)

@@ -461,9 +461,11 @@ namespace Nagi.Core.Tests
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
             File.WriteAllText(FilePath, "{\"DefaultShelf\":\"NeverPlayed\"}");
             var current = NewStore().Current;
-            var home = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Home");
+            var home = SettingsCatalog.Build(new Palette[0], current: () => current).Single(g => g.Name == "Home");
+            home.RefreshVisibility();
 
             Assert.Equal(TabSource.Nagi, current.TabSource);
+            Assert.Equal(SectionLabels.Text, current.PresetLabels);
             Assert.Equal("NeverPlayed", current.DefaultShelf);
             Assert.Equal(new[] { "Tabs", "Default shelf", "Square tiles" }, home.Rows.Select(r => r.Label));
             home.Rows[0].Refresh(current);
@@ -505,6 +507,7 @@ namespace Nagi.Core.Tests
                 s.PerformanceMode = true;
                 s.Clock = false;
                 s.TabSource = TabSource.Playnite;
+                s.PresetLabels = SectionLabels.Icon;
                 s.DefaultShelf = "Installed";
                 s.CoverSize = CoverSize.Large;
                 s.DefaultSort = LibrarySort.HowLongToBeat;
@@ -525,6 +528,7 @@ namespace Nagi.Core.Tests
             Assert.True(restarted.PerformanceMode);
             Assert.False(restarted.Clock);
             Assert.Equal(TabSource.Playnite, restarted.TabSource);
+            Assert.Equal(SectionLabels.Icon, restarted.PresetLabels);
             Assert.Equal("Installed", restarted.DefaultShelf);
             Assert.Equal(CoverSize.Large, restarted.CoverSize);
             Assert.Equal(LibrarySort.HowLongToBeat, restarted.DefaultSort);
