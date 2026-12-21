@@ -29,6 +29,7 @@ namespace Nagi.Core
     public sealed class SectionItem : Observable, ICurrentItem
     {
         private bool isCurrent;
+        private SectionLabels labels;
 
         public SectionItem(NagiScreen screen, string label, Action<NagiScreen> pick)
         {
@@ -39,7 +40,17 @@ namespace Nagi.Core
 
         public NagiScreen Screen { get; }
 
+        // Names the section's icon for the theme.
+        public string Kind => Screen.ToString();
+
         public string Label { get; }
+
+        // The Section labels setting: text, text and icon, or icon only.
+        public SectionLabels Labels
+        {
+            get => labels;
+            set => Set(ref labels, value);
+        }
 
         public ICommand Pick { get; }
 
@@ -149,6 +160,7 @@ namespace Nagi.Core
                 ResourceWriter.Set(resources, "NagiSections", sections.Where(section => IsVisible(section.Screen)).ToArray());
             }
 
+            foreach (var section in sections) section.Labels = settings.SectionLabels;
             PublishFriendsVisibility();
             clockOn = settings.Clock;
             live.ClockVisibility = clockOn ? Visibility.Visible : Visibility.Collapsed;

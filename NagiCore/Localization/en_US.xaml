@@ -802,6 +802,11 @@
     <sys:String x:Key="NagiCoreTextToday2">today</sys:String>
     <sys:String x:Key="NagiCoreTextTokenAdded0">Token added ({0})</sys:String>
     <sys:String x:Key="NagiCoreTextTopBar">Top bar</sys:String>
+    <sys:String x:Key="NagiCoreTextSectionLabels">Section labels</sys:String>
+    <sys:String x:Key="NagiCoreTextSectionLabelsDescription">Show each section in the top bar as text, text and an icon, or an icon only.</sys:String>
+    <sys:String x:Key="NagiCoreTextTextOnly">Text only</sys:String>
+    <sys:String x:Key="NagiCoreTextTextAndIcon">Text and icon</sys:String>
+    <sys:String x:Key="NagiCoreTextIconOnly">Icon only</sys:String>
     <sys:String x:Key="NagiCoreTextTopNew">Top &amp; new</sys:String>
     <sys:String x:Key="NagiCoreTextTopRated">Top rated</sys:String>
     <sys:String x:Key="NagiCoreTextTopSellers">Top sellers</sys:String>

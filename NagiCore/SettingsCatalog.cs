@@ -448,6 +448,8 @@ namespace Nagi.Core
                         s => s.IdleScreenStyle, (s, v) => s.IdleScreenStyle = v,
                         Options<IdleStyle>("NagiCoreTextIdleGameArtwork", "NagiCoreTextIdleThemeWallpaper"))),
                 new SettingsGroup("NagiCoreTextTopBar",
+                    SettingRow.Choice("NagiCoreTextSectionLabels", "NagiCoreTextSectionLabelsDescription", s => s.SectionLabels, (s, v) => s.SectionLabels = v,
+                        Options<SectionLabels>("NagiCoreTextTextOnly", "NagiCoreTextTextAndIcon", "NagiCoreTextIconOnly")),
                     SettingRow.Switch("NagiCoreTextShowFriendsSection", "NagiCoreTextShowFriendsSectionDescription",
                         s => s.ShowFriendsSection, (s, v) => s.ShowFriendsSection = v),
                     SettingRow.Switch("NagiCoreTextShowAchievementsSection", "NagiCoreTextShowAchievementsSectionDescription",
