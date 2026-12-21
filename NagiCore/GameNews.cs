@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -78,7 +79,15 @@ namespace Nagi.Core
             {
                 var json = await http.GetStringAsync(
                     $"https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid={appId}&count={Count}&maxlength=0&feeds={Feed}&format=json").ConfigureAwait(false);
-                return Parse(json, await Header(appId).ConfigureAwait(false));
+                var posts = Parse(json);
+                if (posts == null)
+                {
+                    NagiLog.Info("Steam news: unusable answer for " + appId);
+                    return null;
+                }
+                if (posts.Count == 0) return posts;
+                var header = await Header(appId).ConfigureAwait(false);
+                return header == null ? posts : WithHeader(posts, header);
             }
             catch (Exception e)
             {
@@ -107,18 +116,23 @@ namespace Nagi.Core
         {
             Dictionary<string, object> root;
             try { root = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.DeserializeObject(json) as Dictionary<string, object>; }
-            catch (ArgumentException) { return new NewsPost[0]; }
+            catch (Exception e) when (e is ArgumentException || e is InvalidOperationException) { return null; }
             if (root == null || !(root.TryGetValue("appnews", out var a) && a is Dictionary<string, object> news)
-                || !(news.TryGetValue("newsitems", out var i) && i is object[] items)) return new NewsPost[0];
+                || !(news.TryGetValue("newsitems", out var i) && i is object[] items)) return null;
 
             var posts = new List<NewsPost>();
-            foreach (var item in items.OfType<Dictionary<string, object>>())
+            foreach (var entry in items)
             {
+                if (!(entry is Dictionary<string, object> item) || string.IsNullOrEmpty(Text(item, "feedname"))) return null;
                 if (Text(item, "feedname") != Feed) continue;
                 var title = WebUtility.HtmlDecode(Text(item, "title") ?? "").Trim();
                 var url = Text(item, "url");
-                if (title.Length == 0 || !item.TryGetValue("date", out var seconds)) continue;
-                var date = DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(seconds)).LocalDateTime;
+                if (title.Length == 0 || !item.TryGetValue("date", out var rawDate)
+                    || !long.TryParse(Convert.ToString(rawDate, CultureInfo.InvariantCulture), NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds))
+                    return null;
+                DateTime date;
+                try { date = DateTimeOffset.FromUnixTimeSeconds(seconds).LocalDateTime; }
+                catch (ArgumentOutOfRangeException) { return null; }
                 var tags = item.TryGetValue("tags", out var t) && t is object[] list ? list.OfType<string>() : Enumerable.Empty<string>();
                 var kind = tags.Contains("patchnotes", StringComparer.OrdinalIgnoreCase) ? NewsKind.PatchNotes : NewsKind.News;
                 var blocks = NewsText.Blocks(Text(item, "contents") ?? "");
@@ -128,6 +142,10 @@ namespace Nagi.Core
 
             return posts.OrderByDescending(p => p.Date).Take(Count).ToList();
         }
+
+        private static IReadOnlyList<NewsPost> WithHeader(IReadOnlyList<NewsPost> posts, string header) =>
+            posts.Select(post => new NewsPost(post.Id, post.Title, post.Url, post.Date, post.Kind, post.Blocks,
+                post.PictureUrl ?? header, post.Summary, header)).ToList();
 
         private static string Text(Dictionary<string, object> item, string key) => item.TryGetValue(key, out var value) ? value as string : null;
     }
@@ -284,32 +302,6 @@ namespace Nagi.Core
         }
     }
 
-    public sealed class NewsCache
-    {
-        public static readonly TimeSpan Fresh = TimeSpan.FromMinutes(30);
-
-        private readonly Dictionary<int, Tuple<IReadOnlyList<NewsPost>, DateTime>> answers = new Dictionary<int, Tuple<IReadOnlyList<NewsPost>, DateTime>>();
-        private readonly Func<DateTime> now;
-
-        public NewsCache(Func<DateTime> now = null) => this.now = now ?? (() => DateTime.UtcNow);
-
-        public bool TryGet(int appId, out IReadOnlyList<NewsPost> posts)
-        {
-            lock (answers)
-            {
-                posts = null;
-                if (!answers.TryGetValue(appId, out var answer) || now() - answer.Item2 >= Fresh) return false;
-                posts = answer.Item1;
-                return true;
-            }
-        }
-
-        public void Put(int appId, IReadOnlyList<NewsPost> posts)
-        {
-            lock (answers) answers[appId] = Tuple.Create(posts, now());
-        }
-    }
-
     public enum NewsState { Loading, Posts, Empty, Offline }
 
     public sealed class NewsRead
@@ -324,22 +316,25 @@ namespace Nagi.Core
         public IReadOnlyList<NewsPost> Posts { get; }
     }
 
-    // A game's news for its page: the Steam app id as for Players online, one request per app id every 30 minutes, none offline.
     public sealed class GameNews
     {
         public static readonly TimeSpan Recent = TimeSpan.FromDays(30);
 
         private readonly Func<int, Task<IReadOnlyList<NewsPost>>> fetch;
         private readonly Func<string, Task<int?>> search;
+        private readonly Func<string, int?> remembered;
         private readonly Func<bool> online;
         private readonly NewsCache cache;
+        private readonly Dictionary<int, Task<NewsRead>> pending = new Dictionary<int, Task<NewsRead>>();
 
-        public GameNews(Func<int, Task<IReadOnlyList<NewsPost>>> fetch, Func<string, Task<int?>> search, Func<bool> online, NewsCache cache = null)
+        public GameNews(Func<int, Task<IReadOnlyList<NewsPost>>> fetch, Func<string, Task<int?>> search, Func<bool> online,
+            string cacheFolder = null, Func<string, int?> remembered = null, Func<DateTime> utcNow = null)
         {
             this.fetch = fetch;
             this.search = search;
+            this.remembered = remembered;
             this.online = online;
-            this.cache = cache ?? new NewsCache();
+            cache = new NewsCache(cacheFolder, utcNow);
         }
 
         public static bool Eligible(Game game) => game != null && (SteamAppIds.Known(game) != null || SteamAppIds.MaySearch(game));
@@ -350,27 +345,60 @@ namespace Nagi.Core
             return newest != null && now - newest.Date < Recent ? newest : null;
         }
 
-        public Task<NewsRead> For(Game game) => For(SteamAppIds.Known(game), SteamAppIds.MaySearch(game), game.Name);
+        public Task<NewsRead> For(Game game, Func<NewsRead, Task> showSaved) =>
+            For(SteamAppIds.Known(game), SteamAppIds.MaySearch(game), game.Name, showSaved);
 
-        public async Task<NewsRead> For(int? knownAppId, bool maySearch, string name)
+        public async Task<NewsRead> For(int? knownAppId, bool maySearch, string name, Func<NewsRead, Task> showSaved = null)
         {
             var appId = knownAppId;
             if (appId == null && maySearch && !string.IsNullOrWhiteSpace(name))
             {
-                if (!online()) return new NewsRead(NewsState.Offline);
-                appId = await search(name).ConfigureAwait(false);
+                appId = remembered?.Invoke(name);
+                if (appId == null)
+                {
+                    if (!online()) return new NewsRead(NewsState.Offline);
+                    appId = await search(name).ConfigureAwait(false);
+                }
             }
 
             if (appId == null) return new NewsRead(NewsState.Empty);
-            if (cache.TryGet(appId.Value, out var kept)) return Read(kept);
-            if (!online()) return new NewsRead(NewsState.Offline);
-            var posts = await fetch(appId.Value).ConfigureAwait(false);
-            if (posts == null) return new NewsRead(NewsState.Empty);
-            cache.Put(appId.Value, posts);
-            return Read(posts);
+            var id = appId.Value;
+            return await Task.Run(() => ReadApp(id, showSaved)).ConfigureAwait(false);
         }
 
-        private static NewsRead Read(IReadOnlyList<NewsPost> posts) =>
-            posts.Count == 0 ? new NewsRead(NewsState.Empty) : new NewsRead(NewsState.Posts, posts);
+        private async Task<NewsRead> ReadApp(int appId, Func<NewsRead, Task> showSaved)
+        {
+            cache.TryGet(appId, out var kept, out var fresh);
+            if (fresh) return kept;
+            if (!online()) return kept ?? new NewsRead(NewsState.Offline);
+            if (kept != null && showSaved != null) await showSaved(kept).ConfigureAwait(false);
+
+            Task<NewsRead> request;
+            lock (pending)
+            {
+                if (!pending.TryGetValue(appId, out request))
+                    pending.Add(appId, request = Task.Run(() => Refresh(appId)));
+            }
+            return await request.ConfigureAwait(false) ?? kept ?? new NewsRead(NewsState.Empty);
+        }
+
+        private async Task<NewsRead> Refresh(int appId)
+        {
+            try
+            {
+                // Another request may have finished while the page was showing the saved result.
+                if (cache.TryGet(appId, out var kept, out var fresh) && fresh) return kept;
+                if (!online()) return kept ?? new NewsRead(NewsState.Offline);
+                var posts = await fetch(appId).ConfigureAwait(false);
+                if (posts == null) return null;
+                var read = new NewsRead(posts.Count == 0 ? NewsState.Empty : NewsState.Posts, posts);
+                cache.Keep(appId, read);
+                return read;
+            }
+            finally
+            {
+                lock (pending) pending.Remove(appId);
+            }
+        }
     }
 }

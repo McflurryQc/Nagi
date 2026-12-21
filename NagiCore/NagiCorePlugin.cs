@@ -187,7 +187,9 @@ namespace Nagi.Core
                 var dlcOwnership = new SteamDlcOwnership(steam.Connection, Path.Combine(dlcCacheFolder, "ownership.json"));
                 page = new GamePage(api, live, motion, running, () => Settings.Current, screenshotSources, storePictures,
                     Path.Combine(DataDir, "Cache", "DescriptionImages"), glass.Follow, () => hoverMusic?.Silence(),
-                    new GameNews(new NewsClient(version).Fetch, name => steamSearch.Find(name, playerCountClient.Search), PlayerCounts.Online),
+                    new GameNews(new NewsClient(version).Fetch, name => steamSearch.Find(name, playerCountClient.Search), PlayerCounts.Online,
+                        cacheFolder: Path.Combine(DataDir, "Cache", "News"),
+                        remembered: name => steamSearch.TryGet(name, out var appId) ? appId : null),
                     new GameDlc(storeClient.DlcIds, (ids, country) => storeClient.Items(ids, country, kinds: StoreItemKinds.Dlc),
                         name => steamSearch.Find(name, playerCountClient.Search), PlayerCounts.Online,
                         cachePath: Path.Combine(dlcCacheFolder, "catalog.json"),

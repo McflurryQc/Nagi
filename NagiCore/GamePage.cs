@@ -642,7 +642,7 @@ namespace Nagi.Core
             RefreshDlcOwnership();
             LoadDlc(shown, alreadyShown: true);
             if (!shown.OverviewRead) ReadAddons(shown);
-            if (shown.News.State == NewsState.Loading && ShowsNews(game)) newsTab.Start(game, true);
+            if (ShowsNews(game)) newsTab.Refresh(game);
 
             var shots = shown.Screenshots;
             if (shots.IsLoading || shotRequest?.GameId != game.Id || !screenshotSources.IsCurrent(shotRequest))
@@ -1376,8 +1376,9 @@ namespace Nagi.Core
         private void ShowLatestNews(NewsItem latest)
         {
             if (model == null || !IsOpen) return;
+            var arriving = !model.HasLatestNews && latest != null;
             model.LatestNews = latest;
-            if (latest != null && model.Tab == GamePageTab.Overview)
+            if (arriving && model.Tab == GamePageTab.Overview)
                 motion.Reveal(VisualTree.Named<FrameworkElement>(page, NewsCardName), opacity: 0, duration: motion.Profile.Chip);
         }
 
