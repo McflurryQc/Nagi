@@ -18,9 +18,33 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SectionLabelsComeFirstAndResetToTextOnly()
+        {
+            var row = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows.First();
+            var settings = new NagiSettings();
+            Assert.Equal("Section labels", row.Label);
+            Assert.Equal(SectionLabels.Text, row.DefaultValue);
+            row.Refresh(settings);
+            Assert.Equal("Text only", row.ValueText);
+
+            row.Write(settings, row.Stepped(1));
+            row.Refresh(settings);
+            Assert.Equal(SectionLabels.TextAndIcon, settings.SectionLabels);
+            Assert.Equal("Text and icon", row.ValueText);
+
+            row.Write(settings, row.Stepped(1));
+            row.Refresh(settings);
+            Assert.Equal(SectionLabels.Icon, settings.SectionLabels);
+            Assert.Equal("Icon only", row.ValueText);
+
+            row.Write(settings, row.DefaultValue);
+            Assert.Equal(SectionLabels.Text, settings.SectionLabels);
+        }
+
+        [Fact]
         public void TopBarSwitchesAreIndependentAndResetToOn()
         {
-            var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows;
+            var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows.Skip(1).ToList();
             Assert.Equal(new[] { "Show Friends", "Show Achievements", "Show Store", "Show Activity", "Clock", "Controller battery" }, rows.Select(row => row.Label));
             var settings = new NagiSettings();
 

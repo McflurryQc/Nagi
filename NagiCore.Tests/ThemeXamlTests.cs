@@ -738,6 +738,19 @@ namespace Nagi.Core.Tests
             Assert.DoesNotContain(style.Descendants(), e => (string)e.Attribute("Property") == "Background");
         }
 
+        [Fact]
+        public void SectionNamesFollowTheSectionLabelsSetting()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+            var style = main.Elements().Single(e => (string)e.Attribute(x + "Key") == "NagiSectionStyle");
+            var labels = style.Descendants(main.Name.Namespace + "DataTrigger")
+                .Where(t => (string)t.Attribute("Binding") == "{Binding Labels}").Select(t => (string)t.Attribute("Value"));
+
+            Assert.Equal(new[] { nameof(SectionLabels.TextAndIcon), nameof(SectionLabels.Icon) }, labels);
+            Assert.Equal(2, style.Descendants().Count(e => (string)e.Attribute("Style") == "{StaticResource NagiSectionIconStyle}"));
+        }
+
         [Theory]
         [InlineData("Views/Main.xaml", "NagiCoverStyle")]
         [InlineData("Views/Main.xaml", "NagiActivityShelfStyle")]

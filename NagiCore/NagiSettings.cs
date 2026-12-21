@@ -7,6 +7,7 @@ namespace Nagi.Core
     public enum IdleDelay { Off = 0, FiveMinutes = 5, TenMinutes = 10, TwentyMinutes = 20 }
 
     public enum IdleStyle { GameArtwork, ThemeWallpaper }
+    public enum SectionLabels { Text, TextAndIcon, Icon }
 
     public enum CoverSize { Small, Medium, Large }
 
@@ -41,6 +42,7 @@ namespace Nagi.Core
         public bool StartupLogo { get; set; } = true;
         public IdleDelay IdleScreenAfter { get; set; }
         public IdleStyle IdleScreenStyle { get; set; }
+        public SectionLabels SectionLabels { get; set; } = SectionLabels.Text;
         public bool ShowFriendsSection { get; set; } = true;
         public bool ShowAchievementsSection { get; set; } = true;
         public bool ShowStoreSection { get; set; } = true;

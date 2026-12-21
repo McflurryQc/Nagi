@@ -802,6 +802,11 @@
     <sys:String x:Key="NagiCoreTextToday2">aujourd’hui</sys:String>
     <sys:String x:Key="NagiCoreTextTokenAdded0">Jeton ajouté ({0})</sys:String>
     <sys:String x:Key="NagiCoreTextTopBar">Barre supérieure</sys:String>
+    <sys:String x:Key="NagiCoreTextSectionLabels">Libellés des sections</sys:String>
+    <sys:String x:Key="NagiCoreTextSectionLabelsDescription">Affichez chaque section de la barre supérieure en texte, en texte avec une icône ou en icône seulement.</sys:String>
+    <sys:String x:Key="NagiCoreTextTextOnly">Texte seulement</sys:String>
+    <sys:String x:Key="NagiCoreTextTextAndIcon">Texte et icône</sys:String>
+    <sys:String x:Key="NagiCoreTextIconOnly">Icône seulement</sys:String>
     <sys:String x:Key="NagiCoreTextTopNew">Top et nouveautés</sys:String>
     <sys:String x:Key="NagiCoreTextTopRated">Les mieux notés</sys:String>
     <sys:String x:Key="NagiCoreTextTopSellers">Meilleures ventes</sys:String>

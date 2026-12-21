@@ -594,21 +594,77 @@
     <!-- The current section sits on the group's filled pill (NagiSectionPill); the others are muted text on the glass.
          Each name has a muted and a filled label so Nagi Core can crossfade them while the pill slides. LT and RT switch
          sections, so the names take no focus; a click picks one. -->
+    <!-- A section's Lucide icon, picked from its Kind (Nagi Core's NagiScreen name). -->
+    <Style x:Key="NagiSectionIconStyle" TargetType="Path">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Stretch" Value="None" />
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap" Value="Round" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Kind}" Value="Home">
+                <Setter Property="Data" Value="{DynamicResource NagiIconHouse}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Kind}" Value="Library">
+                <Setter Property="Data" Value="{DynamicResource NagiIconLibrary}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Kind}" Value="Friends">
+                <Setter Property="Data" Value="{DynamicResource NagiIconUsers}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Kind}" Value="Trophies">
+                <Setter Property="Data" Value="{DynamicResource NagiIconTrophy}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Kind}" Value="Store">
+                <Setter Property="Data" Value="{DynamicResource NagiIconStore}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Kind}" Value="Activity">
+                <Setter Property="Data" Value="{DynamicResource NagiIconChartColumns}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="NagiSectionStyle" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border Height="48" Padding="20,0" Background="Transparent">
+                    <Border x:Name="SectionBox" Height="48" Padding="20,0" Background="Transparent">
                         <Grid VerticalAlignment="Center">
-                            <TextBlock x:Name="NagiSectionLabel" Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiInkBrush}" Opacity="0.72" />
-                            <TextBlock x:Name="NagiSectionLabelOn" Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiBackgroundBrush}" Opacity="0" />
+                            <StackPanel x:Name="NagiSectionLabel" Orientation="Horizontal" Opacity="0.72">
+                                <Path x:Name="SectionIcon" Style="{StaticResource NagiSectionIconStyle}" Stroke="{DynamicResource NagiInkBrush}" />
+                                <TextBlock x:Name="SectionText" Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiInkBrush}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel x:Name="NagiSectionLabelOn" Orientation="Horizontal" Opacity="0">
+                                <Path x:Name="SectionIconOn" Style="{StaticResource NagiSectionIconStyle}" Stroke="{DynamicResource NagiBackgroundBrush}" />
+                                <TextBlock x:Name="SectionTextOn" Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiBackgroundBrush}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <DataTrigger Binding="{Binding IsCurrent}" Value="True">
                             <Setter TargetName="NagiSectionLabel" Property="Opacity" Value="0" />
                             <Setter TargetName="NagiSectionLabelOn" Property="Opacity" Value="1" />
+                        </DataTrigger>
+                        <!-- Section labels (Nagi Core setting): text only by default, text and icon, or icon only. -->
+                        <DataTrigger Binding="{Binding Labels}" Value="TextAndIcon">
+                            <Setter TargetName="SectionIcon" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="SectionIconOn" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="SectionIcon" Property="Margin" Value="0,0,10,0" />
+                            <Setter TargetName="SectionIconOn" Property="Margin" Value="0,0,10,0" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Labels}" Value="Icon">
+                            <Setter TargetName="SectionIcon" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="SectionIconOn" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="SectionText" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="SectionTextOn" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="SectionBox" Property="Padding" Value="14,0" />
                         </DataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
