@@ -571,7 +571,7 @@ namespace Nagi.Core
             OpeningGameId = null;
             filled.Clear();
             if (nextTab != GamePageTab.Overview) filled.Add(nextTab);
-            trophyTab.Start(nextTrophy);
+            trophyTab.Start(nextTrophy, settings().AchievementsOrder);
             timelineTab.Start();
             capturesTab.Start(nextCapture);
             newsTab.Start(game, ShowsNews(game));

@@ -314,6 +314,27 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void AchievementsOrderDefaultsAndPersistsPerProfile()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{}");
+            var store = NewStore();
+            var row = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Games")
+                .Rows.Single(setting => setting.Label == "Achievements order");
+
+            Assert.Equal(TrophyListOrder.Default, store.Current.AchievementsOrder);
+            ((ISettingsSource)store).Update(row, TrophyListOrder.NewestUnlocked);
+            Assert.Equal(TrophyListOrder.NewestUnlocked, NewStore().Current.AchievementsOrder);
+
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.Equal(TrophyListOrder.Default, store.Current.AchievementsOrder);
+            store.SwitchTo(FilePath);
+            Assert.Equal(TrophyListOrder.NewestUnlocked, store.Current.AchievementsOrder);
+            ((ISettingsSource)store).Update(row, row.DefaultValue);
+            Assert.Equal(TrophyListOrder.Default, NewStore().Current.AchievementsOrder);
+        }
+
+        [Fact]
         public void AgeRatingSwitchDefaultsOffAndCanBeSavedAndResetPerProfile()
         {
             Directory.CreateDirectory(folder);

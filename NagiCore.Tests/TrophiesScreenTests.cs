@@ -117,6 +117,45 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void PageUsesTheCurrentProfileOrderEachTimeItOpens()
+        {
+            var game = new FakeGameData { PlayniteGameId = Guid.NewGuid(), GameName = "Celeste" };
+            game.Achievements.Add(new FakeItem { DisplayName = "Locked", DefaultOrderIndex = 1 });
+            game.Achievements.Add(new FakeItem { DisplayName = "Summit", Unlocked = true, UnlockTimeUtc = Now, DefaultOrderIndex = 2 });
+            var service = new AllGamesService();
+            service.Games.Add(game);
+            using (var posts = new System.Collections.Concurrent.BlockingCollection<Action>())
+            {
+                var settings = new NagiSettings { AchievementsOrder = TrophyListOrder.NewestUnlocked };
+                var store = new TrophyStore(() => new TrophySource(service, null, exists: path => false), posts.Add);
+                var screen = new TrophiesScreen(null, new LiveState(), store, () => settings);
+                void Press(NagiAction action) => screen.Handle(new NagiInput(PadButton.A, action, InputKind.Press, InputSource.Controller));
+
+                screen.Show(true);
+                screen.RefreshAfterSwitch();
+                for (var i = 0; i < 2; i++)
+                {
+                    Assert.True(posts.TryTake(out var update, 5000));
+                    update();
+                }
+
+                Press(NagiAction.MoveDown);
+                Press(NagiAction.MoveDown);
+                Press(NagiAction.Confirm);
+                Assert.Equal("All · Newest unlocked", screen.Page.Tab.Label);
+                Assert.Equal("Summit", screen.Page.Tab.Rows.First().Name);
+                Assert.True(screen.Page.Tab.Rows.First().IsFocused);
+
+                settings.AchievementsOrder = TrophyListOrder.Default;
+                Assert.Equal("All · Newest unlocked", screen.Page.Tab.Label);
+                Press(NagiAction.Back);
+                Press(NagiAction.Confirm);
+                Assert.Equal("All · Default order", screen.Page.Tab.Label);
+                Assert.Equal("Locked", screen.Page.Tab.Rows.First().Name);
+            }
+        }
+
+        [Fact]
         public void GradeTotalsCountEarnedTrophiesAndPlatinumsOncePerGame()
         {
             var grades = TrophyText.Grades(ThreeGames());

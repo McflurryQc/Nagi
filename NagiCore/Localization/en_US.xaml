@@ -504,6 +504,8 @@
     <sys:String x:Key="NagiCoreTextShowAgeRatingDescription">Show the game's age rating from Playnite on Home and in Game Information.</sys:String>
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviews">Autoplay trailer previews</sys:String>
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviewsDescription">Start a muted preview on the game page when a downloaded trailer is available.</sys:String>
+    <sys:String x:Key="NagiCoreTextAchievementsOrder">Achievements order</sys:String>
+    <sys:String x:Key="NagiCoreTextAchievementsOrderDescription">Choose the order a game's achievements open in.</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuide">Pause games on Guide</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuideDescription">Mute the game and freeze it while Nagi is in front. Online games are only muted.</sys:String>
     <sys:String x:Key="NagiCoreTextPC">PC</sys:String>
