@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -9,6 +10,8 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Playnite.SDK;
+using Playnite.SDK.Events;
+using Playnite.SDK.Models;
 
 namespace Nagi.Core
 {
@@ -23,9 +26,14 @@ namespace Nagi.Core
         public string FocusName { get => focusName; internal set => Set(ref focusName, value); }
         public string FocusDetail { get => focusDetail; internal set => Set(ref focusDetail, value); }
 
-        internal ActivityShelf(string title) => Title = title;
+        internal ActivityShelf(string title, bool isMilestones = false)
+        {
+            Title = title;
+            IsMilestones = isMilestones;
+        }
 
         public string Title { get; }
+        public bool IsMilestones { get; }
         public IReadOnlyList<ActivityTile> Tiles { get => tiles; internal set => Set(ref tiles, value); }
         public Visibility Visibility { get => visibility; internal set => Set(ref visibility, value); }
 
@@ -83,7 +91,7 @@ namespace Nagi.Core
             {
                 for (var index = 0; index < Tiles.Count; index++)
                 {
-                    if (previous.GameId != Tiles[index].GameId) continue;
+                    if (!previous.SameSelection(Tiles[index])) continue;
                     Index = index;
                     return;
                 }
@@ -161,12 +169,15 @@ namespace Nagi.Core
             new ActivityShelf(Words.Say("NagiCoreTextMostPlayedLast30Days")),
             new ActivityShelf(Words.Say("NagiCoreTextMostPlayedAllTime"))
         };
-        public IReadOnlyList<ActivityShelf> Rows => Shelves;
+        internal ActivityShelf Milestones { get; } = new ActivityShelf(Words.Say("NagiCoreTextAchievementMilestones"), true);
+        public IReadOnlyList<ActivityShelf> Rows { get; }
         public IReadOnlyList<ActivityList> Lists { get; } = new[]
         {
             new ActivityList(Words.Say("NagiCoreTextRecentSessions")),
             new ActivityList(Words.Say("NagiCoreTextLongestSessions"))
         };
+
+        public ActivityModel() => Rows = Shelves.Concat(new[] { Milestones }).ToArray();
 
         internal ActivityShelf[] AvailableRows { get; private set; } = Array.Empty<ActivityShelf>();
         internal ActivityList[] AvailableLists { get; private set; } = Array.Empty<ActivityList>();
@@ -177,6 +188,7 @@ namespace Nagi.Core
         internal bool AtTop => !HasGames || (FocusedList == null && FocusedRow == AvailableRows.FirstOrDefault())
             || (AvailableRows.Length == 0 && FocusedIndex == 0);
         internal ListBox FocusedView => FocusedRow?.List ?? FocusedList?.View;
+        internal ActivityMilestone FocusedMilestone => FocusedRow?.Selected?.Milestone;
         internal Guid? FocusedGame => FocusedRow?.Selected?.GameId ?? FocusedList?.Selected?.Session.GameId;
         public string Week => Duration(history?.Week ?? 0);
         public string Month => Duration(history?.Month ?? 0);
@@ -205,8 +217,7 @@ namespace Nagi.Core
 
         internal void Show(ActivityHistory snapshot, DateTime now)
         {
-            var previous = FocusedList != null ? AvailableRows.Length + Array.IndexOf(AvailableLists, FocusedList)
-                : Array.IndexOf(AvailableRows, FocusedRow);
+            var previous = FocusPosition;
             history = snapshot;
             historyDay = now.Date;
             Rows[0].Update(snapshot?.ThisWeek);
@@ -214,17 +225,8 @@ namespace Nagi.Core
             Rows[2].Update(snapshot?.AllTime);
             Lists[0].Update(snapshot?.Recent, now);
             Lists[1].Update(snapshot?.Longest, now);
-            AvailableRows = Rows.Where(row => row.Tiles.Count > 0).ToArray();
             AvailableLists = Lists.Where(list => list.Lines.Count > 0).ToArray();
-            foreach (var row in Rows)
-                row.Visibility = row.Tiles.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-
-            if (FocusedRow?.Selected == null && FocusedList?.Selected == null)
-            {
-                var at = Math.Max(0, Math.Min(previous, AvailableRows.Length + AvailableLists.Length - 1));
-                FocusedRow = AvailableRows.ElementAtOrDefault(at);
-                FocusedList = AvailableLists.ElementAtOrDefault(at - AvailableRows.Length);
-            }
+            RefreshRows(previous);
             openError = null;
             switch (snapshot?.State)
             {
@@ -236,6 +238,30 @@ namespace Nagi.Core
             }
 
             Notify(null);
+        }
+
+        internal void ShowMilestones(IReadOnlyList<ActivityTile> milestones)
+        {
+            if (Milestones.Tiles.Count == 0 && milestones.Count == 0) return;
+            var previous = FocusPosition;
+            Milestones.Update(milestones);
+            RefreshRows(previous);
+            Notify(null);
+        }
+
+        private int FocusPosition => FocusedList != null ? AvailableRows.Length + Array.IndexOf(AvailableLists, FocusedList)
+            : Array.IndexOf(AvailableRows, FocusedRow);
+
+        private void RefreshRows(int previous)
+        {
+            AvailableRows = Rows.Where(row => row.Tiles.Count > 0).ToArray();
+            foreach (var row in Rows)
+                row.Visibility = row.Tiles.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            if (FocusedRow?.Selected != null || FocusedList?.Selected != null) return;
+            var at = Math.Max(0, Math.Min(previous, AvailableRows.Length + AvailableLists.Length - 1));
+            FocusedRow = AvailableRows.ElementAtOrDefault(at);
+            FocusedList = AvailableLists.ElementAtOrDefault(at - AvailableRows.Length);
         }
 
         internal void Select(ActivityShelf row, int index)
@@ -337,9 +363,11 @@ namespace Nagi.Core
     public sealed class ActivityScreen : IDisposable
     {
         public const string HostName = "NagiActivityHost";
+        public delegate bool OpenActivityGame(Guid gameId, GamePageTab tab, Trophy achievement, bool fromMilestone);
 
         private readonly IPlayniteAPI api;
         private readonly LiveState live;
+        private readonly TrophyStore trophies;
         private readonly ActivityModel model = new ActivityModel();
         private ContentControl host;
         private ItemsControl shelves;
@@ -348,21 +376,28 @@ namespace Nagi.Core
         private readonly TranslateTransform shelfShift = new TranslateTransform();
         private FrameworkElement viewport;
         private FrameworkElement content;
-        private ActivityRefresh refresh;
+        private ActivityRefresh<ActivityHistory> refresh;
+        private ActivityRefresh<IReadOnlyList<ActivityTile>> milestoneRefresh;
+        private IReadOnlyList<TrophySet> queuedTrophies;
+        private TrophyAvailability queuedAvailability;
+        private int libraryRevision;
+        private int capturedRevision = -1;
+        private IReadOnlyDictionary<Guid, ActivityGame> milestoneGames;
         private bool shown;
         private bool preloaded;
         private readonly MotionPublisher motion;
         private readonly Action<TimeSpan> follow;
 
-        public ActivityScreen(IPlayniteAPI api, LiveState live, MotionPublisher motion, Action<TimeSpan> follow = null)
+        public ActivityScreen(IPlayniteAPI api, LiveState live, MotionPublisher motion, TrophyStore trophies, Action<TimeSpan> follow = null)
         {
             this.api = api;
             this.live = live;
             this.motion = motion;
+            this.trophies = trophies;
             this.follow = follow;
         }
 
-        public Func<Guid, bool> OpenGame { get; set; }
+        public OpenActivityGame OpenGame { get; set; }
         public Func<bool> CanFocus { get; set; }
         public event Action FocusMoved;
         public event Action FocusEmpty;
@@ -382,7 +417,11 @@ namespace Nagi.Core
             if (host == null) return;
             model.Show(null);
             host.Content = model;
-            refresh = new ActivityRefresh(window.Dispatcher, Publish);
+            refresh = new ActivityRefresh<ActivityHistory>(window.Dispatcher, Publish, ActivityHistory.Unavailable(ActivityHistoryState.Unreadable));
+            milestoneRefresh = new ActivityRefresh<IReadOnlyList<ActivityTile>>(window.Dispatcher, PublishMilestones, null);
+            trophies.Changed += ReadMilestones;
+            api.Database.Games.ItemCollectionChanged += LibraryChanged;
+            api.Database.Games.ItemUpdated += GamesUpdated;
             window.Closed += (sender, args) => Dispose();
         }
 
@@ -411,6 +450,7 @@ namespace Nagi.Core
         {
             // Idle preloading already started this visit's initial read.
             if (!preloaded) Refresh();
+            else RefreshMilestones();
             preloaded = false;
         }
 
@@ -418,6 +458,44 @@ namespace Nagi.Core
         {
             if (!shown || refresh == null) return;
             ReadHistory();
+            RefreshMilestones();
+        }
+
+        private void RefreshMilestones()
+        {
+            trophies.RefreshIfOld();
+            ReadMilestones();
+        }
+
+        private void GamesUpdated(object sender, ItemUpdatedEventArgs<Game> args)
+        {
+            if (args.UpdatedItems.Any(item => item.OldData.Hidden != item.NewData.Hidden
+                || item.OldData.Name != item.NewData.Name || item.OldData.CoverImage != item.NewData.CoverImage))
+                LibraryChanged(sender, args);
+        }
+
+        private void LibraryChanged(object sender, EventArgs args)
+        {
+            Interlocked.Increment(ref libraryRevision);
+            host.Dispatcher.BeginInvoke(new Action(ReadMilestones), DispatcherPriority.Background);
+        }
+
+        private void ReadMilestones()
+        {
+            if (!shown || milestoneRefresh == null) return;
+            var sets = trophies.All;
+            var availability = trophies.Availability;
+            var revision = Volatile.Read(ref libraryRevision);
+            if (ReferenceEquals(sets, queuedTrophies) && availability == queuedAvailability && revision == capturedRevision) return;
+            if (revision != capturedRevision)
+            {
+                milestoneGames = ActivityGame.Capture(api.Database.Games, path => api.Database.GetFullFilePath(path)).ToDictionary(game => game.Id);
+                capturedRevision = revision;
+            }
+            queuedTrophies = sets;
+            queuedAvailability = availability;
+            var games = milestoneGames;
+            milestoneRefresh.Request(() => ActivityMilestone.Select(availability, sets, games));
         }
 
         private void ReadHistory()
@@ -428,7 +506,7 @@ namespace Nagi.Core
             // Shelf cards occupy 174 DIPs including their margins. Prepare the visible band plus its edges.
             var width = host.ActualWidth > 0 ? host.ActualWidth : Window.GetWindow(host)?.ActualWidth ?? 0;
             var visibleCount = Math.Max(1, (int)Math.Ceiling(width / 174)) + 2;
-            var firstVisible = model.Rows.Select(row => row.Stride > 0 ? (int)(row.Scroll.HorizontalOffset / row.Stride) : 0).ToArray();
+            var firstVisible = model.Shelves.Select(row => row.Stride > 0 ? (int)(row.Scroll.HorizontalOffset / row.Stride) : 0).ToArray();
             refresh.Request(() => ActivityHistory.Read(source, games, today).PrepareArtwork(visibleCount, firstVisible));
         }
 
@@ -479,7 +557,7 @@ namespace Nagi.Core
             }
 
             UpdateFocus();
-            PositionPanel(move.HasValue, move == NagiAction.MoveUp);
+            PositionPanel(move.HasValue);
             FocusMoved?.Invoke();
         }
 
@@ -515,6 +593,11 @@ namespace Nagi.Core
 
         public void Dispose()
         {
+            trophies.Changed -= ReadMilestones;
+            api.Database.Games.ItemCollectionChanged -= LibraryChanged;
+            api.Database.Games.ItemUpdated -= GamesUpdated;
+            milestoneRefresh?.Dispose();
+            milestoneRefresh = null;
             refresh?.Dispose();
             refresh = null;
             shown = false;
@@ -527,6 +610,17 @@ namespace Nagi.Core
             var focusContent = !HasGames || host.IsKeyboardFocusWithin;
             foreach (var row in model.AvailableRows) row.SaveScroll();
             model.Show(history, now);
+            PositionPanel();
+            UpdateFocus();
+            if (shown && focusContent && CanFocus?.Invoke() == true) Focus();
+        }
+
+        private void PublishMilestones(IReadOnlyList<ActivityTile> milestones)
+        {
+            if (milestones == null || (milestones.Count == 0 && model.Milestones.Tiles.Count == 0)) return;
+            var focusContent = !HasGames || host.IsKeyboardFocusWithin;
+            model.FocusedRow?.SaveScroll();
+            model.ShowMilestones(milestones);
             PositionPanel();
             UpdateFocus();
             if (shown && focusContent && CanFocus?.Invoke() == true) Focus();
@@ -611,7 +705,7 @@ namespace Nagi.Core
             };
         }
 
-        private void PositionPanel(bool animate = false, bool moveUp = false)
+        private void PositionPanel(bool animate = false)
         {
             if (content == null) return;
             var row = model.FocusedRow;
@@ -627,7 +721,7 @@ namespace Nagi.Core
                 if (focused == null) return;
                 var top = StartOf(focused);
                 var target = SnapOffset(StartsThrough(list, index), scrollOffset, top, top + focused.ActualHeight,
-                    viewport.ActualHeight, moveUp);
+                    viewport.ActualHeight);
                 SlideTo(target, animate);
             }), DispatcherPriority.Loaded);
         }
@@ -647,10 +741,11 @@ namespace Nagi.Core
         }
 
         internal static double SnapOffset(IEnumerable<double> starts, double offset, double top, double bottom,
-            double visibleHeight, bool moveUp)
+            double visibleHeight)
         {
-            if (moveUp || top < offset) return top;
-            var minimum = Math.Max(offset, bottom - visibleHeight);
+            if (top < offset) return top;
+            if (bottom <= offset + visibleHeight) return offset;
+            var minimum = bottom - visibleHeight;
             foreach (var start in starts)
                 if (start >= minimum) return Math.Min(start, top);
             return top;
@@ -694,7 +789,12 @@ namespace Nagi.Core
             }
 
             model.FocusedRow?.SaveScroll();
-            if (OpenGame?.Invoke(game) == true) return;
+            var tab = GamePageTab.Overview;
+            Trophy achievement = null;
+            var milestone = model.FocusedMilestone;
+            if (milestone != null && trophies.Availability == TrophyAvailability.Ready)
+                tab = milestone.Destination(trophies.All.FirstOrDefault(set => set.GameId == game), out achievement);
+            if (OpenGame?.Invoke(game, tab, achievement, milestone != null) == true) return;
             if (!ActivityGame.IsVisible(api.Database.Games.Get(game)))
             {
                 Refresh();

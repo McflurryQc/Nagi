@@ -104,6 +104,13 @@ namespace Nagi.Core
             Kind = ActivityShelfKind.AllTime;
         }
 
+        internal ActivityTile(ActivityGame game, ActivityMilestone milestone)
+        {
+            this.game = game;
+            Milestone = milestone;
+        }
+
+        public ActivityMilestone Milestone { get; }
         public Guid GameId => game.Id;
         public string Name => game.Name;
         public BitmapSource Cover => ReadCover(game, 240);
@@ -135,6 +142,9 @@ namespace Nagi.Core
         public string Caption => Duration;
 
         internal bool SameDisplay(ActivityTile other) => Seconds == other.Seconds && game.SameDisplay(other.game);
+
+        internal bool SameSelection(ActivityTile other) => Milestone == null
+            ? GameId == other.GameId : Milestone.SameEvent(other.Milestone);
 
         public string Detail
         {

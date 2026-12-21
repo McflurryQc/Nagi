@@ -28,18 +28,18 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(0, 327, 654, 660, false, 0)]
-        [InlineData(0, 654, 981, 660, false, 327)]
-        [InlineData(327, 1017, 1089, 660, false, 654)]
-        [InlineData(981, 1089, 1161, 144, false, 1017)]
-        [InlineData(981, 1089, 1161, 660, true, 1089)]
-        [InlineData(981, 1089, 1161, 660, false, 981)]
-        [InlineData(1089, 327, 654, 660, false, 327)]
-        public void PanelSnapsToMeasuredStarts(double offset, double top, double bottom, double visibleHeight,
-            bool moveUp, double expected)
+        [InlineData(0, 327, 654, 660, 0)]
+        [InlineData(0, 654, 981, 660, 327)]
+        [InlineData(327, 1017, 1089, 660, 654)]
+        [InlineData(981, 1089, 1161, 144, 1017)]
+        [InlineData(981, 1089, 1161, 660, 981)]
+        [InlineData(1000, 1089, 1161, 660, 1000)]
+        [InlineData(1089, 1017, 1089, 660, 1017)]
+        [InlineData(1089, 327, 654, 660, 327)]
+        public void PanelSnapsToMeasuredStarts(double offset, double top, double bottom, double visibleHeight, double expected)
         {
             var starts = new double[] { 0, 327, 654, 981, 1017, 1089 };
-            Assert.Equal(expected, ActivityScreen.SnapOffset(starts, offset, top, bottom, visibleHeight, moveUp));
+            Assert.Equal(expected, ActivityScreen.SnapOffset(starts, offset, top, bottom, visibleHeight));
         }
 
         [Fact]
@@ -321,8 +321,9 @@ namespace Nagi.Core.Tests
             model.Show(ActivityHistory.Read(source, ActivityGame.Capture(new[] { game }), Today), Today);
             Assert.Equal("1 game played in the last 30 days", model.Summary);
             Assert.Equal(Visibility.Visible, model.SummaryVisibility);
-            Assert.Equal(new[] { "This week", "Most played · Last 30 days", "Most played · All time" }, model.Rows.Select(row => row.Title));
-            Assert.All(model.Rows, row => Assert.Equal(Visibility.Visible, row.Visibility));
+            Assert.Equal(new[] { "This week", "Most played · Last 30 days", "Most played · All time" }, model.Shelves.Select(row => row.Title));
+            Assert.All(model.Shelves, row => Assert.Equal(Visibility.Visible, row.Visibility));
+            Assert.Equal(Visibility.Collapsed, model.Milestones.Visibility);
             Assert.Equal(new[] { "Recent sessions", "Longest sessions" }, model.Lists.Select(list => list.Title));
             Assert.Equal(Visibility.Visible, model.ListsVisibility);
             Assert.All(model.Lists, list => Assert.Equal(Visibility.Visible, list.Visibility));
@@ -446,15 +447,17 @@ namespace Nagi.Core.Tests
             Assert.Contains(Words.Say("Could not open this game’s page."), model.Note);
         }
 
-        [Fact]
-        public void RefreshFinishesOnlyTheCurrentVisitAndSerializesReads()
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void RefreshPublishesOnlyTheLatestRead(bool leaveSection)
         {
             var dispatcher = Dispatcher.CurrentDispatcher;
             using (var started = new ManualResetEventSlim())
             using (var finish = new ManualResetEventSlim())
             {
                 var published = new List<ActivityHistoryState>();
-                using (var refresh = new ActivityRefresh(dispatcher, snapshot => published.Add(snapshot.State)))
+                using (var refresh = new ActivityRefresh<ActivityHistory>(dispatcher, snapshot => published.Add(snapshot.State), null))
                 {
                     refresh.Request(() =>
                     {
@@ -465,7 +468,7 @@ namespace Nagi.Core.Tests
                     try
                     {
                         Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
-                        refresh.Hide();
+                        if (leaveSection) refresh.Hide();
                         refresh.Request(() => ActivityHistory.Read(new PlaySessions(folder), Array.Empty<ActivityGame>(), Today));
                         Assert.Empty(published);
                     }
