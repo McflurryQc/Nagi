@@ -9,7 +9,7 @@ using Playnite.SDK.Models;
 
 namespace Nagi.Core
 {
-    public sealed class FilterChip : Observable
+    public sealed class FilterChip : Observable, ICurrentItem
     {
         private int? count;
         private bool isCurrent;

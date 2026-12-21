@@ -309,13 +309,21 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(MotionStyle.Fluid, 220, 0.91)]
-        [InlineData(MotionStyle.Calm, 352, 0.91)]
-        [InlineData(MotionStyle.Snappy, 121, 0.91)]
-        [InlineData(MotionStyle.Reduced, 140, 1)]
-        public void TheFilterChipRespondsToSelectionChanges(MotionStyle style, double duration, double startingScale)
+        [InlineData(MotionStyle.Fluid, 220)]
+        [InlineData(MotionStyle.Calm, 352)]
+        [InlineData(MotionStyle.Snappy, 121)]
+        [InlineData(MotionStyle.Reduced, 140)]
+        public void TheChipPillSlidesOverTheChipDuration(MotionStyle style, double duration)
         {
-            WallpaperTests.OnDispatcher(async () =>
+            Assert.Equal(duration, MotionProfile.For(new NagiSettings { Motion = style }).Chip.TimeSpan.TotalMilliseconds);
+        }
+
+        [Theory]
+        [InlineData(null, 0.34, true)]
+        [InlineData("NagiSlidingPill", 0.34, false)]
+        public void TheCurrentChipSwapsToItsAccentNameAndTintsUnlessARowPillDoes(string tag, double tintOpacity, bool tintShown)
+        {
+            WallpaperTests.OnDispatcher(() =>
             {
                 const string styleKey = "NagiFilterChipStyle";
                 var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
@@ -324,33 +332,29 @@ namespace Nagi.Core.Tests
                     main.Elements().Single(e => (string)e.Attribute(x + "Key") == styleKey));
                 var resources = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
                 var model = new PageTabItem(GamePageTab.Overview, _ => { });
-                var button = new Button { DataContext = model, Style = (Style)resources[styleKey] };
+                var button = new Button { DataContext = model, Style = (Style)resources[styleKey], Tag = tag };
                 var window = new Window
                 {
                     Content = button, Width = 200, Height = 100, ShowActivated = false, ShowInTaskbar = false,
                     WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
                 };
-                var motion = new MotionPublisher(window.Resources);
-                motion.Apply(new NagiSettings { Motion = style });
                 try
                 {
                     window.Show();
                     var tint = Assert.IsType<Border>(button.Template.FindName("NagiChipTint", button));
-                    var face = Assert.IsType<Grid>(button.Template.FindName("NagiChipFace", button));
-                    Assert.Equal(0, tint.Opacity);
+                    var name = Assert.IsType<TextBlock>(button.Template.FindName(SlidingPill.ChipLabelName, button));
+                    var accent = Assert.IsType<TextBlock>(button.Template.FindName(SlidingPill.ChipLabelOnName, button));
+                    Assert.Equal(1, name.Opacity);
+                    Assert.Equal(0, accent.Opacity);
+
                     model.IsCurrent = true;
-                    motion.SelectChip(button, null, model);
-                    Assert.Equal(duration, motion.Profile.Chip.TimeSpan.TotalMilliseconds);
-                    Assert.Equal(0, tint.Opacity);
-                    Assert.Equal(startingScale, face.RenderTransform.Value.M11, 3);
-                    await Task.Delay(motion.Profile.Chip.TimeSpan + TimeSpan.FromMilliseconds(150));
-                    Assert.Equal(0.34, tint.Opacity, 3);
-                    Assert.Equal(1, face.RenderTransform.Value.M11);
-                    model.IsCurrent = false;
-                    motion.SelectChip(button, model, new object());
-                    Assert.Equal(0, tint.Opacity, 3);
+                    Assert.Equal(0, name.Opacity);
+                    Assert.Equal(1, accent.Opacity);
+                    Assert.Equal(tintOpacity, tint.Opacity, 3);
+                    Assert.Equal(tintShown, tint.IsVisible);
                 }
                 finally { window.Close(); }
+                return Task.CompletedTask;
             });
         }
 
@@ -601,6 +605,113 @@ namespace Nagi.Core.Tests
                     .Distinct()
                     .ToList();
                 Assert.True(used.Count == 0, $"{file.Substring(theme.Length + 1)} uses AutomationProperties.{string.Join(", ", used)}, which needs .NET 4.7.1+");
+            }
+        }
+
+        [Theory]
+        [InlineData("Main.xaml", "NagiHomeChips", "NagiShelfChipStyle")]
+        [InlineData("Main.xaml", "NagiLibraryChips", "NagiFilterChipStyle")]
+        [InlineData("GameDetails.xaml", "NagiGamePageTabs", "NagiShelfChipStyle")]
+        [InlineData("Main.xaml", "NagiStoreTabs", "NagiFilterChipStyle")]
+        public void ChipRowsShareOneSlidingTint(string file, string row, string chipStyle)
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", file)).Root;
+            var chips = main.Descendants().Single(e => (string)e.Attribute(x + "Name") == row);
+            var group = chips.Parent;
+            var pill = group.Elements(main.Name.Namespace + "Canvas").Single()
+                .Elements(main.Name.Namespace + "Path").Single();
+            var button = chips.Descendants(main.Name.Namespace + "Button").Single();
+
+            Assert.Equal(main.Name.Namespace + "Grid", group.Name);
+            Assert.Equal(SlidingPill.ChipPillName, (string)pill.Attribute(x + "Name"));
+            Assert.Equal("False", (string)pill.Parent.Attribute("IsHitTestVisible"));
+            Assert.Contains(main.Name.Namespace + "RectangleGeometry", pill.Descendants().Select(e => e.Name));
+            Assert.Equal("NagiSlidingPill", (string)button.Attribute("Tag"));
+            Assert.Contains(chipStyle, (string)button.Attribute("Style"));
+        }
+
+        [Fact]
+        public void ChipsStackTheirNamesForTheCrossfadeAndHideTheirTintUnderASlidingPill()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+            var style = main.Elements().Single(e => (string)e.Attribute(x + "Key") == "NagiFilterChipStyle");
+            var names = style.Descendants().Select(e => (string)e.Attribute(x + "Name")).Where(n => n != null).ToArray();
+
+            Assert.Contains(SlidingPill.ChipLabelName, names);
+            Assert.Contains(SlidingPill.ChipLabelOnName, names);
+            // Rows without a pill (the theme preview) still tint the current chip themselves.
+            Assert.Contains("NagiChipTint", names);
+            var tagged = style.Descendants().Single(e => (string)e.Attribute("Property") == "Tag" && (string)e.Attribute("Value") == "NagiSlidingPill");
+            Assert.Contains(tagged.Elements(), e => (string)e.Attribute("TargetName") == "NagiChipTint" && (string)e.Attribute("Value") == "Collapsed");
+        }
+
+        [Fact]
+        public void TheStatusRowHoldsEveryTopRightPillSoTheStorePageGlassesThemAll()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+            var row = main.Descendants().Single(e => (string)e.Attribute(x + "Name") == GlassSurfaces.StatusRowName);
+            var names = row.Descendants().Select(e => (string)e.Attribute(x + "Name")).Where(n => n != null).ToArray();
+
+            Assert.Contains("PART_ButtonNotifications", names);
+            Assert.Contains("NagiFriendsPill", names);
+            Assert.Contains("NagiStatusPill", names);
+        }
+
+        [Fact]
+        public void LibraryArtHasAZoomPartAroundItsPicture()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+            var zoom = main.Descendants().Single(e => (string)e.Attribute(x + "Name") == "NagiLibraryArtZoom");
+
+            Assert.Equal("NagiLibraryArtFrame", (string)zoom.Parent.Attribute(x + "Name"));
+            Assert.Contains(main.Name.Namespace + "ScaleTransform", zoom.Descendants().Select(e => e.Name));
+            Assert.Contains(zoom.Elements(), e => (string)e.Attribute(x + "Name") == "PART_ImageBackground");
+        }
+
+        [Fact]
+        public void SectionNamesSitOnOneSharedPill()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+            var pill = main.Descendants().Single(e => (string)e.Attribute(x + "Name") == SlidingPill.SectionPillName);
+            var style = main.Elements().Single(e => (string)e.Attribute(x + "Key") == "NagiSectionStyle");
+            var names = style.Descendants().Select(e => (string)e.Attribute(x + "Name")).Where(n => n != null).ToArray();
+
+            Assert.Equal(main.Name.Namespace + "Path", pill.Name);
+            Assert.Equal(main.Name.Namespace + "Canvas", pill.Parent.Name);
+            Assert.Contains(main.Name.Namespace + "RectangleGeometry", pill.Descendants().Select(e => e.Name));
+            Assert.Contains(SlidingPill.SectionLabelName, names);
+            Assert.Contains(SlidingPill.SectionLabelOnName, names);
+            Assert.DoesNotContain(style.Descendants(), e => (string)e.Attribute("Property") == "Background");
+        }
+
+        [Theory]
+        [InlineData("Views/Main.xaml", "NagiCoverStyle")]
+        [InlineData("Views/Main.xaml", "NagiActivityShelfStyle")]
+        [InlineData("DerivedStyles/ListGameItemStyle.xaml", "ListGameItemStyle")]
+        public void LiftingCoversNameTheirRingShadowAndLight(string file, string key)
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var root = XDocument.Load(Path.Combine(ThemeFolder(), file)).Root;
+            var style = root.Elements().Single(e => (string)e.Attribute(x + "Key") == key);
+            var parts = style.Descendants().Where(e => e.Attribute(x + "Name") != null).ToDictionary(e => (string)e.Attribute(x + "Name"));
+
+            Assert.Contains(MotionPublisher.LiftPartName, parts.Keys);
+            Assert.Contains(MotionPublisher.RingPartName, parts.Keys);
+            Assert.Contains(MotionPublisher.ShadowPartName, parts.Keys);
+            Assert.Contains(MotionPublisher.SheenPartName, parts.Keys);
+            Assert.Contains(style.Descendants(), e => (string)e.Attribute("TargetName") == MotionPublisher.RingPartName && (string)e.Attribute("Value") == "Visible");
+            Assert.DoesNotContain(style.Descendants(), e => (string)e.Attribute("TargetName") == "Ring");
+            Assert.Contains(parts[MotionPublisher.ShadowPartName].Descendants(), e => e.Name.LocalName == "DropShadowEffect");
+            foreach (var hidden in new[] { MotionPublisher.ShadowPartName, MotionPublisher.SheenPartName })
+            {
+                var part = parts[hidden];
+                Assert.True((string)part.Attribute("Visibility") == "Collapsed" || ((string)part.Attribute("Style") ?? "").Contains("NagiFocus"),
+                    $"{hidden} in {key} must start collapsed");
             }
         }
     }

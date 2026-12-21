@@ -15,12 +15,27 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <!-- Nagi Core scales NagiFocusLift when the item takes or loses focus; the theme alone shows the ring only. -->
-                    <Grid x:Name="NagiFocusLift" Margin="{DynamicResource NagiLibraryCoverMargin}" RenderTransformOrigin="0.5,1"
+                    <!-- Nagi Core scales NagiFocusLift and fades its ring, shadow and light band when the item takes or loses focus; the
+                         theme alone shows the ring only. -->
+                    <Grid x:Name="NagiFocusLift" Margin="{DynamicResource NagiLibraryCoverMargin}" RenderTransformOrigin="0.5,0.5"
                           d:DataContext="{x:Static DesignMainViewModel.DesignSelectedGameIntance}">
                         <Grid.RenderTransform>
                             <ScaleTransform ScaleX="1" ScaleY="1" />
                         </Grid.RenderTransform>
+                        <!-- The cache draws the blur once, so fading and scaling the cover only composite it. -->
+                        <Path x:Name="NagiFocusShadow" Fill="#FF000000" Visibility="Collapsed" IsHitTestVisible="False">
+                            <Path.Data>
+                                <RectangleGeometry Rect="{DynamicResource NagiLibraryCoverRect}"
+                                                   RadiusX="{DynamicResource NagiCornerSize}" RadiusY="{DynamicResource NagiCornerSize}" />
+                            </Path.Data>
+                            <Path.CacheMode>
+                                <BitmapCache />
+                            </Path.CacheMode>
+                            <Path.Effect>
+                                <DropShadowEffect Color="#FF000000" Direction="270" BlurRadius="{DynamicResource NagiFocusShadowRadius}"
+                                                  ShadowDepth="{DynamicResource NagiFocusShadowDepth}" Opacity="{DynamicResource NagiFocusShadowOpacity}" />
+                            </Path.Effect>
+                        </Path>
                         <Grid x:Name="Face" ClipToBounds="True">
                             <Grid.OpacityMask>
                                 <DrawingBrush Stretch="Fill" ViewportUnits="Absolute" Viewport="{DynamicResource NagiLibraryCoverRect}">
@@ -37,9 +52,10 @@
                             <Border Background="{DynamicResource NagiSurfaceBrush}" />
                             <ContentPresenter />
                             <Border x:Name="NagiLibrarySquareArt" IsHitTestVisible="False" />
+                            <Border x:Name="NagiFocusSheen" Background="{DynamicResource NagiFocusSheenBrush}" Visibility="Collapsed" IsHitTestVisible="False" />
                         </Grid>
                         <!-- The margin gives the path room for the whole ring, so layout never clips its right and bottom. -->
-                        <Path x:Name="Ring" Margin="-6" Visibility="Collapsed" IsHitTestVisible="False"
+                        <Path x:Name="NagiFocusRing" Margin="-6" Visibility="Collapsed" IsHitTestVisible="False"
                               Stroke="{DynamicResource NagiFocusBrush}" StrokeThickness="{DynamicResource NagiFocusRingThickness}">
                             <Path.Data>
                                 <RectangleGeometry Rect="{DynamicResource NagiLibraryCoverRingRect}"
@@ -49,7 +65,7 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsFocused" Value="True">
-                            <Setter Property="Visibility" Value="Visible" TargetName="Ring" />
+                            <Setter Property="Visibility" Value="Visible" TargetName="NagiFocusRing" />
                             <Setter Property="Canvas.ZIndex" Value="90" />
                         </Trigger>
                         <MultiDataTrigger>
