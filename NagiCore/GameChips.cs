@@ -9,28 +9,30 @@ namespace Nagi.Core
     public static class PlatformBadge
     {
         public const string PcIcon = "NagiIconMonitor";
+        private const string SwitchIcon = "NagiPlatformSwitch";
 
         private static readonly string[][] Consoles =
         {
-            new[] { "sony_", "NagiPlatformPlaystation", "NagiCoreTextPlayStation" },
-            new[] { "sega_", "NagiPlatformSega", "NagiCoreTextSega" }
+            new[] { "sony_", "NagiPlatformPlaystation", "NagiCoreTextPlayStation", "playstation" },
+            new[] { "sega_", "NagiPlatformSega", "NagiCoreTextSega", "sega" }
         };
 
         private static readonly Regex SwitchSeparators = new Regex(@"[\s_-]+");
+        private static readonly Regex NotLetterOrDigit = new Regex(@"[^\p{L}\p{N}]+");
 
-        // An empty key is a store Nagi knows but has no icon for.
+        // Source prefix, icon key (empty for stores without one), then exact normalized preset names.
         private static readonly string[][] Stores =
         {
-            new[] { "steam", "NagiPlatformSteam" },
-            new[] { "epic", "NagiPlatformEpicGames" },
-            new[] { "gog", "NagiPlatformGog" },
-            new[] { "ea ", "NagiPlatformEa" },
-            new[] { "origin", "NagiPlatformEa" },
-            new[] { "ubisoft", "NagiPlatformUbisoft" },
-            new[] { "uplay", "NagiPlatformUbisoft" },
-            new[] { "battle.net", "NagiPlatformBattlenet" },
-            new[] { "blizzard", "NagiPlatformBattlenet" },
-            new[] { "itch", "NagiPlatformItchio" },
+            new[] { "steam", "NagiPlatformSteam", "steam" },
+            new[] { "epic", "NagiPlatformEpicGames", "epic", "epicgames", "epicgamesstore" },
+            new[] { "gog", "NagiPlatformGog", "gog", "goggalaxy" },
+            new[] { "ea ", "NagiPlatformEa", "ea", "eaapp" },
+            new[] { "origin", "NagiPlatformEa", "origin" },
+            new[] { "ubisoft", "NagiPlatformUbisoft", "ubisoft", "ubisoftconnect" },
+            new[] { "uplay", "NagiPlatformUbisoft", "uplay" },
+            new[] { "battle.net", "NagiPlatformBattlenet", "battlenet" },
+            new[] { "blizzard", "NagiPlatformBattlenet", "blizzard" },
+            new[] { "itch", "NagiPlatformItchio", "itch", "itchio" },
             new[] { "xbox", "" },
             new[] { "microsoft store", "" }
         };
@@ -43,60 +45,104 @@ namespace Nagi.Core
             foreach (var platform in gamePlatforms ?? Enumerable.Empty<Platform>())
             {
                 if (platform == null) continue;
-                var id = platform.SpecificationId ?? "";
-                hasPlatformId |= id.Length > 0;
+                hasPlatformId |= !string.IsNullOrEmpty(platform.SpecificationId);
 
-                var switchName = SwitchName(id) ?? SwitchName(platform.Name);
-                if (switchName != null)
+                var platformKey = PlatformKey(platform, out var nameKey);
+                if (platformKey == null) continue;
+                if (platformKey == SwitchIcon)
                 {
-                    name = switchName;
-                    return "NagiPlatformSwitch";
+                    name = Words.Say(nameKey);
+                    return platformKey;
                 }
 
-                if (id.StartsWith("pc_", StringComparison.Ordinal))
+                if (platformKey == PcIcon && storeKey != null)
                 {
-                    if (storeKey != null)
-                    {
-                        name = storeName;
-                        return name == null ? null : storeKey;
-                    }
-                    name = string.IsNullOrWhiteSpace(platform.Name) ? Words.Say("NagiCoreTextPC") : platform.Name.Trim();
-                    return PcIcon;
+                    name = storeName;
+                    return name == null ? null : storeKey;
                 }
 
-                var console = Consoles.FirstOrDefault(c => id.StartsWith(c[0], StringComparison.Ordinal));
-                if (console != null)
-                {
-                    name = string.IsNullOrWhiteSpace(platform.Name) ? Words.Say(console[2]) : platform.Name.Trim();
-                    return console[1];
-                }
+                name = string.IsNullOrWhiteSpace(platform.Name) ? Words.Say(nameKey) : platform.Name.Trim();
+                return platformKey;
             }
 
             name = hasPlatformId ? null : storeName;
             return name == null ? null : storeKey;
         }
 
-        private static string SwitchName(string value)
+        private static string SwitchNameKey(string normalizedName)
         {
-            if (string.IsNullOrEmpty(value)) return null;
-            switch (SwitchSeparators.Replace(value, "").ToLowerInvariant())
+            switch (normalizedName)
             {
                 case "switch":
                 case "nintendoswitch":
-                    return Words.Say("NagiCoreTextNintendoSwitch");
+                    return "NagiCoreTextNintendoSwitch";
                 case "switch2":
                 case "nintendoswitch2":
-                    return Words.Say("NagiCoreTextNintendoSwitch2");
+                    return "NagiCoreTextNintendoSwitch2";
                 default:
                     return null;
             }
         }
 
-        private static string StoreKey(string source)
+        internal static string StoreKey(string source)
         {
             if (string.IsNullOrWhiteSpace(source)) return null;
             var name = source.Trim().ToLowerInvariant() + " ";
             return Stores.FirstOrDefault(s => name.StartsWith(s[0], StringComparison.Ordinal))?[1];
         }
+
+        internal static string PlatformKey(Platform platform, out string nameKey)
+        {
+            nameKey = null;
+            if (platform == null) return null;
+            var id = platform.SpecificationId ?? "";
+            nameKey = SwitchNameKey(SwitchSeparators.Replace(id, "").ToLowerInvariant())
+                ?? SwitchNameKey(SwitchSeparators.Replace(platform.Name ?? "", "").ToLowerInvariant());
+            if (nameKey != null) return SwitchIcon;
+            if (id.StartsWith("pc_", StringComparison.Ordinal))
+            {
+                nameKey = "NagiCoreTextPC";
+                return PcIcon;
+            }
+
+            var console = Consoles.FirstOrDefault(c => id.StartsWith(c[0], StringComparison.Ordinal));
+            nameKey = console?[2];
+            return console?[1];
+        }
+
+        internal static string ExactNameKey(string value)
+        {
+            var name = NotLetterOrDigit.Replace(value ?? "", "").ToLowerInvariant();
+            if (name == "pc") return PcIcon;
+            if (SwitchNameKey(name) != null) return SwitchIcon;
+            return Stores.FirstOrDefault(store => store.Skip(2).Contains(name))?[1]
+                ?? Consoles.FirstOrDefault(console => console[3] == name)?[1];
+        }
+    }
+
+    // The icon a Playnite filter preset stands for: what it filters on first, then its name.
+    public static class PresetBadge
+    {
+        public static string KeyFor(FilterPreset preset, Func<Guid, string> libraryName, Func<Guid, string> sourceName,
+            Func<Guid, Platform> platform)
+        {
+            if (preset == null) return null;
+            var settings = preset.Settings;
+            if (settings != null)
+            {
+                var key = Known(PlatformBadge.StoreKey(Only(settings.Library, libraryName)))
+                    ?? Known(PlatformBadge.StoreKey(Only(settings.Source, sourceName)))
+                    ?? PlatformBadge.PlatformKey(Only(settings.Platform, platform), out _);
+                if (key != null) return key;
+            }
+
+            return PlatformBadge.ExactNameKey(preset.Name);
+        }
+
+        private static T Only<T>(IdItemFilterItemProperties filter, Func<Guid, T> lookup) where T : class =>
+            filter?.Ids?.Count == 1 ? lookup?.Invoke(filter.Ids[0]) : null;
+
+        // The store table names some stores it has no icon for.
+        private static string Known(string key) => string.IsNullOrEmpty(key) ? null : key;
     }
 }

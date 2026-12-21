@@ -48,6 +48,10 @@ namespace Nagi.Core
         public bool ShowStoreSection { get; set; } = true;
         public bool ShowActivitySection { get; set; } = true;
         public TabSource TabSource { get; set; } = TabSource.Nagi;
+
+        // How Playnite's preset tabs read: text, text and the platform's icon, or the icon only.
+        public SectionLabels PresetLabels { get; set; } = SectionLabels.Text;
+
         public string DefaultShelf { get; set; } = "JumpBackIn";
         public bool SquareTiles { get; set; }
 
@@ -94,6 +98,9 @@ namespace Nagi.Core
         public bool CheckForUpdates { get; set; } = true;
 
         internal bool UsesSquareArt => SquareTiles || LibrarySquareTiles;
+
+        // Preset labels only count while the tabs are Playnite's presets.
+        internal SectionLabels ShownPresetLabels => TabSource == TabSource.Playnite ? PresetLabels : SectionLabels.Text;
 
         public NagiSettings Clone() => (NagiSettings)MemberwiseClone();
     }
