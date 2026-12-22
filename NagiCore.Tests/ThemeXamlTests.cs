@@ -35,6 +35,36 @@ namespace Nagi.Core.Tests
             Regex.Matches(xaml, @"x:Key=""([^""]+)""").Cast<Match>().Select(m => m.Groups[1].Value).ToArray();
 
         [Fact]
+        public void GameSettingsToggleRingIncludesTheSpaceAroundTheCircle()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var menu = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "GameMenu.xaml"));
+            XElement Style(string key) => menu.Root.Elements().Single(node => (string)node.Attribute(x + "Key") == key);
+            var toggle = Style("NagiGameMenuToggleStyle");
+            int Size(string property) => (int)toggle.Elements().Single(node => (string)node.Attribute("Property") == property).Attribute("Value");
+            Assert.Equal(Size("Width"), Size("Height"));
+            var template = Style("NagiGameMenuItemStyle");
+            var ring = template.Descendants().Single(node => (string)node.Attribute(x + "Name") == "Ring");
+            var circle = template.Descendants().Single(node => (string)node.Attribute("Value") == "Circle");
+            var radius = circle.Elements().Single(node => (string)node.Attribute("TargetName") == "Ring" &&
+                (string)node.Attribute("Property") == "CornerRadius");
+            Assert.Equal(Size("Width") / 2 - (int)ring.Attribute("Margin"), (int)radius.Attribute("Value"));
+        }
+
+        [Fact]
+        public void GameSettingsStartsHiddenAboveThePageInTheQuickMenuLayer()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml"));
+            XElement Named(string name) => main.Descendants().Single(node => (string)node.Attribute(x + "Name") == name);
+            var host = Named("NagiGameMenuHost");
+            Assert.Same(Named("NagiQuickMenuHost").Parent, host.Parent);
+            Assert.Contains(Named("PART_ViewHost"), host.ElementsBeforeSelf());
+            Assert.Equal("Collapsed", (string)host.Attribute("Visibility"));
+            Assert.Equal(DialogBackdrop.OverlayTag, (string)host.Attribute("Tag"));
+        }
+
+        [Fact]
         public void TrailerPreviewUsesTheGameArtFrameAndStartsHidden()
         {
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";

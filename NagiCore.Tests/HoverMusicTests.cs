@@ -130,18 +130,63 @@ namespace Nagi.Core.Tests
             Assert.Equal(0.65, plugin.Player.Volume);
         }
 
+        [Fact]
+        public void MusicCardUsesTheGameMenuOptionAndTheSelectedGamesSongs()
+        {
+            var game = new Game("With music");
+            var plugin = new MusicAddon { GameWithMusic = game };
+            plugin.Settings.EnableMusic = false;
+            Assert.Null(UniPlaySong.MusicInfoCard(plugin, game));
+
+            plugin.Settings.FullscreenMenuMusicInfoCardGameMenu = true;
+            Assert.Null(UniPlaySong.MusicInfoCard(plugin, new Game("No songs")));
+            var show = UniPlaySong.MusicInfoCard(plugin, game);
+            Assert.NotNull(show);
+            Assert.Null(plugin.ShownGame);
+            show();
+            Assert.Same(game, plugin.ShownGame);
+
+            plugin.Settings.FullscreenMenuMusicInfoCardGameMenu = false;
+            Assert.Null(UniPlaySong.MusicInfoCard(plugin, game));
+        }
+
+        [Fact]
+        public void MissingOrIncompatibleMusicCardsLeaveTheMenuAvailable()
+        {
+            var game = new Game("Game");
+            var plugin = new MusicAddon { FailLookup = true };
+            plugin.Settings.FullscreenMenuMusicInfoCardGameMenu = true;
+            Assert.Null(UniPlaySong.MusicInfoCard(null, game));
+            Assert.Null(UniPlaySong.MusicInfoCard(new { plugin.Settings }, game));
+            Assert.Null(UniPlaySong.MusicInfoCard(plugin, game));
+        }
+
         private sealed class MusicAddon
         {
+            private readonly MusicCard _musicInfoCardHandler = new MusicCard();
+            public Game ShownGame => _musicInfoCardHandler.Game;
+            public Game GameWithMusic { get; set; }
+            public bool FailLookup { get; set; }
+            public MusicAddon GetFileService() => this;
+            public bool HasMusic(Game game) => FailLookup ? throw new InvalidOperationException() : game == GameWithMusic;
+
             public MusicSettings Settings { get; } = new MusicSettings();
             public MusicPlayer Player { get; } = new MusicPlayer();
             public MusicPlayer GetPlaybackService() => Player;
             public object GetCoordinator() => new object();
         }
 
+        private sealed class MusicCard
+        {
+            public Game Game { get; private set; }
+            public void Show(Game game) => Game = game;
+        }
+
         private enum MusicMode { Never, Fullscreen, Always }
 
         private sealed class MusicSettings
         {
+            public bool FullscreenMenuMusicInfoCardGameMenu { get; set; }
             public bool EnableMusic { get; set; } = true;
             public int MusicVolume { get; set; } = 65;
             public MusicMode MusicState { get; set; } = MusicMode.Always;

@@ -63,8 +63,43 @@ namespace Nagi.Core
             disabledOptions = options.Where(option => (bool)option.GetValue(settings)).ToArray();
         }
 
-        public static UniPlaySong Connect(IPlayniteAPI api) =>
-            Connect(api.Addons.Plugins.FirstOrDefault(addon => addon.Id == Id));
+        internal static object FindPlugin(IPlayniteAPI api) =>
+            api.Addons.Plugins.FirstOrDefault(addon => addon.Id == Id);
+
+        public static UniPlaySong Connect(IPlayniteAPI api) => Connect(FindPlugin(api));
+
+        // UniPlaySong adds its shortcut on GameMenuWindow.Loaded, which the in-window menu never raises.
+        // Its card handler is private, so keep this optional hook independent of hover playback.
+        internal static Action MusicInfoCard(object plugin, Game game)
+        {
+            if (plugin == null || game == null) return null;
+            try
+            {
+                var type = plugin.GetType();
+                var options = type.GetProperty("Settings")?.GetValue(plugin);
+                if (!Equals(options?.GetType().GetProperty("FullscreenMenuMusicInfoCardGameMenu")?.GetValue(options), true))
+                    return null;
+
+                var handler = type.GetField("_musicInfoCardHandler", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(plugin);
+                var show = handler?.GetType().GetMethod("Show", new[] { typeof(Game) });
+                if (show == null) return null;
+
+                var files = type.GetMethod("GetFileService", Type.EmptyTypes)?.Invoke(plugin, null);
+                var hasMusic = files?.GetType().GetMethod("HasMusic", new[] { typeof(Game) });
+                if (!Equals(hasMusic?.Invoke(files, new object[] { game }), true)) return null;
+
+                return () =>
+                {
+                    try { show.Invoke(handler, new object[] { game }); }
+                    catch (Exception e) { NagiLog.Info("Music: could not open card: " + e.GetBaseException().Message); }
+                };
+            }
+            catch (Exception e)
+            {
+                NagiLog.Info("Music: could not check card availability: " + e.GetBaseException().Message);
+                return null;
+            }
+        }
 
         internal static UniPlaySong Connect(object plugin)
         {

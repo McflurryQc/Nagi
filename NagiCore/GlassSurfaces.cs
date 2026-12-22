@@ -832,7 +832,7 @@ namespace Nagi.Core
             if (!placement.HasValue || border.ActualWidth < 1 || border.ActualHeight < 1) return;
             var scene = dialogScenes.GetValue(overlay, key => new DialogBackdrop(source, key));
             scene.UsePalette(border, tone);
-            scene.CaptureIfNeeded();
+            scene.ComposeIfNeeded();
             var transform = new MatrixTransform(placement.Value);
             var behind = new DrawingGroup { Transform = transform, Children = { scene.Surface } };
             border.Background = MaterialBrush(border, behind);
@@ -848,7 +848,7 @@ namespace Nagi.Core
                     PaintDialog(border);
                     continue;
                 }
-                surface.Dialog.CaptureIfNeeded();
+                surface.Dialog.ComposeIfNeeded();
                 FollowSurface(border, surface);
             }
         }

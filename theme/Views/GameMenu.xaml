@@ -16,7 +16,7 @@
                         <Border x:Name="Fill" MinHeight="56" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="20,0" Background="Transparent"
                                 TextElement.Foreground="{DynamicResource NagiInkBrush}" TextElement.FontFamily="{DynamicResource NagiFont}"
                                 TextElement.FontSize="{DynamicResource NagiTextBody}" TextElement.FontWeight="SemiBold">
-                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left" />
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch" />
                         </Border>
                         <Border x:Name="Ring" Margin="-5" CornerRadius="{DynamicResource NagiCornerRadiusInner}" BorderThickness="3"
                                 BorderBrush="{DynamicResource NagiAccentBrush}" Visibility="Collapsed" />
@@ -54,6 +54,9 @@
 
     <!-- Nagi Core's Manage trailer submenu takes this width for thumbnails, titles and video previews. -->
     <sys:Double x:Key="NagiGameMenuWideWidth">800</sys:Double>
+
+    <!-- Nagi Core's grouped Game settings takes the Quick menu's width. -->
+    <sys:Double x:Key="NagiGameMenuLayoutWidth">552</sys:Double>
 
     <Style x:Key="GameMenuHeaderText" TargetType="TextBlock">
         <Setter Property="VerticalAlignment" Value="Bottom" />
@@ -168,14 +171,16 @@
         </StackPanel>
     </DataTemplate>
 
+    <!-- Edit fields and Extensions open another list, so they end with a chevron. -->
     <DataTemplate x:Key="GameMenuSetFieldsTemplate">
-        <StackPanel Orientation="Horizontal">
+        <DockPanel>
             <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
                 <Path Data="{DynamicResource NagiIconPencil}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
+            <Path DockPanel.Dock="Right" Data="{DynamicResource NagiIconChevronRight}" Style="{DynamicResource NagiInlineIconStyle}" Opacity="0.72" />
             <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
-        </StackPanel>
+        </DockPanel>
     </DataTemplate>
 
     <Style x:Key="NagiImagePickerButtonStyle" TargetType="Button">
@@ -287,43 +292,363 @@
 
     <Geometry x:Key="NagiIconImage">M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M11 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0z M21 16l-5-5L6 21</Geometry>
 
+    <!-- Nagi Core's own rows open a page or a list too, so in the native list they end with a chevron like Edit fields. -->
     <DataTemplate x:Key="NagiEditImagesMenuTemplate">
-        <StackPanel Orientation="Horizontal">
+        <DockPanel>
             <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
                 <Path Data="{DynamicResource NagiIconImage}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
+            <Path DockPanel.Dock="Right" Data="{DynamicResource NagiIconChevronRight}" Style="{DynamicResource NagiInlineIconStyle}" Opacity="0.72" />
             <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
-        </StackPanel>
+        </DockPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="NagiScreenshotSourceMenuTemplate">
-        <StackPanel Orientation="Horizontal">
+        <DockPanel>
             <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
                 <Path Data="{DynamicResource NagiIconSearch}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
+            <Path DockPanel.Dock="Right" Data="{DynamicResource NagiIconChevronRight}" Style="{DynamicResource NagiInlineIconStyle}" Opacity="0.72" />
             <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
-        </StackPanel>
+        </DockPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="NagiManageTrailerMenuTemplate">
-        <StackPanel Orientation="Horizontal">
+        <DockPanel>
             <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
                 <Path Data="{DynamicResource NagiIconFilm}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
+            <Path DockPanel.Dock="Right" Data="{DynamicResource NagiIconChevronRight}" Style="{DynamicResource NagiInlineIconStyle}" Opacity="0.72" />
             <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
-        </StackPanel>
+        </DockPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="GameMenuExtensionsTemplate">
-        <StackPanel Orientation="Horizontal">
+        <DockPanel>
             <Grid Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
                 <Path Data="{DynamicResource NagiIconPuzzle}" Style="{DynamicResource NagiIconStyle}"
                       Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
             </Grid>
+            <Path DockPanel.Dock="Right" Data="{DynamicResource NagiIconChevronRight}" Style="{DynamicResource NagiInlineIconStyle}" Opacity="0.72" />
             <TextBlock Style="{DynamicResource NagiBodyText}" Text="{Binding}" VerticalAlignment="Center" />
-        </StackPanel>
+        </DockPanel>
+    </DataTemplate>
+
+    <!-- Game settings with Nagi Core: the Quick menu's look, built from Playnite's rows. Nagi Core focuses the buttons
+         themselves, so focus follows IsKeyboardFocused rather than a model flag. -->
+    <Style x:Key="NagiGameMenuItemStyle" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="IsTabStop" Value="True" />
+        <Setter Property="Command" Value="{Binding Command}" />
+        <Setter Property="CommandParameter" Value="{Binding CommandParameter}" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Speech}" />
+        <Setter Property="Padding" Value="20,0" />
+        <Setter Property="Margin" Value="8" />
+        <Setter Property="Background" Value="{DynamicResource NagiQuickSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource NagiQuickEdgeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="Fill" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                TextElement.Foreground="{TemplateBinding Foreground}" TextElement.FontFamily="{TemplateBinding FontFamily}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                        </Border>
+                        <Border x:Name="Ring" Margin="-5" CornerRadius="{DynamicResource NagiCornerRadiusInner}" BorderThickness="3" IsHitTestVisible="False"
+                                BorderBrush="{DynamicResource NagiAccentBrush}" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="Pill">
+                            <Setter TargetName="Fill" Property="CornerRadius" Value="30" />
+                            <Setter TargetName="Ring" Property="CornerRadius" Value="35" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="Circle">
+                            <Setter TargetName="Fill" Property="CornerRadius" Value="{DynamicResource NagiIconButtonRadius}" />
+                            <Setter TargetName="Ring" Property="CornerRadius" Value="37" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiQuickEdgeBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Fill" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <!-- The content is the button's logical child, so it inherits the button's Foreground, not the fill's. -->
+        <Style.Triggers>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="NagiGameMenuIconStyle" TargetType="Path">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Stretch" Value="None" />
+        <Setter Property="Data" Value="{Binding Icon}" />
+        <Setter Property="Stroke" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap" Value="Round" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- The Quick menu's subtitle (NagiQuickSubtitleStyle in Main.xaml, merged after this file), bound to the item's value. -->
+    <Style x:Key="NagiGameMenuValueStyle" TargetType="TextBlock">
+        <Setter Property="Text" Value="{Binding Value}" />
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource NagiTextCaption}" />
+        <Setter Property="FontWeight" Value="Regular" />
+        <Setter Property="Opacity" Value="0.72" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Value}" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Sizes follow the Quick menu: its pills, its tiles and its power row. -->
+    <Style x:Key="NagiGameMenuPillStyle" TargetType="Button" BasedOn="{StaticResource NagiGameMenuItemStyle}">
+        <Setter Property="Tag" Value="Pill" />
+        <Setter Property="Height" Value="52" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="NagiGameMenuTileStyle" TargetType="Button" BasedOn="{StaticResource NagiGameMenuItemStyle}">
+        <Setter Property="Height" Value="76" />
+        <Setter Property="Padding" Value="14,0" />
+    </Style>
+
+    <Style x:Key="NagiGameMenuToggleStyle" TargetType="Button" BasedOn="{StaticResource NagiGameMenuItemStyle}">
+        <Setter Property="Tag" Value="Circle" />
+        <Setter Property="Width" Value="64" />
+        <Setter Property="Height" Value="64" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource NagiQuickEdgeBrush}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsOn}" Value="True">
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <SolidColorBrush Color="{DynamicResource NagiAccentColor}" Opacity="0.24" />
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
+            </DataTrigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="NagiGameMenuRowStyle" TargetType="Button" BasedOn="{StaticResource NagiGameMenuItemStyle}">
+        <Setter Property="MinHeight" Value="52" />
+        <Setter Property="Margin" Value="0,2" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <!-- Remove and Uninstall: quiet until focused, then the warning colour takes the place of the focus colour. -->
+    <Style x:Key="NagiGameMenuDangerStyle" TargetType="Button" BasedOn="{StaticResource NagiGameMenuItemStyle}">
+        <Setter Property="Height" Value="52" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiMutedInkBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="Fill" CornerRadius="26" Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                TextElement.Foreground="{TemplateBinding Foreground}" TextElement.FontFamily="{TemplateBinding FontFamily}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                        </Border>
+                        <Border x:Name="Ring" Margin="-5" CornerRadius="31" BorderThickness="3" IsHitTestVisible="False"
+                                BorderBrush="{DynamicResource NagiWarningBrush}" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiQuickEdgeBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Fill" Property="Background">
+                                <Setter.Value>
+                                    <SolidColorBrush Color="{DynamicResource NagiWarningColor}" Opacity="0.24" />
+                                </Setter.Value>
+                            </Setter>
+                            <Setter TargetName="Fill" Property="BorderBrush" Value="{DynamicResource NagiWarningBrush}" />
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="NagiGameMenuGroupStyle" TargetType="ItemsControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="HasItems" Value="False">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <DataTemplate x:Key="NagiGameMenuTemplate">
+        <Grid x:Name="NagiGameMenuRoot" TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Named parts enter one band after another: header and pill, tiles and toggles, the card, the last group. -->
+            <DockPanel x:Name="NagiGameMenuHeader" Margin="12,20,12,12">
+                <Border x:Name="NagiGameMenuArt" Width="48" Height="64" Margin="0,0,16,0" CornerRadius="{DynamicResource NagiCornerRadiusInner}"
+                        Background="{DynamicResource NagiQuickSurfaceBrush}" ClipToBounds="True" Visibility="{Binding ArtVisibility}">
+                    <Grid>
+                        <Border CornerRadius="{DynamicResource NagiCornerRadiusInner}">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill" />
+                            </Border.Background>
+                        </Border>
+                        <Image Source="{Binding GameIcon}" Width="36" Height="36" Stretch="Uniform" />
+                    </Grid>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
+                               TextWrapping="Wrap" MaxHeight="56" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Details}" Style="{DynamicResource NagiQuickSubtitleStyle}" />
+                </StackPanel>
+            </DockPanel>
+
+            <ScrollViewer x:Name="NagiGameMenuScroll" Grid.Row="1" Focusable="False" VerticalScrollBarVisibility="Hidden"
+                          HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
+                <StackPanel Margin="0,0,0,4">
+                    <Button x:Name="NagiGameMenuPrimary" DataContext="{Binding Primary}" Style="{StaticResource NagiGameMenuPillStyle}"
+                            Visibility="{Binding DataContext.PrimaryVisibility, ElementName=NagiGameMenuRoot}">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="18" Height="18" Margin="0,0,8,0">
+                                <Path Style="{StaticResource NagiGameMenuIconStyle}" />
+                            </Viewbox>
+                            <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <ItemsControl x:Name="NagiGameMenuTiles" ItemsSource="{Binding Tiles}" Style="{StaticResource NagiGameMenuGroupStyle}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource NagiGameMenuTileStyle}">
+                                    <DockPanel>
+                                        <Path Style="{StaticResource NagiGameMenuIconStyle}" Margin="0,0,12,0" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Style="{StaticResource NagiGameMenuValueStyle}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- On reads from the accent fill and an accent label; the On or Off text goes to assistive technology only. -->
+                    <ItemsControl x:Name="NagiGameMenuToggles" ItemsSource="{Binding Toggles}" Style="{StaticResource NagiGameMenuGroupStyle}" Margin="0,16,0,8">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <Button Style="{StaticResource NagiGameMenuToggleStyle}">
+                                        <Viewbox Width="26" Height="26">
+                                            <Path Style="{StaticResource NagiGameMenuIconStyle}" />
+                                        </Viewbox>
+                                    </Button>
+                                    <TextBlock x:Name="Label" Text="{Binding Label}" Style="{DynamicResource NagiLabelText}" FontSize="{DynamicResource NagiTextCaption}"
+                                               Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,8,0,0"
+                                               TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsOn}" Value="True">
+                                        <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Every row here opens something, so every row ends with a chevron; its value sits beneath its label. -->
+                    <Border x:Name="NagiGameMenuList" CornerRadius="{DynamicResource NagiCornerRadius}" Background="{DynamicResource NagiQuickSurfaceBrush}"
+                            BorderBrush="{DynamicResource NagiQuickEdgeBrush}" BorderThickness="1" Margin="8" Padding="8,6"
+                            Visibility="{Binding ListVisibility}">
+                        <ItemsControl ItemsSource="{Binding List}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource NagiGameMenuRowStyle}">
+                                        <DockPanel>
+                                            <Path Style="{StaticResource NagiGameMenuIconStyle}" Margin="4,0,16,0" />
+                                            <Path DockPanel.Dock="Right" Style="{StaticResource NagiGameMenuIconStyle}" Data="{DynamicResource NagiIconChevronRight}"
+                                                  Width="12" Height="20" Stretch="Uniform" Margin="12,0,4,0" Opacity="0.72" />
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Style="{StaticResource NagiGameMenuValueStyle}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+
+                    <ItemsControl x:Name="NagiGameMenuDanger" ItemsSource="{Binding Danger}" Style="{StaticResource NagiGameMenuGroupStyle}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource NagiGameMenuDangerStyle}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Style="{StaticResource NagiGameMenuIconStyle}" Margin="0,0,12,0" />
+                                        <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiLabelText}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
     </DataTemplate>
 </ResourceDictionary>

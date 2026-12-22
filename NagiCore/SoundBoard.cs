@@ -25,6 +25,7 @@ namespace Nagi.Core
         BackGoesNowhere = 4,
         SteppedWithin = 8,
         Typed = 16,
+        OpenedGameMenu = 32,
     }
 
     public static class PressSounds
@@ -32,7 +33,8 @@ namespace Nagi.Core
         // A held direction ticks no faster than this, however fast it repeats.
         public const double RepeatTickMs = 100;
 
-        // A press that opens a game's details sounds like entering a page, whichever button opened it. The Quick menu closes
+        // A press that opens a game's details or Game settings sounds like entering a page, whichever button opened it,
+        // so X sounds like A on the game page's settings button. The Quick menu closes
         // with the panel sound it opens with. Stepping between a list and its rows, or typing a key on an on-screen keyboard,
         // is a move, and B with nowhere to go is silent.
         public static InterfaceSound For(NagiInput input, bool quickMenuOpen, bool enabled = true, PressFacts facts = PressFacts.None)
@@ -44,8 +46,8 @@ namespace Nagi.Core
             if (facts.HasFlag(PressFacts.SteppedWithin) && (back || input.Action == NagiAction.Confirm)) return InterfaceSound.Move;
             if (facts.HasFlag(PressFacts.Typed) && input.Action == NagiAction.Confirm) return InterfaceSound.Move;
             var sound = ForAction(input, quickMenuOpen);
-            return sound == InterfaceSound.None && facts.HasFlag(PressFacts.OpenedDetails) && input.Kind == InputKind.Press
-                ? InterfaceSound.Select : sound;
+            var opened = (facts & (PressFacts.OpenedDetails | PressFacts.OpenedGameMenu)) != 0;
+            return sound == InterfaceSound.None && opened && input.Kind == InputKind.Press ? InterfaceSound.Select : sound;
         }
 
         public static bool Ticks(NagiInput input, double sinceLastMoveMs) =>

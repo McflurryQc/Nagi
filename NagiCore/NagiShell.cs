@@ -351,10 +351,15 @@ namespace Nagi.Core
         // Playnite's details view opened, from any screen or from Playnite's own list.
         internal event Action DetailsOpened;
 
-        internal Action<Guid> EditImages { get; set; }
+        // Game settings is about to open, from any screen.
+        internal event Action GameMenuOpening;
+
+        internal Action<Guid, Action> EditImages { get; set; }
         internal Action<Guid, Window> OpenScreenshotSource { get; set; }
         internal Action<Guid, Window> OpenManageTrailer { get; set; }
+        internal GameMenuServices GameMenuServices { get; set; }
         internal bool GameMenuPending => playnite?.GameMenuPending == true;
+        internal void ShowGameMenuLayout(Window menu, ItemsControl items) => playnite?.ShowGameMenuLayout(menu, items);
         internal bool FilterPresetsPending => playnite?.FilterPresetsPending == true;
 
         public NagiScreen Current { get; private set; } = NagiScreen.Library;
@@ -379,7 +384,7 @@ namespace Nagi.Core
             idleOverlay = VisualTree.Named<FrameworkElement>(window, "NagiIdle");
             var list = VisualTree.Named<ListBox>(window, LibraryListName);
             if (list != null) libraryFocus = new LibraryFocus(list, () => Current == NagiScreen.Library && window.IsActive
-                && playnite?.DetailsOpen != true && !page.IsOpen && !RunningViewOpen && !library.FiltersOpen && !FilterPresetsPending);
+                && playnite?.DetailsOpen != true && !GameMenuPending && !page.IsOpen && !RunningViewOpen && !library.FiltersOpen && !FilterPresetsPending);
             window.Activated += (s, e) =>
             {
                 if (profiles.IsSignInOpen)
@@ -422,10 +427,14 @@ namespace Nagi.Core
                 playnite.EditImages = EditImages;
                 playnite.OpenScreenshotSource = OpenScreenshotSource;
                 playnite.OpenManageTrailer = OpenManageTrailer;
+                if (GameMenuServices != null) GameMenuServices.LibraryView = VisualTree.Named<Grid>(window, "NagiLibraryView");
+                playnite.GameMenuServices = GameMenuServices;
                 playnite.CanOpenAchievements = () => trophies?.CanOpenGame == true;
                 playnite.OpenAchievements = OpenAchievements;
                 playnite.GameMenuInput = input;
                 playnite.SearchClosed += input.Forget;
+                playnite.GameMenuHost = VisualTree.Named<Grid>(window, "NagiGameMenuHost");
+                playnite.GameMenuOpening += () => GameMenuOpening?.Invoke();
                 playnite.GameMenuClosed += () =>
                 {
                     input.Forget();
@@ -610,7 +619,13 @@ namespace Nagi.Core
 
         internal void QueuePrewarm()
         {
-            if (prewarm?.HasNext != true || live.IntroVisibility != Visibility.Collapsed) return;
+            if (live.IntroVisibility != Visibility.Collapsed) return;
+            // Game settings' layout comes after the screens.
+            if (prewarm?.HasNext != true)
+            {
+                if (prewarm != null) GameSettingsLayout.QueuePrewarm(window.Dispatcher);
+                return;
+            }
             window.Dispatcher.BeginInvoke(new Action(() =>
             {
                 var next = prewarm.TakeNext();

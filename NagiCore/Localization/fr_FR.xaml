@@ -1032,4 +1032,11 @@
     <sys:String x:Key="NagiCoreTextSetup">Configuration</sys:String>
     <sys:String x:Key="NagiCoreTextDevices">Appareils</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">Nécessite Afficher l’image du jeu en plein écran dans Apparence et des aperçus de bandes-annonces sur Accueil ou Les deux.</sys:String>
+    <sys:String x:Key="NagiCoreTextFavorite">Favori</sys:String>
+    <sys:String x:Key="NagiCoreTextHidden">Masqué</sys:String>
+    <sys:String x:Key="NagiCoreTextHdr">HDR</sys:String>
+    <sys:String x:Key="NagiCoreTextCompletionStatus">Statut d’achèvement</sys:String>
+    <sys:String x:Key="NagiCoreTextMusicInfoCard">Fiche musicale</sys:String>
+    <sys:String x:Key="NagiCoreTextCompletion">Achèvement</sys:String>
+    <sys:String x:Key="NagiCoreTextNotSet">Non défini</sys:String>
 </ResourceDictionary>

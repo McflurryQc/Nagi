@@ -372,7 +372,14 @@ namespace Nagi.Core
                     if (model.Info?.HasAchievements == true) AchievementsRequested?.Invoke(model.Info.Game.Id);
                     break;
                 case HomeAction.GameMenu:
-                    playnite?.OpenGameMenu(game.Id, () => Focus(DispatcherPriority.ContextIdle));
+                    // Removing the overlay can briefly focus the first action. Restore the actual starting control.
+                    var origin = onActions ? focusedAction : (HomeAction?)null;
+                    playnite?.OpenGameMenu(game.Id, () => host.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (model.Games.Count == 0) Focus();
+                        else if (origin.HasValue) FocusAction(origin.Value);
+                        else FocusCover(index);
+                    }), DispatcherPriority.ContextIdle));
                     NagiLog.Info("Home: game menu of " + game.Name);
                     break;
             }
@@ -470,6 +477,13 @@ namespace Nagi.Core
         private void OnLibraryChanged()
         {
             recount.Stop();
+            // Game settings saves Favorite and Hidden while it stays open. Rebuilding the shelf under it would move
+            // the main window's focus off the cover it has to return to, so wait until it closes.
+            if (playnite?.GameMenuPending == true)
+            {
+                recount.Start();
+                return;
+            }
             CountTabs();
             var games = currentTab.Games(api.Database.Games);
             var changed = games.Any(g => updatedGames.Contains(g.Id)) ||

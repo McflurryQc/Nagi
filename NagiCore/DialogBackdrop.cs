@@ -2,22 +2,38 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using System.Windows.Media.Effects;
+using System.Windows.Shapes;
 
 namespace Nagi.Core
 {
+    // The page behind a dialog's glass, blurred and toned by the graphics card from live brushes of the page's own
+    // layers. A picture rendered in software took about a tenth of a second on a busy page, and the screen stood still
+    // while it did.
     internal sealed class DialogBackdrop
     {
         internal const string OverlayTag = "NagiDialogOverlay";
         internal const string ShadeResource = "NagiDialogShadeBrush";
         internal const string NativeDimmerName = "BorderDim";
-        private const int MaxSampleEdge = 480;
+        private const double SampleScale = 0.125;
+        private const int MaxSampleEdge = 240;
+        // At an eighth of the page's size, as wide on screen as the software blur's three box passes of radius 5 at a quarter.
+        private const double BlurRadius = 8;
+
+        // A dim Nagi Core holds over the page while Game settings comes back. The dialog's own shade replaces it, so
+        // the view of the page behind the glass leaves it out.
+        internal static UIElement HeldDim { get; set; }
 
         private readonly RectangleGeometry bounds = new RectangleGeometry();
-        private readonly ImageBrush sample = new ImageBrush();
+        private readonly DrawingGroup page = new DrawingGroup();
+        private readonly Rectangle blurred;
+        private readonly Border toned;
+        private readonly GlassToneEffect toneEffect = new GlassToneEffect();
+        private readonly VisualBrush view;
         private Brush ground;
         private Brush shade;
         private GlassTone tone;
+        private bool composed;
 
         internal FrameworkElement Source { get; }
         internal FrameworkElement Overlay { get; }
@@ -27,7 +43,12 @@ namespace Nagi.Core
         {
             Source = source;
             Overlay = overlay;
-            Surface = new GeometryDrawing(sample, null, bounds);
+            // The ground under the blur keeps its edges from fading to nothing. The cache keeps scrolling inside the
+            // dialog from drawing the page again; only the page changing does.
+            blurred = new Rectangle { Effect = new BlurEffect { Radius = BlurRadius, RenderingBias = RenderingBias.Quality } };
+            toned = new Border { Child = blurred, Effect = toneEffect, ClipToBounds = true, CacheMode = new BitmapCache() };
+            view = new VisualBrush(toned) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute };
+            Surface = new GeometryDrawing(view, null, bounds);
         }
 
         internal static FrameworkElement FindOverlay(Border panel)
@@ -54,34 +75,36 @@ namespace Nagi.Core
             ground = newGround;
             shade = newShade;
             tone = newTone;
-            sample.ImageSource = null;
+            toneEffect.Use(tone ?? GlassTone.None);
+            composed = false;
         }
 
-        internal void CaptureIfNeeded()
+        // Lays out the page's layers once, and again when the page's size or the palette changes. The layers are live:
+        // what they show keeps up with the page by itself.
+        internal void ComposeIfNeeded()
         {
             var rect = new Rect(Source.RenderSize);
-            if (rect.Width <= 0 || rect.Height <= 0 || (bounds.Rect == rect && sample.ImageSource != null)) return;
+            if (rect.Width <= 0 || rect.Height <= 0 || (composed && bounds.Rect == rect)) return;
 
-            // Keep one small image of the composed page for the lifetime of the dialog. Rendering the page from a
-            // live brush here makes dialog scrolling redraw the underlying text, shadows and glass as well.
-            var scale = Math.Min(0.25, MaxSampleEdge / Math.Max(rect.Width, rect.Height));
-            var width = Math.Max(1, (int)Math.Ceiling(rect.Width * scale));
-            var height = Math.Max(1, (int)Math.Ceiling(rect.Height * scale));
-            var visual = new DrawingVisual();
-            using (var drawing = visual.RenderOpen())
-            {
-                drawing.PushTransform(new ScaleTransform(width / rect.Width, height / rect.Height));
-                drawing.DrawRectangle(ground, null, rect);
-                if (ReferenceEquals(Overlay, Source)) drawing.DrawDrawing(VisualLayer(Source));
-                else drawing.DrawDrawing(Below(Overlay, null));
-                drawing.DrawRectangle(shade, null, rect);
-                drawing.Pop();
-            }
-            var capture = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-            capture.Render(visual);
-            var image = GlassPicture.Blur(capture, width, tone: tone);
+            page.Children.Clear();
+            page.Children.Add(new GeometryDrawing(ground, null, new RectangleGeometry(rect)));
+            var layers = HeldDim is Visual held && ReferenceEquals(Overlay, Source) && VisualTree.IsInside(Source, held)
+                ? Below(held, null)
+                : ReferenceEquals(Overlay, Source) ? VisualLayer(Source) : Below(Overlay, null);
+            if (layers != null) page.Children.Add(layers);
+            if (shade != null) page.Children.Add(new GeometryDrawing(shade, null, new RectangleGeometry(rect)));
+
+            var scale = Math.Min(SampleScale, MaxSampleEdge / Math.Max(rect.Width, rect.Height));
+            var size = new Size(Math.Max(1, Math.Ceiling(rect.Width * scale)), Math.Max(1, Math.Ceiling(rect.Height * scale)));
+            blurred.Fill = new DrawingBrush(page) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = rect };
+            toned.Background = ground;
+            toned.Width = size.Width;
+            toned.Height = size.Height;
+            toned.Measure(size);
+            toned.Arrange(new Rect(size));
+            view.Viewbox = new Rect(size);
             bounds.Rect = rect;
-            sample.ImageSource = image;
+            composed = true;
         }
 
         // Work from the overlay up to the page window, keeping the siblings painted below it at each level.

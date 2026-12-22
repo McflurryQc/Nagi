@@ -29,8 +29,9 @@ namespace Nagi.Core
             Themes = Of(slide ? 190 * factor : 110);
             ThemesExit = Of(slide ? 155 * factor : 95);
             ThemesScroll = Of(155 * factor);
-            GameMenu = Of(slide ? 175 * factor : 105);
-            GameMenuExit = Of(slide ? 130 * factor : 90);
+            // Game settings opens and closes like the Quick menu, the panel it shares its look with.
+            GameMenu = Of(slide ? 195 * factor : 110);
+            GameMenuExit = Of(slide ? 155 * factor : 95);
             EditImages = Of(slide ? 180 * factor : 105);
             EditImagesExit = Of(slide ? 135 * factor : 90);
             EditImagesStep = Of(slide ? 125 * factor : 85);

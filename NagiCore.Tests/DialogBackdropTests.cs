@@ -13,6 +13,44 @@ namespace Nagi.Core.Tests
     public class DialogBackdropTests
     {
         [Fact]
+        public void OnlyVisibleLibraryCoversWithoutTheirOwnCacheAreCachedForGlass()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var covers = new Grid { Width = 160, Height = 90 };
+                var window = NewWindow(new Viewbox { Child = covers }, 320, 180);
+                try
+                {
+                    Assert.Null(GameMenuMotion.CacheCovers(covers, true));
+                    window.Show();
+                    await Dispatcher.Yield(DispatcherPriority.Loaded);
+                    Assert.Null(GameMenuMotion.CacheCovers(covers, false));
+                    var original = new BitmapCache();
+                    covers.CacheMode = original;
+                    Assert.Null(GameMenuMotion.CacheCovers(covers, true));
+                    Assert.Same(original, covers.CacheMode);
+                    covers.ClearValue(UIElement.CacheModeProperty);
+                    var cached = GameMenuMotion.CacheCovers(covers, true);
+                    if (RenderCapability.Tier >> 16 < 2)
+                    {
+                        Assert.Null(cached);
+                        return;
+                    }
+                    Assert.Same(covers, cached);
+                    var cache = Assert.IsType<BitmapCache>(covers.CacheMode);
+                    Assert.True(cache.SnapsToDevicePixels);
+                    Assert.Equal(2, cache.RenderAtScale, 2);
+                    cached.BeginAnimation(UIElement.CacheModeProperty, null);
+                    Assert.Null(covers.CacheMode);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+        }
+
+        [Fact]
         public void GlassSamplesPageContentUnderThePanelAndPerformanceModeUsesTheStyle()
         {
             WallpaperTests.OnDispatcher(async () =>
@@ -47,9 +85,8 @@ namespace Nagi.Core.Tests
                     Assert.True(underRow.R > 140 && underRow.B < 35 && underRow.G < 35, underRow.ToString());
 
                     var material = Assert.IsType<DrawingBrush>(panel.Background);
-                    var sample = Assert.IsAssignableFrom<BitmapSource>(Sample(material));
-                    Assert.True(sample.IsFrozen);
-                    Assert.Equal(90, sample.PixelWidth);
+                    var view = View(material);
+                    Assert.Equal(45, view.Viewbox.Width);
                     var cardTint = Color.FromArgb(160, 255, 255, 255);
                     window.Resources["NagiCardGlassColor"] = cardTint;
                     glass.Refresh();
@@ -64,9 +101,10 @@ namespace Nagi.Core.Tests
                     scroll.ScrollToVerticalOffset(150);
                     await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                     Assert.Equal(150, scroll.VerticalOffset);
-                    Assert.Same(sample, Sample(material));
+                    // Scrolling inside the panel keeps the same view of the page, which follows the page as it changes.
+                    Assert.Same(view, View(material));
                     underRow = Pixel(root, 80, 100);
-                    Assert.True(underRow.R > 140 && underRow.G < 35 && underRow.B < 35, underRow.ToString());
+                    Assert.True(underRow.R > 140 && underRow.G > 140 && underRow.B < 35, underRow.ToString());
 
                     offset.X = 230;
                     glass.Follow(TimeSpan.FromMilliseconds(100));
@@ -78,7 +116,7 @@ namespace Nagi.Core.Tests
                     Assert.Same(Brushes.SlateGray, panel.Background);
                     glass.Enabled = true;
                     Assert.IsType<DrawingBrush>(panel.Background);
-                    Assert.NotSame(sample, Sample((DrawingBrush)panel.Background));
+                    Assert.NotSame(view, View((DrawingBrush)panel.Background));
                 }
                 finally { window.Close(); }
             });
@@ -163,11 +201,11 @@ namespace Nagi.Core.Tests
             return Color.FromArgb(pixel[3], pixel[2], pixel[1], pixel[0]);
         }
 
-        private static ImageSource Sample(DrawingBrush material)
+        private static VisualBrush View(DrawingBrush material)
         {
             var behind = Assert.IsType<DrawingGroup>(((DrawingGroup)material.Drawing).Children[0]);
             var sample = Assert.IsType<GeometryDrawing>(Assert.Single(behind.Children));
-            return Assert.IsType<ImageBrush>(sample.Brush).ImageSource;
+            return Assert.IsType<VisualBrush>(sample.Brush);
         }
 
         private static async Task UntilMoved(DrawingBrush material, double x)
