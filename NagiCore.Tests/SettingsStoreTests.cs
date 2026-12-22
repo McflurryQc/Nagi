@@ -529,17 +529,16 @@ namespace Nagi.Core.Tests
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
             File.WriteAllText(FilePath, "{\"DefaultShelf\":\"NeverPlayed\"}");
             var current = NewStore().Current;
-            var home = SettingsCatalog.Build(new Palette[0], current: () => current).Single(g => g.Name == "Home");
-            home.RefreshVisibility();
+            var home = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Home");
 
             Assert.Equal(TabSource.Nagi, current.TabSource);
             Assert.Equal(SectionLabels.Text, current.PresetLabels);
             Assert.Equal("NeverPlayed", current.DefaultShelf);
-            Assert.Equal(new[] { "Tabs", "Default shelf", "Square tiles" }, home.Rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles" }, home.Rows.Select(r => r.Label));
             home.Rows[0].Refresh(current);
-            home.Rows[1].Refresh(current);
+            home.Rows[2].Refresh(current);
             Assert.Equal("Nagi’s", home.Rows[0].ValueText);
-            Assert.Equal("Unplayed", home.Rows[1].ValueText);
+            Assert.Equal("Unplayed", home.Rows[2].ValueText);
 
             var tabs = home.Rows[0];
             tabs.Write(current, tabs.Stepped(1));

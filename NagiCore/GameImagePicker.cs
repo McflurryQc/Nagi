@@ -92,7 +92,7 @@ namespace Nagi.Core
             host.Unloaded += HostUnloaded;
             host.Children.Add(overlay);
             if (source == null)
-                ShowNotice(Words.Say("NagiCoreTextAddASteamGridDBKeyInNagiSettingsUnderGames"), null);
+                ShowNotice(Words.Say("NagiCoreTextAddASteamGridDBKeyInNagiSettingsUnderAccounts"), null);
             else
                 _ = FindGame();
             var profile = motion.Profile;

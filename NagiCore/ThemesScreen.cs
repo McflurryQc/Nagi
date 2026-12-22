@@ -323,6 +323,7 @@ namespace Nagi.Core
         private int catalogueVersion;
         private bool openingPicker;
         private bool previewed;
+        private bool fromSettings;
         private bool viewportQueued;
         private bool bringFocus;
         private ScrollViewer viewport;
@@ -365,7 +366,7 @@ namespace Nagi.Core
                 new SettingOption(WallpaperVeil.High, "NagiCoreTextHigh"))));
             tiles.Add(new ThemeTile(SettingRow.Info("NagiCoreTextShuffleMyWallpapers", "", () => own.Count == 0 ? Words.Say("NagiCoreTextNoPicturesYet") :
                 store.Current.ShuffleWallpapers ? Words.Say("NagiCoreTextOn") : Words.Say("NagiCoreTextOff"))));
-            tiles.Add(new ThemeTile(SettingRow.ActionRow(() => Words.Say("NagiCoreTextDone"), () => "", () => Close(true))));
+            tiles.Add(new ThemeTile(SettingRow.ActionRow(() => Words.Say("NagiCoreTextDone"), () => "", () => Finish())));
             for (var i = 0; i < tiles.Count; i++)
             {
                 var at = i;
@@ -440,6 +441,12 @@ namespace Nagi.Core
 
         public void Open() => Open(null, null, null, null, null, false);
 
+        // Done then returns to Look in Nagi settings instead of closing them.
+        public void OpenFromSettings()
+        {
+            if (Open(null, null, null, null, null, false)) fromSettings = true;
+        }
+
         internal bool OpenSetup(NagiSettings seed, string name, Func<string, string, bool> finish, Action completed, Action back,
             bool showWallpaper = false) => Open(seed, name, finish, completed, back, showWallpaper);
 
@@ -448,6 +455,7 @@ namespace Nagi.Core
         private bool Open(NagiSettings seed, string name, Func<string, string, bool> finish, Action completed, Action back, bool showWallpaper)
         {
             if (host == null || IsOpen || palettes.Count == 0) return false;
+            fromSettings = false;
             ResetPicker();
             finishSetup = finish;
             setupComplete = completed;
@@ -507,7 +515,7 @@ namespace Nagi.Core
 
                     break;
                 case NagiAction.GameMenu when focus.Mode == ThemesMode.Tiles:
-                    if (press) Close(true);
+                    if (press) Finish();
                     return true;
                 case NagiAction.Confirm:
                     if (!press || openingPicker) return true;
@@ -950,6 +958,8 @@ namespace Nagi.Core
         {
             if (IsOpen && focus.Mode == ThemesMode.Editing && focus.Tile == at) Step(direction, repeating: false);
         }
+
+        private void Finish() => Close(leaveSettings: !fromSettings);
 
         public void Close(bool leaveSettings)
         {

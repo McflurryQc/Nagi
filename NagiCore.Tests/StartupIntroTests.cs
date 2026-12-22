@@ -12,11 +12,12 @@ namespace Nagi.Core.Tests
     public class StartupIntroTests
     {
         [Fact]
-        public void StartUpLogoIsOnAndFollowsFullScreenGameArtInLook()
+        public void StartUpLogoIsOnAndOpensStartupAndIdleInLook()
         {
             Assert.True(new NagiSettings().StartupLogo);
-            var look = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Look").Rows.Select(r => r.Label).ToList();
-            Assert.Equal(look.IndexOf("Display game art full screen") + 1, look.IndexOf("Startup logo"));
+            var group = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Look");
+            Assert.Equal("Startup logo", group.Sections.Single(s => s.Name == "Startup and idle").Rows[0].Label);
+            var look = group.Rows.Select(r => r.Label).ToList();
             Assert.DoesNotContain("Clock", look);
             Assert.DoesNotContain("Controller battery", look);
         }

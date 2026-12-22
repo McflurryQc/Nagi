@@ -86,7 +86,6 @@ namespace Nagi.Core
                     Switch("NagiCoreTextAutomaticBackups", "NagiCoreTextPlayniteAutomaticBackupsDescription", "AutoBackupEnabled"),
                     EnumChoice("NagiCoreTextBackupFrequency", "NagiCoreTextPlayniteBackupFrequencyDescription", "AutoBackupFrequency", BackupTimes, parent: "AutoBackupEnabled"))
             };
-            foreach (var group in groups) group.RefreshVisibility();
             return new SettingsModel(groups.Where(g => g.Rows.Count > 0).ToList(), "NagiCoreTextPlayniteSettings");
         }
 
@@ -138,8 +137,9 @@ namespace Nagi.Core
                 !(type == typeof(float) && typeof(T) == typeof(double))) return null;
             var row = SettingRow.ForSource(label, description, options == null ? RowKind.Switch : RowKind.Choice, source,
                 s => s.Read<T>(key), (s, v) => s.Write(key, v), options, restart);
-            if (parent != null) row.Visible = () => source.Read<bool>(parent);
-            return row;
+            if (parent == null) return row;
+            row.AvailableWhen = () => source.Read<bool>(parent);
+            return row.AsChild();
         }
 
         private SettingRow Screens(string label, string description)
