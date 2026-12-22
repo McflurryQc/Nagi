@@ -191,7 +191,7 @@ namespace Nagi.Core
                 wizardPreferences = new WizardPreferences(live, Settings, SaveWizardPreferences, LowEndPc.Detected);
                 wizardPreferences.BackRequested += ReturnToAppearanceSetup;
                 wizardPreferences.Finished += FinishProfileWizard;
-                settingsScreen.ThemesRequested += themesScreen.Open;
+                settingsScreen.ThemesRequested += themesScreen.OpenFromSettings;
                 themesScreen.LeftSettings += settingsScreen.Close;
                 var keyEntry = new SquareKeyEntry(api, Settings, steamGridDb, settingsScreen);
                 var keyRow = settingsScreen.Row("NagiCoreTextSteamGridDBKey");

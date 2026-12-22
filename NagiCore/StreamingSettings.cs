@@ -7,16 +7,15 @@ namespace Nagi.Core
 {
     public sealed class StreamingSettings
     {
-        private const int Head = 3;
         private readonly StreamDevices streams;
         private readonly Action<SettingsGroup> open;
-        private readonly ObservableCollection<SettingRow> rows = new ObservableCollection<SettingRow>();
+        private readonly ObservableCollection<SettingRow> devices = new ObservableCollection<SettingRow>();
+        private readonly SettingRow[] setup;
 
         public StreamingSettings(StreamDevices streams, Action<SettingsGroup> open)
         {
             this.streams = streams;
             this.open = open;
-            Group = new SettingsGroup("NagiCoreTextStreaming", rows);
             var status = SettingRow.Info("NagiCoreTextConnection", null, StatusText);
             status.Explain = settings => Explanation(streams.Status);
             Port = SettingRow.Entry("NagiCoreTextHTTPSPort", "NagiCoreTextStreamingHTTPSPortDescription",
@@ -25,9 +24,9 @@ namespace Nagi.Core
             Port.ActionLabel = () => "NagiCoreTextChange";
             Token = SettingRow.Entry("NagiCoreTextVibepolloToken", "NagiCoreTextStreamingVibepolloTokenDescription",
                 s => TokenText(), s => !string.IsNullOrEmpty(streams.SavedConnection().ProtectedToken), s => RemoveToken?.Invoke());
-            rows.Add(status);
-            rows.Add(Port);
-            rows.Add(Token);
+            setup = new[] { status, Port, Token };
+            Group = new SettingsGroup("NagiCoreTextStreaming", new SettingsSection("NagiCoreTextSetup", setup),
+                new SettingsSection("NagiCoreTextDevices", devices));
         }
 
         public SettingsGroup Group { get; }
@@ -44,13 +43,13 @@ namespace Nagi.Core
 
         public void AddDevices(Action<SettingRow, int> bind)
         {
-            while (rows.Count - Head < streams.Devices.Count)
+            while (devices.Count < streams.Devices.Count)
             {
-                var device = streams.Devices[rows.Count - Head];
+                var device = streams.Devices[devices.Count];
                 var row = SettingRow.ActionRow(() => device.Label, () => streams.Active == device ? "NagiCoreTextNow" : null,
                     () => open(DeviceGroup(device)));
-                bind(row, rows.Count);
-                rows.Add(row);
+                bind(row, setup.Length + devices.Count);
+                devices.Add(row);
             }
         }
 

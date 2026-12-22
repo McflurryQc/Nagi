@@ -1210,7 +1210,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid Margin="0,0,0,8">
+                    <Grid x:Name="Card" Margin="0,0,0,8">
                         <Border Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" IsHitTestVisible="False" />
                         <Border x:Name="Fill" MinHeight="88" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="28,12"
                                 Background="Transparent"
@@ -1274,6 +1274,9 @@
                                 BorderBrush="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsChild}" Value="True">
+                            <Setter TargetName="Card" Property="Margin" Value="40,0,0,8" />
+                        </DataTrigger>
                         <DataTrigger Binding="{Binding ShowRestartNote}" Value="True">
                             <Setter TargetName="RestartNote" Property="Visibility" Value="Visible" />
                         </DataTrigger>
@@ -1356,15 +1359,18 @@
                                Foreground="{DynamicResource NagiInkBrush}" Margin="0,12,0,0" />
                 </StackPanel>
 
+                <!-- Nagi Core scrolls the focused group into view when the list is taller than the screen. -->
                 <Border Grid.Row="1" Grid.Column="1" Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}"
-                        Margin="0,0,40,0" Padding="12,8,12,0" VerticalAlignment="Top">
-                    <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Style="{StaticResource NagiSettingsGroupStyle}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                        Margin="0,0,40,16" VerticalAlignment="Top">
+                    <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding Groups}" Focusable="False" Margin="12,16,12,8">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource NagiSettingsGroupStyle}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
                 </Border>
 
                 <Grid Grid.Row="1" Grid.Column="2" Margin="32,-6,0,16" ClipToBounds="True">
@@ -1392,10 +1398,39 @@
                           </ContentControl.ContentTemplate>
                       </ContentControl>
 
-                      <ItemsControl ItemsSource="{Binding Group.Rows}" Focusable="False">
+                      <!-- Nagi Core finds a section's header by name to keep it in view above the section's first row. -->
+                      <ItemsControl ItemsSource="{Binding Group.Sections}" Focusable="False">
                           <ItemsControl.ItemTemplate>
                               <DataTemplate>
-                                  <Button Style="{StaticResource NagiSettingRowStyle}" />
+                                  <StackPanel>
+                                      <!-- Headers sit on the wallpaper. Full ink text and a line to the edge keep the break
+                                           between sections clear on bright art, even in Performance mode, which drops text shadows. -->
+                                      <Grid x:Name="NagiSettingsSectionHeader" Margin="4,28,0,12" Visibility="Collapsed">
+                                          <Grid.ColumnDefinitions>
+                                              <ColumnDefinition Width="Auto" />
+                                              <ColumnDefinition Width="*" />
+                                          </Grid.ColumnDefinitions>
+                                          <TextBlock Text="{Binding Name}" Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold"
+                                                     Foreground="{DynamicResource NagiInkBrush}" VerticalAlignment="Center" />
+                                          <Rectangle Grid.Column="1" Height="2" Margin="16,0,0,0" VerticalAlignment="Center" RadiusX="1" RadiusY="1"
+                                                     Fill="{DynamicResource NagiInkBrush}" Opacity="0.35" />
+                                      </Grid>
+                                      <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                                          <ItemsControl.ItemTemplate>
+                                              <DataTemplate>
+                                                  <Button Style="{StaticResource NagiSettingRowStyle}" />
+                                              </DataTemplate>
+                                          </ItemsControl.ItemTemplate>
+                                      </ItemsControl>
+                                  </StackPanel>
+                                  <DataTemplate.Triggers>
+                                      <DataTrigger Binding="{Binding ShowsHeader}" Value="True">
+                                          <Setter TargetName="NagiSettingsSectionHeader" Property="Visibility" Value="Visible" />
+                                      </DataTrigger>
+                                      <DataTrigger Binding="{Binding IsFirst}" Value="True">
+                                          <Setter TargetName="NagiSettingsSectionHeader" Property="Margin" Value="4,4,0,12" />
+                                      </DataTrigger>
+                                  </DataTemplate.Triggers>
                               </DataTemplate>
                           </ItemsControl.ItemTemplate>
                       </ItemsControl>
