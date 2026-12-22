@@ -9,7 +9,7 @@ using System.Windows.Threading;
 namespace Nagi.Core
 {
     // Moves Home's interface aside while a full-screen trailer plays and brings it back on input. Only opacity and
-    // translation change, so focus stays on the cover or action that keeps the preview playing.
+    // translation change (and full-screen art's mask, through TrailerArtMask), so focus stays on the cover or action that keeps the preview playing.
     internal sealed class HomeTrailerFocus
     {
         internal const string LayoutName = "NagiHomeLayout";
@@ -27,6 +27,7 @@ namespace Nagi.Core
         private readonly GlassSurfaces glass;
         private readonly DispatcherTimer idle;
         private readonly DispatcherTimer glassOff;
+        private readonly TrailerArtMask artMask;
         private bool enabled;
         private bool playing;
         private Point? pointer;
@@ -40,7 +41,8 @@ namespace Nagi.Core
             this.motion = motion;
             this.glass = glass;
             this.enabled = enabled;
-            idle = new DispatcherTimer(DispatcherPriority.Normal, window.Dispatcher) { Interval = TrailerFocus.IdleDelay };
+            artMask = new TrailerArtMask(motion);
+            idle =new DispatcherTimer(DispatcherPriority.Normal, window.Dispatcher) { Interval = TrailerFocus.IdleDelay };
             idle.Tick += (s, e) =>
             {
                 idle.Stop();
@@ -50,7 +52,9 @@ namespace Nagi.Core
             glassOff.Tick += (s, e) =>
             {
                 glassOff.Stop();
-                if (state.Hidden) glass.ShowHomeTrailerGlass(false);
+                if (!state.Hidden) return;
+                glass.ShowHomeTrailerGlass(false);
+                artMask.Drop();
             };
             state.Changed += () => Apply(immediate: !host.IsVisible);
             window.PreviewMouseMove += OnMouseMove;
@@ -87,6 +91,7 @@ namespace Nagi.Core
             idle.Stop();
             glassOff.Stop();
             foreach (var part in Parts()) Clear(part.Element);
+            artMask.Restore();
         }
 
         // Moving content under a still pointer also raises MouseMove, so only real movement counts.
@@ -113,6 +118,7 @@ namespace Nagi.Core
             if (immediate)
             {
                 foreach (var part in Parts()) Clear(part.Element);
+                artMask.Restore();
                 glass.ShowHomeTrailerGlass(playing && !hidden);
                 Restart();
                 return;
@@ -121,6 +127,8 @@ namespace Nagi.Core
             var profile = motion.Profile;
             var duration = hidden ? profile.Scene : profile.Focus;
             if (!hidden) glass.ShowHomeTrailerGlass(playing);
+            if (hidden) artMask.Lift(VisualTree.Named<FrameworkElement>(artHost, TrailerArtMask.FrameName), duration);
+            else artMask.Lower(duration);
             foreach (var part in Parts())
             {
                 var element = part.Element;
