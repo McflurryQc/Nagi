@@ -777,7 +777,8 @@
     <sys:String x:Key="NagiCoreTextSoundPackLoading">Chargement des ensembles de sons…</sys:String>
     <sys:String x:Key="NagiCoreTextSoundPackCatalogFailed">Impossible de joindre DeckThemes. Les ensembles installés restent disponibles.</sys:String>
     <sys:String x:Key="NagiCoreTextSoundPackNoResults">Aucun ensemble de sons trouvé</sys:String>
-    <sys:String x:Key="NagiCoreTextSoundPackBy">Par {0}</sys:String>
+    <sys:String x:Key="NagiCoreText0SoundPackInstalled">{0} ensemble installé</sys:String>
+    <sys:String x:Key="NagiCoreText0SoundPacksInstalled">{0} ensembles installés</sys:String>
     <sys:String x:Key="NagiCoreTextSoundPackInstall">Installer et utiliser</sys:String>
     <sys:String x:Key="NagiCoreTextSoundPackUse">Utiliser l’ensemble</sys:String>
     <sys:String x:Key="NagiCoreTextSoundPackDownload">Offert en téléchargement</sys:String>

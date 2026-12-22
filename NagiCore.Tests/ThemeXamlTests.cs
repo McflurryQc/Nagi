@@ -637,6 +637,9 @@ namespace Nagi.Core.Tests
             AssertTreatment(profile, profileLayers[1], profileLayers[0]);
             var sound = main.Root.Elements().Single(element => (string)element.Attribute(x + "Key") == "NagiSoundPackBrowserTemplate");
             AssertTreatment(sound, Named(sound, "NagiSoundPackDialog"), Named(sound, "NagiSoundPackShade"));
+            // Nagi Core moves focus to these by name.
+            foreach (var name in new[] { "NagiSoundPackResults", "NagiSoundPackCatalog", "NagiSoundPackInstalled", "NagiSoundPackSearch", "NagiSoundPackRetry" })
+                Named(sound, name);
 
             foreach (var overlay in new[]
             {

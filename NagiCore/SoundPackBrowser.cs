@@ -41,7 +41,8 @@ namespace Nagi.Core
         private SoundPackOrder order;
         private Item selected;
         private bool installedOnly, catalogFailed, installing, playing, closing, closed, searching, confirming, replacingItems;
-        private string feedback;
+        // Feedback belongs to the selected pack and shows on its row; a notice is about the list and shows under the title.
+        private string feedback, notice;
 
         internal SoundPackBrowser(Window owner, ContentControl host, InputRouter input, SoundBoard sounds, SettingsStore store,
             HintBar hints, MotionPublisher motion, Action<TimeSpan> followGlass, Action refreshChoices, Action restoreFocus,
@@ -64,13 +65,7 @@ namespace Nagi.Core
             Search = new ActionCommand(EditSearch);
             Clear = new ActionCommand(() => SetSearch(""));
             Sort = new ActionCommand(() => ChangeSort(1));
-            Previous = new ActionCommand(() => StepPage(-1));
-            Next = new ActionCommand(() => StepPage(1));
-            CloseOrCancel = new ActionCommand(Back);
             RetryCatalog = new ActionCommand(() => _ = Load(page));
-            Preview = new ActionCommand(() => _ = Audition());
-            Use = new ActionCommand(() => _ = InstallOrUse());
-            Remove = new ActionCommand(AskRemove);
         }
 
         public ICommand Browse { get; }
@@ -78,36 +73,34 @@ namespace Nagi.Core
         public ICommand Search { get; }
         public ICommand Clear { get; }
         public ICommand Sort { get; }
-        public ICommand Previous { get; }
-        public ICommand Next { get; }
-        public ICommand CloseOrCancel { get; }
         public ICommand RetryCatalog { get; }
-        public ICommand Preview { get; }
-        public ICommand Use { get; }
-        public ICommand Remove { get; }
         public Item[] Items { get; private set; } = Array.Empty<Item>();
         public bool IsInstalled => installedOnly;
         public bool CanBrowse => !installedOnly && !installing;
         public bool CanShowInstalled => !installing;
         public Visibility ClearVisibility => Visible(!installedOnly && query.Length > 0);
         public Visibility CatalogVisibility => Visible(!installedOnly);
-        public Visibility PagingVisibility => Visible(!installedOnly && results != null && (page > 1 || results.HasMore));
         public Visibility CatalogStatusVisibility => Visible(CatalogStatus.Length != 0);
         public Visibility RetryVisibility => Visible(!installedOnly && catalogFailed);
-        public Visibility PreviousVisibility => Visible(!installedOnly && page > 1);
-        public Visibility NextVisibility => Visible(!installedOnly && results?.HasMore == true);
-        public Visibility DetailsVisibility => Visible(selected != null);
-        public Visibility UseVisibility => Visible(selected != null && store.Current.SoundPack != selected.Id);
-        public Visibility RemoveVisibility => Visible(HasDownload);
-        public Visibility FeedbackVisibility => Visible(!string.IsNullOrEmpty(feedback));
-        public Visibility ProgressVisibility => Visible(installing || (packRequest != null && !playing));
-        public bool CanUse => selected != null && !installing && store.Current.SoundPack != selected.Id;
-        public bool CanPreview => selected != null && !installing;
+        private bool CanUse => selected != null && !installing && store.Current.SoundPack != selected.Id;
+        private bool CanPreview => selected != null && !installing;
         private bool HasDownload => installedOnly && selected?.Local?.DownloadId != null;
         private bool CanRemove => HasDownload && !installing && !confirming;
         public string SearchText => query.Length == 0 ? Words.Say("NagiCoreTextSearch") : Words.Say("NagiCoreTextSoundPackSearch0", query);
         public string SortText => Words.Say("NagiCoreTextSort0", Words.Say(OrderKey));
-        public string PageText => Words.Say("NagiCoreTextSoundPackPage0", page);
+        public string Subtitle
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(notice)) return Words.Say(notice);
+                if (installedOnly) return Words.Count(Items.Length, "NagiCoreText0SoundPackInstalled", "NagiCoreText0SoundPacksInstalled");
+                var parts = new List<string>();
+                if (query.Length > 0) parts.Add(SearchText);
+                parts.Add(Words.Say(OrderKey));
+                parts.Add(Words.Say("NagiCoreTextSoundPackPage0", page));
+                return string.Join(" · ", parts);
+            }
+        }
         public string CatalogStatus
         {
             get
@@ -117,39 +110,46 @@ namespace Nagi.Core
                 return Items.Length == 0 ? Words.Say("NagiCoreTextSoundPackNoResults") : "";
             }
         }
-        public string DetailName => selected?.Name;
-        public string DetailAuthor => string.IsNullOrWhiteSpace(selected?.Author) ? "" : Words.Say("NagiCoreTextSoundPackBy", selected.Author);
-        public string DetailStatus => selected?.Status;
-        public string Feedback => Words.Say(feedback);
-        public string UseText => Words.Say(UseKey);
-        public string PreviewText => Words.Say(packRequest != null && !installing ? "NagiCoreTextSoundPackStopPreview" : "NagiCoreTextSoundPackPreview");
-        public string CloseText => Words.Say(Working ? "NagiCoreTextCancel" : "NagiCoreTextClose");
 
-        private IEnumerable<Hint> BuildPrompts()
+        // Paging sits on the left of the footer, as in Edit images. Every key and label can be clicked as well as pressed.
+        public Shortcut[] Paging
         {
-            if (Keyboard.FocusedElement is Button button && button.IsEnabled && VisualTree.IsInside(host, button))
-                yield return new Hint(ButtonLabels.For(PadButton.A, hints.Style), "NagiCoreTextSelect");
-            else if (CanUse)
-                yield return new Hint(ButtonLabels.For(PadButton.A, hints.Style), UseKey);
-            if (CanPreview)
-                yield return new Hint(ButtonLabels.For(PadButton.X, hints.Style),
-                    packRequest != null ? "NagiCoreTextSoundPackStopPreview" : "NagiCoreTextSoundPackPreview");
-            if (CanBrowse)
+            get
             {
-                yield return new Hint(ButtonLabels.For(PadButton.Y, hints.Style), "NagiCoreTextSearch");
-                if (page > 1 && results?.HasMore == true)
-                    yield return new Hint(ButtonLabels.For(PadButton.LB, hints.Style), "NagiCoreTextSoundPackPages", ButtonLabels.For(PadButton.RB, hints.Style));
-                else if (page > 1)
-                    yield return new Hint(ButtonLabels.For(PadButton.LB, hints.Style), "NagiCoreTextPreviousPage");
-                else if (results?.HasMore == true)
-                    yield return new Hint(ButtonLabels.For(PadButton.RB, hints.Style), "NagiCoreTextNextPage");
+                if (!CanBrowse) return Array.Empty<Shortcut>();
+                if (page > 1 && results?.HasMore == true) return new[] { Key(PadButton.LB, "NagiCoreTextSoundPackPages", PadButton.RB) };
+                if (page > 1) return new[] { Key(PadButton.LB, "NagiCoreTextPreviousPage") };
+                if (results?.HasMore == true) return new[] { Key(PadButton.RB, "NagiCoreTextNextPage") };
+                return Array.Empty<Shortcut>();
             }
-            else if (CanRemove)
-                yield return new Hint(ButtonLabels.For(PadButton.Y, hints.Style), "NagiCoreTextSoundPackRemove");
-            yield return new Hint(ButtonLabels.For(PadButton.B, hints.Style), Working ? "NagiCoreTextCancel" : "NagiCoreTextBack");
         }
 
-        public Hint[] Prompts => BuildPrompts().ToArray();
+        public Shortcut[] Shortcuts => BuildShortcuts().ToArray();
+
+        private IEnumerable<Shortcut> BuildShortcuts()
+        {
+            if (Keyboard.FocusedElement is Button button && button.IsEnabled && VisualTree.IsInside(host, button))
+                yield return Key(PadButton.A, "NagiCoreTextSelect");
+            else if (CanUse)
+                yield return Key(PadButton.A, UseKey);
+            if (CanPreview)
+                yield return Key(PadButton.X, packRequest != null ? "NagiCoreTextSoundPackStopPreview" : "NagiCoreTextSoundPackPreview");
+            if (CanBrowse)
+                yield return Key(PadButton.Y, "NagiCoreTextSearch");
+            else if (CanRemove)
+                yield return Key(PadButton.Y, "NagiCoreTextSoundPackRemove");
+            yield return Key(PadButton.B, Working ? "NagiCoreTextCancel" : "NagiCoreTextClose");
+        }
+
+        private Shortcut Key(PadButton button, string label, PadButton second = PadButton.None) =>
+            new Shortcut(ButtonLabels.For(button, hints.Style), Words.Say(label), Click(button),
+                second == PadButton.None ? null : ButtonLabels.For(second, hints.Style), second == PadButton.None ? null : Click(second));
+
+        private ICommand Click(PadButton button) => new ActionCommand(() =>
+        {
+            if (OwnsInput && !closing && !confirming) Act(button);
+        });
+
         private string OrderKey => order == SoundPackOrder.Updated ? "NagiCoreTextSoundPackOrderUpdated" :
             order == SoundPackOrder.Name ? "NagiCoreTextSoundPackOrderName" : "NagiCoreTextSoundPackOrderDownloads";
         private string UseKey => feedback == "NagiCoreTextSoundPackInstallFailed" || feedback == "NagiCoreTextSoundPackSaveFailed" ? "NagiCoreTextRetry" :
@@ -210,8 +210,13 @@ namespace Nagi.Core
         }
 
         private void UpdateHints(object sender, KeyboardFocusChangedEventArgs e) => UpdateHints();
-        private void UpdateHints() => Notify(nameof(Prompts));
         private void HostUnloaded(object sender, RoutedEventArgs e) => Dismiss();
+
+        private void UpdateHints()
+        {
+            Notify(nameof(Shortcuts));
+            Notify(nameof(Paging));
+        }
 
         private void Back()
         {
@@ -263,25 +268,7 @@ namespace Nagi.Core
         {
             if (!OwnsInput) return false;
             if (closing || confirming || press.Kind == InputKind.Release) return true;
-            if (press.Kind == InputKind.Press)
-            {
-                switch (press.Button)
-                {
-                    case PadButton.A:
-                        if (Keyboard.FocusedElement is Button button && button.IsEnabled && VisualTree.IsInside(host, button))
-                            button.Command?.Execute(null);
-                        else if (Keyboard.FocusedElement is ListBoxItem) _ = InstallOrUse();
-                        return true;
-                    case PadButton.B: Back(); return true;
-                    case PadButton.X: _ = Audition(); return true;
-                    case PadButton.Y:
-                        if (installedOnly) AskRemove();
-                        else EditSearch();
-                        return true;
-                    case PadButton.LB: StepPage(-1); return true;
-                    case PadButton.RB: StepPage(1); return true;
-                }
-            }
+            if (press.Kind == InputKind.Press && Act(press.Button)) return true;
             if (installing) return true;
             switch (press.Button)
             {
@@ -291,6 +278,27 @@ namespace Nagi.Core
                 case PadButton.Right: Move(FocusNavigationDirection.Right); break;
             }
             return true;
+        }
+
+        private bool Act(PadButton button)
+        {
+            switch (button)
+            {
+                case PadButton.A:
+                    if (Keyboard.FocusedElement is Button focused && focused.IsEnabled && VisualTree.IsInside(host, focused))
+                        focused.Command?.Execute(null);
+                    else if (Keyboard.FocusedElement is ListBoxItem) _ = InstallOrUse();
+                    return true;
+                case PadButton.B: Back(); return true;
+                case PadButton.X: _ = Audition(); return true;
+                case PadButton.Y:
+                    if (installedOnly) AskRemove();
+                    else EditSearch();
+                    return true;
+                case PadButton.LB: StepPage(-1); return true;
+                case PadButton.RB: StepPage(1); return true;
+                default: return false;
+            }
         }
 
         private void Move(FocusNavigationDirection direction)
@@ -308,28 +316,15 @@ namespace Nagi.Core
                         return;
                     }
                 }
-                // The list keeps directional focus inside itself, so its edges lead to the neighbouring controls here.
-                ListExit(direction)?.Focus();
+                // The list keeps directional focus inside itself, so its top edge leads back to the current tab here.
+                if (direction == FocusNavigationDirection.Up)
+                    VisualTree.Named<Button>(host, installedOnly ? "NagiSoundPackInstalled" : "NagiSoundPackCatalog")?.Focus();
                 return;
             }
 
             if (focused.PredictFocus(direction) is DependencyObject target && VisualTree.IsInside(list, target)) FocusSelected();
             else focused.MoveFocus(new TraversalRequest(direction));
         }
-
-        private Button ListExit(FocusNavigationDirection direction)
-        {
-            switch (direction)
-            {
-                case FocusNavigationDirection.Up: return Available(installedOnly ? "NagiSoundPackInstalled" : "NagiSoundPackCatalog");
-                case FocusNavigationDirection.Right: return Available("NagiSoundPackUse", "NagiSoundPackPreview");
-                case FocusNavigationDirection.Down: return Available("NagiSoundPackPrevious", "NagiSoundPackNext", "NagiSoundPackClose");
-                default: return null;
-            }
-        }
-
-        private Button Available(params string[] names) => names.Select(name => VisualTree.Named<Button>(host, name))
-            .FirstOrDefault(button => button != null && button.IsVisible && button.IsEnabled);
 
         private void EditSearch()
         {
@@ -382,7 +377,7 @@ namespace Nagi.Core
 
             StopCatalogRequest();
             StopPackOperation();
-            feedback = null;
+            feedback = notice = null;
             ReplaceItems(InstalledItems());
             FocusSelected("NagiSoundPackInstalled");
         }
@@ -418,18 +413,21 @@ namespace Nagi.Core
         private void RemoveDownload(Item item, int index)
         {
             sounds.ClosePackFiles(item.Local);
+            string outcome;
             try
             {
                 DeckThemesImport.Uninstall(sounds.Packs.DownloadedFolder, item.Local.DownloadId.Value);
-                feedback = Words.Say("NagiCoreTextSoundPackRemoved0", item.Name);
+                outcome = Words.Say("NagiCoreTextSoundPackRemoved0", item.Name);
             }
             catch (Exception e) when (SoundPacks.IsFileError(e))
             {
-                feedback = "NagiCoreTextSoundPackRemoveFailed";
+                outcome = "NagiCoreTextSoundPackRemoveFailed";
                 NagiLog.Error("Sound packs: could not remove " + item.Id, e);
             }
             refreshChoices();
             ReplaceItems(InstalledItems(), index);
+            notice = outcome;
+            Refresh();
         }
 
         private async Task Load(int number)
@@ -443,7 +441,7 @@ namespace Nagi.Core
                 page = number;
                 catalogFailed = false;
                 results = null;
-                feedback = null;
+                feedback = notice = null;
                 ReplaceItems(Array.Empty<Item>());
                 FocusSelected("NagiSoundPackSearch");
                 try
@@ -509,7 +507,7 @@ namespace Nagi.Core
             }
             StopPackOperation();
             selected = next;
-            feedback = null;
+            feedback = notice = null;
             Refresh();
         }
 
@@ -647,7 +645,12 @@ namespace Nagi.Core
         private void Refresh()
         {
             var activeId = sounds.Packs.Find(store.Current.SoundPack)?.Id ?? SoundPacks.DefaultId;
-            foreach (var item in Items) item.SetStatus(activeId);
+            var busy = installing || Working;
+            foreach (var item in Items)
+            {
+                var mine = item == selected;
+                item.Show(activeId, mine && feedback != null ? Words.Say(feedback) : null, mine && busy);
+            }
             Notify("");
         }
 
@@ -655,9 +658,28 @@ namespace Nagi.Core
         private static bool ServiceError(Exception e) => e is HttpRequestException || e is OperationCanceledException ||
             e is InvalidDataException || e is NotSupportedException;
 
+        public sealed class Shortcut
+        {
+            internal Shortcut(string key, string label, ICommand command, string secondKey, ICommand secondCommand)
+            {
+                Key = key;
+                Label = label;
+                Command = command;
+                SecondKey = secondKey;
+                SecondCommand = secondCommand;
+            }
+
+            public string Key { get; }
+            public string Label { get; }
+            public ICommand Command { get; }
+            public string SecondKey { get; }
+            public ICommand SecondCommand { get; }
+        }
+
         public sealed class Item : Observable
         {
-            private string status;
+            private string status, detail;
+            private bool inUse, busy;
 
             internal Item(string id, string name, string author, SoundPacks.Pack local, DeckThemesPack online)
             {
@@ -674,9 +696,21 @@ namespace Nagi.Core
             internal SoundPacks.Pack Local { get; set; }
             internal DeckThemesPack Online { get; }
             public string Status => status;
+            // The author, or what is happening to this pack while it downloads, plays or fails.
+            public string Detail => detail;
+            public bool IsInUse => inUse;
+            public bool IsDownloaded => Local != null;
+            public bool IsBusy => busy;
 
-            internal void SetStatus(string activeId) => Set(ref status, Words.Say(Local == null ? "NagiCoreTextSoundPackDownload" :
-                activeId == Id ? "NagiCoreTextSoundPackInUse" : "NagiCoreTextSoundPackInstalled"), nameof(Status));
+            internal void Show(string activeId, string note, bool working)
+            {
+                Set(ref inUse, Local != null && activeId == Id, nameof(IsInUse));
+                Set(ref status, Words.Say(Local == null ? "NagiCoreTextSoundPackDownload" :
+                    inUse ? "NagiCoreTextSoundPackInUse" : "NagiCoreTextSoundPackInstalled"), nameof(Status));
+                Set(ref detail, note ?? Author ?? "", nameof(Detail));
+                Set(ref busy, working, nameof(IsBusy));
+                Notify(nameof(IsDownloaded));
+            }
         }
     }
 }
