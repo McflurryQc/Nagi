@@ -14,7 +14,7 @@ namespace Nagi.Core.Tests
         {
             var names = SettingsCatalog.Build(new Palette[0]).Select(g => g.Name);
 
-            Assert.Equal(new[] { "Look", "Top bar", "Home", "Library", "Games", "Friends", "Store", "Controls", "Sound", "About" }, names);
+            Assert.Equal(new[] { "Look", "Top bar", "Home", "Library", "Games", "Trailers", "Friends", "Store", "Controls", "Sound", "About" }, names);
         }
 
         [Fact]
@@ -281,7 +281,50 @@ namespace Nagi.Core.Tests
             var games = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Games");
 
             Assert.Equal(new[] { "HowLongToBeat times", "Players online", "Timeline", "Steam news", "Steam DLC", "Show age rating",
-                "Pause games on Guide", "Autoplay trailer previews", "Achievements order", "SteamGridDB key" }, games.Rows.Select(r => r.Label));
+                "Pause games on Guide", "Achievements order", "SteamGridDB key" }, games.Rows.Select(r => r.Label));
+        }
+
+        [Fact]
+        public void TrailerSoundWaitsForAutoplayAndDefaultsOff()
+        {
+            var settings = new NagiSettings();
+            var sound = SettingsCatalog.Build(new Palette[0], current: () => settings).Single(g => g.Name == "Trailers")
+                .AllRows.Single(r => r.Label == "Start with sound");
+            Assert.Equal(false, sound.DefaultValue);
+            sound.Refresh(settings);
+            Assert.False(sound.IsEnabled);
+            sound.Write(settings, true);
+            Assert.False(settings.TrailerPreviewSound);
+
+            foreach (var location in new[] { TrailerAutoplay.Home, TrailerAutoplay.GameInfo, TrailerAutoplay.Both })
+            {
+                settings.TrailerPreviewLocation = location;
+                sound.Refresh(settings);
+                Assert.True(sound.IsEnabled);
+            }
+
+            sound.Write(settings, true);
+            Assert.True(settings.TrailerPreviewSound);
+        }
+
+        [Theory]
+        [InlineData(TrailerAutoplay.Never, true, false)]
+        [InlineData(TrailerAutoplay.GameInfo, true, false)]
+        [InlineData(TrailerAutoplay.Home, false, false)]
+        [InlineData(TrailerAutoplay.Home, true, true)]
+        [InlineData(TrailerAutoplay.Both, true, true)]
+        public void FadeTheInterfaceShowsOnlyForHomeTrailersOverFullScreenArt(TrailerAutoplay location, bool fullScreenArt, bool shown)
+        {
+            var settings = new NagiSettings { TrailerPreviewLocation = location, FullScreenGameArt = fullScreenArt };
+            var trailers = SettingsCatalog.Build(new Palette[0], current: () => settings).Single(g => g.Name == "Trailers");
+            trailers.RefreshVisibility();
+
+            var expected = shown
+                ? new[] { "Autoplay trailer previews", "Start with sound", "Fade the interface" }
+                : new[] { "Autoplay trailer previews", "Start with sound" };
+            Assert.Equal(expected, trailers.Rows.Select(r => r.Label));
+            Assert.True(settings.TrailerPreviewFade);
+            Assert.Equal(true, trailers.AllRows.Single(r => r.Label == "Fade the interface").DefaultValue);
         }
 
         [Fact]

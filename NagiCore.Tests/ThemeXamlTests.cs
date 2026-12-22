@@ -39,10 +39,24 @@ namespace Nagi.Core.Tests
         {
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
             var details = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "GameDetails.xaml")).Root;
-            var host = details.Descendants().Single(e => (string)e.Attribute(x + "Name") == GamePageTrailerPreview.HostName);
+            var host = details.Descendants().Single(e => (string)e.Attribute(x + "Name") == GamePage.TrailerPreviewHostName);
 
             Assert.Equal(details.Name.Namespace + "Grid", host.Name);
             Assert.Equal("{DynamicResource NagiFixedGameArtFrameStyle}", (string)host.Parent.Attribute("Style"));
+            Assert.Equal("0", (string)host.Attribute("Opacity"));
+            Assert.Equal("False", (string)host.Attribute("IsHitTestVisible"));
+            Assert.Equal("False", (string)host.Attribute("Focusable"));
+        }
+
+        [Fact]
+        public void HomePreviewStartsHiddenInTheArtworkFrameBelowItsFade()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+            var host = main.Descendants().Single(e => (string)e.Attribute(x + "Name") == HomeScreen.TrailerPreviewHostName);
+
+            Assert.Equal("{DynamicResource NagiColumnGameArtFrameStyle}", (string)host.Parent.Attribute("Style"));
+            Assert.Equal("{DynamicResource NagiArtFadeStyle}", (string)host.ElementsAfterSelf().First().Attribute("Style"));
             Assert.Equal("0", (string)host.Attribute("Opacity"));
             Assert.Equal("False", (string)host.Attribute("IsHitTestVisible"));
             Assert.Equal("False", (string)host.Attribute("Focusable"));
@@ -340,6 +354,40 @@ namespace Nagi.Core.Tests
                 rows[2].Command.Execute(null);
                 Assert.True(opened);
                 Assert.False(closed);
+                return Task.CompletedTask;
+            });
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ManageTrailerOpensInsideGameSettingsWhenItsHandlerIsAvailable(bool supported)
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var host = new Border();
+                var fields = new DataTemplate();
+                var screenshots = new DataTemplate();
+                var trailer = new DataTemplate();
+                host.Resources["GameMenuSetFieldsTemplate"] = fields;
+                host.Resources["NagiScreenshotSourceMenuTemplate"] = screenshots;
+                host.Resources["NagiManageTrailerMenuTemplate"] = trailer;
+                var rows = new List<MenuRow> { new MenuRow(null, "Edit fields") { Template = fields } };
+                var opened = false;
+                var closed = false;
+                var model = new { CloseCommand = new RelayCommand(() => closed = true) };
+                Action manage = supported ? (Action)(() => opened = true) : null;
+
+                Assert.True(PlayniteMain.AddGameMenuRows(model, rows, host, null, null, () => { }, manage));
+                Assert.Equal(supported ? new[] { fields, screenshots, trailer } : new[] { fields, screenshots },
+                    rows.Select(row => row.Template));
+                if (supported)
+                {
+                    rows[2].Command.Execute(null);
+                    Assert.True(opened);
+                    Assert.False(closed);
+                }
+
                 return Task.CompletedTask;
             });
         }
@@ -820,6 +868,7 @@ namespace Nagi.Core.Tests
             var row = main.Descendants().Single(e => (string)e.Attribute(x + "Name") == GlassSurfaces.StatusRowName);
             var names = row.Descendants().Select(e => (string)e.Attribute(x + "Name")).Where(n => n != null).ToArray();
 
+            Assert.Contains(row.Ancestors(), e => (string)e.Attribute(x + "Name") == TopBar.ElementName);
             Assert.Contains("PART_ButtonNotifications", names);
             Assert.Contains("NagiFriendsPill", names);
             Assert.Contains("NagiStatusPill", names);

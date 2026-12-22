@@ -170,6 +170,7 @@ namespace Nagi.Core
                     Publish(appearance, glass, motion, topBar, hints, effective);
                     performanceEffects.Apply(effective);
                     idle?.Apply(effective);
+                    home?.ApplyTrailerPreviewSettings(effective);
                     page?.ApplyTrailerPreviewSettings(effective);
                 };
                 themesScreen = new ThemesScreen(live, Settings, motion, palettes, publishDisplay,
@@ -260,7 +261,17 @@ namespace Nagi.Core
                 shell.OpenScreenshotSource = (id, menu) => ScreenshotSourceMenu.Open(menu, Input, api,
                     api.Database.Games.Get(id), screenshotSources,
                     () => StoreCurrencies.For(Settings.Current.StoreCountry, StoreCurrencies.WindowsRegion()).Country, page.RefreshScreenshots, motion);
-                trailer = new TrailerPlayer(live, () => hoverMusic?.Silence(), () => hints.Style, Path.Combine(DataDir, "TrailerBrowser"));
+                var trailerBrowserFolder = Path.Combine(DataDir, "TrailerBrowser");
+                home.TrailerBrowserFolder = page.TrailerBrowserFolder = trailerBrowserFolder;
+                shell.OpenManageTrailer = (id, menu) => ManageTrailerMenu.Open(menu, Input, api,
+                    api.Database.Games.Get(id), storeClient,
+                    () => StoreCurrencies.For(Settings.Current.StoreCountry, StoreCurrencies.WindowsRegion()).Country,
+                    trailerBrowserFolder, changed =>
+                    {
+                        home.RefreshTrailer(changed);
+                        page.RefreshTrailer(changed);
+                    }, motion);
+                trailer = new TrailerPlayer(live, () => hoverMusic?.Silence(), () => hints.Style, trailerBrowserFolder);
                 hints.StyleChanged += trailer.RefreshHints;
                 shell.Trailer = trailer;
                 running.InstallFolder = id => api.Database.Games.Get(id)?.InstallDirectory;
@@ -274,6 +285,7 @@ namespace Nagi.Core
                     runningView.Refresh();
                 };
                 home.Trailer = trailer;
+                home.SilenceGameMusic = () => hoverMusic?.Silence();
                 page.Trailer = trailer;
                 trailer.Closed += shell.ShowHintsNow;
                 UseStreamSetup(api, streams, settingsScreen);
@@ -350,6 +362,7 @@ namespace Nagi.Core
                 {
                     if (quickMenuWasOpen && !quickMenu.IsOpen) facts |= PressFacts.ClosedQuickMenu;
                     if (!overTrailer) sounds.Delivered(input, taken, quickMenu.IsOpen, facts);
+                    home.RefreshTrailerPreview();
                 };
                 Input.PassedToPlaynite += (button, fresh) => sounds.PassedToPlaynite(button, fresh, hints.BackGoesNowhere,
                     NativeFullscreenDialogs.TypesOnKeyboard(System.Windows.Input.Keyboard.FocusedElement));
@@ -388,6 +401,7 @@ namespace Nagi.Core
                 profiles.SignedInChanged += () =>
                 {
                     idle.Reset();
+                    home.EndTrailerPreviewVisit();
                     page.InterruptTrailerPreview();
                     settingsWatcher.Dispose();
                     settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
@@ -768,6 +782,7 @@ namespace Nagi.Core
             {
                 hoverMusic?.Silence();
                 idle?.Reset();
+                home?.InterruptTrailerPreview();
                 page?.InterruptTrailerPreview();
                 trailer?.Close("a game is starting");
                 if (shell != null) sessionCard?.Starting(game.Id, game.Name, shell.Origin);
@@ -784,6 +799,7 @@ namespace Nagi.Core
             {
                 hoverMusic?.GameStarted(args.Game.Id);
                 idle?.Reset();
+                home?.InterruptTrailerPreview();
                 page?.InterruptTrailerPreview();
                 sessionCard?.Started(args.Game.Id);
                 profiles?.GameStarted(args.Game.Id);
@@ -819,6 +835,7 @@ namespace Nagi.Core
             {
                 launch?.Shutdown();
                 hoverMusic?.Dispose();
+                home?.ReleaseTrailerPreview();
                 page?.ReleaseTrailerPreview();
                 idle?.Dispose();
                 pauser?.Stop();

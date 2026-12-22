@@ -157,6 +157,14 @@ namespace Nagi.Core
             }
 
             if (values == null) return;
+            if (properties.Any(p => p.Name == nameof(NagiSettings.TrailerPreviewLocation)) &&
+                (!values.TryGetValue(nameof(NagiSettings.TrailerPreviewLocation), out var location) ||
+                    !TryConvert(location, typeof(TrailerAutoplay), out _)) &&
+                values.TryGetValue("AutoplayTrailerPreviews", out var legacy) && legacy is bool enabled)
+            {
+                settings.TrailerPreviewLocation = enabled ? TrailerAutoplay.GameInfo : TrailerAutoplay.Never;
+            }
+
             foreach (var property in properties)
             {
                 if (!values.TryGetValue(property.Name, out var raw)) continue;

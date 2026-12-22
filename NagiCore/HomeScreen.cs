@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -30,9 +31,11 @@ namespace Nagi.Core
         public IEnumerable<HomeGame> ShownGames => model.Games.Concat(new[] { model.Info });
 
         public const string ArtHostName = "NagiHomeArt";
+        internal const string TrailerPreviewHostName = "NagiHomeTrailerPreview";
         public const string ShelfName = "NagiHomeShelf";
         public const string ArtZoomName = "NagiArtZoom";
         public const string InfoName = "NagiHomeInfo";
+        internal const string ChipsName = "NagiHomeChips";
         public const string EmptyName = "NagiHomeEmpty";
 
         public const string SquareLayerName = "NagiTileSquare";
@@ -97,6 +100,14 @@ namespace Nagi.Core
         private readonly SquareArt squares;
         private bool squareTiles;
         private int coverVersion;
+        private TrailerPreview trailerPreview;
+        private HomeTrailerFocus trailerFocus;
+        private Grid trailerPreviewHost;
+        private Func<bool> previewInFront;
+        private bool trailerPreviewsEnabled;
+        private HomeGame settledTrailerGame;
+        // Nagi opens on a game the player didn't pick, so that first game keeps its trailer to itself.
+        private bool quietStartupGame = true;
 
         public HomeScreen(IPlayniteAPI api, ResourceDictionary resources, GlassSurfaces glass, MotionPublisher motion, RunningGames running,
             Func<NagiSettings> settings, SquareArt squares)
@@ -128,6 +139,10 @@ namespace Nagi.Core
         public event Action<Guid> AchievementsRequested;
 
         public TrailerPlayer Trailer { get; set; }
+        internal Action SilenceGameMusic { get; set; }
+        internal string TrailerBrowserFolder { get; set; }
+        internal bool TrailerPreviewAudible => trailerPreview?.IsAudible == true;
+        internal string TrailerAudioHint => trailerPreview?.AudioHint;
 
         public event Action ShelfHintsChanged;
 
@@ -138,7 +153,7 @@ namespace Nagi.Core
         // Up from here leaves Home's content for the top bar: from the actions, or from an empty tab.
         public bool AtTop => onActions || model.Games.Count == 0;
 
-        public bool Attach(Window window, PlayniteMain playniteMain, AddonData addons)
+        public bool Attach(Window window, PlayniteMain playniteMain, AddonData addons, Func<bool> trailerInFront = null)
         {
             playnite = playniteMain;
             host = VisualTree.Named<ContentControl>(window, HostName);
@@ -160,6 +175,20 @@ namespace Nagi.Core
             host.Content = model;
             categoryResults = new GameResultsMotion(motion);
             artHost.Content = model;
+            if (trailerInFront != null)
+            {
+                previewInFront = trailerInFront;
+                trailerPreview = new TrailerPreview(window.Dispatcher, () =>
+                    previewInFront() && PreviewGameHasFocus(), TrailerBrowserFolder);
+                trailerPreview.AudioChanged += () => ShelfHintsChanged?.Invoke();
+                trailerPreview.SilenceMusic = () => SilenceGameMusic?.Invoke();
+                trailerPreview.StartAudible = settings().TrailerPreviewSound;
+                trailerFocus = new HomeTrailerFocus(window, host, artHost, motion, glass, FadesForTrailers(settings()));
+                trailerPreview.VisibilityChanged += trailerFocus.PreviewVisible;
+                artHost.IsVisibleChanged += (s, e) => RefreshTrailerPreview();
+                window.Activated += (s, e) => RefreshTrailerPreview();
+                window.Deactivated += (s, e) => InterruptTrailerPreview();
+            }
             artSettle = ArtSettle.Attach(motion, artHost);
             host.AddHandler(UIElement.GotFocusEvent, new RoutedEventHandler(OnFocused));
             host.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
@@ -229,6 +258,12 @@ namespace Nagi.Core
         // Home takes every button while it shows, so nothing reaches Playnite's hidden list behind it.
         public bool Handle(NagiInput input)
         {
+            if (input.Button == PadButton.R3)
+            {
+                if (input.Kind == InputKind.Press) trailerPreview?.ToggleAudio(SilenceGameMusic);
+                return true;
+            }
+
             if (input.Action == NagiAction.PreviousTab || input.Action == NagiAction.NextTab)
             {
                 if (input.Kind == InputKind.Press) StepTab(input.Action == NagiAction.NextTab ? 1 : -1);
@@ -327,8 +362,9 @@ namespace Nagi.Core
                     break;
                 case HomeAction.Trailer:
                     var trailer = model.Info?.TrailerPath;
-                    if (trailer != null && Trailer != null)
+                    if (trailer != null && Trailer != null && model.Info?.Game.Id == game.Id)
                     {
+                        trailerPreview?.Interrupt(manual: true);
                         Trailer.Open(trailer, game.Name, () => FocusAction(HomeAction.Trailer));
                     }
                     break;
@@ -514,6 +550,7 @@ namespace Nagi.Core
             LoadTimes();
             if (model.Games.Count == 0)
             {
+                EndTrailerPreviewVisit();
                 model.Selected = null;
                 textVersion++;
                 settle?.Stop();
@@ -703,6 +740,12 @@ namespace Nagi.Core
             var next = Math.Max(0, Math.Min(model.Games.Count - 1, wanted));
             var selected = model.Games[next];
             var changed = selected != model.Selected;
+            if (changed) settledTrailerGame = null;
+            if (selected.Game.Id != model.Selected?.Game.Id)
+            {
+                if (model.Selected != null) quietStartupGame = false;
+                EndTrailerPreviewVisit();
+            }
             index = next;
             model.Selected = selected;
             SlideShelf(repeating);
@@ -725,7 +768,84 @@ namespace Nagi.Core
             settle?.Stop();
             ShowArt(model.Selected);
             ShowText(model.Selected);
+            settledTrailerGame = model.Selected;
+            RefreshTrailerPreview();
             ArtworkSelected?.Invoke(model.Selected?.Game);
+        }
+
+        internal void ApplyTrailerPreviewSettings(NagiSettings effective)
+        {
+            trailerPreviewsEnabled = TrailerPreviewVisit.Enabled(effective, TrailerAutoplay.Home);
+            if (trailerPreview != null) trailerPreview.StartAudible = effective.TrailerPreviewSound;
+            trailerFocus?.UseSettings(FadesForTrailers(effective));
+            RefreshTrailerPreview();
+        }
+
+        private static bool FadesForTrailers(NagiSettings settings) =>
+            settings.TrailerPreviewFade && SettingsCatalog.TrailerFadeApplies(settings);
+
+        // True when the press only brought back the interface a full-screen trailer had moved aside.
+        internal bool TakeTrailerFocusInput(NagiInput input) => trailerFocus?.Take(input) == true;
+
+        internal void RefreshTrailerPreview()
+        {
+            if (trailerPreview == null) return;
+            var path = trailerPreviewsEnabled && settledTrailerGame == model.Selected ? settledTrailerGame?.TrailerPath : null;
+            if (path == null || !previewInFront() || !PreviewGameHasFocus())
+            {
+                trailerPreview.Interrupt();
+                return;
+            }
+
+            if (quietStartupGame)
+            {
+                quietStartupGame = false;
+                trailerPreview.Interrupt(manual: true);
+                return;
+            }
+
+            if (trailerPreviewHost?.IsLoaded != true)
+                trailerPreviewHost = VisualTree.Named<Grid>(artHost, TrailerPreviewHostName);
+            trailerPreview.Watch(trailerPreviewHost, path, mayStart: true);
+        }
+
+        private bool PreviewGameHasFocus()
+        {
+            if (model.Selected == null || !(Keyboard.FocusedElement is FrameworkElement focused) ||
+                !VisualTree.IsInside(host, focused)) return false;
+
+            return CoverAt(focused) == model.Selected.Game.Id ||
+                (model.Info?.Game.Id == model.Selected.Game.Id && ActionAt(focused.Name) >= 0);
+        }
+
+        internal void RefreshTrailer(Guid gameId)
+        {
+            var selected = model.Selected;
+            var info = model.Info;
+            if (selected?.Game.Id != gameId && info?.Game.Id != gameId) return;
+            var path = GameTrailer.ActivePath(api.Paths.ConfigurationPath, gameId);
+            if (info?.Game.Id == gameId) info.TrailerPath = path;
+            if (selected?.Game.Id != gameId) return;
+            selected.TrailerPath = path;
+            quietStartupGame = false;
+            EndTrailerPreviewVisit();
+            RefreshTrailerPreview();
+        }
+
+        internal void EndTrailerPreviewVisit()
+        {
+            trailerPreview?.EndVisit();
+            trailerFocus?.RestoreNow();
+        }
+
+        internal void InterruptTrailerPreview() => trailerPreview?.Interrupt();
+
+        internal void ReleaseTrailerPreview()
+        {
+            trailerPreview?.Dispose();
+            trailerFocus?.RestoreNow();
+            trailerPreview = null;
+            trailerPreviewHost = null;
         }
 
         private void OnFocused(object sender, RoutedEventArgs e)
@@ -809,7 +929,7 @@ namespace Nagi.Core
         private void ShowText(HomeGame game)
         {
             var version = ++textVersion;
-            if (game != null) game.TrailerPath = GameTrailer.PathFor(api, game.Game);
+            if (game != null) game.TrailerPath = GameTrailer.ActivePath(api.Paths.ConfigurationPath, game.Game.Id);
             PrepareText(game);
             Friends?.Apply(game);
             Counts?.Show(PlayerCounts.Home, game, model.Games.Select(g => g.Game).ToList(), game == null ? -1 : model.Games.IndexOf(game));

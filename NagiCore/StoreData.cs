@@ -166,6 +166,14 @@ namespace Nagi.Core
         }
     }
 
+    internal sealed class SteamTrailerOption
+    {
+        public long Id { get; set; }
+        public string Name { get; set; }
+        public Uri Stream { get; set; }
+        public Uri Thumbnail { get; set; }
+    }
+
     public sealed class StoreDetails
     {
         public string Description { get; set; }
@@ -177,13 +185,15 @@ namespace Nagi.Core
         public string Background { get; set; }
         public Uri Trailer { get; set; }
         public Uri TrailerThumbnail { get; set; }
+        internal IReadOnlyList<SteamTrailerOption> Trailers { get; private set; } = Array.Empty<SteamTrailerOption>();
 
         public static StoreDetails Parse(string json, int appId)
         {
             var data = SteamWeb.At(SteamWeb.Parse(json), appId.ToString(CultureInfo.InvariantCulture), "data");
             if (data == null) return null;
             var score = SteamWeb.Number(SteamWeb.At(data, "metacritic", "score"));
-            var trailer = FindTrailer(SteamWeb.At(data, "movies"), out var trailerThumbnail);
+            var trailers = FindTrailers(SteamWeb.At(data, "movies")).ToArray();
+            var trailer = trailers.FirstOrDefault();
             return new StoreDetails
             {
                 Description = Clean(SteamWeb.At(data, "short_description") as string),
@@ -193,8 +203,9 @@ namespace Nagi.Core
                 Metacritic = score > 0 ? (int)score : (int?)null,
                 Screenshots = Strings(SteamWeb.At(data, "screenshots"), "path_full").Take(12).ToList(),
                 Background = SteamWeb.At(data, "background_raw") as string,
-                Trailer = trailer,
-                TrailerThumbnail = trailerThumbnail
+                Trailer = trailer?.Stream,
+                TrailerThumbnail = trailer?.Thumbnail,
+                Trailers = trailers
             };
         }
 
@@ -208,9 +219,8 @@ namespace Nagi.Core
                 .Select(id => (int)id).Distinct().ToList();
         }
 
-        private static Uri FindTrailer(object movies, out Uri thumbnail)
+        private static IEnumerable<SteamTrailerOption> FindTrailers(object movies)
         {
-            thumbnail = null;
             var ordered = ((movies as IEnumerable)?.Cast<object>() ?? Enumerable.Empty<object>())
                 .OrderByDescending(movie => SteamWeb.At(movie, "highlight") is bool highlighted && highlighted);
             foreach (var movie in ordered)
@@ -219,10 +229,14 @@ namespace Nagi.Core
                     ?? SteamTrailerUri.Parse(SteamWeb.At(movie, "mp4", "max") as string, ".mp4")
                     ?? SteamTrailerUri.Parse(SteamWeb.At(movie, "mp4", "480") as string, ".mp4");
                 if (uri == null) continue;
-                thumbnail = SteamTrailerUri.Parse(SteamWeb.At(movie, "thumbnail") as string, ".jpg", ".jpeg", ".png", ".webp");
-                return uri;
+                yield return new SteamTrailerOption
+                {
+                    Id = SteamWeb.Number(SteamWeb.At(movie, "id")),
+                    Name = SteamWeb.At(movie, "name") as string,
+                    Stream = uri,
+                    Thumbnail = SteamTrailerUri.Parse(SteamWeb.At(movie, "thumbnail") as string, ".jpg", ".jpeg", ".png", ".webp")
+                };
             }
-            return null;
         }
 
         private static IEnumerable<string> Strings(object list, string key) =>

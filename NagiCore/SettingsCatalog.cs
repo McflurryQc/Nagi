@@ -430,6 +430,9 @@ namespace Nagi.Core
                 s => s.PresetLabels, (s, v) => s.PresetLabels = v,
                 Options<SectionLabels>("NagiCoreTextTextOnly", "NagiCoreTextTextAndIcon", "NagiCoreTextIconOnly"));
             presetLabels.Visible = () => (current?.Invoke().TabSource ?? TabSource.Playnite) == TabSource.Playnite;
+            var fadeInterface = SettingRow.Switch("NagiCoreTextFadeTheInterface", "NagiCoreTextFadeTheInterfaceDescription",
+                s => s.TrailerPreviewFade, (s, v) => s.TrailerPreviewFade = v);
+            fadeInterface.Visible = () => current == null || TrailerFadeApplies(current());
             return new List<SettingsGroup>
             {
                 new SettingsGroup("NagiCoreTextLook",
@@ -496,12 +499,18 @@ namespace Nagi.Core
                         s => s.ShowAgeRating, (s, v) => s.ShowAgeRating = v),
                     SettingRow.Switch("NagiCoreTextPauseGamesOnGuide", "NagiCoreTextPauseGamesOnGuideDescription",
                         s => s.PauseOnGuide, (s, v) => s.PauseOnGuide = v),
-                    SettingRow.Switch("NagiCoreTextAutoplayTrailerPreviews", "NagiCoreTextAutoplayTrailerPreviewsDescription",
-                        s => s.AutoplayTrailerPreviews, (s, v) => s.AutoplayTrailerPreviews = v),
                     SettingRow.Choice("NagiCoreTextAchievementsOrder", "NagiCoreTextAchievementsOrderDescription",
                         s => s.AchievementsOrder, (s, v) => s.AchievementsOrder = v, Options<TrophyListOrder>(TrophyListing.Orders)),
                     SettingRow.Entry("NagiCoreTextSteamGridDBKey", "NagiCoreTextSteamGridDBKeyDescription",
                         s => KeyStatus(keySource(s)), s => SquareKeys.OwnKey(s) != null, s => s.SteamGridDbKey = "")),
+                new SettingsGroup("NagiCoreTextTrailers",
+                    SettingRow.Choice("NagiCoreTextAutoplayTrailerPreviews", "NagiCoreTextAutoplayTrailerPreviewsDescription",
+                        s => s.TrailerPreviewLocation, (s, v) => s.TrailerPreviewLocation = v, Options<TrailerAutoplay>(
+                            "NagiCoreTextTrailerNever", "NagiCoreTextTrailerHome", "NagiCoreTextTrailerGameInfo", "NagiCoreTextTrailerBoth")),
+                    SettingRow.Switch("NagiCoreTextStartWithSound", "NagiCoreTextStartWithSoundDescription",
+                        s => s.TrailerPreviewSound, (s, v) => s.TrailerPreviewSound = v,
+                        enabledWhen: s => s.TrailerPreviewLocation != TrailerAutoplay.Never),
+                    fadeInterface),
                 new SettingsGroup("NagiCoreTextFriends",
                     SettingRow.Entry("NagiCoreTextSteamAccount", "NagiCoreTextSteamAccountDescription",
                         s => steamAccount?.Invoke() ?? "NagiCoreTextNotSignedIn", s => false, s => { }),
@@ -557,6 +566,10 @@ namespace Nagi.Core
                 }
             };
         }
+
+        // Fading the interface only means something where Home plays trailers behind full-screen art.
+        internal static bool TrailerFadeApplies(NagiSettings settings) => settings.FullScreenGameArt &&
+            (settings.TrailerPreviewLocation == TrailerAutoplay.Home || settings.TrailerPreviewLocation == TrailerAutoplay.Both);
 
         public static string KeyStatus(KeySource source)
         {
