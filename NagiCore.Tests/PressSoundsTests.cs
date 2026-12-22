@@ -68,6 +68,18 @@ namespace Nagi.Core.Tests
             Assert.Equal(InterfaceSound.None, PressSounds.For(press, false, enabled: false, facts: PressFacts.OpenedDetails));
         }
 
+        [Theory]
+        [InlineData(PadButton.X)]
+        [InlineData(PadButton.Y)]
+        public void AShortcutThatOpensGameSettingsSoundsLikeItsButton(PadButton button)
+        {
+            Assert.Equal(PressSounds.For(Press(PadButton.A), false),
+                PressSounds.For(Press(button), false, facts: PressFacts.OpenedGameMenu));
+            Assert.Equal(InterfaceSound.None, PressSounds.For(Press(button), false));
+            Assert.Equal(InterfaceSound.None, PressSounds.For(Press(button, InputKind.Repeat), false, facts: PressFacts.OpenedGameMenu));
+            Assert.Equal(InterfaceSound.None, PressSounds.For(Press(button), false, enabled: false, facts: PressFacts.OpenedGameMenu));
+        }
+
         [Fact]
         public void BReopeningGameDetailsStillGoesBack()
         {

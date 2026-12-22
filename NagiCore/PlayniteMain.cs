@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Playnite.SDK;
 using Playnite.SDK.Models;
@@ -37,6 +38,16 @@ namespace Nagi.Core
         internal LibraryUpdate LibraryUpdate { get; }
         private FrameworkElement gameStatus;
         private bool gameMenuPending;
+        // The game whose menu window is loading, while its rows are complete before the window binds them.
+        private Guid gameMenuLoadingId;
+        // Coming back to Game settings: the row to start on, and the Edit fields field whose list opens straight away.
+        private GameMenuRow gameMenuFocus;
+        private string gameMenuThroughField;
+        private bool gameMenuPassing;
+        private GameMenuEntry nativeSelection;
+        // The row A last opened, which may be what closed the window. B in the menu clears it.
+        private GameMenuRow gameMenuChoice;
+        private Border heldDim;
         internal bool FilterPresetsPending { get; private set; }
 
         private PlayniteMain(Window window, object viewModel)
@@ -68,6 +79,11 @@ namespace Nagi.Core
                     if (e.PropertyName == "SortingOrder" || e.PropertyName == "SortingOrderDirection") SortChanged?.Invoke();
                 };
             }
+            // Passing through to Edit fields, Playnite's own dimmer takes over once the field list opens.
+            NativeFullscreenDialogs.PlayniteWindowLoaded += opened =>
+            {
+                if (opened.GetType().Name != "GameMenuWindow") ReleaseDim();
+            };
             if (viewModel is INotifyPropertyChanged notifying)
             {
                 notifying.PropertyChanged += (s, e) =>
@@ -90,14 +106,20 @@ namespace Nagi.Core
 
         public event Action SearchClosed;
 
-        // The game menu is modal: OpenGameMenu returns once it has closed.
         public event Action GameMenuClosed;
 
-        internal Action<Guid> EditImages { get; set; }
+        // A request to open Game settings was taken, by a press or by coming back from one of its follow-ups.
+        internal event Action GameMenuOpening;
+
+        internal Grid GameMenuHost { get; set; }
+
+        // The game, then what to run once the picker has closed.
+        internal Action<Guid, Action> EditImages { get; set; }
         internal Action<Guid, Window> OpenScreenshotSource { get; set; }
         internal Action<Guid, Window> OpenManageTrailer { get; set; }
         internal Func<bool> CanOpenAchievements { get; set; }
         internal Action<Guid, Action> OpenAchievements { get; set; }
+        internal GameMenuServices GameMenuServices { get; set; }
         internal bool GameMenuPending => gameMenuPending;
         internal InputRouter GameMenuInput { get; set; }
 
@@ -303,27 +325,48 @@ namespace Nagi.Core
             }), DispatcherPriority.Background);
         }
 
-        public void OpenGameMenu(Guid gameId, Action afterClose)
+        public void OpenGameMenu(Guid gameId, Action afterClose) => OpenGameMenu(gameId, afterClose, null, null);
+
+        // focus is the row to start on when coming back to Game settings. With field, the menu is never shown and Edit
+        // fields opens at once on that field, which is how B on a field's picker goes back to the field list.
+        private void OpenGameMenu(Guid gameId, Action afterClose, GameMenuRow focus, string field)
         {
-            if (gameMenuPending) return;
-            gameMenuPending = true;
-            // ShowDialog starts a nested dispatcher loop. Finish processing the opening press before entering it.
-            window.Dispatcher.BeginInvoke(new Action(() =>
+            if (gameMenuPending)
             {
+                ReleaseDim();
+                return;
+            }
+            gameMenuPending = true;
+            GameMenuOpening?.Invoke();
+            // Finish processing the opening press before changing focus or entering a modal loop.
+            window.Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                var editFields = new EditFieldsWatch(field);
                 try
                 {
-                    var entry = Select(gameId);
-                    if (entry == null || openGameMenu == null || !openGameMenu.CanExecute(null)) return;
+                    gameMenuFocus = focus;
+                    gameMenuThroughField = field;
+                    gameMenuPassing = false;
+                    gameMenuChoice = null;
+                    var entry = SelectedGameId == gameId ? selectedGame.GetValue(viewModel) : Select(gameId);
+                    if (entry == null || openGameMenu == null || !openGameMenu.CanExecute(null))
+                    {
+                        // Coming back failed, so the screen takes focus back as it would have.
+                        ReleaseDim();
+                        if (focus != null) afterClose?.Invoke();
+                        return;
+                    }
                     Action afterMenu = null;
                     var restoreFocus = true;
+                    var editRow = new GameMenuRow(GameMenuRole.EditImages, Words.Say("NagiCoreTextEditImages"));
                     Action requestEdit = EditImages == null ? (Action)null : () =>
-                        afterMenu = () => EditImages?.Invoke(gameId);
+                        afterMenu = () => EditImages?.Invoke(gameId, () => ComeBack(gameId, afterClose, editRow));
                     Action InGameMenu(Action<Guid, Window> request)
                     {
                         if (request == null) return null;
                         return () =>
                         {
-                            var menu = Application.Current.Windows.OfType<Window>()
+                            var menu = GameSettingsLayout.For(window) != null ? window : Application.Current.Windows.OfType<Window>()
                                 .FirstOrDefault(candidate => candidate.IsActive && candidate.GetType().Name == "GameMenuWindow");
                             if (menu != null) request(gameId, menu);
                         };
@@ -339,25 +382,177 @@ namespace Nagi.Core
 
                     Func<object, IList, FrameworkElement, bool> extraRows = null;
                     if (requestEdit != null || requestAchievements != null || requestScreenshots != null || requestTrailer != null)
-                        extraRows = (model, rows, resourceHost) => AddGameMenuRows(model, rows, resourceHost,
+                        extraRows = (model, list, resourceHost) => AddGameMenuRows(model, list, resourceHost,
                             requestEdit, requestAchievements, requestScreenshots, requestTrailer);
-                    var openPrepared = extraRows == null ? null : PrepareGameMenu(entry, extraRows);
-                    FocusGameMenu(5, openPrepared == null ? extraRows : null);
-                    if (openPrepared == null) openGameMenu.Execute(null);
-                    else openPrepared();
+                    IList rows = null;
+                    var openPrepared = extraRows == null ? null : PrepareGameMenu(entry, extraRows, out rows);
+                    var overlay = openPrepared != null && !DetailsOpen && field == null && GameMenuServices != null && GameMenuInput != null
+                        ? GameMenuMotion.OpenOverlay(window, GameMenuHost, rows, gameId, GameMenuServices, focus, heldDim != null)
+                        : null;
+                    if (overlay != null)
+                    {
+                        ReleaseDim();
+                        GameMenuServices.MenuHints(true);
+                        var subscription = AttachMenuInput(window, null);
+                        GameMenuEntry selected;
+                        try
+                        {
+                            selected = await overlay.Selection;
+                        }
+                        finally
+                        {
+                            subscription.Dispose();
+                            overlay.DetachOverlay();
+                            GameMenuServices.MenuHints(false);
+                        }
+
+                        gameMenuChoice = selected == null ? null : new GameMenuRow(selected.Role, selected.Label);
+                        if (selected?.Role == GameMenuRole.EditImages) requestEdit();
+                        else if (selected?.Role == GameMenuRole.Achievements) requestAchievements();
+                        else if (selected?.Role == GameMenuRole.MusicInfoCard)
+                            afterMenu = () => selected.RowCommand.Execute(selected.CommandParameter);
+                        else if (selected != null)
+                        {
+                            HoldDim();
+                            nativeSelection = selected;
+                            NativeFullscreenDialogs.PlayniteWindowLoaded += editFields.Loaded;
+                            try { openPrepared(); }
+                            finally { ReleaseDim(); }
+                        }
+                    }
+                    else
+                    {
+                        if (openPrepared != null || extraRows == null || field != null) gameMenuLoadingId = gameId;
+                        FocusGameMenu(5, gameId, openPrepared == null ? extraRows : null);
+                        NativeFullscreenDialogs.PlayniteWindowLoaded += editFields.Loaded;
+                        if (openPrepared == null) openGameMenu.Execute(null);
+                        else openPrepared();
+                    }
                     GameMenuClosed?.Invoke();
-                    if (restoreFocus) afterClose?.Invoke();
-                    if (afterMenu != null) window.Dispatcher.BeginInvoke(afterMenu, DispatcherPriority.ContextIdle);
+
+                    // Playnite runs a follow-up such as Edit fields within the menu's command, so by now it is over.
+                    var choice = gameMenuChoice;
+                    var back = choice != null && choice.Role != GameMenuRole.EditImages &&
+                        GameMenuReturns.Reopens(choice.Role) && GameMenuServices?.Api.Database.Games.Get(gameId) != null;
+                    if (back) ComeBack(gameId, afterClose, choice, choice.Role == GameMenuRole.EditFields ? editFields.PickerField : null);
+                    else if (restoreFocus) afterClose?.Invoke();
+                    if (afterMenu != null) _ = window.Dispatcher.BeginInvoke(afterMenu, DispatcherPriority.ContextIdle);
                 }
                 finally
                 {
+                    NativeFullscreenDialogs.PlayniteWindowLoaded -= editFields.Loaded;
+                    nativeSelection = null;
                     gameMenuPending = false;
+                    gameMenuLoadingId = Guid.Empty;
+                    gameMenuFocus = null;
+                    gameMenuThroughField = null;
+                    gameMenuPassing = false;
+                    gameMenuChoice = null;
                 }
             }), DispatcherPriority.Background);
         }
 
-        private Action PrepareGameMenu(object entry, Func<object, IList, FrameworkElement, bool> addRows)
+        // Once no other window is open: an action picked in Extensions can leave its add-on's window open, and then
+        // Game settings waits until Playnite's window is in front again.
+        private void ComeBack(Guid gameId, Action afterClose, GameMenuRow row, string field = null)
         {
+            void Open() => OpenGameMenu(gameId, afterClose, row, field);
+            // Playnite's window is not active again yet as a modal closes, so look for a window still open instead.
+            var otherOpen = Application.Current.Windows.OfType<Window>()
+                .Any(other => !ReferenceEquals(other, window) && other.IsVisible && other.GetType().Name != "GameMenuWindow");
+            if (!otherOpen)
+            {
+                HoldDim();
+                window.Dispatcher.BeginInvoke(new Action(Open), DispatcherPriority.ContextIdle);
+                return;
+            }
+            EventHandler activated = null;
+            activated = (sender, args) =>
+            {
+                window.Activated -= activated;
+                window.Dispatcher.BeginInvoke(new Action(Open), DispatcherPriority.ContextIdle);
+            };
+            window.Activated += activated;
+        }
+
+        // Between a follow-up closing and Game settings coming back, Playnite's own dimmer has gone and the menu's window
+        // is not up yet. The page stays dimmed through that gap, as it does between two of Playnite's windows.
+        private void HoldDim()
+        {
+            if (heldDim != null) return;
+            // The theme's main view sits inside wrappers such as a Viewbox: the dim goes in its first panel.
+            var node = window.Content;
+            for (var depth = 0; depth < 8 && !(node is Panel); depth++)
+                node = (node as Decorator)?.Child ?? (node as ContentControl)?.Content ??
+                    (node is FrameworkElement element && VisualTreeHelper.GetChildrenCount(element) == 1 ? VisualTreeHelper.GetChild(element, 0) : null);
+            var root = node as Panel;
+            if (root == null)
+            {
+                NagiLog.Info("Game menu: the main window has no panel to hold the dim");
+                return;
+            }
+            heldDim = new Border { IsHitTestVisible = false, Focusable = false };
+            heldDim.SetResourceReference(Border.BackgroundProperty, DialogBackdrop.ShadeResource);
+            if (root is Grid grid)
+            {
+                Grid.SetRowSpan(heldDim, Math.Max(1, grid.RowDefinitions.Count));
+                Grid.SetColumnSpan(heldDim, Math.Max(1, grid.ColumnDefinitions.Count));
+            }
+            Panel.SetZIndex(heldDim, int.MaxValue);
+            root.Children.Add(heldDim);
+            DialogBackdrop.HeldDim = heldDim;
+        }
+
+        private void ReleaseDim()
+        {
+            if (heldDim == null) return;
+            (heldDim.Parent as Panel)?.Children.Remove(heldDim);
+            heldDim = null;
+            DialogBackdrop.HeldDim = null;
+        }
+
+        // Edit fields is one of Playnite's commands: its field list, then the chosen field's picker. Knowing whether the
+        // picker opened tells B on the picker from B on the list. Both are Playnite's selection windows.
+        private sealed class EditFieldsWatch
+        {
+            private readonly string focusField;
+            private int lists;
+            private string listedField;
+
+            public EditFieldsWatch(string focusField) => this.focusField = focusField;
+
+            // The field whose picker opened, to go back to the field list on it.
+            public string PickerField { get; private set; }
+
+            public void Loaded(Window opened)
+            {
+                var name = opened.GetType().Name;
+                if (name != "SingleItemSelectionWindow" && name != "MultiItemSelectionWindow") return;
+                lists++;
+                if (lists == 2) PickerField = listedField;
+                if (lists != 1) return;
+                if (focusField != null) FocusItem(opened, focusField);
+                opened.Closing += (sender, args) => listedField = ItemName(Keyboard.FocusedElement as ButtonBase);
+            }
+
+            private static string ItemName(ButtonBase item) =>
+                item?.Content as string ?? item?.DataContext?.GetType().GetProperty("Name")?.GetValue(item.DataContext) as string;
+
+            // After Playnite's own first focus.
+            private static void FocusItem(Window list, string field) => list.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var item = VisualTree.Descendants(list).OfType<ButtonBase>()
+                    .FirstOrDefault(button => button.IsVisible && button.Focusable && ItemName(button) == field);
+                if (item == null) return;
+                FocusManager.SetFocusedElement(list, item);
+                Keyboard.Focus(item);
+                item.BringIntoView();
+            }), DispatcherPriority.ContextIdle);
+        }
+
+        private Action PrepareGameMenu(object entry, Func<object, IList, FrameworkElement, bool> addRows, out IList rows)
+        {
+            rows = null;
             try
             {
                 var type = viewModel.GetType();
@@ -371,7 +566,7 @@ namespace Nagi.Core
                 var factory = Activator.CreateInstance(factoryType);
                 var model = Activator.CreateInstance(modelType, factory, viewModel, game, editor);
                 var open = modelType.GetMethod("OpenView", Type.EmptyTypes);
-                var rows = modelType.GetProperty("GameItems")?.GetValue(model) as IList;
+                rows = modelType.GetProperty("GameItems")?.GetValue(model) as IList;
                 if (open == null || !addRows(model, rows, window)) return null;
                 return () => open.Invoke(model, null);
             }
@@ -383,28 +578,104 @@ namespace Nagi.Core
             }
         }
 
-        private void FocusGameMenu(int tries, Func<object, IList, FrameworkElement, bool> addRows) => Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+        // From the menu window's Loaded handler: the grouped layout goes in before the first frame and the entrance.
+        internal void ShowGameMenuLayout(Window menu, ItemsControl items)
+        {
+            var gameId = gameMenuLoadingId;
+            gameMenuLoadingId = Guid.Empty;
+            if (!gameMenuPending) return;
+            if (nativeSelection != null)
+            {
+                var selected = nativeSelection;
+                nativeSelection = null;
+                PassToCommand(menu, selected.RowCommand, selected.CommandParameter);
+                return;
+            }
+            if (gameId != Guid.Empty && gameMenuThroughField != null && PassToEditFields(menu, items)) return;
+            gameMenuThroughField = null;
+            // Coming back, the entrance takes over the held dim, even when the layout itself is built later.
+            var motion = GameMenuMotion.For(menu);
+            if (motion != null && heldDim != null)
+            {
+                motion.Return();
+                motion.Shown += ReleaseDim;
+                menu.Closed += (sender, args) => ReleaseDim();
+            }
+            if (gameId != Guid.Empty && GameMenuServices != null) GameSettingsLayout.Show(menu, items, gameId, GameMenuServices, gameMenuFocus);
+        }
+
+        // Back from a field's picker: the menu stays hidden and Playnite's Edit fields command runs as its window opens.
+        private bool PassToEditFields(Window menu, ItemsControl items)
+        {
+            var key = menu.TryFindResource("GameMenuSetFieldsTemplate");
+            var row = key == null ? null : (items.ItemsSource as IEnumerable)?.Cast<object>()
+                .FirstOrDefault(candidate => ReferenceEquals(candidate.GetType().GetProperty("Template")?.GetValue(candidate), key));
+            var command = row?.GetType().GetProperty("Command")?.GetValue(row) as ICommand;
+            var parameter = row?.GetType().GetProperty("CommandParameter")?.GetValue(row);
+            if (command == null) return false;
+            gameMenuChoice = new GameMenuRow(GameMenuRole.EditFields, null);
+            PassToCommand(menu, command, parameter);
+            return true;
+        }
+
+        private void PassToCommand(Window menu, ICommand command, object parameter)
+        {
+            gameMenuPassing = true;
+            GameMenuMotion.For(menu).PassThrough(() =>
+            {
+                // A disabled command must not leave the hidden native menu open.
+                if (command.CanExecute(parameter)) command.Execute(parameter);
+                else menu.Close();
+            });
+        }
+
+        private void FocusGameMenu(int tries, Guid gameId, Func<object, IList, FrameworkElement, bool> addRows) => Application.Current.Dispatcher.BeginInvoke(new Action(() =>
         {
             var menu = Application.Current.Windows.Cast<Window>().FirstOrDefault(w => w.GetType().Name == "GameMenuWindow" && w.IsVisible);
             if (menu == null)
             {
-                if (tries > 0) FocusGameMenu(tries - 1, addRows);
+                if (tries > 0) FocusGameMenu(tries - 1, gameId, addRows);
                 return;
             }
 
+            // Without Nagi Core's entrance nothing takes the held dim over, and the menu is showing by now.
+            if (GameMenuMotion.For(menu) == null) ReleaseDim();
             if (!(menu.FindName("PART_ItemsHost") is ItemsControl items)) return;
+            // Hidden native menus take no presses and need no layout.
+            if (gameMenuPassing) return;
             if (addRows != null && items.ItemsSource is IList rows && addRows(menu.DataContext, rows, menu))
             {
                 CollectionViewSource.GetDefaultView(rows).Refresh();
                 items.UpdateLayout();
             }
             GameMenuMotion.For(menu)?.WrapRows(items);
-            AttachMenuInput(menu, items);
+            if (GameMenuServices != null)
+            {
+                items.UpdateLayout();
+                GameSettingsLayout.Show(menu, items, gameId, GameMenuServices, gameMenuFocus);
+            }
+            var subscription = AttachMenuInput(menu, items);
+            menu.Closed += (s, e) =>
+            {
+                subscription?.Dispose();
+                if (GameMenuInput?.InputWindow == menu) GameMenuInput.InputWindow = null;
+                GameMenuInput?.Forget();
+            };
+            var focus = gameMenuFocus;
             void FocusFirst()
             {
+                var layout = GameSettingsLayout.For(menu);
+                if (layout?.IsShown == true)
+                {
+                    if (!menu.IsVisible || layout.Buttons.Any(button => button.IsKeyboardFocusWithin)) return;
+                    menu.UpdateLayout();
+                    layout.FocusFirst();
+                    return;
+                }
                 if (!menu.IsVisible || items.IsKeyboardFocusWithin) return;
                 menu.UpdateLayout();
-                var first = MenuRows(items).FirstOrDefault();
+                var shown = MenuRows(items).ToList();
+                var first = shown.FirstOrDefault(row => focus != null && Matches(focus, RowOf(menu, row))) ?? shown.FirstOrDefault();
                 if (first == null) return;
                 FocusManager.SetFocusedElement(menu, first);
                 Keyboard.Focus(first);
@@ -413,24 +684,42 @@ namespace Nagi.Core
             menu.Dispatcher.BeginInvoke(new Action(FocusFirst), DispatcherPriority.ContextIdle);
         }), DispatcherPriority.ApplicationIdle);
 
+        // The row a button opens, in the grouped layout or in Playnite's own list.
+        private static GameMenuRow RowOf(Window menu, ButtonBase button)
+        {
+            var grouped = GameSettingsLayout.RowOf(button);
+            if (grouped != null || button == null) return grouped;
+            var item = button.DataContext;
+            var template = item?.GetType().GetProperty("Template")?.GetValue(item) ?? button.ContentTemplate;
+            var key = template == null ? null : GameMenuRoles.TemplateKeys.FirstOrDefault(candidate => ReferenceEquals(menu.TryFindResource(candidate), template));
+            var label = item?.GetType().GetProperty("Title")?.GetValue(item) as string;
+            return new GameMenuRow(GameMenuRoles.Of(key), label);
+        }
+
+        private static bool Matches(GameMenuRow wanted, GameMenuRow row) => row != null && wanted.Matches(row.Role, row.Label);
+
         private static IEnumerable<ButtonBase> MenuRows(ItemsControl items) =>
             VisualTree.Descendants(items).OfType<ButtonBase>()
                 .Where(button => button.IsVisible && button.IsEnabled && button.Focusable && button.Command != null);
 
-        private void AttachMenuInput(Window menu, ItemsControl items)
+        private IDisposable AttachMenuInput(Window menu, ItemsControl items)
         {
             var input = GameMenuInput;
-            if (input == null) return;
+            if (input == null) return null;
             var animation = GameMenuMotion.For(menu);
             var close = animation?.Dismiss ?? menu.DataContext?.GetType().GetProperty("CloseCommand")?.GetValue(menu.DataContext) as ICommand;
             input.Forget();
-            input.InputWindow = menu;
-            var subscription = input.Listen(press =>
+            if (items != null) input.InputWindow = menu;
+            return input.Listen(press =>
             {
                 if (!menu.IsActive) return false;
                 if (press.Kind == InputKind.Release || animation?.Closing == true) return true;
 
-                var rows = MenuRows(items).ToList();
+                var layout = GameSettingsLayout.For(menu);
+                var grouped = layout?.IsShown == true;
+                if (items == null && !grouped) return true;
+                if (grouped && layout.Move(press.Button)) return true;
+                var rows = grouped ? layout.Buttons.ToList() : MenuRows(items).ToList();
                 var index = rows.FindIndex(button => button.IsKeyboardFocusWithin);
                 if (index < 0) index = rows.IndexOf(FocusManager.GetFocusedElement(menu) as ButtonBase);
                 switch (press.Button)
@@ -447,8 +736,9 @@ namespace Nagi.Core
                             var row = rows[index];
                             menu.Dispatcher.BeginInvoke(new Action(() =>
                             {
-                                if (menu.IsActive && row.Command.CanExecute(row.CommandParameter))
-                                    row.Command.Execute(row.CommandParameter);
+                                if (!menu.IsActive || !row.IsVisible || !row.Command.CanExecute(row.CommandParameter)) return;
+                                gameMenuChoice = RowOf(menu, row);
+                                row.Command.Execute(row.CommandParameter);
                             }), DispatcherPriority.Input);
                         }
                         else if (rows.Count > 0) Keyboard.Focus(rows[0]);
@@ -456,20 +746,15 @@ namespace Nagi.Core
                     case PadButton.B when press.Kind == InputKind.Press:
                         menu.Dispatcher.BeginInvoke(new Action(() =>
                         {
-                            if (!menu.IsActive) return;
+                            if (!menu.IsActive || animation != GameMenuMotion.For(menu)) return;
+                            gameMenuChoice = null;
                             if (close != null && close.CanExecute(null)) close.Execute(null);
-                            else menu.Close();
+                            else if (items != null) menu.Close();
                         }), DispatcherPriority.Input);
                         break;
                 }
                 return true;
             }, _ => menu.IsActive);
-            menu.Closed += (s, e) =>
-            {
-                subscription.Dispose();
-                if (input.InputWindow == menu) input.InputWindow = null;
-                input.Forget();
-            };
         }
 
         internal static bool AddGameMenuRows(object model, IList rows, FrameworkElement resourceHost,

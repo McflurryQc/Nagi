@@ -29,6 +29,9 @@ namespace Nagi.Core
         };
         private static bool releaseNotesFontRegistered;
 
+        // Any of Playnite's fullscreen windows, as it loads.
+        internal static event Action<Window> PlayniteWindowLoaded;
+
         // A key of Playnite's on-screen keyboard that writes, rather than its Done key.
         internal static bool TypesOnKeyboard(object focused)
         {
@@ -101,7 +104,7 @@ namespace Nagi.Core
 
         public static void Attach(GlassSurfaces glass, MotionPublisher motion, InputRouter input, Func<bool> gameMenuPending,
             Func<bool> filterPresetsPending,
-            Action<Window> itemSelectionOpened, Action<HintPlace, bool> modalHints)
+            Action<Window> itemSelectionOpened, Action<HintPlace, bool> modalHints, Action<Window, ItemsControl> gameMenuLoaded = null)
         {
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler(OnWindowLoaded));
@@ -114,6 +117,7 @@ namespace Nagi.Core
                     var dialogGlass = type.Namespace == WindowNamespace && UsesDialogGlass(type.Name, fromGameMenu);
                     if (type.Name != "GameMenuWindow") GameMenuMotion.UseDimmerForFollowup(window, motion, dialogGlass);
                     if (type.Namespace != WindowNamespace) return;
+                    PlayniteWindowLoaded?.Invoke(window);
                     var fromGameMenuOrFilters = fromGameMenu || filterPresetsPending();
 
                     if (type.Name == "SingleItemSelectionWindow") itemSelectionOpened(window);
@@ -139,7 +143,7 @@ namespace Nagi.Core
 
                     if (type.Name == "GameMenuWindow")
                     {
-                        GameMenuMotion.Attach(window, glass, motion);
+                        GameMenuMotion.Attach(window, glass, motion, gameMenuLoaded);
                         return;
                     }
 

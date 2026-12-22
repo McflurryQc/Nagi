@@ -23,16 +23,18 @@ namespace Nagi.Core
         private object originalWidth;
         private ButtonBase returnFocus;
         private readonly DataTemplate parentRowTemplate;
+        private readonly string parentRowKey;
         private IDisposable listener;
 
         private GameSettingsSubmenu(Window menu, Border surface, Style buttonStyle, InputRouter input, string caption,
-            DataTemplate parentRowTemplate, double? width)
+            string parentRowKey, double? width)
         {
             this.menu = menu;
             this.surface = surface;
             this.width = width;
             this.buttonStyle = buttonStyle;
-            this.parentRowTemplate = parentRowTemplate;
+            this.parentRowKey = parentRowKey;
+            parentRowTemplate = menu.TryFindResource(parentRowKey) as DataTemplate;
             this.input = input;
             var title = new TextBlock { Text = caption, Padding = new Thickness(24, 24, 24, 4) };
             title.SetResourceReference(FrameworkElement.StyleProperty, "GameMenuHeaderText");
@@ -46,10 +48,9 @@ namespace Nagi.Core
             var borderStyle = menu.TryFindResource("GameMenuBorder") as Style;
             var buttonStyle = menu.TryFindResource("GameMenuButton") as Style;
             if (borderStyle == null || buttonStyle == null) return null;
-            var panel = VisualTree.Descendants(menu).OfType<Border>().FirstOrDefault(border => border.Style == borderStyle);
+            var panel = GameSettingsLayout.For(menu)?.Panel ?? VisualTree.Descendants(menu).OfType<Border>().FirstOrDefault(border => border.Style == borderStyle);
             var width = wide ? menu.TryFindResource("NagiGameMenuWideWidth") as double? : null;
-            return panel?.Child == null ? null : new GameSettingsSubmenu(menu, panel, buttonStyle, input,
-                caption, menu.TryFindResource(parentRowKey) as DataTemplate, width);
+            return panel?.Child == null ? null : new GameSettingsSubmenu(menu, panel, buttonStyle, input, caption, parentRowKey, width);
         }
 
         internal bool IsOpen => menu.IsVisible && surface.Child == body;
@@ -174,8 +175,11 @@ namespace Nagi.Core
             var close = GameMenuMotion.For(menu)?.Dismiss ??
                 menu.DataContext?.GetType().GetProperty("CloseCommand")?.GetValue(menu.DataContext) as ICommand;
             if (close?.CanExecute(null) == true) close.Execute(null);
-            else menu.Close();
+            else if (menu != Application.Current.MainWindow) menu.Close();
         }
+
+        // Back to Game settings, as B does on the submenu's first page.
+        internal void Return() => Close();
 
         private void Close()
         {
@@ -191,12 +195,14 @@ namespace Nagi.Core
             {
                 if (!menu.IsActive) return;
                 menu.UpdateLayout();
-                // Reattaching Playnite's items host can recreate its row buttons.
+                // Reattaching Playnite's items host can recreate its row buttons. Game settings' own layout marks
+                // its items with the row's template key instead.
                 var row = returnFocus;
                 if (row?.IsVisible != true || !VisualTree.IsInside(surface, row))
                     row = VisualTree.Descendants(original).OfType<ButtonBase>()
-                        .FirstOrDefault(button => button.IsVisible && button.IsEnabled && parentRowTemplate != null &&
-                            ReferenceEquals(button.ContentTemplate, parentRowTemplate));
+                        .FirstOrDefault(button => button.IsVisible && button.IsEnabled &&
+                            ((parentRowTemplate != null && ReferenceEquals(button.ContentTemplate, parentRowTemplate)) ||
+                             (button.DataContext as GameMenuEntry)?.TemplateKey == parentRowKey));
                 if (row == null) return;
                 FocusManager.SetFocusedElement(menu, row);
                 Keyboard.Focus(row);
