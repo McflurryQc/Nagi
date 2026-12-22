@@ -2069,7 +2069,7 @@
                         </Trigger>
                         <Trigger Property="Tag" Value="Circle">
                             <Setter TargetName="Fill" Property="CornerRadius" Value="{DynamicResource NagiIconButtonRadius}" />
-                            <Setter TargetName="Ring" Property="CornerRadius" Value="{DynamicResource NagiIconButtonRadius}" />
+                            <Setter TargetName="Ring" Property="CornerRadius" Value="37" />
                         </Trigger>
                         <DataTrigger Binding="{Binding IsFocused}" Value="True">
                             <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
