@@ -15,7 +15,7 @@ Requires Windows and Playnite 10 or later.
 1. Open [GitHub Releases](https://github.com/McflurryQc/Nagi/releases) and download **Nagi** (`.pthm`) and **Nagi Core** (`.pext`) from the latest release’s **Assets**.
 2. Drag both files into Playnite in Desktop Mode, confirm the installs, and restart.
 3. Switch to Fullscreen Mode, select **Nagi** under **Settings → Visuals → Theme**, then restart when prompted.
-4. Follow Nagi’s first-run setup. It checks for **Extra Metadata Loader**, **HowLongToBeat**, and **GameActivity**, and offers to install any that are missing.
+4. Follow Nagi’s first-run setup. Only Nagi Core is required. At the end, Nagi recommends **Extra Metadata Loader** (logos and trailers), **HowLongToBeat** (completion times), **GameActivity** (play sessions), and **Playnite Achievements** (achievements), and offers to install any that are missing. Screens hide what an add-on would show until it’s installed. You can check them again under **Nagi settings → About → Companion add-ons**.
 
 ## Features
 

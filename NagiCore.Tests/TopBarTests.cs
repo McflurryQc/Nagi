@@ -26,6 +26,28 @@ namespace Nagi.Core.Tests
             Assert.Equal(NagiScreen.Library, TopBar.StepIn(order, NagiScreen.Trophies, -1));
         }
 
+        [Fact]
+        public void SectionsWithoutTheirAddonStayHiddenEvenWhenSwitchedOn()
+        {
+            var checks = CompanionAddons.Check(new string[0], new string[0], new[] { HltbReader.AddonId });
+            var missing = CompanionAddons.SectionsWithoutAddon(checks);
+            var order = TopBar.VisibleOrder(new NagiSettings(), missing);
+
+            Assert.Equal(new[] { NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Store }, order);
+            Assert.Equal(NagiScreen.Store, TopBar.StepIn(order, NagiScreen.Friends, 1));
+            Assert.Equal(NagiScreen.Store, TopBar.StepIn(order, NagiScreen.Store, 1));
+        }
+
+        [Fact]
+        public void SectionsWithTheirAddonFollowTheirSwitches()
+        {
+            var checks = CompanionAddons.Check(new string[0], new string[0], new[] { PlaySessions.AddonId, CompanionAddons.PlayniteAchievementsId });
+
+            Assert.Empty(CompanionAddons.SectionsWithoutAddon(checks));
+            Assert.Equal(new[] { NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Trophies, NagiScreen.Store },
+                TopBar.VisibleOrder(new NagiSettings { ShowActivitySection = false }, CompanionAddons.SectionsWithoutAddon(checks)));
+        }
+
         [Theory]
         [InlineData(NagiScreen.Home, 1, NagiScreen.Library)]
         [InlineData(NagiScreen.Library, -1, NagiScreen.Home)]

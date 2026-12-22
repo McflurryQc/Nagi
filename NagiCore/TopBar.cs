@@ -69,6 +69,7 @@ namespace Nagi.Core
         private readonly LiveState live;
         private readonly SectionItem[] sections;
         private NagiScreen[] visibleOrder = SectionOrder;
+        private NagiScreen[] missingAddons = Array.Empty<NagiScreen>();
         private readonly DispatcherTimer clock;
         private bool clockOn = true;
         private bool batteryShown;
@@ -136,8 +137,11 @@ namespace Nagi.Core
         public int Direction(NagiScreen from, NagiScreen to) =>
             Math.Sign(Array.IndexOf(SectionOrder, to) - Array.IndexOf(SectionOrder, from));
 
-        internal static NagiScreen[] VisibleOrder(NagiSettings settings) =>
-            SectionOrder.Where(screen => IsEnabled(screen, settings)).ToArray();
+        // A section whose add-on is not ready stays out of the bar whatever its switch says.
+        internal void HideWithoutAddon(IEnumerable<NagiScreen> screens) => missingAddons = screens.ToArray();
+
+        internal static NagiScreen[] VisibleOrder(NagiSettings settings, IEnumerable<NagiScreen> missing = null) =>
+            SectionOrder.Where(screen => IsEnabled(screen, settings) && (missing == null || !missing.Contains(screen))).ToArray();
 
         private static bool IsEnabled(NagiScreen screen, NagiSettings settings)
         {
@@ -153,7 +157,7 @@ namespace Nagi.Core
 
         public void Apply(NagiSettings settings)
         {
-            var order = VisibleOrder(settings);
+            var order = VisibleOrder(settings, missingAddons);
             if (!visibleOrder.SequenceEqual(order))
             {
                 visibleOrder = order;

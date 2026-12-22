@@ -10,6 +10,15 @@ namespace Nagi.Core.Tests
     public class LibrarySortsTests
     {
         [Theory]
+        [InlineData(LibrarySort.HowLongToBeat, false, LibrarySort.LastPlayed)]
+        [InlineData(LibrarySort.HowLongToBeat, true, LibrarySort.HowLongToBeat)]
+        [InlineData(LibrarySort.MostPlayed, false, LibrarySort.MostPlayed)]
+        public void ASavedHowLongToBeatOrderOpensAsLastPlayedWithoutTheAddon(LibrarySort saved, bool ready, LibrarySort expected)
+        {
+            Assert.Equal(expected, LibrarySorts.Opening(saved, ready));
+        }
+
+        [Theory]
         [InlineData(LibrarySort.LastPlayed, SortOrder.LastActivity, SortOrderDirection.Descending)]
         [InlineData(LibrarySort.NameAscending, SortOrder.Name, SortOrderDirection.Ascending)]
         [InlineData(LibrarySort.NameDescending, SortOrder.Name, SortOrderDirection.Descending)]

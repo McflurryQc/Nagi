@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -16,7 +15,6 @@ namespace Nagi.Core
     internal sealed class ManageTrailerMenu
     {
         internal const string ParentRowTemplate = "NagiManageTrailerMenuTemplate";
-        private static readonly Guid ExtraMetadataLoaderId = Guid.Parse(GameScreenshotSources.ExtraMetadataLoader);
 
         private readonly Window menu;
         private readonly GameSettingsSubmenu submenu;
@@ -33,18 +31,19 @@ namespace Nagi.Core
         private readonly TextBlock activeSource;
         private readonly TextBlock status;
         private readonly string configurationPath;
+        private readonly bool youTubeAvailable;
         private CancellationTokenSource work;
 
         internal static void Open(Window menu, InputRouter input, IPlayniteAPI api, Game game,
-            StoreClient client, Func<string> country, string browserFolder, Action<Guid> changed, MotionPublisher motion)
+            StoreClient client, Func<string> country, string browserFolder, bool youTubeAvailable, Action<Guid> changed, MotionPublisher motion)
         {
             if (game == null) return;
             var submenu = GameSettingsSubmenu.Create(menu, input, Words.Say("NagiCoreTextManageTrailer"), ParentRowTemplate, wide: true);
-            if (submenu != null) new ManageTrailerMenu(menu, submenu, input, api, game, client, country, browserFolder, changed, motion);
+            if (submenu != null) new ManageTrailerMenu(menu, submenu, input, api, game, client, country, browserFolder, youTubeAvailable, changed, motion);
         }
 
         private ManageTrailerMenu(Window menu, GameSettingsSubmenu submenu, InputRouter input, IPlayniteAPI api,
-            Game game, StoreClient client, Func<string> country, string browserFolder, Action<Guid> changed, MotionPublisher motion)
+            Game game, StoreClient client, Func<string> country, string browserFolder, bool youTubeAvailable, Action<Guid> changed, MotionPublisher motion)
         {
             this.menu = menu;
             this.submenu = submenu;
@@ -53,8 +52,8 @@ namespace Nagi.Core
             this.game = game;
             this.changed = changed;
             configurationPath = api.Paths.ConfigurationPath;
+            this.youTubeAvailable = youTubeAvailable;
 
-            submenu.AddText().Text = Words.Say("NagiCoreTextTrailerDesktopDownloads");
             activeSource = submenu.AddText();
             status = submenu.AddText();
             SetStatus("");
@@ -66,16 +65,18 @@ namespace Nagi.Core
             }
             var extensionsData = api.Paths.ExtensionsDataPath;
             var youTubePicker = new YouTubeTrailerPicker(submenu, game.Name,
-                () => FindYouTubeTools(api, extensionsData), ConfirmYouTubeReplace, SaveYouTube,
+                () => YouTubeTrailers.Tools(extensionsData, path => api.ExpandGameVariables(game, path)), ConfirmYouTubeReplace, SaveYouTube,
                 () => ReturnTo(youTube), submenu.CloseMenu);
-            youTube = submenu.AddRow(Words.Say("NagiCoreTextBrowseYouTubeTrailers"), youTubePicker.Show);
+            youTube = submenu.AddRow(Words.Say(youTubeAvailable
+                ? "NagiCoreTextBrowseYouTubeTrailers" : "NagiCoreTextYouTubeNeedsExtraMetadata"), youTubePicker.Show);
             local = submenu.AddRow(Words.Say("NagiCoreTextUseLocalTrailer"), UseLocal);
             add = submenu.AddRow(Words.Say("NagiCoreTextAddTrailer"), () => Import(replacing: false));
             replace = submenu.AddRow(Words.Say("NagiCoreTextReplaceTrailer"), () => Import(replacing: true));
             remove = submenu.AddRow(Words.Say("NagiCoreTextRemoveTrailer"), Remove);
             submenu.Closed += () => work?.Cancel();
-            UpdateRows();
-            submenu.Show(motion, browse ?? youTube);
+            var localFileAction = UpdateRows();
+            var localAction = local.Visibility == Visibility.Visible ? local : localFileAction;
+            submenu.Show(motion, browse ?? (youTube.IsEnabled ? youTube : localAction));
         }
 
         private ButtonBase UpdateRows()
@@ -87,7 +88,7 @@ namespace Nagi.Core
             local.Content = Words.Say(exists ? "NagiCoreTextUseLocalTrailer" : "NagiCoreTextClearSteamTrailer");
             local.IsEnabled = work == null;
             if (browse != null) browse.IsEnabled = work == null;
-            youTube.IsEnabled = work == null;
+            youTube.IsEnabled = work == null && youTubeAvailable;
             add.Visibility = exists ? Visibility.Collapsed : Visibility.Visible;
             replace.Visibility = remove.Visibility = exists ? Visibility.Visible : Visibility.Collapsed;
             add.IsEnabled = replace.IsEnabled = remove.IsEnabled = work == null;
@@ -101,12 +102,6 @@ namespace Nagi.Core
             submenu.ShowNormal();
             UpdateRows();
             submenu.Focus(row);
-        }
-
-        private YouTubeTools FindYouTubeTools(IPlayniteAPI api, string extensionsData)
-        {
-            if (!api.Addons.Plugins.Any(plugin => plugin.Id == ExtraMetadataLoaderId)) return null;
-            return YouTubeTrailers.Tools(extensionsData, path => api.ExpandGameVariables(game, path));
         }
 
         private bool ConfirmYouTubeReplace() =>
