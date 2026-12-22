@@ -450,11 +450,17 @@ namespace Nagi.Core
                 }), DispatcherPriority.Background);
             };
             if (details.IsVisible) QueueOpening();
-            else details.Dispatcher.BeginInvoke(new Action(() =>
+            else if (live.IntroVisibility == Visibility.Collapsed) QueuePrewarm();
+            return true;
+        }
+
+        internal void QueuePrewarm()
+        {
+            if (details == null || playnite == null || details.IsVisible) return;
+            details.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (!details.IsVisible) FindPage();
             }), DispatcherPriority.ApplicationIdle);
-            return true;
         }
 
         private FrameworkElement FindPage()

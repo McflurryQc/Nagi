@@ -5940,7 +5940,7 @@
                             <StackPanel x:Name="NagiIntroLockup" Opacity="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Rectangle Style="{DynamicResource NagiBrushMarkStyle}" Width="164" Height="129" />
                                 <Grid x:Name="NagiIntroWordmark" Margin="0,16,0,0" Width="208" Height="98">
-                                    <Rectangle Style="{DynamicResource NagiCursiveStyle}" />
+                                    <Rectangle Style="{DynamicResource NagiCursiveStyle}" CacheMode="BitmapCache" />
                                 </Grid>
                             </StackPanel>
                         </Grid>
