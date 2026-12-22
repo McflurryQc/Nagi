@@ -69,16 +69,21 @@ namespace Nagi.Core
             }
         }
 
-        private void UpdateChoice(ScreenshotChoice current)
+        internal static string Describe(ScreenshotChoice current)
         {
             var id = current.Id.ToString(CultureInfo.InvariantCulture);
             switch (current.Source)
             {
-                case ScreenshotSource.Steam: selection.Text = Words.Say("NagiCoreTextSteam0", id); break;
-                case ScreenshotSource.Igdb: selection.Text = Words.Say("NagiCoreTextIGDB0", id); break;
-                case ScreenshotSource.Hidden: selection.Text = Words.Say("NagiCoreTextScreenshotsHidden"); break;
-                default: selection.Text = Words.Say("NagiCoreTextAutomatic"); break;
+                case ScreenshotSource.Steam: return Words.Say("NagiCoreTextSteam0", id);
+                case ScreenshotSource.Igdb: return Words.Say("NagiCoreTextIGDB0", id);
+                case ScreenshotSource.Hidden: return Words.Say("NagiCoreTextScreenshotsHidden");
+                default: return Words.Say("NagiCoreTextAutomatic");
             }
+        }
+
+        private void UpdateChoice(ScreenshotChoice current)
+        {
+            selection.Text = Describe(current);
             refresh.IsEnabled = current.Source != ScreenshotSource.Hidden;
         }
 

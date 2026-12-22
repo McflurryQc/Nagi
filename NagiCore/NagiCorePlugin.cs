@@ -151,7 +151,8 @@ namespace Nagi.Core
                 glass = new GlassSurfaces(app.Dispatcher, motion, path => api.Database.GetFullFilePath(path));
                 Input = new InputRouter(app.Dispatcher);
                 NativeFullscreenDialogs.Attach(glass, motion, Input, () => shell?.GameMenuPending == true, () => shell?.FilterPresetsPending == true,
-                    dialog => library?.ObserveFilterPresetDialog(dialog), (modal, open) => hints?.ShowModal(modal, open));
+                    dialog => library?.ObserveFilterPresetDialog(dialog), (modal, open) => hints?.ShowModal(modal, open),
+                    (menu, items) => shell?.ShowGameMenuLayout(menu, items));
                 topBar = new TopBar(app.Resources, live, app.Dispatcher);
                 topBar.HideWithoutAddon(CompanionAddons.SectionsWithoutAddon(companionChecks));
                 hints = new HintBar(app.Resources, live);
@@ -264,14 +265,15 @@ namespace Nagi.Core
                     () => api.Database.Games.Where(game => !game.Hidden && IdleArtwork.CanResolve(game.BackgroundImage))
                         .Select(game => new IdleArt(api.Database.GetFullFilePath(game.BackgroundImage), game.Name,
                             game.LastActivity, game.Added, game.Playtime)));
-                shell.EditImages = id =>
+                shell.EditImages = (id, closed) =>
                 {
                     var game = api.Database.Games.Get(id);
                     var window = app.MainWindow;
                     var host = window == null ? null : VisualTree.Named<Grid>(window, "NagiGameImagePickerHost");
                     if (game != null && host != null)
                         new GameImagePicker(window, host, Input, game, new GameImageSave(api, squares), steamGridDb,
-                            keys.KeyFor(Settings.Current), Settings.Current.UsesSquareArt, shell.FocusContent, motion, glass.Follow).ShowPicker();
+                            keys.KeyFor(Settings.Current), Settings.Current.UsesSquareArt, shell.FocusContent, motion, glass.Follow,
+                            closed).ShowPicker();
                 };
                 shell.OpenScreenshotSource = (id, menu) => ScreenshotSourceMenu.Open(menu, Input, api,
                     api.Database.Games.Get(id), screenshotSources,
@@ -287,6 +289,16 @@ namespace Nagi.Core
                         home.RefreshTrailer(changed);
                         page.RefreshTrailer(changed);
                     }, motion);
+                shell.GameMenuServices = new GameMenuServices
+                {
+                    Api = api,
+                    Input = Input,
+                    Motion = motion,
+                    Glass = glass,
+                    MenuHints = open => hints.ShowModal(HintPlace.GameMenu, open),
+                    Trophies = id => trophies?.For(id)?.Count,
+                    ScreenshotSource = id => ScreenshotSourceMenu.Describe(screenshotSources.Choice(id)),
+                };
                 trailer = new TrailerPlayer(live, () => hoverMusic?.Silence(), () => hints.Style, trailerBrowserFolder);
                 hints.StyleChanged += trailer.RefreshHints;
                 shell.Trailer = trailer;
@@ -365,6 +377,7 @@ namespace Nagi.Core
                 var quickMenuWasOpen = false;
                 var facts = PressFacts.None;
                 shell.DetailsOpened += () => facts |= PressFacts.OpenedDetails;
+                shell.GameMenuOpening += () => facts |= PressFacts.OpenedGameMenu;
                 settingsScreen.SteppedWithin += () => facts |= PressFacts.SteppedWithin;
                 Input.KeyTyped += () => facts |= PressFacts.Typed;
                 Input.Delivering += input =>

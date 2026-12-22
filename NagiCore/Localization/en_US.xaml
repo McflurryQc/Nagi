@@ -1031,4 +1031,11 @@
     <sys:String x:Key="NagiCoreTextSetup">Setup</sys:String>
     <sys:String x:Key="NagiCoreTextDevices">Devices</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">Needs Display game art full screen in Look and trailer previews on Home or Both.</sys:String>
+    <sys:String x:Key="NagiCoreTextFavorite">Favorite</sys:String>
+    <sys:String x:Key="NagiCoreTextHidden">Hidden</sys:String>
+    <sys:String x:Key="NagiCoreTextHdr">HDR</sys:String>
+    <sys:String x:Key="NagiCoreTextCompletionStatus">Completion status</sys:String>
+    <sys:String x:Key="NagiCoreTextMusicInfoCard">Music Info Card</sys:String>
+    <sys:String x:Key="NagiCoreTextCompletion">Completion</sys:String>
+    <sys:String x:Key="NagiCoreTextNotSet">Not set</sys:String>
 </ResourceDictionary>

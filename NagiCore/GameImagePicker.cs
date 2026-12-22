@@ -31,6 +31,8 @@ namespace Nagi.Core
         private readonly MotionPublisher motion;
         private readonly Action<TimeSpan> followGlass;
         private readonly Action restoreScreenFocus;
+        // Run once the picker has closed, backed out of or applied: Game settings comes back over it.
+        private readonly Action afterClose;
         private readonly TextBlock heading = Text(34, "NagiInkBrush");
         private readonly TextBlock message = Text(20, "NagiMutedInkBrush");
         private readonly ItemsControl progress = new ItemsControl { Focusable = false, IsHitTestVisible = false };
@@ -63,8 +65,10 @@ namespace Nagi.Core
         private bool canGoToNextPage;
 
         internal GameImagePicker(Window owner, Grid host, InputRouter input, Game game, GameImageSave save, SteamGridDb web,
-            string key, bool squareTiles, Action restoreScreenFocus, MotionPublisher motion, Action<TimeSpan> followGlass)
+            string key, bool squareTiles, Action restoreScreenFocus, MotionPublisher motion, Action<TimeSpan> followGlass,
+            Action afterClose = null)
         {
+            this.afterClose = afterClose;
             this.owner = owner;
             this.host = host;
             this.input = input;
@@ -120,17 +124,21 @@ namespace Nagi.Core
             HoldGallery();
             entrance.TrySetResult(false);
             var profile = motion.Profile;
-            transition.Hide(profile.EditImagesExit);
+            // Game settings comes back over the page, so the shade stays for it.
+            transition.Hide(profile.EditImagesExit, keepShade: afterClose != null);
             if (profile.Slide) followGlass(profile.EditImagesExit.TimeSpan);
         }
 
         private void FinishClose()
         {
             if (closed) return;
+            // Before the shade goes, so the page stays dimmed until Game settings is back.
+            if (owner.IsActive) afterClose?.Invoke();
             Dismiss();
             owner.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (!owner.IsActive || host.Visibility != Visibility.Collapsed) return;
+                // The screen keeps focus if Game settings cannot come back.
                 if (previousFocus?.IsVisible != true || !previousFocus.Focus()) restoreScreenFocus();
             }), DispatcherPriority.Input);
         }
