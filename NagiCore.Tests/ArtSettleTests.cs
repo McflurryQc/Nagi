@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using Xunit;
 
@@ -55,6 +56,27 @@ namespace Nagi.Core.Tests
 
             Assert.Equal(1.012, pose.Scale);
             Assert.Equal(new Vector(-5, 2), pose.Offset);
+        }
+
+        [Theory]
+        [InlineData(0, true)]
+        [InlineData(349, true)]
+        [InlineData(350, false)]
+        [InlineData(600, false)]
+        [InlineData(1200, false)]
+        public void OnlyAPictureFromWithinHalfASceneCarriesItsPoseOver(int arrivedMsAgo, bool continues)
+        {
+            var scene = new Duration(TimeSpan.FromMilliseconds(MotionProfile.BaseSceneMs));
+
+            Assert.Equal(continues, ArtSettle.Continues(TimeSpan.FromMilliseconds(arrivedMsAgo), scene));
+        }
+
+        [Fact]
+        public void AStoppedPictureNeverCarriesItsPoseOver()
+        {
+            var scene = new Duration(TimeSpan.FromMilliseconds(MotionProfile.BaseSceneMs));
+
+            Assert.False(ArtSettle.Continues(null, scene));
         }
     }
 }

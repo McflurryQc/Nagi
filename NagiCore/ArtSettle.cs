@@ -59,7 +59,7 @@ namespace Nagi.Core
             }
         }
 
-        // Where a new picture starts: from a picture still settling, so fast changes converge instead of zooming again;
+        // Where a new picture starts: from a picture that just arrived, so fast changes converge instead of zooming again;
         // otherwise zoomed in and shifted along the last move, no further than the zoom's overhang so no edge shows.
         internal static ArtPose StartPose(Size frame, Vector? step, ArtPose? settling)
         {
@@ -70,6 +70,11 @@ namespace Nagi.Core
             var reachY = (StartScale - 1) / 2 * Math.Max(0, frame.Height);
             return new ArtPose(StartScale, new Vector(Clamp(toward.X * Push, reachX), Clamp(toward.Y * Push, reachY)));
         }
+
+        // Only a picture that arrived within half a scene carries its pose over. The settle eases out, so a later one is
+        // already near rest and would leave the next game with no visible zoom at an ordinary browsing pace.
+        internal static bool Continues(TimeSpan? sinceArrival, Duration scene) =>
+            sinceArrival is TimeSpan age && age.Ticks < scene.TimeSpan.Ticks / 2;
 
         private void OnSource(object sender, EventArgs e)
         {
@@ -87,10 +92,11 @@ namespace Nagi.Core
                 return;
             }
 
-            var settling = images.Values.FirstOrDefault(s => s != null && s != settle && s.Running)?.Pose;
+            var scene = motion.Profile.Scene;
+            var settling = images.Values.FirstOrDefault(s => s != null && s != settle && Continues(s.Age, scene))?.Pose;
             var frame = VisualTreeHelper.GetParent(image) as FrameworkElement ?? image;
             var pose = StartPose(new Size(frame.ActualWidth, frame.ActualHeight), motion.RecentStep(StepFresh), settling);
-            settle.Play(motion, pose, new Duration(TimeSpan.FromTicks(motion.Profile.Scene.TimeSpan.Ticks * 2)));
+            settle.Play(motion, pose, new Duration(TimeSpan.FromTicks(scene.TimeSpan.Ticks * 2)));
         }
 
         private Settle Prepare(Image image)
@@ -136,18 +142,16 @@ namespace Nagi.Core
         private sealed class Settle
         {
             private readonly Stopwatch since = new Stopwatch();
-            private Duration length;
 
             public ScaleTransform Scale { get; } = new ScaleTransform();
             public TranslateTransform Shift { get; } = new TranslateTransform();
 
-            public bool Running => since.IsRunning && since.Elapsed < length.TimeSpan;
+            public TimeSpan? Age => since.IsRunning ? since.Elapsed : (TimeSpan?)null;
 
             public ArtPose Pose => new ArtPose(Scale.ScaleX, new Vector(Shift.X, Shift.Y));
 
             public void Play(MotionPublisher motion, ArtPose from, Duration duration)
             {
-                length = duration;
                 since.Restart();
                 var grow = motion.Tween(from.Scale, 1, duration);
                 MotionPublisher.Start(Scale, ScaleTransform.ScaleXProperty, grow);
