@@ -675,6 +675,7 @@
 
     <Visibility x:Key="NagiCoreNoticeVisibility">Visible</Visibility>
     <sys:Boolean x:Key="NagiCheckingAddons">False</sys:Boolean>
+    <sys:Boolean x:Key="NagiStartupFailed">False</sys:Boolean>
     <!-- Bind to Tag on Self so NagiLive can update each property; the fallback applies without Nagi Core. -->
     <sys:String x:Key="NagiLive"></sys:String>
     <!-- Profile avatars: a letter on one of eight colors (Nagi Core picks the index). -->

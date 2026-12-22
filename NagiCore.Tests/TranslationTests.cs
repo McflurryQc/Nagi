@@ -97,6 +97,22 @@ namespace Nagi.Core.Tests
             Assert.Equal("0 games", Words.Count(0, "NagiCoreText0Game", "NagiCoreText0Games"));
         }
 
+        [Fact]
+        public void MissingResourceMarkerUsesEnglish()
+        {
+            Words.Use("fr", key => "<!" + key + "!>");
+            Assert.Equal("Back", Words.Say("NagiCoreTextBack"));
+        }
+
+        [Theory]
+        [InlineData(typeof(InvalidOperationException))]
+        [InlineData(typeof(ArgumentException))]
+        public void ResourceLookupErrorsUseEnglish(Type errorType)
+        {
+            Words.Use("fr", _ => throw (Exception)Activator.CreateInstance(errorType));
+            Assert.Equal("Back", Words.Say("NagiCoreTextBack"));
+        }
+
         [Theory]
         [InlineData("theme", "NagiSayBack")]
         [InlineData("NagiCore", "NagiCoreTextBack")]

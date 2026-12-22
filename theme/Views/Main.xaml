@@ -6027,7 +6027,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <!-- Recovery is the fallback when Nagi Core is unavailable. -->
+                        <!-- This card can also load when Nagi Core never starts. -->
                         <Grid x:Name="NagiCoreSetup" Panel.ZIndex="110" Visibility="{DynamicResource NagiCoreNoticeVisibility}"
                               Tag="{DynamicResource NagiCheckingAddons}"
                               Background="{DynamicResource NagiBackgroundBrush}"
@@ -6035,7 +6035,7 @@
                             <Grid.InputBindings>
                                 <KeyBinding Key="F11" Command="{Binding SwitchToDesktopCommand}" />
                             </Grid.InputBindings>
-                            <Border x:Name="NagiSetupCard" MaxWidth="760" Margin="28" Padding="32" VerticalAlignment="Center"
+                            <Border x:Name="NagiSetupCard" Tag="{DynamicResource NagiStartupFailed}" MaxWidth="760" Margin="28" Padding="32" VerticalAlignment="Center"
                                     Background="{DynamicResource NagiScrimBrush}" BorderBrush="{DynamicResource NagiGlassBorderBrush}"
                                     BorderThickness="1" CornerRadius="{DynamicResource NagiPillRadius}">
                                 <StackPanel TextElement.Foreground="{DynamicResource NagiInkBrush}">
@@ -6069,6 +6069,16 @@
                                                       BorderBrush="{DynamicResource NagiGlassBorderBrush}"
                                                       Content="{DynamicResource LOCBackToDesktopMode}" Command="{Binding SwitchToDesktopCommand}" />
                                         </WrapPanel>
+                                    </StackPanel>
+                                    <StackPanel x:Name="NagiStartupFailureContent" Visibility="Collapsed">
+                                        <TextBlock Text="{DynamicResource NagiSayStartupFailureTitle}" Style="{DynamicResource NagiHeadingText}"
+                                                   Margin="0,12,0,8" TextWrapping="Wrap" />
+                                        <TextBlock Text="{DynamicResource NagiSayStartupFailureDescription}" Style="{DynamicResource NagiBodyText}"
+                                                   Foreground="{DynamicResource NagiMutedInkBrush}" TextWrapping="Wrap" />
+                                        <ButtonEx Style="{DynamicResource NagiNativeButton}" BorderBrush="{DynamicResource NagiGlassBorderBrush}"
+                                                  Margin="0,22,0,0" HorizontalAlignment="Left"
+                                                  Content="{DynamicResource LOCBackToDesktopMode}" Command="{Binding SwitchToDesktopCommand}"
+                                                  focus:FocusBahaviors.OnVisibilityFocus="True" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -6118,6 +6128,10 @@
                             <Setter TargetName="PART_ViewHost" Property="IsEnabled" Value="False" />
                             <Setter TargetName="PART_ElemGameDetails" Property="IsEnabled" Value="False" />
                             <Setter TargetName="PART_ElemGameStatus" Property="IsEnabled" Value="False" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Tag, ElementName=NagiSetupCard}" Value="True">
+                            <Setter TargetName="NagiCoreSetupContent" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="NagiStartupFailureContent" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>

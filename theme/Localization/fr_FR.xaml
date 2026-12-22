@@ -57,6 +57,8 @@
     <sys:String x:Key="NagiSayCoreSetupEnable">Dans Playnite en mode bureau, appuyez sur F9 pour ouvrir les extensions. Dans Installées → Générique, sélectionnez Nagi Core, cochez Activée, puis choisissez Enregistrer.</sys:String>
     <sys:String x:Key="NagiSayCoreSetupRestart">Redémarrez Playnite, puis appuyez sur F11 en mode bureau pour revenir en plein écran.</sys:String>
     <sys:String x:Key="NagiSayCoreSetupDownload">Ouvrir la page des versions de Nagi</sys:String>
+    <sys:String x:Key="NagiSayStartupFailureTitle">Nagi n’a pas pu démarrer</sys:String>
+    <sys:String x:Key="NagiSayStartupFailureDescription">Passez en mode bureau pour continuer à utiliser Playnite. Les détails de l’erreur se trouvent dans nagi.log, dans votre dossier de fichiers temporaires.</sys:String>
     <sys:String x:Key="NagiSayFirstProfileNameHelp">Gardez le nom suggéré ou choisissez le nom qui s’affichera dans Nagi.</sys:String>
     <sys:String x:Key="NagiSayWizardPaletteHelp">Choisissez un thème pour prévisualiser ses couleurs, puis confirmez-le pour voir les fonds d’écran assortis.</sys:String>
     <sys:String x:Key="NagiSayWizardWallpaperHelp">Choisissez un fond d’écran ou gardez l’arrière-plan uni. Revenez en arrière pour choisir un autre thème.</sys:String>
