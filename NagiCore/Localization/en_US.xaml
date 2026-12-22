@@ -777,7 +777,8 @@
     <sys:String x:Key="NagiCoreTextSoundPackLoading">Loading sound packs…</sys:String>
     <sys:String x:Key="NagiCoreTextSoundPackCatalogFailed">Couldn’t load DeckThemes. Installed packs are still available.</sys:String>
     <sys:String x:Key="NagiCoreTextSoundPackNoResults">No sound packs found</sys:String>
-    <sys:String x:Key="NagiCoreTextSoundPackBy">By {0}</sys:String>
+    <sys:String x:Key="NagiCoreText0SoundPackInstalled">{0} pack installed</sys:String>
+    <sys:String x:Key="NagiCoreText0SoundPacksInstalled">{0} packs installed</sys:String>
     <sys:String x:Key="NagiCoreTextSoundPackInstall">Install and use</sys:String>
     <sys:String x:Key="NagiCoreTextSoundPackUse">Use pack</sys:String>
     <sys:String x:Key="NagiCoreTextSoundPackDownload">Available to download</sys:String>
