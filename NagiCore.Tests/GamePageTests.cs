@@ -255,6 +255,26 @@ namespace Nagi.Core.Tests
         private static DlcRead Dlc(int count) =>
             new DlcRead(Enumerable.Range(1, count).Select(id => new StoreGame { AppId = id, Name = "DLC " + id, Price = "C$ 4.99" }).ToList(), count);
 
+        [Fact]
+        public void ReplacingTheTrailerAtTheSamePathRefreshesTheMediaWithoutMovingItsFocus()
+        {
+            var shots = WithShots();
+            Assert.True(shots.SetTrailer("trailer.mp4"));
+            shots.FocusTrailer();
+            var revision = shots.TrailerRevision;
+
+            Assert.False(shots.SetTrailer("trailer.mp4"));
+            Assert.Equal(revision, shots.TrailerRevision);
+            Assert.True(shots.SetTrailer("trailer.mp4", replaced: true));
+            Assert.True(shots.TrailerFocused);
+            Assert.True(shots.TrailerRevision > revision);
+
+            Assert.True(shots.SetTrailer(null));
+            Assert.False(shots.HasTrailer);
+            Assert.True(shots.HasShots);
+            Assert.Equal(GamePageZone.Actions, shots.Zone);
+        }
+
         private static GamePageShots WithShots()
         {
             var shots = new GamePageShots();

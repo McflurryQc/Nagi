@@ -231,6 +231,7 @@ namespace Nagi.Core
         private const string BackName = "NagiGamePageBack";
         private const string MediaRowName = "ShotsRow";
         private const string TrailerName = "NagiGamePageTrailer";
+        internal const string TrailerPreviewHostName = "NagiGamePageTrailerPreview";
         private const string GameMenuName = "NagiGamePageGameMenu";
         private const string NewsCardName = "NagiGamePageNewsCard";
         private const string OverviewName = "NagiGamePageOverviewScroll";
@@ -287,7 +288,7 @@ namespace Nagi.Core
         private int actionIndex;
         private ScrollGlide glide;
         private DispatcherTimer countRefresh;
-        private GamePageTrailerPreview trailerPreview;
+        private TrailerPreview trailerPreview;
         private bool trailerPreviewsEnabled;
         private bool hasActiveGame;
         private GamePageTab nextTab = GamePageTab.Overview;
@@ -371,6 +372,8 @@ namespace Nagi.Core
         internal Guid? DisplayedGameId => IsOpen ? model.Info.Game.Id : (Guid?)null;
         internal Guid? OpeningGameId { get; private set; }
         internal bool MediaOpen => IsOpen && (captureViewer.IsOpen || model.Screenshots.ViewerOpen);
+        internal string TrailerBrowserFolder { get; set; }
+        internal bool HasActiveGame => hasActiveGame || running.Current.HasValue;
         internal bool TrailerPreviewAudible => trailerPreview?.IsAudible == true;
         internal string TrailerAudioHint => trailerPreview?.AudioHint;
 
@@ -427,10 +430,12 @@ namespace Nagi.Core
             captureViewer.Attach(details.Dispatcher);
             if (previewInFront != null)
             {
-                trailerPreview = new GamePageTrailerPreview(details.Dispatcher,
-                    () => !hasActiveGame && !running.Current.HasValue && model?.LargeTrophy == null
-                        && !trophyTab.Model.ChoicesOpen && previewInFront());
+                trailerPreview = new TrailerPreview(details.Dispatcher,
+                    () => !HasActiveGame && model?.LargeTrophy == null
+                        && !trophyTab.Model.ChoicesOpen && previewInFront(), TrailerBrowserFolder);
                 trailerPreview.AudioChanged += () => FocusMoved?.Invoke();
+                trailerPreview.SilenceMusic = silenceMusic;
+                trailerPreview.StartAudible = settings().TrailerPreviewSound;
                 RefreshPreviewGameState();
                 window.Activated += (s, e) => trailerPreview?.Refresh();
                 window.Deactivated += (s, e) => trailerPreview?.Interrupt();
@@ -664,7 +669,7 @@ namespace Nagi.Core
                 foreach (var shot in shots.Shots.Where(shot => shot.Picture == null))
                     LoadShotPicture(shot, StorePage.ShotDecodeWidth, ticket, shotRequest, picture => shot.Picture = picture);
 
-            if (shots.HasTrailer && shots.TrailerPicture == null) LoadTrailerThumbnail(shots, shots.TrailerPath);
+            if (shots.HasTrailer && shots.TrailerPicture == null) LoadGameTrailer(shots, game.Id);
         }
 
         private string StoreCountry() => StoreCurrencies.For(settings().StoreCountry, StoreCurrencies.WindowsRegion()).Country;
@@ -918,7 +923,7 @@ namespace Nagi.Core
             ShowLargeTrophy(nameof(TrophyTabModel.Detail));
             if (tab == GamePageTab.Timeline) ShowTimeline();
             if (tab == GamePageTab.Captures) capturesTab.Show(PageCaptures());
-            LoadTrailerThumbnail(model.Screenshots, GameTrailer.PathFor(api, game));
+            LoadGameTrailer(model.Screenshots, game.Id);
             BindPage();
             if (model.IsAbout) LoadDescription(model);
             ReadAddons(model);
@@ -980,7 +985,8 @@ namespace Nagi.Core
 
         internal void ApplyTrailerPreviewSettings(NagiSettings effective)
         {
-            var enabled = TrailerPreviewVisit.Enabled(effective);
+            if (trailerPreview != null) trailerPreview.StartAudible = effective.TrailerPreviewSound;
+            var enabled = TrailerPreviewVisit.Enabled(effective, TrailerAutoplay.GameInfo);
             if (enabled == trailerPreviewsEnabled) return;
             trailerPreviewsEnabled = enabled;
             WatchTrailerPreview();
@@ -1008,7 +1014,7 @@ namespace Nagi.Core
         {
             if (trailerPreview == null) return;
             var path = trailerPreviewsEnabled && IsOpen && entrance == null ? model.Screenshots.TrailerPath : null;
-            var host = path == null ? null : VisualTree.Named<Grid>(details, GamePageTrailerPreview.HostName);
+            var host = path == null ? null : VisualTree.Named<Grid>(details, TrailerPreviewHostName);
             trailerPreview.Watch(host, path, model?.Tab == GamePageTab.Overview);
         }
 
@@ -1115,18 +1121,31 @@ namespace Nagi.Core
         private bool IsShownScreenshotRequest(int openedAs, GameScreenshotSources.Request request) =>
             opened == openedAs && shotRequest == request && screenshotSources.IsCurrent(request);
 
-        private void LoadTrailerThumbnail(GamePageShots shots, string path)
+        internal void RefreshTrailer(Guid gameId)
         {
-            if ((!shots.SetTrailer(path) && shots.TrailerPicture != null) || path == null) return;
-            capturePictures.ClipTile(path).ContinueWith(task =>
+            if (model?.Info.Game.Id != gameId) return;
+            var shots = model.Screenshots;
+            if (shots.TrailerPath != null) capturePictures.ForgetClipTile(shots.TrailerPath);
+            trailerPreview?.EndVisit();
+            LoadGameTrailer(shots, gameId, replaced: true);
+            WatchTrailerPreview();
+        }
+
+        private async void LoadGameTrailer(GamePageShots shots, Guid gameId, bool replaced = false)
+        {
+            var configuration = api.Paths.ConfigurationPath;
+            var steam = GameTrailer.SteamFor(configuration, gameId);
+            var path = steam?.Stream.AbsoluteUri ?? GameTrailer.PathFor(configuration, gameId);
+            if ((!shots.SetTrailer(path, replaced) && shots.TrailerPicture != null) || path == null) return;
+            var revision = shots.TrailerRevision;
+            try
             {
-                if (task.IsFaulted) NagiLog.Error("Game page: trailer thumbnail failed", task.Exception);
-                if (task.Status != TaskStatus.RanToCompletion || task.Result == null) return;
-                details.Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    if (model?.Screenshots == shots && shots.TrailerPath == path) shots.TrailerPicture = task.Result;
-                }));
-            }, TaskScheduler.Default);
+                ImageSource picture = steam == null ? await capturePictures.ClipTile(path) :
+                    steam.Thumbnail == null ? null : await storePictures.Decode(steam.Thumbnail.AbsoluteUri, StorePage.ShotDecodeWidth);
+                if (picture != null && model?.Screenshots == shots && shots.TrailerRevision == revision)
+                    shots.TrailerPicture = picture;
+            }
+            catch (Exception error) { NagiLog.Error("Game page: trailer thumbnail failed", error); }
         }
 
         private void LoadShotPicture(StoreShot shot, int width, int openedAs, GameScreenshotSources.Request request, Action<ImageSource> show)

@@ -364,6 +364,8 @@ namespace Nagi.Core.Tests
 
                     CheckToneChangeKeepsCachedBlur(glass);
 
+                    await CheckHomeTrailerGlass(view, backdrop, glass);
+
                     await CheckPageAndList(root, ordinary, glass, fallback);
                     glass.Enabled = false;
                     Assert.Same(Brushes.SlateGray, overlay.Background);
@@ -371,6 +373,50 @@ namespace Nagi.Core.Tests
                 finally { window.Close(); }
                 CheckMaskedCrossfade(glass);
             });
+        }
+
+        private static async Task CheckHomeTrailerGlass(Grid view, Grid backdrop, GlassSurfaces glass)
+        {
+            var ordinary = new Border { Tag = GlassSurfaces.GlassTag };
+            view.Children.Add(ordinary);
+            var top = new Grid { Name = TopBar.ElementName };
+            var info = new Grid { Name = HomeScreen.InfoName };
+            var chips = new Grid { Name = HomeScreen.ChipsName };
+            var containers = new[] { top, info, chips };
+            var pills = containers.Select(container =>
+            {
+                var pill = new Border { Tag = GlassSurfaces.GlassTag };
+                container.Children.Add(pill);
+                view.Children.Add(container);
+                return pill;
+            }).ToList();
+            try
+            {
+                await view.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+
+                Drawing Sample(Border pill)
+                {
+                    var layers = Assert.IsType<DrawingGroup>(Assert.IsType<DrawingBrush>(pill.Background).Drawing);
+                    return Assert.IsType<DrawingGroup>(layers.Children[0]).Children[0];
+                }
+
+                var art = Sample(ordinary);
+                Assert.All(pills, pill => Assert.Same(art, Sample(pill)));
+
+                glass.ShowHomeTrailerGlass(true);
+                var live = PageGlass.Surface(backdrop);
+                Assert.All(pills, pill => Assert.Same(live, Sample(pill)));
+                Assert.Same(art, Sample(ordinary));
+
+                glass.ShowHomeTrailerGlass(false);
+                Assert.All(pills, pill => Assert.Same(art, Sample(pill)));
+            }
+            finally
+            {
+                glass.ShowHomeTrailerGlass(false);
+                foreach (var container in containers) view.Children.Remove(container);
+                view.Children.Remove(ordinary);
+            }
         }
 
         private static void CheckMaskedCrossfade(GlassSurfaces glass)

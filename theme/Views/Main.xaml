@@ -617,14 +617,20 @@
                         </FadeImage.Style>
                     </FadeImage>
                 </Grid>
-                <Border Style="{DynamicResource NagiArtFadeStyle}" />
+                <Grid x:Name="NagiHomeTrailerPreview" Opacity="0" Focusable="False" IsHitTestVisible="False" />
+                <Border x:Name="NagiHomeArtFade" Style="{DynamicResource NagiArtFadeStyle}" />
             </Grid>
             <Grid Grid.ColumnSpan="2" Grid.RowSpan="2" VerticalAlignment="Bottom" Height="880"
                   IsHitTestVisible="False" OpacityMask="{DynamicResource NagiLeftGameArtVeilMask}">
-                <Border Style="{DynamicResource NagiGameArtVeilStyle}" DataContext="{Binding Art}"
+                <Border x:Name="NagiHomeArtVeil" Style="{DynamicResource NagiGameArtVeilStyle}" DataContext="{Binding Art}"
                         OpacityMask="{StaticResource NagiHomeArtVeilMask}" />
             </Grid>
         </Grid>
+        <DataTemplate.Triggers>
+            <Trigger SourceName="NagiHomeTrailerPreview" Property="Opacity" Value="1">
+                <Setter TargetName="NagiHomeArtVeil" Property="DataContext" Value="Preview" />
+            </Trigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
     <ItemsPanelTemplate x:Key="NagiHintsPanel">
@@ -1343,7 +1349,7 @@
                     <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
                 </Grid.RowDefinitions>
 
-                <StackPanel Grid.Column="1" Margin="0,64,40,24">
+                <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Margin="0,64,40,24">
                     <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold"
                                Foreground="{DynamicResource NagiAccentBrush}" />
                     <TextBlock x:Name="NagiSettingsCategoryTitle" Text="{Binding Group.Name}" Style="{DynamicResource NagiTitleText}"
@@ -3107,7 +3113,7 @@
     </Style>
 
     <DataTemplate x:Key="NagiHomeTemplate">
-        <Grid>
+        <Grid x:Name="NagiHomeLayout">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="0" MinWidth="{DynamicResource NagiScreenEdge}" />
                 <ColumnDefinition Width="*" />

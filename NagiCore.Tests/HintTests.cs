@@ -208,7 +208,9 @@ namespace Nagi.Core.Tests
         [InlineData(HintPlace.GamePageTimelineTrophies)]
         [InlineData(HintPlace.GamePageTimelineCapture)]
         [InlineData(HintPlace.GamePageCapture)]
-        public void TrailerAudioHintUsesRightStickAcrossGameInformationTabs(HintPlace place)
+        [InlineData(HintPlace.HomeShelf)]
+        [InlineData(HintPlace.HomeActions)]
+        public void TrailerAudioHintUsesRightStickOnHomeAndAcrossGameInformationTabs(HintPlace place)
         {
             const string unmute = "NagiCoreTextUnmuteTrailer";
             const string mute = "NagiCoreTextMuteTrailer";
