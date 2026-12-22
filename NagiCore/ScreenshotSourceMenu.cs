@@ -1,11 +1,9 @@
 using System;
 using System.Globalization;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Threading;
 using Playnite.SDK;
 using Playnite.SDK.Models;
 
@@ -13,81 +11,50 @@ namespace Nagi.Core
 {
     internal sealed class ScreenshotSourceMenu
     {
-        private readonly Window menu;
-        private readonly Border surface;
-        private readonly UIElement original;
-        private readonly IInputElement returnFocus;
+        internal const string ParentRowTemplate = "NagiScreenshotSourceMenuTemplate";
+
+        private readonly GameSettingsSubmenu submenu;
         private readonly InputRouter input;
         private readonly IPlayniteAPI api;
         private readonly Game game;
         private readonly GameScreenshotSources sources;
         private readonly Func<string> country;
         private readonly Action<GameScreenshotSources.Request> changed;
-        private readonly StackPanel body = new StackPanel();
         private readonly TextBlock selection;
         private readonly TextBlock status;
         private readonly ButtonBase refresh;
-        private readonly IDisposable listener;
         private GameScreenshotSources.Request lookup;
 
         internal static void Open(Window menu, InputRouter input, IPlayniteAPI api, Game game,
             GameScreenshotSources sources, Func<string> country, Action<GameScreenshotSources.Request> changed, MotionPublisher motion)
         {
-            var borderStyle = menu.TryFindResource("GameMenuBorder") as Style;
-            var buttonStyle = menu.TryFindResource("GameMenuButton") as Style;
-            if (borderStyle == null || buttonStyle == null || game == null) return;
-            var panel = VisualTree.Descendants(menu).OfType<Border>().FirstOrDefault(border => border.Style == borderStyle);
-            if (panel?.Child == null) return;
-            new ScreenshotSourceMenu(menu, panel, buttonStyle, input, api, game, sources, country, changed, motion);
+            if (game == null) return;
+            var submenu = GameSettingsSubmenu.Create(menu, input, Words.Say("NagiCoreTextScreenshotSource"), ParentRowTemplate);
+            if (submenu != null) new ScreenshotSourceMenu(submenu, input, api, game, sources, country, changed, motion);
         }
 
-        private ScreenshotSourceMenu(Window menu, Border surface, Style buttonStyle, InputRouter input, IPlayniteAPI api,
+        private ScreenshotSourceMenu(GameSettingsSubmenu submenu, InputRouter input, IPlayniteAPI api,
             Game game, GameScreenshotSources sources, Func<string> country, Action<GameScreenshotSources.Request> changed, MotionPublisher motion)
         {
-            this.menu = menu;
-            this.surface = surface;
+            this.submenu = submenu;
             this.input = input;
             this.api = api;
             this.game = game;
             this.sources = sources;
             this.country = country;
             this.changed = changed;
-            original = surface.Child;
-            returnFocus = Keyboard.FocusedElement;
-
-            var title = new TextBlock
-            {
-                Text = Words.Say("NagiCoreTextScreenshotSource"),
-                Padding = new Thickness(24, 24, 24, 4)
-            };
-            title.SetResourceReference(FrameworkElement.StyleProperty, "GameMenuHeaderText");
-            body.Children.Add(title);
-            selection = AddText();
-            status = AddText();
+            selection = submenu.AddText();
+            status = submenu.AddText();
             SetStatus("");
 
-            ButtonBase AddRow(string label, Action act)
-            {
-                var button = (ButtonBase)Activator.CreateInstance(buttonStyle.TargetType);
-                button.Style = buttonStyle;
-                button.Content = label;
-                button.Command = new ActionCommand(act);
-                body.Children.Add(button);
-                return button;
-            }
-
-            var automatic = AddRow(Caption(ScreenshotSource.Automatic), () => Apply(ScreenshotChoice.Automatic));
-            var steam = AddRow(Caption(ScreenshotSource.Steam), () => Enter(ScreenshotSource.Steam));
-            var igdb = AddRow(Caption(ScreenshotSource.Igdb), () => Enter(ScreenshotSource.Igdb));
-            var hidden = AddRow(Caption(ScreenshotSource.Hidden), () => Apply(ScreenshotChoice.Hidden));
-            refresh = AddRow(Words.Say("NagiCoreTextRefreshScreenshots"), () => Apply(null));
+            var automatic = submenu.AddRow(Caption(ScreenshotSource.Automatic), () => Apply(ScreenshotChoice.Automatic));
+            var steam = submenu.AddRow(Caption(ScreenshotSource.Steam), () => Enter(ScreenshotSource.Steam));
+            var igdb = submenu.AddRow(Caption(ScreenshotSource.Igdb), () => Enter(ScreenshotSource.Igdb));
+            var hidden = submenu.AddRow(Caption(ScreenshotSource.Hidden), () => Apply(ScreenshotChoice.Hidden));
+            refresh = submenu.AddRow(Words.Say("NagiCoreTextRefreshScreenshots"), () => Apply(null));
             var current = sources.Choice(game.Id);
             UpdateChoice(current);
-            surface.Child = body;
-            motion.Reveal(body, y: 8, opacity: 0.45);
-            menu.Closed += MenuClosed;
-            listener = input.Listen(Handle, _ => menu.IsActive);
-            Focus(new[] { automatic, steam, igdb, hidden }[(int)current.Source]);
+            submenu.Show(motion, new[] { automatic, steam, igdb, hidden }[(int)current.Source]);
             if (current.Id > 0) Watch(sources.RequestFor(game, country()));
         }
 
@@ -100,15 +67,6 @@ namespace Nagi.Core
                 case ScreenshotSource.Hidden: return Words.Say("NagiCoreTextHideScreenshots");
                 default: return Words.Say("NagiCoreTextAutomatic");
             }
-        }
-
-        private TextBlock AddText()
-        {
-            var text = new TextBlock { Margin = new Thickness(24, 0, 24, 6), TextWrapping = TextWrapping.Wrap };
-            text.SetResourceReference(FrameworkElement.StyleProperty, "NagiLabelText");
-            text.SetResourceReference(TextBlock.ForegroundProperty, "NagiMutedInkBrush");
-            body.Children.Add(text);
-            return text;
         }
 
         private void UpdateChoice(ScreenshotChoice current)
@@ -136,9 +94,9 @@ namespace Nagi.Core
             var current = sources.Choice(game.Id);
             var prefill = current.Source == provider ? current.Id.ToString(CultureInfo.InvariantCulture) : "";
             var answer = api.Dialogs.SelectString(Words.Say("NagiCoreTextEnterTheNumericIDOfTheGameWhoseScreenshotsYouWantTo"), Caption(provider), prefill);
-            if (!IsOpen) return;
+            if (!submenu.IsOpen) return;
             input.Forget();
-            Focus(activeRow);
+            submenu.Focus(activeRow);
             if (answer?.Result != true) return;
             var choice = ScreenshotChoice.Pin(provider, answer.SelectedString);
             if (choice != null) Apply(choice);
@@ -177,60 +135,9 @@ namespace Nagi.Core
                 NagiLog.Error("Could not look up screenshots", e);
                 images = Array.Empty<string>();
             }
-            if (IsOpen && lookup == request && sources.IsCurrent(request))
+            if (submenu.IsOpen && lookup == request && sources.IsCurrent(request))
                 SetStatus(images.Length == 0 ? Words.Say("NagiCoreTextNoScreenshotsAvailableForThisSource") : "");
         }
 
-        private bool IsOpen => menu.IsVisible && surface.Child == body;
-
-        private bool Handle(NagiInput press)
-        {
-            if (!menu.IsActive || !IsOpen) return false;
-            if (press.Kind == InputKind.Release) return true;
-            var rows = body.Children.OfType<ButtonBase>().Where(row => row.IsEnabled).ToList();
-            var index = rows.FindIndex(row => row.IsKeyboardFocusWithin);
-            switch (press.Button)
-            {
-                case PadButton.Up:
-                    Keyboard.Focus(rows[Math.Max(0, index - 1)]);
-                    break;
-                case PadButton.Down:
-                    Keyboard.Focus(rows[Math.Min(rows.Count - 1, index + 1)]);
-                    break;
-                case PadButton.A when press.Kind == InputKind.Press:
-                    var row = rows[Math.Max(0, index)];
-                    menu.Dispatcher.BeginInvoke(new Action(() =>
-                    {
-                        if (IsOpen && menu.IsActive && row.IsEnabled) row.Command.Execute(null);
-                    }), DispatcherPriority.Input);
-                    break;
-                case PadButton.B when press.Kind == InputKind.Press:
-                    menu.Dispatcher.BeginInvoke(new Action(Close), DispatcherPriority.Input);
-                    break;
-            }
-            return true;
-        }
-
-        private void Focus(IInputElement row) => menu.Dispatcher.BeginInvoke(new Action(() =>
-        {
-            if (!menu.IsActive || row == null) return;
-            FocusManager.SetFocusedElement(menu, row);
-            Keyboard.Focus(row);
-        }), DispatcherPriority.ContextIdle);
-
-        private void Close()
-        {
-            if (!IsOpen) return;
-            MenuClosed(menu, EventArgs.Empty);
-            surface.Child = original;
-            Focus(returnFocus);
-        }
-
-        private void MenuClosed(object sender, EventArgs args)
-        {
-            menu.Closed -= MenuClosed;
-            listener.Dispose();
-            input.Forget();
-        }
     }
 }

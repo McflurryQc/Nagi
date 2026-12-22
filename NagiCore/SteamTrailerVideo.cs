@@ -43,12 +43,14 @@ namespace Nagi.Core
 
         public event Action Opened;
         public event Action Ended;
+        public event Action AudioAvailable;
         public event Action<string> Failed;
 
+        public bool HasAudio { get; private set; }
         public TimeSpan Position { get; private set; }
         public TimeSpan? Duration { get; private set; }
 
-        public async Task Open(Uri uri)
+        public async Task Open(Uri uri, bool preview = false)
         {
             try
             {
@@ -72,7 +74,7 @@ namespace Nagi.Core
                 browser.NavigationCompleted += (sender, args) =>
                 {
                     if (disposed) return;
-                    if (args.IsSuccess) Send("open " + uri.AbsoluteUri);
+                    if (args.IsSuccess) Send((preview ? "preview " : "open ") + uri.AbsoluteUri);
                     else Failed?.Invoke(args.WebErrorStatus.ToString());
                 };
                 browser.Navigate(PlayerPage);
@@ -85,6 +87,7 @@ namespace Nagi.Core
 
         public void Play() => Send("play");
         public void Pause() => Send("pause");
+        public void SetMuted(bool muted) => Send(muted ? "mute" : "unmute");
 
         public void Seek(TimeSpan target)
         {
@@ -98,6 +101,11 @@ namespace Nagi.Core
             var message = args.TryGetWebMessageAsString();
             if (message == "opened") Opened?.Invoke();
             else if (message == "ended") Ended?.Invoke();
+            else if (message == "audio")
+            {
+                HasAudio = true;
+                AudioAvailable?.Invoke();
+            }
             else if (message.StartsWith("failed ", StringComparison.Ordinal)) Failed?.Invoke(message.Substring(7));
             else if (message.StartsWith("time ", StringComparison.Ordinal))
             {

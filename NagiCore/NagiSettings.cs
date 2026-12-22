@@ -19,6 +19,8 @@ namespace Nagi.Core
 
     public enum TabSource { Nagi, Playnite }
 
+    public enum TrailerAutoplay { Never, Home, GameInfo, Both }
+
     public class NagiSettings
     {
         public const int MinCorners = 0;
@@ -68,7 +70,9 @@ namespace Nagi.Core
         public bool Timeline { get; set; } = true;
         public bool SteamNews { get; set; } = true;
         public bool SteamDlc { get; set; } = true;
-        public bool AutoplayTrailerPreviews { get; set; }
+        public TrailerAutoplay TrailerPreviewLocation { get; set; }
+        public bool TrailerPreviewSound { get; set; }
+        public bool TrailerPreviewFade { get; set; } = true;
         public TrophyListOrder AchievementsOrder { get; set; } = TrophyListOrder.Default;
         public bool PauseOnGuide { get; set; } = true;
         public bool UseSteamProfile { get; set; }

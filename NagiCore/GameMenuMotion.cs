@@ -121,11 +121,13 @@ namespace Nagi.Core
 
         public void WrapRows(ItemsControl items)
         {
-            // Screenshot Source replaces the contents in place and keeps the game menu's window open.
-            var inPlace = menu.TryFindResource("NagiScreenshotSourceMenuTemplate");
+            // Submenus swap the panel's contents while its window stays open.
+            var screenshots = menu.TryFindResource(ScreenshotSourceMenu.ParentRowTemplate);
+            var trailer = menu.TryFindResource(ManageTrailerMenu.ParentRowTemplate);
             foreach (var button in VisualTree.Descendants(items).OfType<ButtonBase>())
             {
-                if (inPlace != null && ReferenceEquals(button.ContentTemplate, inPlace)) continue;
+                if (button.ContentTemplate != null &&
+                    (ReferenceEquals(button.ContentTemplate, screenshots) || ReferenceEquals(button.ContentTemplate, trailer))) continue;
                 if (button.Command != null && !(button.Command is AfterExitCommand))
                     button.SetCurrentValue(ButtonBase.CommandProperty, new AfterExitCommand(this, button.Command, keepShade: true));
             }

@@ -72,14 +72,16 @@ namespace Nagi.Core
         internal int ShotIndex => shotIndex;
         internal int DlcIndex => dlcIndex;
         internal string TrailerPath { get; private set; }
+        internal int TrailerRevision { get; private set; }
         internal StoreShot FocusedShot => (Zone == GamePageZone.Shots || Zone == GamePageZone.Viewer) && shotIndex >= 0 ? Shots[shotIndex] : null;
         internal StoreTile FocusedDlc => Zone == GamePageZone.Dlc && dlcIndex < Dlc.Tiles.Count ? Dlc.Tiles[dlcIndex] : null;
 
-        internal bool SetTrailer(string path)
+        internal bool SetTrailer(string path, bool replaced = false)
         {
-            if (TrailerPath == path) return false;
-            if (TrailerFocused) ReturnToActions();
+            if (TrailerPath == path && !replaced) return false;
+            if (TrailerFocused && path == null) ReturnToActions();
             TrailerPath = path;
+            TrailerRevision++;
             TrailerPicture = null;
             Notify(nameof(HasTrailer));
             Notify(nameof(HasMedia));

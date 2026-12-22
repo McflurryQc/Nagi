@@ -140,7 +140,8 @@ namespace Nagi.Core
             return host != null;
         }
 
-        public void Open(string file, string gameName, Action onClosed) => Open(file, gameName, onClosed, null);
+        public void Open(string file, string gameName, Action onClosed) =>
+            Open(file, gameName, onClosed, SteamTrailerUri.Parse(file, ".m3u8", ".mp4"));
 
         public void OpenStream(Uri uri, string gameName) => Open(uri.AbsoluteUri, gameName, null, uri);
 

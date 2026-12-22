@@ -60,13 +60,25 @@ namespace Nagi.Core.Tests
         {
             var settings = new NagiSettings
             {
-                AutoplayTrailerPreviews = optedIn,
+                TrailerPreviewLocation = optedIn ? TrailerAutoplay.GameInfo : TrailerAutoplay.Never,
                 PerformanceMode = performance,
                 Motion = motion,
                 GameMusic = music,
                 GameMusicInGameInformation = music
             };
-            Assert.Equal(expected, TrailerPreviewVisit.Enabled(settings));
+            Assert.Equal(expected, TrailerPreviewVisit.Enabled(settings, TrailerAutoplay.GameInfo));
+        }
+
+        [Theory]
+        [InlineData(TrailerAutoplay.Never, false, false)]
+        [InlineData(TrailerAutoplay.Home, true, false)]
+        [InlineData(TrailerAutoplay.GameInfo, false, true)]
+        [InlineData(TrailerAutoplay.Both, true, true)]
+        public void EachChoiceEnablesOnlyItsLocations(TrailerAutoplay choice, bool home, bool info)
+        {
+            var settings = new NagiSettings { TrailerPreviewLocation = choice };
+            Assert.Equal(home, TrailerPreviewVisit.Enabled(settings, TrailerAutoplay.Home));
+            Assert.Equal(info, TrailerPreviewVisit.Enabled(settings, TrailerAutoplay.GameInfo));
         }
 
         private static TimeSpan At(int ms) => TimeSpan.FromMilliseconds(ms);

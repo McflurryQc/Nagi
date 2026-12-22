@@ -91,6 +91,10 @@ namespace Nagi.Core
             this.themes = themes;
             this.wizardPreferences = wizardPreferences;
             this.input = input;
+            live.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(LiveState.IntroVisibility)) home.RefreshTrailerPreview();
+            };
             topBar.Picked += Switch;
             settings.FocusMoved += ShowHints;
             wizardPreferences.FocusMoved += ShowHints;
@@ -323,6 +327,7 @@ namespace Nagi.Core
 
         internal Action<Guid> EditImages { get; set; }
         internal Action<Guid, Window> OpenScreenshotSource { get; set; }
+        internal Action<Guid, Window> OpenManageTrailer { get; set; }
         internal bool GameMenuPending => playnite?.GameMenuPending == true;
         internal bool FilterPresetsPending => playnite?.FilterPresetsPending == true;
 
@@ -382,6 +387,7 @@ namespace Nagi.Core
             window.AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((s, e) =>
             {
                 if (!InTopBar()) Battery?.Close();
+                home.RefreshTrailerPreview();
                 ShowHints();
             }), true);
             playnite = PlayniteMain.For(window);
@@ -389,6 +395,7 @@ namespace Nagi.Core
             {
                 playnite.EditImages = EditImages;
                 playnite.OpenScreenshotSource = OpenScreenshotSource;
+                playnite.OpenManageTrailer = OpenManageTrailer;
                 playnite.CanOpenAchievements = () => trophies?.CanOpenGame == true;
                 playnite.OpenAchievements = OpenAchievements;
                 playnite.GameMenuInput = input;
@@ -398,7 +405,11 @@ namespace Nagi.Core
                     input.Forget();
                     ShowHints();
                 };
-                playnite.DetailsOpened += () => DetailsOpened?.Invoke();
+                playnite.DetailsOpened += () =>
+                {
+                    home.EndTrailerPreviewVisit();
+                    DetailsOpened?.Invoke();
+                };
                 playnite.DetailsClosed += () =>
                 {
                     restoreOnActivate = false;
@@ -410,7 +421,7 @@ namespace Nagi.Core
                 };
             }
 
-            homeReady = home.Attach(window, playnite, addons);
+            homeReady = home.Attach(window, playnite, addons, HomePreviewInFront);
             library.Attach(window, playnite, addons);
             home.ShelfHintsChanged += ShowHints;
             settings.Attach(window);
@@ -522,6 +533,7 @@ namespace Nagi.Core
         {
             if (screen == NagiScreen.Home && !homeReady) return;
             if (Current == NagiScreen.Library && screen != Current) library.CloseNativeFilters();
+            if (Current == NagiScreen.Home && screen != Current) home.EndTrailerPreviewVisit();
             returnFromAchievements = null;
             prewarm?.Stop();
             CancelRefresh();
@@ -620,7 +632,7 @@ namespace Nagi.Core
             else if (store?.IsFromElsewhere == true) hints.Show(store.HintPlace, false, store.HintAction);
             else if (!OnAchievementsPage && InTopBar()) hints.Show(Battery != null && Battery.IsOpen ? HintPlace.TopBarCard : HintPlace.TopBar);
             else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf,
-                nextAction: home.OnActions ? null : home.ShelfActionLabel);
+                nextAction: home.OnActions ? null : home.ShelfActionLabel, trailerAudio: home.TrailerAudioHint);
             else if (Current == NagiScreen.Friends && friends != null) hints.Show(friends.HintPlace);
             else if (Current == NagiScreen.Trophies && trophies != null) hints.Show(trophies.HintPlace);
             else if (Current == NagiScreen.Store && store != null) hints.Show(store.HintPlace, false, store.HintAction);
@@ -667,9 +679,13 @@ namespace Nagi.Core
             && !sessionCard.IsOpen && chat?.IsOpen != true && gameImagePicker?.IsVisible != true && idleOverlay?.IsVisible != true
             && playnite?.GameMenuPending != true && !FilterPresetsPending && Trailer?.IsOpen != true && !page.MediaOpen;
 
+        private bool HomePreviewInFront() =>
+            Current == NagiScreen.Home && ScreenInFront() && store?.IsFromElsewhere != true &&
+            !page.HasActiveGame && GameMediaInFront();
+
         internal GameMusicTarget? MusicTargetAt(DependencyObject element)
         {
-            if (!GameMediaInFront() || page.TrailerPreviewAudible) return null;
+            if (!GameMediaInFront() || page.TrailerPreviewAudible || home.TrailerPreviewAudible) return null;
 
             if (page.DisplayedGameId is Guid game) return new GameMusicTarget(GameMusicLocation.GameInformation, game);
             if (playnite?.DetailsOpen == true)
@@ -797,6 +813,7 @@ namespace Nagi.Core
         private bool Handle(NagiInput input)
         {
             if (!ScreenInFront()) return false;
+            if (Current == NagiScreen.Home && home.TakeTrailerFocusInput(input)) return true;
             if (Current == NagiScreen.Library && library.FiltersOpen)
             {
                 switch (input.Action)

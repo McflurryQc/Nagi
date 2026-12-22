@@ -287,30 +287,77 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void TrailerPreviewSwitchDefaultsOffAndCanBeSavedAndResetPerProfile()
+        public void TrailerPreviewChoiceCanBeSavedAndResetPerProfile()
         {
             Directory.CreateDirectory(folder);
             File.WriteAllText(FilePath, "{\"Corners\":12}");
             var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
             store.Load();
-            var row = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Games")
+            var row = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Trailers")
                 .Rows.Single(setting => setting.Label == "Autoplay trailer previews");
-            row.Refresh(store.Current);
-
-            Assert.False(store.Current.AutoplayTrailerPreviews);
-            Assert.Equal(false, row.DefaultValue);
-            ((ISettingsSource)store).Update(row, row.Activated());
-            Assert.True(store.Current.AutoplayTrailerPreviews);
+            Assert.Equal(TrailerAutoplay.Never, store.Current.TrailerPreviewLocation);
+            Assert.Equal(TrailerAutoplay.Never, row.DefaultValue);
+            foreach (var next in new[] { TrailerAutoplay.Home, TrailerAutoplay.GameInfo, TrailerAutoplay.Both })
+            {
+                row.Refresh(store.Current);
+                Assert.Equal(next, row.Stepped(1));
+                ((ISettingsSource)store).Update(row, row.Stepped(1));
+            }
 
             store.SwitchTo(Path.Combine(folder, "other.json"));
-            Assert.False(store.Current.AutoplayTrailerPreviews);
+            Assert.Equal(TrailerAutoplay.Never, store.Current.TrailerPreviewLocation);
             store.SwitchTo(FilePath);
-            Assert.True(store.Current.AutoplayTrailerPreviews);
+            Assert.Equal(TrailerAutoplay.Both, store.Current.TrailerPreviewLocation);
+            Assert.Equal(TrailerAutoplay.Both, NewStore().Current.TrailerPreviewLocation);
 
             ((ISettingsSource)store).Update(row, row.DefaultValue);
+            Assert.Equal(TrailerAutoplay.Never, NewStore().Current.TrailerPreviewLocation);
+        }
+
+        [Fact]
+        public void TrailerSoundAndFadeAreSavedAndResetPerProfile()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"TrailerPreviewLocation\":\"Home\",\"FullScreenGameArt\":true}");
+            var store = NewStore();
+            var rows = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Trailers").Rows;
+            var sound = rows.Single(setting => setting.Label == "Start with sound");
+            var fade = rows.Single(setting => setting.Label == "Fade the interface");
+            Assert.False(store.Current.TrailerPreviewSound);
+            Assert.True(store.Current.TrailerPreviewFade);
+
+            ((ISettingsSource)store).Update(sound, true);
+            ((ISettingsSource)store).Update(fade, false);
+            Assert.True(NewStore().Current.TrailerPreviewSound);
+            Assert.False(NewStore().Current.TrailerPreviewFade);
+
             store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.False(store.Current.TrailerPreviewSound);
+            Assert.True(store.Current.TrailerPreviewFade);
             store.SwitchTo(FilePath);
-            Assert.False(store.Current.AutoplayTrailerPreviews);
+            ((ISettingsSource)store).Update(sound, sound.DefaultValue);
+            ((ISettingsSource)store).Update(fade, fade.DefaultValue);
+            Assert.False(NewStore().Current.TrailerPreviewSound);
+            Assert.True(NewStore().Current.TrailerPreviewFade);
+        }
+
+        [Theory]
+        [InlineData("{\"AutoplayTrailerPreviews\":true}", TrailerAutoplay.GameInfo)]
+        [InlineData("{\"AutoplayTrailerPreviews\":false}", TrailerAutoplay.Never)]
+        [InlineData("{\"AutoplayTrailerPreviews\":true,\"TrailerPreviewLocation\":\"Never\"}", TrailerAutoplay.Never)]
+        [InlineData("{\"AutoplayTrailerPreviews\":false,\"TrailerPreviewLocation\":\"Home\"}", TrailerAutoplay.Home)]
+        [InlineData("{\"AutoplayTrailerPreviews\":true,\"TrailerPreviewLocation\":\"invalid\"}", TrailerAutoplay.GameInfo)]
+        [InlineData("{\"TrailerPreviewLocation\":\"invalid\"}", TrailerAutoplay.Never)]
+        public void LegacyTrailerPreferenceIsMigratedUnlessTheNewPreferenceIsValid(string json, TrailerAutoplay expected)
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, json);
+            var store = NewStore();
+
+            Assert.Equal(expected, store.Current.TrailerPreviewLocation);
+            store.Update(s => s.Corners = 12);
+            Assert.DoesNotContain("AutoplayTrailerPreviews", File.ReadAllText(FilePath));
+            Assert.Equal(expected, NewStore().Current.TrailerPreviewLocation);
         }
 
         [Fact]

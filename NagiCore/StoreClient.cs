@@ -142,9 +142,11 @@ namespace Nagi.Core
                 .Select(d => int.TryParse(SteamWeb.At(d, "steamAppID") as string, out var id) ? id : 0).Where(id => id > 0).Distinct().ToList();
         }
 
-        public async Task<StoreDetails> Details(int appId, string country)
+        public Task<StoreDetails> Details(int appId, string country) => Details(appId, country, refresh: false);
+
+        internal async Task<StoreDetails> Details(int appId, string country, bool refresh)
         {
-            var json = await Get(DetailsUrl(appId, country), "details").ConfigureAwait(false);
+            var json = await Get(DetailsUrl(appId, country), "details", refresh).ConfigureAwait(false);
             return json == null ? null : StoreDetails.Parse(json, appId);
         }
 
@@ -196,11 +198,11 @@ namespace Nagi.Core
             }
         }
 
-        private async Task<string> Get(string url, string what)
+        private async Task<string> Get(string url, string what, bool refresh = false)
         {
             lock (answers)
             {
-                if (answers.TryGetValue(url, out var kept) && now() - kept.Item1 < Fresh) return kept.Item2;
+                if (!refresh && answers.TryGetValue(url, out var kept) && now() - kept.Item1 < Fresh) return kept.Item2;
             }
 
             try

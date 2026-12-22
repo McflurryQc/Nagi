@@ -162,9 +162,9 @@ namespace Nagi.Core
             Hint On(PadButton button, string label) => new Hint(ButtonLabels.For(button, style), label);
             Hint Tabs(string label) => new Hint(ButtonLabels.For(PadButton.LB, style), label, ButtonLabels.For(PadButton.RB, style));
             Hint HoldView() => new Hint(ButtonLabels.For(PadButton.View, style), "NagiCoreTextHomeHoldToSort", holdButton: PadButton.View);
-            List<Hint> WithTrailerAudio(List<Hint> pageHints)
+            List<Hint> WithTrailerAudio(List<Hint> pageHints, int trailingHints = 2)
             {
-                if (trailerAudio != null) pageHints.Insert(pageHints.Count - 2, On(PadButton.R3, trailerAudio));
+                if (trailerAudio != null) pageHints.Insert(pageHints.Count - trailingHints, On(PadButton.R3, trailerAudio));
                 return pageHints;
             }
 
@@ -181,7 +181,7 @@ namespace Nagi.Core
                     }
                     hints.Add(Tabs("NagiCoreTextShelves"));
                     hints.Add(On(PadButton.View, "NagiCoreTextLibrary"));
-                    return hints;
+                    return WithTrailerAudio(hints);
                 case HintPlace.Library:
                 case HintPlace.LibraryEmpty:
                     hints = new List<Hint>();
@@ -207,7 +207,9 @@ namespace Nagi.Core
                 case HintPlace.LibrarySort: return new List<Hint> { On(PadButton.A, "NagiCoreTextSort"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.LibraryRail: return new List<Hint> { On(PadButton.A, "NagiCoreTextJump"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.TopBar:
-                case HintPlace.HomeActions: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
+                    return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.HomeActions:
+                    return WithTrailerAudio(new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") }, trailingHints: 1);
                 case HintPlace.TopBarCard: return new List<Hint> { On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.GamePageShot:
                 case HintPlace.GamePageShotOneTab:

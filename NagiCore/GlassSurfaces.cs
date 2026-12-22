@@ -29,6 +29,7 @@ namespace Nagi.Core
         private const string BackdropName = "NagiBackdrop";
         private const string CardBackdropName = "NagiCardBackdrop";
         private const string LocalBackdropName = "NagiGlassBackdrop";
+        private bool homeTrailerVisible;
         internal const string StatusRowName = "NagiStatusRow";
         private const int CacheSize = 32;
 
@@ -742,6 +743,18 @@ namespace Nagi.Core
             foreach (var weak in cardViews) if (weak.TryGetTarget(out var cards)) cards.Refresh();
         }
 
+        internal void ShowHomeTrailerGlass(bool visible)
+        {
+            if (homeTrailerVisible == visible) return;
+            homeTrailerVisible = visible;
+            if (!Enabled) return;
+            foreach (var border in visibleSurfaces.Where(IsHomeTrailerGlass)) Paint(border);
+        }
+
+        private static bool IsHomeTrailerGlass(Border border) =>
+            Ancestors(border).Any(parent => parent.Name == TopBar.ElementName
+                || parent.Name == HomeScreen.InfoName || parent.Name == HomeScreen.ChipsName);
+
         private void PaintSurfaces()
         {
             foreach (var border in visibleSurfaces) Paint(border);
@@ -775,6 +788,7 @@ namespace Nagi.Core
             }
             var modal = Equals(border.Tag, ModalTag);
             var page = LocalBackdrop(border) ?? VisiblePageBackdrop(border, modal);
+            if (page == null && homeTrailerVisible && !modal && IsHomeTrailerGlass(border)) page = backdrop as Grid;
             var source = page ?? backdrop;
             var placement = enabled ? Placement(border, source, modal) : null;
             var host = modal ? null : OverlayHost(border);

@@ -95,6 +95,7 @@ namespace Nagi.Core
 
         internal Action<Guid> EditImages { get; set; }
         internal Action<Guid, Window> OpenScreenshotSource { get; set; }
+        internal Action<Guid, Window> OpenManageTrailer { get; set; }
         internal Func<bool> CanOpenAchievements { get; set; }
         internal Action<Guid, Action> OpenAchievements { get; set; }
         internal bool GameMenuPending => gameMenuPending;
@@ -317,12 +318,19 @@ namespace Nagi.Core
                     var restoreFocus = true;
                     Action requestEdit = EditImages == null ? (Action)null : () =>
                         afterMenu = () => EditImages?.Invoke(gameId);
-                    Action requestScreenshots = OpenScreenshotSource == null ? (Action)null : () =>
+                    Action InGameMenu(Action<Guid, Window> request)
                     {
-                        var menu = Application.Current.Windows.OfType<Window>()
-                            .FirstOrDefault(candidate => candidate.IsActive && candidate.GetType().Name == "GameMenuWindow");
-                        if (menu != null) OpenScreenshotSource(gameId, menu);
-                    };
+                        if (request == null) return null;
+                        return () =>
+                        {
+                            var menu = Application.Current.Windows.OfType<Window>()
+                                .FirstOrDefault(candidate => candidate.IsActive && candidate.GetType().Name == "GameMenuWindow");
+                            if (menu != null) request(gameId, menu);
+                        };
+                    }
+
+                    var requestScreenshots = InGameMenu(OpenScreenshotSource);
+                    var requestTrailer = InGameMenu(OpenManageTrailer);
                     Action requestAchievements = OpenAchievements == null || CanOpenAchievements?.Invoke() != true ? (Action)null : () =>
                     {
                         restoreFocus = false;
@@ -330,8 +338,9 @@ namespace Nagi.Core
                     };
 
                     Func<object, IList, FrameworkElement, bool> extraRows = null;
-                    if (requestEdit != null || requestAchievements != null || requestScreenshots != null)
-                        extraRows = (model, rows, resourceHost) => AddGameMenuRows(model, rows, resourceHost, requestEdit, requestAchievements, requestScreenshots);
+                    if (requestEdit != null || requestAchievements != null || requestScreenshots != null || requestTrailer != null)
+                        extraRows = (model, rows, resourceHost) => AddGameMenuRows(model, rows, resourceHost,
+                            requestEdit, requestAchievements, requestScreenshots, requestTrailer);
                     var openPrepared = extraRows == null ? null : PrepareGameMenu(entry, extraRows);
                     FocusGameMenu(5, openPrepared == null ? extraRows : null);
                     if (openPrepared == null) openGameMenu.Execute(null);
@@ -464,7 +473,7 @@ namespace Nagi.Core
         }
 
         internal static bool AddGameMenuRows(object model, IList rows, FrameworkElement resourceHost,
-            Action requestEdit, Action requestAchievements, Action requestScreenshots = null)
+            Action requestEdit, Action requestAchievements, Action requestScreenshots = null, Action requestTrailer = null)
         {
             if (rows == null || rows.Count == 0 || rows.IsReadOnly || rows.IsFixedSize) return false;
             var close = model?.GetType().GetProperty("CloseCommand")?.GetValue(model) as ICommand;
@@ -511,7 +520,7 @@ namespace Nagi.Core
                     added = Insert(Words.Say("NagiCoreTextAchievements"), "NagiGameMenuAchievementsTemplate", requestAchievements, play + 1);
             }
 
-            if (requestEdit != null || requestScreenshots != null)
+            if (requestEdit != null || requestScreenshots != null || requestTrailer != null)
             {
                 var fields = FindRow("GameMenuSetFieldsTemplate");
                 var extensions = FindRow("GameMenuExtensionsTemplate");
@@ -521,8 +530,13 @@ namespace Nagi.Core
                     added = true;
                     position++;
                 }
-                if (requestScreenshots != null)
-                    added |= Insert(Words.Say("NagiCoreTextScreenshotSource"), "NagiScreenshotSourceMenuTemplate", requestScreenshots, position, false);
+                if (requestScreenshots != null && Insert(Words.Say("NagiCoreTextScreenshotSource"), ScreenshotSourceMenu.ParentRowTemplate, requestScreenshots, position, false))
+                {
+                    added = true;
+                    position++;
+                }
+                if (requestTrailer != null)
+                    added |= Insert(Words.Say("NagiCoreTextManageTrailer"), ManageTrailerMenu.ParentRowTemplate, requestTrailer, position, false);
             }
 
             return added;
