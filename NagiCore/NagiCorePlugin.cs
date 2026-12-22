@@ -61,6 +61,8 @@ namespace Nagi.Core
         private GamePauser pauser;
         private readonly HashSet<Guid> playing = new HashSet<Guid>();
 
+        private readonly string themeFolder;
+
         public override Guid Id => PluginId;
 
         public static string DataDir { get; private set; }
@@ -78,14 +80,19 @@ namespace Nagi.Core
             NagiLog.StartSession(GetType().Assembly.GetName().Version.ToString(3));
             Words.Use(Words.LanguageFor(api.ApplicationSettings.Language), api.Resources.GetString);
             NagiLog.Info($"Language: {Words.Language} (Playnite: {api.ApplicationSettings.Language})");
+            DataDir = GetPluginUserDataPath();
+            themeFolder = Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId);
             var app = Application.Current;
-            app?.Dispatcher.Invoke(() => ResourceWriter.Set(app.Resources, "NagiCheckingAddons", true));
+            app?.Dispatcher.Invoke(() =>
+            {
+                sounds = new SoundBoard(new SoundPacks(themeFolder, DataDir), api.Paths.ConfigurationPath);
+                ResourceWriter.Set(app.Resources, "NagiCheckingAddons", true);
+            });
         }
 
 
         private void Start(IPlayniteAPI api)
         {
-            DataDir = GetPluginUserDataPath();
             Directory.CreateDirectory(DataDir);
             NagiLog.Info("Data folder: " + DataDir);
 
@@ -97,7 +104,6 @@ namespace Nagi.Core
             var app = Application.Current;
             if (app == null) return;
 
-            var themeFolder = Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId);
             var paletteFolder = Path.Combine(themeFolder, "Palettes");
             var palettes = Palette.LoadFolder(paletteFolder);
             NagiLog.Info($"{palettes.Count} palettes in {paletteFolder}");
@@ -315,7 +321,6 @@ namespace Nagi.Core
                 shell.UseActivity(new ActivityScreen(api, live, motion, trophies, glass.Follow));
                 shell.Running = running;
                 Input.Listen(shell.HandleGuide, shell.OwnsGuide);
-                sounds = new SoundBoard(new SoundPacks(themeFolder, DataDir), api.Paths.ConfigurationPath);
                 sounds.Apply(Settings.Current);
                 settingsScreen.UseSoundPacks(sounds, () =>
                 {
@@ -721,6 +726,11 @@ namespace Nagi.Core
             }
 
             intro.Leaving = shell == null ? null : (Action<Duration>)shell.EnterFromIntro;
+            intro.Finished = () =>
+            {
+                page?.QueuePrewarm();
+                shell?.QueuePrewarm();
+            };
             if (fromCheck)
             {
                 ResourceWriter.Set(Application.Current.Resources, "NagiCheckingAddons", false);

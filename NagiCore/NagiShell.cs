@@ -569,9 +569,9 @@ namespace Nagi.Core
             refresh[Current]();
         }
 
-        private void QueuePrewarm()
+        internal void QueuePrewarm()
         {
-            if (!prewarm.HasNext) return;
+            if (prewarm?.HasNext != true || live.IntroVisibility != Visibility.Collapsed) return;
             window.Dispatcher.BeginInvoke(new Action(() =>
             {
                 var next = prewarm.TakeNext();
