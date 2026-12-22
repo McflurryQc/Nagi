@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Input;
@@ -65,8 +66,19 @@ namespace Nagi.Core
         internal Func<object, string> UnlistedLabel { get; set; }
         private bool external;
         private object openingValue;
-        internal Func<bool> Visible { get; set; }
         internal Func<NagiSettings, bool> EnabledWhen { get; set; }
+
+        // For rows whose values are not NagiSettings, such as Playnite settings that depend on another one.
+        internal Func<bool> AvailableWhen { get; set; }
+
+        // Indented under the row it depends on.
+        public bool IsChild { get; private set; }
+
+        internal SettingRow AsChild()
+        {
+            IsChild = true;
+            return this;
+        }
         public bool RestartNeeded { get; private set; }
         public bool ShowRestartNote => RestartNeeded && IsChanged;
         public string RestartNote => Words.Say("NagiCoreTextAppliesAfterPlayniteRestarts");
@@ -229,7 +241,7 @@ namespace Nagi.Core
             var now = get(settings);
             var changedValue = !Equals(now, value);
             value = now;
-            IsEnabled = EnabledWhen?.Invoke((NagiSettings)settings) ?? true;
+            IsEnabled = Applies(settings);
             IsChanged = !IsInfo && !IsAction && (isSet?.Invoke((NagiSettings)settings) ?? !Equals(now, DefaultValue));
             Notify(nameof(ShowRestartNote));
             ValueText = TextOf(now);
@@ -293,8 +305,11 @@ namespace Nagi.Core
 
         public void Write(object settings, object newValue)
         {
-            if (EnabledWhen?.Invoke((NagiSettings)settings) != false) set(settings, newValue);
+            if (Applies(settings)) set(settings, newValue);
         }
+
+        private bool Applies(object settings) =>
+            (AvailableWhen?.Invoke() ?? true) && (EnabledWhen?.Invoke((NagiSettings)settings) ?? true);
 
         private int IndexOfValue()
         {
@@ -339,11 +354,21 @@ namespace Nagi.Core
         public SettingsGroup(string name, params SettingRow[] rows) : this(name, (IReadOnlyList<SettingRow>)rows) { }
 
         public SettingsGroup(string name, IReadOnlyList<SettingRow> rows, Func<string> label = null)
+            : this(name, new[] { new SettingsSection(null, rows) }, label) { }
+
+        public SettingsGroup(string name, params SettingsSection[] sections) : this(name, sections, null) { }
+
+        private SettingsGroup(string name, SettingsSection[] sections, Func<string> label)
         {
             LabelKey = name;
-            AllRows = rows;
-            Rows = rows;
+            Sections = sections;
             this.name = label;
+            for (var i = 0; i < sections.Length; i++)
+            {
+                sections[i].IsFirst = i == 0;
+                sections[i].RowsChanged += RebuildRows;
+            }
+            Rows = sections.Length == 1 ? sections[0].Rows : sections.SelectMany(s => s.Rows).ToList();
         }
 
         public string Key => Words.English(LabelKey);
@@ -353,15 +378,15 @@ namespace Nagi.Core
 
         public void RefreshName() => Notify(nameof(Name));
 
-        internal IReadOnlyList<SettingRow> AllRows { get; }
+        public IReadOnlyList<SettingsSection> Sections { get; }
+
+        // Every row in order, across sections: what Up and Down walk through.
         public IReadOnlyList<SettingRow> Rows { get; private set; }
 
-        internal void RefreshVisibility()
+        private void RebuildRows()
         {
-            if (!AllRows.Any(r => r.Visible != null)) return;
-            var visible = AllRows.Where(r => r.Visible == null || r.Visible()).ToList();
-            if (visible.SequenceEqual(Rows)) return;
-            Rows = visible;
+            if (Sections.Count == 1) return;
+            Rows = Sections.SelectMany(s => s.Rows).ToList();
             Notify(nameof(Rows));
         }
 
@@ -381,6 +406,36 @@ namespace Nagi.Core
             get => isFocused;
             set => Set(ref isFocused, value);
         }
+    }
+
+    // Rows under a header inside a group. A section without a name, or without rows, shows no header.
+    public sealed class SettingsSection : Observable
+    {
+        public SettingsSection(string name, params SettingRow[] rows) : this(name, (IReadOnlyList<SettingRow>)rows) { }
+
+        public SettingsSection(string name, IReadOnlyList<SettingRow> rows)
+        {
+            LabelKey = name;
+            Rows = rows;
+            if (rows is INotifyCollectionChanged changing)
+                changing.CollectionChanged += (s, e) =>
+                {
+                    Notify(nameof(ShowsHeader));
+                    RowsChanged?.Invoke();
+                };
+        }
+
+        internal string LabelKey { get; }
+
+        public string Name => LabelKey == null ? null : Words.Say(LabelKey);
+
+        public IReadOnlyList<SettingRow> Rows { get; }
+
+        public bool ShowsHeader => LabelKey != null && Rows.Count > 0;
+
+        public bool IsFirst { get; internal set; }
+
+        internal event Action RowsChanged;
     }
 
     public sealed class AboutInfo
@@ -419,7 +474,7 @@ namespace Nagi.Core
         // reads as Last played, which is what Library opens with.
         internal static void FollowAddons(IEnumerable<SettingsGroup> groups, IReadOnlyCollection<CompanionAddonCheck> checks)
         {
-            var rows = groups.SelectMany(group => group.AllRows).ToList();
+            var rows = groups.SelectMany(group => group.Rows).ToList();
             SettingRow Row(string label) => rows.FirstOrDefault(row => row.LabelKey == label);
             void NeedAddon(string label, string addon, string explainKey)
             {
@@ -443,12 +498,11 @@ namespace Nagi.Core
         public static string SquareTilesNeedAKey => Words.English(SquareTilesNeedAKeyKey);
 
         public static List<SettingsGroup> Build(IEnumerable<Palette> palettes, string version = "", Func<NagiSettings, KeySource> keys = null,
-            Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null, Func<NagiSettings> current = null,
+            Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null,
             Func<string> updateStatus = null, Func<string> companionStatus = null)
         {
             var behindLogo = SettingRow.Switch("NagiCoreTextWallpaperBehindTheLogo", "NagiCoreTextWallpaperBehindTheLogoDescription",
-                s => s.WallpaperBehindLogo, (s, v) => s.WallpaperBehindLogo = v);
-            behindLogo.Visible = () => current?.Invoke().StartupLogo ?? true;
+                s => s.WallpaperBehindLogo, (s, v) => s.WallpaperBehindLogo = v, enabledWhen: s => s.StartupLogo).AsChild();
             var keySource = keys ?? (s => SquareKeys.OwnKey(s) != null ? KeySource.Own : KeySource.None);
             var squareTiles = SettingRow.Switch("NagiCoreTextSquareTiles", "NagiCoreTextSquareTilesDescription",
                 s => s.SquareTiles, (s, v) => s.SquareTiles = v);
@@ -459,45 +513,51 @@ namespace Nagi.Core
             var presetLabels = SettingRow.Choice("NagiCoreTextPresetLabels", "NagiCoreTextPresetLabelsDescription",
                 s => s.PresetLabels, (s, v) => s.PresetLabels = v,
                 Options<SectionLabels>("NagiCoreTextTextOnly", "NagiCoreTextTextAndIcon", "NagiCoreTextIconOnly"));
-            presetLabels.Visible = () => (current?.Invoke().TabSource ?? TabSource.Playnite) == TabSource.Playnite;
+            presetLabels.EnabledWhen = s => s.TabSource == TabSource.Playnite;
+            presetLabels.AsChild();
             var fadeInterface = SettingRow.Switch("NagiCoreTextFadeTheInterface", "NagiCoreTextFadeTheInterfaceDescription",
-                s => s.TrailerPreviewFade, (s, v) => s.TrailerPreviewFade = v);
-            fadeInterface.Visible = () => current == null || TrailerFadeApplies(current());
+                s => s.TrailerPreviewFade, (s, v) => s.TrailerPreviewFade = v, enabledWhen: TrailerFadeApplies).AsChild();
+            fadeInterface.Explain = s => TrailerFadeApplies(s) ? null : "NagiCoreTextFadeTheInterfaceNeeds";
             return new List<SettingsGroup>
             {
                 new SettingsGroup("NagiCoreTextLook",
-                    SettingRow.PaletteChoice(palettes),
-                    SettingRow.Choice("NagiCoreTextAccent", "NagiCoreTextAccentDescription", s => s.Accent, (s, v) => s.Accent = v, Accents),
-                    SettingRow.Slider("NagiCoreTextCorners", "NagiCoreTextCornersDescription", s => s.Corners, (s, v) => s.Corners = v,
-                        NagiSettings.MinCorners, NagiSettings.MaxCorners, 2, v => v.ToString(CultureInfo.InvariantCulture) + " px"),
-                    SettingRow.Choice("NagiCoreTextMotion", "NagiCoreTextMotionDescription", s => s.Motion, (s, v) => s.Motion = v,
-                        Options<MotionStyle>("NagiCoreTextFluid", "NagiCoreTextCalm", "NagiCoreTextSnappy", "NagiCoreTextReduced")),
-                    SettingRow.Switch("NagiCoreTextPerformanceMode", "NagiCoreTextPerformanceModeDescription",
-                        s => s.PerformanceMode, (s, v) => s.PerformanceMode = v),
-                    SettingRow.Switch("NagiCoreTextDisplayGameArtFullScreen", "NagiCoreTextDisplayGameArtFullScreenDescription",
-                        s => s.FullScreenGameArt, (s, v) => s.FullScreenGameArt = v),
-                    SettingRow.Switch("NagiCoreTextStartUpLogo", "NagiCoreTextStartUpLogoDescription", s => s.StartupLogo,
-                        (s, v) => s.StartupLogo = v), behindLogo,
-                    SettingRow.Choice("NagiCoreTextIdleScreenAfter", "NagiCoreTextIdleScreenAfterDescription",
-                        s => s.IdleScreenAfter, (s, v) => s.IdleScreenAfter = v,
-                        Options<IdleDelay>("NagiCoreTextOff", "NagiCoreTextIdleFiveMinutes", "NagiCoreTextIdleTenMinutes", "NagiCoreTextIdleTwentyMinutes")),
-                    SettingRow.Choice("NagiCoreTextIdleScreenStyle", "NagiCoreTextIdleScreenStyleDescription",
-                        s => s.IdleScreenStyle, (s, v) => s.IdleScreenStyle = v,
-                        Options<IdleStyle>("NagiCoreTextIdleGameArtwork", "NagiCoreTextIdleThemeWallpaper"))),
+                    new SettingsSection("NagiCoreTextStyle",
+                        SettingRow.PaletteChoice(palettes),
+                        SettingRow.Choice("NagiCoreTextAccent", "NagiCoreTextAccentDescription", s => s.Accent, (s, v) => s.Accent = v, Accents),
+                        SettingRow.Slider("NagiCoreTextCorners", "NagiCoreTextCornersDescription", s => s.Corners, (s, v) => s.Corners = v,
+                            NagiSettings.MinCorners, NagiSettings.MaxCorners, 2, v => v.ToString(CultureInfo.InvariantCulture) + " px"),
+                        SettingRow.Switch("NagiCoreTextDisplayGameArtFullScreen", "NagiCoreTextDisplayGameArtFullScreenDescription",
+                            s => s.FullScreenGameArt, (s, v) => s.FullScreenGameArt = v)),
+                    new SettingsSection("NagiCoreTextMotion",
+                        SettingRow.Choice("NagiCoreTextMotion", "NagiCoreTextMotionDescription", s => s.Motion, (s, v) => s.Motion = v,
+                            Options<MotionStyle>("NagiCoreTextFluid", "NagiCoreTextCalm", "NagiCoreTextSnappy", "NagiCoreTextReduced")),
+                        SettingRow.Switch("NagiCoreTextPerformanceMode", "NagiCoreTextPerformanceModeDescription",
+                            s => s.PerformanceMode, (s, v) => s.PerformanceMode = v)),
+                    new SettingsSection("NagiCoreTextStartupAndIdle",
+                        SettingRow.Switch("NagiCoreTextStartUpLogo", "NagiCoreTextStartUpLogoDescription", s => s.StartupLogo,
+                            (s, v) => s.StartupLogo = v), behindLogo,
+                        SettingRow.Choice("NagiCoreTextIdleScreenAfter", "NagiCoreTextIdleScreenAfterDescription",
+                            s => s.IdleScreenAfter, (s, v) => s.IdleScreenAfter = v,
+                            Options<IdleDelay>("NagiCoreTextOff", "NagiCoreTextIdleFiveMinutes", "NagiCoreTextIdleTenMinutes", "NagiCoreTextIdleTwentyMinutes")),
+                        SettingRow.Choice("NagiCoreTextIdleScreenStyle", "NagiCoreTextIdleScreenStyleDescription",
+                            s => s.IdleScreenStyle, (s, v) => s.IdleScreenStyle = v,
+                            Options<IdleStyle>("NagiCoreTextIdleGameArtwork", "NagiCoreTextIdleThemeWallpaper")))),
                 new SettingsGroup("NagiCoreTextTopBar",
-                    SettingRow.Choice("NagiCoreTextSectionLabels", "NagiCoreTextSectionLabelsDescription", s => s.SectionLabels, (s, v) => s.SectionLabels = v,
-                        Options<SectionLabels>("NagiCoreTextTextOnly", "NagiCoreTextTextAndIcon", "NagiCoreTextIconOnly")),
-                    SettingRow.Switch("NagiCoreTextShowFriendsSection", "NagiCoreTextShowFriendsSectionDescription",
-                        s => s.ShowFriendsSection, (s, v) => s.ShowFriendsSection = v),
-                    SettingRow.Switch(ShowAchievementsRow, "NagiCoreTextShowAchievementsSectionDescription",
-                        s => s.ShowAchievementsSection, (s, v) => s.ShowAchievementsSection = v),
-                    SettingRow.Switch("NagiCoreTextShowStoreSection", "NagiCoreTextShowStoreSectionDescription",
-                        s => s.ShowStoreSection, (s, v) => s.ShowStoreSection = v),
-                    SettingRow.Switch(ShowActivityRow, "NagiCoreTextShowActivitySectionDescription",
-                        s => s.ShowActivitySection, (s, v) => s.ShowActivitySection = v),
-                    SettingRow.Switch("NagiCoreTextClock", "NagiCoreTextClockDescription", s => s.Clock, (s, v) => s.Clock = v),
-                    SettingRow.Switch("NagiCoreTextControllerBattery", "NagiCoreTextControllerBatteryDescription", s => s.ControllerBattery,
-                        (s, v) => s.ControllerBattery = v)),
+                    new SettingsSection("NagiCoreTextSections",
+                        SettingRow.Choice("NagiCoreTextSectionLabels", "NagiCoreTextSectionLabelsDescription", s => s.SectionLabels, (s, v) => s.SectionLabels = v,
+                            Options<SectionLabels>("NagiCoreTextTextOnly", "NagiCoreTextTextAndIcon", "NagiCoreTextIconOnly")),
+                        SettingRow.Switch("NagiCoreTextShowFriendsSection", "NagiCoreTextShowFriendsSectionDescription",
+                            s => s.ShowFriendsSection, (s, v) => s.ShowFriendsSection = v),
+                        SettingRow.Switch(ShowAchievementsRow, "NagiCoreTextShowAchievementsSectionDescription",
+                            s => s.ShowAchievementsSection, (s, v) => s.ShowAchievementsSection = v),
+                        SettingRow.Switch("NagiCoreTextShowStoreSection", "NagiCoreTextShowStoreSectionDescription",
+                            s => s.ShowStoreSection, (s, v) => s.ShowStoreSection = v),
+                        SettingRow.Switch(ShowActivityRow, "NagiCoreTextShowActivitySectionDescription",
+                            s => s.ShowActivitySection, (s, v) => s.ShowActivitySection = v)),
+                    new SettingsSection("NagiCoreTextStatusItems",
+                        SettingRow.Switch("NagiCoreTextClock", "NagiCoreTextClockDescription", s => s.Clock, (s, v) => s.Clock = v),
+                        SettingRow.Switch("NagiCoreTextControllerBattery", "NagiCoreTextControllerBatteryDescription", s => s.ControllerBattery,
+                            (s, v) => s.ControllerBattery = v))),
                 new SettingsGroup("NagiCoreTextHome",
                     SettingRow.Choice("NagiCoreTextTabs", "NagiCoreTextTabsDescription",
                         s => s.TabSource, (s, v) => s.TabSource = v,
@@ -516,54 +576,57 @@ namespace Nagi.Core
                     SettingRow.Choice(DefaultSortRow, "NagiCoreTextDefaultSortDescription", s => s.DefaultSort, (s, v) => s.DefaultSort = v,
                         Options<LibrarySort>("NagiCoreTextLastPlayed", "NagiCoreTextNameAZ", "NagiCoreTextNameZA", "NagiCoreTextRecentlyAdded", "NagiCoreTextMostPlayed", "NagiCoreTextHowLongToBeat"))),
                 new SettingsGroup("NagiCoreTextGames",
-                    SettingRow.Choice(HowLongToBeatTimesRow, "NagiCoreTextHowLongToBeatTimesDescription", s => s.HltbTimes, (s, v) => s.HltbTimes = v,
-                        Options<HltbTimes>("NagiCoreTextMainStoryLabel", "NagiCoreTextMainExtras", "NagiCoreTextMainExtras100", "NagiCoreTextCompletionist", "NagiCoreTextOff")),
-                    SettingRow.Switch("NagiCoreTextPlayersOnline", "NagiCoreTextPlayersOnlineDescription", s => s.PlayersOnline, (s, v) => s.PlayersOnline = v),
-                    SettingRow.Switch("NagiCoreTextTimeline", "NagiCoreTextTimelineDescription", s => s.Timeline,
-                        (s, v) => s.Timeline = v),
-                    SettingRow.Switch("NagiCoreTextSteamNews", "NagiCoreTextSteamNewsDescription", s => s.SteamNews,
-                        (s, v) => s.SteamNews = v),
-                    SettingRow.Switch("NagiCoreTextSteamDlc", "NagiCoreTextSteamDlcDescription", s => s.SteamDlc,
-                        (s, v) => s.SteamDlc = v),
-                    SettingRow.Switch("NagiCoreTextShowAgeRating", "NagiCoreTextShowAgeRatingDescription",
-                        s => s.ShowAgeRating, (s, v) => s.ShowAgeRating = v),
-                    SettingRow.Switch("NagiCoreTextPauseGamesOnGuide", "NagiCoreTextPauseGamesOnGuideDescription",
-                        s => s.PauseOnGuide, (s, v) => s.PauseOnGuide = v),
-                    SettingRow.Choice("NagiCoreTextAchievementsOrder", "NagiCoreTextAchievementsOrderDescription",
-                        s => s.AchievementsOrder, (s, v) => s.AchievementsOrder = v, Options<TrophyListOrder>(TrophyListing.Orders)),
-                    SettingRow.Entry("NagiCoreTextSteamGridDBKey", "NagiCoreTextSteamGridDBKeyDescription",
-                        s => KeyStatus(keySource(s)), s => SquareKeys.OwnKey(s) != null, s => s.SteamGridDbKey = "")),
+                    new SettingsSection("NagiCoreTextDetails",
+                        SettingRow.Choice(HowLongToBeatTimesRow, "NagiCoreTextHowLongToBeatTimesDescription", s => s.HltbTimes, (s, v) => s.HltbTimes = v,
+                            Options<HltbTimes>("NagiCoreTextMainStoryLabel", "NagiCoreTextMainExtras", "NagiCoreTextMainExtras100", "NagiCoreTextCompletionist", "NagiCoreTextOff")),
+                        SettingRow.Switch("NagiCoreTextPlayersOnline", "NagiCoreTextPlayersOnlineDescription", s => s.PlayersOnline, (s, v) => s.PlayersOnline = v),
+                        SettingRow.Switch("NagiCoreTextShowAgeRating", "NagiCoreTextShowAgeRatingDescription",
+                            s => s.ShowAgeRating, (s, v) => s.ShowAgeRating = v)),
+                    new SettingsSection("NagiCoreTextTabs",
+                        SettingRow.Switch("NagiCoreTextTimeline", "NagiCoreTextTimelineDescription", s => s.Timeline,
+                            (s, v) => s.Timeline = v),
+                        SettingRow.Switch("NagiCoreTextSteamNews", "NagiCoreTextSteamNewsDescription", s => s.SteamNews,
+                            (s, v) => s.SteamNews = v),
+                        SettingRow.Switch("NagiCoreTextSteamDlc", "NagiCoreTextSteamDlcDescription", s => s.SteamDlc,
+                            (s, v) => s.SteamDlc = v),
+                        SettingRow.Choice("NagiCoreTextAchievementsOrder", "NagiCoreTextAchievementsOrderDescription",
+                            s => s.AchievementsOrder, (s, v) => s.AchievementsOrder = v, Options<TrophyListOrder>(TrophyListing.Orders)))),
                 new SettingsGroup("NagiCoreTextTrailers",
                     SettingRow.Choice("NagiCoreTextAutoplayTrailerPreviews", "NagiCoreTextAutoplayTrailerPreviewsDescription",
                         s => s.TrailerPreviewLocation, (s, v) => s.TrailerPreviewLocation = v, Options<TrailerAutoplay>(
                             "NagiCoreTextTrailerNever", "NagiCoreTextTrailerHome", "NagiCoreTextTrailerGameInfo", "NagiCoreTextTrailerBoth")),
                     SettingRow.Switch("NagiCoreTextStartWithSound", "NagiCoreTextStartWithSoundDescription",
                         s => s.TrailerPreviewSound, (s, v) => s.TrailerPreviewSound = v,
-                        enabledWhen: s => s.TrailerPreviewLocation != TrailerAutoplay.Never),
+                        enabledWhen: s => s.TrailerPreviewLocation != TrailerAutoplay.Never).AsChild(),
                     fadeInterface),
                 new SettingsGroup("NagiCoreTextFriends",
-                    SettingRow.Entry("NagiCoreTextSteamAccount", "NagiCoreTextSteamAccountDescription",
-                        s => steamAccount?.Invoke() ?? "NagiCoreTextNotSignedIn", s => false, s => { }),
-                    SettingRow.Switch("NagiCoreTextUseSteamAvatarAndName", "NagiCoreTextUseSteamAvatarAndNameDescription",
-                        s => s.UseSteamProfile, (s, v) => s.UseSteamProfile = v),
-                    SettingRow.Switch("NagiCoreTextShowSteamStatusRing", "NagiCoreTextShowSteamStatusRingDescription",
-                        s => s.ShowSteamStatusRing, (s, v) => s.ShowSteamStatusRing = v),
-                    SettingRow.Switch("NagiCoreTextFriendComesOnline", "NagiCoreTextFriendComesOnlineDescription", s => s.FriendOnlinePopUps,
-                        (s, v) => s.FriendOnlinePopUps = v),
-                    SettingRow.Switch("NagiCoreTextFriendStartsAGame", "NagiCoreTextFriendStartsAGameDescription", s => s.FriendGamePopUps,
-                        (s, v) => s.FriendGamePopUps = v),
-                    SettingRow.Switch("NagiCoreTextFriendSendsAMessage", "NagiCoreTextFriendSendsAMessageDescription",
-                        s => s.FriendMessagePopUps, (s, v) => s.FriendMessagePopUps = v)),
+                    new SettingsSection("NagiCoreTextProfile",
+                        SettingRow.Switch("NagiCoreTextUseSteamAvatarAndName", "NagiCoreTextUseSteamAvatarAndNameDescription",
+                            s => s.UseSteamProfile, (s, v) => s.UseSteamProfile = v),
+                        SettingRow.Switch("NagiCoreTextShowSteamStatusRing", "NagiCoreTextShowSteamStatusRingDescription",
+                            s => s.ShowSteamStatusRing, (s, v) => s.ShowSteamStatusRing = v)),
+                    new SettingsSection("NagiCoreTextPopUps",
+                        SettingRow.Switch("NagiCoreTextFriendComesOnline", "NagiCoreTextFriendComesOnlineDescription", s => s.FriendOnlinePopUps,
+                            (s, v) => s.FriendOnlinePopUps = v),
+                        SettingRow.Switch("NagiCoreTextFriendStartsAGame", "NagiCoreTextFriendStartsAGameDescription", s => s.FriendGamePopUps,
+                            (s, v) => s.FriendGamePopUps = v),
+                        SettingRow.Switch("NagiCoreTextFriendSendsAMessage", "NagiCoreTextFriendSendsAMessageDescription",
+                            s => s.FriendMessagePopUps, (s, v) => s.FriendMessagePopUps = v))),
                 new SettingsGroup("NagiCoreTextStore",
                     SettingRow.Choice("NagiCoreTextCurrency", "NagiCoreTextCurrencyDescription",
                         s => StoreCurrencies.For(s.StoreCountry, StoreCurrencies.WindowsRegion()).Country, (s, v) => s.StoreCountry = (string)v == RegionCountry() ? "" : (string)v, CurrencyOptions),
+                    SettingRow.Switch("NagiCoreTextKeyshopPrices", "NagiCoreTextKeyshopPricesDescription", s => s.KeyshopPrices,
+                        (s, v) => s.KeyshopPrices = v)),
+                new SettingsGroup("NagiCoreTextAccounts",
+                    SettingRow.Entry("NagiCoreTextSteamAccount", "NagiCoreTextSteamAccountDescription",
+                        s => steamAccount?.Invoke() ?? "NagiCoreTextNotSignedIn", s => false, s => { }),
+                    SettingRow.Entry("NagiCoreTextSteamGridDBKey", "NagiCoreTextSteamGridDBKeyDescription",
+                        s => KeyStatus(keySource(s)), s => SquareKeys.OwnKey(s) != null, s => s.SteamGridDbKey = ""),
                     SettingRow.Entry("NagiCoreTextGGDealsKey", "NagiCoreTextGGDealsKeyDescription",
                         s => StoreKeyStatus(s.GgDealsKey, SecretPurpose.GgDeals, "GG.deals", keyRefused), s => s.GgDealsKey.Length > 0, s => s.GgDealsKey = ""),
                     SettingRow.Entry("NagiCoreTextIsThereAnyDealKey", "NagiCoreTextIsThereAnyDealKeyDescription",
                         s => StoreKeyStatus(s.IsThereAnyDealKey, SecretPurpose.IsThereAnyDeal, "IsThereAnyDeal", keyRefused), s => s.IsThereAnyDealKey.Length > 0,
-                        s => s.IsThereAnyDealKey = ""),
-                    SettingRow.Switch("NagiCoreTextKeyshopPrices", "NagiCoreTextKeyshopPricesDescription", s => s.KeyshopPrices,
-                        (s, v) => s.KeyshopPrices = v)),
+                        s => s.IsThereAnyDealKey = "")),
                 new SettingsGroup("NagiCoreTextControls",
                     SettingRow.Switch("NagiCoreTextShowButtonHint", "NagiCoreTextShowButtonHintDescription",
                         s => s.ShowButtonHints, (s, v) => s.ShowButtonHints = v),
@@ -571,21 +634,24 @@ namespace Nagi.Core
                         new SettingOption(ButtonStyle.Automatic, "NagiCoreTextAutomatic"),
                         new SettingOption(ButtonStyle.Xbox, "NagiCoreTextXbox"),
                         new SettingOption(ButtonStyle.PlayStation, "NagiCoreTextPlayStation"),
-                        new SettingOption(ButtonStyle.Nintendo, "NagiCoreTextNintendo"))),
+                        new SettingOption(ButtonStyle.Nintendo, "NagiCoreTextNintendo")),
+                    SettingRow.Switch("NagiCoreTextPauseGamesOnGuide", "NagiCoreTextPauseGamesOnGuideDescription",
+                        s => s.PauseOnGuide, (s, v) => s.PauseOnGuide = v)),
                 new SettingsGroup("NagiCoreTextSound",
-                    SettingRow.Switch("NagiCoreTextStartUpSound", "NagiCoreTextStartUpSoundDescription", s => s.StartupSound, (s, v) => s.StartupSound = v),
-                    SettingRow.Switch("NagiCoreTextInterfaceSounds", "NagiCoreTextInterfaceSoundsDescription", s => s.InterfaceSounds, (s, v) => s.InterfaceSounds = v),
-                    SoundPackChoice(),
-                    BrowseSoundPacks(),
-                    SettingRow.Switch("NagiCoreTextGameMusic", "NagiCoreTextGameMusicDescription", s => s.GameMusic, (s, v) => s.GameMusic = v),
-                    SettingRow.Switch("NagiCoreTextGameMusicOnHome", "NagiCoreTextGameMusicOnHomeDescription",
-                        s => s.GameMusicOnHome, (s, v) => s.GameMusicOnHome = v, enabledWhen: s => s.GameMusic),
-                    SettingRow.Switch("NagiCoreTextGameMusicInLibrary", "NagiCoreTextGameMusicInLibraryDescription",
-                        s => s.GameMusicInLibrary, (s, v) => s.GameMusicInLibrary = v, enabledWhen: s => s.GameMusic),
-                    SettingRow.Switch("NagiCoreTextGameMusicInGameInformation", "NagiCoreTextGameMusicInGameInformationDescription",
-                        s => s.GameMusicInGameInformation, (s, v) => s.GameMusicInGameInformation = v, enabledWhen: s => s.GameMusic),
-                    SettingRow.Slider("NagiCoreTextGameMusicVolume", "NagiCoreTextGameMusicVolumeDescription", s => s.GameMusicVolume, (s, v) => s.GameMusicVolume = v,
-                        0, 100, 5, v => Words.Say("NagiCoreTextPercent", v))),
+                    new SettingsSection("NagiCoreTextInterface",
+                        SettingRow.Switch("NagiCoreTextStartUpSound", "NagiCoreTextStartUpSoundDescription", s => s.StartupSound, (s, v) => s.StartupSound = v),
+                        SettingRow.Switch("NagiCoreTextInterfaceSounds", "NagiCoreTextInterfaceSoundsDescription", s => s.InterfaceSounds, (s, v) => s.InterfaceSounds = v),
+                        SoundPackChoice(),
+                        BrowseSoundPacks()),
+                    new SettingsSection("NagiCoreTextMusic",
+                        SettingRow.Switch("NagiCoreTextGameMusic", "NagiCoreTextGameMusicDescription", s => s.GameMusic, (s, v) => s.GameMusic = v),
+                        SettingRow.Switch("NagiCoreTextGameMusicOnHome", "NagiCoreTextGameMusicOnHomeDescription",
+                            s => s.GameMusicOnHome, (s, v) => s.GameMusicOnHome = v, enabledWhen: s => s.GameMusic).AsChild(),
+                        SettingRow.Switch("NagiCoreTextGameMusicInLibrary", "NagiCoreTextGameMusicInLibraryDescription",
+                            s => s.GameMusicInLibrary, (s, v) => s.GameMusicInLibrary = v, enabledWhen: s => s.GameMusic).AsChild(),
+                        SettingRow.Switch("NagiCoreTextGameMusicInGameInformation", "NagiCoreTextGameMusicInGameInformationDescription",
+                            s => s.GameMusicInGameInformation, (s, v) => s.GameMusicInGameInformation = v, enabledWhen: s => s.GameMusic).AsChild(),
+                        GameMusicVolume())),
                 new SettingsGroup("NagiCoreTextAbout",
                     SettingRow.Link("NagiCoreTextRepository", "NagiCoreTextRepositoryDescription", RepositoryUrl),
                     SettingRow.Switch("NagiCoreTextCheckForUpdatesAutomatically", "NagiCoreTextCheckForUpdatesAutomaticallyDescription",
@@ -627,7 +693,15 @@ namespace Nagi.Core
         {
             var row = SettingRow.Command("NagiCoreTextBrowseSoundPacks", "NagiCoreTextBrowseSoundPacksDescription", () => "");
             row.EnabledWhen = s => s.InterfaceSounds;
-            return row;
+            return row.AsChild();
+        }
+
+        private static SettingRow GameMusicVolume()
+        {
+            var row = SettingRow.Slider("NagiCoreTextGameMusicVolume", "NagiCoreTextGameMusicVolumeDescription", s => s.GameMusicVolume, (s, v) => s.GameMusicVolume = v,
+                0, 100, 5, v => Words.Say("NagiCoreTextPercent", v));
+            row.EnabledWhen = s => s.GameMusic;
+            return row.AsChild();
         }
 
         internal static SettingRow SoundPackChoice()
@@ -636,7 +710,7 @@ namespace Nagi.Core
                 s => s.SoundPack, (s, v) => s.SoundPack = v, SoundPackOption(null));
             row.EnabledWhen = s => s.InterfaceSounds;
             row.UnlistedLabel = _ => Words.Say("NagiCoreTextSoundPackUnavailable");
-            return row;
+            return row.AsChild();
         }
 
         internal static SettingOption SoundPackOption(SoundPacks.Pack pack)

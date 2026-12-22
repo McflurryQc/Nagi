@@ -59,7 +59,7 @@
     <sys:String x:Key="NagiCoreTextLatestUltraRareAchievement">Latest ultra rare achievement</sys:String>
     <sys:String x:Key="NagiCoreTextLatestRareAchievement">Latest rare achievement</sys:String>
     <sys:String x:Key="NagiCoreTextAdd">Add</sys:String>
-    <sys:String x:Key="NagiCoreTextAddASteamGridDBKeyInNagiSettingsUnderGames">Add a SteamGridDB key in Nagi settings under Games.</sys:String>
+    <sys:String x:Key="NagiCoreTextAddASteamGridDBKeyInNagiSettingsUnderAccounts">Add a SteamGridDB key in Nagi settings under Accounts.</sys:String>
     <sys:String x:Key="NagiCoreTextAddedToYourLibrary0">Added to your library · {0}</sys:String>
     <sys:String x:Key="NagiCoreTextAddProfile">Add profile</sys:String>
     <sys:String x:Key="NagiCoreTextAddToWishlist">Add to wishlist</sys:String>
@@ -629,7 +629,7 @@
     <sys:String x:Key="NagiCoreTextPreviousPage">Previous page</sys:String>
     <sys:String x:Key="NagiCoreTextPricesFromCheapShark">Prices from CheapShark</sys:String>
     <sys:String x:Key="NagiCoreTextPricesFromGGDeals">Prices from GG.deals</sys:String>
-    <sys:String x:Key="NagiCoreTextPricesInUSDollarsAnIsThereAnyDealKeyNagiSettingsStoreGivesEvery">Prices in US dollars. An IsThereAnyDeal key (Nagi settings &gt; Store) gives every shop’s price in your currency.</sys:String>
+    <sys:String x:Key="NagiCoreTextPricesInUSDollarsAnIsThereAnyDealKeyNagiSettingsAccountsGivesEvery">Prices in US dollars. An IsThereAnyDeal key (Nagi settings &gt; Accounts) gives every shop’s price in your currency.</sys:String>
     <sys:String x:Key="NagiCoreTextProfile">Profile</sys:String>
     <sys:String x:Key="NagiCoreTextProfileName">Profile name</sys:String>
     <sys:String x:Key="NagiCoreTextProgressSinceTheGameLastSavedWillBeLost">Progress since the game last saved will be lost.</sys:String>
@@ -750,7 +750,7 @@
     <sys:String x:Key="NagiCoreTextSpain">Spain</sys:String>
     <sys:String x:Key="NagiCoreTextSpeakers">Speakers</sys:String>
     <sys:String x:Key="NagiCoreTextSports">Sports</sys:String>
-    <sys:String x:Key="NagiCoreTextSquareArtKeyRequired">Add a SteamGridDB key in Games to download square art. Tiles use saved square art or cropped covers.</sys:String>
+    <sys:String x:Key="NagiCoreTextSquareArtKeyRequired">Add a SteamGridDB key in Accounts to download square art. Tiles use saved square art or cropped covers.</sys:String>
     <sys:String x:Key="NagiCoreTextSquareCover">Square cover</sys:String>
     <sys:String x:Key="NagiCoreTextSquareTiles">Square tiles</sys:String>
     <sys:String x:Key="NagiCoreTextSquareTilesDescription">Show square artwork on Home’s shelf.</sys:String>
@@ -1021,4 +1021,14 @@
     <sys:String x:Key="NagiCoreTextDlc">DLC</sys:String>
     <sys:String x:Key="NagiCoreTextDlcOwned">Owned</sys:String>
     <sys:String x:Key="NagiCoreTextDlcTotal">DLC · {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextAccounts">Accounts</sys:String>
+    <sys:String x:Key="NagiCoreTextStyle">Style</sys:String>
+    <sys:String x:Key="NagiCoreTextStartupAndIdle">Startup and idle</sys:String>
+    <sys:String x:Key="NagiCoreTextSections">Sections</sys:String>
+    <sys:String x:Key="NagiCoreTextStatusItems">Status</sys:String>
+    <sys:String x:Key="NagiCoreTextPopUps">Pop-ups</sys:String>
+    <sys:String x:Key="NagiCoreTextInterface">Interface</sys:String>
+    <sys:String x:Key="NagiCoreTextSetup">Setup</sys:String>
+    <sys:String x:Key="NagiCoreTextDevices">Devices</sys:String>
+    <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">Needs Display game art full screen in Look and trailer previews on Home or Both.</sys:String>
 </ResourceDictionary>

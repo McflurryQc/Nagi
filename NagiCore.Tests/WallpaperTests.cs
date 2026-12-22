@@ -743,6 +743,38 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public void DoneReturnsToNagiSettingsOnlyWhenThemesOpenedFromThem(bool fromSettings, bool leavesSettings)
+        {
+            OnDispatcher(() =>
+            {
+                var store = new SettingsStore(Path.Combine(folder, "player.json"));
+                store.Update(settings => settings.Palette = "nagi");
+                var root = new Grid();
+                var host = new ContentControl { Name = ThemesScreen.HostName };
+                root.Children.Add(host);
+                var screen = new ThemesScreen(new LiveState(), store, new MotionPublisher(root.Resources),
+                    new[] { PaletteFor("nagi") }, _ => { }, () => "Player", () => ThemePreview.Empty);
+                Assert.True(screen.Attach(root));
+                var left = false;
+                screen.LeftSettings += () => left = true;
+                if (fromSettings) screen.OpenFromSettings();
+                else screen.Open();
+                screen.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+                Assert.Equal(HintPlace.WallpaperPicker, screen.HintPlace);
+                // Right past the end of the first wallpaper row reaches the tiles, where Done is.
+                for (var i = 0; i < 20 && screen.HintPlace != HintPlace.ThemesTile; i++)
+                    screen.Handle(new NagiInput(PadButton.Right, NagiAction.MoveRight, InputKind.Press, InputSource.Controller));
+                Assert.Equal(HintPlace.ThemesTile, screen.HintPlace);
+                screen.Handle(new NagiInput(PadButton.Y, NagiAction.GameMenu, InputKind.Press, InputSource.Controller));
+                Assert.False(screen.IsOpen);
+                Assert.Equal(leavesSettings, left);
+                return Task.CompletedTask;
+            });
+        }
+
+        [Theory]
         [InlineData(0, false, WallpaperVeil.Normal, .3)]
         [InlineData(1, false, WallpaperVeil.Normal, .8)]
         [InlineData(0, true, WallpaperVeil.High, .9)]
@@ -755,13 +787,16 @@ namespace Nagi.Core.Tests
         public void LogoUsesBlackWhileWaitingAndItsRowFollowsTheStartupSwitch()
         {
             var settings = new NagiSettings();
-            var look = SettingsCatalog.Build(new Palette[0], current: () => settings)[0];
-            look.RefreshVisibility();
+            var look = SettingsCatalog.Build(new Palette[0])[0];
             var labels = look.Rows.Select(r => r.Key).ToList();
             Assert.Equal(labels.IndexOf("Startup logo") + 1, labels.IndexOf("Wallpaper behind the logo"));
+            var behind = look.Rows.Single(r => r.Key == "Wallpaper behind the logo");
+            behind.Refresh(settings);
+            Assert.True(behind.IsEnabled);
             settings.StartupLogo = false;
-            look.RefreshVisibility();
-            Assert.DoesNotContain(look.Rows, r => r.Key == "Wallpaper behind the logo");
+            behind.Refresh(settings);
+            Assert.False(behind.IsEnabled);
+            Assert.Contains(behind, look.Rows);
             Assert.Equal("Black", WallpaperBackdrop.Intro(true, false, false));
             Assert.Equal("Picture", WallpaperBackdrop.Intro(true, false, true));
             Assert.Equal("Palette", WallpaperBackdrop.Intro(true, true, false));

@@ -59,7 +59,7 @@
     <sys:String x:Key="NagiCoreTextLatestUltraRareAchievement">Dernier succès ultra rare</sys:String>
     <sys:String x:Key="NagiCoreTextLatestRareAchievement">Dernier succès rare</sys:String>
     <sys:String x:Key="NagiCoreTextAdd">Ajouter</sys:String>
-    <sys:String x:Key="NagiCoreTextAddASteamGridDBKeyInNagiSettingsUnderGames">Ajoutez une clé SteamGridDB sous Jeux dans les paramètres Nagi.</sys:String>
+    <sys:String x:Key="NagiCoreTextAddASteamGridDBKeyInNagiSettingsUnderAccounts">Ajoutez une clé SteamGridDB sous Comptes dans les paramètres Nagi.</sys:String>
     <sys:String x:Key="NagiCoreTextAddedToYourLibrary0">Ajouté à votre bibliothèque · {0}</sys:String>
     <sys:String x:Key="NagiCoreTextAddProfile">Ajouter un profil</sys:String>
     <sys:String x:Key="NagiCoreTextAddToWishlist">Ajouter à la liste de souhaits</sys:String>
@@ -629,7 +629,7 @@
     <sys:String x:Key="NagiCoreTextPreviousPage">Page précédente</sys:String>
     <sys:String x:Key="NagiCoreTextPricesFromCheapShark">Prix selon CheapShark</sys:String>
     <sys:String x:Key="NagiCoreTextPricesFromGGDeals">Prix selon GG.deals</sys:String>
-    <sys:String x:Key="NagiCoreTextPricesInUSDollarsAnIsThereAnyDealKeyNagiSettingsStoreGivesEvery">Prix en dollars américains. Une clé IsThereAnyDeal (Paramètres Nagi &gt; Boutique) donne le prix de chaque boutique dans votre devise.</sys:String>
+    <sys:String x:Key="NagiCoreTextPricesInUSDollarsAnIsThereAnyDealKeyNagiSettingsAccountsGivesEvery">Prix en dollars américains. Une clé IsThereAnyDeal (Paramètres Nagi &gt; Comptes) donne le prix de chaque boutique dans votre devise.</sys:String>
     <sys:String x:Key="NagiCoreTextProfile">Profil</sys:String>
     <sys:String x:Key="NagiCoreTextProfileName">Nom du profil</sys:String>
     <sys:String x:Key="NagiCoreTextProgressSinceTheGameLastSavedWillBeLost">La progression depuis la dernière sauvegarde du jeu sera perdue.</sys:String>
@@ -750,7 +750,7 @@
     <sys:String x:Key="NagiCoreTextSpain">Espagne</sys:String>
     <sys:String x:Key="NagiCoreTextSpeakers">Haut-parleurs</sys:String>
     <sys:String x:Key="NagiCoreTextSports">Sports</sys:String>
-    <sys:String x:Key="NagiCoreTextSquareArtKeyRequired">Ajoutez une clé SteamGridDB dans Jeux pour télécharger des images carrées. Les tuiles affichent les images carrées enregistrées ou les jaquettes recadrées.</sys:String>
+    <sys:String x:Key="NagiCoreTextSquareArtKeyRequired">Ajoutez une clé SteamGridDB dans Comptes pour télécharger des images carrées. Les tuiles affichent les images carrées enregistrées ou les jaquettes recadrées.</sys:String>
     <sys:String x:Key="NagiCoreTextSquareCover">Jaquette carrée</sys:String>
     <sys:String x:Key="NagiCoreTextSquareTiles">Tuiles carrées</sys:String>
     <sys:String x:Key="NagiCoreTextSquareTilesDescription">Affichez des images carrées sur l’étagère de l’accueil.</sys:String>
@@ -1021,4 +1021,14 @@
     <sys:String x:Key="NagiCoreTextDlc">Contenu téléchargeable</sys:String>
     <sys:String x:Key="NagiCoreTextDlcOwned">Possédé</sys:String>
     <sys:String x:Key="NagiCoreTextDlcTotal">Contenu téléchargeable · {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextAccounts">Comptes</sys:String>
+    <sys:String x:Key="NagiCoreTextStyle">Style</sys:String>
+    <sys:String x:Key="NagiCoreTextStartupAndIdle">Démarrage et veille</sys:String>
+    <sys:String x:Key="NagiCoreTextSections">Sections</sys:String>
+    <sys:String x:Key="NagiCoreTextStatusItems">Indicateurs</sys:String>
+    <sys:String x:Key="NagiCoreTextPopUps">Notifications</sys:String>
+    <sys:String x:Key="NagiCoreTextInterface">Interface</sys:String>
+    <sys:String x:Key="NagiCoreTextSetup">Configuration</sys:String>
+    <sys:String x:Key="NagiCoreTextDevices">Appareils</sys:String>
+    <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">Nécessite Afficher l’image du jeu en plein écran dans Apparence et des aperçus de bandes-annonces sur Accueil ou Les deux.</sys:String>
 </ResourceDictionary>

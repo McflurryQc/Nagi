@@ -92,8 +92,8 @@ namespace Nagi.Core.Tests
                 "Interface sound volume", "Background music volume", "Quiet in the background", "Guide brings Playnite up", "Only when no game runs",
                 "Guide opens fullscreen from desktop mode", "Download metadata on import", "Measure install sizes on update",
                 "Automatic backups", "Backup frequency"
-            }, groups.SelectMany(g => g.AllRows).Select(r => r.Key));
-            Assert.All(groups.SelectMany(g => g.AllRows), row => Assert.False(string.IsNullOrWhiteSpace(row.Description)));
+            }, groups.SelectMany(g => g.Rows).Select(r => r.Key));
+            Assert.All(groups.SelectMany(g => g.Rows), row => Assert.False(string.IsNullOrWhiteSpace(row.Description)));
         }
 
         [Fact]
@@ -127,16 +127,19 @@ namespace Nagi.Core.Tests
         [Theory]
         [InlineData("Controller", "Guide brings Playnite up", "Only when no game runs")]
         [InlineData("Library", "Automatic backups", "Backup frequency")]
-        public void DependentRowFollowsItsSwitch(string groupKey, string parent, string child)
+        public void DependentRowDimsWithItsSwitchAndIsIndented(string groupKey, string parent, string child)
         {
             var group = groups.Single(g => g.Key == groupKey);
-            Assert.DoesNotContain(group.Rows, row => row.Key == child);
-            source.Update(Row(parent), true);
-            group.RefreshVisibility();
-            Assert.Contains(group.Rows, row => row.Key == child);
+            var row = group.Rows.Single(r => r.Key == child);
+            Assert.True(row.IsChild);
+            Assert.False(Row(parent).IsChild);
             source.Update(Row(parent), false);
-            group.RefreshVisibility();
-            Assert.DoesNotContain(group.Rows, row => row.Key == child);
+            row.Refresh(source);
+            Assert.False(row.IsEnabled);
+            Assert.Contains(row, group.Rows);
+            source.Update(Row(parent), true);
+            row.Refresh(source);
+            Assert.True(row.IsEnabled);
         }
 
         [Fact]

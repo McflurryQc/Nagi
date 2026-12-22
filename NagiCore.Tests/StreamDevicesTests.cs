@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.Security;
 using System.Threading.Tasks;
 using System.Windows.Threading;
@@ -199,6 +200,27 @@ namespace Nagi.Core.Tests
                 Assert.Equal(1, polls);
                 Assert.Empty(streams.Devices);
                 Assert.Null(streams.Active);
+            }
+        }
+
+        [Fact]
+        public async Task RememberedDevicesFollowTheSetupRowsInTheirOwnSection()
+        {
+            var result = new StreamResult(StreamStatus.Connected, "deck", "Steam Deck");
+            using (var streams = new StreamDevices(ConfiguredStore(), Dispatcher.CurrentDispatcher, (p, t, pin, ct) => Task.FromResult(result)))
+            {
+                var settings = new StreamingSettings(streams, page => { });
+                var bound = new List<int>();
+                Assert.Equal(new[] { "Setup", "Devices" }, settings.Group.Sections.Select(s => s.Name));
+                Assert.False(settings.Group.Sections[1].ShowsHeader);
+                Assert.Equal(3, settings.Group.Rows.Count);
+
+                await streams.Poll();
+                settings.AddDevices((row, index) => bound.Add(index));
+
+                Assert.Equal(new[] { 3 }, bound);
+                Assert.True(settings.Group.Sections[1].ShowsHeader);
+                Assert.Equal(settings.Group.Sections[1].Rows[0], settings.Group.Rows[3]);
             }
         }
 

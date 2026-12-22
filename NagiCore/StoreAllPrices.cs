@@ -185,7 +185,7 @@ namespace Nagi.Core
             if (list == null) model.Note = Words.Say("NagiCoreTextTheShopListCantBeReachedRightNow");
             else if (model.Offers.Count == 0) model.Note = Words.Say("NagiCoreTextNoShopPricesFound");
             else if (list.Source == ShopSource.CheapShark && !(shops?.HasKey == true && !shops.KeyRefused))
-                model.Note = Words.Say("NagiCoreTextPricesInUSDollarsAnIsThereAnyDealKeyNagiSettingsStoreGivesEvery");
+                model.Note = Words.Say("NagiCoreTextPricesInUSDollarsAnIsThereAnyDealKeyNagiSettingsAccountsGivesEvery");
             if (list != null)
             {
                 var shopsCredit = Words.Say(list.Source == ShopSource.IsThereAnyDeal ? "NagiCoreTextShopsFromIsThereAnyDeal" : "NagiCoreTextShopsFromCheapShark");

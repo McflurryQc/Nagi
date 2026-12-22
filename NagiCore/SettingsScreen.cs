@@ -59,6 +59,7 @@ namespace Nagi.Core
         internal const string PanelName = "NagiSettingsContent";
         internal const string CategoryTitleName = "NagiSettingsCategoryTitle";
         internal const string CategoryRowsName = "NagiSettingsCategoryRows";
+        internal const string SectionHeaderName = "NagiSettingsSectionHeader";
         private const double Travel = 12;
         private const double CategoryTravel = 7;
 
@@ -97,7 +98,7 @@ namespace Nagi.Core
             this.motion = motion;
             this.follow = follow;
             source = store;
-            var groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused, () => store.Current, updateStatus, companionStatus);
+            var groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused, updateStatus, companionStatus);
             if (streams != null)
             {
                 streaming = new StreamingSettings(streams, OpenDevice);
@@ -120,7 +121,7 @@ namespace Nagi.Core
                 var groupAt = g;
                 groups[g].Pick = new ActionCommand(() => PickGroup(groupAt));
                 var group = groups[g];
-                foreach (var row in group.AllRows)
+                foreach (var row in group.Rows)
                     BindRow(row, step => PickRow(groupAt, group.Rows.ToList().IndexOf(row), step));
             }
         }
@@ -495,19 +496,7 @@ namespace Nagi.Core
 
         private void Refresh()
         {
-            var focused = inRows ? CurrentRow : null;
-            foreach (var group in groups)
-            {
-                group.RefreshVisibility();
-                foreach (var row in group.Rows) row.Refresh(source.Values);
-            }
-
-            if (focused != null)
-            {
-                var index = CurrentGroup.Rows.ToList().IndexOf(focused);
-                rowIndex = index >= 0 ? index : Math.Max(0, CurrentGroup.Rows.Count - 1);
-                inRows = CurrentGroup.Rows.Count > 0;
-            }
+            foreach (var row in groups.SelectMany(g => g.Rows)) row.Refresh(source.Values);
             if (IsOpen) FocusMoved?.Invoke();
         }
 
@@ -527,15 +516,35 @@ namespace Nagi.Core
             ShowCategory(CurrentGroup, animateCategory);
             if (!IsOpen) return;
             FocusMoved?.Invoke();
-            if (!inRows) return;
-            var row = CurrentRow;
+            var group = groups[groupIndex];
+            var row = inRows ? CurrentRow : null;
+            var section = row == null ? null : CurrentGroup.Sections.FirstOrDefault(s => s.ShowsHeader && s.Rows[0] == row);
+            // Scroll in the same frame as the focus change. Deferring it let one frame show the ring past the list's edge,
+            // and a game stream, which only sends frames that change, could keep showing that frame.
+            host.UpdateLayout();
+            if (RevealFocus(group, row, section)) return;
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (!IsOpen || !inRows || CurrentRow != row) return;
-                var button = VisualTree.Descendants(host).OfType<Button>().FirstOrDefault(b => b.DataContext == row);
-                button?.BringIntoView(new Rect(0, -RingRoom, button.ActualWidth, button.ActualHeight + RingRoom * 2));
+                if (IsOpen && groups[groupIndex] == group && (row == null || inRows && CurrentRow == row)) RevealFocus(group, row, section);
             }), DispatcherPriority.Loaded);
         }
+
+        // False while the focused row has no button yet, as just after switching category.
+        private bool RevealFocus(SettingsGroup group, SettingRow row, SettingsSection section)
+        {
+            var parts = VisualTree.Descendants(host).OfType<FrameworkElement>().ToList();
+            Reveal(parts.OfType<Button>().FirstOrDefault(b => b.DataContext == group), RingRoom);
+            if (row == null) return true;
+            var button = parts.OfType<Button>().FirstOrDefault(b => b.DataContext == row && b.IsVisible);
+            if (button == null) return false;
+            var header = section == null ? null : parts.FirstOrDefault(p => p.Name == SectionHeaderName && p.DataContext == section);
+            var above = header != null && header.IsVisible ? -header.TranslatePoint(new Point(), button).Y : 0;
+            Reveal(button, Math.Max(RingRoom, above));
+            return true;
+        }
+
+        private static void Reveal(FrameworkElement part, double above) =>
+            part?.BringIntoView(new Rect(0, -above, part.ActualWidth, part.ActualHeight + above + RingRoom));
 
         private void ShowCategory(SettingsGroup group, bool animate)
         {
