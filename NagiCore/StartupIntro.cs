@@ -235,6 +235,7 @@ namespace Nagi.Core
 
         // Called with the crossfade's duration as the logo starts to leave, so the screen behind can fade in with it.
         public Action<Duration> Leaving { get; set; }
+        internal Action Finished { get; set; }
 
         // The logo leaves first, growing a little as it fades; the backdrop then thins over the screen arriving behind.
         private void FadeAway(string why)
@@ -275,6 +276,7 @@ namespace Nagi.Core
             listening = null;
             steps.Done();
             live.IntroVisibility = Visibility.Collapsed;
+            Finished?.Invoke();
         }
     }
 }

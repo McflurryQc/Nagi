@@ -123,7 +123,13 @@ namespace Nagi.Core
             configPath = Path.Combine(playniteConfigFolder, "fullscreenConfig.json");
             retireTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
             retireTimer.Tick += (s, e) => ReleaseRetired();
-            try { playnite = PlayniteAudio.Find(); }
+            try
+            {
+                var nativeAudio = PlayniteAudio.Find();
+                // The main window can play a focus cue before OnApplicationStarted.
+                nativeAudio?.Silence();
+                playnite = nativeAudio;
+            }
             catch (Exception e)
             {
                 NagiLog.Info($"Sounds: Playnite's audio engine not usable: {e.GetBaseException().Message}");
