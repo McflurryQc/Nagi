@@ -67,6 +67,32 @@ namespace Nagi.Core
         private bool restoreFocusAfterMenus;
         private StoreScreen store;
         private ActivityScreen activity;
+        private CompanionAddonsCard companionAddons;
+        private bool companionFromSettings;
+
+        internal CompanionAddonsCard CompanionAddons
+        {
+            get => companionAddons;
+            set
+            {
+                companionAddons = value;
+                value.FocusMoved += ShowHints;
+            }
+        }
+
+        // The card opened from Nagi settings > About sits over the settings screen, which takes focus back when it closes.
+        internal void OpenCompanionAddons(bool fromSettings)
+        {
+            if (companionAddons == null || !companionAddons.Open(fromSettings)) return;
+            companionFromSettings = fromSettings;
+        }
+
+        internal void CompanionAddonsClosed()
+        {
+            if (companionFromSettings && settings.IsOpen) settings.RestoreFocus();
+            else FocusContent();
+            ShowHints();
+        }
 
         public NagiShell(LiveState live, InputRouter input, HomeScreen home, LibraryScreen library, TopBar topBar, HintBar hints,
             SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion, GamePage page, RunningView runningView, SessionCard sessionCard, ProfilesScreen profiles,
@@ -427,6 +453,7 @@ namespace Nagi.Core
             settings.Attach(window);
             themes.Attach(window);
             wizardPreferences.Attach(window);
+            companionAddons?.Attach(window);
             quickMenu.Attach(window, playnite);
             page.Attach(window, playnite, addons, () => TopBar.Name(Current), CoverSection,
                 () => page.DisplayedGameId.HasValue && GameMediaInFront());
@@ -619,7 +646,9 @@ namespace Nagi.Core
 
         private void ShowHints()
         {
-            if (wizardPreferences.IsOpen) hints.Show(HintPlace.WizardPreferences, nextAction: wizardPreferences.HintAction);
+            if (companionAddons?.IsOpen == true)
+                hints.Show(companionFromSettings ? HintPlace.CompanionAddonsFromSettings : HintPlace.CompanionAddons, nextAction: companionAddons.HintAction);
+            else if (wizardPreferences.IsOpen) hints.Show(HintPlace.WizardPreferences, nextAction: wizardPreferences.HintAction);
             else if (signIn != null && signIn.IsOpen) hints.Show(signIn.HintPlace);
             else if (profiles.IsOpen) hints.Show(profiles.HintPlace);
             else if (themes.IsOpen) hints.ShowThemes(themes.HintPlace, themes.HintAction);
@@ -651,14 +680,15 @@ namespace Nagi.Core
 
         internal bool CanShowIdle => NagiInFront && window.WindowState != WindowState.Minimized && window.IsEnabled
             && !RunningViewOpen && live.IntroVisibility == Visibility.Collapsed && !profiles.IsOpen && !themes.IsOpen
-            && !sessionCard.IsOpen && !quickMenu.IsConfirming && (signIn?.IsOpen != true) && (chat?.IsOpen != true)
+            && companionAddons?.IsOpen != true && !sessionCard.IsOpen && !quickMenu.IsConfirming && (signIn?.IsOpen != true) && (chat?.IsOpen != true)
             && (Trailer?.IsOpen != true) && !page.MediaOpen && (store?.Search.IsOpen != true)
             && (store?.Page.MediaOpen != true) && gameImagePicker?.IsVisible != true && playnite?.GameMenuPending != true;
 
         // The chat covers the screens but sits under Nagi's menus: it takes buttons only while none of them is open.
         public bool ChatInFront => NagiInFront && MenusClosed;
 
-        private bool MenusClosed => signIn?.IsOpen != true && !profiles.IsOpen && !themes.IsOpen && !settings.IsOpen && !quickMenu.IsOpen;
+        private bool MenusClosed => signIn?.IsOpen != true && !profiles.IsOpen && !themes.IsOpen && !settings.IsOpen && !quickMenu.IsOpen
+            && companionAddons?.IsOpen != true;
 
         private bool PlayniteInFront() => window != null && (!window.IsActive || playnite != null && playnite.DetailsOpen && !page.IsOpen);
 
@@ -717,7 +747,8 @@ namespace Nagi.Core
 
         internal void FocusContent()
         {
-            if (wizardPreferences.IsOpen) wizardPreferences.Focus();
+            if (companionAddons?.IsOpen == true) companionAddons.Focus();
+            else if (wizardPreferences.IsOpen) wizardPreferences.Focus();
             else if (profiles.IsFirstSetupOpen || profiles.IsSignInOpen) profiles.Focus();
             else if (themes.IsFirstSetupOpen) themes.Focus();
             else if (runningView.IsOpen) runningView.Focus();
@@ -736,8 +767,8 @@ namespace Nagi.Core
             else FocusLibrary();
         }
 
-        public bool OwnsGuide(PadButton button) => button == PadButton.Guide && !profiles.IsFirstSetupOpen
-            && !profiles.IsSignInOpen && !themes.IsFirstSetupOpen && !wizardPreferences.IsOpen;
+        public bool OwnsGuide(PadButton button) => button == PadButton.Guide && !profiles.IsFirstSetupOpen && !profiles.IsSignInOpen && !themes.IsFirstSetupOpen && !wizardPreferences.IsOpen
+            && companionAddons?.IsOpen != true;
 
         private void BackToGame()
         {

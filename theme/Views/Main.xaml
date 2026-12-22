@@ -2352,6 +2352,78 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
+    <!-- Companion add-ons: Nagi Core sets the model and moves focus with IsFocused and DoneFocused. -->
+    <DataTemplate x:Key="NagiCompanionAddonsTemplate">
+        <Grid TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
+            <Border Background="{DynamicResource NagiBackgroundBrush}" Opacity="0.86" />
+            <Viewbox Margin="64,30,64,90" StretchDirection="DownOnly">
+                <Border Width="980" Padding="32,26" Background="{DynamicResource NagiScrimBrush}" BorderBrush="{DynamicResource NagiGlassBorderBrush}"
+                        BorderThickness="1" CornerRadius="{DynamicResource NagiCornerRadius}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Intro}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}"
+                                   TextWrapping="Wrap" Margin="0,8,0,20" />
+                        <ItemsControl ItemsSource="{Binding Addons}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource NagiSurfaceBrush}" CornerRadius="{DynamicResource NagiCornerRadiusInner}"
+                                            Padding="16,10" Margin="0,0,0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="42" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid Width="30" Height="30" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,3,0,0" IsHitTestVisible="False">
+                                                <Ellipse Fill="{DynamicResource NagiBackgroundBrush}" />
+                                                <Ellipse x:Name="NotReadyMark" Width="8" Height="8" Fill="{DynamicResource NagiMutedInkBrush}" />
+                                                <Path x:Name="ReadyMark" Data="M 5,12 L 10,17 L 19,7" Stroke="{DynamicResource NagiSuccessBrush}" StrokeThickness="2.5"
+                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="3" Visibility="Collapsed" />
+                                            </Grid>
+                                            <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                                                <WrapPanel>
+                                                    <TextBlock Text="{Binding Name}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" />
+                                                    <TextBlock Text="{Binding StatusLabel}" Style="{DynamicResource NagiLabelText}" Margin="10,0,0,0"
+                                                               VerticalAlignment="Center" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                                </WrapPanel>
+                                                <TextBlock Text="{Binding Purpose}" Style="{DynamicResource NagiLabelText}" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,2,0,0" />
+                                                <TextBlock x:Name="Instructions" Text="{Binding Instructions}" Style="{DynamicResource NagiLabelText}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0" />
+                                            </StackPanel>
+                                            <Button x:Name="InstallAddon" Grid.Column="2" VerticalAlignment="Center" Command="{Binding Install}"
+                                                    Content="{Binding DataContext.InstallLabel, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    AutomationProperties.HelpText="{Binding Name}" Tag="{Binding IsFocused}" Focusable="False"
+                                                    Style="{StaticResource NagiDialogButtonStyle}" />
+                                        </Grid>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsReady}" Value="True">
+                                            <Setter TargetName="ReadyMark" Property="Visibility" Value="Visible" />
+                                            <Setter TargetName="NotReadyMark" Property="Visibility" Value="Collapsed" />
+                                            <Setter TargetName="Instructions" Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding CanInstall}" Value="False">
+                                            <Setter TargetName="InstallAddon" Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding Restart}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}"
+                                   TextWrapping="Wrap" Margin="0,8,0,0" />
+                        <DockPanel Margin="0,18,0,0" LastChildFill="False">
+                            <Button Command="{Binding Done}" Content="{Binding DoneLabel}" Tag="{Binding DoneFocused}" Focusable="False"
+                                    DockPanel.Dock="Right" Style="{StaticResource NagiDialogButtonStyle}" />
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+            </Viewbox>
+            <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                          Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
+        </Grid>
+    </DataTemplate>
+
     <LinearGradientBrush x:Key="NagiMediaFooterShade" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#00000000" Offset="0" />
         <GradientStop Color="#F0000000" Offset="1" />
@@ -5843,6 +5915,10 @@
                                         Visibility="{Binding Tag.WizardPreferencesVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiWizardPreferencesTemplate}" />
 
+                        <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiCompanionAddonsHost" Panel.ZIndex="65" Focusable="True" IsTabStop="False"
+                                        Visibility="{Binding Tag.CompanionAddonsVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
+                                        ContentTemplate="{DynamicResource NagiCompanionAddonsTemplate}" />
+
                         <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiSignInHost" Focusable="False" IsTabStop="False"
                                         Visibility="{Binding Tag.SignInVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiSignInTemplate}" />
@@ -5951,7 +6027,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <!-- Recovery is the fallback when Core or a required add-on is unavailable. -->
+                        <!-- Recovery is the fallback when Nagi Core is unavailable. -->
                         <Grid x:Name="NagiCoreSetup" Panel.ZIndex="110" Visibility="{DynamicResource NagiCoreNoticeVisibility}"
                               Tag="{DynamicResource NagiCheckingAddons}"
                               Background="{DynamicResource NagiBackgroundBrush}"
@@ -5993,77 +6069,6 @@
                                                       BorderBrush="{DynamicResource NagiGlassBorderBrush}"
                                                       Content="{DynamicResource LOCBackToDesktopMode}" Command="{Binding SwitchToDesktopCommand}" />
                                         </WrapPanel>
-                                    </StackPanel>
-
-                                    <StackPanel x:Name="NagiRequiredAddonSetup" Tag="{DynamicResource NagiRequiredAddonChecks}">
-                                        <StackPanel.Style>
-                                            <Style TargetType="StackPanel">
-                                                <Style.Triggers>
-                                                    <Trigger Property="Tag" Value="{x:Null}">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </Trigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </StackPanel.Style>
-                                        <TextBlock Text="{DynamicResource NagiSayRequiredAddonsTitle}" Style="{DynamicResource NagiHeadingText}"
-                                                   Margin="0,12,0,12" TextWrapping="Wrap" />
-                                        <ScrollViewer MaxHeight="430" Focusable="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                            <ItemsControl Focusable="False" ItemsSource="{Binding Tag, ElementName=NagiRequiredAddonSetup}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Border Background="{DynamicResource NagiSurfaceBrush}" BorderBrush="{DynamicResource NagiGlassBorderBrush}"
-                                                                BorderThickness="1" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="14,10" Margin="0,0,6,8">
-                                                            <Grid>
-                                                                <Grid.ColumnDefinitions>
-                                                                    <ColumnDefinition Width="42" />
-                                                                    <ColumnDefinition Width="*" />
-                                                                    <ColumnDefinition Width="Auto" />
-                                                                </Grid.ColumnDefinitions>
-                                                                <Grid Width="30" Height="30" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                                                      Margin="0,3,0,0" IsHitTestVisible="False">
-                                                                    <Ellipse Fill="{DynamicResource NagiBackgroundBrush}" />
-                                                                    <Path x:Name="NotReadyMark" Data="M 6,6 L 18,18 M 18,6 L 6,18" Stroke="#FFF87680" StrokeThickness="2.5"
-                                                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="3" />
-                                                                    <Path x:Name="ReadyMark" Data="M 5,12 L 10,17 L 19,7" Stroke="{DynamicResource NagiSuccessBrush}" StrokeThickness="2.5"
-                                                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="3" Visibility="Collapsed" />
-                                                                </Grid>
-                                                                <StackPanel Grid.Column="1" Margin="0,0,12,0">
-                                                                    <WrapPanel>
-                                                                        <TextBlock Text="{Binding Name}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" />
-                                                                        <TextBlock Text="{Binding StatusLabel}" Style="{DynamicResource NagiLabelText}" Margin="10,0,0,0"
-                                                                                   VerticalAlignment="Center" Foreground="{DynamicResource NagiMutedInkBrush}" />
-                                                                    </WrapPanel>
-                                                                    <TextBlock Text="{Binding Purpose}" Style="{DynamicResource NagiLabelText}" TextWrapping="Wrap"
-                                                                               Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,2,0,0" />
-                                                                    <TextBlock x:Name="Instructions" Text="{Binding Instructions}" Style="{DynamicResource NagiLabelText}"
-                                                                               TextWrapping="Wrap" Margin="0,5,0,0" />
-                                                                </StackPanel>
-                                                                <ButtonEx x:Name="InstallAddon" Grid.Column="2" Style="{DynamicResource NagiNativeButton}"
-                                                                          BorderBrush="{DynamicResource NagiGlassBorderBrush}" VerticalAlignment="Center"
-                                                                          Content="{DynamicResource NagiSayInstallAddon}" AutomationProperties.HelpText="{Binding Name}"
-                                                                          Command="{x:Static commands:GlobalCommands.NavigateUrlCommand}" CommandParameter="{Binding InstallUri}" />
-                                                            </Grid>
-                                                        </Border>
-                                                        <DataTemplate.Triggers>
-                                                            <DataTrigger Binding="{Binding IsReady}" Value="True">
-                                                                <Setter TargetName="ReadyMark" Property="Visibility" Value="Visible" />
-                                                                <Setter TargetName="NotReadyMark" Property="Visibility" Value="Collapsed" />
-                                                                <Setter TargetName="Instructions" Property="Visibility" Value="Collapsed" />
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding InstallUri}" Value="{x:Null}">
-                                                                <Setter TargetName="InstallAddon" Property="Visibility" Value="Collapsed" />
-                                                            </DataTrigger>
-                                                        </DataTemplate.Triggers>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </ScrollViewer>
-                                        <TextBlock Text="{DynamicResource NagiSayRequiredAddonsRestart}" Style="{DynamicResource NagiBodyText}"
-                                                   Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,16,0,0" TextWrapping="Wrap" />
-                                        <ButtonEx Style="{DynamicResource NagiNativeButton}"
-                                                  BorderBrush="{DynamicResource NagiGlassBorderBrush}" HorizontalAlignment="Left" Margin="0,20,0,0"
-                                                  Content="{DynamicResource LOCBackToDesktopMode}" Command="{Binding SwitchToDesktopCommand}"
-                                                  focus:FocusBahaviors.OnVisibilityFocus="True" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -6114,10 +6119,6 @@
                             <Setter TargetName="PART_ElemGameDetails" Property="IsEnabled" Value="False" />
                             <Setter TargetName="PART_ElemGameStatus" Property="IsEnabled" Value="False" />
                         </DataTrigger>
-                        <Trigger SourceName="NagiRequiredAddonSetup" Property="Visibility" Value="Visible">
-                            <Setter TargetName="NagiCoreSetupContent" Property="Visibility" Value="Collapsed" />
-                            <Setter TargetName="NagiSetupCard" Property="MaxWidth" Value="920" />
-                        </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition SourceName="NagiCoreSetup" Property="Visibility" Value="Visible" />

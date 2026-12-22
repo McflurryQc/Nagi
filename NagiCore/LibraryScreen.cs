@@ -284,7 +284,7 @@ namespace Nagi.Core
             {
                 ShapeGrid();
                 ApplyFilter(currentChip);
-                Sort(settings().DefaultSort);
+                Sort(LibrarySorts.Opening(settings().DefaultSort, addons?.Hltb != null));
             }), DispatcherPriority.Loaded);
             return true;
         }
