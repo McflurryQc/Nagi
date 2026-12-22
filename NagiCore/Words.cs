@@ -36,8 +36,14 @@ namespace Nagi.Core
         public static string Say(string key)
         {
             if (!IsKey(key)) return key;
-            var value = lookup?.Invoke(key);
-            return string.IsNullOrWhiteSpace(value) || value == key ? English(key) : value;
+            string value;
+            try { value = lookup?.Invoke(key); }
+            catch (Exception error) when (error is InvalidOperationException || error is ArgumentException)
+            {
+                return English(key);
+            }
+
+            return string.IsNullOrWhiteSpace(value) || value == key || value == "<!" + key + "!>" ? English(key) : value;
         }
 
         public static string Say(string key, params object[] args) => string.Format(Culture, Say(key), args);

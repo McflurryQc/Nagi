@@ -98,7 +98,10 @@ namespace Nagi.Core
         private void Receive(object sender, CoreWebView2WebMessageReceivedEventArgs args)
         {
             if (disposed || args.Source != PlayerPage) return;
-            var message = args.TryGetWebMessageAsString();
+            string message;
+            try { message = args.TryGetWebMessageAsString(); }
+            catch (ArgumentException) { return; }
+            if (message == null) return;
             if (message == "opened") Opened?.Invoke();
             else if (message == "ended") Ended?.Invoke();
             else if (message == "audio")

@@ -15,7 +15,16 @@ Requires Windows and Playnite 10 or later.
 1. Open [GitHub Releases](https://github.com/McflurryQc/Nagi/releases) and download **Nagi** (`.pthm`) and **Nagi Core** (`.pext`) from the latest release’s **Assets**.
 2. Drag both files into Playnite in Desktop Mode, confirm the installs, and restart.
 3. Switch to Fullscreen Mode, select **Nagi** under **Settings → Visuals → Theme**, then restart when prompted.
-4. Follow Nagi’s first-run setup. Only Nagi Core is required. At the end, Nagi recommends **Extra Metadata Loader** (logos and trailers), **HowLongToBeat** (completion times), **GameActivity** (play sessions), and **Playnite Achievements** (achievements), and offers to install any that are missing. Screens hide what an add-on would show until it’s installed. You can check them again under **Nagi settings → About → Companion add-ons**.
+4. Follow Nagi’s first-run setup. Nagi Core is the only required add-on.
+
+**Recommended add-ons**
+
+- **Extra Metadata Loader** adds game logos and lets you download YouTube trailers in fullscreen once you configure yt-dlp.
+- **HowLongToBeat** adds completion time estimates.
+- **GameActivity** adds play sessions to Activity and Timeline.
+- **Playnite Achievements** adds achievements to game pages and the Achievements section.
+
+Nagi recommends these add-ons after setup. You can also find them under **Nagi settings → About → Companion add-ons**. Steam trailer streaming uses the Microsoft Edge WebView2 Runtime.
 
 ## Features
 

@@ -601,38 +601,50 @@ namespace Nagi.Core
         {
             var app = Application.Current;
             if (!active || app == null) return;
-            metadataProgress = new MetadataProgress();
-            metadataProgress.Attach(PlayniteApi, app.Dispatcher);
             app.Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (hoverMusic == null) hoverMusic = HoverMusic.Connect(PlayniteApi, app.Dispatcher);
-                musicStartupComplete = true;
-                var checkTime = System.Diagnostics.Stopwatch.StartNew();
-                companionChecks = CompanionAddons.Check(PlayniteApi.Addons);
-                NagiLog.Info($"Startup: checked companion add-ons in {checkTime.ElapsedMilliseconds} ms: "
-                    + string.Join(", ", companionChecks.Select(addon => $"{addon.Name} {(addon.IsReady ? "ready" : addon.StatusLabel)}")));
-
-                Start(PlayniteApi);
-                glass.AdoptExisting();
-                motion.AdoptExisting();
-                motion.UseDisplay(Application.Current.MainWindow);
-                hints.ClaimPlaynitePrompts();
-                profiles.Attach(Settings, app.Resources, app.Dispatcher, steam, (LiveState)app.Resources["NagiLive"]);
-                appearance.Wallpaper.RefreshDisplay(Settings.Current);
-                sounds.Preload();
-                sounds.Apply(Settings.Current);
-                shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi, trophies));
-                hoverMusic?.Apply(Settings.Current);
-                hoverMusic?.Attach(app.MainWindow, Input, shell.MusicTargetAt);
-                if (profilesScreen.OpenFirstSetup())
+                try { StartFullscreen(app); }
+                catch (Exception error)
                 {
+                    NagiLog.Error("Fullscreen startup failed", error);
+                    ResourceWriter.Set(app.Resources, "NagiStartupFailed", true);
+                    ResourceWriter.Set(app.Resources, "NagiCoreNoticeVisibility", Visibility.Visible);
                     ResourceWriter.Set(app.Resources, "NagiCheckingAddons", false);
-                    profilesScreen.Closed += FinishFirstProfileStartup;
-                    return;
                 }
-
-                ContinueFirstSetup(fromCheck: true);
             }), DispatcherPriority.Loaded);
+        }
+
+        private void StartFullscreen(Application app)
+        {
+            metadataProgress = new MetadataProgress();
+            metadataProgress.Attach(PlayniteApi, app.Dispatcher);
+            if (hoverMusic == null) hoverMusic = HoverMusic.Connect(PlayniteApi, app.Dispatcher);
+            musicStartupComplete = true;
+            var checkTime = System.Diagnostics.Stopwatch.StartNew();
+            companionChecks = CompanionAddons.Check(PlayniteApi.Addons);
+            NagiLog.Info($"Startup: checked companion add-ons in {checkTime.ElapsedMilliseconds} ms: "
+                + string.Join(", ", companionChecks.Select(addon => $"{addon.Name} {(addon.IsReady ? "ready" : addon.StatusLabel)}")));
+
+            Start(PlayniteApi);
+            glass.AdoptExisting();
+            motion.AdoptExisting();
+            motion.UseDisplay(Application.Current.MainWindow);
+            hints.ClaimPlaynitePrompts();
+            profiles.Attach(Settings, app.Resources, app.Dispatcher, steam, (LiveState)app.Resources["NagiLive"]);
+            appearance.Wallpaper.RefreshDisplay(Settings.Current);
+            sounds.Preload();
+            sounds.Apply(Settings.Current);
+            shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi, trophies));
+            hoverMusic?.Apply(Settings.Current);
+            hoverMusic?.Attach(app.MainWindow, Input, shell.MusicTargetAt);
+            if (profilesScreen.OpenFirstSetup())
+            {
+                ResourceWriter.Set(app.Resources, "NagiCheckingAddons", false);
+                profilesScreen.Closed += FinishFirstProfileStartup;
+                return;
+            }
+
+            ContinueFirstSetup(fromCheck: true);
         }
 
         private void FinishFirstProfileStartup()
