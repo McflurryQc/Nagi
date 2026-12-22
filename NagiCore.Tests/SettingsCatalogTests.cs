@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Nagi.Core;
 using Xunit;
@@ -401,11 +402,12 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void AboutEndsWithTheUpdateSwitchOnThenCheckForUpdates()
+        public void AboutHasTheUpdateSwitchOnThenCheckForUpdatesThenCompanionAddons()
         {
             var status = "";
             var about = SettingsCatalog.Build(new Palette[0], "0.1.0", updateStatus: () => status).Single(g => g.About != null);
-            Assert.Equal(new[] { "Repository", "Check for updates automatically", "Check for updates" }, about.Rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Repository", "Check for updates automatically", "Check for updates", "Companion add-ons" },
+                about.Rows.Select(r => r.Label));
 
             var settings = new NagiSettings();
             var automatic = about.Rows[1];
@@ -426,6 +428,61 @@ namespace Nagi.Core.Tests
             check.Refresh(settings);
             Assert.Equal("Up to date", check.ValueText);
             Assert.False(check.IsChanged);
+        }
+
+        [Fact]
+        public void CompanionAddonsShowsHowManyAreReady()
+        {
+            var checks = CompanionAddons.Check(new string[0], new string[0], new[] { HltbReader.AddonId, PlaySessions.AddonId });
+            var row = SettingsCatalog.Build(new Palette[0], companionStatus: () => CompanionAddons.Summary(checks))
+                .SelectMany(g => g.Rows).Single(r => r.Label == "Companion add-ons");
+            row.Refresh(new NagiSettings());
+
+            Assert.True(row.IsAction);
+            Assert.Equal("2 of 4 ready", row.ValueText);
+            Assert.False(row.IsChanged);
+        }
+
+        [Fact]
+        public void RowsForMissingAddonsAreGreyedOutAndSayWhatTheyNeed()
+        {
+            var groups = SettingsCatalog.Build(new Palette[0]);
+            SettingsCatalog.FollowAddons(groups, CompanionAddons.Check(new string[0], new string[0], new Guid[0]));
+            var rows = groups.SelectMany(g => g.Rows).ToList();
+            var settings = new NagiSettings { DefaultSort = LibrarySort.HowLongToBeat };
+            foreach (var row in rows) row.Refresh(settings);
+
+            var greyed = new[] { "HowLongToBeat times", "Show Achievements", "Show Activity" }.Select(label => rows.Single(r => r.Label == label)).ToList();
+            Assert.All(greyed, row => Assert.False(row.IsEnabled));
+            Assert.Equal(new[]
+            {
+                "Install and enable HowLongToBeat to show completion times.",
+                "Install and enable Playnite Achievements to show Achievements.",
+                "Install and enable GameActivity to show Activity."
+            }, greyed.Select(row => row.Description));
+            Assert.All(greyed, row => Assert.Equal(row.Value, row.Stepped(1)));
+            var activity = greyed[2];
+            activity.Write(settings, false);
+            Assert.True(settings.ShowActivitySection);
+
+            var sort = rows.Single(r => r.Label == "Default sort");
+            Assert.True(sort.IsEnabled);
+            Assert.Equal(new[] { "Last played", "Name A–Z", "Name Z–A", "Recently added", "Most played" }, sort.Options.Select(o => o.Label));
+            Assert.Equal("Last played", sort.ValueText);
+        }
+
+        [Fact]
+        public void RowsWithTheirAddonsStayAsTheyAre()
+        {
+            var groups = SettingsCatalog.Build(new Palette[0]);
+            SettingsCatalog.FollowAddons(groups, CompanionAddons.Check(new string[0], new string[0],
+                new[] { HltbReader.AddonId, PlaySessions.AddonId, CompanionAddons.PlayniteAchievementsId }));
+            var rows = groups.SelectMany(g => g.Rows).ToList();
+            foreach (var row in rows) row.Refresh(new NagiSettings());
+
+            Assert.All(new[] { "HowLongToBeat times", "Show Achievements", "Show Activity" },
+                label => Assert.True(rows.Single(r => r.Label == label).IsEnabled));
+            Assert.Contains(rows.Single(r => r.Label == "Default sort").Options, o => Equals(o.Value, LibrarySort.HowLongToBeat));
         }
 
         [Fact]

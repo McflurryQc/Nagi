@@ -90,14 +90,14 @@ namespace Nagi.Core
 
         public SettingsScreen(LiveState live, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version,
             Func<NagiSettings, KeySource> keys = null, Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null,
-            StreamDevices streams = null, Action<TimeSpan> follow = null, Func<string> updateStatus = null)
+            StreamDevices streams = null, Action<TimeSpan> follow = null, Func<string> updateStatus = null, Func<string> companionStatus = null)
         {
             this.live = live;
             this.store = store;
             this.motion = motion;
             this.follow = follow;
             source = store;
-            var groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused, () => store.Current, updateStatus);
+            var groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused, () => store.Current, updateStatus, companionStatus);
             if (streams != null)
             {
                 streaming = new StreamingSettings(streams, OpenDevice);
@@ -144,6 +144,8 @@ namespace Nagi.Core
 
         public StreamingSettings Streaming => streaming;
 
+        internal void FollowAddons(IReadOnlyCollection<CompanionAddonCheck> checks) => SettingsCatalog.FollowAddons(nagi.Groups, checks);
+
         public SettingRow Row(string label) => nagi.Groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.LabelKey == label);
 
         internal void UseSoundPacks(SoundBoard soundBoard, Action openBrowser)
@@ -152,7 +154,7 @@ namespace Nagi.Core
             Row("NagiCoreTextBrowseSoundPacks").Open = openBrowser;
         }
 
-        internal void RestoreSoundBrowserFocus()
+        internal void RestoreFocus()
         {
             if (IsOpen) ShowFocus(animateCategory: false);
         }

@@ -57,9 +57,6 @@
     <sys:String x:Key="NagiSayCoreSetupEnable">In Playnite Desktop, press F9 to open Add-ons. Under Installed → Generic, select Nagi Core, tick Enabled, and choose Save.</sys:String>
     <sys:String x:Key="NagiSayCoreSetupRestart">Restart Playnite, then press F11 in Desktop mode to return to Fullscreen.</sys:String>
     <sys:String x:Key="NagiSayCoreSetupDownload">Open Nagi Releases</sys:String>
-    <sys:String x:Key="NagiSayRequiredAddonsTitle">Set up required add-ons</sys:String>
-    <sys:String x:Key="NagiSayInstallAddon">Install add-on</sys:String>
-    <sys:String x:Key="NagiSayRequiredAddonsRestart">Restart Playnite after making these changes, then return to Fullscreen. Nagi will check the add-ons again.</sys:String>
     <sys:String x:Key="NagiSayFirstProfileNameHelp">Keep the suggested name or choose the name you want to see in Nagi.</sys:String>
     <sys:String x:Key="NagiSayWizardPaletteHelp">Choose a theme to preview its colors, then confirm it to see matching wallpapers.</sys:String>
     <sys:String x:Key="NagiSayWizardWallpaperHelp">Choose a wallpaper or keep the plain backdrop. Go back to choose a different theme.</sys:String>
