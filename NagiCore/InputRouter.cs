@@ -36,6 +36,7 @@ namespace Nagi.Core
         private readonly List<Listener> listeners = new List<Listener>();
         private readonly HashSet<string> logged = new HashSet<string>();
         private readonly DispatcherTimer timer;
+        private readonly Dispatcher dispatcher;
         private readonly Stopwatch clock = Stopwatch.StartNew();
         private readonly XInputWatch pads;
         private readonly object controllerManager;
@@ -56,6 +57,7 @@ namespace Nagi.Core
 
         public InputRouter(Dispatcher dispatcher)
         {
+            this.dispatcher = dispatcher;
             tracker = new ButtonTracker(Deliver, () => CanHoldView?.Invoke() == true, () => CanHoldLibraryFilters?.Invoke() == true);
             tracker.HoldProgressChanged += (button, progress) => HoldProgressChanged?.Invoke(button, progress);
             timer = new DispatcherTimer(DispatcherPriority.Input, dispatcher) { Interval = TimeSpan.FromMilliseconds(10) };
@@ -84,8 +86,14 @@ namespace Nagi.Core
 
         private void ObservePlayniteController(object sender, OnControllerButtonStateChangedArgs args)
         {
-            if (args.State != ControllerInputState.Pressed || args.Button == ControllerInput.None ||
-                Keyboard.PrimaryDevice.ActiveSource == null) return;
+            if (args.State != ControllerInputState.Pressed || args.Button == ControllerInput.None) return;
+            if (!dispatcher.CheckAccess())
+            {
+                dispatcher.BeginInvoke(new Action(() => ObservePlayniteController(sender, args)));
+                return;
+            }
+
+            if (Keyboard.PrimaryDevice.ActiveSource == null) return;
             var controller = args.Controller;
             PromptInput?.Invoke(InputPrompts.ControllerStyle(controller?.Name, controller?.Path));
         }
