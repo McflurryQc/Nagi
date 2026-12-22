@@ -239,6 +239,11 @@ namespace Nagi.Core
             set => Set(ref clockText, value);
         }
 
+        private Visibility discordCallVisibility = Visibility.Collapsed;
+        private Visibility steamCountVisibility = Visibility.Collapsed;
+        public Visibility DiscordCallVisibility { get => discordCallVisibility; internal set => Set(ref discordCallVisibility, value); }
+        public Visibility SteamCountVisibility { get => steamCountVisibility; internal set => Set(ref steamCountVisibility, value); }
+
         public Visibility FriendsPillVisibility
         {
             get => friendsPillVisibility;

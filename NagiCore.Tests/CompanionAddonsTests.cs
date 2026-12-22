@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
 using Xunit;
 
 namespace Nagi.Core.Tests
@@ -36,7 +38,7 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void ChecklistListsAllFourInOrderWithMissingDisabledAndReadyTogether()
+        public void ChecklistListsCompanionsInOrderWithMissingDisabledAndReadyTogether()
         {
             var checks = CompanionAddons.Check(
                 new[] { "ExtraMetadataLoader_705fdbca-e1fc-4004-b839-1d040b8b4429", "playnite-gameactivity-plugin" },
@@ -67,19 +69,55 @@ namespace Nagi.Core.Tests
                     Assert.Equal("Playnite Achievements", achievements.Name);
                     Assert.False(achievements.IsReady);
                     Assert.Equal("playnite://playnite/installaddon/PlayniteAchievements", achievements.InstallUri);
+                },
+                discord =>
+                {
+                    Assert.Equal("DiscordBridge", discord.Name);
+                    Assert.False(discord.IsReady);
+                    Assert.Equal("playnite://playnite/installaddon/DiscordBridge", discord.InstallUri);
                 });
             Assert.Equal(1, CompanionAddons.ReadyCount(checks));
         }
 
         [Fact]
-        public void AllFourCanBeReady()
+        public void AllFiveCanBeReady()
         {
             var checks = CompanionAddons.Check(Array.Empty<string>(), Array.Empty<string>(),
-                new[] { MetadataId, HltbReader.AddonId, PlaySessions.AddonId, CompanionAddons.PlayniteAchievementsId });
+                new[] { MetadataId, HltbReader.AddonId, PlaySessions.AddonId, CompanionAddons.PlayniteAchievementsId,
+                    Guid.Parse("7f3c2a1e-5b7d-4c0e-9a2f-1d2e3f4a5b6c") });
 
             Assert.All(checks, row => Assert.True(row.IsReady));
-            Assert.Equal(4, CompanionAddons.ReadyCount(checks));
+            Assert.Equal(5, CompanionAddons.ReadyCount(checks));
             Assert.True(CompanionAddons.IsReady(checks, CompanionAddons.HowLongToBeat));
+        }
+
+        [Theory]
+        [InlineData(false, "NagiCoreTextContinue")]
+        [InlineData(true, "NagiCoreTextClose")]
+        public void SetupAndAboutOfferDiscordWhenTheOtherCompanionsAreReady(bool fromSettings, string doneKey)
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var checks = CompanionAddons.Check(Array.Empty<string>(), Array.Empty<string>(),
+                    new[] { MetadataId, HltbReader.AddonId, PlaySessions.AddonId, CompanionAddons.PlayniteAchievementsId });
+                var host = new Window { Name = CompanionAddonsCard.HostName };
+                var card = new CompanionAddonsCard(new LiveState(), checks);
+                card.Attach(host);
+                Assert.False(card.AllReady);
+                Assert.True(card.Open(fromSettings));
+                var model = Assert.IsType<CompanionAddonsModel>(host.Content);
+                Assert.True(model.DoneFocused);
+                Assert.Equal(Words.Say(doneKey), model.DoneLabel);
+                var discord = Assert.Single(model.Addons, row => row.CanInstall);
+                Assert.Equal("DiscordBridge", discord.Name);
+                Assert.NotNull(discord.Install);
+                card.Handle(new NagiInput(PadButton.Up, NagiAction.MoveUp, InputKind.Press, InputSource.Controller));
+                Assert.True(discord.IsFocused);
+                card.Handle(new NagiInput(PadButton.B, NagiAction.Back, InputKind.Press, InputSource.Controller));
+                Assert.False(card.IsOpen);
+                host.Close();
+                return Task.CompletedTask;
+            });
         }
 
         [Theory]
@@ -100,7 +138,7 @@ namespace Nagi.Core.Tests
                 new[] { MetadataId });
 
             Assert.False(CompanionAddons.IsReady(checks, CompanionAddons.HowLongToBeat));
-            Assert.Equal(3, checks.Count(row => !row.IsReady));
+            Assert.Equal(4, checks.Count(row => !row.IsReady));
         }
     }
 }

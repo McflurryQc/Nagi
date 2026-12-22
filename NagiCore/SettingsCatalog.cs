@@ -518,6 +518,9 @@ namespace Nagi.Core
             var fadeInterface = SettingRow.Switch("NagiCoreTextFadeTheInterface", "NagiCoreTextFadeTheInterfaceDescription",
                 s => s.TrailerPreviewFade, (s, v) => s.TrailerPreviewFade = v, enabledWhen: TrailerFadeApplies).AsChild();
             fadeInterface.Explain = s => TrailerFadeApplies(s) ? null : "NagiCoreTextFadeTheInterfaceNeeds";
+            var discordMessages = SettingRow.Switch("NagiCoreTextDiscordMessagePopUps", "NagiCoreTextDiscordMessagePopUpsDescription",
+                s => s.DiscordMessagePopUps, (s, v) => s.DiscordMessagePopUps = v, enabledWhen: s => s.ShowDiscord);
+            discordMessages.Explain = s => s.ShowDiscord ? null : "NagiCoreTextDiscordMessagePopUpsNeeds";
             return new List<SettingsGroup>
             {
                 new SettingsGroup("NagiCoreTextLook",
@@ -611,7 +614,8 @@ namespace Nagi.Core
                         SettingRow.Switch("NagiCoreTextFriendStartsAGame", "NagiCoreTextFriendStartsAGameDescription", s => s.FriendGamePopUps,
                             (s, v) => s.FriendGamePopUps = v),
                         SettingRow.Switch("NagiCoreTextFriendSendsAMessage", "NagiCoreTextFriendSendsAMessageDescription",
-                            s => s.FriendMessagePopUps, (s, v) => s.FriendMessagePopUps = v))),
+                            s => s.FriendMessagePopUps, (s, v) => s.FriendMessagePopUps = v),
+                        discordMessages)),
                 new SettingsGroup("NagiCoreTextStore",
                     SettingRow.Choice("NagiCoreTextCurrency", "NagiCoreTextCurrencyDescription",
                         s => StoreCurrencies.For(s.StoreCountry, StoreCurrencies.WindowsRegion()).Country, (s, v) => s.StoreCountry = (string)v == RegionCountry() ? "" : (string)v, CurrencyOptions),
@@ -620,6 +624,8 @@ namespace Nagi.Core
                 new SettingsGroup("NagiCoreTextAccounts",
                     SettingRow.Entry("NagiCoreTextSteamAccount", "NagiCoreTextSteamAccountDescription",
                         s => steamAccount?.Invoke() ?? "NagiCoreTextNotSignedIn", s => false, s => { }),
+                    SettingRow.Switch("NagiCoreTextDiscordSetting", "NagiCoreTextDiscordDescription",
+                        s => s.ShowDiscord, (s, v) => s.ShowDiscord = v),
                     SettingRow.Entry("NagiCoreTextSteamGridDBKey", "NagiCoreTextSteamGridDBKeyDescription",
                         s => KeyStatus(keySource(s)), s => SquareKeys.OwnKey(s) != null, s => s.SteamGridDbKey = ""),
                     SettingRow.Entry("NagiCoreTextGGDealsKey", "NagiCoreTextGGDealsKeyDescription",

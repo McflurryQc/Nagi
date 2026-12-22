@@ -113,6 +113,85 @@ namespace Nagi.Core.Tests
             };
         }
 
+        [Fact]
+        public void DiscordVoiceUpdatesKeepFocusAndRemovalFallsThroughToTheNextRow()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var host = new ContentControl
+                {
+                    Name = QuickMenu.HostName,
+                    Template = (ControlTemplate)XamlReader.Parse(
+                        "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='ContentControl'>" +
+                        "<Grid Name='" + QuickMenu.GridName + "'><Border Name='" + QuickMenu.PanelName + "'/></Grid></ControlTemplate>")
+                };
+                var window = new Window { Content = host, ShowInTaskbar = false, ShowActivated = false, Left = -10000, Top = -10000 };
+                var motion = new MotionPublisher(window.Resources);
+                motion.Apply(new NagiSettings());
+                var games = new MethodStub<IItemCollection<Game>>("GetEnumerator", () => Enumerable.Empty<Game>().GetEnumerator()).Object;
+                var database = new MethodStub<IGameDatabaseAPI>("get_Games", () => games).Object;
+                var api = new MethodStub<IPlayniteAPI>("get_Database", () => database).Object;
+                var menu = new QuickMenu(api, new LiveState(), motion, new RunningGames(), null, () => true);
+                var fake = new DiscordTests.FakeBridge();
+                var discord = new DiscordScreen(new DiscordAccess(true, false, fake), null, (q, a) => false);
+                menu.UseDiscord(discord);
+                discord.Configure("first", true);
+                void Press(PadButton button) => menu.Handle(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Press, InputSource.Controller));
+                try
+                {
+                    window.Show();
+                    window.UpdateLayout();
+                    Assert.True(menu.Attach(window, null));
+                    Press(PadButton.Start);
+                    var model = (QuickMenuModel)host.Content;
+                    Assert.False(model.HasVoice);
+                    fake.InVoice = true;
+                    fake.Signal("InVoice");
+                    await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    Assert.True(model.HasVoice);
+                    Assert.True(model.Tiles[0].IsFocused);
+                    for (var i = 0; i < 6 && !model.VoiceItems[0].IsFocused; i++) Press(PadButton.Up);
+                    Assert.True(model.VoiceItems[0].IsFocused);
+                    Press(PadButton.A);
+                    Assert.Equal("voice.mute:on", fake.Commands.Last());
+                    fake.Muted = true;
+                    fake.Signal("Muted");
+                    await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    Assert.True(model.VoiceItems[0].IsFocused);
+                    Assert.Equal("Unmute", model.VoiceItems[0].Label);
+                    Press(PadButton.Right);
+                    Press(PadButton.Right);
+                    Press(PadButton.A);
+                    Assert.DoesNotContain("voice.leave", fake.Commands);
+                    Assert.True(model.VoiceItems[2].IsFocused);
+                    fake.InVoice = false;
+                    fake.Signal("InVoice");
+                    await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    Assert.False(model.HasVoice);
+                    Assert.True(model.Sound.Available ? model.VolumeItem.IsFocused : model.TopTiles[0].IsFocused);
+                    Press(PadButton.B);
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        [Fact]
+        public void DiscordFollowsRunningGameEvenWithoutAnAudioOutput()
+        {
+            var panel = Panel();
+            panel.RunningName = "Game";
+            panel.VoiceItems = new[] { Item(QuickAction.DiscordMute), Item(QuickAction.DiscordDeafen), Item(QuickAction.DiscordLeave) };
+            var rows = panel.Rows(true);
+            var start = QuickGrid.Start(rows, null, true);
+            var row = start.Item1;
+            var column = start.Item2;
+            Assert.Equal(QuickAction.ReturnToGame, rows[row][column].Action);
+            QuickGrid.Step(rows.Select(r => r.Count).ToList(), ref row, ref column, 1, 0);
+            Assert.Equal(QuickAction.DiscordMute, rows[row][column].Action);
+            Assert.Equal(panel.VoiceItems, rows[row]);
+            Assert.DoesNotContain(panel.Rows(false).SelectMany(r => r), item => item.Action == QuickAction.DiscordMute);
+        }
+
         [Theory]
         [InlineData(true, QuickAction.ReturnToGame)]
         [InlineData(false, QuickAction.NagiSettings)]

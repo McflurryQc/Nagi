@@ -62,6 +62,7 @@ SOFTWARE.
 - `NagiIcon*` in `theme/Media.xaml` · [Lucide](https://lucide.dev), ISC License, including icons
   derived from Feather, MIT License. Both notices follow.
 - `NagiPlatform*` in `theme/Media.xaml` · [Simple Icons](https://simpleicons.org), CC0 1.0, including
+  the [Discord icon](https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/discord.svg) and
   the [Nintendo Switch icon from v13.21.0](https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/nintendoswitch.svg).
   Brand logos are trademarks of their respective owners.
 
