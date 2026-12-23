@@ -39,6 +39,20 @@ namespace Nagi.Core
             }
         }
 
+        internal static string CoverKey(string path, int width)
+        {
+            if (string.IsNullOrEmpty(path) || path.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return null;
+            try
+            {
+                var file = new FileInfo(path);
+                return file.Exists ? path + "|" + file.LastWriteTimeUtc.Ticks + "|" + width : null;
+            }
+            catch (ArgumentException) { return null; }
+            catch (IOException) { return null; }
+            catch (NotSupportedException) { return null; }
+            catch (UnauthorizedAccessException) { return null; }
+        }
+
         public static bool IsLocalFile(string path) =>
             !string.IsNullOrEmpty(path) && !path.StartsWith("http", StringComparison.OrdinalIgnoreCase) && File.Exists(path);
 

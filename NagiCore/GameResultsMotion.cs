@@ -1,89 +1,95 @@
 using System;
 using System.Linq;
 using System.Windows;
-using System.Windows.Media.Animation;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace Nagi.Core
 {
     internal sealed class GameResultsMotion
     {
-        internal const double SwapOpacity = 0.12;
-        private static readonly SineEase FadeEase = new SineEase { EasingMode = EasingMode.EaseInOut };
+        internal const double StartOpacity = 0.58;
+        private const double Travel = 12;
+        private const string PlaceholderOpacity = "NagiCoverPlaceholderOpacity";
         private readonly MotionPublisher motion;
+        private readonly DispatcherTimer grace;
+        private FrameworkElement covers;
         private Action pending;
-        private bool switching;
 
-        static GameResultsMotion() => FadeEase.Freeze();
-
-        public GameResultsMotion(MotionPublisher motion) => this.motion = motion;
-
-        public void Switch(Action change, params FrameworkElement[] results)
+        public GameResultsMotion(MotionPublisher motion)
         {
-            pending = change;
-            if (switching) return;
-            var surfaces = results.Where(result => result != null).ToArray();
-            if (!surfaces.Any(result => result.IsVisible))
+            this.motion = motion;
+            grace = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) };
+            grace.Tick += (s, e) =>
+            {
+                grace.Stop();
+                covers.Resources.Remove(PlaceholderOpacity);
+                covers = null;
+            };
+        }
+
+        public void Switch(int direction, Action change, params FrameworkElement[] results)
+        {
+            var visible = results.FirstOrDefault(result => result?.IsVisible == true);
+            if (visible == null)
             {
                 pending = null;
                 change();
                 return;
             }
 
-            switching = true;
-            var profile = motion.Profile;
-            var opacity = surfaces[0].Opacity;
-            var baseOpacity = (double)surfaces[0].GetAnimationBaseValue(UIElement.OpacityProperty);
-            var floor = baseOpacity * SwapOpacity;
-            var proportion = baseOpacity > floor ? Math.Max(0, (opacity - floor) / (baseOpacity - floor)) : 0;
-            var duration = new Duration(TimeSpan.FromTicks((long)(profile.ResultsExit.TimeSpan.Ticks * proportion)));
-            if (duration.TimeSpan == TimeSpan.Zero)
+            // Combine inputs waiting for the same render without waiting for an outgoing animation.
+            if (pending == null)
+                visible.Dispatcher.BeginInvoke(new Action(ApplyLatest), DispatcherPriority.Render);
+            pending = () => Swap(visible, results, direction, change);
+        }
+
+        private void ApplyLatest()
+        {
+            var apply = pending;
+            pending = null;
+            apply?.Invoke();
+        }
+
+        private void Swap(FrameworkElement visible, FrameworkElement[] results, int direction, Action change)
+        {
+            if (direction == 0 || !visible.IsVisible)
             {
-                Swap(surfaces);
+                change();
                 return;
             }
 
-            for (var i = 0; i < surfaces.Length; i++)
+            // A burst of taps gets one entrance. Only the cover titles wait for the last tap.
+            var continuing = grace.IsEnabled;
+            grace.Stop();
+            if (covers != visible)
             {
-                var surface = surfaces[i];
-                var target = (double)surface.GetAnimationBaseValue(UIElement.OpacityProperty) * SwapOpacity;
-                var fade = motion.Tween(surface.Opacity, target, duration, ease: FadeEase);
-                fade.FillBehavior = FillBehavior.HoldEnd;
-                if (i == 0) fade.Completed += (s, e) => Swap(surfaces);
-                MotionPublisher.Start(surface, UIElement.OpacityProperty, fade);
+                covers?.Resources.Remove(PlaceholderOpacity);
+                covers = visible;
+                covers.Resources[PlaceholderOpacity] = 0d;
             }
-        }
-
-        private void Swap(FrameworkElement[] surfaces)
-        {
-            foreach (var surface in surfaces)
-            {
-                var opacity = (double)surface.GetAnimationBaseValue(UIElement.OpacityProperty);
-                MotionPublisher.Hold(surface, UIElement.OpacityProperty, opacity * SwapOpacity);
-            }
-            var change = pending;
-            pending = null;
+            grace.Start();
             change();
+            if (continuing) return;
 
-            // Hold the low point of the fade until the incoming tiles have been laid out.
-            surfaces[0].Dispatcher.BeginInvoke(new Action(() =>
+            var x = motion.Profile.Slide ? Travel * direction : 0;
+            foreach (var part in results)
             {
-                if (pending != null)
+                if (part == null) continue;
+                var opacity = (double)part.GetAnimationBaseValue(UIElement.OpacityProperty);
+                MotionPublisher.Hold(part, UIElement.OpacityProperty, opacity * StartOpacity);
+                if (x != 0 && MotionPublisher.TranslationOf(part) is TranslateTransform shift)
                 {
-                    Swap(surfaces);
-                    return;
+                    var start = (double)shift.GetAnimationBaseValue(TranslateTransform.XProperty) + x;
+                    MotionPublisher.Hold(shift, TranslateTransform.XProperty, start);
                 }
-                switching = false;
-                foreach (var surface in surfaces)
-                {
-                    if (surface.IsVisible)
-                    {
-                        var opacity = (double)surface.GetAnimationBaseValue(UIElement.OpacityProperty);
-                        MotionPublisher.Start(surface, UIElement.OpacityProperty,
-                            motion.Tween(opacity * SwapOpacity, opacity, motion.Profile.Results, ease: FadeEase));
-                    }
-                    else surface.BeginAnimation(UIElement.OpacityProperty, null);
-                }
+            }
+
+            // Let the new containers lay out and pick up cached artwork before starting the clocks.
+            visible.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                foreach (var part in results)
+                    motion.Reveal(part, x: x, opacity: StartOpacity, duration: motion.Profile.Results);
             }), DispatcherPriority.Loaded);
         }
     }

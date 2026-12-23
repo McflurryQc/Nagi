@@ -271,7 +271,9 @@ namespace Nagi.Core
             recount.Tick += (s, e) => Recount();
             list.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnFocused), true);
             api.Database.Games.ItemCollectionChanged += (s, e) => QueueRecount();
-            api.Database.Games.ItemUpdated += (s, e) => QueueRecount();
+            api.Database.Games.ItemUpdated += (s, e) => QueueRecount(e.UpdatedItems?
+                .Where(u => u.NewData != null && u.OldData?.CoverImage != u.NewData.CoverImage)
+                .Select(u => u.NewData.Id).ToList());
             presetLabels = settings().ShownPresetLabels;
             BuildChips(settings().TabSource);
             var active = api.MainView.GetActiveFilterPreset();
@@ -578,7 +580,8 @@ namespace Nagi.Core
         {
             if (chip == (requestedChip ?? currentChip) || !model.Chips.Contains(chip)) return;
             requestedChip = chip;
-            categoryResults.Switch(() =>
+            var direction = Math.Sign(model.Chips.IndexOf(chip) - model.Chips.IndexOf(currentChip));
+            categoryResults.Switch(direction, () =>
             {
                 requestedChip = null;
                 if (chip == currentChip || !model.Chips.Contains(chip)) return;
@@ -625,8 +628,14 @@ namespace Nagi.Core
             else Want(first ? list.Items[0] : LibraryFocus.Pick(list.Items.Cast<object>(), shownId), true);
         }
 
-        private void QueueRecount() => list.Dispatcher.BeginInvoke(new Action(() =>
+        private void QueueRecount(List<Guid> changedCovers = null) => list.Dispatcher.BeginInvoke(new Action(() =>
         {
+            if (ShowSquareArt && changedCovers?.Count > 0)
+            {
+                foreach (var layer in squareTiles.Where(pair => changedCovers.Contains(pair.Value.GameId)).Select(pair => pair.Key).ToList())
+                    RemoveSquareTile(layer);
+                QueueSquareTiles();
+            }
             recount.Stop();
             recount.Start();
         }));

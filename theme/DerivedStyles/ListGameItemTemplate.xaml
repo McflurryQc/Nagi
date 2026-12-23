@@ -11,7 +11,7 @@
                 <ControlTemplate TargetType="{x:Type GameListItem}">
                     <Grid>
                         <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" TextAlignment="Center" Margin="12"
-                                   VerticalAlignment="Center"
+                                   VerticalAlignment="Center" Opacity="{DynamicResource NagiCoverPlaceholderOpacity}"
                                    Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" Foreground="{DynamicResource NagiInkBrush}" />
                         <Canvas>
                             <Image x:Name="PART_ImageCover" Visibility="Hidden" />
