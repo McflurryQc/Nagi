@@ -49,6 +49,7 @@ namespace Nagi.Core
                 next["NagiGameLogoShadowColor"] = palette.IsLight ? Colors.Black : palette.Colors["Background"];
                 next["NagiGameLogoShadowRadius"] = palette.IsLight ? 12d : 32d;
                 next["NagiGameLogoShadowOpacity"] = palette.IsLight ? 1d : 0.7d;
+                next["NagiRunningStatusFadeOpacity"] = palette.IsLight ? 0.9d : 0.55d;
                 var artVeil = GameArtVeil(palette);
                 SetColor(next, "GameArtVeil", artVeil);
                 SetColor(next, "GameArtInk", GameArtForeground(palette, artVeil, settings.FullScreenGameArt, muted: false));
