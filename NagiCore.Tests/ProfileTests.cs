@@ -43,6 +43,45 @@ namespace Nagi.Core.Tests
             Assert.Equal(problem, ProfileRules.NameProblem(typed, new[] { "Keven", "Keven Gauthier" }));
         }
 
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void SetupStartsAtFiveMinutesAndKeepsTheChosenDelay(bool additional, bool turnOff)
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var current = new SettingsStore(Path.Combine(folder, "current.json"));
+                var target = additional ? new SettingsStore(Path.Combine(folder, "new.json")) : current;
+                var wizard = new WizardPreferences(new LiveState(), current, draft =>
+                    additional ? target.SaveNewProfile(draft) : target.SaveFirstRunPreferences(draft));
+                var host = new ContentControl { Name = "NagiWizardPreferencesHost" };
+                var window = new Window { Content = host, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+                try
+                {
+                    window.Show();
+                    await Dispatcher.Yield(DispatcherPriority.Loaded);
+                    wizard.Attach(window);
+                    Assert.True(wizard.Open(additional ? new ProfileDraft().Settings : null));
+                    WizardPreferencesModel Page() => Assert.IsType<WizardPreferencesModel>(host.Content);
+                    SettingRow Delay() => Page().Rows.Single(row => row.LabelKey == "NagiCoreTextIdleScreenAfter");
+                    Assert.Equal("5 minutes", Delay().ValueText);
+                    if (turnOff) Delay().PreviousValue.Execute(null);
+                    Page().Finish.Execute(null);
+                    Page().Back.Execute(null);
+                    Assert.Equal(turnOff ? "Off" : "5 minutes", Delay().ValueText);
+                    Assert.Equal(IdleDelay.Off, current.Current.IdleScreenAfter);
+                    for (var page = 0; page < 3; page++) Page().Finish.Execute(null);
+                    Assert.False(wizard.IsOpen);
+                    target.Load();
+                    Assert.Equal(turnOff ? IdleDelay.Off : IdleDelay.FiveMinutes, target.Current.IdleScreenAfter);
+                    if (additional) Assert.Equal(IdleDelay.Off, current.Current.IdleScreenAfter);
+                }
+                finally { window.Close(); }
+            });
+        }
+
         [Fact]
         public void WizardChangesArtStyleThroughTheFirstSettingsRow()
         {
@@ -78,10 +117,63 @@ namespace Nagi.Core.Tests
                     Assert.True(wizard.Open(draft));
                     Assert.Equal("On", art.ValueText);
                     model = Assert.IsType<WizardPreferencesModel>(host.Content);
-                    foreach (var row in model.Rows)
-                        wizard.Handle(new NagiInput(PadButton.Down, NagiAction.MoveDown, InputKind.Press, InputSource.Controller));
-                    Assert.True(model.FinishFocused);
-                    wizard.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+                    var motion = model.Rows[1];
+                    var initial = motion.ValueText;
+                    motion.NextValue.Execute(null);
+                    Assert.NotEqual(initial, motion.ValueText);
+                    motion.PreviousValue.Execute(null);
+                    Assert.Equal(initial, motion.ValueText);
+                    Assert.True(motion.IsFocused);
+                    for (var step = 1; step <= 7; step++)
+                        Assert.Equal(Enumerable.Range(1, 7).Select(i => i == step), WizardSteps.At(step));
+
+                    var expected = new[]
+                    {
+                        "DisplayGameArtFullScreen Motion PerformanceMode IdleScreenAfter",
+                        "DefaultShelf CoverSize SectionLabels AutoplayTrailerPreviews",
+                        "ShowButtonHint ButtonStyle InterfaceSounds StartUpSound"
+                    };
+                    for (var page = 0; page < 3; page++)
+                    {
+                        model = Assert.IsType<WizardPreferencesModel>(host.Content);
+                        Assert.Equal(expected[page].Split(' ').Select(key => "NagiCoreText" + key), model.Rows.Select(r => r.LabelKey));
+                        Assert.True(model.WizardSteps[4 + page]);
+                        foreach (var row in model.Rows)
+                            wizard.Handle(new NagiInput(PadButton.Down, NagiAction.MoveDown, InputKind.Press, InputSource.Controller));
+                        Assert.True(model.FinishFocused);
+                        void Press(PadButton button) =>
+                            wizard.Handle(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Press, InputSource.Controller));
+                        Press(PadButton.Left);
+                        Assert.True(model.BackFocused);
+                        Assert.False(model.FinishFocused);
+                        Assert.Equal("NagiCoreTextSelect", wizard.HintAction);
+                        Assert.Equal(new[] { "A Select", "B Back" }, HintSets.For(HintPlace.WizardPreferences, ButtonStyle.Xbox, false,
+                            wizard.HintAction).Select(h => h.Key + " " + h.Label));
+                        if (page == 1)
+                        {
+                            Press(PadButton.A);
+                            Assert.True(Assert.IsType<WizardPreferencesModel>(host.Content).WizardSteps[4]);
+                            Assert.Null(saved);
+                            Press(PadButton.A);
+                            model = Assert.IsType<WizardPreferencesModel>(host.Content);
+                            foreach (var row in model.Rows) Press(PadButton.Down);
+                            Press(PadButton.Left);
+                        }
+                        Press(PadButton.Right);
+                        Assert.True(model.FinishFocused);
+                        Assert.False(model.BackFocused);
+                        Assert.Equal(page == 2 ? "NagiCoreTextFinishSetup" : "NagiCoreTextNext", wizard.HintAction);
+                        Assert.Equal(new[] { "A", "B" }, HintSets.For(HintPlace.WizardPreferences, ButtonStyle.Xbox, false,
+                            wizard.HintAction).Select(h => h.Key));
+                        wizard.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+                        if (page == 0)
+                        {
+                            wizard.Handle(new NagiInput(PadButton.B, NagiAction.Back, InputKind.Press, InputSource.Controller));
+                            var previous = Assert.IsType<WizardPreferencesModel>(host.Content);
+                            Assert.True(previous.FinishFocused);
+                            previous.Finish.Execute(null);
+                        }
+                    }
                     Assert.Same(draft, saved);
                 }
                 finally { window.Close(); }
@@ -110,19 +202,45 @@ namespace Nagi.Core.Tests
                     await Dispatcher.Yield(DispatcherPriority.Loaded);
                     wizard.Attach(window);
 
+                    var preview = wizard.FirstLook();
+                    Assert.Equal(performance, preview.PerformanceMode);
+                    Assert.False(store.Current.PerformanceMode);
+                    wizard.Preview += look => preview = look;
+                    Assert.True(wizard.Open());
+                    Assert.IsType<WizardPreferencesModel>(host.Content).Rows[0].Pick.Execute(null);
+                    wizard.Hide();
+                    Assert.True(store.SaveAppearance("nord", "file:lake.png"));
                     Assert.True(wizard.Open());
                     var model = Assert.IsType<WizardPreferencesModel>(host.Content);
                     Assert.Equal(lowEnd, model.Note != null);
-                    foreach (var row in model.Rows)
-                        wizard.Handle(new NagiInput(PadButton.Down, NagiAction.MoveDown, InputKind.Press, InputSource.Controller));
-                    wizard.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+                    model.Rows[2].Pick.Execute(null);
+                    Assert.Null(model.Note);
+                    Assert.Equal(!performance, preview.PerformanceMode);
+                    Assert.False(store.Current.PerformanceMode);
+                    model.Rows[2].Pick.Execute(null);
+                    Assert.Equal(performance, preview.PerformanceMode);
+                    for (var page = 0; page < 3; page++)
+                        Assert.IsType<WizardPreferencesModel>(host.Content).Finish.Execute(null);
                     Assert.Equal(performance, saved.PerformanceMode);
+                    Assert.True(saved.FullScreenGameArt);
+                    Assert.Equal("file:lake.png", saved.Wallpaper);
 
                     // Another profile's draft is its own: the PC check never changes it.
-                    var other = new NagiSettings();
+                    store.Current.Accent = "red";
+                    store.Current.Corners = 0;
+                    var other = new NagiSettings { ShowButtonHints = false };
                     Assert.True(wizard.Open(other));
+                    Assert.False(preview.PerformanceMode);
+                    Assert.True(preview.ShowButtonHints);
+                    Assert.Equal(other.Accent, preview.Accent);
+                    Assert.Equal(other.Corners, preview.Corners);
                     Assert.Null(Assert.IsType<WizardPreferencesModel>(host.Content).Note);
                     Assert.False(other.PerformanceMode);
+                    Assert.IsType<WizardPreferencesModel>(host.Content).Rows[0].Pick.Execute(null);
+                    wizard.Hide();
+                    Assert.True(wizard.Open(new NagiSettings()));
+                    Assert.False(Assert.IsType<WizardPreferencesModel>(host.Content).Rows[0].IsOn);
+                    Assert.False(store.Current.FullScreenGameArt);
                 }
                 finally { window.Close(); }
             });
@@ -315,6 +433,18 @@ namespace Nagi.Core.Tests
                         Assert.Equal(ProfileStep.Picker, model.Step);
                         Assert.Equal(ari.Id, Assert.Single(model.Tiles, tile => tile.IsFocused).Profile.Id);
                         Assert.Null(keeper.Store.Find(mia.Id));
+
+                        var previews = new List<NagiSettings>();
+                        screen.PreviewAdditional = previews.Add;
+                        Press(PadButton.Right);
+                        Press(PadButton.A);
+                        Assert.Equal(ProfileStep.Name, model.Step);
+                        Assert.Equal("", Assert.Single(previews).Wallpaper);
+                        Press(PadButton.B);
+                        Assert.Equal(ProfileStep.Picker, model.Step);
+                        Assert.Null(previews.Last());
+                        Assert.Equal(ari.Id, keeper.Store.SignedInId);
+                        Assert.Single(keeper.Store.Profiles);
                     }
                     finally { window.Close(); }
                 }
@@ -324,6 +454,52 @@ namespace Nagi.Core.Tests
             thread.Start();
             thread.Join();
             Assert.Null(failure);
+        }
+
+        [Fact]
+        public void AvatarPageButtonsAreReachableFromTheLastRow()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var keeper = new ProfileKeeper(null, folder, Path.Combine(folder, "settings.json"));
+                keeper.Begin();
+                Directory.CreateDirectory(keeper.Store.AvatarsFolder);
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(8, 8, 96, 96, PixelFormats.Gray8, null, new byte[64], 8)));
+                var picture = Path.Combine(keeper.Store.AvatarsFolder, "0.png");
+                using (var stream = File.Create(picture)) encoder.Save(stream);
+                for (var i = 1; i < 12; i++)
+                    File.Copy(picture, Path.Combine(keeper.Store.AvatarsFolder, i + ".png"));
+                var screen = new ProfilesScreen(null, new LiveState(), new MotionPublisher(new ResourceDictionary()), keeper);
+                var host = new ContentControl { Name = ProfilesScreen.HostName };
+                var window = new Window { Content = host, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+                try
+                {
+                    window.Show();
+                    await Dispatcher.Yield(DispatcherPriority.Loaded);
+                    Assert.True(screen.Attach(window));
+                    Assert.True(screen.OpenFirstSetup());
+                    var model = (ProfilesModel)host.Content;
+                    void Press(PadButton button) =>
+                        screen.Handle(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Press, InputSource.Controller));
+                    Press(PadButton.A);
+                    var first = model.AvatarPageLabel;
+                    Assert.NotNull(first);
+                    for (var i = 0; i < 3; i++) Press(PadButton.Down);
+                    Assert.True(model.PreviousAvatars.IsFocused);
+                    Press(PadButton.Right);
+                    Assert.True(model.NextAvatars.IsFocused);
+                    Press(PadButton.A);
+                    Assert.NotEqual(first, model.AvatarPageLabel);
+                    Assert.True(model.Avatars[0].IsFocused);
+                    Press(PadButton.Down);
+                    Press(PadButton.A);
+                    Assert.Equal(first, model.AvatarPageLabel);
+                    Press(PadButton.B);
+                    Assert.Equal(ProfileStep.Name, model.Step);
+                }
+                finally { window.Close(); }
+            });
         }
 
         [Fact]
@@ -754,6 +930,8 @@ namespace Nagi.Core.Tests
             Assert.False(File.Exists(path));
             Assert.Single(store.Profiles);
 
+            draft.Settings.ButtonStyle = ButtonStyle.PlayStation;
+            draft.Settings.IdleScreenAfter = IdleDelay.TenMinutes;
             draft.Settings.Palette = "nord";
             draft.Settings.Wallpaper = "file:lake.png";
             Directory.CreateDirectory(path + ".tmp");
@@ -779,6 +957,8 @@ namespace Nagi.Core.Tests
             settings.Load();
             Assert.Equal("nord", settings.Current.Palette);
             Assert.Equal("file:lake.png", settings.Current.Wallpaper);
+            Assert.Equal(ButtonStyle.PlayStation, settings.Current.ButtonStyle);
+            Assert.Equal(IdleDelay.TenMinutes, settings.Current.IdleScreenAfter);
             Assert.False(File.Exists(store.SettingsPath(alex.Id)));
         }
 

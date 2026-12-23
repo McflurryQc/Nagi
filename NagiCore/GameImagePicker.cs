@@ -33,11 +33,17 @@ namespace Nagi.Core
         private readonly Action restoreScreenFocus;
         // Run once the picker has closed, backed out of or applied: Game settings comes back over it.
         private readonly Action afterClose;
+        private Action nextScreen;
         private readonly TextBlock heading = Text(34, "NagiInkBrush");
         private readonly TextBlock message = Text(20, "NagiMutedInkBrush");
         private readonly ItemsControl progress = new ItemsControl { Focusable = false, IsHitTestVisible = false };
         private readonly ContentControl body = new ContentControl { Focusable = false };
         private readonly TranslateTransform galleryShift = new TranslateTransform();
+        private readonly StackPanel shortcuts = new StackPanel
+        {
+            Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false
+        };
         private readonly StackPanel footer = new StackPanel { Orientation = Orientation.Horizontal };
         private readonly StackPanel paging = new StackPanel { Orientation = Orientation.Horizontal };
         private readonly Border surface = new Border();
@@ -84,21 +90,18 @@ namespace Nagi.Core
             source = key == null ? null : new GameImageSource(web, key);
         }
 
-        internal void ShowPicker()
+        internal void ShowPicker(Action openSettings)
         {
             if (host.Visibility == Visibility.Visible || !host.IsLoaded) return;
             previousFocus = Keyboard.FocusedElement as FrameworkElement;
-            overlay = Layout();
+            overlay = Layout(openSettings);
             transition = new OverlayMotion(motion, overlay, FinishClose);
             input.Forget();
             inputSubscription = input.Listen(Handle, _ => IsActive);
             owner.PreviewGotKeyboardFocus += KeepFocusInPicker;
             host.Unloaded += HostUnloaded;
             host.Children.Add(overlay);
-            if (source == null)
-                ShowNotice(Words.Say("NagiCoreTextAddASteamGridDBKeyInNagiSettingsUnderAccounts"), null);
-            else
-                _ = FindGame();
+            if (source != null) _ = FindGame();
             var profile = motion.Profile;
             transition.Show(surface, y: 12, shade: shade, duration: profile.EditImages, shadeOpacity: 1,
                 shown: () => entrance.TrySetResult(true));
@@ -132,6 +135,12 @@ namespace Nagi.Core
         private void FinishClose()
         {
             if (closed) return;
+            if (nextScreen != null)
+            {
+                Dismiss();
+                if (owner.IsActive) nextScreen();
+                return;
+            }
             // Before the shade goes, so the page stays dimmed until Game settings is back.
             if (owner.IsActive) afterClose?.Invoke();
             Dismiss();
@@ -158,7 +167,30 @@ namespace Nagi.Core
             entrance.TrySetResult(false);
         }
 
-        private FrameworkElement Layout()
+        private FrameworkElement SetupPrompt(Action openSettings)
+        {
+            var title = Text(34, "NagiInkBrush", Words.Say("NagiCoreTextSetUpSteamGridDB"));
+            title.FontWeight = FontWeights.ExtraBold;
+            var detail = Text(20, "NagiMutedInkBrush", Words.Say("NagiCoreTextSteamGridDBSetupDescription"));
+            detail.TextWrapping = TextWrapping.Wrap;
+            detail.Margin = new Thickness(0, 12, 0, 24);
+            footer.HorizontalAlignment = HorizontalAlignment.Right;
+            footer.Margin = new Thickness(0, 0, -8, -6);
+            AddAction(Words.Say("NagiCoreTextCancel"), Close, PadButton.B);
+            FocusButton(AddAction(Words.Say("NagiCoreTextOpenSettings"), () =>
+            {
+                if (closing || closed) return;
+                nextScreen = openSettings;
+                Close();
+            }));
+            return new StackPanel
+            {
+                Width = 648, Margin = new Thickness(36, 32, 36, 32),
+                Children = { title, detail, footer }
+            };
+        }
+
+        private FrameworkElement PickerContent()
         {
             var panel = new DockPanel { Margin = new Thickness(28, 22, 28, 16) };
             var header = new StackPanel { Margin = new Thickness(2, 0, 2, 14) };
@@ -191,6 +223,12 @@ namespace Nagi.Core
             body.VerticalContentAlignment = VerticalAlignment.Stretch;
             body.RenderTransform = galleryShift;
             panel.Children.Add(body);
+            return panel;
+        }
+
+        private FrameworkElement Layout(Action openSettings)
+        {
+            var panel = source == null ? SetupPrompt(openSettings) : PickerContent();
             KeyboardNavigation.SetDirectionalNavigation(panel, KeyboardNavigationMode.Contained);
             KeyboardNavigation.SetTabNavigation(panel, KeyboardNavigationMode.Cycle);
             surface.Child = panel;
@@ -200,6 +238,9 @@ namespace Nagi.Core
             surface.HorizontalAlignment = HorizontalAlignment.Center;
             surface.VerticalAlignment = VerticalAlignment.Center;
             stage.Children.Add(surface);
+            shortcuts.SetResourceReference(FrameworkElement.MarginProperty, "NagiHintsMargin");
+            shortcuts.SetResourceReference(UIElement.VisibilityProperty, "NagiFooterHintsVisibility");
+            stage.Children.Add(shortcuts);
             return new Grid { Children = { shade, new Viewbox { Child = stage, Stretch = Stretch.Uniform } } };
         }
 
@@ -654,6 +695,7 @@ namespace Nagi.Core
             body.Content = null;
             footer.Children.Clear();
             paging.Children.Clear();
+            shortcuts.Children.Clear();
         }
 
         private void ResetStep(string title, string detail)
@@ -692,25 +734,33 @@ namespace Nagi.Core
 
         private Button AddAction(string label, Action action, PadButton shortcut = PadButton.None)
         {
-            var button = shortcut == PadButton.None ? ActionButton(label, action) : HintedActionButton(label, action, shortcut);
+            var button = HintedActionButton(label, action, shortcut);
             footer.Children.Add(button);
             return button;
         }
 
-        private static Button HintedActionButton(string label, Action action, PadButton shortcut)
+        private Button HintedActionButton(string label, Action action, PadButton shortcut)
         {
-            var cap = new ContentControl { Margin = new Thickness(0, 0, 8, 0) };
-            cap.SetResourceReference(FrameworkElement.StyleProperty, "NagiKeyCapStyle");
-            cap.SetResourceReference(ContentControl.ContentProperty, "NagiKey" + shortcut);
-            var text = Text(20, "NagiInkBrush", label);
-            text.VerticalAlignment = VerticalAlignment.Center;
-            var content = new StackPanel { Orientation = Orientation.Horizontal, Children = { cap, text } };
-            var button = ActionButton(content, action);
-            AutomationProperties.SetName(button, label);
+            if (shortcuts.Children.Count == 0) AddShortcut(PadButton.A, Words.Say("NagiCoreTextSelect"));
+            if (shortcut != PadButton.None) AddShortcut(shortcut, label);
+            var button = ActionButton(label, action, "NagiDialogButtonStyle");
+            button.Margin = new Thickness(8, 6, 8, 6);
             return button;
         }
 
-        private static Button ActionButton(object content, Action action, string style = "NagiImagePickerButtonStyle")
+        private void AddShortcut(PadButton key, string label)
+        {
+            var cap = new ContentControl { Margin = new Thickness(32, 0, 12, 0), Focusable = false };
+            cap.SetResourceReference(FrameworkElement.StyleProperty, "NagiKeyCapStyle");
+            cap.SetResourceReference(ContentControl.ContentProperty, "NagiKey" + key);
+            var text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
+            text.SetResourceReference(FrameworkElement.StyleProperty, "NagiLabelText");
+            text.SetResourceReference(TextBlock.ForegroundProperty, "NagiMutedInkBrush");
+            shortcuts.Children.Add(cap);
+            shortcuts.Children.Add(text);
+        }
+
+        private static Button ActionButton(object content, Action action, string style)
         {
             var button = new Button
             {

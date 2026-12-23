@@ -257,8 +257,8 @@ namespace Nagi.Core
 
         private static Grid LocalBackdrop(Border border)
         {
-            // Profile confirmations keep their local wallpaper while the panel tag selects modal glass.
-            if (Equals(border.Tag, ModalTag) && border.Parent is Grid host && IsLocalBackdrop(host.Tag))
+            // Setup and profile dialogs keep their wallpaper on the parent so the panel tag can select modal glass.
+            if (Equals(border.Tag, ModalTag) && border.Parent is FrameworkElement host && IsLocalBackdrop(host.Tag))
                 return (Grid)host.Tag;
             var tag = Equals(border.Tag, CardTag)
                 ? Ancestors(border).OfType<ItemsControl>().FirstOrDefault()?.Tag

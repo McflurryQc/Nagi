@@ -906,6 +906,124 @@ namespace Nagi.Core.Tests
             });
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void GameMenuShowsCompletionBesideAchievementsOrAsTheFirstAction(bool achievements)
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var menu = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "GameMenu.xaml")).Root;
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var dictionary = new XElement(menu.Name, new XAttribute(XNamespace.Xmlns + "x", x),
+                    menu.Elements().SkipWhile(e => (string)e.Attribute(x + "Key") != "NagiGameMenuItemStyle"));
+                var resources = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
+                var completion = new GameMenuEntry(GameMenuRole.Completion, "Completion", null, null) { Value = "Played" };
+                var entries = new List<GameMenuEntry> { new GameMenuEntry(GameMenuRole.EditImages, "Edit images", null, null), completion };
+                if (achievements) entries.Add(new GameMenuEntry(GameMenuRole.Achievements, "Achievements", null, null));
+                var plan = GameMenuPlan.Arrange(entries, entry => entry.Role);
+                var host = new ContentControl
+                {
+                    ContentTemplate = (DataTemplate)resources["NagiGameMenuTemplate"],
+                    Content = new GameMenuModel { Tiles = plan.Tiles, List = plan.List, Toggles = plan.Toggles, Danger = plan.Danger }
+                };
+                var window = new Window { Content = host, Width = 552, Height = 720, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+                window.Resources.MergedDictionaries.Add(resources);
+                try
+                {
+                    window.Show();
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    var tiles = VisualTree.Named<ItemsControl>(host, "NagiGameMenuTiles");
+                    Assert.Equal(achievements, tiles.IsVisible);
+                    var button = Assert.Single(VisualTree.Descendants(host).OfType<Button>(), b => b.DataContext == completion);
+                    Assert.True(button.IsVisible);
+                    Assert.Equal(achievements, VisualTree.IsInside(tiles, button));
+                    var value = Assert.Single(VisualTree.Descendants(button).OfType<TextBlock>(), t => t.Text == "Played");
+                    if (!achievements)
+                    {
+                        Assert.Equal(0, Grid.GetRow(value));
+                        Assert.Equal(1, Grid.GetColumn(value));
+                    }
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        [Fact]
+        public void NativeAndControllerDialogActionsShareOneFocusTemplate()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            XElement Resource(string file, string key) => XDocument.Load(Path.Combine(ThemeFolder(), file)).Root
+                .Elements().Single(element => (string)element.Attribute(x + "Key") == key);
+            var actionText = Resource("Constants.xaml", "NagiDialogActionText");
+            Assert.Equal("{StaticResource NagiBodyText}", (string)actionText.Attribute("BasedOn"));
+            Assert.Contains(actionText.Elements(), node => (string)node.Attribute("Property") == "FontWeight" &&
+                (string)node.Attribute("Value") == "ExtraBold");
+            var primary = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "GameMenu.xaml"))
+                .Descendants().Single(node => (string)node.Attribute(x + "Name") == "NagiGameMenuPrimary");
+            foreach (var action in new[] { primary, Resource("Views/Main.xaml", "NagiQuickGameActionTemplate"),
+                Resource("Views/Main.xaml", "NagiQuickLabelTemplate") })
+                Assert.Contains(action.Descendants(), node => (string)node.Attribute("Style") == "{DynamicResource NagiDialogActionText}");
+
+            var template = Resource("Constants.xaml", "NagiDialogButtonTemplate");
+            Assert.Contains(template.Descendants(), node => (string)node.Attribute("Property") == "IsKeyboardFocused");
+            Assert.Contains(template.Descendants(), node => (string)node.Attribute("Property") == "Tag");
+            foreach (var style in new[]
+            {
+                Resource("Views/MessageBox.xaml", "MessageBoxButton"),
+                Resource("Views/ItemSelection.xaml", "ItemSelectionFooterButton"),
+                Resource("Views/NotificationsMenu.xaml", "NotificationsMenuDismissButton"),
+                Resource("Views/GameMenu.xaml", "NagiGameMenuPillStyle")
+            })
+            {
+                Assert.Contains(style.Elements(), node => (string)node.Attribute("Value") == "{DynamicResource NagiDialogButtonTemplate}");
+                Assert.DoesNotContain(style.Elements(), node => (string)node.Attribute("Property") == "Focusable" &&
+                    (string)node.Attribute("Value") == "False");
+            }
+        }
+
+        [Fact]
+        public void CompanionDialogUsesGlassAndGroupsAllFiveCompanions()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+                var constants = XDocument.Load(Path.Combine(ThemeFolder(), "Constants.xaml")).Root;
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var keys = new[]
+                {
+                    "NagiGlassStyle", "NagiDialogGlassStyle", "NagiHintsPanel", "NagiHintTemplate", "NagiDialogButtonTemplate", "NagiPadDialogButtonStyle",
+                    "NagiDialogButtonStyle", "NagiMainActionStyle", "NagiCompactActionHeight", "NagiQuickSurfaceBrush",
+                    "NagiQuickEdgeBrush", "NagiQuickCardStyle", "NagiCompanionAddonsTemplate"
+                };
+                var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
+                    new XAttribute(XNamespace.Xmlns + "sys", main.GetNamespaceOfPrefix("sys").NamespaceName),
+                    main.Elements().Concat(constants.Elements()).Where(e => keys.Contains((string)e.Attribute(x + "Key"))));
+                var resources = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
+                var host = new ContentControl
+                {
+                    Name = CompanionAddonsCard.HostName,
+                    ContentTemplate = (DataTemplate)resources["NagiCompanionAddonsTemplate"]
+                };
+                var window = new Window { Content = host, Width = 1280, Height = 720, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+                window.Resources.MergedDictionaries.Add(resources);
+                try
+                {
+                    window.Show();
+                    var checks = CompanionAddons.Check(Array.Empty<string>(), Array.Empty<string>(), new[] { HltbReader.AddonId });
+                    var card = new CompanionAddonsCard(new LiveState(), checks);
+                    card.Attach(window);
+                    Assert.True(card.Open(false));
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    var borders = VisualTree.Descendants(host).OfType<Border>().ToList();
+                    Assert.Single(borders, b => Equals(b.Tag, GlassSurfaces.ModalTag));
+                    Assert.Equal(5, borders.Count(b => b.Style == resources["NagiQuickCardStyle"]));
+                    Assert.Equal(4, VisualTree.Descendants(host).OfType<Button>().Count(b => b.Name == "InstallAddon" && b.IsVisible));
+                }
+                finally { window.Close(); }
+            });
+        }
+
         [Fact]
         public void WizardPreferencesShowsTheCurrentWallpaperAndUsesItForGlass()
         {
@@ -917,15 +1035,20 @@ namespace Nagi.Core.Tests
                 XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
                 var keys = new[]
                 {
-                    "NagiWallpaperLayersTemplate", "NagiBackdropTemplate", "NagiGlassStyle", "NagiHintsPanel",
-                    "NagiHintTemplate", "NagiSessionButtonStyle", "NagiDialogButtonStyle", "NagiWizardStepsPanel", "NagiWizardStepTemplate", "NagiMainActionStyle", "NagiCompactActionHeight",
-                    "NagiWizardPreferencesTemplate"
+                    "NagiWallpaperLayersTemplate", "NagiBackdropTemplate", "NagiGlassStyle", "NagiDialogGlassStyle", "NagiHintsPanel",
+                    "NagiHintTemplate", "NagiDialogButtonTemplate", "NagiPadDialogButtonStyle", "NagiDialogButtonStyle", "NagiWizardStepsPanel", "NagiWizardStepTemplate", "NagiMainActionStyle", "NagiCompactActionHeight",
+                    "NagiQuickSurfaceBrush", "NagiQuickEdgeBrush", "NagiQuickCardStyle", "NagiSettingChevronStyle",
+                    "NagiSettingRowStyle", "NagiWizardPreferencesTemplate"
                 };
                 var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
                     new XAttribute(XNamespace.Xmlns + "sys", main.GetNamespaceOfPrefix("sys").NamespaceName),
                     main.Elements().Concat(constants.Elements()).Where(e => keys.Contains((string)e.Attribute(x + "Key"))));
                 var resources = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
-                var host = new ContentControl { Content = new object(), ContentTemplate = (DataTemplate)resources["NagiWizardPreferencesTemplate"] };
+                var wizard = new WizardPreferences(new LiveState(), new SettingsStore("unused.json"), _ => true);
+                var host = new ContentControl
+                {
+                    Name = "NagiWizardPreferencesHost", ContentTemplate = (DataTemplate)resources["NagiWizardPreferencesTemplate"]
+                };
                 var window = new Window
                 {
                     Content = host, Width = 1920, Height = 1080, WindowStyle = WindowStyle.None, ShowActivated = false,
@@ -935,14 +1058,60 @@ namespace Nagi.Core.Tests
                 var wallpaper = new ImageBrush();
                 window.Resources["NagiWallpaperLayerA"] = wallpaper;
                 window.Resources["NagiBackgroundBrush"] = Brushes.MistyRose;
+                window.Resources["NagiSurfaceBrush"] = Brushes.SlateGray;
+                window.Resources[DialogBackdrop.ShadeResource] = Brushes.DarkSlateGray;
+                var glass = new GlassSurfaces(window.Dispatcher, new MotionPublisher(window.Resources), null);
                 try
                 {
                     window.Show();
                     await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    wizard.Attach(window);
+                    Assert.True(wizard.Open(new NagiSettings()));
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    var model = Assert.IsType<WizardPreferencesModel>(host.Content);
+                    var switchRow = VisualTree.Descendants(host).OfType<Button>().First(b => b.Command == model.Rows[0].Pick);
+                    Assert.True(VisualTree.Named<Border>(switchRow, "Track").IsVisible);
+                    var choice = model.Rows[1];
+                    var buttons = VisualTree.Descendants(host).OfType<Button>().Where(b => b.IsVisible).ToList();
+                    Assert.Contains(buttons, b => b.Command == choice.PreviousValue);
+                    Assert.Contains(buttons, b => b.Command == choice.NextValue);
+                    var back = Assert.Single(buttons, b => b.Command == model.Back);
+                    var next = Assert.Single(buttons, b => b.Command == model.Finish);
+                    var template = Assert.IsType<ControlTemplate>(resources["NagiDialogButtonTemplate"]);
+                    Assert.Same(template, back.Template);
+                    Assert.Same(template, next.Template);
+                    window.Resources["NagiFocusBrush"] = Brushes.White;
+                    window.Resources["NagiOnFocusBrush"] = Brushes.Black;
+                    void Press(PadButton key) =>
+                        wizard.Handle(new NagiInput(key, ButtonGrammar.ActionFor(key), InputKind.Press, InputSource.Controller));
+                    foreach (var row in model.Rows) Press(PadButton.Down);
+                    window.UpdateLayout();
+                    Assert.True(((Border)template.FindName("Ring", next)).IsVisible);
+                    Assert.False(((Border)template.FindName("Ring", back)).IsVisible);
+                    Press(PadButton.Left);
+                    window.UpdateLayout();
+                    Assert.False(((Border)template.FindName("Ring", next)).IsVisible);
+                    Assert.True(((Border)template.FindName("Ring", back)).IsVisible);
+                    Assert.Same(Brushes.White, ((Border)template.FindName("Fill", back)).Background);
+                    Assert.Same(Brushes.Black, back.Foreground);
+                    Assert.Equal(52, back.ActualHeight);
+                    Assert.True(back.TranslatePoint(new Point(), host).X < next.TranslatePoint(new Point(), host).X);
+                    Assert.DoesNotContain(VisualTree.Descendants(host).OfType<Border>(), b => Equals(b.Tag, "NagiCardGlass"));
                     var backdrop = VisualTree.Named<Grid>(host, "NagiGlassBackdrop");
                     var surface = Assert.Single(VisualTree.Descendants(host).OfType<Border>(),
-                        border => ReferenceEquals(border.Tag, backdrop));
+                        border => Equals(border.Tag, GlassSurfaces.ModalTag));
                     Assert.True(surface.IsVisible);
+                    Assert.Same(backdrop, Assert.IsType<Viewbox>(surface.Parent).Tag);
+                    var material = Assert.IsType<DrawingBrush>(surface.Background);
+                    var glassLayers = Assert.IsType<DrawingGroup>(material.Drawing);
+                    var behind = Assert.IsType<DrawingGroup>(glassLayers.Children[0]);
+                    Assert.Equal(2, behind.Children.Count);
+                    Assert.Same(PageGlass.Surface(backdrop), behind.Children[0]);
+                    Assert.Same(Brushes.DarkSlateGray, Assert.IsType<GeometryDrawing>(behind.Children[1]).Brush);
+                    glass.Enabled = false;
+                    Assert.Same(Brushes.SlateGray, surface.Background);
+                    glass.Enabled = true;
+                    Assert.IsType<DrawingBrush>(surface.Background);
                     var layers = VisualTree.Named<Control>(backdrop, "WallpaperLayers");
                     Assert.True(layers.IsVisible);
                     Assert.Same(wallpaper, VisualTree.Named<System.Windows.Shapes.Rectangle>(layers, "LayerA").Fill);
@@ -992,6 +1161,18 @@ namespace Nagi.Core.Tests
             Assert.Equal("{StaticResource NagiGlassStyle}", (string)style.Attribute("BasedOn"));
             Assert.Equal(GlassSurfaces.ModalTag, (string)style.Elements().Single(e =>
                 (string)e.Attribute("Property") == "Tag").Attribute("Value"));
+            var profileStyle = constants.Root.Elements().Single(e => (string)e.Attribute(x + "Key") == "NagiProfileCardStyle");
+            Assert.Equal("{StaticResource NagiDialogGlassStyle}", (string)profileStyle.Attribute("BasedOn"));
+            var look = Named(main, "NagiProfilesLook");
+            Assert.Equal("{Binding ElementName=NagiGlassBackdrop}", (string)look.Attribute("Tag"));
+            foreach (var step in new[] { "NameVisibility", "AvatarStepVisibility" })
+            {
+                var pair = look.Elements().Where(e => (string)e.Attribute("Visibility") == "{Binding " + step + "}").ToList();
+                Assert.Equal(2, pair.Count);
+                Assert.Equal("{DynamicResource NagiScrimSoftBrush}", (string)pair[0].Attribute("Background"));
+                Assert.Equal("{DynamicResource NagiProfileCardStyle}", (string)pair[1].Attribute("Style"));
+                Assert.Null(pair[1].Attribute("Tag"));
+            }
             var confirm = main.Descendants().Single(e => (string)e.Attribute("Visibility") == "{Binding ConfirmVisibility}");
             Assert.Equal("{Binding ElementName=NagiGlassBackdrop}", (string)confirm.Attribute("Tag"));
             Assert.Equal("{DynamicResource NagiScrimSoftBrush}", (string)confirm.Attribute("Background"));
@@ -1018,7 +1199,7 @@ namespace Nagi.Core.Tests
                     "NagiSectionKeyStyle", "NagiCoverStyle", "NagiHomeArtVeilMask", "NagiThemeGridPanel",
                     "NagiThemeFocusRingStyle", "NagiThemeAppliedTemplate", "NagiThemePaletteStyle", "NagiThemeTileStyle",
                     "NagiWallpaperItemStyle", "NagiWallpaperGroupTemplate", "NagiThemeSectionPreviewTemplate",
-                    "NagiThemeHomePreviewTemplate", "NagiWizardStepsPanel", "NagiWizardStepTemplate", "NagiThemesTemplate", "NagiGlassStyle", "NagiCardGlassStyle",
+                    "NagiThemeHomePreviewTemplate", "NagiWizardStepsPanel", "NagiWizardStepTemplate", "NagiThemesTemplate", "NagiGlassStyle", "NagiDialogGlassStyle", "NagiCardGlassStyle",
                     "NagiFocusRingBorder", "NagiThemeFocusRingRadius", "NagiFooterRowHeight", "NagiCompactActionHeight", "NagiMainActionStyle",
                     "NagiThemeTileTemplate"
                 };
@@ -1127,8 +1308,20 @@ namespace Nagi.Core.Tests
                     Assert.Equal(3, GlassFor(previewBackdrop).Length);
                     Assert.All(GlassFor(previewBackdrop), border => Assert.Same(Brushes.SlateGray, border.Background));
 
+                    var content = VisualTree.Named<Grid>(host, "NagiThemesContent");
+                    var panel = VisualTree.Named<Border>(host, "ThemeChoicesPanel");
+                    window.Resources[DialogBackdrop.ShadeResource] = Brushes.DarkSlateGray;
                     model.FirstSetup = true;
                     Assert.False(doneButton.IsVisible);
+                    Assert.Same(Brushes.DarkSlateGray, content.Background);
+                    Assert.Same(pickerBackdrop, content.Tag);
+                    Assert.Equal(GlassSurfaces.ModalTag, panel.Tag);
+                    model.IsCustomizeStep = false;
+                    Assert.Same(pickerBackdrop, homePreview.Tag);
+                    Assert.Equal(GlassSurfaces.ModalTag, VisualTree.Named<Border>(host, "ThemeCaptionPanel").Tag);
+                    model.FirstSetup = false;
+                    Assert.Null(content.Background);
+                    Assert.Equal(2, GlassFor(pickerBackdrop).Length);
                 }
                 finally { window.Close(); }
             });

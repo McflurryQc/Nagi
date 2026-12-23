@@ -306,6 +306,26 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void PickerWithItsOwnShortcutsHidesAndRestoresTheUnderlyingFooter()
+        {
+            var resources = new ResourceDictionary();
+            var live = new LiveState();
+            var bar = new HintBar(resources, live);
+            var hints = (HintList)resources["NagiHints"];
+            bar.Show(HintPlace.HomeShelf, nextAction: "NagiCoreTextPlay");
+            Assert.Contains(hints.OfType<Hint>(), hint => hint.Label == "Details");
+            bar.ShowModal(HintPlace.None, true);
+            bar.ObserveInput(null);
+            Assert.Empty(hints);
+            Assert.Equal(Visibility.Collapsed, live.PlayniteHintsVisibility);
+            bar.ShowModal(HintPlace.GameMenu, true);
+            bar.ShowModal(HintPlace.None, false);
+            Assert.Equal(new[] { "Select", "Close" }, hints.OfType<Hint>().Select(h => h.Label));
+            bar.ShowModal(HintPlace.GameMenu, false);
+            Assert.Contains(hints.OfType<Hint>(), hint => hint.Label == "Details");
+        }
+
+        [Fact]
         public void NoHintsAppearOutsideNagiPlaces() => Assert.Empty(HintSets.For(HintPlace.None, ButtonStyle.Xbox));
 
         [Fact]

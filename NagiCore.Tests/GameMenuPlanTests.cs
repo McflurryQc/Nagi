@@ -67,9 +67,24 @@ namespace Nagi.Core.Tests
                 R(GameMenuRole.EditFields), R(GameMenuRole.Extensions), R(GameMenuRole.Remove), R(GameMenuRole.Completion));
 
             Assert.Equal("Install", plan.Primary.Name);
-            Assert.Equal(new[] { "Completion" }, Names(plan.Tiles));
+            Assert.Empty(plan.Tiles);
+            Assert.Equal(new[] { "Completion", "EditFields", "Extensions" }, Names(plan.List));
             Assert.Equal(new[] { "Favorite", "Hidden" }, Names(plan.Toggles));
             Assert.Equal(new[] { "Remove" }, Names(plan.Danger));
+        }
+
+        [Fact]
+        public void CompletionWithoutAchievementsPrecedesCustomActionsAndKeepsTheFocusOrder()
+        {
+            var plan = Arrange(R(GameMenuRole.Play), Other("Benchmark"), R(GameMenuRole.Favorite),
+                R(GameMenuRole.Hidden), R(GameMenuRole.Hdr), R(GameMenuRole.EditImages), R(GameMenuRole.Completion));
+
+            Assert.Empty(plan.Tiles);
+            Assert.Equal(new[] { "Completion", "Benchmark", "EditImages" }, Names(plan.List));
+            var sizes = plan.Lines.Select(line => line.Count).ToArray();
+            Assert.Equal(new[] { 1, 3, 1, 1, 1 }, sizes);
+            Assert.Equal(new GameMenuSpot(2, 0), GameMenuNavigation.Move(sizes, new GameMenuSpot(1, 2), PadButton.Down));
+            Assert.Equal(new GameMenuSpot(1, 1), GameMenuNavigation.Move(sizes, new GameMenuSpot(2, 0), PadButton.Up));
         }
 
         [Fact]
@@ -110,8 +125,8 @@ namespace Nagi.Core.Tests
             var plan = Arrange(R(GameMenuRole.Favorite), R(GameMenuRole.EditFields), R(GameMenuRole.Completion));
 
             Assert.False(plan.HasPrimary);
-            Assert.Equal(new[] { "Completion" }, Names(plan.Lines[0]));
-            Assert.Equal(new[] { "Favorite" }, Names(plan.Lines[1]));
+            Assert.Equal(new[] { "Favorite" }, Names(plan.Lines[0]));
+            Assert.Equal(new[] { "Completion" }, Names(plan.Lines[1]));
         }
 
         [Fact]

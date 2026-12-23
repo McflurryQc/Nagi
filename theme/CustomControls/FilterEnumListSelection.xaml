@@ -9,22 +9,20 @@
                     <DockPanel Width="{DynamicResource FilterPanelWidth}"
                                Background="{DynamicResource NagiSurfaceBrush}"
                                x:Name="PART_MenuHost">
-                        <ButtonEx Style="{DynamicResource NagiNativeButton}" DockPanel.Dock="Top" Margin="16,4,16,4"
+                        <ButtonEx Style="{DynamicResource NagiDialogButtonStyle}" DockPanel.Dock="Top" Margin="16,8,16,8"
                                   x:Name="PART_ButtonBack">
                             <Button.Content>
                                 <StackPanel Orientation="Horizontal">
                                     <Viewbox Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,8,0">
                                         <Path Data="{DynamicResource NagiIconChevronLeft}" Style="{DynamicResource NagiInlineIconStyle}" />
                                     </Viewbox>
-                                    <TextBlock Text="{Binding Title}"
-                                               VerticalAlignment="Center"
-                                               Style="{DynamicResource TextBlockBaseStyle}"/>
+                                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button.Content>
                         </ButtonEx>
 
-                        <ButtonEx Style="{DynamicResource NagiNativeButton}" Content="{DynamicResource LOCClearLabel}" DockPanel.Dock="Top"
-                                  Margin="16,4,16,4"
+                        <ButtonEx Style="{DynamicResource NagiDialogButtonStyle}" Content="{DynamicResource LOCClearLabel}" DockPanel.Dock="Top"
+                                  Margin="16,8,16,8"
                                   x:Name="PART_ButtonClear"/>
 
                         <ItemsControlEx x:Name="PART_ItemsHost"

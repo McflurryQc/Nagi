@@ -111,6 +111,13 @@ namespace Nagi.Core
             settings.CoverSize = draft.CoverSize;
             settings.InterfaceSounds = draft.InterfaceSounds;
             settings.PerformanceMode = draft.PerformanceMode;
+            settings.IdleScreenAfter = draft.IdleScreenAfter;
+            settings.DefaultShelf = draft.DefaultShelf;
+            settings.SectionLabels = draft.SectionLabels;
+            settings.TrailerPreviewLocation = draft.TrailerPreviewLocation;
+            settings.ShowButtonHints = draft.ShowButtonHints;
+            settings.ButtonStyle = draft.ButtonStyle;
+            settings.StartupSound = draft.StartupSound;
         });
 
         private bool SaveProfileSettings(Action<NagiSettings> change)

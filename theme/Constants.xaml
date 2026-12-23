@@ -395,6 +395,60 @@
         <Setter Property="CornerRadius" Value="{DynamicResource NagiCornerRadius}" />
     </Style>
 
+    <ControlTemplate x:Key="NagiDialogButtonTemplate" TargetType="Button">
+        <Grid x:Name="MouseFeedback" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}">
+            <Border x:Name="Fill" MinHeight="52" CornerRadius="26" Padding="24,0"
+                    Background="{DynamicResource NagiQuickSurfaceBrush}" BorderBrush="{DynamicResource NagiQuickEdgeBrush}" BorderThickness="1"
+                    TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontSize="{DynamicResource NagiTextBody}"
+                    TextElement.FontWeight="ExtraBold" TextElement.Foreground="{DynamicResource NagiInkBrush}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
+            </Border>
+            <Border x:Name="Ring" Margin="-5" CornerRadius="31" BorderThickness="3" BorderBrush="{DynamicResource NagiAccentBrush}"
+                    Visibility="Collapsed" IsHitTestVisible="False" />
+        </Grid>
+        <ControlTemplate.Triggers>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsMouseOver" Value="True" />
+                    <Condition SourceName="MouseFeedback" Property="ToolTipService.IsEnabled" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiQuickEdgeBrush}" />
+            </MultiTrigger>
+            <!-- Playnite moves keyboard focus. Nagi's controller-driven panels keep it on the host and bind Tag. -->
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="Tag">
+                <Trigger.Value>
+                    <sys:Boolean>True</sys:Boolean>
+                </Trigger.Value>
+                <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger SourceName="Ring" Property="Visibility" Value="Visible">
+                <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
+                <Setter TargetName="Fill" Property="TextElement.Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.5" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
+    <Style x:Key="NagiDialogButtonStyle" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource NagiTextBody}" />
+        <Setter Property="FontWeight" Value="ExtraBold" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template" Value="{StaticResource NagiDialogButtonTemplate}" />
+    </Style>
+
+    <Style x:Key="NagiPadDialogButtonStyle" TargetType="Button" BasedOn="{StaticResource NagiDialogButtonStyle}">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+    </Style>
+
     <Style x:Key="NagiProfileCardStyle" TargetType="Border" BasedOn="{StaticResource NagiDialogGlassStyle}">
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -605,6 +659,10 @@
         <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
         <Setter Property="FontSize" Value="{DynamicResource NagiTextBody}" />
         <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style x:Key="NagiDialogActionText" TargetType="TextBlock" BasedOn="{StaticResource NagiBodyText}">
+        <Setter Property="FontWeight" Value="ExtraBold" />
     </Style>
 
     <Style x:Key="NagiSectionHeadingText" TargetType="TextBlock" BasedOn="{StaticResource NagiBodyText}">

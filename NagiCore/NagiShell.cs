@@ -82,8 +82,10 @@ namespace Nagi.Core
         // The card opened from Nagi settings > About sits over the settings screen, which takes focus back when it closes.
         internal void OpenCompanionAddons(bool fromSettings)
         {
-            if (companionAddons == null || !companionAddons.Open(fromSettings)) return;
+            if (companionAddons == null || companionAddons.IsOpen) return;
+            // Open publishes the initial focus hints synchronously.
             companionFromSettings = fromSettings;
+            companionAddons.Open(fromSettings);
         }
 
         internal void CompanionAddonsClosed()
@@ -359,6 +361,9 @@ namespace Nagi.Core
             backToGame.Tick += (s, e) => BackToGame();
             topBarElement = VisualTree.Named<FrameworkElement>(window, TopBar.ElementName);
             gameImagePicker = VisualTree.Named<FrameworkElement>(window, "NagiGameImagePickerHost");
+            // Edit images draws its own page shortcuts above the screen.
+            if (gameImagePicker != null)
+                gameImagePicker.IsVisibleChanged += (s, e) => hints.ShowModal(HintPlace.None, (bool)e.NewValue);
             idleOverlay = VisualTree.Named<FrameworkElement>(window, "NagiIdle");
             var list = VisualTree.Named<ListBox>(window, LibraryListName);
             if (list != null) libraryFocus = new LibraryFocus(list, () => Current == NagiScreen.Library && window.IsActive

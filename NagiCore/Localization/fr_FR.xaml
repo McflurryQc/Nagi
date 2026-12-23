@@ -59,7 +59,6 @@
     <sys:String x:Key="NagiCoreTextLatestUltraRareAchievement">Dernier succès ultra rare</sys:String>
     <sys:String x:Key="NagiCoreTextLatestRareAchievement">Dernier succès rare</sys:String>
     <sys:String x:Key="NagiCoreTextAdd">Ajouter</sys:String>
-    <sys:String x:Key="NagiCoreTextAddASteamGridDBKeyInNagiSettingsUnderAccounts">Ajoutez une clé SteamGridDB sous Comptes dans les paramètres Nagi.</sys:String>
     <sys:String x:Key="NagiCoreTextAddedToYourLibrary0">Ajouté à votre bibliothèque · {0}</sys:String>
     <sys:String x:Key="NagiCoreTextAddProfile">Ajouter un profil</sys:String>
     <sys:String x:Key="NagiCoreTextAddToWishlist">Ajouter à la liste de souhaits</sys:String>
@@ -483,6 +482,7 @@
     <sys:String x:Key="NagiCoreTextOnWishlist">Dans la liste de souhaits</sys:String>
     <sys:String x:Key="NagiCoreTextOpen">Ouvrir</sys:String>
     <sys:String x:Key="NagiCoreTextOpenGamePage">Ouvrir la page du jeu</sys:String>
+    <sys:String x:Key="NagiCoreTextOpenSettings">Ouvrir les paramètres</sys:String>
     <sys:String x:Key="NagiCoreTextOpenInBrowser">Ouvrir dans le navigateur</sys:String>
     <sys:String x:Key="NagiCoreTextOpenInFullscreen">Ouvrir en plein écran</sys:String>
     <sys:String x:Key="NagiCoreTextOpenInSteam">Ouvrir dans Steam</sys:String>
@@ -562,7 +562,7 @@
     <sys:String x:Key="NagiCoreTextPercent">{0} %</sys:String>
     <sys:String x:Key="NagiCoreTextPerformanceMode">Mode performance</sys:String>
     <sys:String x:Key="NagiCoreTextPerformanceModeDescription">Utilisez des panneaux pleins au lieu du verre flouté, sans ombres ni zoom lent, pour le streaming ou les PC plus anciens.</sys:String>
-    <sys:String x:Key="NagiCoreTextPerformanceModeStartsOn">Le mode performance est activé pour ce PC. Vous pouvez le modifier dans Paramètres Nagi &gt; Apparence.</sys:String>
+    <sys:String x:Key="NagiCoreTextPerformanceModeStartsOn">Le mode performance est activé par défaut, car l’accélération graphique de ce PC est limitée.</sys:String>
     <sys:String x:Key="NagiCoreTextPeru">Pérou</sys:String>
     <sys:String x:Key="NagiCoreTextPeruvianSol">Sol péruvien</sys:String>
     <sys:String x:Key="NagiCoreTextPgDn">Pg suiv.</sys:String>
@@ -696,6 +696,7 @@
     <sys:String x:Key="NagiCoreTextSend">Envoyer</sys:String>
     <sys:String x:Key="NagiCoreTextSendAgain">Renvoyer</sys:String>
     <sys:String x:Key="NagiCoreTextSending">Envoi…</sys:String>
+    <sys:String x:Key="NagiCoreTextSetUpSteamGridDB">Configurer SteamGridDB</sys:String>
     <sys:String x:Key="NagiCoreTextSetupNeeded">Configuration requise</sys:String>
     <sys:String x:Key="NagiCoreTextShelves">Étagères</sys:String>
     <sys:String x:Key="NagiCoreTextShooter">Tir</sys:String>
@@ -807,7 +808,8 @@
     <sys:String x:Key="NagiCoreTextSteamGridDBCouldNotBeReached">SteamGridDB est injoignable</sys:String>
     <sys:String x:Key="NagiCoreTextSteamGridDBHasNoMatchForThisGame">SteamGridDB n’a trouvé aucune correspondance pour ce jeu.</sys:String>
     <sys:String x:Key="NagiCoreTextSteamGridDBKey">Clé SteamGridDB</sys:String>
-    <sys:String x:Key="NagiCoreTextSteamGridDBKeyDescription">Ajoutez votre clé API gratuite de steamgriddb.com pour les tuiles carrées.</sys:String>
+    <sys:String x:Key="NagiCoreTextSteamGridDBKeyDescription">Ajoutez votre clé API gratuite de steamgriddb.com pour modifier les images des jeux et télécharger des jaquettes carrées.</sys:String>
+    <sys:String x:Key="NagiCoreTextSteamGridDBSetupDescription">Ajoutez votre clé API gratuite pour parcourir et télécharger les images de vos jeux.</sys:String>
     <sys:String x:Key="NagiCoreTextSteamSignOutConfirmation">Se déconnecter de Steam? Nagi oublie cette connexion et Steam y met fin.</sys:String>
     <sys:String x:Key="NagiCoreTextSteamsSearchCantBeReachedRightNow">La recherche Steam est injoignable pour le moment</sys:String>
     <sys:String x:Key="NagiCoreTextSteamsStoreCantBeReachedRightNow">La boutique Steam est injoignable pour le moment</sys:String>
@@ -959,6 +961,9 @@
     <sys:String x:Key="NagiCoreTextCompanionAddonNotLoaded">Redémarrez Playnite pour charger {0}. Si elle ne se charge toujours pas, vérifiez ses mises à jour sous F9 dans Playnite en mode bureau.</sys:String>
     <sys:String x:Key="NagiCoreTextChooseYourWallpaper">Choisissez votre fond d’écran</sys:String>
     <sys:String x:Key="NagiCoreTextWizardLookSaveFailed">Impossible d’enregistrer vos choix. Sélectionnez un fond d’écran pour réessayer.</sys:String>
+    <sys:String x:Key="NagiCoreTextSetupLook">Apparence et mouvement</sys:String>
+    <sys:String x:Key="NagiCoreTextSetupHome">Accueil et bibliothèque</sys:String>
+    <sys:String x:Key="NagiCoreTextSetupControls">Commandes et son</sys:String>
     <sys:String x:Key="NagiCoreTextWizardPreferencesSaveFailed">Impossible d’enregistrer vos réglages. Choisissez Terminer la configuration pour réessayer.</sys:String>
     <sys:String x:Key="NagiCoreTextFinishSetup">Terminer la configuration</sys:String>
     <sys:String x:Key="NagiCoreTextHowLongToBeatPurpose">Affiche la durée estimée pour terminer vos jeux.</sys:String>

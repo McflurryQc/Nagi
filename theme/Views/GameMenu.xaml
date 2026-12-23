@@ -372,10 +372,6 @@
                                 BorderBrush="{DynamicResource NagiAccentBrush}" Visibility="Collapsed" />
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="Tag" Value="Pill">
-                            <Setter TargetName="Fill" Property="CornerRadius" Value="30" />
-                            <Setter TargetName="Ring" Property="CornerRadius" Value="35" />
-                        </Trigger>
                         <Trigger Property="Tag" Value="Circle">
                             <Setter TargetName="Fill" Property="CornerRadius" Value="{DynamicResource NagiIconButtonRadius}" />
                             <Setter TargetName="Ring" Property="CornerRadius" Value="37" />
@@ -437,8 +433,7 @@
 
     <!-- Sizes follow the Quick menu: its pills, its tiles and its power row. -->
     <Style x:Key="NagiGameMenuPillStyle" TargetType="Button" BasedOn="{StaticResource NagiGameMenuItemStyle}">
-        <Setter Property="Tag" Value="Pill" />
-        <Setter Property="Height" Value="52" />
+        <Setter Property="Template" Value="{DynamicResource NagiDialogButtonTemplate}" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
 
@@ -579,7 +574,7 @@
                             <Viewbox Width="18" Height="18" Margin="0,0,8,0">
                                 <Path Style="{StaticResource NagiGameMenuIconStyle}" />
                             </Viewbox>
-                            <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiDialogActionText}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
 
@@ -623,7 +618,6 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <!-- Every row here opens something, so every row ends with a chevron; its value sits beneath its label. -->
                     <Border x:Name="NagiGameMenuList" CornerRadius="{DynamicResource NagiCornerRadius}" Background="{DynamicResource NagiQuickSurfaceBrush}"
                             BorderBrush="{DynamicResource NagiQuickEdgeBrush}" BorderThickness="1" Margin="8" Padding="8,6"
                             Visibility="{Binding ListVisibility}">
@@ -635,13 +629,30 @@
                                             <Path Style="{StaticResource NagiGameMenuIconStyle}" Margin="4,0,16,0" />
                                             <Path DockPanel.Dock="Right" Style="{StaticResource NagiGameMenuIconStyle}" Data="{DynamicResource NagiIconChevronRight}"
                                                   Width="12" Height="20" Stretch="Uniform" Margin="12,0,4,0" Opacity="0.72" />
-                                            <StackPanel VerticalAlignment="Center">
+                                            <Grid VerticalAlignment="Center">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
                                                 <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold"
-                                                           TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Style="{StaticResource NagiGameMenuValueStyle}" />
-                                            </StackPanel>
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock x:Name="RowValue" Grid.Row="1" Style="{StaticResource NagiGameMenuValueStyle}" />
+                                            </Grid>
                                         </DockPanel>
                                     </Button>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Role}" Value="Completion">
+                                            <Setter TargetName="RowValue" Property="Grid.Row" Value="0" />
+                                            <Setter TargetName="RowValue" Property="Grid.Column" Value="1" />
+                                            <Setter TargetName="RowValue" Property="Margin" Value="12,0,0,0" />
+                                            <Setter TargetName="RowValue" Property="MaxWidth" Value="220" />
+                                            <Setter TargetName="RowValue" Property="VerticalAlignment" Value="Center" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
