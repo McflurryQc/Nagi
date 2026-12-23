@@ -1,5 +1,33 @@
 AddonId: Nagi_1a652947-0ebe-4c0d-b161-cded20bbdee6
 Packages:
+  - Version: 1.2.0
+    RequiredApiVersion: 2.10.0
+    ReleaseDate: 2026-12-23
+    PackageUrl: https://github.com/McflurryQc/Nagi/releases/download/v1.2.0/Nagi_1.2.0.pthm
+    Changelog:
+      - 'Added: Discord in Friends. With the optional DiscordBridge add-on, you can see your Discord friends, chat in DMs, browse servers and join voice calls right next to Steam. Turn it on per profile in Nagi settings → Accounts → Show Discord.'
+      - 'Added: Steam news on game pages. A new News tab and a Latest news card show the developer''s announcements and patch notes. Posts open in a reader and stay available offline.'
+      - 'Added: Steam DLC on game pages. See a game''s add-ons and soundtracks with prices, and which ones you already own.'
+      - 'Added: Trailer previews on Home. Muted trailers can play on Home, Game Information or both. Press R3 for sound. With full-screen art on, Home''s interface fades away a few seconds into a trailer so you can watch it full screen. Press any button or move the mouse to bring it back. You can turn the fade off in Nagi settings → Trailers → Fade the interface. To add, replace or remove a game''s trailer, use Game settings → Manage trailer.'
+      - 'Added: Achievement milestones in Activity. Your latest 100% completion, ultra rare and rare unlocks, each one a shortcut to the game''s achievements.'
+      - 'Added: Top bar sections and Home and Library preset tabs can show icons, text, or both.'
+      - 'Added: Choose the default achievement order: Default, Newest unlocked or Rarest first.'
+      - 'Added: A Support me link in Nagi settings → About.'
+      - 'Changed: Nagi Core is now the only required add-on. Nagi recommends the others after setup and lists them in Nagi settings → About → Companion add-ons.'
+      - 'Changed: After a game, a short pop-up now shows your playtime and new achievements. It replaces the card that used to grab your controller. You can turn it off in Nagi settings → Games → Session summary.'
+      - 'Changed: Nagi is lighter on low-end PCs and integrated GPUs. New profiles on those PCs start with Performance mode on.'
+      - 'Changed: Motion is smoother throughout: sliding tab highlights, calmer cover focus, game art that zooms in as you browse, a cleaner startup logo, and smoother Library scrolling and section changes.'
+      - 'Changed: Nagi settings are organized into sections and have a new Accounts group. Settings you can''t use right now are dimmed instead of hidden.'
+      - 'Changed: Profile setup, Game settings, Edit images, Browse sound packs and other dialogs now share one consistent look and set of controls.'
+      - 'Changed: Game pages only show tabs that have content, and the age rating now appears as a badge on the About tab.'
+      - 'Changed: Switching profiles now takes you to Home.'
+      - 'Fixed: Pressing Guide while a game was still launching could freeze Nagi.'
+      - 'Fixed: If fullscreen fails to start, Nagi now shows a recovery screen with a way back to Desktop Mode.'
+      - 'Fixed: Game settings no longer flicker when opening or closing.'
+      - 'Fixed: Mouse tooltips and hover highlights no longer stay on screen while you use a controller.'
+      - 'Fixed: Game titles no longer flash in place of covers when you change filters on Home or in Library.'
+      - 'Fixed: Text stays readable on the launch screen and in the profile switcher with light and dark palettes.'
+      - 'Fixed: Nagi comes to the front before the startup logo, and the stray navigation beep at startup is gone.'
   - Version: 1.1.1
     RequiredApiVersion: 2.10.0
     ReleaseDate: 2026-12-20
