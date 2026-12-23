@@ -608,11 +608,19 @@ namespace Nagi.Core
             return animation;
         }
 
+        // An overlay has its own logical focus so changing pages leaves the opener focused
+        // underneath. In Playnite's native menu the scope is the menu window itself.
+        internal static void FocusRow(IInputElement row)
+        {
+            if (!(row is DependencyObject target)) return;
+            FocusManager.SetFocusedElement(FocusManager.GetFocusScope(target), row);
+            Keyboard.Focus(row);
+        }
+
         private void Focus(ButtonBase button)
         {
             if (button == null) return;
-            FocusManager.SetFocusedElement(menu, button);
-            Keyboard.Focus(button);
+            FocusRow(button);
             // Keep the ring, which sits outside the button, clear of the edge fades.
             var room = EdgeFade + 8;
             button.BringIntoView(new Rect(-8, -room, button.ActualWidth + 16, button.ActualHeight + room * 2));

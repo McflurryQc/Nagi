@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Nagi.Core;
@@ -11,6 +12,31 @@ namespace Nagi.Core.Tests
 {
     public class DialogBackdropTests
     {
+        [Fact]
+        public void ReplacingGameSettingsRowsKeepsTheHomeCoverFocused()
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var cover = new Button();
+                var menu = new Border();
+                var home = new Grid { Children = { new Button(), cover, menu } };
+                FocusManager.SetIsFocusScope(home, true);
+                FocusManager.SetIsFocusScope(menu, true);
+                FocusManager.SetFocusedElement(home, cover);
+
+                var opener = new Button();
+                foreach (var row in new[] { opener, new Button(), opener })
+                {
+                    menu.Child = row;
+                    GameSettingsLayout.FocusRow(row);
+                    Assert.Same(row, FocusManager.GetFocusedElement(menu));
+                    Assert.Same(cover, FocusManager.GetFocusedElement(home));
+                    Assert.True(cover.IsFocused);
+                }
+                return Task.CompletedTask;
+            });
+        }
+
         [Fact]
         public void GameSettingsSharesQuickMenuGlassAndDismissalKeepsTheShadeHiddenUntilDetach()
         {

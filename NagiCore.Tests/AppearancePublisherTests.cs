@@ -53,6 +53,22 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void DialogTintsFollowLivePaletteChanges()
+        {
+            var (resources, publisher) = NewPublisher();
+            foreach (var id in new[] { "nagi", "catppuccin-latte", "nagi" })
+            {
+                var palette = publisher.Apply(new NagiSettings { Palette = id });
+                var surface = (SolidColorBrush)resources["NagiQuickSurfaceBrush"];
+                var edge = (SolidColorBrush)resources["NagiQuickEdgeBrush"];
+                Assert.Equal(palette.Colors["Ink"], surface.Color);
+                Assert.Equal(palette.Colors["Ink"], edge.Color);
+                Assert.Equal(0.06, surface.Opacity);
+                Assert.Equal(0.08, edge.Opacity);
+            }
+        }
+
+        [Fact]
         public void ReleaseNotesTextAndLinksFollowTheActiveInk()
         {
             var (resources, publisher) = NewPublisher();

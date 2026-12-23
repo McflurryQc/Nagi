@@ -120,7 +120,7 @@ namespace Nagi.Core
         internal Func<bool> CanOpenAchievements { get; set; }
         internal Action<Guid, Action> OpenAchievements { get; set; }
         internal GameMenuServices GameMenuServices { get; set; }
-        internal bool GameMenuPending => gameMenuPending;
+        internal bool GameMenuPending => gameMenuPending || heldDim != null;
         internal InputRouter GameMenuInput { get; set; }
 
         public bool DetailsOpen => detailsVisible?.GetValue(viewModel, null) is bool open && open;
@@ -460,7 +460,9 @@ namespace Nagi.Core
             // Playnite's window is not active again yet as a modal closes, so look for a window still open instead.
             var otherOpen = Application.Current.Windows.OfType<Window>()
                 .Any(other => !ReferenceEquals(other, window) && other.IsVisible && other.GetType().Name != "GameMenuWindow");
-            if (!otherOpen)
+            // Some add-ons keep an offscreen window visible. If Playnite is already active
+            // there will be no further activation to bring Game settings back.
+            if (window.IsActive || !otherOpen)
             {
                 HoldDim();
                 window.Dispatcher.BeginInvoke(new Action(Open), DispatcherPriority.ContextIdle);

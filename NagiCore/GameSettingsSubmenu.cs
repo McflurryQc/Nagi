@@ -127,8 +127,7 @@ namespace Nagi.Core
         internal void Focus(IInputElement row) => menu.Dispatcher.BeginInvoke(new Action(() =>
         {
             if (!menu.IsActive || row == null) return;
-            FocusManager.SetFocusedElement(menu, row);
-            Keyboard.Focus(row);
+            GameSettingsLayout.FocusRow(row);
         }), DispatcherPriority.ContextIdle);
 
         private bool Handle(NagiInput press)
@@ -204,8 +203,7 @@ namespace Nagi.Core
                             ((parentRowTemplate != null && ReferenceEquals(button.ContentTemplate, parentRowTemplate)) ||
                              (button.DataContext as GameMenuEntry)?.TemplateKey == parentRowKey));
                 if (row == null) return;
-                FocusManager.SetFocusedElement(menu, row);
-                Keyboard.Focus(row);
+                GameSettingsLayout.FocusRow(row);
             }), DispatcherPriority.ContextIdle);
         }
 

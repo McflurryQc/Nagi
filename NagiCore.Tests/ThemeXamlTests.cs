@@ -32,6 +32,17 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SharedDialogTintsAreResolvedWhenThePaletteChanges()
+        {
+            foreach (var file in Directory.EnumerateFiles(ThemeFolder(), "*.xaml", SearchOption.AllDirectories))
+            {
+                var xaml = File.ReadAllText(file);
+                Assert.DoesNotContain("{StaticResource NagiQuickSurfaceBrush}", xaml);
+                Assert.DoesNotContain("{StaticResource NagiQuickEdgeBrush}", xaml);
+            }
+        }
+
+        [Fact]
         public void MouseHighlightsAndTooltipsFollowTheInputRouter()
         {
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -221,6 +232,8 @@ namespace Nagi.Core.Tests
             var host = Named("NagiGameMenuHost");
             Assert.Same(Named("NagiQuickMenuHost").Parent, host.Parent);
             Assert.Contains(Named("PART_ViewHost"), host.ElementsBeforeSelf());
+            Assert.Equal("True", (string)host.Attribute("FocusManager.IsFocusScope"));
+            Assert.Equal("True", (string)Named("NagiGameImagePickerHost").Attribute("FocusManager.IsFocusScope"));
             Assert.Equal("Collapsed", (string)host.Attribute("Visibility"));
         }
 
