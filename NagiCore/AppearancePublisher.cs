@@ -42,6 +42,8 @@ namespace Nagi.Core
             if (palette != null)
             {
                 foreach (var color in palette.Colors) SetColor(next, color.Key, color.Value);
+                SetColor(next, "QuickSurface", palette.Colors["Ink"], 0.06);
+                SetColor(next, "QuickEdge", palette.Colors["Ink"], 0.08);
                 next["NagiLightGlassColor"] = LightGlass(palette);
                 next["NagiCardGlassColor"] = CardGlass(palette);
                 next["NagiGameLogoShadowColor"] = palette.IsLight ? Colors.Black : palette.Colors["Background"];
@@ -168,9 +170,9 @@ namespace Nagi.Core
             return Colors.Black;
         }
 
-        private static void SetColor(ResourceDictionary into, string role, Color color)
+        private static void SetColor(ResourceDictionary into, string role, Color color, double opacity = 1)
         {
-            var brush = new SolidColorBrush(color);
+            var brush = new SolidColorBrush(color) { Opacity = opacity };
             brush.Freeze();
             into[Palette.ResourceKey(role)] = color;
             into["Nagi" + role + "Brush"] = brush;
