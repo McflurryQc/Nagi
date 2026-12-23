@@ -222,7 +222,6 @@ namespace Nagi.Core.Tests
             Assert.Same(Named("NagiQuickMenuHost").Parent, host.Parent);
             Assert.Contains(Named("PART_ViewHost"), host.ElementsBeforeSelf());
             Assert.Equal("Collapsed", (string)host.Attribute("Visibility"));
-            Assert.Equal(DialogBackdrop.OverlayTag, (string)host.Attribute("Tag"));
         }
 
         [Fact]
@@ -954,7 +953,7 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void InPageDialogsShareGlassAndKeepTheirOverlayTargets()
+        public void InPageDialogsShareTheQuickMenuGlassAndShade()
         {
             var theme = ThemeFolder();
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -969,7 +968,7 @@ namespace Nagi.Core.Tests
                 Assert.Contains(panel, template.Descendants());
                 Assert.Contains(shade, template.Descendants());
                 Assert.Equal("{DynamicResource NagiDialogGlassStyle}", (string)panel.Attribute("Style"));
-                Assert.Equal("{DynamicResource NagiDialogShadeBrush}", (string)shade.Attribute("Background"));
+                Assert.Equal("{DynamicResource NagiScrimSoftBrush}", (string)shade.Attribute("Background"));
             }
 
             var reader = Named(details, "NagiNewsReader");
@@ -988,11 +987,20 @@ namespace Nagi.Core.Tests
             foreach (var name in new[] { "NagiSoundPackResults", "NagiSoundPackCatalog", "NagiSoundPackInstalled", "NagiSoundPackSearch", "NagiSoundPackRetry" })
                 Named(sound, name);
 
-            foreach (var overlay in new[]
-            {
-                reader, Named(details, "TrophyDetail"), Named(main, "Large"), profile, Named(main, "NagiSoundPackBrowserHost")
-            })
-                Assert.Equal(DialogBackdrop.OverlayTag, (string)overlay.Attribute("Tag"));
+            var constants = XDocument.Load(Path.Combine(theme, "Constants.xaml"));
+            var style = constants.Root.Elements().Single(e => (string)e.Attribute(x + "Key") == "NagiDialogGlassStyle");
+            Assert.Equal("{StaticResource NagiGlassStyle}", (string)style.Attribute("BasedOn"));
+            Assert.Equal(GlassSurfaces.ModalTag, (string)style.Elements().Single(e =>
+                (string)e.Attribute("Property") == "Tag").Attribute("Value"));
+            var confirm = main.Descendants().Single(e => (string)e.Attribute("Visibility") == "{Binding ConfirmVisibility}");
+            Assert.Equal("{Binding ElementName=NagiGlassBackdrop}", (string)confirm.Attribute("Tag"));
+            Assert.Equal("{DynamicResource NagiScrimSoftBrush}", (string)confirm.Attribute("Background"));
+            Assert.Null(confirm.Elements().First().Attribute("Tag"));
+            var addons = main.Root.Elements().Single(e => (string)e.Attribute(x + "Key") == "NagiCompanionAddonsTemplate");
+            var borders = addons.Descendants().Where(e => e.Name.LocalName == "Border").ToList();
+            AssertTreatment(addons, borders[1], borders[0]);
+            var signIn = main.Root.Elements().Single(e => (string)e.Attribute(x + "Key") == "NagiSignInTemplate");
+            Assert.Equal("{DynamicResource NagiScrimSoftBrush}", (string)signIn.Elements().First().Attribute("Background"));
         }
 
         [Fact]

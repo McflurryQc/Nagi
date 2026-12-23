@@ -405,7 +405,6 @@ namespace Nagi.Core
                 playnite.EditImages = EditImages;
                 playnite.OpenScreenshotSource = OpenScreenshotSource;
                 playnite.OpenManageTrailer = OpenManageTrailer;
-                if (GameMenuServices != null) GameMenuServices.LibraryView = VisualTree.Named<Grid>(window, "NagiLibraryView");
                 playnite.GameMenuServices = GameMenuServices;
                 playnite.CanOpenAchievements = () => trophies?.CanOpenGame == true;
                 playnite.OpenAchievements = OpenAchievements;

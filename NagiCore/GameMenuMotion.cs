@@ -29,7 +29,6 @@ namespace Nagi.Core
         private Action afterExit;
         private Action passThrough;
         private bool returning;
-        private FrameworkElement cachedCovers;
         private readonly TaskCompletionSource<GameMenuEntry> selection;
 
         internal Task<GameMenuEntry> Selection => selection.Task;
@@ -56,7 +55,7 @@ namespace Nagi.Core
             animation.WrapRows(items);
             prepare?.Invoke(menu, items);
             // A menu that only passes through is never seen, so it skips the view of the page behind the glass.
-            if (animation.passThrough == null) glass.TrackDialogSurface(panel);
+            if (animation.passThrough == null) glass.TrackModalSurface(panel);
             // Loaded comes well before the window's first frame reaches the screen, long enough to use up most of the
             // entrance. The layout stays hidden for that first frame and the entrance starts once it is shown, so the
             // player sees it from its first pose.
@@ -83,7 +82,7 @@ namespace Nagi.Core
             menu.ContentRendered += rendered;
         }
 
-        private void Enter()
+        internal void Enter()
         {
             transition.Show(panel, y: Travel, shade: shade, duration: motion.Profile.GameMenu,
                 shadeOpacity: returning ? 1 : 0);
@@ -108,8 +107,6 @@ namespace Nagi.Core
                 animation.DetachOverlay();
                 return null;
             }
-            animation.cachedCovers = CacheCovers(services.LibraryView, services.Glass.Enabled);
-            services.Glass.TrackDialogSurface(panel);
             // Allow the glass, focus and footer to finish layout before starting the entrance clocks.
             panel.Opacity = 0;
             if (!returning) animation.shade.Opacity = 0;
@@ -123,27 +120,8 @@ namespace Nagi.Core
             return animation;
         }
 
-        // The page and the dialog's live glass both draw Library's masked grid. Share its pixels
-        // while the panel is up, leaving the art and its zoom outside the cache.
-        internal static FrameworkElement CacheCovers(FrameworkElement covers, bool glassEnabled)
-        {
-            if (!glassEnabled || RenderCapability.Tier >> 16 < 2 || covers?.IsVisible != true ||
-                covers.CacheMode != null || covers.ActualWidth <= 0) return null;
-
-            // Match the scale Playnite applies between its 1080p layout and the window.
-            var window = Window.GetWindow(covers);
-            if (window == null) return null;
-            var transform = covers.TransformToAncestor(window);
-            var width = (transform.Transform(new Point(covers.ActualWidth, 0)) - transform.Transform(new Point())).Length;
-            if (width <= 0) return null;
-            var cache = new BitmapCache(width / covers.ActualWidth) { SnapsToDevicePixels = true };
-            MotionPublisher.Hold(covers, UIElement.CacheModeProperty, cache);
-            return covers;
-        }
-
         internal void DetachOverlay()
         {
-            cachedCovers?.BeginAnimation(UIElement.CacheModeProperty, null);
             Menus.Remove(menu);
             GameSettingsLayout.Detach(menu);
             layout.Visibility = Visibility.Collapsed;
@@ -199,7 +177,7 @@ namespace Nagi.Core
             dimmer.BeginAnimation(Border.BackgroundProperty, null);
         }
 
-        private GameMenuMotion(Window menu, Grid layout, Border panel, GlassSurfaces glass, MotionPublisher motion, bool overlay = false)
+        internal GameMenuMotion(Window menu, Grid layout, Border panel, GlassSurfaces glass, MotionPublisher motion, bool overlay = false)
         {
             this.menu = menu;
             this.layout = layout;
@@ -215,8 +193,14 @@ namespace Nagi.Core
 
             if (overlay)
             {
+                glass.TrackModalSurface(panel);
                 selection = new TaskCompletionSource<GameMenuEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
-                Dismiss = new ActionCommand(() => Exit(() => selection.TrySetResult(null), false));
+                Dismiss = new ActionCommand(() => Exit(() =>
+                {
+                    // OverlayMotion clears its fade before the asynchronous selection removes the host.
+                    shade.Visibility = Visibility.Hidden;
+                    selection.TrySetResult(null);
+                }, false));
                 return;
             }
 

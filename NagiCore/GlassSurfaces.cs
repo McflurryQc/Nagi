@@ -24,7 +24,6 @@ namespace Nagi.Core
         public const string GlassTag = "NagiGlass";
         internal const string CardTag = "NagiCardGlass";
         internal const string ModalTag = "NagiModalGlass";
-        internal const string DialogTag = "NagiDialogGlass";
         private const string ListTag = "NagiGlassCards";
 
         private const string BackdropName = "NagiBackdrop";
@@ -50,9 +49,6 @@ namespace Nagi.Core
         private readonly ConditionalWeakTable<Border, object> tracked = new ConditionalWeakTable<Border, object>();
         private readonly HashSet<Border> visibleSurfaces = new HashSet<Border>();
         private readonly Dictionary<Border, Painted> painted = new Dictionary<Border, Painted>();
-        private readonly ConditionalWeakTable<FrameworkElement, DialogBackdrop> dialogScenes =
-            new ConditionalWeakTable<FrameworkElement, DialogBackdrop>();
-        private readonly HashSet<Border> dialogs = new HashSet<Border>();
         private readonly ConditionalWeakTable<ScrollViewer, GlassCardList> cardLists =
             new ConditionalWeakTable<ScrollViewer, GlassCardList>();
         private readonly List<WeakReference<GlassCardList>> cardViews = new List<WeakReference<GlassCardList>>();
@@ -254,7 +250,6 @@ namespace Nagi.Core
 
         private static bool IsGlassSurface(Border border) => Equals(border.Tag, GlassTag)
             || Equals(border.Tag, ModalTag)
-            || Equals(border.Tag, DialogTag)
             || IsLocalBackdrop(border.Tag)
             || Equals(border.Tag, CardTag);
 
@@ -262,6 +257,9 @@ namespace Nagi.Core
 
         private static Grid LocalBackdrop(Border border)
         {
+            // Profile confirmations keep their local wallpaper while the panel tag selects modal glass.
+            if (Equals(border.Tag, ModalTag) && border.Parent is Grid host && IsLocalBackdrop(host.Tag))
+                return (Grid)host.Tag;
             var tag = Equals(border.Tag, CardTag)
                 ? Ancestors(border).OfType<ItemsControl>().FirstOrDefault()?.Tag
                 : border.Tag;
@@ -331,7 +329,6 @@ namespace Nagi.Core
         private void RemoveSurface(Border border)
         {
             visibleSurfaces.Remove(border);
-            UnwatchDialog(border);
             ClearPaint(border);
         }
 
@@ -341,15 +338,9 @@ namespace Nagi.Core
             Track(border);
         }
 
-        internal void TrackDialogSurface(Border border)
-        {
-            border.Tag = DialogTag;
-            Track(border);
-        }
-
         private void AttachBackdrop(Border border)
         {
-            if (Equals(border.Tag, ModalTag) || Equals(border.Tag, DialogTag)) return;
+            if (Equals(border.Tag, ModalTag)) return;
             var found = ResolveBackdrop(border, OverlayHost(border));
             if (found == null || ReferenceEquals(found, backdrop)) return;
 
@@ -783,7 +774,7 @@ namespace Nagi.Core
             // battery and clock) above the Store detail template.
             var usesStoreBackdrop = border.Name == "BackPill"
                 || Ancestors(border).Any(parent => parent.Name == StatusRowName);
-            var window = modal ? Application.Current.MainWindow : Window.GetWindow(border);
+            var window = modal ? DialogBackdrop.PageWindow(Window.GetWindow(border)) : Window.GetWindow(border);
             return visiblePages.LastOrDefault(page => page.IsVisible && Window.GetWindow(page) == window
                 && (page.Name == CardBackdropName || usesStoreBackdrop) && SamplesPage(page, border));
         }
@@ -798,11 +789,6 @@ namespace Nagi.Core
 
         private void Paint(Border border)
         {
-            if (Equals(border.Tag, DialogTag))
-            {
-                PaintDialog(border);
-                return;
-            }
             var modal = Equals(border.Tag, ModalTag);
             var page = LocalBackdrop(border) ?? VisiblePageBackdrop(border, modal);
             if (page == null && homeTrailerVisible && !modal && IsHomeTrailerGlass(border)) page = backdrop as Grid;
@@ -821,66 +807,16 @@ namespace Nagi.Core
             var behind = new DrawingGroup { Transform = transform };
             if (page == null) behind.Children.Add(sharedScene);
             else behind.Children.Add(PageGlass.Surface(page));
-            if (modal && border.TryFindResource("NagiScrimSoftBrush") is Brush scrim)
+            if (modal && border.TryFindResource(DialogBackdrop.ShadeResource) is Brush scrim)
                 behind.Children.Add(new GeometryDrawing(scrim, null, new RectangleGeometry(new Rect(source.RenderSize))));
             else if (host != null) AddOverlayFills(border, host, source, behind);
             border.Background = MaterialBrush(border, behind);
             painted[border] = new Painted { Source = source, Transform = transform, Modal = modal };
         }
 
-        private void PaintDialog(Border border)
-        {
-            if (!enabled)
-            {
-                UnwatchDialog(border);
-                ClearPaint(border);
-                return;
-            }
-
-            if (dialogs.Add(border)) border.LayoutUpdated += OnDialogLayoutUpdated;
-
-            var overlay = DialogBackdrop.FindOverlay(border);
-            var window = Window.GetWindow(border);
-            var source = overlay != null ? window : DialogBackdrop.PageWindow(window);
-            if (source == null || ReferenceEquals(source, window) && overlay == null) return;
-            if (overlay == null) overlay = VisualTree.Named<Border>(source, DialogBackdrop.NativeDimmerName) ?? (FrameworkElement)source;
-
-            var placement = Placement(border, source, true);
-            if (!placement.HasValue || border.ActualWidth < 1 || border.ActualHeight < 1) return;
-            var scene = dialogScenes.GetValue(overlay, key => new DialogBackdrop(source, key));
-            scene.UsePalette(border, tone);
-            scene.ComposeIfNeeded();
-            var transform = new MatrixTransform(placement.Value);
-            var behind = new DrawingGroup { Transform = transform, Children = { scene.Surface } };
-            border.Background = MaterialBrush(border, behind);
-            painted[border] = new Painted { Source = source, Transform = transform, Modal = true, Dialog = scene };
-        }
-
-        private void OnDialogLayoutUpdated(object sender, EventArgs e)
-        {
-            foreach (var border in dialogs)
-            {
-                if (!painted.TryGetValue(border, out var surface))
-                {
-                    PaintDialog(border);
-                    continue;
-                }
-                surface.Dialog.ComposeIfNeeded();
-                FollowSurface(border, surface);
-            }
-        }
-
-        private void UnwatchDialog(Border border)
-        {
-            if (dialogs.Remove(border)) border.LayoutUpdated -= OnDialogLayoutUpdated;
-        }
-
         private void ClearPaint(Border border)
         {
-            if (!painted.TryGetValue(border, out var surface)) return;
-            painted.Remove(border);
-            if (surface.Dialog != null && !painted.Values.Any(p => p.Dialog == surface.Dialog))
-                dialogScenes.Remove(surface.Dialog.Overlay);
+            if (!painted.Remove(border)) return;
             border.ClearValue(Border.BackgroundProperty);
         }
 
@@ -890,12 +826,10 @@ namespace Nagi.Core
             var shape = new RectangleGeometry(bounds);
             var layers = new DrawingGroup { ClipGeometry = shape };
             layers.Children.Add(behind);
-            var dialog = Equals(border.Tag, DialogTag);
-            var card = dialog || Equals(border.Tag, CardTag);
+            var card = Equals(border.Tag, CardTag);
             var tintKey = card ? "NagiCardGlassColor" : "NagiLightGlassColor";
             var overlay = card ? null : border.TryFindResource("NagiLightGlassBrush") as Brush;
             var tint = border.TryFindResource(tintKey) is Color color ? color : Colors.Transparent;
-            if (dialog) tint.A = Math.Min(tint.A, (byte)204);
             layers.Children.Add(new GeometryDrawing(overlay ?? new SolidColorBrush(tint), null, shape));
             return new DrawingBrush(layers)
             {
@@ -911,8 +845,7 @@ namespace Nagi.Core
         // checks every surface for a move; there are only a handful.
         private void OnLayoutUpdated(object sender, EventArgs e)
         {
-            foreach (var at in painted)
-                if (at.Value.Dialog == null) FollowSurface(at.Key, at.Value);
+            FollowSurfaces();
         }
 
         private void OnRendering(object sender, EventArgs e)
@@ -1020,7 +953,6 @@ namespace Nagi.Core
             public FrameworkElement Source;
             public MatrixTransform Transform;
             public bool Modal;
-            public DialogBackdrop Dialog;
         }
     }
 }
