@@ -570,6 +570,8 @@ namespace Nagi.Core.Tests
                     grid.Children.Add(label);
                     var host = new ContentControl { Content = grid };
                     host.Resources["NagiInkBrush"] = Brushes.Black;
+                    host.Resources["NagiQuickSurfaceBrush"] = new SolidColorBrush(Colors.Black) { Opacity = 0.06 };
+                    host.Resources["NagiProfileShadeFadeShape"] = new LinearGradientBrush(Colors.Transparent, Colors.Black, 90);
                     host.ApplyTemplate();
                     host.Measure(new Size(800, 450));
                     host.Arrange(new Rect(0, 0, 800, 450));
@@ -604,6 +606,11 @@ namespace Nagi.Core.Tests
                     var accent = ((SolidColorBrush)grid.Resources["NagiAccentBrush"]).Color;
                     Assert.Equal(new byte[] { 255, 153, 0 }, new[] { accent.R, accent.G, accent.B });
                     Assert.Same(Brushes.Black, host.Resources["NagiInkBrush"]);
+                    var shade = ((GradientBrush)newScene.Shade).GradientStops[1].Color;
+                    Assert.Equal(new byte[] { 255, 0x12, 0x34, 0x56 }, new[] { shade.A, shade.R, shade.G, shade.B });
+                    var quickSurface = (SolidColorBrush)grid.Resources["NagiQuickSurfaceBrush"];
+                    Assert.Equal(0.06, quickSurface.Opacity);
+                    Assert.Equal(255, quickSurface.Color.R);
 
                     var frozenInk = ((SolidColorBrush)grid.Resources["NagiInkBrush"]).CloneCurrentValue();
                     frozenInk.Freeze();
@@ -616,6 +623,8 @@ namespace Nagi.Core.Tests
                         ((SolidColorBrush)label.Foreground).Color.R == 16);
                     var ink = ((SolidColorBrush)label.Foreground).Color;
                     Assert.Equal(new byte[] { 16, 16, 16 }, new[] { ink.R, ink.G, ink.B });
+                    var oldShade = ((GradientBrush)oldScene.Shade).GradientStops[1].Color;
+                    Assert.Equal(new byte[] { 0xAB, 0xCD, 0xEF }, new[] { oldShade.R, oldShade.G, oldShade.B });
                     Assert.NotSame(frozenInk, grid.Resources["NagiInkBrush"]);
                     Assert.Equal(255, frozenInk.Color.R);
                     Assert.Null(first.Content);

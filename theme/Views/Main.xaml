@@ -2561,6 +2561,7 @@
                 </Rectangle.Fill>
             </Rectangle>
             <Border Background="{Binding Background}" Opacity="{Binding Veil}" />
+            <Border Background="{Binding Shade}" />
         </Grid>
     </DataTemplate>
 
@@ -2579,7 +2580,6 @@
                                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                     ContentTemplate="{StaticResource NagiProfileBackdropTemplate}" />
                 </Grid>
-                <Border Background="{DynamicResource NagiProfileShadeFade}" />
             </Grid>
 
             <StackPanel Visibility="{Binding PickerVisibility}" Margin="{DynamicResource NagiScreenMargin}" VerticalAlignment="Center">
