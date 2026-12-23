@@ -87,6 +87,8 @@ namespace Nagi.Core
         private int groupIndex;
         private int rowIndex;
         private bool inRows;
+        private SettingRow linkedRow;
+        private Action returnOnBack;
         private SoundBoard sounds;
 
         public SettingsScreen(LiveState live, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version,
@@ -126,7 +128,7 @@ namespace Nagi.Core
             }
         }
 
-        private static void BindRow(SettingRow row, Action<int> pick)
+        internal static void BindRow(SettingRow row, Action<int> pick)
         {
             row.Pick = new ActionCommand(() => pick(0));
             if (!row.IsChoice) return;
@@ -249,6 +251,13 @@ namespace Nagi.Core
                         devicePage = null;
                         rowIndex = deviceReturnRow;
                     }
+                    else if (returnOnBack != null && (!inRows || CurrentRow == linkedRow))
+                    {
+                        var back = returnOnBack;
+                        Close();
+                        back();
+                        return true;
+                    }
                     else if (inRows)
                     {
                         inRows = false;
@@ -298,10 +307,18 @@ namespace Nagi.Core
             return true;
         }
 
-        public void Open()
+        public void Open() => OpenAt(null, null);
+
+        internal void OpenAt(SettingRow row, Action back)
         {
-            if (host == null || IsOpen) return;
+            if (host == null || IsOpen || (row != null && !nagi.Groups.Any(group => group.Rows.Contains(row))))
+            {
+                back?.Invoke();
+                return;
+            }
             RefreshSoundPacks();
+            linkedRow = row;
+            returnOnBack = back;
             Open(nagi, store);
         }
 
@@ -322,10 +339,10 @@ namespace Nagi.Core
             if (model != nagi) BindRows();
             host.Content = model;
             IsOpen = true;
-            groupIndex = 0;
-            rowIndex = 0;
-            inRows = false;
             devicePage = null;
+            inRows = linkedRow != null;
+            groupIndex = inRows ? groups.ToList().FindIndex(group => group.Rows.Contains(linkedRow)) : 0;
+            rowIndex = inRows ? CurrentGroup.Rows.ToList().IndexOf(linkedRow) : 0;
             Refresh();
             ShowFocus(animateCategory: false);
             live.SettingsVisibility = Visibility.Visible;
@@ -339,7 +356,8 @@ namespace Nagi.Core
             categoryTitle = VisualTree.Named<FrameworkElement>(host, CategoryTitleName);
             categoryRows = VisualTree.Named<ScrollViewer>(host, CategoryRowsName);
             categoryShift = null;
-            categoryRows?.ScrollToTop();
+            if (inRows) ShowFocus(animateCategory: false);
+            else categoryRows?.ScrollToTop();
             var profile = motion.Profile;
             transition.Show(panel, y: Travel, shade: backdrop, duration: profile.Settings, shadeOpacity: profile.Slide ? 0.66 : 0.32);
             if (panel != null && profile.Slide) follow?.Invoke(profile.Settings.TimeSpan);
@@ -350,6 +368,8 @@ namespace Nagi.Core
         {
             if (!IsOpen) return;
             IsOpen = false;
+            linkedRow = null;
+            returnOnBack = null;
             var profile = motion.Profile;
             transition.Hide(profile.SettingsExit);
             if (profile.Slide) follow?.Invoke(profile.SettingsExit.TimeSpan);

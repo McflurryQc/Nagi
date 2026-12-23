@@ -59,7 +59,6 @@
     <sys:String x:Key="NagiCoreTextLatestUltraRareAchievement">Latest ultra rare achievement</sys:String>
     <sys:String x:Key="NagiCoreTextLatestRareAchievement">Latest rare achievement</sys:String>
     <sys:String x:Key="NagiCoreTextAdd">Add</sys:String>
-    <sys:String x:Key="NagiCoreTextAddASteamGridDBKeyInNagiSettingsUnderAccounts">Add a SteamGridDB key in Nagi settings under Accounts.</sys:String>
     <sys:String x:Key="NagiCoreTextAddedToYourLibrary0">Added to your library · {0}</sys:String>
     <sys:String x:Key="NagiCoreTextAddProfile">Add profile</sys:String>
     <sys:String x:Key="NagiCoreTextAddToWishlist">Add to wishlist</sys:String>
@@ -483,6 +482,7 @@
     <sys:String x:Key="NagiCoreTextOnWishlist">On wishlist</sys:String>
     <sys:String x:Key="NagiCoreTextOpen">Open</sys:String>
     <sys:String x:Key="NagiCoreTextOpenGamePage">Open game page</sys:String>
+    <sys:String x:Key="NagiCoreTextOpenSettings">Open settings</sys:String>
     <sys:String x:Key="NagiCoreTextOpenInBrowser">Open in browser</sys:String>
     <sys:String x:Key="NagiCoreTextOpenInFullscreen">Open in fullscreen</sys:String>
     <sys:String x:Key="NagiCoreTextOpenInSteam">Open in Steam</sys:String>
@@ -562,7 +562,7 @@
     <sys:String x:Key="NagiCoreTextPercent">{0}%</sys:String>
     <sys:String x:Key="NagiCoreTextPerformanceMode">Performance mode</sys:String>
     <sys:String x:Key="NagiCoreTextPerformanceModeDescription">Use solid panels instead of blurred glass, without shadows or slow zoom, for streaming or older PCs.</sys:String>
-    <sys:String x:Key="NagiCoreTextPerformanceModeStartsOn">Performance mode is on for this PC. You can change it in Nagi settings &gt; Look.</sys:String>
+    <sys:String x:Key="NagiCoreTextPerformanceModeStartsOn">Performance mode starts on because this PC has limited graphics acceleration.</sys:String>
     <sys:String x:Key="NagiCoreTextPeru">Peru</sys:String>
     <sys:String x:Key="NagiCoreTextPeruvianSol">Peruvian sol</sys:String>
     <sys:String x:Key="NagiCoreTextPgDn">PgDn</sys:String>
@@ -696,6 +696,7 @@
     <sys:String x:Key="NagiCoreTextSend">Send</sys:String>
     <sys:String x:Key="NagiCoreTextSendAgain">Send again</sys:String>
     <sys:String x:Key="NagiCoreTextSending">Sending…</sys:String>
+    <sys:String x:Key="NagiCoreTextSetUpSteamGridDB">Set up SteamGridDB</sys:String>
     <sys:String x:Key="NagiCoreTextSetupNeeded">Setup needed</sys:String>
     <sys:String x:Key="NagiCoreTextShelves">Shelves</sys:String>
     <sys:String x:Key="NagiCoreTextShooter">Shooter</sys:String>
@@ -807,7 +808,8 @@
     <sys:String x:Key="NagiCoreTextSteamGridDBCouldNotBeReached">SteamGridDB could not be reached</sys:String>
     <sys:String x:Key="NagiCoreTextSteamGridDBHasNoMatchForThisGame">SteamGridDB has no match for this game.</sys:String>
     <sys:String x:Key="NagiCoreTextSteamGridDBKey">SteamGridDB key</sys:String>
-    <sys:String x:Key="NagiCoreTextSteamGridDBKeyDescription">Add your free API key from steamgriddb.com for square tiles.</sys:String>
+    <sys:String x:Key="NagiCoreTextSteamGridDBKeyDescription">Add your free API key from steamgriddb.com to edit game images and download square covers.</sys:String>
+    <sys:String x:Key="NagiCoreTextSteamGridDBSetupDescription">Add your free API key to browse and download game artwork.</sys:String>
     <sys:String x:Key="NagiCoreTextSteamSignOutConfirmation">Sign out of Steam? Nagi forgets this login and Steam ends it.</sys:String>
     <sys:String x:Key="NagiCoreTextSteamsSearchCantBeReachedRightNow">Steam’s search can’t be reached right now</sys:String>
     <sys:String x:Key="NagiCoreTextSteamsStoreCantBeReachedRightNow">Steam’s store can’t be reached right now</sys:String>
@@ -959,6 +961,9 @@
     <sys:String x:Key="NagiCoreTextCompanionAddonNotLoaded">Restart Playnite to load {0}. If it still doesn’t load, check Updates for it under F9 in Playnite Desktop.</sys:String>
     <sys:String x:Key="NagiCoreTextChooseYourWallpaper">Choose your wallpaper</sys:String>
     <sys:String x:Key="NagiCoreTextWizardLookSaveFailed">Your choices couldn’t be saved. Select a wallpaper to try again.</sys:String>
+    <sys:String x:Key="NagiCoreTextSetupLook">Look and motion</sys:String>
+    <sys:String x:Key="NagiCoreTextSetupHome">Home and Library</sys:String>
+    <sys:String x:Key="NagiCoreTextSetupControls">Controls and sound</sys:String>
     <sys:String x:Key="NagiCoreTextWizardPreferencesSaveFailed">Your settings couldn’t be saved. Choose Finish setup to try again.</sys:String>
     <sys:String x:Key="NagiCoreTextFinishSetup">Finish setup</sys:String>
     <sys:String x:Key="NagiCoreTextHowLongToBeatPurpose">Shows estimated completion times for your games.</sys:String>

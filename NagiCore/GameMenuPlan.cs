@@ -107,7 +107,9 @@ namespace Nagi.Core
                 return picked;
             }
 
-            plan.Tiles = Pick(GameMenuRole.Achievements, GameMenuRole.Completion);
+            var hasAchievements = roles.Contains(GameMenuRole.Achievements);
+            plan.Tiles = hasAchievements ? Pick(GameMenuRole.Achievements, GameMenuRole.Completion) : Array.Empty<T>();
+            var completion = hasAchievements ? Array.Empty<T>() : Pick(GameMenuRole.Completion);
             plan.Toggles = Pick(GameMenuRole.Favorite, GameMenuRole.Hidden, GameMenuRole.Hdr);
             plan.Danger = Pick(GameMenuRole.Remove, GameMenuRole.Uninstall);
             var managed = Pick(ListOrder);
@@ -116,7 +118,7 @@ namespace Nagi.Core
             var firstManaged = roles.FindIndex(role => role != GameMenuRole.MusicInfoCard &&
                 (ListOrder.Contains(role) || role == GameMenuRole.Remove || role == GameMenuRole.Uninstall));
             var others = Enumerable.Range(0, items.Count).Where(i => !used.Contains(i)).ToList();
-            plan.List = others.Where(i => firstManaged < 0 || i < firstManaged).Select(i => items[i])
+            plan.List = completion.Concat(others.Where(i => firstManaged < 0 || i < firstManaged).Select(i => items[i]))
                 .Concat(managed)
                 .Concat(others.Where(i => firstManaged >= 0 && i > firstManaged).Select(i => items[i]))
                 .ToList();

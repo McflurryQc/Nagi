@@ -260,12 +260,15 @@ namespace Nagi.Core
                 case HintPlace.WizardTheme: return new List<Hint> { On(PadButton.A, "NagiCoreTextChoose") };
                 case HintPlace.CompanionAddons:
                 case HintPlace.CompanionAddonsFromSettings:
-                    var done = place == HintPlace.CompanionAddons ? "NagiCoreTextContinue" : "NagiCoreTextClose";
-                    return action == null || action == done
-                        ? new List<Hint> { On(PadButton.A, done) }
-                        : new List<Hint> { On(PadButton.A, action), On(PadButton.B, done) };
-                case HintPlace.WizardPreferences: return new List<Hint>
-                    { new Hint(LeftRight, "NagiCoreTextChange"), On(PadButton.A, action ?? "NagiCoreTextNext"), On(PadButton.B, "NagiCoreTextBack") };
+                    var addonAction = action ?? (place == HintPlace.CompanionAddons ? "NagiCoreTextContinue" : "NagiCoreTextClose");
+                    if (addonAction == "NagiCoreTextClose") addonAction = "NagiCoreTextSelect";
+                    return new List<Hint> { On(PadButton.A, addonAction), On(PadButton.B, "NagiCoreTextClose") };
+                case HintPlace.WizardPreferences:
+                    var setup = new List<Hint>();
+                    if (action == "NagiCoreTextChange") setup.Add(new Hint(LeftRight, action));
+                    setup.Add(On(PadButton.A, action ?? "NagiCoreTextNext"));
+                    setup.Add(On(PadButton.B, "NagiCoreTextBack"));
+                    return setup;
                 case HintPlace.ThemesList: return new List<Hint> { On(PadButton.A, "NagiCoreTextChoose"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.ThemesTile:
                     if (action == "NagiCoreTextDone") return new List<Hint> { On(PadButton.A, action), On(PadButton.B, "NagiCoreTextWallpapers") };

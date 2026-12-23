@@ -238,7 +238,7 @@ namespace Nagi.Core
         private IReadOnlyList<string> gamerpics = Array.Empty<string>();
         private List<AvatarChoice> ownAvatars = new List<AvatarChoice>();
         private int AvatarPageCount => (gamerpics.Count + ownAvatars.Count + AvatarsPerPage - 1) / AvatarsPerPage;
-        private bool importFocused;
+        private ProfileChoice avatarAction;
         private bool choosingFile;
         private bool enteringName;
         private int confirmIndex;
@@ -264,6 +264,7 @@ namespace Nagi.Core
         internal event Action SignedIn;
 
         internal event Action<Guid> StartingProfile;
+        internal Action<NagiSettings> PreviewAdditional { get; set; }
         internal Func<ProfileDraft, bool> BeginAdditionalSetup { get; set; }
 
         internal Func<Guid, Task<ProfileBackdropScene>> LoadBackdrop { get; set; }
@@ -451,15 +452,23 @@ namespace Nagi.Core
                 case NagiAction.MoveDown:
                 case NagiAction.MoveLeft:
                 case NagiAction.MoveRight:
-                    if (importFocused)
+                    if (avatarAction == model.ImportPicture)
                     {
-                        if (action == NagiAction.MoveDown) importFocused = false;
+                        if (action == NagiAction.MoveDown) avatarAction = null;
+                        ShowFocus();
+                        break;
+                    }
+                    if (avatarAction != null)
+                    {
+                        if (action == NagiAction.MoveLeft) avatarAction = model.PreviousAvatars;
+                        if (action == NagiAction.MoveRight) avatarAction = model.NextAvatars;
+                        if (action == NagiAction.MoveUp) avatarAction = null;
                         ShowFocus();
                         break;
                     }
                     if (action == NagiAction.MoveUp && avatarIndex < AvatarColumns)
                     {
-                        importFocused = true;
+                        avatarAction = model.ImportPicture;
                         ShowFocus();
                         break;
                     }
@@ -470,12 +479,19 @@ namespace Nagi.Core
                     var column = avatarIndex % AvatarColumns;
                     var dRow = action == NagiAction.MoveDown ? 1 : action == NagiAction.MoveUp ? -1 : 0;
                     var dColumn = action == NagiAction.MoveRight ? 1 : action == NagiAction.MoveLeft ? -1 : 0;
+                    if (dRow == 1 && row == rows.Count - 1 && AvatarPageCount > 1)
+                    {
+                        avatarAction = column < AvatarColumns / 2 ? model.PreviousAvatars : model.NextAvatars;
+                        ShowFocus();
+                        break;
+                    }
                     QuickGrid.Step(rows, ref row, ref column, dRow, dColumn);
                     avatarIndex = row * AvatarColumns + column;
                     ShowFocus();
                     break;
                 case NagiAction.Confirm:
-                    if (press && importFocused) host.Dispatcher.BeginInvoke(new Action(ChoosePicture));
+                    if (press && avatarAction == model.ImportPicture) host.Dispatcher.BeginInvoke(new Action(ChoosePicture));
+                    else if (press && avatarAction != null) avatarAction.Activate.Execute(null);
                     else if (press) model.Avatars[avatarIndex].Activate.Execute(null);
                     break;
                 case NagiAction.PreviousTab:
@@ -543,6 +559,7 @@ namespace Nagi.Core
             editing = profile;
             adding = profile == null;
             draft = adding ? new ProfileDraft() : null;
+            if (adding) PreviewAdditional?.Invoke(draft.Settings.Clone());
             name = profile?.Name ?? "";
             model.StepTitle = Words.Say(model.FirstSetup ? "NagiCoreTextCreateFirstProfile" : adding ? "NagiCoreTextAddProfile" : "NagiCoreTextEditProfile");
             model.Problem = null;
@@ -630,7 +647,7 @@ namespace Nagi.Core
                 : OwnAvatarTile(ownAvatars[index - gamerpics.Count])).ToList();
             model.AvatarPageLabel = AvatarPageCount > 1 ? Words.Say("NagiCoreTextAvatarPage0Of1", page + 1, AvatarPageCount) : null;
             avatarIndex = Math.Min(focus, count - 1);
-            importFocused = false;
+            avatarAction = null;
             ShowFocus();
         }
 
@@ -671,7 +688,7 @@ namespace Nagi.Core
         private void ChoosePicture()
         {
             if (!IsOpen || model.Step != ProfileStep.Avatar || choosingFile) return;
-            importFocused = true;
+            avatarAction = model.ImportPicture;
             model.Problem = null;
             ShowFocus();
             var picker = new OpenFileDialog
@@ -760,6 +777,7 @@ namespace Nagi.Core
 
         internal void ResumeAdditionalAvatar()
         {
+            PreviewAdditional?.Invoke(new NagiSettings { PerformanceMode = draft.Settings.PerformanceMode });
             ShowAvatars(AvatarChoice.Parse(draft.Profile.Avatar));
             ShowScreen(false);
         }
@@ -773,6 +791,7 @@ namespace Nagi.Core
 
         private void BackToPicker(Guid? focus)
         {
+            if (draft != null) PreviewAdditional?.Invoke(null);
             draft = null;
             editing = null;
             if (directEdit)
@@ -792,10 +811,12 @@ namespace Nagi.Core
             var onNameStep = model.Step == ProfileStep.Name && !model.Confirming;
             model.NameField.IsFocused = onNameStep && nameIndex == 0;
             model.Next.IsFocused = onNameStep && nameIndex == 1;
-            model.ImportPicture.IsFocused = model.Step == ProfileStep.Avatar && importFocused;
+            model.ImportPicture.IsFocused = model.Step == ProfileStep.Avatar && avatarAction == model.ImportPicture;
+            model.PreviousAvatars.IsFocused = model.Step == ProfileStep.Avatar && avatarAction == model.PreviousAvatars;
+            model.NextAvatars.IsFocused = model.Step == ProfileStep.Avatar && avatarAction == model.NextAvatars;
             for (var i = 0; i < model.Avatars.Count; i++)
-                model.Avatars[i].IsFocused = model.Step == ProfileStep.Avatar && !importFocused && i == avatarIndex;
-            if (IsOpen && model.Step == ProfileStep.Avatar && !importFocused)
+                model.Avatars[i].IsFocused = model.Step == ProfileStep.Avatar && avatarAction == null && i == avatarIndex;
+            if (IsOpen && model.Step == ProfileStep.Avatar && avatarAction == null)
                 host.Dispatcher.BeginInvoke(new Action(ShowFocusedAvatar), DispatcherPriority.Loaded);
             model.Cancel.IsFocused = model.Confirming && confirmIndex == 0;
             model.ConfirmRemove.IsFocused = model.Confirming && confirmIndex == 1;
@@ -818,7 +839,7 @@ namespace Nagi.Core
 
         private void ShowFocusedAvatar()
         {
-            if (!IsOpen || model.Step != ProfileStep.Avatar || importFocused) return;
+            if (!IsOpen || model.Step != ProfileStep.Avatar || avatarAction != null) return;
             var grid = VisualTree.Named<ItemsControl>(host, "NagiAvatarGrid");
             (grid?.ItemContainerGenerator.ContainerFromIndex(avatarIndex) as FrameworkElement)?.BringIntoView();
         }
