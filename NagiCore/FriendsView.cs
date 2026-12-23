@@ -14,13 +14,18 @@ namespace Nagi.Core
     {
         private ImageSource picture;
 
+        internal FriendFace(string name, string avatarUrl, FriendRing ring)
+        {
+            Name = name;
+            Letter = string.IsNullOrWhiteSpace(name) ? "?" : StringInfo.GetNextTextElement(name.Trim()).ToUpper(CultureInfo.CurrentCulture);
+            Ring = ring;
+            AvatarUrl = avatarUrl;
+        }
+
         public FriendFace(SteamFriend friend, SteamPictures avatars, FriendRing? ring = null)
+            : this(friend.Name ?? Words.Say("NagiCoreTextSteamFriend"), friend.AvatarUrl, ring ?? RingOf(friend))
         {
             SteamId = friend.SteamId;
-            Name = friend.Name ?? Words.Say("NagiCoreTextSteamFriend");
-            Letter = TopBar.InitialOf(Name);
-            Ring = ring ?? RingOf(friend);
-            AvatarUrl = friend.AvatarUrl;
             picture = avatars?.Get(AvatarUrl, image => Picture = image);
         }
 
@@ -33,7 +38,7 @@ namespace Nagi.Core
         public ImageSource Picture
         {
             get => picture;
-            private set
+            internal set
             {
                 Set(ref picture, value);
                 Notify(nameof(PictureVisibility));

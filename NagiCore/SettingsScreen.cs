@@ -390,10 +390,13 @@ namespace Nagi.Core
             rowIndex = 0;
         }
 
+        internal Func<bool> ConfirmDiscord { get; set; }
+
         private void Change(object value)
         {
             var row = CurrentRow;
             if (Equals(value, row.Value)) return;
+            if (row.LabelKey == "NagiCoreTextDiscordSetting" && true.Equals(value) && ConfirmDiscord?.Invoke() != true) return;
             if (row.SaveDeviceValue != null) row.SaveDeviceValue(value);
             else
             {

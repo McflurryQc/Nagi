@@ -17,7 +17,7 @@ namespace Nagi.Core
 {
     public enum QuickAction
     {
-        SwitchProfile, ReturnToGame, CloseGame, Volume, Output, NagiSettings, PlayniteSettings, ExitStream, Sleep, Restart, ShutDown, DesktopMode, ExitPlaynite, Cancel, Confirm, Ok, EditProfile, Themes, UpdateLibrary, Music
+        SwitchProfile, ReturnToGame, CloseGame, Volume, Output, NagiSettings, PlayniteSettings, ExitStream, Sleep, Restart, ShutDown, DesktopMode, ExitPlaynite, Cancel, Confirm, Ok, EditProfile, Themes, UpdateLibrary, Music, DiscordMute, DiscordDeafen, DiscordLeave
     }
 
     public sealed class QuickItem : Observable
@@ -89,11 +89,22 @@ namespace Nagi.Core
         public QuickMusic Music { get; internal set; }
         public IReadOnlyList<QuickItem> TopTiles { get; internal set; }
 
+        private IReadOnlyList<QuickItem> voiceItems = new QuickItem[0];
+        private DiscordScreen voice;
+        public IReadOnlyList<QuickItem> VoiceItems
+        {
+            get => voiceItems;
+            internal set { Set(ref voiceItems, value); Notify(nameof(HasVoice)); }
+        }
+        public bool HasVoice => voiceItems.Count > 0;
+        public DiscordScreen Voice { get => voice; internal set => Set(ref voice, value); }
+
         internal List<List<QuickItem>> Rows(bool expanded)
         {
             var result = new List<List<QuickItem>>();
             if (HasProfile) result.Add(expanded ? new List<QuickItem> { ProfileItem, EditProfileItem } : new List<QuickItem> { ProfileItem });
             if (HasRunning) result.Add(new List<QuickItem> { ReturnItem, CloseItem });
+            if (expanded && HasVoice) result.Add(VoiceItems.ToList());
             if (Sound.Available)
             {
                 result.Add(new List<QuickItem> { VolumeItem });
@@ -643,6 +654,39 @@ namespace Nagi.Core
             expanded = VisualTree.Named<FrameworkElement>(host, GridName) != null;
         }
 
+        private DiscordScreen discord;
+
+        internal void UseDiscord(DiscordScreen screen)
+        {
+            discord = model.Voice = screen;
+            screen.VoiceChanged += RefreshVoice;
+            RefreshVoice();
+        }
+
+        private void RefreshVoice()
+        {
+            var connected = discord.LocalVoice;
+            if (model.HasVoice == connected && (!model.HasVoice ||
+                model.VoiceItems[0].Label == Words.Say(discord.MuteKey) && model.VoiceItems[1].Label == Words.Say(discord.DeafenKey))) return;
+
+            var focused = IsOpen && rows != null ? rows[row][column].Action : (QuickAction?)null;
+            model.VoiceItems = connected ? new[]
+            {
+                new QuickItem(QuickAction.DiscordMute, discord.MuteKey, null, Activate),
+                new QuickItem(QuickAction.DiscordDeafen, discord.DeafenKey, null, Activate),
+                new QuickItem(QuickAction.DiscordLeave, "NagiCoreTextDiscordLeave", null, Activate)
+            } : new QuickItem[0];
+            if (!focused.HasValue) return;
+            var previous = row;
+            RebuildRows(focused);
+            if (!model.HasVoice && (focused == QuickAction.DiscordMute || focused == QuickAction.DiscordDeafen || focused == QuickAction.DiscordLeave))
+            {
+                row = Math.Min(previous, rows.Count - 1);
+                column = 0;
+            }
+            ShowFocus();
+        }
+
         private void RebuildRows(QuickAction? preferred)
         {
             rows = model.Rows(expanded);
@@ -740,7 +784,7 @@ namespace Nagi.Core
         private IEnumerable<QuickItem> AllItems()
         {
             var items = new[] { model.ProfileItem, model.ReturnItem, model.CloseItem, model.VolumeItem, model.OutputItem, model.MusicItem, model.EditProfileItem, themesItem, updateItem, exitStream }
-                .Concat(model.Tiles).Concat(powerAlways);
+                .Concat(model.Tiles).Concat(powerAlways).Concat(model.VoiceItems);
             return model.Confirming ? items.Concat(model.Confirm.Buttons) : items;
         }
 
@@ -758,6 +802,9 @@ namespace Nagi.Core
                 case QuickAction.ExitStream:
                     EndStream(item);
                     return;
+                case QuickAction.DiscordMute: discord.VoiceAction("voice.mute"); return;
+                case QuickAction.DiscordDeafen: discord.VoiceAction("voice.deafen"); return;
+                case QuickAction.DiscordLeave: discord.VoiceAction("voice.leave"); return;
                 case QuickAction.Music:
                     model.Music.Toggle.Execute(null);
                     return;
