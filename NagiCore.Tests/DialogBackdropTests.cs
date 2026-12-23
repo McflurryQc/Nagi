@@ -3,7 +3,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Nagi.Core;
 using Xunit;
@@ -13,49 +12,64 @@ namespace Nagi.Core.Tests
     public class DialogBackdropTests
     {
         [Fact]
-        public void OnlyVisibleLibraryCoversWithoutTheirOwnCacheAreCachedForGlass()
+        public void GameSettingsSharesQuickMenuGlassAndDismissalKeepsTheShadeHiddenUntilDetach()
         {
             WallpaperTests.OnDispatcher(async () =>
             {
-                var covers = new Grid { Width = 160, Height = 90 };
-                var window = NewWindow(new Viewbox { Child = covers }, 320, 180);
+                var scrim = new SolidColorBrush(Color.FromArgb(90, 10, 20, 30));
+                var quick = new Border { Tag = GlassSurfaces.GlassTag, Width = 80, Height = 60 };
+                var quickHost = new Grid { Name = QuickMenu.HostName, Children =
+                {
+                    new Border { Name = QuickMenu.ScrimName, Background = scrim }, quick
+                }};
+                var fallback = new Style(typeof(Border));
+                fallback.Setters.Add(new Setter(Border.BackgroundProperty, Brushes.SlateGray));
+                var panel = new Border { Style = fallback, Width = 80, Height = 60 };
+                var host = new Grid { Children = { panel } };
+                var page = new Grid { Children = { new Grid { Name = "NagiBackdrop" }, quickHost, host } };
+                var window = NewWindow(page, 360, 200);
+                window.Resources["NagiScrimSoftBrush"] = scrim;
+                window.Resources["NagiLightGlassColor"] = Colors.Aqua;
+                window.Resources["NagiCardGlassColor"] = Colors.Red;
+                var motion = new MotionPublisher(window.Resources);
+                var glass = new GlassSurfaces(window.Dispatcher, motion, null);
                 try
                 {
-                    Assert.Null(GameMenuMotion.CacheCovers(covers, true));
                     window.Show();
                     await Dispatcher.Yield(DispatcherPriority.Loaded);
-                    Assert.Null(GameMenuMotion.CacheCovers(covers, false));
-                    var original = new BitmapCache();
-                    covers.CacheMode = original;
-                    Assert.Null(GameMenuMotion.CacheCovers(covers, true));
-                    Assert.Same(original, covers.CacheMode);
-                    covers.ClearValue(UIElement.CacheModeProperty);
-                    var cached = GameMenuMotion.CacheCovers(covers, true);
-                    if (RenderCapability.Tier >> 16 < 2)
-                    {
-                        Assert.Null(cached);
-                        return;
-                    }
-                    Assert.Same(covers, cached);
-                    var cache = Assert.IsType<BitmapCache>(covers.CacheMode);
-                    Assert.True(cache.SnapsToDevicePixels);
-                    Assert.Equal(2, cache.RenderAtScale, 2);
-                    cached.BeginAnimation(UIElement.CacheModeProperty, null);
-                    Assert.Null(covers.CacheMode);
+                    var menu = new GameMenuMotion(window, host, panel, glass, motion, overlay: true);
+                    var shade = Assert.IsType<Border>(host.Children[0]);
+                    Assert.Same(scrim, shade.Background);
+                    var gameLayers = (DrawingGroup)Assert.IsType<DrawingBrush>(panel.Background).Drawing;
+                    var quickLayers = (DrawingGroup)Assert.IsType<DrawingBrush>(quick.Background).Drawing;
+                    var gameScene = (DrawingGroup)gameLayers.Children[0];
+                    var quickScene = (DrawingGroup)quickLayers.Children[0];
+                    Assert.Same(quickScene.Children[0], gameScene.Children[0]);
+                    Assert.Same(scrim, ((GeometryDrawing)gameScene.Children[1]).Brush);
+                    Assert.Equal(Colors.Aqua, ((SolidColorBrush)((GeometryDrawing)gameLayers.Children[1]).Brush).Color);
+
+                    glass.Enabled = false;
+                    Assert.Same(Brushes.SlateGray, panel.Background);
+                    glass.Enabled = true;
+                    menu.Enter();
+                    menu.Dismiss.Execute(null);
+                    Assert.Null(await menu.Selection);
+                    Assert.False(shade.IsVisible);
+                    Assert.False(panel.IsVisible);
+                    menu.DetachOverlay();
+                    Assert.Empty(host.Children);
                 }
-                finally
-                {
-                    window.Close();
-                }
+                finally { window.Close(); }
             });
         }
 
         [Fact]
-        public void GlassSamplesPageContentUnderThePanelAndPerformanceModeUsesTheStyle()
+        public void ScrollingADialogKeepsTheArtworkAndIgnoresPageContent()
         {
             WallpaperTests.OnDispatcher(async () =>
             {
-                var background = new Border { Background = Brushes.Blue };
+                var background = new Grid { Name = "NagiBackdrop" };
+                var pill = new Border { Tag = GlassSurfaces.GlassTag };
                 var row = new Border { Width = 180, HorizontalAlignment = HorizontalAlignment.Left, Background = Brushes.Red };
                 var fallback = new Style(typeof(Border));
                 fallback.Setters.Add(new Setter(Border.BackgroundProperty, Brushes.SlateGray));
@@ -67,12 +81,12 @@ namespace Nagi.Core.Tests
                 };
                 var panel = new Border
                 {
-                    Style = fallback, Tag = GlassSurfaces.DialogTag, Width = 80, Height = 80,
+                    Style = fallback, Tag = GlassSurfaces.ModalTag, Width = 80, Height = 80,
                     HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
                     RenderTransform = offset, Child = scroll
                 };
-                var overlay = new Grid { Tag = DialogBackdrop.OverlayTag, Background = Brushes.Lime, Children = { panel } };
-                var root = new Grid { Children = { background, row, overlay } };
+                var overlay = new Grid { Background = Brushes.Lime, Children = { panel } };
+                var root = new Grid { Children = { background, pill, row, overlay } };
                 var window = NewWindow(root, 360, 200);
                 var motion = new MotionPublisher(window.Resources);
                 var glass = new GlassSurfaces(window.Dispatcher, motion, null);
@@ -81,42 +95,23 @@ namespace Nagi.Core.Tests
                 {
                     window.Show();
                     await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
-                    var underRow = Pixel(root, 80, 100);
-                    Assert.True(underRow.R > 140 && underRow.B < 35 && underRow.G < 35, underRow.ToString());
-
                     var material = Assert.IsType<DrawingBrush>(panel.Background);
-                    var view = View(material);
-                    Assert.Equal(45, view.Viewbox.Width);
-                    var cardTint = Color.FromArgb(160, 255, 255, 255);
-                    window.Resources["NagiCardGlassColor"] = cardTint;
-                    glass.Refresh();
-                    material = Assert.IsType<DrawingBrush>(panel.Background);
-                    var tint = Assert.IsType<SolidColorBrush>(((GeometryDrawing)((DrawingGroup)material.Drawing).Children[1]).Brush);
-                    Assert.Equal(cardTint, tint.Color);
-                    window.Resources.Remove("NagiCardGlassColor");
-                    glass.Refresh();
-                    material = Assert.IsType<DrawingBrush>(panel.Background);
-
+                    var scene = Scene(material);
+                    Assert.Same(Scene((DrawingBrush)pill.Background), scene);
                     row.Background = Brushes.Yellow;
                     scroll.ScrollToVerticalOffset(150);
-                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    await Dispatcher.Yield(DispatcherPriority.Loaded);
                     Assert.Equal(150, scroll.VerticalOffset);
-                    // Scrolling inside the panel keeps the same view of the page, which follows the page as it changes.
-                    Assert.Same(view, View(material));
-                    underRow = Pixel(root, 80, 100);
-                    Assert.True(underRow.R > 140 && underRow.G > 140 && underRow.B < 35, underRow.ToString());
+                    Assert.Same(scene, Scene((DrawingBrush)panel.Background));
 
                     offset.X = 230;
                     glass.Follow(TimeSpan.FromMilliseconds(100));
-                    await UntilMoved(material, 230);
-                    var underArt = Pixel(root, 270, 100);
-                    Assert.True(underArt.B > 140 && underArt.R < 35 && underArt.G < 35, underArt.ToString());
-
+                    await UntilMoved((DrawingBrush)panel.Background, 230);
                     glass.Enabled = false;
                     Assert.Same(Brushes.SlateGray, panel.Background);
                     glass.Enabled = true;
                     Assert.IsType<DrawingBrush>(panel.Background);
-                    Assert.NotSame(view, View((DrawingBrush)panel.Background));
+                    Assert.Same(scene, Scene((DrawingBrush)panel.Background));
                 }
                 finally { window.Close(); }
             });
@@ -129,8 +124,8 @@ namespace Nagi.Core.Tests
             {
                 var shade = new SolidColorBrush(Color.FromArgb(77, 0, 0, 0));
                 var dimmer = new Border { Name = DialogBackdrop.NativeDimmerName, Background = Brushes.Lime, Opacity = 0.8 };
-                var left = new Border { Width = 170, HorizontalAlignment = HorizontalAlignment.Left, Background = Brushes.Red };
-                var owner = NewWindow(new Grid { Background = Brushes.Blue, Children = { left, dimmer } }, 400, 240);
+                var pill = new Border { Tag = GlassSurfaces.GlassTag };
+                var owner = NewWindow(new Grid { Background = Brushes.Blue, Children = { new Grid { Name = "NagiBackdrop" }, pill, dimmer } }, 400, 240);
                 var panel = new Border { Width = 80, Height = 60, HorizontalAlignment = HorizontalAlignment.Left };
                 var stage = new Grid { Width = 100, Height = 80, Children = { panel } };
                 var viewbox = new Viewbox { Child = stage };
@@ -145,21 +140,18 @@ namespace Nagi.Core.Tests
                     owner.Show();
                     dialog.Owner = owner;
                     dialog.Show();
-                    glass.TrackDialogSurface(panel);
+                    glass.TrackModalSurface(panel);
                     GameMenuMotion.UseDimmerForFollowup(dialog, motion, useDialogShade: true);
                     await owner.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
 
                     Assert.Equal(shade.Color, Assert.IsType<SolidColorBrush>(dimmer.Background).Color);
                     Assert.Equal(1, dimmer.Opacity);
                     Assert.IsType<DrawingBrush>(panel.Background);
-                    var result = Pixel(viewbox, 80, 80);
-                    Assert.True(result.B > 140 && result.R < 35 && result.G < 35, result.ToString());
-
+                    Assert.Same(Scene((DrawingBrush)pill.Background), Scene((DrawingBrush)panel.Background));
+                    await UntilMoved((DrawingBrush)panel.Background, 90);
                     dialog.Left = owner.Left + 20;
                     glass.Follow(TimeSpan.FromMilliseconds(100));
                     await UntilMoved((DrawingBrush)panel.Background, 10);
-                    result = Pixel(viewbox, 65, 80);
-                    Assert.True(result.R > 140 && result.B < 35 && result.G < 35, result.ToString());
 
                     dimmer.Visibility = Visibility.Collapsed;
                     Assert.Same(Brushes.Lime, dimmer.Background);
@@ -174,16 +166,17 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData("GameMenuWindow", false, true)]
-        [InlineData("SingleItemSelectionWindow", true, true)]
-        [InlineData("SingleItemSelectionWindow", false, false)]
+        [InlineData("SingleItemSelectionWindow", false, true)]
+        [InlineData("MessageBoxWindow", false, true)]
         [InlineData("MessageBoxWindow", true, true)]
-        [InlineData("MessageBoxWindow", false, false)]
-        [InlineData("TextInputWindow", true, false)]
-        [InlineData("MainMenuWindow", true, false)]
-        public void NativeGlassUsesTheGameFlowAndLeavesTheKeyboardAndOtherSelectorsSeparate(
-            string window, bool fromGameMenu, bool expected) =>
-            Assert.Equal(expected, NativeFullscreenDialogs.UsesDialogGlass(window, fromGameMenu));
+        [InlineData("TextInputWindow", true, true)]
+        [InlineData("MainMenuWindow", false, true)]
+        [InlineData("NotificationsWindow", false, true)]
+        [InlineData("AddonsUpdateWindow", false, true)]
+        [InlineData("ExtensionsWindow", true, true)]
+        [InlineData("OtherWindow", false, false)]
+        public void NativeDialogsShareTheSoftShade(string name, bool fromGameMenu, bool expected) =>
+            Assert.Equal(expected, NativeFullscreenDialogs.UsesSoftShade(name, fromGameMenu));
 
         private static Window NewWindow(object content, double width, double height) => new Window
         {
@@ -192,20 +185,10 @@ namespace Nagi.Core.Tests
             WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize
         };
 
-        private static Color Pixel(FrameworkElement view, int x, int y)
-        {
-            var image = new RenderTargetBitmap((int)view.ActualWidth, (int)view.ActualHeight, 96, 96, PixelFormats.Pbgra32);
-            image.Render(view);
-            var pixel = new byte[4];
-            image.CopyPixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
-            return Color.FromArgb(pixel[3], pixel[2], pixel[1], pixel[0]);
-        }
-
-        private static VisualBrush View(DrawingBrush material)
+        private static Drawing Scene(DrawingBrush material)
         {
             var behind = Assert.IsType<DrawingGroup>(((DrawingGroup)material.Drawing).Children[0]);
-            var sample = Assert.IsType<GeometryDrawing>(Assert.Single(behind.Children));
-            return Assert.IsType<VisualBrush>(sample.Brush);
+            return behind.Children[0];
         }
 
         private static async Task UntilMoved(DrawingBrush material, double x)

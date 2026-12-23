@@ -1027,16 +1027,16 @@
                             </Grid>
 
                             <!-- One trophy large over the page (LargeTrophy, from the Trophies or the Timeline tab); B closes it. -->
-                            <ContentPresenter x:Name="TrophyDetail" Tag="NagiDialogOverlay" Grid.ColumnSpan="3" Grid.RowSpan="4" Panel.ZIndex="1" Content="{Binding LargeTrophy}" ContentTemplate="{DynamicResource NagiAchievementLargeTemplate}" />
+                            <ContentPresenter x:Name="TrophyDetail" Grid.ColumnSpan="3" Grid.RowSpan="4" Panel.ZIndex="1" Content="{Binding LargeTrophy}" ContentTemplate="{DynamicResource NagiAchievementLargeTemplate}" />
 
                             <!-- One Steam post over the page (NewsReader): Nagi Core fades NagiNewsReaderShade and slides NagiNewsReaderCard in,
                                  glides NagiNewsReaderScroll with Up and Down, and shows the post's QR code on Y. Under the hints, which stay readable. -->
-                            <ContentPresenter x:Name="NagiNewsReader" Tag="NagiDialogOverlay" Grid.ColumnSpan="3" Grid.RowSpan="4" Panel.ZIndex="1" Content="{Binding NewsReader}" Focusable="False"
+                            <ContentPresenter x:Name="NagiNewsReader" Grid.ColumnSpan="3" Grid.RowSpan="4" Panel.ZIndex="1" Content="{Binding NewsReader}" Focusable="False"
                                               Visibility="{Binding DataContext.NewsReader.IsShown, ElementName=NagiGamePage, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
                                 <ContentPresenter.ContentTemplate>
                                     <DataTemplate>
                                         <Grid>
-                                            <Border x:Name="NagiNewsReaderShade" Background="{DynamicResource NagiDialogShadeBrush}" />
+                                            <Border x:Name="NagiNewsReaderShade" Background="{DynamicResource NagiScrimSoftBrush}" />
                                             <Border x:Name="NagiNewsReaderCard" Style="{DynamicResource NagiDialogGlassStyle}" Margin="0,56,0,120"
                                                     MaxWidth="1100" HorizontalAlignment="Center" VerticalAlignment="Stretch">
                                                 <Grid>
