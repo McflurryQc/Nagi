@@ -37,6 +37,7 @@ namespace Nagi.Core
         private ImageSource logo;
         private string meta;
         private string ageRating;
+        private AgeRatingBadge ageRatingBadge;
         private TrophyCount trophies;
         private string mainAction;
         private string trailerPath;
@@ -204,7 +205,6 @@ namespace Nagi.Core
                 Set(ref meta, value);
                 Notify(nameof(History));
                 Notify(nameof(HistoryWithAgeRating));
-                Notify(nameof(MetaWithAgeRating));
             }
         }
 
@@ -212,7 +212,12 @@ namespace Nagi.Core
 
         public string HistoryWithAgeRating => MetaText.Append(History, ageRating);
 
-        public string MetaWithAgeRating => MetaText.Append(Meta, ageRating);
+        // About's badge on the game page; null while age ratings are hidden or the game has none.
+        public AgeRatingBadge AgeRating
+        {
+            get => ageRatingBadge;
+            private set => Set(ref ageRatingBadge, value);
+        }
 
         internal void ApplyAgeRating(bool show, Func<Guid, string> ratingName)
         {
@@ -220,8 +225,8 @@ namespace Nagi.Core
             var text = name == null ? null : Words.Say("NagiCoreTextAgeRating0", name.Trim());
             if (ageRating == text) return;
             ageRating = text;
+            AgeRating = AgeRatingBadge.From(name);
             Notify(nameof(HistoryWithAgeRating));
-            Notify(nameof(MetaWithAgeRating));
         }
 
         public string MainAction
