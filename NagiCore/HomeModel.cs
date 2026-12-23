@@ -393,6 +393,15 @@ namespace Nagi.Core
     {
         public const int ShelfSize = 30;
 
+        // The shelf keeps one game to the left of the selection until the last cover reaches the right edge.
+        internal static IEnumerable<int> CoverOrder(int count, int selected, int visible)
+        {
+            var first = Math.Max(0, Math.Min(selected - 1, count - visible));
+            return Enumerable.Range(0, count)
+                .OrderBy(at => at < first || at >= first + visible)
+                .ThenBy(at => Math.Abs(at - selected));
+        }
+
         // Played games, most recent first; a library with nothing played yet shows what was added last.
         public static List<Game> JumpBackIn(IEnumerable<Game> games)
         {

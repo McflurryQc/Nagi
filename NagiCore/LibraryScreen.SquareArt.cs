@@ -14,7 +14,8 @@ namespace Nagi.Core
     public sealed partial class LibraryScreen
     {
         private const string SquareArtLayer = "NagiLibrarySquareArt";
-        private const int SquareDecodeWidth = 560;
+        private const int SquareDecodeWidth = SquareArt.DecodeWidth;
+        private const int MaxSquareDecodes = 3;
 
         private readonly SquareArt squares;
         private readonly PictureCache<BitmapSource> squarePictures = new PictureCache<BitmapSource>(64);
@@ -22,8 +23,8 @@ namespace Nagi.Core
         private readonly HashSet<Guid> prioritizedSquares = new HashSet<Guid>();
         private bool squareTilesOn;
         private bool prioritizeSquares;
-        private bool squareRefreshQueued;
-        private bool loadingSquare;
+        private DispatcherOperation squareRefresh;
+        private int activeSquareDecodes;
 
         private bool ShowSquareArt => squareTilesOn && list.IsVisible;
 
@@ -62,13 +63,17 @@ namespace Nagi.Core
         private object SquareGameId(ListBoxItem item) =>
             LibraryFocus.IdOf(list.ItemContainerGenerator.ItemFromContainer(item));
 
+        private bool InSquareViewport(ListBoxItem item)
+        {
+            var top = item.TranslatePoint(new Point(), list).Y;
+            return item.ActualHeight > 0 && top < list.ActualHeight && top + item.ActualHeight > 0;
+        }
+
         private IEnumerable<Guid> VisibleSquareIds()
         {
             foreach (var item in RealizedSquareCovers())
             {
-                var top = item.TranslatePoint(new Point(), list).Y;
-                if (item.ActualHeight > 0 && top < list.ActualHeight && top + item.ActualHeight > 0 && SquareGameId(item) is Guid id)
-                    yield return id;
+                if (InSquareViewport(item) && SquareGameId(item) is Guid id) yield return id;
             }
         }
 
@@ -77,24 +82,41 @@ namespace Nagi.Core
 
         private void QueueSquareTiles()
         {
-            if (!ShowSquareArt || squareRefreshQueued) return;
-            squareRefreshQueued = true;
-            list.Dispatcher.BeginInvoke(new Action(RefreshSquareTiles), DispatcherPriority.Background);
+            if (!ShowSquareArt || squareRefresh != null) return;
+            // LayoutUpdated runs before the grid is drawn. Keep a fallback for edits that need no layout.
+            list.LayoutUpdated += SquareLayoutUpdated;
+            squareRefresh = list.Dispatcher.BeginInvoke(new Action(RefreshSquareTiles), DispatcherPriority.Loaded);
+        }
+
+        private void SquareLayoutUpdated(object sender, EventArgs e)
+        {
+            if (!list.IsArrangeValid) return;
+            RefreshSquareTiles();
         }
 
         private void RefreshSquareTiles()
         {
-            squareRefreshQueued = false;
+            list.LayoutUpdated -= SquareLayoutUpdated;
+            if (squareRefresh?.Status == DispatcherOperationStatus.Pending) squareRefresh.Abort();
+            squareRefresh = null;
             if (!ShowSquareArt) return;
             var realized = new HashSet<Border>();
+            var pending = 0;
             foreach (var item in RealizedSquareCovers())
             {
                 if (!(SquareGameId(item) is Guid id) || !(item.Template?.FindName(SquareArtLayer, item) is Border layer)) continue;
                 realized.Add(layer);
-                if (squareTiles.TryGetValue(layer, out var existing) && existing.GameId == id) continue;
-                RemoveSquareTile(layer);
-                squareTiles.Add(layer, new SquareTile(item, id));
-                layer.DataContextChanged += SquareTileRecycled;
+                if (!squareTiles.TryGetValue(layer, out var tile) || tile.GameId != id)
+                {
+                    RemoveSquareTile(layer);
+                    tile = PrepareSquareTile(item, id, layer);
+                    squareTiles.Add(layer, tile);
+                    layer.DataContextChanged += SquareTileRecycled;
+                }
+
+                if (tile.Started) continue;
+                tile.Visible = InSquareViewport(item);
+                pending++;
             }
 
             foreach (var layer in squareTiles.Keys.Where(layer => !realized.Contains(layer)).ToList()) RemoveSquareTile(layer);
@@ -108,7 +130,26 @@ namespace Nagi.Core
                     squares.Prefer(visible.Select(id => api.Database.Games.Get(id)).Where(game => game != null));
                 }
             }
-            LoadSquarePictures();
+            var workers = Math.Min(pending, MaxSquareDecodes - activeSquareDecodes);
+            for (var i = 0; i < workers; i++) LoadSquarePictures();
+        }
+
+        private SquareTile PrepareSquareTile(ListBoxItem item, Guid id, Border layer)
+        {
+            var tile = new SquareTile(item, id);
+            var picture = squarePictures.Get(id.ToString());
+            var fallback = picture == null;
+            if (fallback)
+            {
+                var cover = api?.Database.Games.Get(id)?.CoverImage;
+                tile.CoverPath = string.IsNullOrEmpty(cover) ? null : api.Database.GetFullFilePath(cover);
+                picture = squares.CachedFallback(tile.CoverPath);
+                if (picture == null || squares.FileFor(id) != null) return tile;
+            }
+
+            tile.Started = true;
+            ShowSquare(layer, picture, fallback);
+            return tile;
         }
 
         private void SquareTileRecycled(object sender, DependencyPropertyChangedEventArgs e)
@@ -133,40 +174,55 @@ namespace Nagi.Core
         private void SquareArrived(Guid id)
         {
             squarePictures.Remove(id.ToString());
-            foreach (var layer in squareTiles.Where(pair => pair.Value.GameId == id).Select(pair => pair.Key).ToList())
-                squareTiles[layer] = new SquareTile(squareTiles[layer].Container, id);
+            var layers = squareTiles.Where(pair => pair.Value.GameId == id).Select(pair => pair.Key).ToList();
+            if (layers.Count == 0) return;
+            foreach (var layer in layers)
+                squareTiles[layer] = PrepareSquareTile(squareTiles[layer].Container, id, layer);
 
-            if (ShowSquareArt) LoadSquarePictures();
+            QueueSquareTiles();
         }
 
-        // Keep one decode in flight. After it finishes, pick from the current viewport instead of work queued during scrolling.
+        private static void ShowSquare(Border layer, BitmapSource picture, bool fallback = false) =>
+            layer.Background = picture == null ? null : new ImageBrush(picture)
+            {
+                Stretch = Stretch.UniformToFill,
+                AlignmentY = fallback ? AlignmentY.Top : AlignmentY.Center
+            };
+
+        // Pick from the latest viewport whenever a slot opens. Never queue a whole filter on the thread pool.
         private async void LoadSquarePictures()
         {
-            if (loadingSquare) return;
-            loadingSquare = true;
+            activeSquareDecodes++;
             try
             {
-                while (ShowSquareArt)
+                while (ShowSquareArt && squareRefresh == null)
                 {
-                    var next = squareTiles.FirstOrDefault(pair => !pair.Value.Loaded);
-                    if (next.Value == null) break;
+                    var next = squareTiles.FirstOrDefault(pair => !pair.Value.Started && pair.Value.Visible);
+                    if (next.Value == null) next = squareTiles.FirstOrDefault(pair => !pair.Value.Started);
                     var tile = next.Value;
-                    tile.Loaded = true;
-                    var key = tile.GameId.ToString();
-                    var picture = squarePictures.Get(key) ??
-                        await Task.Run(() => ArtLoader.Decode(squares.FileFor(tile.GameId), SquareDecodeWidth));
+                    if (tile == null) break;
+                    tile.Started = true;
+                    string fallbackKey = null;
+                    var picture = await Task.Run(() =>
+                    {
+                        var path = squares.FileFor(tile.GameId);
+                        if (path != null) return ArtLoader.Decode(path, SquareDecodeWidth);
+                        fallbackKey = ArtLoader.CoverKey(tile.CoverPath, SquareDecodeWidth);
+                        return fallbackKey == null ? null : ArtLoader.Decode(tile.CoverPath, SquareDecodeWidth);
+                    });
 
                     // Playnite can recycle the container or an edit can replace this request during the decode.
                     if (!ShowSquareArt || !squareTiles.TryGetValue(next.Key, out var current) || current != tile ||
                         !Equals(SquareGameId(tile.Container), tile.GameId)) continue;
 
-                    squarePictures.Add(key, picture);
-                    next.Key.Background = picture == null ? null : new ImageBrush(picture) { Stretch = Stretch.UniformToFill };
+                    if (fallbackKey != null) squares.RememberFallback(tile.CoverPath, fallbackKey, picture);
+                    else squarePictures.Add(tile.GameId.ToString(), picture);
+                    ShowSquare(next.Key, picture, fallbackKey != null);
                 }
             }
             finally
             {
-                loadingSquare = false;
+                activeSquareDecodes--;
             }
         }
 
@@ -180,7 +236,9 @@ namespace Nagi.Core
 
             public ListBoxItem Container { get; }
             public Guid GameId { get; }
-            public bool Loaded { get; set; }
+            public string CoverPath { get; set; }
+            public bool Started { get; set; }
+            public bool Visible { get; set; }
         }
     }
 }

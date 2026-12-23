@@ -16,6 +16,15 @@ namespace Nagi.Core.Tests
         };
 
         [Fact]
+        public void CoverOrderStartsWithTheRememberedGameThenFinishesTheVisibleRow()
+        {
+            Assert.Equal(new[] { 4, 3, 5, 6, 7, 2, 1, 0, 8 }, HomeShelves.CoverOrder(9, 4, 5));
+            Assert.Equal(new[] { 7, 6, 8, 5, 4, 3, 2, 1, 0 }, HomeShelves.CoverOrder(9, 7, 5));
+            Assert.Equal(new[] { 0, 1, 2 }, HomeShelves.CoverOrder(3, 0, 5));
+            Assert.Empty(HomeShelves.CoverOrder(0, -1, 5));
+        }
+
+        [Fact]
         public void JumpBackInShowsPlayedGamesMostRecentFirst()
         {
             var shelf = HomeShelves.JumpBackIn(new[] { Game("Old", 30), Game("Never"), Game("Yesterday", 1), Game("Hidden", 0, hidden: true) });

@@ -2,9 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -45,7 +43,8 @@ namespace Nagi.Core
         private const double SquareSide = 276;
         private const double ShelfInset = 96;
         private const int CoverDecodeWidth = 400;
-        private const int SquareDecodeWidth = 560;
+        private const int SquareDecodeWidth = SquareArt.DecodeWidth;
+        private const int MaxCoverDecodes = 3;
         private const int ThemePreviewArtWidth = 1280;
         private const double ZoomedScale = 1.06;
         private static readonly Duration ZoomDuration = new Duration(TimeSpan.FromSeconds(9));
@@ -63,6 +62,8 @@ namespace Nagi.Core
         private readonly TextEntrance entrance;
         private readonly HomeModel model = new HomeModel();
         private readonly PictureCache<ImageSource> coverCache = new PictureCache<ImageSource>(72);
+        private readonly Queue<Func<Task>> pendingCovers = new Queue<Func<Task>>();
+        private int coverWorkers;
         private readonly FrameMeter meter = new FrameMeter();
         private ContentControl host;
         private ContentControl artHost;
@@ -533,7 +534,8 @@ namespace Nagi.Core
         {
             if (tab == (requestedTab ?? currentTab) || !model.Tabs.Contains(tab)) return;
             requestedTab = tab;
-            categoryResults.Switch(() =>
+            var direction = Math.Sign(model.Tabs.IndexOf(tab) - model.Tabs.IndexOf(currentTab));
+            categoryResults.Switch(direction, () =>
             {
                 if (requestedTab != tab) return;
                 requestedTab = null;
@@ -587,55 +589,63 @@ namespace Nagi.Core
         // A square tile shows the top of the cover at the tile's width, so covers are decoded larger then.
         private void LoadCovers(IList<HomeGame> games, int selected)
         {
-            var version = Interlocked.Increment(ref coverVersion);
+            coverVersion++;
+            pendingCovers.Clear();
             var square = squareTiles && squares != null;
             var width = square ? SquareDecodeWidth : CoverDecodeWidth;
-            var pending = games.Select((game, at) =>
+            var shelfWidth = host.ActualWidth > 2 * ShelfInset ? host.ActualWidth : 1920;
+            var visible = (int)Math.Ceiling((shelfWidth - 2 * ShelfInset + CoverGap) / Stride);
+            var underlays = new List<Func<Task>>();
+            foreach (var at in HomeShelves.CoverOrder(games.Count, selected, visible))
             {
+                var game = games[at];
                 var cover = FullPath(game.Game.CoverImage);
                 var tile = square ? squares.FileFor(game.Game.Id) : null;
-                var coverKey = CoverKey(cover, width);
-                var tileKey = CoverKey(tile, SquareDecodeWidth);
-                var cachedCover = coverCache.Get(coverKey);
+                var coverKey = ArtLoader.CoverKey(cover, width);
+                var tileKey = ArtLoader.CoverKey(tile, SquareDecodeWidth);
+                var fallback = square && tileKey == null;
+                var cachedCover = (fallback ? squares.CachedFallback(cover, coverKey) : null) ?? coverCache.Get(coverKey);
                 game.Cover = cachedCover ?? game.Cover;
                 if (tileKey != null) game.Square = coverCache.Get(tileKey);
-                return new { Game = game, Cover = cover, Tile = tile, CoverKey = coverKey, TileKey = tileKey, At = at,
-                    DecodeCover = coverKey != null && cachedCover == null,
-                    DecodeTile = tileKey != null && game.Square == null };
-            }).Where(item => item.DecodeCover || item.DecodeTile).OrderBy(item => Math.Abs(item.At - selected)).ToList();
-            if (pending.Count == 0) return;
-            Task.Run(() =>
-            {
-                foreach (var item in pending)
-                {
-                    if (version != Volatile.Read(ref coverVersion)) return;
-                    var image = item.DecodeCover ? ArtLoader.Decode(item.Cover, width) : null;
-                    var art = item.DecodeTile ? ArtLoader.Decode(item.Tile, SquareDecodeWidth) : null;
-                    if (image == null && art == null) continue;
-                    host.Dispatcher.BeginInvoke(new Action(() =>
-                    {
-                        coverCache.Add(item.CoverKey, image);
-                        coverCache.Add(item.TileKey, art);
-                        if (version != coverVersion) return;
-                        if (image != null) item.Game.Cover = image;
-                        if (art != null) item.Game.Square = art;
-                    }), DispatcherPriority.Background);
-                }
-            }).ContinueWith(t => NagiLog.Error("Home: covers failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+                if (tileKey != null && game.Square == null)
+                    pendingCovers.Enqueue(() => DecodeCover(game, tile, tileKey, SquareDecodeWidth, true));
+                if (coverKey == null || cachedCover != null) continue;
+                Func<Task> load = () => DecodeCover(game, cover, coverKey, width, false, fallback);
+                if (tileKey == null) pendingCovers.Enqueue(load);
+                else underlays.Add(load);
+            }
+
+            // Keep portraits available for transparent squares and switching shape, after the visible art.
+            foreach (var load in underlays) pendingCovers.Enqueue(load);
+            var workers = Math.Min(pendingCovers.Count, MaxCoverDecodes - coverWorkers);
+            for (var i = 0; i < workers; i++) LoadPendingCovers();
         }
 
-        private static string CoverKey(string path, int width)
+        private async void LoadPendingCovers()
         {
-            if (string.IsNullOrEmpty(path) || path.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return null;
+            coverWorkers++;
             try
             {
-                var file = new FileInfo(path);
-                return file.Exists ? path + "|" + file.LastWriteTimeUtc.Ticks + "|" + width : null;
+                while (pendingCovers.Count > 0)
+                {
+                    var load = pendingCovers.Dequeue();
+                    try { await load(); }
+                    catch (Exception error) { NagiLog.Error("Home: cover failed", error); }
+                }
             }
-            catch (ArgumentException) { return null; }
-            catch (IOException) { return null; }
-            catch (NotSupportedException) { return null; }
-            catch (UnauthorizedAccessException) { return null; }
+            finally { coverWorkers--; }
+        }
+
+        private async Task DecodeCover(HomeGame game, string path, string key, int width, bool square, bool fallback = false)
+        {
+            var version = coverVersion;
+            var image = await Task.Run(() => ArtLoader.Decode(path, width));
+            if (image == null) return;
+            coverCache.Add(key, image);
+            if (fallback) squares.RememberFallback(path, key, image);
+            if (version != coverVersion) return;
+            if (!square) game.Cover = image;
+            else if (game.Square == null) game.Square = image;
         }
 
         public IList<Game> ShelfGames => model.Games.Select(g => g.Game).ToList();
@@ -678,7 +688,7 @@ namespace Nagi.Core
             var game = model.Games.FirstOrDefault(g => g.Game.Id == id);
             var path = game == null ? null : squares.FileFor(id);
             if (path == null) return;
-            var key = CoverKey(path, SquareDecodeWidth);
+            var key = ArtLoader.CoverKey(path, SquareDecodeWidth);
             var version = coverVersion;
             Task.Run(() =>
             {

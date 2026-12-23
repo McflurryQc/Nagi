@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Xunit;
 
 namespace Nagi.Core.Tests
@@ -146,17 +147,20 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(MotionStyle.Fluid, 85, 170)]
-        [InlineData(MotionStyle.Calm, 136, 272)]
-        [InlineData(MotionStyle.Snappy, 47, 94)]
-        [InlineData(MotionStyle.Reduced, 60, 115)]
-        public void CategoryResultsSwapBetweenFadesAndLeaveThePillsStill(MotionStyle style, int exit, int entrance)
+        [InlineData(MotionStyle.Fluid, 150, 1)]
+        [InlineData(MotionStyle.Calm, 240, -1)]
+        [InlineData(MotionStyle.Snappy, 82, 1)]
+        [InlineData(MotionStyle.Reduced, 100, -1)]
+        public void CategoryResultsMoveTogetherAfterTheSwapAndKeepMissingTitles(MotionStyle style, int entrance, int direction)
         {
             WallpaperTests.OnDispatcher(async () =>
             {
                 var pills = new Border();
-                var results = new Border();
+                var title = new TextBlock { Text = "Game" };
+                title.SetResourceReference(UIElement.OpacityProperty, "NagiCoverPlaceholderOpacity");
+                var results = new Border { Child = title };
                 var window = TestWindow(new Grid { Children = { pills, results } });
+                window.Resources["NagiCoverPlaceholderOpacity"] = 1d;
                 var motion = new MotionPublisher(window.Resources);
                 motion.Apply(new NagiSettings { Motion = style });
                 var transition = new GameResultsMotion(motion);
@@ -164,17 +168,22 @@ namespace Nagi.Core.Tests
                 {
                     window.Show();
                     var swapped = false;
-                    transition.Switch(() =>
+                    transition.Switch(direction, () =>
                     {
-                        Assert.Equal(GameResultsMotion.SwapOpacity, results.Opacity, 3);
+                        Assert.Equal(1, results.Opacity);
+                        Assert.Equal(0, title.Opacity);
                         swapped = true;
                     }, results);
                     Assert.False(swapped);
                     Assert.Equal(1, results.Opacity);
                     Assert.Equal(1, pills.Opacity);
-                    Assert.Equal(exit, motion.Profile.ResultsExit.TimeSpan.TotalMilliseconds);
+                    await Dispatcher.Yield(DispatcherPriority.Loaded);
+                    Assert.True(swapped);
+                    Assert.InRange(results.Opacity, GameResultsMotion.StartOpacity, 1);
+                    Assert.Equal(style == MotionStyle.Reduced ? 0 : direction * 12, results.RenderTransform.Value.OffsetX, 3);
+                    Assert.Equal(0, title.Opacity);
                     Assert.Equal(entrance, motion.Profile.Results.TimeSpan.TotalMilliseconds);
-                    await WaitUntil(() => swapped && results.Opacity == 1);
+                    await WaitUntil(() => results.Opacity == 1 && title.Opacity == 1);
                     Assert.Equal(0, results.RenderTransform.Value.OffsetX);
                     Assert.Equal(0, results.RenderTransform.Value.OffsetY);
                 }
@@ -196,15 +205,18 @@ namespace Nagi.Core.Tests
                 {
                     window.Show();
                     var applied = new System.Collections.Generic.List<int>();
-                    transition.Switch(() => applied.Add(1), results);
-                    transition.Switch(() => applied.Add(2), results);
-                    transition.Switch(() => applied.Add(3), results);
+                    transition.Switch(1, () => applied.Add(1), results);
+                    transition.Switch(1, () => applied.Add(2), results);
+                    transition.Switch(-1, () => applied.Add(3), results);
                     Assert.Empty(applied);
-                    await WaitUntil(() => applied.Count > 0 && results.Opacity > 0.15);
+                    await Dispatcher.Yield(DispatcherPriority.Loaded);
+                    Assert.True(results.RenderTransform.Value.OffsetX < 0);
                     var opacity = results.Opacity;
-                    transition.Switch(() => applied.Add(4), results);
+                    transition.Switch(-1, () => applied.Add(4), results);
                     Assert.Equal(opacity, results.Opacity);
-                    transition.Switch(() => applied.Add(5), results);
+                    transition.Switch(1, () => applied.Add(5), results);
+                    await Dispatcher.Yield(DispatcherPriority.Loaded);
+                    Assert.True(results.Opacity >= opacity);
                     await WaitUntil(() => applied.Count == 2 && results.Opacity == 1);
                     Assert.Equal(new[] { 3, 5 }, applied);
                 }

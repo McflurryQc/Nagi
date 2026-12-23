@@ -1055,7 +1055,7 @@
                             </Grid.Clip>
                             <Border Background="{DynamicResource NagiSurfaceBrush}">
                                 <TextBlock Text="{Binding Name}" TextWrapping="Wrap" TextAlignment="Center" Margin="16"
-                                           VerticalAlignment="Center"
+                                           VerticalAlignment="Center" Opacity="{DynamicResource NagiCoverPlaceholderOpacity}"
                                            Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" Foreground="{DynamicResource NagiInkBrush}" />
                             </Border>
                             <Border>
