@@ -126,6 +126,7 @@ namespace Nagi.Core
                     if (type.Name == SafeConfirmation.WindowName)
                     {
                         SafeConfirmation.Attach(window, open => modalHints(HintPlace.Confirmation, open));
+                        ScrollableMessage.Attach(window);
                         RaiseHints(window);
                         GlassMessageBox(window, glass);
                     }

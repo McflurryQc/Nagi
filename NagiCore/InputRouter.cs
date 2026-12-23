@@ -276,7 +276,13 @@ namespace Nagi.Core
 
         internal static bool ControllerButton(KeyEventArgs key, out PadButton button, out bool down)
         {
-            button = PadButton.None;
+            button = ControllerInputOf(key, out var input, out down) ? ButtonGrammar.FromController(input) : PadButton.None;
+            return button != PadButton.None;
+        }
+
+        internal static bool ControllerInputOf(KeyEventArgs key, out ControllerInput input, out bool down)
+        {
+            input = ControllerInput.None;
             down = false;
             var type = key.GetType();
             if (type.Name != "GameControllerInputEventArgs") return false;
@@ -286,10 +292,10 @@ namespace Nagi.Core
                 stateProperty = type.GetProperty("ButtonState");
             }
 
-            if (!(buttonProperty?.GetValue(key) is ControllerInput input) || !(stateProperty?.GetValue(key) is ControllerInputState state)) return false;
-            button = ButtonGrammar.FromController(input);
+            if (!(buttonProperty?.GetValue(key) is ControllerInput raw) || !(stateProperty?.GetValue(key) is ControllerInputState state)) return false;
+            input = raw;
             down = state == ControllerInputState.Pressed;
-            return button != PadButton.None;
+            return true;
         }
 
         // Playnite's dialogs keep their input unless Nagi explicitly handles the active modal.
