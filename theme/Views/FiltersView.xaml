@@ -185,7 +185,7 @@
                             <TextBlock Text="{DynamicResource LOCFilters}" Style="{DynamicResource NagiHeadingText}"
                                        Foreground="{DynamicResource NagiInkBrush}" VerticalAlignment="Center" />
                             <Button Command="{Binding DataContext.ToggleFiltersCommand, RelativeSource={RelativeSource AncestorType=Main}}"
-                                    HorizontalAlignment="Right" Focusable="False"
+                                    HorizontalAlignment="Right" Focusable="True"
                                     AutomationProperties.Name="{DynamicResource LOCBackLabel}" Style="{DynamicResource NagiNativeButton}">
                                 <Path Data="{DynamicResource NagiIconCircleX}" Style="{DynamicResource NagiInlineIconStyle}" />
                             </Button>

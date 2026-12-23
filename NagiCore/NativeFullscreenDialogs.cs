@@ -54,7 +54,7 @@ namespace Nagi.Core
                 case "MainMenuWindow":
                 case "NotificationsWindow":
                 case "AddonsUpdateWindow":
-                    return HintPlace.None;
+                    return HintPlace.GameMenu;
                 default:
                     return fromGameMenu ? HintPlace.GameMenuList : HintPlace.None;
             }
@@ -292,7 +292,7 @@ namespace Nagi.Core
                 case "ProgressWindow":
                     window.SetResourceReference(Control.BackgroundProperty, "NagiBackgroundBrush");
                     foreach (var action in VisualTree.Descendants(window).OfType<Button>())
-                        action.SetResourceReference(FrameworkElement.StyleProperty, "NagiNativeButton");
+                        action.SetResourceReference(FrameworkElement.StyleProperty, "NagiDialogButtonStyle");
                     break;
             }
 
@@ -446,6 +446,9 @@ namespace Nagi.Core
             if (!(items?.Parent is DockPanel content) || !(content.Parent is Border panel)
                 || !(close?.Parent is DockPanel actions) || !(actions.Parent is Border footer)
                 || !layout.Children.Contains(panel) || !layout.Children.Contains(footer)) return;
+
+            foreach (var action in actions.Children.OfType<Button>())
+                action.SetResourceReference(FrameworkElement.StyleProperty, "MessageBoxButton");
 
             // Move the native controls together so their commands, bindings and focus behavior stay attached.
             panel.Child = null;

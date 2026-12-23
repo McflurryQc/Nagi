@@ -205,6 +205,7 @@ namespace Nagi.Core
                 themesScreen = new ThemesScreen(live, Settings, motion, palettes, publishDisplay,
                     () => profiles.DisplayName, () => home?.ThemePreview(), wallpaperSources, wallhaven, glass.Follow);
                 wizardPreferences = new WizardPreferences(live, Settings, SaveWizardPreferences, LowEndPc.Detected);
+                wizardPreferences.Preview += publishDisplay;
                 wizardPreferences.BackRequested += ReturnToAppearanceSetup;
                 wizardPreferences.Finished += FinishProfileWizard;
                 settingsScreen.ThemesRequested += themesScreen.OpenFromSettings;
@@ -258,6 +259,7 @@ namespace Nagi.Core
                     }
                 };
                 profilesScreen.BeginAdditionalSetup = BeginAdditionalSetup;
+                profilesScreen.PreviewAdditional = look => publishDisplay(look ?? Settings.Current);
                 profilesScreen.StartingProfile += id =>
                 {
                     if (profiles.SignedIn?.Id == id) return;
@@ -287,7 +289,7 @@ namespace Nagi.Core
                     if (game != null && host != null)
                         new GameImagePicker(window, host, Input, game, new GameImageSave(api, squares), steamGridDb,
                             keys.KeyFor(Settings.Current), Settings.Current.UsesSquareArt, shell.FocusContent, motion, glass.Follow,
-                            closed).ShowPicker();
+                            closed).ShowPicker(() => settingsScreen.OpenAt(keyRow, closed));
                 };
                 shell.OpenScreenshotSource = (id, menu) => ScreenshotSourceMenu.Open(menu, Input, api,
                     api.Database.Games.Get(id), screenshotSources,
@@ -687,6 +689,7 @@ namespace Nagi.Core
             sessionSummary?.Attach(addons);
             hoverMusic?.Apply(Settings.Current);
             hoverMusic?.Attach(app.MainWindow, Input, shell.MusicTargetAt);
+            if (profiles.NeedsFirstSetup) publishDisplay(wizardPreferences.FirstLook());
             if (profilesScreen.OpenFirstSetup())
             {
                 ResourceWriter.Set(app.Resources, "NagiCheckingAddons", false);
@@ -725,7 +728,8 @@ namespace Nagi.Core
         }
 
         private bool OpenAppearanceSetup(bool showWallpaper = false) =>
-            themesScreen.OpenSetup(additionalProfile?.Settings ?? Settings.Current, additionalProfile?.Profile.Name,
+            themesScreen.OpenSetup(additionalProfile == null ? wizardPreferences.FirstLook() : WizardPreferences.AdditionalLook(additionalProfile.Settings),
+                additionalProfile?.Profile.Name,
                 SaveWizardAppearance, FinishWizardAppearance, additionalProfile == null ? (Action)null : ReturnToAdditionalAvatar,
                 showWallpaper);
 
@@ -758,7 +762,6 @@ namespace Nagi.Core
         {
             if (additionalProfile != null)
             {
-                publishDisplay(additionalProfile.Settings.Clone());
                 wizardPreferences.Open(additionalProfile.Settings);
                 return;
             }
@@ -781,7 +784,6 @@ namespace Nagi.Core
 
             var id = additionalProfile.Profile.Id;
             additionalProfile = null;
-            publishDisplay(Settings.Current);
             profilesScreen.FinishAdditionalSetup(id);
         }
 

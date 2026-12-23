@@ -54,7 +54,9 @@ namespace Nagi.Core.Tests
         [InlineData("SingleItemSelectionWindow", false, HintPlace.GameMenuList)]
         [InlineData("GameClientsWindow", true, HintPlace.GameMenuList)]
         [InlineData("GameClientsWindow", false, HintPlace.None)]
-        [InlineData("MainMenuWindow", true, HintPlace.None)]
+        [InlineData("MainMenuWindow", true, HintPlace.GameMenu)]
+        [InlineData("NotificationsWindow", false, HintPlace.GameMenu)]
+        [InlineData("AddonsUpdateWindow", false, HintPlace.GameMenu)]
         public void WindowsGetTheirHints(string window, bool fromGameMenu, HintPlace expected)
             => Assert.Equal(expected, NativeFullscreenDialogs.ModalPlace(window, fromGameMenu));
 

@@ -19,9 +19,10 @@ namespace Nagi.Core
         private static readonly ConditionalWeakTable<FrameworkElement, Border> filters =
             new ConditionalWeakTable<FrameworkElement, Border>();
 
+        // A mutable WPF effect belongs to its UI thread. All pages on that thread share palette updates.
+        [System.ThreadStatic]
         private static GlassToneEffect tone;
 
-        // One effect serves every page, so a palette change retones them all at once.
         internal static GlassToneEffect Tone => tone ?? (tone = new GlassToneEffect());
 
         internal static VisualBrush Brush(FrameworkElement backdrop) => samples.GetValue(backdrop, Create);

@@ -88,6 +88,7 @@ namespace Nagi.Core.Tests
 
             Assert.All(checks, row => Assert.True(row.IsReady));
             Assert.Equal(5, CompanionAddons.ReadyCount(checks));
+            Assert.True(new CompanionAddonsCard(new LiveState(), checks).AllReady);
             Assert.True(CompanionAddons.IsReady(checks, CompanionAddons.HowLongToBeat));
         }
 
@@ -113,7 +114,11 @@ namespace Nagi.Core.Tests
                 Assert.NotNull(discord.Install);
                 card.Handle(new NagiInput(PadButton.Up, NagiAction.MoveUp, InputKind.Press, InputSource.Controller));
                 Assert.True(discord.IsFocused);
-                card.Handle(new NagiInput(PadButton.B, NagiAction.Back, InputKind.Press, InputSource.Controller));
+                card.Handle(new NagiInput(PadButton.Down, NagiAction.MoveDown, InputKind.Press, InputSource.Controller));
+                Assert.True(model.DoneFocused);
+                card.Handle(fromSettings
+                    ? new NagiInput(PadButton.B, NagiAction.Back, InputKind.Press, InputSource.Controller)
+                    : new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
                 Assert.False(card.IsOpen);
                 host.Close();
                 return Task.CompletedTask;
@@ -121,11 +126,11 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(HintPlace.CompanionAddons, "NagiCoreTextContinue", "A Continue")]
-        [InlineData(HintPlace.CompanionAddons, "NagiCoreTextInstall", "A Install|B Continue")]
-        [InlineData(HintPlace.CompanionAddonsFromSettings, "NagiCoreTextClose", "A Close")]
+        [InlineData(HintPlace.CompanionAddons, "NagiCoreTextContinue", "A Continue|B Close")]
+        [InlineData(HintPlace.CompanionAddons, "NagiCoreTextInstall", "A Install|B Close")]
+        [InlineData(HintPlace.CompanionAddonsFromSettings, "NagiCoreTextClose", "A Select|B Close")]
         [InlineData(HintPlace.CompanionAddonsFromSettings, "NagiCoreTextInstall", "A Install|B Close")]
-        public void HintsNameBOnlyWhenAnInstallButtonIsFocused(HintPlace place, string action, string expected)
+        public void HintsAlwaysShowTheCloseShortcut(HintPlace place, string action, string expected)
         {
             var hints = HintSets.For(place, ButtonStyle.Xbox, false, action).Select(h => h.Key + " " + h.Label);
             Assert.Equal(expected, string.Join("|", hints));

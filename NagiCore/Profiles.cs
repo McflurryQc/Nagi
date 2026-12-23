@@ -123,7 +123,14 @@ namespace Nagi.Core
     internal sealed class ProfileDraft
     {
         internal ProfileRecord Profile { get; } = new ProfileRecord { Id = Guid.NewGuid() };
-        internal NagiSettings Settings { get; } = new NagiSettings();
+        internal NagiSettings Settings { get; } = CreateSettings();
+
+        internal static NagiSettings CreateSettings(NagiSettings seed = null)
+        {
+            var settings = seed?.Clone() ?? new NagiSettings();
+            settings.IdleScreenAfter = IdleDelay.FiveMinutes;
+            return settings;
+        }
     }
 
     internal static class ProfileFile

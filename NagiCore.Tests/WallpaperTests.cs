@@ -309,6 +309,25 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void GlassToneIsSharedOnlyWithinItsDispatcher()
+        {
+            GlassToneEffect first = null;
+            OnDispatcher(() =>
+            {
+                first = PageGlass.Tone;
+                Assert.Same(first, PageGlass.Tone);
+                return Task.CompletedTask;
+            });
+            OnDispatcher(() =>
+            {
+                Assert.NotSame(first, PageGlass.Tone);
+                PageGlass.Tone.Use(GlassTone.None);
+                Assert.Same(PageGlass.Tone, Assert.IsType<Border>(PageGlass.Brush(new Grid()).Visual).Effect);
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
         public void GlassFollowsTheWindowBackdropOverlayHostAndVisiblePage()
         {
             OnDispatcher(async () =>
@@ -516,7 +535,8 @@ namespace Nagi.Core.Tests
 
             var home = Source(quick);
             root.Children.Add(host);
-            await Until(() => panel.Background is DrawingBrush);
+            // The dialog can paint before the queued page refresh reaches the existing Quick menu.
+            await Until(() => panel.Background is DrawingBrush && Source(quick) != home);
             var page = (Grid)details.Template.FindName("NagiCardBackdrop", details);
             var dialogs = Source(panel);
             Assert.Same(PageGlass.GameDialogSurface(page), dialogs);

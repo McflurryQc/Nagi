@@ -17,7 +17,7 @@
                                     <TextBlock Text="{DynamicResource NagiSayNoNotifications}" Style="{DynamicResource NagiBodyText}"
                                                Foreground="{DynamicResource NagiMutedInkBrush}" Margin="8,0,8,8" TextWrapping="Wrap" />
                                     <ButtonEx x:Name="NagiCloseEmptyNotifications" Content="{DynamicResource LOCBackLabel}"
-                                              Style="{DynamicResource NagiNativeButton}" HorizontalAlignment="Left" />
+                                              Style="{DynamicResource NagiDialogButtonStyle}" HorizontalAlignment="Right" Margin="6" />
                                 </StackPanel>
                             </Grid>
                             <ControlTemplate.Triggers>
@@ -64,7 +64,8 @@
     
     <Style x:Key="NotificationsMenuDismissButton" BasedOn="{StaticResource NotificationsMenuItemButton}" TargetType="ButtonEx">
         <Setter Property="ContentTemplate" Value="{x:Null}" />
-        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Template" Value="{DynamicResource NagiDialogButtonTemplate}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
 

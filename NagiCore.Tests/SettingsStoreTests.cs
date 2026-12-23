@@ -184,8 +184,17 @@ namespace Nagi.Core.Tests
                 Motion = MotionStyle.Reduced,
                 CoverSize = CoverSize.Small,
                 InterfaceSounds = false,
-                PerformanceMode = true
+                PerformanceMode = true,
+                IdleScreenAfter = IdleDelay.TwentyMinutes,
+                DefaultShelf = "Favorites",
+                SectionLabels = SectionLabels.Icon,
+                TrailerPreviewLocation = TrailerAutoplay.GameInfo,
+                ShowButtonHints = false,
+                ButtonStyle = ButtonStyle.Nintendo,
+                StartupSound = false,
+                Corners = 0
             };
+            var corners = store.Current.Corners;
             var temp = FilePath + ".tmp";
             Directory.CreateDirectory(temp);
             Assert.False(store.SaveFirstRunPreferences(draft));
@@ -200,6 +209,14 @@ namespace Nagi.Core.Tests
             Assert.Equal(CoverSize.Small, reloaded.CoverSize);
             Assert.False(reloaded.InterfaceSounds);
             Assert.True(reloaded.PerformanceMode);
+            Assert.Equal(IdleDelay.TwentyMinutes, reloaded.IdleScreenAfter);
+            Assert.Equal("Favorites", reloaded.DefaultShelf);
+            Assert.Equal(SectionLabels.Icon, reloaded.SectionLabels);
+            Assert.Equal(TrailerAutoplay.GameInfo, reloaded.TrailerPreviewLocation);
+            Assert.False(reloaded.ShowButtonHints);
+            Assert.Equal(ButtonStyle.Nintendo, reloaded.ButtonStyle);
+            Assert.False(reloaded.StartupSound);
+            Assert.Equal(corners, reloaded.Corners);
             Assert.Equal("nord", reloaded.Palette);
             Assert.Equal("file:lake.png", reloaded.Wallpaper);
         }

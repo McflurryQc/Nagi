@@ -7,7 +7,7 @@
                 <ControlTemplate TargetType="{x:Type FiltersAdditional}">
                     <DockPanel Background="Transparent"
                                 x:Name="PART_MenuHost">
-                        <ButtonEx Style="{DynamicResource NagiNativeButton}" DockPanel.Dock="Top"
+                        <ButtonEx Style="{DynamicResource NagiDialogButtonStyle}" DockPanel.Dock="Top"
                                   Margin="16,8,16,8"
                                   x:Name="PART_ButtonBack">
                             <Button.Content>

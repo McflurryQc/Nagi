@@ -211,6 +211,43 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void EditImagesOpensAccountsAtTheKeyAndBackReturnsOnceWithoutAskingForIt()
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var host = new Window { Name = SettingsScreen.HostName };
+                var screen = new SettingsScreen(new LiveState(), new SettingsStore(null),
+                    new MotionPublisher(host.Resources), Array.Empty<Palette>(), "");
+                Assert.True(screen.Attach(host));
+                var key = screen.Row("NagiCoreTextSteamGridDBKey");
+                var asked = 0;
+                var returned = 0;
+                key.Open = () => asked++;
+                var back = new NagiInput(PadButton.B, NagiAction.Back, InputKind.Press, InputSource.Controller);
+                screen.OpenAt(key, () => returned++);
+                Assert.Equal("Accounts", Assert.IsType<SettingsModel>(host.Content).Group.Key);
+                Assert.True(key.IsFocused);
+                Assert.Equal(HintPlace.SettingsEntry, screen.HintPlace);
+                Assert.Equal(0, asked);
+                screen.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+                Assert.Equal(1, asked);
+                screen.Handle(back);
+                Assert.False(screen.IsOpen);
+                Assert.Equal(1, returned);
+
+                screen.OpenAt(key, () => returned++);
+                screen.Close();
+                screen.Open();
+                Assert.False(key.IsFocused);
+                Assert.Equal("Look", Assert.IsType<SettingsModel>(host.Content).Group.Key);
+                screen.Handle(back);
+                Assert.Equal(1, returned);
+                host.Close();
+                return System.Threading.Tasks.Task.CompletedTask;
+            });
+        }
+
+        [Fact]
         public void SharedScreenRoutesEditsAndBackToTheActiveCatalog()
         {
             Exception failure = null;
