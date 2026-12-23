@@ -829,6 +829,9 @@
     <sys:String x:Key="NagiCoreTextStreamingTo0">Diffusion vers {0}</sys:String>
     <sys:String x:Key="NagiCoreTextStreamingVibepolloTokenDescription">Entrez un jeton d’API avec l’accès GET à /api/clients/list et l’accès POST à /api/apps/close.</sys:String>
     <sys:String x:Key="NagiCoreTextStreamLook">Affichage en diffusion</sys:String>
+    <sys:String x:Key="NagiCoreTextSupport">Soutien</sys:String>
+    <sys:String x:Key="NagiCoreTextSupportMe">Me soutenir</sys:String>
+    <sys:String x:Key="NagiCoreTextSupportMeDescription">Offrez-moi un café sur Ko-fi.</sys:String>
     <sys:String x:Key="NagiCoreTextSurvival">Survie</sys:String>
     <sys:String x:Key="NagiCoreTextSwissFranc">Franc suisse</sys:String>
     <sys:String x:Key="NagiCoreTextSwitch">Basculer</sys:String>

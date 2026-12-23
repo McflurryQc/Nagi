@@ -4,6 +4,12 @@
 
 <h1 align="center">Nagi 凪</h1>
 
+<p align="center">
+  <a href="https://github.com/McflurryQc/Nagi/releases/latest"><img src="https://img.shields.io/github/release-date/McflurryQc/Nagi?label=release" alt="Release date"></a>
+  <a href="https://github.com/McflurryQc/Nagi/releases"><img src="https://img.shields.io/github/downloads/McflurryQc/Nagi/total?label=total%20downloads" alt="Total downloads"></a>
+  <a href="https://github.com/McflurryQc/Nagi/releases/latest"><img src="https://img.shields.io/github/v/release/McflurryQc/Nagi?label=latest%20release" alt="Latest release version"></a>
+</p>
+
 <p align="center">A feature-packed, controller-first console experience for <a href="https://playnite.link/">Playnite Fullscreen</a>.</p>
 
 ![Nagi Home with recently played games, Steam friends, and a live player count](screenshots/home.jpg)
@@ -116,6 +122,13 @@ Verified with Vibepollo 2.18.9.
 4. While streaming, choose **Exit stream** in the Quick menu’s power row. Nagi asks for confirmation if a game is running. When Vibepollo closes the streamed app, Playnite quits.
 
 </details>
+
+## Support me
+
+Nagi is a hobby project to bring a feature-rich console experience to Playnite. It’s free and always
+will be. If you enjoy it and want to support me, you can buy me a coffee ☕
+
+[![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20me-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/mcflurryqc)
 
 ## License
 

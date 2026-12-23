@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Globalization;
 using System.Linq;
+using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Nagi.Core
 {
@@ -165,6 +167,17 @@ namespace Nagi.Core
         public RowKind Kind { get; }
 
         public string Url { get; private set; }
+
+        private string iconKey;
+
+        // Drawn before the label; most rows have none.
+        public Geometry Icon => iconKey == null ? null : Application.Current?.TryFindResource(iconKey) as Geometry;
+
+        internal SettingRow WithIcon(string key)
+        {
+            iconKey = key;
+            return this;
+        }
 
         public IReadOnlyList<SettingOption> Options { get; private set; } = new SettingOption[0];
 
@@ -463,6 +476,7 @@ namespace Nagi.Core
         };
 
         public const string RepositoryUrl = "https://github.com/McflurryQc/Nagi";
+        public const string SupportUrl = "https://ko-fi.com/mcflurryqc";
         internal const string CompanionAddonsRow = "NagiCoreTextCompanionAddons";
         internal const string HowLongToBeatTimesRow = "NagiCoreTextHowLongToBeatTimes";
         internal const string DefaultSortRow = "NagiCoreTextDefaultSort";
@@ -661,11 +675,14 @@ namespace Nagi.Core
                             s => s.GameMusicInGameInformation, (s, v) => s.GameMusicInGameInformation = v, enabledWhen: s => s.GameMusic).AsChild(),
                         GameMusicVolume())),
                 new SettingsGroup("NagiCoreTextAbout",
-                    SettingRow.Link("NagiCoreTextRepository", "NagiCoreTextRepositoryDescription", RepositoryUrl),
-                    SettingRow.Switch("NagiCoreTextCheckForUpdatesAutomatically", "NagiCoreTextCheckForUpdatesAutomaticallyDescription",
-                        s => s.CheckForUpdates, (s, v) => s.CheckForUpdates = v),
-                    SettingRow.Command("NagiCoreTextCheckForUpdates", "NagiCoreTextCheckForUpdatesDescription", updateStatus ?? (() => "")),
-                    SettingRow.Command(CompanionAddonsRow, "NagiCoreTextCompanionAddonsDescription", companionStatus ?? (() => "")))
+                    new SettingsSection(null,
+                        SettingRow.Link("NagiCoreTextRepository", "NagiCoreTextRepositoryDescription", RepositoryUrl),
+                        SettingRow.Switch("NagiCoreTextCheckForUpdatesAutomatically", "NagiCoreTextCheckForUpdatesAutomaticallyDescription",
+                            s => s.CheckForUpdates, (s, v) => s.CheckForUpdates = v),
+                        SettingRow.Command("NagiCoreTextCheckForUpdates", "NagiCoreTextCheckForUpdatesDescription", updateStatus ?? (() => "")),
+                        SettingRow.Command(CompanionAddonsRow, "NagiCoreTextCompanionAddonsDescription", companionStatus ?? (() => ""))),
+                    new SettingsSection("NagiCoreTextSupport",
+                        SettingRow.Link("NagiCoreTextSupportMe", "NagiCoreTextSupportMeDescription", SupportUrl).WithIcon("NagiIconCoffee")))
                 {
                     About = new AboutInfo(Words.Say("NagiCoreTextVersion0", version))
                 }

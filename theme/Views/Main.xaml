@@ -1285,6 +1285,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal">
+                                        <Path x:Name="RowIcon" Data="{Binding Icon}" Style="{DynamicResource NagiInlineIconStyle}" Margin="0,0,12,0" />
                                         <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" />
                                         <Ellipse x:Name="Dot" Width="8" Height="8" Margin="8,4,0,0" VerticalAlignment="Center"
                                                  Fill="{DynamicResource NagiAccentBrush}" Visibility="Collapsed" />
@@ -1336,6 +1337,9 @@
                                 BorderBrush="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                            <Setter TargetName="RowIcon" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
                         <DataTrigger Binding="{Binding IsChild}" Value="True">
                             <Setter TargetName="Card" Property="Margin" Value="40,0,0,8" />
                         </DataTrigger>
