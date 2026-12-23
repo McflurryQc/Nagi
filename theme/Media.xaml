@@ -89,6 +89,7 @@
     <Geometry x:Key="NagiIconCircleUser">M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M9,10 A3,3 0 1 0 15,10 A3,3 0 1 0 9,10 Z M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662</Geometry>
     <Geometry x:Key="NagiIconCircleX">M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M15 9 l-6 6 M9 9 l6 6</Geometry>
     <Geometry x:Key="NagiIconClock">M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M12 6v6l4 2</Geometry>
+    <Geometry x:Key="NagiIconCoffee">M10 2v2 M14 2v2 M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1 M6 2v2</Geometry>
     <Geometry x:Key="NagiIconDices">M4,10 H12 A2,2 0 0 1 14,12 V20 A2,2 0 0 1 12,22 H4 A2,2 0 0 1 2,20 V12 A2,2 0 0 1 4,10 Z M17.92 14 l3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6 M6 18h.01 M10 14h.01 M15 6h.01 M18 9h.01</Geometry>
     <Geometry x:Key="NagiIconDownload">M12 15V3 M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10 l5 5 5-5</Geometry>
     <Geometry x:Key="NagiIconExternalLink">M15 3h6v6 M10 14 21 3 M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6</Geometry>

@@ -829,6 +829,9 @@
     <sys:String x:Key="NagiCoreTextStreamingTo0">Streaming to {0}</sys:String>
     <sys:String x:Key="NagiCoreTextStreamingVibepolloTokenDescription">Enter an API token with GET access to /api/clients/list and POST access to /api/apps/close.</sys:String>
     <sys:String x:Key="NagiCoreTextStreamLook">Stream look</sys:String>
+    <sys:String x:Key="NagiCoreTextSupport">Support</sys:String>
+    <sys:String x:Key="NagiCoreTextSupportMe">Support me</sys:String>
+    <sys:String x:Key="NagiCoreTextSupportMeDescription">Buy me a coffee on Ko-fi.</sys:String>
     <sys:String x:Key="NagiCoreTextSurvival">Survival</sys:String>
     <sys:String x:Key="NagiCoreTextSwissFranc">Swiss franc</sys:String>
     <sys:String x:Key="NagiCoreTextSwitch">Switch</sys:String>

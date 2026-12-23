@@ -352,7 +352,9 @@ namespace Nagi.Core.Tests
             Assert.Equal(new[] { "Details", "Tabs" }, Sections("Games"));
             Assert.Equal(new[] { "Profile", "Pop-ups" }, Sections("Friends"));
             Assert.Equal(new[] { "Interface", "Music" }, Sections("Sound"));
-            Assert.All(groups.Where(g => g.Sections.Count > 1).SelectMany(g => g.Sections), s => Assert.True(s.Rows.Count >= 2));
+            Assert.Equal(new[] { null, "Support" }, Sections("About"));
+            Assert.All(groups.Where(g => g.Sections.Count > 1).SelectMany(g => g.Sections).Where(s => s.Name != "Support"),
+                s => Assert.True(s.Rows.Count >= 2));
             Assert.All(groups.Where(g => g.Sections.Count > 1),
                 g => Assert.Equal(g.Sections.SelectMany(s => s.Rows), g.Rows));
             Assert.All(groups.Where(g => g.Sections.Count == 1), g => Assert.False(g.Sections[0].ShowsHeader));
@@ -460,11 +462,30 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void AboutEndsWithASupportSectionWhoseLinkOpensKofi()
+        {
+            var about = SettingsCatalog.Build(new Palette[0], "0.1.0").Single(g => g.About != null);
+            var support = about.Sections.Last();
+            var link = support.Rows.Single();
+            link.Refresh(new NagiSettings());
+
+            Assert.Equal("Support", support.Name);
+            Assert.True(support.ShowsHeader);
+            Assert.False(about.Sections.First().ShowsHeader);
+            Assert.Equal("Support me", link.Label);
+            Assert.True(link.IsLink);
+            Assert.Equal("https://ko-fi.com/mcflurryqc", link.Url);
+            Assert.Equal("ko-fi.com/mcflurryqc", link.ValueText);
+            Assert.False(link.IsChanged);
+            Assert.Same(link, about.Rows.Last());
+        }
+
+        [Fact]
         public void AboutHasTheUpdateSwitchOnThenCheckForUpdatesThenCompanionAddons()
         {
             var status = "";
             var about = SettingsCatalog.Build(new Palette[0], "0.1.0", updateStatus: () => status).Single(g => g.About != null);
-            Assert.Equal(new[] { "Repository", "Check for updates automatically", "Check for updates", "Companion add-ons" },
+            Assert.Equal(new[] { "Repository", "Check for updates automatically", "Check for updates", "Companion add-ons", "Support me" },
                 about.Rows.Select(r => r.Label));
 
             var settings = new NagiSettings();
