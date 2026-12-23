@@ -103,7 +103,7 @@ namespace Nagi.Core
             this.cache = cache ?? new PlayerCountCache();
             enabled = settings().PlayersOnline;
             rest = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = RestDelay };
-            rest.Tick += (s, e) => Rested();
+            rest.Tick += async (s, e) => await Rested(Online);
             tick = new DispatcherTimer(DispatcherPriority.Render, dispatcher) { Interval = TimeSpan.FromMilliseconds(30) };
             tick.Tick += (s, e) => Tick();
         }
@@ -127,6 +127,15 @@ namespace Nagi.Core
             game.PlayingNow = id == null ? null : new PlayingNowShown();
             if (id != null && cache.TryGet(id.Value, out var count)) Arrived(id.Value, count);
             resting = new Resting { Game = game, List = list, Index = index };
+            rest.Stop();
+            rest.Start();
+        }
+
+        // The Library keeps the previous band visible until focus settles. A queued request
+        // for that band must wait too, even if the player reverses back to the same game.
+        internal void Defer(string place)
+        {
+            if (resting == null || !shown.TryGetValue(place, out var game) || resting.Game != game) return;
             rest.Stop();
             rest.Start();
         }
@@ -182,12 +191,17 @@ namespace Nagi.Core
             return memory.TryGet(game.Name, out var remembered) ? remembered : null;
         }
 
-        private void Rested()
+        internal async Task Rested(Func<bool> online)
         {
             rest.Stop();
             var now = resting;
+            if (now == null || !enabled) return;
+
+            // Windows can enumerate adapters while the next section is already animating.
+            var available = await Task.Run(online);
+            if (resting != now || rest.IsEnabled) return;
             resting = null;
-            if (now == null || !enabled || !Online()) return;
+            if (!available || !enabled) return;
             var game = now.Game.Game;
             var appId = AppIdOf(game);
             if (appId.HasValue && now.Game.PlayingNow == null)

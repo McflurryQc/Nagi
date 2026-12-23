@@ -18,6 +18,7 @@ namespace Nagi.Core
         private FrameworkElement[] animated = Array.Empty<FrameworkElement>();
         private FrameworkElement cached;
         private FrameworkElement outgoingArt;
+        private FrameworkElement cachedArt;
         private FrameworkElement incomingArt;
         private DispatcherOperation entrance;
         private int artworkVersion;
@@ -42,6 +43,13 @@ namespace Nagi.Core
             {
                 outgoingArt = previousArt;
                 MotionPublisher.Hold(outgoingArt, UIElement.VisibilityProperty, Visibility.Visible);
+                // Performance mode stops the art drift. Reuse that frame while both full backdrops overlap.
+                if (nextArt != null && motion.Profile.Slide && !motion.Profile.Zoom &&
+                    outgoingArt.CacheMode == null && RenderCapability.Tier >> 16 >= 2)
+                {
+                    cachedArt = outgoingArt;
+                    MotionPublisher.Hold(cachedArt, UIElement.CacheModeProperty, new BitmapCache());
+                }
             }
             publish();
             if (!animate || next.Length == 0) return TimeSpan.Zero;
@@ -143,6 +151,8 @@ namespace Nagi.Core
         private void ClearOutgoingArtwork()
         {
             if (outgoingArt == null) return;
+            cachedArt?.BeginAnimation(UIElement.CacheModeProperty, null);
+            cachedArt = null;
             outgoingArt.BeginAnimation(UIElement.VisibilityProperty, null);
             outgoingArt.BeginAnimation(UIElement.OpacityProperty, null);
             outgoingArt = null;

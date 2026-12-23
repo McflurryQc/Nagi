@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using System.Windows.Threading;
 using Nagi.Core;
 using Xunit;
@@ -83,6 +84,61 @@ namespace Nagi.Core.Tests
         public void PlayersOnlineIsOnByDefault()
         {
             Assert.True(new NagiSettings().PlayersOnline);
+        }
+
+        [Fact]
+        public void LibraryMovementOnlyReschedulesItsOwnPendingCount()
+        {
+            var counts = new PlayerCounts(null, null, Dispatcher.CurrentDispatcher, () => new NagiSettings());
+            var game = new Playnite.SDK.Models.Game { PluginId = SteamAppIds.SteamLibrary, GameId = "10" };
+            counts.Show(PlayerCounts.Library, new HomeGame(game, _ => null));
+
+            var timer = (DispatcherTimer)typeof(PlayerCounts).GetField("rest", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(counts);
+            timer.Stop();
+            counts.Defer(PlayerCounts.Home);
+            Assert.False(timer.IsEnabled);
+            counts.Defer(PlayerCounts.Library);
+            Assert.True(timer.IsEnabled);
+
+            timer.Stop();
+            counts.Leave(PlayerCounts.Library);
+            counts.Defer(PlayerCounts.Library);
+            Assert.False(timer.IsEnabled);
+        }
+
+        [Theory]
+        [InlineData("defer")]
+        [InlineData("leave")]
+        [InlineData("replace")]
+        [InlineData("disable")]
+        public void ADelayedNetworkCheckCannotStartAnObsoleteCount(string action)
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var dispatcher = Dispatcher.CurrentDispatcher;
+                var settings = new NagiSettings();
+                var counts = new PlayerCounts(null, null, dispatcher, () => settings);
+                var game = new Playnite.SDK.Models.Game { PluginId = SteamAppIds.SteamLibrary, GameId = "10" };
+                counts.Show(PlayerCounts.Library, new HomeGame(game, _ => null));
+                using (var release = new System.Threading.ManualResetEventSlim())
+                {
+                    var probe = counts.Rested(() =>
+                    {
+                        Assert.False(dispatcher.CheckAccess());
+                        return release.Wait(TimeSpan.FromSeconds(3));
+                    });
+                    if (action == "defer") counts.Defer(PlayerCounts.Library);
+                    if (action == "leave") counts.Leave(PlayerCounts.Library);
+                    if (action == "replace") counts.Show(PlayerCounts.Home, new HomeGame(game, _ => null));
+                    if (action == "disable") counts.Apply(new NagiSettings { PlayersOnline = false });
+                    release.Set();
+                    await probe;
+                }
+
+                var timer = (DispatcherTimer)typeof(PlayerCounts).GetField("rest", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(counts);
+                Assert.Equal(action == "defer" || action == "replace", timer.IsEnabled);
+                timer.Stop();
+            });
         }
 
         [Fact]

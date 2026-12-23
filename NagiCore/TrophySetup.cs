@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Playnite.SDK;
@@ -163,7 +164,17 @@ namespace Nagi.Core
             startTimer.Start();
         }
 
-        private void Run()
+        // The add-on builds its recent-game list synchronously before its first await.
+        // Setup and resume still start on the dispatcher with their progress listener attached.
+        internal static Task StartRefresh(TrophyPass pass, Func<Task> execute) =>
+            pass == TrophyPass.Recent ? Task.Run(execute) : execute();
+
+        internal Func<TimeSpan> ButtonIdle { get; set; }
+
+        internal static bool WaitForNavigation(TrophyPass pass, TimeSpan idle, int secondsWaited) =>
+            pass == TrophyPass.Recent && idle < TimeSpan.FromSeconds(2) && secondsWaited < 60;
+
+        private async void Run()
         {
             var plugin = store.Source?.Plugin;
             if (plugin == null) return;
@@ -177,6 +188,21 @@ namespace Nagi.Core
                 var lines = File.Exists(notePath) ? File.ReadAllLines(notePath) : new string[0];
                 plan = TrophySetupNote.Plan(lines, version, filled, SteamAccountSet(persisted));
                 if (plan.MarksSetupDone) MarkSetupDone(plugin, settings, persisted);
+
+                // The add-on competes with cover loading even on a worker. Only its routine check can wait.
+                var waited = 0;
+                while (WaitForNavigation(plan.Pass, ButtonIdle?.Invoke() ?? TimeSpan.MaxValue, waited))
+                {
+                    await Task.Delay(1000);
+                    waited++;
+                }
+
+                if (waited > 0 && !mayRun())
+                {
+                    startTimer.Interval = TimeSpan.FromMinutes(2);
+                    startTimer.Start();
+                    return;
+                }
 
                 runtime = Value(plugin, "RefreshRuntime");
                 if (plan.Pass == TrophyPass.Recent && (bool)Value(runtime, "IsRebuilding"))
@@ -224,15 +250,16 @@ namespace Nagi.Core
                 var entry = Value(plugin, "RefreshEntryPoint");
                 var execute = entry.GetType().GetMethod("ExecuteAsync", Any, null, new[] { request.GetType(), policy.GetType() }, null)
                     ?? throw new MissingMemberException("ExecuteAsync");
-                execute.Invoke(entry, new[] { request, policy });
                 progressTimer.Start();
                 NagiLog.Info(plan.Pass == TrophyPass.Recent ? "Trophies: checking the games played last"
                     : plan.Resuming ? $"Trophies: going on with the check cut short, {resumeFrom} games done before"
                     : plan.Pass == TrophyPass.Full ? "Trophies: checking every game in full"
                     : "Trophies: Playnite Achievements set up, checking every game");
+                await StartRefresh(plan.Pass, () => execute.Invoke(entry, new[] { request, policy }) as Task ?? Task.CompletedTask);
             }
             catch (Exception e)
             {
+                progressTimer.Stop();
                 var missing = (e as MissingMemberException ?? e.InnerException as MissingMemberException)?.Message;
                 if (missing != null) NagiLog.Info("Trophies: this Playnite Achievements has no " + missing);
                 else NagiLog.Error("Trophies: setting Playnite Achievements up failed", e.InnerException ?? e);

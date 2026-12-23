@@ -122,6 +122,14 @@ namespace Nagi.Core
 
         public static int Rows(CoverSize size) => size == CoverSize.Small ? 3 : size == CoverSize.Large ? 1 : 2;
 
+        internal static int RowTarget(int index, int columns, int count, bool down)
+        {
+            if (columns <= 0 || index < 0 || index >= count) return -1;
+            if (!down) return index < columns ? index : index - columns;
+            var nextRow = index - index % columns + columns;
+            return nextRow >= count ? index : Math.Min(index + columns, count - 1);
+        }
+
         // Cover size sets how many rows fit, and so how tall the covers are; as many columns as fit go across. When the
         // spare width would open the gaps past MostGap, one more column of narrower covers keeps them at Gap but leaves
         // an empty strip under the last row. Library takes whichever overshoots its limit by the smaller share.
@@ -364,6 +372,9 @@ namespace Nagi.Core
             if (!InGrid) return false;
             switch (input.Action)
             {
+                case NagiAction.MoveUp:
+                case NagiAction.MoveDown:
+                    return MoveRow(input.Action == NagiAction.MoveDown, acts);
                 case NagiAction.LibraryFilters:
                 case NagiAction.JumpToFirst:
                     if (!CanOpenFilters) return false;
@@ -401,6 +412,18 @@ namespace Nagi.Core
             }
 
             return false;
+        }
+
+        // Playnite throttles grid key presses for 100 ms. Base each step on selection because a newly
+        // selected row may still be waiting for its covers when the next press arrives.
+        private bool MoveRow(bool down, bool acts)
+        {
+            var index = list.SelectedIndex;
+            var target = LibraryGrid.RowTarget(index, shapedColumns, list.Items.Count, down);
+            if (target < 0) return false;
+            if (!acts || target == index) return true;
+            LibraryFocus.Bring(list, list.Items[target], canFocus: () => InGrid, rowPanel: shapedPanel);
+            return true;
         }
 
         private void FiltersVisibilityChanged()
@@ -625,12 +648,12 @@ namespace Nagi.Core
                     ShowText(null);
                 }
             }
-            else Want(first ? list.Items[0] : LibraryFocus.Pick(list.Items.Cast<object>(), shownId), true);
+            else Want(first ? list.Items[0] : LibraryFocus.Pick(list.Items, shownId, list.SelectedIndex), true);
         }
 
         private void QueueRecount(List<Guid> changedCovers = null) => list.Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (ShowSquareArt && changedCovers?.Count > 0)
+            if (squareTiles.Count != 0 && changedCovers?.Count > 0)
             {
                 foreach (var layer in squareTiles.Where(pair => changedCovers.Contains(pair.Value.GameId)).Select(pair => pair.Key).ToList())
                     RemoveSquareTile(layer);
@@ -687,7 +710,7 @@ namespace Nagi.Core
 
         private void FocusGrid(bool first = false)
         {
-            var item = first && list.Items.Count > 0 ? list.Items[0] : LibraryFocus.Pick(list.Items.Cast<object>(), shownId);
+            var item = first && list.Items.Count > 0 ? list.Items[0] : LibraryFocus.Pick(list.Items, shownId, list.SelectedIndex);
             if (item == null) list.Focus();
             else LibraryFocus.Bring(list, item, first);
         }
@@ -695,7 +718,8 @@ namespace Nagi.Core
         private bool InFirstRow()
         {
             if (!(Keyboard.FocusedElement is DependencyObject focused) || !VisualTree.IsInside(list, focused)) return false;
-            if (!(ItemsControl.ContainerFromElement(list, focused) is FrameworkElement item)) return true;
+            if (!(ItemsControl.ContainerFromElement(list, focused) is FrameworkElement item))
+                return shapedColumns <= 0 || list.SelectedIndex < shapedColumns;
             var index = list.ItemContainerGenerator.IndexFromContainer(item);
             var top = item.TranslatePoint(new Point(), list).Y;
             var first = list.ItemContainerGenerator.ContainerFromIndex(0) as FrameworkElement;
@@ -715,6 +739,7 @@ namespace Nagi.Core
         {
             if (!(LibraryFocus.IdOf(entry) is Guid id) || id == wantedId && id == shownId) return;
             wantedId = id;
+            if (!now) Counts?.Defer(PlayerCounts.Library);
             settle.Stop();
             if (now) ShowWanted();
             else settle.Start();
@@ -747,8 +772,7 @@ namespace Nagi.Core
         private void ShowCount(HomeGame info)
         {
             if (Counts == null) return;
-            var entries = list.Items.Cast<object>().ToList();
-            var at = entries.FindIndex(e => LibraryFocus.IdOf(e) as Guid? == info.Game.Id);
+            var at = LibraryFocus.FindIndex(list.Items, info.Game.Id, list.SelectedIndex);
             if (at < 0)
             {
                 Counts.Show(PlayerCounts.Library, info);
@@ -756,7 +780,8 @@ namespace Nagi.Core
             }
 
             var from = Math.Max(0, at - 10);
-            var around = entries.Skip(from).Take(21).Select(e => LibraryFocus.IdOf(e) is Guid id ? api.Database.Games.Get(id) : null).ToList();
+            var around = Enumerable.Range(from, Math.Min(21, list.Items.Count - from))
+                .Select(i => LibraryFocus.IdOf(list.Items[i]) is Guid id ? api.Database.Games.Get(id) : null).ToList();
             Counts.Show(PlayerCounts.Library, info, around, at - from);
         }
 
@@ -847,6 +872,7 @@ namespace Nagi.Core
             ResourceWriter.Set(resources, "NagiLibraryCoverRect", new Rect(0, 0, shape.CoverWidth, shape.CoverHeight));
             ResourceWriter.Set(resources, "NagiLibraryCoverRingRect", LibraryGrid.RingRect(shape.CoverWidth, shape.CoverHeight));
             ResourceWriter.Set(resources, "NagiLibraryCoverAlignment", square ? AlignmentY.Top : AlignmentY.Center);
+            QueueSquareTiles();
             Set(panel, Property(type, "UseHorizontalLayoutProperty"), false);
             Set(panel, Property(type, "RowsProperty"), shape.Rows);
             var ratio = type.GetProperty("ItemAspectRatio")?.PropertyType.GetConstructor(new[] { typeof(int), typeof(int) })

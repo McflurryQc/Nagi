@@ -115,10 +115,10 @@ namespace Nagi.Core
 
         internal void ManualChanged(Guid id) => Arrived?.Invoke(id);
 
-        internal BitmapSource CachedFallback(string path, string key = null)
+        internal BitmapSource CachedFallback(string path, string key = null, int width = DecodeWidth)
         {
             var cover = fallbacks.Get(path);
-            return cover != null && cover.Key == (key ?? ArtLoader.CoverKey(path, DecodeWidth)) ? cover.Picture : null;
+            return cover != null && cover.Key == (key ?? ArtLoader.CoverKey(path, width)) ? cover.Picture : null;
         }
 
         internal void RememberFallback(string path, string key, BitmapSource picture)

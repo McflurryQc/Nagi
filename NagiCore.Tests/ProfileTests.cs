@@ -634,6 +634,82 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void UnchangedProfilesNeedNoWriteAndAStaleFileIsRepaired()
+        {
+            var store = NewStore();
+            store.SignedInId = store.Add("Ari", AvatarChoice.Color(0), Now).Id;
+            Assert.True(store.Save());
+            var content = File.ReadAllText(store.FilePath);
+            var loaded = NewStore();
+            Assert.Equal(ProfilesLoad.Loaded, loaded.Load(Now));
+            using (File.OpenRead(store.FilePath)) Assert.True(loaded.Save());
+            Assert.False(File.Exists(store.FilePath + ".tmp"));
+            File.WriteAllText(store.FilePath, "{}");
+            Assert.True(loaded.Save());
+            Assert.Equal(content, File.ReadAllText(store.FilePath));
+            Assert.Empty(errors);
+        }
+
+        [Theory]
+        [InlineData(32)]
+        [InlineData(33)]
+        [InlineData(1175)]
+        public void TransientReplacementFailureRetriesWithoutDeletingTheOldProfile(int code)
+        {
+            Directory.CreateDirectory(folder);
+            var path = NewStore().FilePath;
+            File.WriteAllText(path, "old");
+            var calls = 0;
+            ProfileFile.Write(path, "new", (source, target, backup) =>
+            {
+                Assert.Equal("old", File.ReadAllText(target));
+                Assert.Equal("new", File.ReadAllText(source));
+                if (++calls == 1) throw new IOException("busy", unchecked((int)0x80070000) | code);
+                File.Replace(source, target, backup);
+            });
+            Assert.Equal(2, calls);
+            Assert.Equal("new", File.ReadAllText(path));
+            Assert.False(File.Exists(path + ".tmp"));
+        }
+
+        [Theory]
+        [InlineData(1175, 3)]
+        [InlineData(112, 1)] // Disk full.
+        public void PersistentReplacementFailuresStopWithTheOriginalFileIntact(int code, int attempts)
+        {
+            Directory.CreateDirectory(folder);
+            var path = NewStore().FilePath;
+            File.WriteAllText(path, "old");
+            var calls = 0;
+            Assert.Throws<IOException>(() => ProfileFile.Write(path, "new", (source, target, backup) =>
+            {
+                calls++;
+                throw new IOException("failure", unchecked((int)0x80070000) | code);
+            }));
+            Assert.Equal(attempts, calls);
+            Assert.Equal("old", File.ReadAllText(path));
+        }
+
+        [Fact]
+        public void LockedProfileKeepsTheOldSelectionAndCanBeSavedAfterRelease()
+        {
+            var store = NewStore();
+            var first = store.Add("Ari", AvatarChoice.Color(0), Now);
+            var second = store.Add("Mia", AvatarChoice.Color(1), Now);
+            store.SignedInId = first.Id;
+            Assert.True(store.Save());
+            store.SignedInId = second.Id;
+            using (File.OpenRead(store.FilePath)) Assert.False(store.Save());
+            Assert.Single(errors);
+            var loaded = NewStore();
+            Assert.Equal(ProfilesLoad.Loaded, loaded.Load(Now));
+            Assert.Equal(first.Id, loaded.SignedInId);
+            Assert.True(store.Save());
+            Assert.Equal(ProfilesLoad.Loaded, loaded.Load(Now));
+            Assert.Equal(second.Id, loaded.SignedInId);
+        }
+
+        [Fact]
         public void RemovingSavesThePickerBeforeDeletingTheProfileFolder()
         {
             var store = NewStore();

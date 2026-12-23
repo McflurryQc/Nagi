@@ -654,9 +654,22 @@
                 <Border x:Name="NagiHomeArtFade" Style="{DynamicResource NagiArtFadeStyle}" />
             </Grid>
             <Grid Grid.ColumnSpan="2" Grid.RowSpan="2" VerticalAlignment="Bottom" Height="880"
-                  IsHitTestVisible="False" OpacityMask="{DynamicResource NagiLeftGameArtVeilMask}">
-                <Border x:Name="NagiHomeArtVeil" Style="{DynamicResource NagiGameArtVeilStyle}" DataContext="{Binding Art}"
-                        OpacityMask="{StaticResource NagiHomeArtVeilMask}" />
+                  IsHitTestVisible="False" Width="1184" HorizontalAlignment="Left">
+                <Border x:Name="NagiHomeArtVeil" Style="{DynamicResource NagiGameArtVeilStyle}" DataContext="{Binding Art}">
+                    <Border.Background>
+                        <DrawingBrush RenderOptions.CachingHint="Cache">
+                            <DrawingBrush.Drawing>
+                                <DrawingGroup OpacityMask="{StaticResource NagiHomeArtVeilMask}">
+                                    <GeometryDrawing Brush="{DynamicResource NagiLeftGameArtFade}">
+                                        <GeometryDrawing.Geometry>
+                                            <RectangleGeometry Rect="0,0,1184,880" />
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                </DrawingGroup>
+                            </DrawingBrush.Drawing>
+                        </DrawingBrush>
+                    </Border.Background>
+                </Border>
             </Grid>
         </Grid>
         <DataTemplate.Triggers>
@@ -1764,7 +1777,7 @@
                             <Border Style="{DynamicResource NagiArtFadeStyle}" />
                         </Grid>
                         <Grid Grid.ColumnSpan="2" Grid.RowSpan="2" VerticalAlignment="Bottom" Height="880"
-                              OpacityMask="{DynamicResource NagiLeftGameArtVeilMask}">
+                              OpacityMask="{DynamicResource NagiLeftGameArtFadeShape}">
                             <Border Style="{DynamicResource NagiGameArtVeilStyle}" DataContext="{Binding Art}"
                                     OpacityMask="{StaticResource NagiHomeArtVeilMask}" />
                         </Grid>
@@ -3755,6 +3768,28 @@
         </StackPanel>
     </DataTemplate>
 
+    <Style x:Key="NagiAchievementList" TargetType="ItemsControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Margin" Value="-8,-8,-8,0" />
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+        <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ItemsControl">
+                    <ScrollViewer Tag="NagiGlassCards" CanContentScroll="True" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <ItemsPresenter Margin="{DynamicResource NagiScrollFocusPadding}" />
+                    </ScrollViewer>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <DataTemplate x:Key="NagiAchievementRowTemplate">
         <Grid Height="80" Margin="0,0,0,8">
             <Border Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="12,0,24,0">
@@ -3990,10 +4025,8 @@
                 </Grid>
                 <Grid>
                     <TextBlock Text="{Binding Tab.Note}" VerticalAlignment="Top" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}" />
-                    <ScrollViewer Tag="NagiGlassCards" Focusable="False" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Margin="-8,-8,-8,0">
-                        <ItemsControl x:Name="NagiAchievementsPageList" ItemsSource="{Binding Tab.Rows}" Focusable="False" Margin="{DynamicResource NagiScrollFocusPadding}"
-                                      ItemTemplate="{DynamicResource NagiAchievementRowTemplate}" />
-                    </ScrollViewer>
+                    <ItemsControl x:Name="NagiAchievementsPageList" ItemsSource="{Binding Tab.Rows}" Style="{DynamicResource NagiAchievementList}"
+                                  ItemTemplate="{DynamicResource NagiAchievementRowTemplate}" />
                 </Grid>
             </DockPanel>
             <ContentPresenter Grid.RowSpan="2" x:Name="Large" Tag="NagiDialogOverlay" Content="{Binding Tab.Detail}"
@@ -4144,18 +4177,7 @@
                             </DockPanel>
 
                             <!-- Virtualized: only the rows on screen are built, so a new list of 200+ games appears at once. -->
-                            <ItemsControl x:Name="NagiTrophiesGames" Grid.Row="2" ItemsSource="{Binding Games}" Focusable="False" Margin="-8,-8,-8,0" Panel.ZIndex="-1"
-                                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
-                                <ItemsControl.Template>
-                                    <ControlTemplate TargetType="ItemsControl">
-                                        <ScrollViewer Tag="NagiGlassCards" CanContentScroll="True" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                                            <ItemsPresenter Margin="{DynamicResource NagiScrollFocusPadding}" />
-                                        </ScrollViewer>
-                                    </ControlTemplate>
-                                </ItemsControl.Template>
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
+                            <ItemsControl x:Name="NagiTrophiesGames" Grid.Row="2" ItemsSource="{Binding Games}" Style="{DynamicResource NagiAchievementList}" Panel.ZIndex="-1">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Grid x:Name="GameRow" Height="{DynamicResource NagiDenseRowHeight}" Margin="0,0,0,8">
@@ -6202,14 +6224,17 @@
                                         <Setter Property="Template" Value="{DynamicResource NagiWallpaperLayersTemplate}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Opacity, ElementName=NagiArtGround}" Value="1">
-                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Setter Property="Visibility" Value="Hidden" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Grid.Resources>
-                                <Grid x:Name="NagiGlassBase" Background="{DynamicResource NagiBackgroundBrush}" IsHitTestVisible="False">
-                                    <Control Tag="Frost" Style="{DynamicResource NagiSectionWallpaper}" />
-                                    <Border Background="{DynamicResource NagiBackgroundBrush}" Opacity="{Binding Opacity, ElementName=NagiArtGround}" />
+                                <!-- Glass samples the inner grid. Keep it laid out without painting it under the opaque backdrop. -->
+                                <Grid x:Name="NagiGlassSource" Opacity="0" IsHitTestVisible="False">
+                                    <Grid x:Name="NagiGlassBase" Background="{DynamicResource NagiBackgroundBrush}">
+                                        <Control Tag="Frost" Style="{DynamicResource NagiSectionWallpaper}" />
+                                        <Border Background="{DynamicResource NagiBackgroundBrush}" Opacity="{Binding Opacity, ElementName=NagiArtGround}" />
+                                    </Grid>
                                 </Grid>
                                 <Grid x:Name="NagiBackdropBase" Background="{DynamicResource NagiBackgroundBrush}" IsHitTestVisible="False">
                                     <Control Style="{DynamicResource NagiSectionWallpaper}" />
@@ -6278,10 +6303,24 @@
                                         <Border Style="{DynamicResource NagiArtFadeStyle}" />
                                     </Grid>
                                     <Grid Grid.ColumnSpan="2" VerticalAlignment="Top" Height="400"
-                                          IsHitTestVisible="False" OpacityMask="{DynamicResource NagiLeftGameArtVeilMask}">
-                                        <Border Style="{DynamicResource NagiGameArtVeilStyle}" OpacityMask="{DynamicResource NagiUpperGameArtVeilMask}"
+                                          IsHitTestVisible="False" Width="1184" HorizontalAlignment="Left">
+                                        <Border Style="{DynamicResource NagiGameArtVeilStyle}"
                                                 Tag="{DynamicResource NagiLibraryFullScreenGameArt}"
-                                                DataContext="{Binding Source, ElementName=PART_ImageBackground}" />
+                                                DataContext="{Binding Source, ElementName=PART_ImageBackground}">
+                                            <Border.Background>
+                                                <DrawingBrush RenderOptions.CachingHint="Cache">
+                                                    <DrawingBrush.Drawing>
+                                                        <DrawingGroup OpacityMask="{DynamicResource NagiUpperGameArtVeilMask}">
+                                                            <GeometryDrawing Brush="{DynamicResource NagiLeftGameArtFade}">
+                                                                <GeometryDrawing.Geometry>
+                                                                    <RectangleGeometry Rect="0,0,1184,400" />
+                                                                </GeometryDrawing.Geometry>
+                                                            </GeometryDrawing>
+                                                        </DrawingGroup>
+                                                    </DrawingBrush.Drawing>
+                                                </DrawingBrush>
+                                            </Border.Background>
+                                        </Border>
                                     </Grid>
                                 </Grid>
                                 <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiHomeArt" Focusable="False" IsTabStop="False"

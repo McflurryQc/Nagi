@@ -43,6 +43,40 @@ namespace Nagi.Core.Tests
             Assert.Equal(enabled, settings.UsesSquareArt);
         }
 
+        [Theory]
+        [InlineData(0, 0, true, 560)]
+        [InlineData(226, 226, true, 256)]
+        [InlineData(243, 243, true, 256)]
+        [InlineData(244, 244, true, 280)]
+        [InlineData(266, 266, true, 280)]
+        [InlineData(267, 267, true, 560)]
+        [InlineData(452, 452, true, 560)]
+        [InlineData(108, 162, false, 256)]
+        [InlineData(122, 183, false, 280)]
+        [InlineData(134, 201, false, 560)]
+        [InlineData(108, 270, false, 560)]
+        [InlineData(216, 324, false, 560)]
+        public void GridCoversHaveEnoughPixelsForTheFocusedTile(double width, double height, bool performance, int expected)
+        {
+            Assert.Equal(expected, LibraryScreen.TileDecodeWidth(width, height, performance));
+        }
+
+        [Theory]
+        [InlineData(256, 128)]
+        [InlineData(280, 128)]
+        [InlineData(560, 64)]
+        public void SquareCacheKeepsMoreRowsOnlyForSmallerImages(int width, int capacity)
+        {
+            var cache = LibraryScreen.SquareCache(width);
+            var image = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgr24, null, new byte[3], 3);
+            image.Freeze();
+            for (var i = 0; i <= capacity; i++) cache.Add(i.ToString(), image);
+
+            Assert.Equal(capacity, cache.Count);
+            Assert.Null(cache.Get("0"));
+            Assert.Same(image, cache.Get("1"));
+        }
+
         [Fact]
         public void LibraryShowsCachedSquaresBeforeTheFirstDrawEvenWhenEarlierTilesNeedDecoding()
         {
@@ -58,7 +92,12 @@ namespace Nagi.Core.Tests
 
                 var face = new FrameworkElementFactory(typeof(Border), "NagiLibrarySquareArt");
                 face.SetValue(FrameworkElement.HeightProperty, 20.0);
-                var template = new ControlTemplate(typeof(ListBoxItem)) { VisualTree = face };
+                var native = new FrameworkElementFactory(typeof(ContentPresenter), "NagiLibraryNativeCover");
+                native.SetResourceReference(UIElement.VisibilityProperty, "NagiLibraryNativeCoverVisibility");
+                var grid = new FrameworkElementFactory(typeof(Grid));
+                grid.AppendChild(native);
+                grid.AppendChild(face);
+                var template = new ControlTemplate(typeof(ListBoxItem)) { VisualTree = grid };
                 var style = new Style(typeof(ListBoxItem));
                 style.Setters.Add(new Setter(Control.TemplateProperty, template));
                 var list = new ListBox { ItemsSource = ids, ItemContainerStyle = style };
@@ -72,27 +111,163 @@ namespace Nagi.Core.Tests
                     window.Show();
                     ListBoxItem Item(int index) => (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(index);
                     Border Layer(int index) => (Border)template.FindName("NagiLibrarySquareArt", Item(index));
-                    var library = new LibraryScreen(null, null, null, null, new SquareArt(folder, null, null));
+                    ContentPresenter Native(int index) => (ContentPresenter)template.FindName("NagiLibraryNativeCover", Item(index));
+                    var squares = new SquareArt(folder, null, null);
+                    var resources = new ResourceDictionary { ["NagiLibraryCoverRect"] = new Rect(0, 0, 100, 100) };
+                    var library = new LibraryScreen(null, resources, null, null, squares);
                     const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
                     FieldInfo Field(string name) => typeof(LibraryScreen).GetField(name, flags);
                     Field("list").SetValue(library, list);
                     Field("shapedPanel").SetValue(library, VisualTreeHelper.GetParent(Item(0)));
-                    Field("squareTilesOn").SetValue(library, true);
+                    typeof(LibraryScreen).GetMethod("ObserveSquareTiles", flags).Invoke(library, null);
+                    library.ApplySquareTiles(new NagiSettings { LibrarySquareTiles = true, SquareTiles = true });
                     var cache = (PictureCache<BitmapSource>)Field("squarePictures").GetValue(library);
+                    var opaque = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgr24, null, new byte[] { 0, 0, 0 }, 3);
+                    opaque.Freeze();
+                    cache.Add(ids[4].ToString(), opaque);
                     cache.Add(ids[5].ToString(), bitmap);
 
-                    typeof(LibraryScreen).GetMethod("QueueSquareTiles", flags).Invoke(library, null);
                     list.InvalidateArrange();
                     list.UpdateLayout();
                     Assert.Same(bitmap, Assert.IsType<ImageBrush>(Layer(5).Background).ImageSource);
+                    Assert.True(Layer(5).Background.IsFrozen);
 
                     var deadline = DateTime.UtcNow.AddSeconds(3);
-                    while (Layer(0).Background == null && DateTime.UtcNow < deadline) await Task.Delay(10);
+                    Assert.Equal(Visibility.Collapsed, Native(4).Visibility);
+                    Assert.Equal(Visibility.Visible, Native(5).Visibility);
+                    while ((Layer(0).Background == null || Native(1).Visibility != Visibility.Visible) && DateTime.UtcNow < deadline)
+                        await Task.Delay(10);
                     Assert.IsType<ImageBrush>(Layer(0).Background);
                     Assert.Null(Layer(1).Background);
+                    Assert.Equal(Visibility.Visible, Native(1).Visibility);
+
+                    var ready = Layer(5).Background;
+                    list.Visibility = Visibility.Hidden;
+                    Assert.Same(ready, Layer(5).Background);
+                    Assert.Equal(Visibility.Collapsed, Native(1).Visibility);
+                    squares.ManualChanged(ids[4]);
+                    await list.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                    Assert.Null(Layer(4).Background);
+
+                    list.Visibility = Visibility.Visible;
+                    list.InvalidateArrange();
+                    list.UpdateLayout();
+                    Assert.Same(ready, Layer(5).Background);
+                    deadline = DateTime.UtcNow.AddSeconds(3);
+                    while (Native(4).Visibility != Visibility.Visible && DateTime.UtcNow < deadline) await Task.Delay(10);
+                    Assert.Equal(Visibility.Visible, Native(4).Visibility);
+
+                    library.ApplySquareTiles(new NagiSettings { LibrarySquareTiles = true, SquareTiles = true, PerformanceMode = true });
+                    await list.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                    Assert.Equal(256, Field("tileDecodeWidth").GetValue(library));
+                    cache = (PictureCache<BitmapSource>)Field("squarePictures").GetValue(library);
+                    Assert.Null(cache.Get(ids[5].ToString()));
+
+                    cache.Add(ids[5].ToString(), bitmap);
+                    library.ApplySquareTiles(new NagiSettings { LibrarySquareTiles = true, SquareTiles = true });
+                    await list.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                    Assert.Equal(560, Field("tileDecodeWidth").GetValue(library));
+                    cache = (PictureCache<BitmapSource>)Field("squarePictures").GetValue(library);
+                    Assert.Null(cache.Get(ids[5].ToString()));
+
+                    library.ApplySquareTiles(new NagiSettings { PerformanceMode = true, CoverSize = CoverSize.Small });
+                    Assert.Null(Layer(5).Background);
+                    Assert.Equal(Visibility.Collapsed, Native(5).Visibility);
+                    await list.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                    Assert.Equal(256, Field("tileDecodeWidth").GetValue(library));
+                    resources["NagiLibraryCoverRect"] = new Rect(0, 0, 240, 360);
+                    library.ApplySquareTiles(new NagiSettings { PerformanceMode = true, CoverSize = CoverSize.Medium });
+                    await list.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                    Assert.Equal(560, Field("tileDecodeWidth").GetValue(library));
+                    // Drop the missing-art fallback that completed while measuring the portrait sizes.
+                    library.ApplySquareTiles(new NagiSettings { CoverSize = CoverSize.Large });
+                    foreach (var performance in new[] { false, true })
+                    {
+                        foreach (var size in new[] { CoverSize.Small, CoverSize.Medium, CoverSize.Large })
+                        {
+                            library.ApplySquareTiles(new NagiSettings
+                            {
+                                PerformanceMode = performance,
+                                CoverSize = size,
+                                HideLibraryGameHeader = true
+                            });
+                            Assert.Equal(size == CoverSize.Large ? Visibility.Visible : Visibility.Collapsed, Native(4).Visibility);
+                        }
+                    }
+
+                    library.ApplySquareTiles(new NagiSettings { CoverSize = CoverSize.Small });
+                    Assert.Equal(Visibility.Collapsed, Native(4).Visibility);
+                    deadline = DateTime.UtcNow.AddSeconds(3);
+                    while (Native(4).Visibility != Visibility.Visible && DateTime.UtcNow < deadline) await Task.Delay(10);
+                    Assert.Equal(Visibility.Visible, Native(4).Visibility);
+
+                    library.ApplySquareTiles(new NagiSettings { LibrarySquareTiles = true, SquareTiles = true });
+                    cache = (PictureCache<BitmapSource>)Field("squarePictures").GetValue(library);
+                    cache.Add(ids[4].ToString(), opaque);
+                    cache.Add(ids[5].ToString(), bitmap);
+                    list.InvalidateArrange();
+                    list.UpdateLayout();
+                    Assert.Same(opaque, Assert.IsType<ImageBrush>(Layer(4).Background).ImageSource);
+                    list.ItemsSource = ids.Reverse().ToArray();
+                    list.UpdateLayout();
+                    Assert.Same(bitmap, Assert.IsType<ImageBrush>(Layer(0).Background).ImageSource);
+                    Assert.Same(opaque, Assert.IsType<ImageBrush>(Layer(1).Background).ImageSource);
+                    Assert.Null(Layer(4).Background);
                 }
                 finally { window.Close(); }
             });
+        }
+
+        [Fact]
+        public async Task PortraitWorkersShareOneRevisionAndRetryAnUnreadableFile()
+        {
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, "cover.png");
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgr24, null, new byte[3], 3)));
+            using (var file = File.Create(path)) encoder.Save(file);
+
+            var library = new LibraryScreen(null, null, null, null, new SquareArt(folder, null, null));
+            var key = ArtLoader.CoverKey(path, SquareArt.DecodeWidth);
+            using (File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Assert.Null(library.DecodePortrait(path, key));
+
+            var pictures = await Task.WhenAll(Enumerable.Range(0, 3)
+                .Select(_ => Task.Run(() => library.DecodePortrait(path, key))));
+            Assert.NotNull(pictures[0]);
+            Assert.True(pictures[0].IsFrozen);
+            Assert.All(pictures, picture => Assert.Same(pictures[0], picture));
+
+            File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddMinutes(-1));
+            var updated = library.DecodePortrait(path, ArtLoader.CoverKey(path, SquareArt.DecodeWidth));
+            Assert.NotNull(updated);
+            Assert.NotSame(pictures[0], updated);
+        }
+
+        [Theory]
+        [InlineData(2, 3, 256, 256)]
+        [InlineData(3, 2, 256, 560)]
+        [InlineData(2, 3, 280, 280)]
+        [InlineData(3, 2, 280, 560)]
+        public void SmallGridUsesFullResolutionForWideCovers(int width, int height, int requested, int expected)
+        {
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, "cover.png");
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(width, height, 96, 96,
+                PixelFormats.Bgr24, null, new byte[width * height * 3], width * 3)));
+            using (var file = File.Create(path)) encoder.Save(file);
+
+            var squares = new SquareArt(folder, null, null);
+            var library = new LibraryScreen(null, null, null, null, squares);
+            var key = ArtLoader.CoverKey(path, requested);
+            var cover = library.DecodePortrait(path, key, requested);
+            Assert.Equal(expected, cover.PixelWidth);
+            squares.RememberFallback(path, key, cover);
+            Assert.Same(cover, squares.CachedFallback(path, width: requested));
+            Assert.Null(squares.CachedFallback(path, width: requested == 256 ? 280 : 256));
+            Assert.Null(squares.CachedFallback(path));
+            Assert.Equal(560, library.DecodePortrait(path, ArtLoader.CoverKey(path, 560)).PixelWidth);
         }
 
         [Fact]

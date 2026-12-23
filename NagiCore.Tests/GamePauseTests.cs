@@ -60,6 +60,20 @@ namespace Nagi.Core.Tests
         [InlineData(null, @"C:\Games\Hades", false)]
         public void KnowsWhatIsInsideTheGamesFolder(string file, string folder, bool inside) => Assert.Equal(inside, GamePauser.IsInside(file, folder));
 
+        [Theory]
+        [InlineData(4999, false, false)]
+        [InlineData(5000, false, true)]
+        [InlineData(6400, true, false)]
+        [InlineData(9000, true, false)]
+        [InlineData(9000, false, true)]
+        public void PauseWaitsForTheLaunchScreenAndTheStartupGracePeriod(int milliseconds, bool waiting, bool allowed)
+        {
+            Assert.Equal(allowed, GamePauser.CanPause(TimeSpan.FromMilliseconds(milliseconds), waiting));
+        }
+
+        [Fact]
+        public void MissingStartTimeDoesNotAllowPause() => Assert.False(GamePauser.CanPause(null, false));
+
         [Fact]
         public void FreezesAndGivesBackAProcess()
         {

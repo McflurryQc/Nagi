@@ -32,7 +32,7 @@ namespace Nagi.Core
             if (!model.Letters.Select(l => l.Letter).SequenceEqual(letters))
                 model.Letters.ReplaceAll(letters.Select(letter => new RailLetter(letter, Jump)));
 
-            MarkLetter(LibraryFocus.Pick(list.Items.Cast<object>(), shownId));
+            MarkLetter(LibraryFocus.Pick(list.Items, shownId, list.SelectedIndex));
         }
 
         private void MarkLetter(object entry)

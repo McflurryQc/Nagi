@@ -18,25 +18,36 @@ namespace Nagi.Core
         private const int MaxSquareDecodes = 3;
 
         private readonly SquareArt squares;
-        private readonly PictureCache<BitmapSource> squarePictures = new PictureCache<BitmapSource>(64);
+        private PictureCache<BitmapSource> squarePictures = SquareCache(SquareDecodeWidth);
+        private readonly PictureCache<Lazy<BitmapSource>> portraitDecodes = new PictureCache<Lazy<BitmapSource>>(MaxSquareDecodes);
         private readonly Dictionary<Border, SquareTile> squareTiles = new Dictionary<Border, SquareTile>();
+        private readonly HashSet<Border> realizedLayers = new HashSet<Border>();
         private readonly HashSet<Guid> prioritizedSquares = new HashSet<Guid>();
         private bool squareTilesOn;
+        private bool performanceMode;
+        private int tileDecodeWidth = SquareDecodeWidth;
+        private bool portraitTilesOn;
         private bool prioritizeSquares;
         private DispatcherOperation squareRefresh;
         private int activeSquareDecodes;
 
-        private bool ShowSquareArt => squareTilesOn && list.IsVisible;
+        private bool ShowTileArt => (squareTilesOn || portraitTilesOn) && list.IsVisible;
 
         private void ObserveSquareTiles()
         {
-            list.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((s, e) => QueueSquareTiles()), true);
+            list.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((s, e) =>
+            {
+                // Moving a finished row does not change its art. The generator reports new and recycled rows.
+                if (activeSquareDecodes > 0 || prioritizeSquares || e.ViewportHeightChange != 0 || e.ViewportWidthChange != 0 ||
+                    e.ExtentHeightChange != 0 || e.ExtentWidthChange != 0) QueueSquareTiles();
+            }), true);
             list.ItemContainerGenerator.StatusChanged += (s, e) => QueueSquareTiles();
             list.ItemContainerGenerator.ItemsChanged += (s, e) => QueueSquareTiles();
             list.IsVisibleChanged += (s, e) =>
             {
                 if (list.IsVisible) QueueSquareTiles();
-                else ClearSquareTiles();
+                // Hidden sections stay measured. Keep their finished covers, but let interrupted loads retry on return.
+                else ClearSquareTiles(keepReady: true);
             };
             squares.Arrived += id => list.Dispatcher.BeginInvoke(new Action(() => SquareArrived(id)));
         }
@@ -44,11 +55,18 @@ namespace Nagi.Core
         internal void ApplySquareTiles(NagiSettings current)
         {
             if (list == null) return;
+            // Large portraits can exceed the shared decoder's resolution. Leave them to Playnite.
+            var portraits = !current.LibrarySquareTiles && current.CoverSize != CoverSize.Large;
+            if (squareTilesOn != current.LibrarySquareTiles || portraitTilesOn != portraits) ClearSquareTiles();
+            performanceMode = current.PerformanceMode;
             squareTilesOn = current.LibrarySquareTiles;
+            portraitTilesOn = portraits;
+            // Collapsing the presenter before layout avoids a second Playnite decode underneath every tile.
+            ResourceWriter.Set(list.Resources, "NagiLibraryNativeCoverVisibility",
+                squareTilesOn || portraitTilesOn ? Visibility.Collapsed : Visibility.Visible);
             prioritizeSquares = squareTilesOn && !current.SquareTiles;
             if (!prioritizeSquares) prioritizedSquares.Clear();
-            if (squareTilesOn) QueueSquareTiles();
-            else ClearSquareTiles();
+            QueueSquareTiles();
         }
 
         private IEnumerable<ListBoxItem> RealizedSquareCovers()
@@ -82,7 +100,7 @@ namespace Nagi.Core
 
         private void QueueSquareTiles()
         {
-            if (!ShowSquareArt || squareRefresh != null) return;
+            if (!ShowTileArt || squareRefresh != null) return;
             // LayoutUpdated runs before the grid is drawn. Keep a fallback for edits that need no layout.
             list.LayoutUpdated += SquareLayoutUpdated;
             squareRefresh = list.Dispatcher.BeginInvoke(new Action(RefreshSquareTiles), DispatcherPriority.Loaded);
@@ -94,32 +112,64 @@ namespace Nagi.Core
             RefreshSquareTiles();
         }
 
+        internal static int TileDecodeWidth(double width, double height, bool performanceMode)
+        {
+            // Keep twice the focused width for full-quality portraits and enough height for a square crop.
+            var pixels = Math.Max(performanceMode ? width : 2 * width, height) * LibraryGrid.LiftScale;
+            if (pixels > 0 && pixels <= 256) return 256;
+            return pixels > 0 && pixels <= SquareDecodeWidth / 2 ? SquareDecodeWidth / 2 : SquareDecodeWidth;
+        }
+
+        // Smaller squares use at most a quarter of the pixels. Keep more rows for reversals within the full-size budget.
+        internal static PictureCache<BitmapSource> SquareCache(int width) =>
+            new PictureCache<BitmapSource>(width <= SquareDecodeWidth / 2 ? 128 : 64);
+
+        private void UpdateTileDecodeWidth()
+        {
+            var width = SquareDecodeWidth;
+            if ((performanceMode || portraitTilesOn) && resources?["NagiLibraryCoverRect"] is Rect cover && PresentationSource.FromVisual(list) != null)
+            {
+                // Account for Playnite's scale and monitor DPI, including the focused cover's lift.
+                var pixels = list.PointToScreen(cover.BottomRight) - list.PointToScreen(cover.TopLeft);
+                width = TileDecodeWidth(Math.Abs(pixels.X), Math.Abs(pixels.Y), performanceMode);
+            }
+
+            if (width == tileDecodeWidth) return;
+            tileDecodeWidth = width;
+            ClearSquareTiles();
+            squarePictures = SquareCache(width);
+        }
+
         private void RefreshSquareTiles()
         {
             list.LayoutUpdated -= SquareLayoutUpdated;
             if (squareRefresh?.Status == DispatcherOperationStatus.Pending) squareRefresh.Abort();
             squareRefresh = null;
-            if (!ShowSquareArt) return;
-            var realized = new HashSet<Border>();
+            if (!ShowTileArt) return;
+            UpdateTileDecodeWidth();
+            realizedLayers.Clear();
             var pending = 0;
             foreach (var item in RealizedSquareCovers())
             {
-                if (!(SquareGameId(item) is Guid id) || !(item.Template?.FindName(SquareArtLayer, item) is Border layer)) continue;
-                realized.Add(layer);
-                if (!squareTiles.TryGetValue(layer, out var tile) || tile.GameId != id)
+                if (!(item.Template?.FindName(SquareArtLayer, item) is Border layer)) continue;
+                // Recycling removes the tile on DataContextChanged. Only resolve the generated item for a new row.
+                if (!squareTiles.TryGetValue(layer, out var tile))
                 {
-                    RemoveSquareTile(layer);
+                    if (!(SquareGameId(item) is Guid id)) continue;
                     tile = PrepareSquareTile(item, id, layer);
                     squareTiles.Add(layer, tile);
                     layer.DataContextChanged += SquareTileRecycled;
                 }
 
+                realizedLayers.Add(layer);
                 if (tile.Started) continue;
                 tile.Visible = InSquareViewport(item);
                 pending++;
             }
 
-            foreach (var layer in squareTiles.Keys.Where(layer => !realized.Contains(layer)).ToList()) RemoveSquareTile(layer);
+            if (squareTiles.Count != realizedLayers.Count)
+                foreach (var layer in squareTiles.Keys.Where(layer => !realizedLayers.Contains(layer)).ToList()) RemoveSquareTile(layer);
+            realizedLayers.Clear();
             if (prioritizeSquares)
             {
                 var visible = VisibleSquareIds().ToList();
@@ -137,18 +187,18 @@ namespace Nagi.Core
         private SquareTile PrepareSquareTile(ListBoxItem item, Guid id, Border layer)
         {
             var tile = new SquareTile(item, id);
-            var picture = squarePictures.Get(id.ToString());
+            var picture = squareTilesOn ? squarePictures.Get(id.ToString()) : null;
             var fallback = picture == null;
             if (fallback)
             {
                 var cover = api?.Database.Games.Get(id)?.CoverImage;
                 tile.CoverPath = string.IsNullOrEmpty(cover) ? null : api.Database.GetFullFilePath(cover);
-                picture = squares.CachedFallback(tile.CoverPath);
-                if (picture == null || squares.FileFor(id) != null) return tile;
+                picture = squares.CachedFallback(tile.CoverPath, width: tileDecodeWidth);
+                if (picture == null || (squareTilesOn && squares.FileFor(id) != null)) return tile;
             }
 
             tile.Started = true;
-            ShowSquare(layer, picture, fallback);
+            ShowTile(tile, layer, picture, fallback && squareTilesOn);
             return tile;
         }
 
@@ -158,15 +208,18 @@ namespace Nagi.Core
             QueueSquareTiles();
         }
 
-        private void ClearSquareTiles()
+        private void ClearSquareTiles(bool keepReady = false)
         {
-            foreach (var layer in squareTiles.Keys.ToList()) RemoveSquareTile(layer);
+            foreach (var pair in squareTiles.ToList())
+                if (!keepReady || !pair.Value.Ready) RemoveSquareTile(pair.Key);
             prioritizedSquares.Clear();
         }
 
         private void RemoveSquareTile(Border layer)
         {
-            if (!squareTiles.Remove(layer)) return;
+            if (!squareTiles.TryGetValue(layer, out var tile)) return;
+            squareTiles.Remove(layer);
+            tile.NativeCover?.ClearValue(UIElement.VisibilityProperty);
             layer.DataContextChanged -= SquareTileRecycled;
             layer.ClearValue(Border.BackgroundProperty);
         }
@@ -174,20 +227,44 @@ namespace Nagi.Core
         private void SquareArrived(Guid id)
         {
             squarePictures.Remove(id.ToString());
+            if (!squareTilesOn) return;
             var layers = squareTiles.Where(pair => pair.Value.GameId == id).Select(pair => pair.Key).ToList();
             if (layers.Count == 0) return;
             foreach (var layer in layers)
-                squareTiles[layer] = PrepareSquareTile(squareTiles[layer].Container, id, layer);
+            {
+                if (!ShowTileArt)
+                {
+                    RemoveSquareTile(layer);
+                    continue;
+                }
+                var tile = squareTiles[layer];
+                tile.NativeCover?.ClearValue(UIElement.VisibilityProperty);
+                squareTiles[layer] = PrepareSquareTile(tile.Container, id, layer);
+            }
 
             QueueSquareTiles();
         }
 
-        private static void ShowSquare(Border layer, BitmapSource picture, bool fallback = false) =>
-            layer.Background = picture == null ? null : new ImageBrush(picture)
+        private static void ShowTile(SquareTile tile, Border layer, BitmapSource picture, bool cropTop)
+        {
+            // Playnite supplies its missing-cover title and the portrait visible through transparent artwork.
+            if (picture == null || (picture.Format != PixelFormats.Bgr24 && picture.Format != PixelFormats.Bgr32 &&
+                picture.Format != PixelFormats.Rgb24 && picture.Format != PixelFormats.Gray8))
+            {
+                var item = tile.Container;
+                tile.NativeCover = item.Template?.FindName("NagiLibraryNativeCover", item) as ContentPresenter;
+                if (tile.NativeCover != null) tile.NativeCover.Visibility = Visibility.Visible;
+            }
+
+            tile.Ready = picture != null;
+            var brush = picture == null ? null : new ImageBrush(picture)
             {
                 Stretch = Stretch.UniformToFill,
-                AlignmentY = fallback ? AlignmentY.Top : AlignmentY.Center
+                AlignmentY = cropTop ? AlignmentY.Top : AlignmentY.Center
             };
+            brush?.Freeze();
+            layer.Background = brush;
+        }
 
         // Pick from the latest viewport whenever a slot opens. Never queue a whole filter on the thread pool.
         private async void LoadSquarePictures()
@@ -195,7 +272,7 @@ namespace Nagi.Core
             activeSquareDecodes++;
             try
             {
-                while (ShowSquareArt && squareRefresh == null)
+                while (ShowTileArt && squareRefresh == null)
                 {
                     var next = squareTiles.FirstOrDefault(pair => !pair.Value.Started && pair.Value.Visible);
                     if (next.Value == null) next = squareTiles.FirstOrDefault(pair => !pair.Value.Started);
@@ -203,27 +280,61 @@ namespace Nagi.Core
                     if (tile == null) break;
                     tile.Started = true;
                     string fallbackKey = null;
+                    var square = squareTilesOn;
+                    var width = tileDecodeWidth;
                     var picture = await Task.Run(() =>
                     {
-                        var path = squares.FileFor(tile.GameId);
-                        if (path != null) return ArtLoader.Decode(path, SquareDecodeWidth);
-                        fallbackKey = ArtLoader.CoverKey(tile.CoverPath, SquareDecodeWidth);
-                        return fallbackKey == null ? null : ArtLoader.Decode(tile.CoverPath, SquareDecodeWidth);
+                        var path = square ? squares.FileFor(tile.GameId) : null;
+                        if (path != null) return ArtLoader.Decode(path, width);
+                        fallbackKey = ArtLoader.CoverKey(tile.CoverPath, width);
+                        return fallbackKey == null ? null : DecodePortrait(tile.CoverPath, fallbackKey, width);
                     });
 
                     // Playnite can recycle the container or an edit can replace this request during the decode.
-                    if (!ShowSquareArt || !squareTiles.TryGetValue(next.Key, out var current) || current != tile ||
+                    if (!ShowTileArt || !squareTiles.TryGetValue(next.Key, out var current) || current != tile ||
                         !Equals(SquareGameId(tile.Container), tile.GameId)) continue;
 
                     if (fallbackKey != null) squares.RememberFallback(tile.CoverPath, fallbackKey, picture);
                     else squarePictures.Add(tile.GameId.ToString(), picture);
-                    ShowSquare(next.Key, picture, fallbackKey != null);
+                    ShowTile(tile, next.Key, picture, square && fallbackKey != null);
                 }
             }
             finally
             {
                 activeSquareDecodes--;
             }
+        }
+
+        // Adjacent editions can request the same file before the UI has cached the first result.
+        // Share just a worker batch, keyed by file revision. Different files decode in parallel.
+        internal BitmapSource DecodePortrait(string path, string key, int width = SquareDecodeWidth)
+        {
+            Lazy<BitmapSource> decode;
+            lock (portraitDecodes)
+            {
+                decode = portraitDecodes.Get(key);
+                if (decode == null)
+                {
+                    decode = new Lazy<BitmapSource>(() =>
+                    {
+                        var cover = ArtLoader.Decode(path, width);
+                        // UniformToFill scales landscape covers by their short edge.
+                        return width < SquareDecodeWidth && cover != null && cover.PixelWidth > cover.PixelHeight
+                            ? ArtLoader.Decode(path, SquareDecodeWidth) : cover;
+                    });
+                    portraitDecodes.Add(key, decode);
+                }
+            }
+
+            var picture = decode.Value;
+            if (picture == null)
+            {
+                lock (portraitDecodes)
+                {
+                    if (portraitDecodes.Get(key) == decode) portraitDecodes.Remove(key);
+                }
+            }
+            return picture;
         }
 
         private sealed class SquareTile
@@ -236,8 +347,10 @@ namespace Nagi.Core
 
             public ListBoxItem Container { get; }
             public Guid GameId { get; }
+            public ContentPresenter NativeCover { get; set; }
             public string CoverPath { get; set; }
             public bool Started { get; set; }
+            public bool Ready { get; set; }
             public bool Visible { get; set; }
         }
     }

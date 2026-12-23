@@ -46,6 +46,18 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void LibraryUsesTheSelectedIndexOnlyWhileItStillMatchesTheGame()
+        {
+            var entries = new[] { new Entry(A), new Entry(B), new Entry(C) };
+            Assert.Equal(1, LibraryFocus.FindIndex(entries, B, 1));
+            Array.Reverse(entries);
+            Assert.Equal(2, LibraryFocus.FindIndex(entries, A, 0));
+            Assert.Same(entries[0], LibraryFocus.Pick(entries, C, 7));
+            Assert.Equal(-1, LibraryFocus.FindIndex(entries, D, 1));
+            Assert.Same(entries[0], LibraryFocus.Pick(entries, D, 1));
+        }
+
+        [Fact]
         public void AFilteredOutGameSendsFocusToTheFirstGame()
         {
             var items = new List<object> { new Entry(A), new Entry(C) };

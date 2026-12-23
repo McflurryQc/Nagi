@@ -35,6 +35,145 @@ namespace Nagi.Core.Tests
             Regex.Matches(xaml, @"x:Key=""([^""]+)""").Cast<Match>().Select(m => m.Groups[1].Value).ToArray();
 
         [Fact]
+        public void LibraryKeepsPlayniteCoversVisibleWithoutCore()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var constants = XDocument.Load(Path.Combine(ThemeFolder(), "Constants.xaml"));
+            var template = XDocument.Load(Path.Combine(ThemeFolder(), "DerivedStyles", "ListGameItemStyle.xaml"));
+            var native = template.Descendants().Single(e => (string)e.Attribute(x + "Name") == "NagiLibraryNativeCover");
+            Assert.Equal("ContentPresenter", native.Name.LocalName);
+            Assert.Equal("{DynamicResource NagiLibraryNativeCoverVisibility}", (string)native.Attribute("Visibility"));
+            Assert.Equal("Visible", constants.Root.Elements().Single(e =>
+                (string)e.Attribute(x + "Key") == "NagiLibraryNativeCoverVisibility").Value);
+        }
+
+        [Fact]
+        public void OpaqueLibraryArtDrawsItsCornersAndNativeArtRestoresTheSharedClip()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                XNamespace design = "http://schemas.microsoft.com/expression/blend/2008";
+                var xaml = XDocument.Load(Path.Combine(ThemeFolder(), "DerivedStyles", "ListGameItemStyle.xaml"));
+                xaml.Descendants().Attributes(design + "DataContext").Remove();
+                var resources = (ResourceDictionary)XamlReader.Parse(xaml.Root.ToString());
+                var item = new ListBoxItem { Style = (Style)resources["ListGameItemStyle"] };
+                item.Resources["NagiLibraryNativeCoverVisibility"] = Visibility.Collapsed;
+                item.Resources["NagiCornerRadius"] = new CornerRadius(12);
+                item.Resources["NagiCornerSize"] = 12.0;
+                item.Resources["NagiLibraryCoverRect"] = new Rect(0, 0, 64, 64);
+                item.Resources["NagiSurfaceBrush"] = Brushes.Red;
+                item.ApplyTemplate();
+                var art = (Border)item.Template.FindName("NagiLibrarySquareArt", item);
+                var native = (ContentPresenter)item.Template.FindName("NagiLibraryNativeCover", item);
+                var face = (Grid)item.Template.FindName("Face", item);
+                var underlay = (Border)item.Template.FindName("CoverBase", item);
+                Assert.Same(Brushes.Red, underlay.Background);
+                art.Background = Brushes.Blue;
+                Assert.Null(underlay.Background);
+                Assert.Null(face.Clip);
+                Assert.True(art.IsHitTestVisible);
+                Assert.Equal(new CornerRadius(12), art.CornerRadius);
+                item.Measure(new Size(64, 64));
+                item.Arrange(new Rect(0, 0, 64, 64));
+                item.UpdateLayout();
+                var pixels = new RenderTargetBitmap(64, 64, 96, 96, PixelFormats.Pbgra32);
+                pixels.Render(item);
+                var sample = new byte[4];
+                pixels.CopyPixels(new Int32Rect(0, 0, 1, 1), sample, 4, 0);
+                Assert.Equal(0, sample[3]);
+                pixels.CopyPixels(new Int32Rect(32, 32, 1, 1), sample, 4, 0);
+                Assert.Equal(255, sample[0]);
+
+                native.Visibility = Visibility.Visible;
+                Assert.IsType<RectangleGeometry>(face.Clip);
+                Assert.Same(Brushes.Red, underlay.Background);
+                Assert.False(art.IsHitTestVisible);
+                Assert.Equal(new CornerRadius(0), art.CornerRadius);
+                native.ClearValue(UIElement.VisibilityProperty);
+                item.Resources["NagiCornerRadius"] = new CornerRadius(4);
+                Assert.Equal(new CornerRadius(4), art.CornerRadius);
+                art.ClearValue(Border.BackgroundProperty);
+                Assert.Same(Brushes.Red, underlay.Background);
+                await Dispatcher.Yield(DispatcherPriority.Background);
+            });
+        }
+
+        [Fact]
+        public void HiddenPlayniteCoverReleasesItsContentAndRestoresTheCurrentItem()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                XNamespace design = "http://schemas.microsoft.com/expression/blend/2008";
+                var xaml = XDocument.Load(Path.Combine(ThemeFolder(), "DerivedStyles", "ListGameItemStyle.xaml"));
+                xaml.Descendants().Attributes(design + "DataContext").Remove();
+                var resources = (ResourceDictionary)XamlReader.Parse(xaml.Root.ToString());
+                var item = new ListBoxItem { Style = (Style)resources["ListGameItemStyle"], Content = "First" };
+                item.Resources["NagiLibraryNativeCoverVisibility"] = Visibility.Visible;
+                item.ApplyTemplate();
+                var cover = (ContentPresenter)item.Template.FindName("NagiLibraryNativeCover", item);
+                var template = new DataTemplate();
+                item.ContentTemplate = template;
+                Assert.Equal("First", cover.Content);
+                Assert.Same(template, cover.ContentTemplate);
+
+                item.Resources["NagiLibraryNativeCoverVisibility"] = Visibility.Collapsed;
+                item.Content = "Second";
+                Assert.Null(cover.Content);
+                Assert.Null(cover.ContentTemplate);
+
+                cover.Visibility = Visibility.Visible;
+                Assert.Equal("Second", cover.Content);
+                Assert.Same(template, cover.ContentTemplate);
+                cover.ClearValue(UIElement.VisibilityProperty);
+                Assert.Null(cover.Content);
+                item.ContentTemplate = null;
+                item.ContentTemplateSelector = new DataTemplateSelector();
+                Assert.Null(cover.ContentTemplateSelector);
+                item.Resources["NagiLibraryNativeCoverVisibility"] = Visibility.Visible;
+                Assert.Same(item.ContentTemplateSelector, cover.ContentTemplateSelector);
+                await Dispatcher.Yield(DispatcherPriority.Background);
+            });
+        }
+
+        [Fact]
+        public void ADeepMilestoneScrollsToItsAchievementWithoutBuildingEveryRow()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+                var style = main.Elements().Single(e => (string)e.Attribute(x + "Key") == "NagiAchievementList");
+                var tab = new TrophyTab(standalone: true);
+                var list = new ItemsControl
+                {
+                    Name = TrophyTab.ListName,
+                    Style = (Style)XamlReader.Parse(new XElement(style.Name, new XAttribute("TargetType", "ItemsControl"), style.Elements()).ToString()),
+                    ItemsSource = tab.Model.Rows
+                };
+                var window = new Window
+                {
+                    Content = list, Width = 600, Height = 280, ShowActivated = false, ShowInTaskbar = false,
+                    WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
+                };
+                try
+                {
+                    tab.Attach(list);
+                    window.Show();
+                    var items = Enumerable.Range(0, 300).Select(i => new Trophy { Order = i, Name = "Unlock " + i }).ToArray();
+                    tab.Start(items[220], TrophyListOrder.Default);
+                    tab.Use(new TrophySet(Guid.NewGuid(), "Game", items));
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    var target = Assert.IsAssignableFrom<FrameworkElement>(list.ItemContainerGenerator.ContainerFromIndex(220));
+                    var scroll = VisualTree.Descendants(list).OfType<ScrollViewer>().First();
+                    Assert.InRange(target.TranslatePoint(new Point(), scroll).Y, -0.1, scroll.ActualHeight - target.ActualHeight + 0.1);
+                    Assert.True(tab.Model.Rows[220].IsFocused);
+                    Assert.Null(list.ItemContainerGenerator.ContainerFromIndex(0));
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        [Fact]
         public void GameSettingsToggleRingIncludesTheSpaceAroundTheCircle()
         {
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -157,6 +296,56 @@ namespace Nagi.Core.Tests
             foreach (var file in Directory.GetFiles(ThemeFolder(), "*.xaml", SearchOption.AllDirectories))
                 foreach (Match use in Regex.Matches(File.ReadAllText(file), @"\{DynamicResource (Nagi\w*Fade)\}"))
                     Assert.Contains(use.Groups[1].Value, PaletteFades.Keys);
+        }
+
+        [Theory]
+        [InlineData("NagiHomeArtVeilMask", 880)]
+        [InlineData("NagiUpperGameArtVeilMask", 400)]
+        public void CachedGameArtFadesKeepBothGradientsAndFollowThePalette(string vertical, int height)
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var constants = XDocument.Load(Path.Combine(ThemeFolder(), "Constants.xaml"));
+                var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml"));
+                var ns = main.Root.Name.Namespace;
+                var drawing = main.Descendants(ns + "DrawingGroup").Single(g => ((string)g.Attribute("OpacityMask"))?.Contains(vertical) == true);
+                var border = drawing.Ancestors(ns + "Border").First();
+                var panel = border.Parent;
+                var resources = new XElement(ns + "Border.Resources", constants.Root.Elements().Concat(main.Root.Elements())
+                    .Single(e => (string)e.Attribute(x + "Key") == vertical));
+                var markup = new XElement(ns + "Border", new XAttribute(XNamespace.Xmlns + "x", x),
+                    resources, border.Element(ns + "Border.Background"));
+                var sample = (Border)XamlReader.Parse(markup.ToString());
+                var shape = new XElement(constants.Root.Elements().Single(e => (string)e.Attribute(x + "Key") == "NagiLeftGameArtFadeShape"));
+                shape.Attribute(x + "Key").Remove();
+                var horizontal = (LinearGradientBrush)XamlReader.Parse(shape.ToString());
+                var width = (int)panel.Attribute("Width");
+                Assert.Equal(horizontal.EndPoint.X, width);
+                Assert.Equal(height, (int)panel.Attribute("Height"));
+                var size = new Size(width, height);
+                sample.Measure(size);
+                sample.Arrange(new Rect(size));
+                foreach (var color in new[] { Colors.Red, Colors.Blue })
+                {
+                    sample.Resources["NagiLeftGameArtFade"] = PaletteFades.Tint(horizontal, color);
+                    sample.UpdateLayout();
+                    var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+                    bitmap.Render(sample);
+                    byte[] Pixel(int left, int top)
+                    {
+                        var pixel = new byte[4];
+                        bitmap.CopyPixels(new Int32Rect(left, top, 1, 1), pixel, 4, 0);
+                        return pixel;
+                    }
+                    var y = height == 400 ? 240 : 260;
+                    Assert.Equal(new byte[] { color.B, color.G, color.R, 255 }, Pixel(400, y));
+                    Assert.InRange(Pixel(964, y)[3], (byte)110, (byte)145);
+                    Assert.InRange(Pixel(width - 1, y)[3], (byte)0, (byte)2);
+                    Assert.InRange(Pixel(400, 0)[3], (byte)0, (byte)2);
+                }
+                return Task.CompletedTask;
+            });
         }
 
         [Fact]
@@ -645,10 +834,33 @@ namespace Nagi.Core.Tests
                     {
                         Assert.Equal(opacity, ground.Opacity);
                         Assert.Equal(opacity, ((Border)frost.Children[1]).Opacity);
-                        Assert.All(wallpapers, layer => Assert.Equal(opacity < 1, layer.IsVisible));
+                        Assert.All(wallpapers, layer =>
+                        {
+                            Assert.Equal(opacity < 1, layer.IsVisible);
+                            Assert.Equal(opacity < 1 ? Visibility.Visible : Visibility.Hidden, layer.Visibility);
+                        });
                     }
 
                     CheckGround(0);
+                    var glassSource = (Grid)Part("NagiGlassSource");
+                    Assert.Same(glassSource, frost.Parent);
+                    Assert.Equal(0, glassSource.Opacity);
+                    var sample = new DrawingVisual();
+                    using (var dc = sample.RenderOpen())
+                        dc.DrawRectangle(new VisualBrush(frost), null, new Rect(0, 0, 8, 8));
+                    byte[] CenterPixel(Brush color)
+                    {
+                        frost.Background = color;
+                        frost.UpdateLayout();
+                        var bitmap = new RenderTargetBitmap(8, 8, 96, 96, PixelFormats.Pbgra32);
+                        bitmap.Render(sample);
+                        var pixel = new byte[4];
+                        bitmap.CopyPixels(new Int32Rect(4, 4, 1, 1), pixel, 4, 0);
+                        return pixel;
+                    }
+                    Assert.Equal(new byte[] { 0, 0, 255, 255 }, CenterPixel(Brushes.Red));
+                    Assert.Equal(new byte[] { 255, 0, 0, 255 }, CenterPixel(Brushes.Blue));
+
                     source.Source = new Uri("file:///library.jpg");
                     CheckGround(1);
                     art.Opacity = 0.4;

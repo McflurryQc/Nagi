@@ -388,6 +388,25 @@ namespace Nagi.Core
             if (fades.Any(r => r.TryGetTarget(out var f) && ReferenceEquals(f, fade))) return;
             fades.Add(new WeakReference<FrameworkElement>(fade));
             Tune(fade);
+            UseLibraryCleanup(fade);
+        }
+
+        // Playnite 10 forces a synchronous layout and full GC when the first background fades out.
+        // Clear the same image on completion and let WPF batch layout with the next frame.
+        internal static void UseLibraryCleanup(FrameworkElement fade)
+        {
+            if (!(VisualTreeHelper.GetParent(fade) is FrameworkElement parent) || parent.Name != "NagiLibraryArtZoom") return;
+            var field = fade.GetType().GetField("Image1FadeOut", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (!(field?.GetValue(fade) is Storyboard storyboard) || storyboard.IsFrozen ||
+                !(fade.FindName("Image1") is Image image)) return;
+            var cleanup = Delegate.CreateDelegate(typeof(EventHandler), fade, "Image1FadeOut_Completed", false, false) as EventHandler;
+            if (cleanup == null) return;
+            storyboard.Completed -= cleanup;
+            storyboard.Completed += (s, e) =>
+            {
+                // A new selection can already be fading this layer back in.
+                if (image.Opacity < 0.001) image.Source = null;
+            };
         }
 
         // FadeImage keeps its storyboards in private fields; if a Playnite update renames them, the crossfade simply

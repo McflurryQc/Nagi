@@ -137,7 +137,6 @@ namespace Nagi.Core
         public const string FocusName = "NagiGamePageTrophiesFocus";
         public const string ListName = "NagiGamePageTrophyList";
         private const int PageSize = 24;
-        private const double RowRoom = 8;
 
         private readonly TrophyPictures icons;
         private readonly HashSet<string> revealed = new HashSet<string>();
@@ -467,15 +466,18 @@ namespace Nagi.Core
             details.Dispatcher.BeginInvoke(new Action(() =>
             {
                 var list = VisualTree.Named<ItemsControl>(details, listName);
-                if (list?.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement item)
-                    item.BringIntoView(new Rect(-RowRoom, -RowRoom, item.ActualWidth + 2 * RowRoom, item.ActualHeight + 2 * RowRoom));
+                if (list == null || !Model.InList || index != row || index >= list.Items.Count) return;
+                if (list.ItemContainerGenerator.ContainerFromIndex(index) == null)
+                    VisualTree.Descendants(list).OfType<VirtualizingStackPanel>().FirstOrDefault()?.BringIndexIntoViewPublic(index);
+                if (list.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement item)
+                    item.BringIntoView();
             }), DispatcherPriority.Loaded);
         }
 
         private void ScrollToTop() => details?.Dispatcher.BeginInvoke(new Action(() =>
         {
             var list = VisualTree.Named<ItemsControl>(details, listName);
-            (list?.Parent as ScrollViewer)?.ScrollToTop();
+            if (list != null) VisualTree.Descendants(list).OfType<ScrollViewer>().FirstOrDefault()?.ScrollToTop();
         }), DispatcherPriority.Loaded);
     }
 }

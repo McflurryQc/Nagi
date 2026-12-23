@@ -4,7 +4,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Text;
 using System.Web.Script.Serialization;
 
 namespace Nagi.Core
@@ -190,10 +189,7 @@ namespace Nagi.Core
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                var temp = path + ".tmp";
-                File.WriteAllText(temp, text, new UTF8Encoding(false));
-                if (File.Exists(path)) File.Replace(temp, path, null);
-                else File.Move(temp, path);
+                ProfileFile.Write(path, text, File.Replace);
                 return text;
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)

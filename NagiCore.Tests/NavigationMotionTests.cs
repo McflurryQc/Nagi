@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Xunit;
 
@@ -101,8 +102,10 @@ namespace Nagi.Core.Tests
             });
         }
 
-        [Fact]
-        public void HomeAndLibrarySlideLikeOtherSectionsWhileArtworkBlends()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void HomeAndLibrarySlideLikeOtherSectionsWhileArtworkBlends(bool performance)
         {
             WallpaperTests.OnDispatcher(async () =>
             {
@@ -112,6 +115,8 @@ namespace Nagi.Core.Tests
                 var libraryArt = new Border { Visibility = Visibility.Collapsed };
                 var window = TestWindow(new Grid { Children = { homeArt, libraryArt, home, library } });
                 var motion = new MotionPublisher(window.Resources);
+                motion.Apply(new NagiSettings { PerformanceMode = performance });
+                var cacheArt = performance && RenderCapability.Tier >> 16 >= 2;
                 var transition = new SectionMotion(motion, null);
                 try
                 {
@@ -126,6 +131,7 @@ namespace Nagi.Core.Tests
                     Assert.True(library.IsVisible);
                     Assert.Equal(14, library.RenderTransform.Value.OffsetX);
                     Assert.Equal(0, libraryArt.Opacity);
+                    Assert.Equal(cacheArt, homeArt.CacheMode is BitmapCache);
                     transition.Switch(new FrameworkElement[] { home }, -1, () =>
                     {
                         library.Visibility = libraryArt.Visibility = Visibility.Collapsed;
@@ -133,8 +139,11 @@ namespace Nagi.Core.Tests
                     }, previousArt: libraryArt, nextArt: homeArt);
                     Assert.False(library.IsVisible);
                     Assert.True(libraryArt.IsVisible);
+                    Assert.Null(homeArt.CacheMode);
+                    Assert.Equal(cacheArt, libraryArt.CacheMode is BitmapCache);
                     Assert.Equal(-14, home.RenderTransform.Value.OffsetX);
                     await WaitUntil(() => !libraryArt.IsVisible);
+                    Assert.Null(libraryArt.CacheMode);
                     Assert.True(homeArt.IsVisible);
                     Assert.Equal(1, homeArt.Opacity);
                 }
@@ -325,6 +334,55 @@ namespace Nagi.Core.Tests
                 }
                 finally { window.Close(); }
             });
+        }
+
+        [Theory]
+        [InlineData("NagiLibraryArtZoom", true, false)]
+        [InlineData("NagiLibraryArtZoom", false, false)]
+        [InlineData("NagiLibraryArtZoom", true, true)]
+        [InlineData("OtherArt", true, false)]
+        public void LibraryFadeReleasesOnlyTheOutgoingPicture(string host, bool hidden, bool frozen)
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var fade = new BackgroundFade();
+                var window = TestWindow(new Grid { Name = host, Children = { fade } });
+                try
+                {
+                    window.Show();
+                    fade.Picture.Opacity = hidden ? 0.00002 : 1;
+                    if (frozen) fade.FreezeTimeline();
+                    MotionPublisher.UseLibraryCleanup(fade);
+                    fade.Play();
+                    await WaitUntil(() => fade.Completed);
+                    var native = frozen || host != "NagiLibraryArtZoom";
+                    Assert.Equal(native, fade.NativeCleanup);
+                    Assert.Equal(!native && hidden, fade.Picture.Source == null);
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        private sealed class BackgroundFade : Grid
+        {
+            private readonly Storyboard Image1FadeOut = new Storyboard { Duration = TimeSpan.FromMilliseconds(30) };
+
+            public Image Picture { get; } = new Image { Source = new DrawingImage() };
+            public bool NativeCleanup { get; private set; }
+            public bool Completed { get; private set; }
+
+            public BackgroundFade()
+            {
+                NameScope.SetNameScope(this, new NameScope());
+                RegisterName("Image1", Picture);
+                Children.Add(Picture);
+                Image1FadeOut.Completed += Image1FadeOut_Completed;
+                Image1FadeOut.Completed += (s, e) => Completed = true;
+            }
+
+            private void Image1FadeOut_Completed(object sender, EventArgs e) => NativeCleanup = true;
+            public void FreezeTimeline() => Image1FadeOut.Freeze();
+            public void Play() => Image1FadeOut.Begin(this);
         }
 
         private static Window TestWindow(FrameworkElement content) => new Window

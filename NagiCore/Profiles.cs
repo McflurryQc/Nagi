@@ -126,6 +126,39 @@ namespace Nagi.Core
         internal NagiSettings Settings { get; } = new NagiSettings();
     }
 
+    internal static class ProfileFile
+    {
+        internal static void Write(string path, string content, Action<string, string, string> replace, bool checkExisting = false)
+        {
+            var temp = path + ".tmp";
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    // Attaching favorites and picking the current profile often leave the file unchanged.
+                    var exists = File.Exists(path);
+                    if (checkExisting && exists && File.ReadAllText(path) == content) return;
+                    File.WriteAllText(temp, content, new UTF8Encoding(false));
+                    if (exists) replace(temp, path, null);
+                    else File.Move(temp, path);
+                    return;
+                }
+                catch (IOException e) when (attempt < 2 && IsTransientFileError(e))
+                {
+                    // A reader can briefly prevent replacement. Keep the old file in place on failure.
+                    System.Threading.Thread.Sleep(1);
+                }
+            }
+        }
+
+        private static bool IsTransientFileError(IOException error)
+        {
+            const int sharingViolation = 32, lockViolation = 33, unableToRemoveReplaced = 1175;
+            var code = error.HResult & 0xffff;
+            return code == sharingViolation || code == lockViolation || code == unableToRemoveReplaced;
+        }
+    }
+
     public sealed class ProfileStore
     {
         public const string FileName = "profiles.json";
@@ -307,10 +340,7 @@ namespace Nagi.Core
             try
             {
                 Directory.CreateDirectory(folder);
-                var temp = FilePath + ".tmp";
-                File.WriteAllText(temp, Serialize(), new UTF8Encoding(false));
-                if (File.Exists(FilePath)) File.Replace(temp, FilePath, null);
-                else File.Move(temp, FilePath);
+                ProfileFile.Write(FilePath, Serialize(), File.Replace, checkExisting: true);
                 return true;
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
