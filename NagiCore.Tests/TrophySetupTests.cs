@@ -1,4 +1,6 @@
 using System;
+using System.Threading.Tasks;
+using System.Windows.Threading;
 using Xunit;
 
 namespace Nagi.Core.Tests
@@ -7,6 +9,48 @@ namespace Nagi.Core.Tests
     {
         private static readonly Guid First = new Guid("11111111-1111-1111-1111-111111111111");
         private static readonly Guid Second = new Guid("22222222-2222-2222-2222-222222222222");
+
+        [Theory]
+        [InlineData(TrophyPass.Recent, false)]
+        [InlineData(TrophyPass.Missing, true)]
+        [InlineData(TrophyPass.Full, true)]
+        public void OnlyTheRoutineRefreshStartsOffTheDispatcher(TrophyPass pass, bool onDispatcher)
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var ui = Dispatcher.CurrentDispatcher;
+                bool? startedOnUi = null;
+                await TrophySetup.StartRefresh(pass, () =>
+                {
+                    startedOnUi = ui.CheckAccess();
+                    return Task.CompletedTask;
+                });
+
+                Assert.Equal(onDispatcher, startedOnUi);
+                Assert.True(ui.CheckAccess());
+            });
+        }
+
+        [Theory]
+        [InlineData(TrophyPass.Missing, 0, 0, false)]
+        [InlineData(TrophyPass.Full, 0, 0, false)]
+        [InlineData(TrophyPass.Recent, 0, 0, true)]
+        [InlineData(TrophyPass.Recent, 1999, 59, true)]
+        [InlineData(TrophyPass.Recent, 2000, 1, false)]
+        [InlineData(TrophyPass.Recent, 0, 60, false)]
+        public void OnlyRoutineChecksWaitForAPauseAndNeverIndefinitely(TrophyPass pass, int idleMs, int waited, bool expected)
+        {
+            Assert.Equal(expected, TrophySetup.WaitForNavigation(pass, TimeSpan.FromMilliseconds(idleMs), waited));
+        }
+
+        [Fact]
+        public async Task AFailedBackgroundRefreshReportsItsError()
+        {
+            var error = new InvalidOperationException();
+            var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                TrophySetup.StartRefresh(TrophyPass.Recent, () => throw error));
+            Assert.Same(error, failure);
+        }
 
         [Fact]
         public void AFreshStartChecksEveryGameTheAddonHoldsNothingFor()

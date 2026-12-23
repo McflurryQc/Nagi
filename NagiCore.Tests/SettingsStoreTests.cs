@@ -514,6 +514,24 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void RepeatedLibraryTileChangesSurviveProfileSwitches()
+        {
+            var store = NewStore();
+            var other = Path.Combine(folder, "other.json");
+            for (var i = 0; i < 20; i++)
+            {
+                var square = i % 2 == 0;
+                store.Update(settings => settings.LibrarySquareTiles = square);
+                Assert.Empty(errors);
+                store.SwitchTo(other);
+                Assert.False(store.Current.LibrarySquareTiles);
+                store.SwitchTo(FilePath);
+                Assert.Empty(errors);
+                Assert.Equal(square, store.Current.LibrarySquareTiles);
+            }
+        }
+
+        [Fact]
         public void LibrarySquareTilesPersistAndResetIndependentlyOfHome()
         {
             Directory.CreateDirectory(folder);
@@ -536,6 +554,7 @@ namespace Nagi.Core.Tests
             Assert.True(store.Current.LibrarySquareTiles);
 
             ((ISettingsSource)store).Update(row, row.DefaultValue);
+            Assert.Empty(errors);
             Assert.False(NewStore().Current.LibrarySquareTiles);
             Assert.True(store.Current.SquareTiles);
         }

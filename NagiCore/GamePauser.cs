@@ -24,6 +24,7 @@ namespace Nagi.Core
         private static readonly TimeSpan Parking = TimeSpan.FromMilliseconds(450);
 
         private readonly RunningGames running;
+        private readonly LaunchWatch launch;
         private readonly Func<bool> enabled;
         private readonly AppMute mute = new AppMute();
         private IntPtr playniteWindow;
@@ -34,9 +35,10 @@ namespace Nagi.Core
         private Guid pausedGame;
         private int frozen;
 
-        public GamePauser(RunningGames running, Func<bool> enabled)
+        public GamePauser(RunningGames running, LaunchWatch launch, Func<bool> enabled)
         {
             this.running = running;
+            this.launch = launch;
             this.enabled = enabled;
             running.BeforeTouch = gameId => Resume("Nagi acts on the game");
         }
@@ -69,11 +71,16 @@ namespace Nagi.Core
             };
         }
 
+        // The launch screen can outlast the startup grace period. Restoring a frozen window
+        // during hand-off would block Playnite's UI thread until the game is resumed.
+        internal static bool CanPause(TimeSpan? elapsed, bool waitingForLaunch) =>
+            !waitingForLaunch && elapsed >= StartingTime;
+
         public void Pause()
         {
             if (State != PauseState.None || !enabled()) return;
             var game = running.Current;
-            if (game == null || running.Elapsed(game.Value) < StartingTime) return;
+            if (game == null || !CanPause(running.Elapsed(game.Value), launch.Waiting(game.Value))) return;
             var window = running.WindowOf(game.Value);
             var process = GameWindow.ProcessOf(window);
             if (process == 0)

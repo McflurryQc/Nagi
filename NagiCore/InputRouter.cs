@@ -38,6 +38,7 @@ namespace Nagi.Core
         private readonly DispatcherTimer timer;
         private readonly Dispatcher dispatcher;
         private readonly Stopwatch clock = Stopwatch.StartNew();
+        private TimeSpan? lastButton;
         private readonly XInputWatch pads;
         private readonly object controllerManager;
         private readonly EventInfo controllerChanged;
@@ -138,6 +139,8 @@ namespace Nagi.Core
         internal Func<bool> CanHoldView { get; set; }
         internal Func<bool> CanHoldLibraryFilters { get; set; }
         internal Func<bool> IdleActivity { get; set; }
+        internal TimeSpan ButtonIdle => HasHeldButtons ? TimeSpan.Zero :
+            lastButton.HasValue ? clock.Elapsed - lastButton.Value : TimeSpan.MaxValue;
         internal bool HasHeldButtons => tracker.AnyHeld || wakeButtons.AnyHeld || wakeKeys.AnyHeld || wakeClicks.AnyHeld;
         internal bool IsTyping => Typing() || TextEntry?.Active == true;
 
@@ -301,7 +304,8 @@ namespace Nagi.Core
 
         private bool Route(PadButton button, bool down, InputSource source)
         {
-            var now = clock.Elapsed.TotalMilliseconds;
+            lastButton = clock.Elapsed;
+            var now = lastButton.Value.TotalMilliseconds;
             var taken = down ? tracker.Down(button, source, now) : tracker.Up(button, source, now);
             if (tracker.AnyHeld) timer.Start();
             return taken;

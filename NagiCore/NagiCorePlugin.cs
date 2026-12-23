@@ -171,7 +171,10 @@ namespace Nagi.Core
                 trophies = new TrophyStore(() => TrophySource.Find(api), action => app.Dispatcher.BeginInvoke(action));
                 trophySetup = new TrophySetup(api, trophies, Path.Combine(DataDir, "trophy-setup.txt"),
                     () => shell != null && shell.NagiInFront && !api.Database.Games.Any(g => g.IsRunning || g.IsLaunching),
-                    () => steam.SignedIn && steam.Connection.SteamId != 0 ? steam.Connection.SteamId.ToString() : null, app.Dispatcher);
+                    () => steam.SignedIn && steam.Connection.SteamId != 0 ? steam.Connection.SteamId.ToString() : null, app.Dispatcher)
+                {
+                    ButtonIdle = () => Input.ButtonIdle
+                };
                 steam.UseProfileFolder(Path.GetDirectoryName(Settings.FilePath));
                 updater = new Updater(api, app.Dispatcher, DataDir, GetType().Assembly.GetName().Version, () => Settings.Current.CheckForUpdates);
                 var settingsScreen = new SettingsScreen(live, Settings, motion, palettes, version, keys.SourceFor,
@@ -314,7 +317,7 @@ namespace Nagi.Core
                 hints.StyleChanged += trailer.RefreshHints;
                 shell.Trailer = trailer;
                 running.InstallFolder = id => api.Database.Games.Get(id)?.InstallDirectory;
-                pauser = new GamePauser(running, () => Settings.Current.PauseOnGuide);
+                pauser = new GamePauser(running, launch, () => Settings.Current.PauseOnGuide);
                 shell.Pauser = pauser;
                 quickMenu.Pauser = pauser;
                 runningView.Pauser = pauser;
@@ -420,6 +423,7 @@ namespace Nagi.Core
                 {
                     var current = streams.Effective(Settings.Current);
                     if (effectivePerformance != streams.Effective(displaySettings).PerformanceMode) publishDisplay(displaySettings);
+                    library.ApplySquareTiles(current);
                     if (effectiveCoverSize != current.CoverSize)
                     {
                         effectiveCoverSize = current.CoverSize;
@@ -842,7 +846,7 @@ namespace Nagi.Core
             var first = current.SquareTiles ? home.ShelfGames : current.LibrarySquareTiles ? library.VisibleSquareGames() : null;
             squares.Apply(current.UsesSquareArt, keys.KeyFor(current), first);
             home.ApplyTiles(current);
-            library.ApplySquareTiles(current);
+            library.ApplySquareTiles(shell.Streams?.Effective(current) ?? current);
         }
 
         // Before Playnite runs the game's play action, so what is already running can be told from what the start opens.
