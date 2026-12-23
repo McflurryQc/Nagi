@@ -21,13 +21,11 @@
     <sys:String x:Key="NagiSayNextValue">Next value</sys:String>
     <sys:String x:Key="NagiSayPreviousValue">Previous value</sys:String>
     <sys:String x:Key="NagiSayNewMessageBelow">New message below</sys:String>
-    <sys:String x:Key="NagiSayNewTrophies">New achievements</sys:String>
     <sys:String x:Key="NagiSayNextTrack">Next track</sys:String>
     <sys:String x:Key="NagiSayNoDescription">No description</sys:String>
     <sys:String x:Key="NagiSayOnline">Online</sys:String>
     <sys:String x:Key="NagiSayPause">Pause</sys:String>
     <sys:String x:Key="NagiSayPlay">Play</sys:String>
-    <sys:String x:Key="NagiSayPlayAgain">Play again</sys:String>
     <sys:String x:Key="NagiSayPlayingNow">playing now</sys:String>
     <sys:String x:Key="NagiSayPreviousTrack">Previous track</sys:String>
     <sys:String x:Key="NagiSayProfileFailed">The profile could not be loaded.</sys:String>
@@ -41,11 +39,9 @@
     <sys:String x:Key="NagiSaySortBy">SORT BY</sys:String>
     <sys:String x:Key="NagiSaySteam">Steam</sys:String>
     <sys:String x:Key="NagiSayThemePreviewNote">Moving previews a theme; choose one, then customize it.</sys:String>
-    <sys:String x:Key="NagiSayTotal">Total</sys:String>
     <sys:String x:Key="NagiSayTrailer">Trailer</sys:String>
     <sys:String x:Key="NagiSayTrophies">ACHIEVEMENTS</sys:String>
     <sys:String x:Key="NagiSayWhoIsPlaying">Who’s playing?</sys:String>
-    <sys:String x:Key="NagiSayYouPlayed">YOU PLAYED</sys:String>
     <sys:String x:Key="NagiSayCoreSetupTitle">Set up Nagi Core</sys:String>
     <sys:String x:Key="NagiSayCoreSetupDescription">Nagi Core is the Playnite add-on that powers your Home screen, profiles, and theme settings.</sys:String>
     <sys:String x:Key="NagiSayCoreSetupInstallTitle">Install Nagi Core</sys:String>

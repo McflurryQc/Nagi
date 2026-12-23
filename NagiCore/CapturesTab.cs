@@ -264,7 +264,6 @@ namespace Nagi.Core
         private int focus;
         private int build;
         private bool asked;
-        private string focusOnRead;
 
         public CapturesTab(CapturePictures pictures) => this.pictures = pictures;
 
@@ -294,13 +293,11 @@ namespace Nagi.Core
             }
         }
 
-        // A new page; the capture to focus once read, when the session card opened it.
-        public void Start(string focusPath = null)
+        public void Start()
         {
             build++;
             asked = false;
             focus = 0;
-            focusOnRead = focusPath;
             Model.State = CapturesState.Waiting;
             Model.InGrid = false;
             Model.Items.Clear();
@@ -388,11 +385,7 @@ namespace Nagi.Core
             Model.State = Model.Items.Count > 0 ? CapturesState.Items : CapturesState.Empty;
             NagiLog.Info($"Captures: {found.Count(c => !c.IsClip)} screenshots, {found.Count(c => c.IsClip)} clips");
             CaptureLoads.Pictures(pictures, Model.Items, dispatcher);
-            var wanted = focusOnRead;
-            focusOnRead = null;
-            var at = wanted == null ? -1 : Model.Items.ToList().FindIndex(item => string.Equals(item.Capture.Path, wanted, StringComparison.OrdinalIgnoreCase));
-            if (at >= 0) Enter(at);
-            else FocusMoved?.Invoke();
+            FocusMoved?.Invoke();
         }
 
         private void Enter(int at)

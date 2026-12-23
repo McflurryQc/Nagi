@@ -29,7 +29,7 @@ namespace Nagi.Core
         private GamePage page;
         private RunningView runningView;
         private LaunchWatch launch;
-        private SessionCard sessionCard;
+        private SessionSummary sessionSummary;
         private TrailerPlayer trailer;
         private HoverMusic hoverMusic;
         private bool musicStartupComplete;
@@ -266,9 +266,8 @@ namespace Nagi.Core
                     () => profiles.DisplayName, streams: streams, profiles: profilesScreen, themes: themesScreen, follow: glass.Follow);
                 launch = new LaunchWatch(api, app.Dispatcher, DataDir);
                 runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen || profilesScreen.IsOpen);
-                sessionCard = new SessionCard(api, live, motion, () => shell != null && shell.CanShowSessionCard, () => quickMenu.IsOpen || settingsScreen.IsOpen);
                 shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
-                    library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current), squares), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, sessionCard, profilesScreen, themesScreen, wizardPreferences, glass.Follow);
+                    library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current), squares), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, profilesScreen, themesScreen, wizardPreferences, glass.Follow);
                 shell.Streams = streams;
                 shell.CompanionAddons = companionCard;
                 companionCard.Closed += shell.CompanionAddonsClosed;
@@ -341,7 +340,6 @@ namespace Nagi.Core
                 Input.Listen(page.Handle, page.Owns);
                 Input.Listen(runningView.Handle, runningView.Owns);
                 Input.PadBackPressed += runningView.PadBack;
-                Input.Listen(sessionCard.Handle, sessionCard.Owns);
                 Input.Listen(quickMenu.Handle, quickMenu.Owns);
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
                 Input.Listen(themesScreen.Handle, themesScreen.Owns);
@@ -359,6 +357,7 @@ namespace Nagi.Core
                 quickMenu.UseDiscord(discord);
                 discord.Configure(Settings.FilePath, Settings.Current.ShowDiscord);
                 StartFriends(api, app, live, settingsScreen);
+                sessionSummary = new SessionSummary(api, popUps, app.Dispatcher, () => shell.CanShowSessionSummary, () => Settings.Current.SessionSummary);
                 shell.UseTrophies(new TrophiesScreen(api, live, trophies, () => Settings.Current));
                 StartStore(api, app, live, storeClient, storePictures, counts);
                 store.Page.DlcOwnership = dlcOwnership;
@@ -679,7 +678,9 @@ namespace Nagi.Core
             appearance.Wallpaper.RefreshDisplay(Settings.Current);
             sounds.Preload();
             sounds.Apply(Settings.Current);
-            shell.Start(Application.Current.MainWindow, AddonData.Find(PlayniteApi, trophies));
+            var addons = AddonData.Find(PlayniteApi, trophies);
+            shell.Start(Application.Current.MainWindow, addons);
+            sessionSummary?.Attach(addons);
             hoverMusic?.Apply(Settings.Current);
             hoverMusic?.Attach(app.MainWindow, Input, shell.MusicTargetAt);
             if (profilesScreen.OpenFirstSetup())
@@ -857,7 +858,7 @@ namespace Nagi.Core
                 home?.InterruptTrailerPreview();
                 page?.InterruptTrailerPreview();
                 trailer?.Close("a game is starting");
-                if (shell != null) sessionCard?.Starting(game.Id, game.Name, shell.Origin);
+                if (shell != null) sessionSummary?.Starting(game.Id, game.Name);
             }));
         }
 
@@ -873,7 +874,7 @@ namespace Nagi.Core
                 idle?.Reset();
                 home?.InterruptTrailerPreview();
                 page?.InterruptTrailerPreview();
-                sessionCard?.Started(args.Game.Id);
+                sessionSummary?.Started(args.Game.Id);
                 profiles?.GameStarted(args.Game.Id);
                 home?.RefreshActions();
                 page?.RefreshAction();
@@ -895,7 +896,7 @@ namespace Nagi.Core
                 hoverMusic?.GameStopped(args.Game.Id);
                 pauser?.Stopped(args.Game.Id);
                 page?.RefreshAction();
-                sessionCard?.Stopped(args.Game.Id, args.ElapsedSeconds, cancelled);
+                sessionSummary?.Stopped(args.Game.Id, args.ElapsedSeconds, cancelled);
             }));
         }
 

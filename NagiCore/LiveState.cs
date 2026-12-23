@@ -19,7 +19,6 @@ namespace Nagi.Core
         private Visibility settingsVisibility = Visibility.Collapsed;
         private Visibility profilesVisibility = Visibility.Collapsed;
         private AvatarView profileAvatar;
-        private Visibility sessionCardVisibility = Visibility.Collapsed;
         private Visibility trailerVisibility = Visibility.Collapsed;
         private Visibility gamePageVisibility = Visibility.Collapsed;
         private Visibility gamePagePlayniteVisibility = Visibility.Visible;
@@ -123,12 +122,6 @@ namespace Nagi.Core
         {
             get => profileAvatar;
             set => Set(ref profileAvatar, value);
-        }
-
-        public Visibility SessionCardVisibility
-        {
-            get => sessionCardVisibility;
-            set => Set(ref sessionCardVisibility, value);
         }
 
         public Visibility TrailerVisibility

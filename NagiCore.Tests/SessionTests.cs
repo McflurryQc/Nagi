@@ -1,11 +1,14 @@
-using System.Linq;
+using System;
 using Nagi.Core;
 using Xunit;
 
 namespace Nagi.Core.Tests
 {
-    public class SessionTests
+    [Collection("Words")]
+    public class SessionTests : IDisposable
     {
+        public void Dispose() => Words.Use("en");
+
         [Theory]
         [InlineData(6720UL, "1 h 52")]
         [InlineData(3900UL, "1 h 05")]
@@ -18,58 +21,48 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(234000UL, "65 h")]
-        [InlineData(237599UL, "65 h")]
-        [InlineData(2700UL, "45 min")]
-        [InlineData(30UL, "1 min")]
-        public void TotalRoundsDownToHours(ulong seconds, string text)
+        [InlineData("en", 6720UL, 5, 7, "Played 1 h 52 · 2 achievements unlocked")]
+        [InlineData("en", 2220UL, 5, 6, "Played 37 min · 1 achievement unlocked")]
+        [InlineData("en", 2220UL, 5, 5, "Played 37 min")]
+        [InlineData("fr", 6720UL, 5, 7, "1 h 52 de jeu · 2 succès débloqués")]
+        [InlineData("fr", 2220UL, 5, 6, "37 min de jeu · 1 succès débloqué")]
+        [InlineData("fr", 2220UL, 5, 5, "37 min de jeu")]
+        public void SummaryAddsWhatTheSessionUnlocked(string language, ulong seconds, int before, int after, string text)
         {
-            Assert.Equal(text, SessionText.Total(seconds));
+            Words.Use(language);
+            Assert.Equal(text, SessionText.Summary(seconds, before, after));
         }
 
         [Fact]
-        public void TrophiesCountWhatTheSessionUnlocked()
+        public void SummaryShowsTheLengthAloneWhenACountIsUnknown()
         {
-            Assert.Equal("+2", SessionText.Trophies(5, 7));
-            Assert.Equal("None", SessionText.Trophies(5, 5));
-            Assert.Null(SessionText.Trophies(null, 7));
-            Assert.Null(SessionText.Trophies(5, null));
-        }
-
-        [Theory]
-        [InlineData(SessionOrigin.Home, "Back to Home")]
-        [InlineData(SessionOrigin.Library, "Back to Library")]
-        [InlineData(SessionOrigin.GamePage, "Back to the game page")]
-        public void MainActionNamesWhereThePlayerGoes(SessionOrigin origin, string label)
-        {
-            Assert.Equal(label, SessionText.MainLabel(origin));
-        }
-
-        [Theory]
-        [InlineData(ButtonStyle.Xbox, "A", "B")]
-        [InlineData(ButtonStyle.PlayStation, "✕", "◯")]
-        public void HintsNameTheFocusedButtonAndClose(ButtonStyle style, string a, string b)
-        {
-            var home = HintSets.For(HintPlace.SessionCard, style, false, "Back to Home");
-            var again = HintSets.For(HintPlace.SessionCard, style, false, SessionText.PlayAgainLabel);
-
-            Assert.Equal(new[] { a + " Back to Home", b + " Close" }, home.Select(h => h.Key + " " + h.Label));
-            Assert.Equal(new[] { a + " Play again", b + " Close" }, again.Select(h => h.Key + " " + h.Label));
+            Assert.Equal("Played 1 h 52", SessionText.Summary(6720, null, 7));
+            Assert.Equal("Played 1 h 52", SessionText.Summary(6720, 5, null));
         }
 
         [Fact]
-        public void CancelledAndShortSessionsGetNoCard()
+        public void CancelledShortAndSwitchedOffSessionsGetNoSummary()
         {
-            Assert.Equal("the start was cancelled", GameSession.Skip(true, 4000));
-            Assert.Equal("it lasted 40 s", GameSession.Skip(false, 40));
-            Assert.Null(GameSession.Skip(false, 60));
+            Assert.Equal("the start was cancelled", GameSession.Skip(true, 4000, true));
+            Assert.Equal("it lasted 40 s", GameSession.Skip(false, 40, true));
+            Assert.Equal("Session summary is off", GameSession.Skip(false, 1200, false));
+            Assert.Null(GameSession.Skip(false, 60, true));
         }
 
         [Fact]
-        public void TotalIsNeverLessThanTheSession()
+        public void ThePopUpNamesTheGameAndTakesNoButton()
         {
-            Assert.Equal(234000UL, GameSession.Total(234000, 6720));
-            Assert.Equal(6720UL, GameSession.Total(0, 6720));
+            var id = Guid.NewGuid();
+            var session = new GameSession(id, "Elden Ring", 5) { ElapsedSeconds = 6720 };
+
+            var popUp = SessionSummary.PopUpFor(session, null, 7);
+
+            Assert.Equal("session:" + id, popUp.Key);
+            Assert.Equal("Elden Ring", popUp.Title);
+            Assert.Equal("Played 1 h 52 · 2 achievements unlocked", popUp.Line);
+            Assert.False(popUp.HasAction);
+            Assert.Null(popUp.Face);
+            Assert.Null(popUp.Picture);
         }
     }
 }

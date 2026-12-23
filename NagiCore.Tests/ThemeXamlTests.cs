@@ -65,6 +65,24 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void PopUpsShowAPictureOnlyWhenTheyHaveOneAndTheSessionCardIsGone()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+            var template = main.Elements().Single(node => (string)node.Attribute(x + "Key") == "NagiPopUpTemplate");
+            var picture = template.Descendants().Single(node => (string)node.Attribute(x + "Name") == "Picture");
+            var brush = picture.Descendants().Single(node => node.Name.LocalName == "ImageBrush");
+            var hidden = template.Descendants().Single(node => node.Name.LocalName == "DataTrigger"
+                && (string)node.Attribute("Binding") == "{Binding " + nameof(PopUp.Picture) + "}");
+
+            Assert.Equal("{Binding " + nameof(PopUp.Picture) + "}", (string)brush.Attribute("ImageSource"));
+            Assert.Equal("{x:Null}", (string)hidden.Attribute("Value"));
+            Assert.Contains(hidden.Elements(), setter => (string)setter.Attribute("TargetName") == "Picture"
+                && (string)setter.Attribute("Value") == "Collapsed");
+            Assert.DoesNotContain("NagiSessionCard", File.ReadAllText(Path.Combine(ThemeFolder(), "Views", "Main.xaml")));
+        }
+
+        [Fact]
         public void TrailerPreviewUsesTheGameArtFrameAndStartsHidden()
         {
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
