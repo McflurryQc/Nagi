@@ -20,15 +20,19 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Thumb}">
-                    <Border x:Name="Bar" CornerRadius="3" Margin="3,2" Opacity="0.32"
+                    <Border x:Name="Bar" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" CornerRadius="3" Margin="3,2" Opacity="0.32"
                             Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ScrollBar}}" />
                     <ControlTemplate.Triggers>
                         <DataTrigger Binding="{Binding Orientation, RelativeSource={RelativeSource AncestorType=ScrollBar}}" Value="Horizontal">
                             <Setter TargetName="Bar" Property="Margin" Value="2,3" />
                         </DataTrigger>
-                        <Trigger Property="IsMouseOver" Value="True">
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition SourceName="Bar" Property="ToolTipService.IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
                             <Setter TargetName="Bar" Property="Opacity" Value="0.6" />
-                        </Trigger>
+                        </MultiTrigger>
                         <Trigger Property="IsDragging" Value="True">
                             <Setter TargetName="Bar" Property="Opacity" Value="0.85" />
                         </Trigger>
