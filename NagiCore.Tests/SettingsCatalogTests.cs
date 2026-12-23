@@ -394,8 +394,8 @@ namespace Nagi.Core.Tests
             var settings = new NagiSettings();
             foreach (var row in accounts.Rows) row.Refresh(settings);
 
-            Assert.Equal(new[] { "Steam account", "SteamGridDB key", "GG.deals key", "IsThereAnyDeal key" }, accounts.Rows.Select(r => r.Label));
-            Assert.Equal(new[] { "Not signed in", "No key", "No key", "No key" }, accounts.Rows.Select(r => r.ValueText));
+            Assert.Equal(new[] { "Steam account", "Show Discord", "SteamGridDB key", "GG.deals key", "IsThereAnyDeal key" }, accounts.Rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Not signed in", "Off", "No key", "No key", "No key" }, accounts.Rows.Select(r => r.ValueText));
             Assert.Null(Assert.Single(accounts.Sections).Name);
         }
 
@@ -497,7 +497,7 @@ namespace Nagi.Core.Tests
             row.Refresh(new NagiSettings());
 
             Assert.True(row.IsAction);
-            Assert.Equal("2 of 4 ready", row.ValueText);
+            Assert.Equal("2 of 5 ready", row.ValueText);
             Assert.False(row.IsChanged);
         }
 

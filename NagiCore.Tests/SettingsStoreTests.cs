@@ -27,6 +27,35 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void DiscordStartsOffAndStaysWithTheProfile()
+        {
+            var store = NewStore();
+            Assert.False(store.Current.ShowDiscord);
+            store.Update(s => s.ShowDiscord = true);
+            Assert.True(NewStore().Current.ShowDiscord);
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.False(store.Current.ShowDiscord);
+        }
+
+        [Fact]
+        public void DiscordPopUpsRespectPreviousMuteThenPersistIndependentlyOfSteam()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"ShowDiscord\":true,\"FriendMessagePopUps\":false}");
+            var store = NewStore();
+            Assert.False(store.Current.DiscordMessagePopUps);
+            store.Update(s => s.DiscordMessagePopUps = true);
+            var reopened = NewStore();
+            Assert.True(reopened.Current.DiscordMessagePopUps);
+            Assert.False(reopened.Current.FriendMessagePopUps);
+            reopened.Update(s => s.DiscordMessagePopUps = false);
+            reopened.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.True(reopened.Current.DiscordMessagePopUps);
+            reopened.SwitchTo(FilePath);
+            Assert.False(reopened.Current.DiscordMessagePopUps);
+        }
+
+        [Fact]
         public void SoundPacksArePerProfileAndMissingChoicesAreKept()
         {
             Directory.CreateDirectory(folder);

@@ -2105,6 +2105,15 @@
         <Setter Property="StrokeLineJoin" Value="Round" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Style.Triggers>
+            <DataTrigger Binding="{Binding Action}" Value="DiscordMute">
+                <Setter Property="Data" Value="{DynamicResource NagiDiscordMicrophone}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="DiscordDeafen">
+                <Setter Property="Data" Value="{DynamicResource NagiIconHeadphones}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="DiscordLeave">
+                <Setter Property="Data" Value="{DynamicResource NagiIconCircleX}" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding Action}" Value="EditProfile">
                 <Setter Property="Data" Value="{DynamicResource NagiIconPencil}" />
             </DataTrigger>
@@ -2235,15 +2244,21 @@
         <Setter Property="ItemTemplate">
             <Setter.Value>
                 <DataTemplate>
-                    <Button Style="{StaticResource NagiQuickItemStyle}" Height="76" Margin="8,0" Padding="14,0" HorizontalContentAlignment="Stretch">
+                    <Button x:Name="Tile" Style="{StaticResource NagiQuickItemStyle}" Height="76" Margin="8,0" Padding="14,0" HorizontalContentAlignment="Stretch">
                         <DockPanel>
                             <Path Style="{StaticResource NagiQuickIconStyle}" Margin="0,0,12,0" />
                             <StackPanel>
                                 <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding Detail}" Style="{StaticResource NagiQuickSubtitleStyle}" />
+                                <TextBlock x:Name="Subtitle" Text="{Binding Detail}" Style="{StaticResource NagiQuickSubtitleStyle}" />
                             </StackPanel>
                         </DockPanel>
                     </Button>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="Compact">
+                            <Setter TargetName="Tile" Property="Height" Value="52" />
+                            <Setter TargetName="Subtitle" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
                 </DataTemplate>
             </Setter.Value>
         </Setter>
@@ -2824,6 +2839,40 @@
         </Grid>
     </DataTemplate>
 
+    <DataTemplate x:Key="NagiDiscordCallHeader">
+        <DockPanel>
+            <Grid Width="48" Height="48" Margin="0,0,16,0">
+                <Ellipse Fill="{DynamicResource NagiQuickSurfaceBrush}" />
+                <Ellipse x:Name="ServerImage">
+                    <Ellipse.Fill>
+                        <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
+                    </Ellipse.Fill>
+                </Ellipse>
+                <Border x:Name="Badge" CornerRadius="12" Background="{DynamicResource NagiBackgroundBrush}" Width="26" Height="24"
+                        VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,-5,-2">
+                    <Path Data="{DynamicResource NagiPlatformDiscord}" Fill="{DynamicResource NagiSuccessBrush}" Stretch="Uniform" Margin="4" />
+                </Border>
+            </Grid>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="CallDetail" Text="{Binding Detail}" Style="{DynamicResource NagiLabelText}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource NagiMutedInkBrush}" />
+            </StackPanel>
+        </DockPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}}" Value="Compact">
+                <Setter TargetName="CallDetail" Property="FontSize" Value="{DynamicResource NagiTextCaption}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Avatar}" Value="{x:Null}">
+                <Setter TargetName="Badge" Property="Margin" Value="0" />
+                <Setter TargetName="Badge" Property="Width" Value="38" />
+                <Setter TargetName="Badge" Property="Height" Value="38" />
+                <Setter TargetName="Badge" Property="VerticalAlignment" Value="Center" />
+                <Setter TargetName="Badge" Property="HorizontalAlignment" Value="Center" />
+                <Setter TargetName="Badge" Property="Background" Value="Transparent" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
     <DataTemplate x:Key="NagiQuickMenuTemplate">
         <Grid x:Name="NagiQuickMenuGrid" Background="Transparent">
             <Border x:Name="NagiQuickMenuScrim" Background="{DynamicResource NagiScrimSoftBrush}" IsHitTestVisible="False" />
@@ -2875,21 +2924,26 @@
                         </Grid>
 
                         <Border x:Name="RunningCard" Style="{StaticResource NagiQuickCardStyle}" Margin="0,16,0,0" Visibility="Collapsed">
-                            <StackPanel>
-                                <Grid Height="120">
+                            <DockPanel>
+                                <Grid x:Name="RunningArtwork" DockPanel.Dock="Top" Height="120">
                                     <Border CornerRadius="{DynamicResource NagiCornerRadiusInner}" Background="{DynamicResource NagiSurfaceBrush}" />
                                     <Border CornerRadius="{DynamicResource NagiCornerRadiusInner}">
                                         <Border.Background>
                                             <ImageBrush ImageSource="{Binding RunningArt}" Stretch="UniformToFill" />
                                         </Border.Background>
                                     </Border>
-                                    <Border CornerRadius="{DynamicResource NagiCornerRadiusInner}" Background="{DynamicResource NagiRunningCardFade}" />
-                                    <StackPanel VerticalAlignment="Bottom" Margin="24,0,24,16">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{DynamicResource NagiSuccessBrush}" Margin="0,0,4,0" />
-                                            <TextBlock Text="{Binding RunningStatus}" Style="{DynamicResource NagiLabelText}"
-                                                       FontWeight="Regular" Foreground="{DynamicResource NagiSuccessBrush}" />
-                                        </StackPanel>
+                                    <Border x:Name="RunningArtFade" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Background="{DynamicResource NagiRunningCardFade}" />
+                                    <StackPanel x:Name="GameInfo" VerticalAlignment="Bottom" Margin="24,0,24,16">
+                                        <Viewbox x:Name="RunningStatusBadge" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                            <Border CornerRadius="16" Padding="10,3"
+                                                    Background="{DynamicResource NagiBackgroundBrush}">
+                                                <DockPanel>
+                                                    <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{DynamicResource NagiSuccessBrush}" Margin="0,0,6,0" />
+                                                    <TextBlock Text="{Binding RunningStatus}" Style="{DynamicResource NagiLabelText}"
+                                                               FontWeight="SemiBold" Foreground="{DynamicResource NagiSuccessBrush}" />
+                                                </DockPanel>
+                                            </Border>
+                                        </Viewbox>
                                         <TextBlock x:Name="RunningTitle" Text="{Binding RunningName}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
                                                    TextTrimming="CharacterEllipsis" Margin="0,4,0,0" Visibility="Collapsed" />
                                         <Image x:Name="RunningLogo" Source="{Binding RunningLogo}" Height="40" MaxWidth="280"
@@ -2897,20 +2951,54 @@
                                                AutomationProperties.Name="{Binding RunningName}" />
                                     </StackPanel>
                                 </Grid>
-                                <Grid Margin="16,16,16,16">
+                                <Grid x:Name="GameActions" Margin="16,16,16,16">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <Button DataContext="{Binding ReturnItem}" Style="{StaticResource NagiQuickItemStyle}" Tag="Pill" Height="52"
+                                    <Button x:Name="ReturnButton" DataContext="{Binding ReturnItem}" Style="{StaticResource NagiQuickItemStyle}" Tag="Pill" Height="52"
                                             Content="{Binding}" ContentTemplate="{StaticResource NagiQuickGameActionTemplate}" />
                                     <Button Grid.Column="1" DataContext="{Binding CloseItem}" Style="{StaticResource NagiQuickItemStyle}"
                                             Tag="Pill" Height="52" Width="150" Padding="0" Margin="8,0,0,0"
                                             Content="{Binding}" ContentTemplate="{StaticResource NagiQuickGameActionTemplate}" />
                                 </Grid>
-                            </StackPanel>
+                            </DockPanel>
                         </Border>
 
+                        <Border x:Name="DiscordVoiceCard" Style="{StaticResource NagiQuickCardStyle}" Margin="0,12,0,0" Padding="12,6" Visibility="Collapsed">
+                            <DockPanel>
+                                <ContentControl x:Name="QuickVoiceHeader" DockPanel.Dock="Top" Content="{Binding Voice.VoiceCard}"
+                                                ContentTemplate="{StaticResource NagiDiscordCallHeader}" Focusable="False" Margin="6,4,6,10" />
+                                <ItemsControl x:Name="QuickVoiceActions" ItemsSource="{Binding VoiceItems}" Focusable="False" VerticalAlignment="Center">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button x:Name="VoiceAction" Style="{StaticResource NagiQuickItemStyle}" Height="44" Margin="6,0" Padding="6,0"
+                                                    AutomationProperties.Name="{Binding Label}">
+                                                <Viewbox StretchDirection="DownOnly">
+                                                    <StackPanel x:Name="ActionContent" Orientation="Horizontal">
+                                                        <Path x:Name="ActionIcon" Style="{StaticResource NagiQuickIconStyle}" Margin="0,0,8,0" />
+                                                        <TextBlock x:Name="ActionLabel" Text="{Binding Label}" Style="{DynamicResource NagiLabelText}" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Viewbox>
+                                            </Button>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="Compact">
+                                                    <Setter TargetName="VoiceAction" Property="Height" Value="56" />
+                                                    <Setter TargetName="VoiceAction" Property="Padding" Value="4,0" />
+                                                    <Setter TargetName="ActionContent" Property="Orientation" Value="Vertical" />
+                                                    <Setter TargetName="ActionIcon" Property="Margin" Value="0,0,0,3" />
+                                                    <Setter TargetName="ActionIcon" Property="HorizontalAlignment" Value="Center" />
+                                                    <Setter TargetName="ActionLabel" Property="FontSize" Value="{DynamicResource NagiTextCaption}" />
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </DockPanel>
+                        </Border>
                         <Border x:Name="SoundCard" Style="{StaticResource NagiQuickCardStyle}" Margin="0,16,0,0" Padding="12,8" Visibility="Collapsed">
                             <StackPanel>
                                 <Button DataContext="{Binding VolumeItem}" Style="{StaticResource NagiQuickItemStyle}" Padding="4,8"
@@ -2928,7 +3016,7 @@
                                     </DockPanel>
                                 </Button>
 
-                                <Border Height="1" Background="{StaticResource NagiQuickEdgeBrush}" Margin="8,8" />
+                                <Border x:Name="VolumeRule" Height="1" Background="{StaticResource NagiQuickEdgeBrush}" Margin="8,8" />
 
                                 <Button DataContext="{Binding OutputItem}" Style="{StaticResource NagiQuickItemStyle}" Padding="4,8"
                                         Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch" IsHitTestVisible="False">
@@ -2947,7 +3035,7 @@
                                     </DockPanel>
                                 </Button>
 
-                                <Border Height="1" Background="{StaticResource NagiQuickEdgeBrush}" Margin="8,8" />
+                                <Border x:Name="OutputRule" Height="1" Background="{StaticResource NagiQuickEdgeBrush}" Margin="8,8" />
 
                                 <DockPanel DataContext="{Binding MusicItem}" Margin="8,8">
                                     <Path Style="{StaticResource NagiQuickIconStyle}" VerticalAlignment="Center" Margin="4,0,16,0" />
@@ -2983,10 +3071,10 @@
                             </StackPanel>
                         </Border>
 
-                        <ItemsControl ItemsSource="{Binding TopTiles}" Style="{StaticResource NagiQuickTilesStyle}" Margin="-7,16,-7,0" />
-                        <ItemsControl ItemsSource="{Binding Tiles}" Style="{StaticResource NagiQuickTilesStyle}" Margin="-7,16,-7,0" />
+                        <ItemsControl x:Name="TopTiles" ItemsSource="{Binding TopTiles}" Style="{StaticResource NagiQuickTilesStyle}" Margin="-7,16,-7,0" />
+                        <ItemsControl x:Name="SettingsTiles" ItemsSource="{Binding Tiles}" Style="{StaticResource NagiQuickTilesStyle}" Margin="-7,16,-7,0" />
 
-                        <ItemsControl ItemsSource="{Binding Power}" Focusable="False" Margin="-3,24,-3,8"
+                        <ItemsControl x:Name="PowerRow" ItemsSource="{Binding Power}" Focusable="False" Margin="-3,24,-3,8"
                                       ItemTemplate="{StaticResource NagiQuickPowerTemplate}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -3033,6 +3121,42 @@
                 <Setter TargetName="RunningTitle" Property="Visibility" Value="Visible" />
                 <Setter TargetName="RunningLogo" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
+            <DataTrigger Binding="{Binding HasVoice}" Value="True">
+                <Setter TargetName="DiscordVoiceCard" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding HasRunning}" Value="True" />
+                    <Condition Binding="{Binding HasVoice}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="RunningArtwork" Property="DockPanel.Dock" Value="Left" />
+                <Setter TargetName="RunningArtwork" Property="Width" Value="180" />
+                <Setter TargetName="RunningArtwork" Property="Height" Value="60" />
+                <Setter TargetName="RunningArtwork" Property="Margin" Value="12,12,0,12" />
+                <Setter TargetName="RunningArtFade" Property="Opacity" Value="0.35" />
+                <Setter TargetName="GameInfo" Property="Margin" Value="10,0" />
+                <Setter TargetName="RunningStatusBadge" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="RunningLogo" Property="MaxWidth" Value="94" />
+                <Setter TargetName="RunningLogo" Property="Height" Value="36" />
+                <Setter TargetName="RunningLogo" Property="Margin" Value="0" />
+                <Setter TargetName="RunningTitle" Property="TextAlignment" Value="Center" />
+                <Setter TargetName="RunningTitle" Property="Margin" Value="0" />
+                <Setter TargetName="GameInfo" Property="VerticalAlignment" Value="Center" />
+                <Setter TargetName="GameActions" Property="Margin" Value="12,0" />
+                <Setter TargetName="QuickVoiceHeader" Property="DockPanel.Dock" Value="Left" />
+                <Setter TargetName="QuickVoiceHeader" Property="Tag" Value="Compact" />
+                <Setter TargetName="QuickVoiceHeader" Property="Width" Value="222" />
+                <Setter TargetName="QuickVoiceHeader" Property="Margin" Value="6,0,8,0" />
+                <Setter TargetName="QuickVoiceHeader" Property="VerticalAlignment" Value="Center" />
+                <Setter TargetName="QuickVoiceActions" Property="Tag" Value="Compact" />
+                <Setter TargetName="ReturnButton" Property="Padding" Value="0" />
+                <Setter TargetName="VolumeRule" Property="Margin" Value="8,4" />
+                <Setter TargetName="OutputRule" Property="Margin" Value="8,4" />
+                <Setter TargetName="TopTiles" Property="Tag" Value="Compact" />
+                <Setter TargetName="SettingsTiles" Property="Tag" Value="Compact" />
+                <Setter TargetName="SettingsTiles" Property="Margin" Value="-7,12,-7,0" />
+                <Setter TargetName="PowerRow" Property="Margin" Value="-3,16,-3,0" />
+            </MultiDataTrigger>
             <DataTrigger Binding="{Binding Sound.Available}" Value="True">
                 <Setter TargetName="SoundCard" Property="Visibility" Value="Visible" />
             </DataTrigger>
@@ -3607,16 +3731,22 @@
         <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
 
-    <!-- A friend's unread messages (FriendTile.Unread): an accent dot with the count, hidden at zero. -->
+    <!-- Discord can flag unread activity without reporting a count. -->
     <DataTemplate x:Key="NagiUnreadBadgeTemplate">
         <Border x:Name="Badge" MinWidth="28" Height="28" CornerRadius="14" Padding="8,0" Background="{DynamicResource NagiAccentBrush}"
                 BorderBrush="{DynamicResource NagiBackgroundBrush}" BorderThickness="2" Visibility="Collapsed">
-            <TextBlock Text="{Binding Unread}" Style="{DynamicResource NagiCaptionText}"
+            <TextBlock x:Name="Count" Text="{Binding Unread}" Style="{DynamicResource NagiCaptionText}"
                        Foreground="{DynamicResource NagiBackgroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding HasUnread}" Value="True">
                 <Setter TargetName="Badge" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Unread}" Value="0">
+                <Setter TargetName="Badge" Property="MinWidth" Value="16" />
+                <Setter TargetName="Badge" Property="Height" Value="16" />
+                <Setter TargetName="Badge" Property="Padding" Value="0" />
+                <Setter TargetName="Count" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
@@ -5047,6 +5177,420 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
+    <Style x:Key="NagiFriendsButton" TargetType="Button">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource NagiCornerRadiusInner}">
+                        <ContentPresenter />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="NagiDiscordIcon" TargetType="Path">
+        <Setter Property="Stroke" Value="{DynamicResource NagiInkBrush}" />
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap" Value="Round" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Id}" Value="Friends">
+                <Setter Property="Data" Value="{DynamicResource NagiIconUsers}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Id}" Value="Dms">
+                <Setter Property="Data" Value="{DynamicResource NagiIconMessageCircle}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Id}" Value="Servers">
+                <Setter Property="Data" Value="{DynamicResource NagiIconLayoutGrid}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Id}" Value="mute">
+                <Setter Property="Data" Value="{DynamicResource NagiDiscordMicrophone}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Id}" Value="deafen">
+                <Setter Property="Data" Value="{DynamicResource NagiIconHeadphones}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Id}" Value="call">
+                <Setter Property="Data" Value="{DynamicResource NagiIconHeadphones}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Id}" Value="blocked">
+                <Setter Property="Data" Value="{DynamicResource NagiIconLock}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Id}" Value="edit">
+                <Setter Property="Data" Value="{DynamicResource NagiIconMessageCircle}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Id}" Value="join">
+                <Setter Property="Data" Value="{DynamicResource NagiIconHeadphones}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Id}" Value="more">
+                <Setter Property="Data" Value="{DynamicResource NagiIconChevronDown}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Id}" Value="above">
+                <Setter Property="Data" Value="{DynamicResource NagiIconCircleArrowUp}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Id}" Value="older">
+                <Setter Property="Data" Value="{DynamicResource NagiIconCircleArrowUp}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Id}" Value="send">
+                <Setter Property="Data" Value="{DynamicResource NagiIconCheck}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Id}" Value="leave">
+                <Setter Property="Data" Value="{DynamicResource NagiIconCircleX}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsVoice}" Value="True">
+                <Setter Property="Data" Value="{DynamicResource NagiIconVolume2}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsGroup}" Value="True">
+                <Setter Property="Data" Value="{DynamicResource NagiIconChevronRight}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding ActionKey}" Value="NagiCoreTextDiscordCollapse">
+                <Setter Property="Data" Value="{DynamicResource NagiIconChevronDown}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Selected}" Value="True">
+                <Setter Property="Stroke" Value="{DynamicResource NagiAccentBrush}" />
+            </DataTrigger>
+            <Trigger Property="Data" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <DataTemplate x:Key="NagiDiscordEmbed">
+        <StackPanel>
+            <Border x:Name="Card" Margin="0,8,0,0" Padding="16,8,16,14" BorderThickness="4,0,0,0"
+                    BorderBrush="{Binding Accent}" Background="{StaticResource NagiQuickSurfaceBrush}"
+                    CornerRadius="{DynamicResource NagiCornerRadiusInner}">
+                <StackPanel>
+                    <DockPanel x:Name="Byline" Margin="0,6,0,0">
+                        <Ellipse x:Name="Icon" Width="26" Height="26" Margin="0,0,10,0" VerticalAlignment="Center">
+                            <Ellipse.Fill>
+                                <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
+                            </Ellipse.Fill>
+                        </Ellipse>
+                        <TextBlock Text="{Binding Author}" Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold"
+                                   Foreground="{DynamicResource NagiInkBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <TextBlock x:Name="Title" Text="{Binding Title}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
+                               Foreground="{DynamicResource NagiInkBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    <TextBlock x:Name="Description" Text="{Binding Description}" Style="{DynamicResource NagiBodyText}" FontWeight="Regular"
+                               Foreground="{DynamicResource NagiInkBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                </StackPanel>
+            </Border>
+            <Grid x:Name="MediaPanel" Margin="0,8,0,0" HorizontalAlignment="Left">
+                <Image x:Name="MediaPreview" Style="{DynamicResource DiscordBridge_AnimatedImageStyle}" Tag="{Binding PreviewUrl}"
+                       MaxWidth="400" MaxHeight="240" Stretch="Uniform" StretchDirection="DownOnly" />
+                <TextBlock x:Name="MediaLabel" Text="{DynamicResource NagiSayDiscordImage}" Style="{DynamicResource NagiLabelText}"
+                           Foreground="{DynamicResource NagiMutedInkBrush}" Visibility="Collapsed" />
+            </Grid>
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding HasText}" Value="False">
+                <Setter TargetName="Card" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding HasPreview}" Value="False">
+                <Setter TargetName="MediaPanel" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsGif}" Value="True">
+                <Setter TargetName="MediaLabel" Property="Text" Value="{DynamicResource NagiSayDiscordGif}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Source, ElementName=MediaPreview}" Value="{x:Null}">
+                <Setter TargetName="MediaLabel" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Accent}" Value="{x:Null}">
+                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Author}" Value="">
+                <Setter TargetName="Byline" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Title}" Value="">
+                <Setter TargetName="Title" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Description}" Value="">
+                <Setter TargetName="Description" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="NagiDiscordRow">
+        <Button Command="{Binding Pick}" Style="{StaticResource NagiFriendsButton}" Margin="7,6" AutomationProperties.Name="{Binding Label}">
+            <Grid>
+                <Border x:Name="Surface" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="18,12">
+                    <DockPanel>
+                        <ContentControl x:Name="RowBadge" DockPanel.Dock="Right" Content="{Binding}" Margin="12,0,0,0"
+                                        ContentTemplate="{StaticResource NagiUnreadBadgeTemplate}" VerticalAlignment="Center"
+                                        Visibility="Collapsed" Focusable="False" IsHitTestVisible="False" />
+                        <Path Style="{StaticResource NagiDiscordIcon}" Margin="0,0,16,0" />
+                        <TextBlock x:Name="Hash" Text="#" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}"
+                                   Width="24" Margin="0,0,16,0" TextAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                        <ContentControl x:Name="Face" Width="58" Height="58" Margin="0,0,16,0" Visibility="Collapsed"
+                                        Focusable="False" Content="{Binding}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="Name" Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiInkBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="Detail" Text="{Binding Detail}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}"
+                                       TextTrimming="CharacterEllipsis" Margin="0,4,0,0" Visibility="Collapsed" />
+                            <ItemsControl x:Name="Embeds" ItemsSource="{Binding Embeds}" ItemTemplate="{StaticResource NagiDiscordEmbed}"
+                                          Focusable="False" IsHitTestVisible="False" Visibility="Collapsed" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border x:Name="Ring" Style="{StaticResource NagiFriendsRingStyle}" Margin="-3" CornerRadius="{DynamicResource NagiCornerRadiusInner}" />
+            </Grid>
+        </Button>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding HasUnread}" Value="True">
+                <Setter TargetName="RowBadge" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding HasFace}" Value="True">
+                <Setter TargetName="Face" Property="Visibility" Value="Visible" />
+                <Setter TargetName="Surface" Property="Padding" Value="12,10" />
+                <Setter TargetName="Name" Property="FontWeight" Value="ExtraBold" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding InFolder}" Value="True">
+                <Setter TargetName="Surface" Property="Padding" Value="44,10,12,10" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsChannel}" Value="True">
+                <Setter TargetName="Hash" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsGroup}" Value="True">
+                <Setter TargetName="Name" Property="Foreground" Value="{DynamicResource NagiMutedInkBrush}" />
+                <Setter TargetName="Name" Property="FontWeight" Value="ExtraBold" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding HasDetail}" Value="True">
+                <Setter TargetName="Detail" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding HasEmbeds}" Value="True">
+                <Setter TargetName="Embeds" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsMessage}" Value="True">
+                <Setter TargetName="Name" Property="FontSize" Value="{DynamicResource NagiTextLabel}" />
+                <Setter TargetName="Name" Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
+                <Setter TargetName="Detail" Property="FontSize" Value="{DynamicResource NagiTextBody}" />
+                <Setter TargetName="Detail" Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+                <Setter TargetName="Detail" Property="FontWeight" Value="Regular" />
+                <Setter TargetName="Detail" Property="TextWrapping" Value="Wrap" />
+                <Setter TargetName="Detail" Property="TextTrimming" Value="None" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Id}" Value="edit">
+                <Setter TargetName="Detail" Property="TextWrapping" Value="Wrap" />
+                <Setter TargetName="Surface" Property="Background" Value="{StaticResource NagiQuickSurfaceBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsPaging}" Value="True">
+                <Setter TargetName="Name" Property="FontSize" Value="{DynamicResource NagiTextLabel}" />
+                <Setter TargetName="Name" Property="Foreground" Value="{DynamicResource NagiMutedInkBrush}" />
+                <Setter TargetName="Surface" Property="Padding" Value="18,6" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Selected}" Value="True">
+                <Setter TargetName="Surface" Property="Background" Value="{StaticResource NagiQuickSurfaceBrush}" />
+                <Setter TargetName="Name" Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Focused}" Value="True">
+                <Setter TargetName="Surface" Property="Background" Value="{StaticResource NagiQuickSurfaceBrush}" />
+                <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <Style x:Key="NagiDiscordList" TargetType="ListBox">
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ItemTemplate" Value="{StaticResource NagiDiscordRow}" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden" />
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+        <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBox">
+                    <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden" Focusable="False">
+                        <ItemsPresenter />
+                    </ScrollViewer>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemContainerStyle">
+            <Setter.Value>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Focusable" Value="False" />
+                    <Setter Property="Template">
+                        <Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter /></ControlTemplate></Setter.Value>
+                    </Setter>
+                </Style>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <DataTemplate x:Key="NagiDiscordTemplate">
+        <Grid TextElement.Foreground="{DynamicResource NagiInkBrush}" TextElement.FontFamily="{DynamicResource NagiFont}">
+            <Border x:Name="DiscordDisconnected" Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="620" Padding="48,40" Visibility="Collapsed">
+                <StackPanel>
+                    <Path Data="{DynamicResource NagiPlatformDiscord}" Fill="{DynamicResource NagiAccentBrush}" Stretch="Uniform"
+                          Width="56" Height="44" Margin="0,0,0,20" />
+                    <TextBlock Text="{DynamicResource NagiSayDiscordDisconnected}" Style="{DynamicResource NagiHeadingText}"
+                               TextAlignment="Center" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Notice}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}"
+                               TextAlignment="Center" TextWrapping="Wrap" Margin="0,12,0,28" />
+                    <Button Style="{StaticResource NagiFriendsButton}" HorizontalAlignment="Center" Command="{Binding Destinations/Pick}">
+                        <Border CornerRadius="30" Background="{DynamicResource NagiInkBrush}" Padding="24,0" Height="60">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ContentControl Content="{DynamicResource NagiKeyA}" Style="{DynamicResource NagiKeyCapStyle}" Margin="0,0,14,0" />
+                                <TextBlock Text="{Binding Destinations/Label}" Style="{DynamicResource NagiBodyText}"
+                                           Foreground="{DynamicResource NagiBackgroundBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </Button>
+                </StackPanel>
+            </Border>
+            <DockPanel x:Name="DiscordBrowser">
+                <TextBlock x:Name="DiscordNotice" DockPanel.Dock="Top" Text="{Binding Notice}" Style="{DynamicResource NagiBodyText}"
+                           TextWrapping="Wrap" Margin="0,0,0,16" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="3.2*" />
+                        <ColumnDefinition Width="4.8*" />
+                    </Grid.ColumnDefinitions>
+                    <DockPanel Margin="0,0,12,0">
+                        <Border DockPanel.Dock="Top" Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="12">
+                            <ListBox x:Name="NagiDiscordNavigation" Style="{StaticResource NagiDiscordList}" ItemsSource="{Binding NavigationItems}" />
+                        </Border>
+                        <Border x:Name="CallPanel" Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}"
+                                VerticalAlignment="Top" Padding="12" Margin="0,20,0,0">
+                            <DockPanel>
+                                <ContentControl DockPanel.Dock="Top" x:Name="CallHeader" Focusable="False" Margin="12,10,12,16"
+                                                Content="{Binding VoiceCard}" ContentTemplate="{StaticResource NagiDiscordCallHeader}" />
+                                <Border DockPanel.Dock="Top" x:Name="CallRule" Height="1" Background="{StaticResource NagiQuickEdgeBrush}" Margin="12,0,12,8" />
+                                <ListBox x:Name="NagiDiscordActions" Style="{StaticResource NagiDiscordList}" ItemsSource="{Binding CallActions}" />
+                            </DockPanel>
+                        </Border>
+                    </DockPanel>
+                    <Border Grid.Column="1" x:Name="BrowserCard" Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="12" Margin="12,0">
+                        <DockPanel>
+                            <TextBlock x:Name="ServerHeading" DockPanel.Dock="Top" Style="{DynamicResource NagiSectionHeadingText}" Text="{Binding ListTitle}" TextTrimming="CharacterEllipsis" Margin="22,12,22,14" />
+                            <ProgressBar x:Name="DiscordListRefresh" DockPanel.Dock="Top" Height="4" Margin="12,-4,12,0" Visibility="Collapsed"
+                                         IsIndeterminate="True" Foreground="{DynamicResource NagiAccentBrush}" Background="{StaticResource NagiQuickEdgeBrush}" BorderThickness="0" />
+                            <ListBox x:Name="NagiDiscordBrowser" Style="{StaticResource NagiDiscordList}" ItemsSource="{Binding Entries}" />
+                        </DockPanel>
+                    </Border>
+                    <Border x:Name="LoadingCard" Grid.Column="2" Margin="12,0,0,0" Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}"
+                            VerticalAlignment="Top" Padding="28,24" IsHitTestVisible="False">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding Loading}" Style="{DynamicResource NagiBodyText}" TextTrimming="CharacterEllipsis" />
+                            <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="4" Margin="0,16,0,0"
+                                         Foreground="{DynamicResource NagiAccentBrush}" Background="{StaticResource NagiQuickEdgeBrush}" BorderThickness="0" />
+                        </DockPanel>
+                    </Border>
+                    <Grid Grid.Column="2" Margin="12,0,0,0">
+                        <Border x:Name="Preview" Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}"
+                                VerticalAlignment="Top" Padding="48,52" DataContext="{Binding PreviewItem}">
+                            <StackPanel>
+                                <ContentControl x:Name="Portrait" Content="{Binding}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}"
+                                                Focusable="False" Width="128" Height="128" Margin="0,0,0,20" Visibility="Collapsed" />
+                                <Viewbox x:Name="ChannelIcon" Width="56" Height="56" Margin="0,0,0,18">
+                                    <Path Style="{StaticResource NagiDiscordIcon}" />
+                                </Viewbox>
+                                <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiHeadingText}" TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="Description" Text="{Binding Detail}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}"
+                                           TextAlignment="Center" TextWrapping="Wrap" MaxHeight="110" TextTrimming="CharacterEllipsis" Margin="0,12,0,0" />
+                                <Button x:Name="DefaultAction" Style="{StaticResource NagiFriendsButton}" HorizontalAlignment="Center" Margin="0,32,0,0" Command="{Binding Pick}">
+                                    <Border CornerRadius="30" Background="{DynamicResource NagiInkBrush}" Padding="24,0" Height="60">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <ContentControl Content="{DynamicResource NagiKeyA}" Style="{DynamicResource NagiKeyCapStyle}" Margin="0,0,14,0" />
+                                            <TextBlock Text="{Binding ActionLabel}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiBackgroundBrush}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="Conversation" Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="12" Visibility="Collapsed">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" Margin="22,12,22,16" />
+                                <Grid DockPanel.Dock="Top" Height="4" Margin="22,0,22,8">
+                                    <Border Height="1" Background="{StaticResource NagiQuickEdgeBrush}" />
+                                    <ProgressBar x:Name="DiscordMessageRefresh" IsIndeterminate="True" Foreground="{DynamicResource NagiAccentBrush}"
+                                                 Background="{StaticResource NagiQuickEdgeBrush}" BorderThickness="0" />
+                                </Grid>
+                                <ListBox x:Name="NagiDiscordDetails" Style="{StaticResource NagiDiscordList}" ItemsSource="{Binding Details}" />
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </DockPanel>
+        </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Account}" Value="">
+                <Setter TargetName="DiscordBrowser" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="DiscordDisconnected" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Notice}" Value="{x:Null}">
+                <Setter TargetName="DiscordNotice" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding RefreshingList}" Value="True">
+                <Setter TargetName="DiscordListRefresh" Property="Visibility" Value="Visible" />
+                <Setter TargetName="LoadingCard" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding LoadingList}" Value="True">
+                <Setter TargetName="LoadingCard" Property="Grid.Column" Value="1" />
+                <Setter TargetName="LoadingCard" Property="Margin" Value="12,0" />
+                <Setter TargetName="BrowserCard" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Loading}" Value="{x:Null}">
+                <Setter TargetName="LoadingCard" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Recent}" Value="{x:Null}">
+                <Setter TargetName="DiscordMessageRefresh" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding ShowCallActions}" Value="False">
+                <Setter TargetName="CallPanel" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding HasVoiceCard}" Value="False">
+                <Setter TargetName="CallHeader" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="CallRule" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding ListTitle}" Value="{x:Null}">
+                <Setter TargetName="ServerHeading" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding PreviewItem.Focused}" Value="False">
+                <Setter TargetName="DefaultAction" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding PreviewItem}" Value="{x:Null}">
+                <Setter TargetName="Preview" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Entries.Count}" Value="0">
+                <Setter TargetName="BrowserCard" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding HasDetails}" Value="True">
+                <Setter TargetName="Conversation" Property="Visibility" Value="Visible" />
+                <Setter TargetName="LoadingCard" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding PreviewItem.HasAction}" Value="False">
+                <Setter TargetName="DefaultAction" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding PreviewItem.HasDetail}" Value="False">
+                <Setter TargetName="Description" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding PreviewItem.IsChannel}" Value="True">
+                <Setter TargetName="ChannelIcon" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding PreviewItem.HasFace}" Value="True">
+                <Setter TargetName="ChannelIcon" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Portrait" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
     <DataTemplate x:Key="NagiFriendsTemplate">
         <Border x:Name="NagiFriendsFocus" Focusable="True" FocusVisualStyle="{x:Null}" Background="Transparent"
                 TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
@@ -5057,6 +5601,10 @@
                 </Grid.RowDefinitions>
                 <DockPanel Margin="{DynamicResource NagiOverviewMargin}">
                     <Grid DockPanel.Dock="Top" x:Name="Header" Margin="{DynamicResource NagiHeaderSpacing}" Panel.ZIndex="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -5064,34 +5612,82 @@
                         <StackPanel x:Name="NagiFriendsHeading">
                             <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" />
                             <TextBlock x:Name="Summary" Text="{Binding Summary}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}" Margin="{DynamicResource NagiMetadataSpacing}" />
+                            <TextBlock x:Name="DiscordSummary" Text="{Binding Discord.Subtitle}" Style="{DynamicResource NagiBodyText}" Visibility="Collapsed"
+                                       Foreground="{DynamicResource NagiMutedInkBrush}" Margin="{DynamicResource NagiMetadataSpacing}" MaxWidth="500" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
+                        <Border x:Name="ServiceTabs" Grid.ColumnSpan="2" Style="{DynamicResource NagiGlassStyle}" CornerRadius="32"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" Padding="8,6" Visibility="Collapsed">
+                            <Grid>
+                                <Canvas IsHitTestVisible="False">
+                                    <Path x:Name="NagiServicePill" Fill="{DynamicResource NagiInkBrush}">
+                                        <Path.Data>
+                                            <RectangleGeometry RadiusX="24" RadiusY="24" />
+                                        </Path.Data>
+                                    </Path>
+                                </Canvas>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{DynamicResource NagiKeyLB}" Style="{StaticResource NagiSectionKeyStyle}" />
+                                    <Button DataContext="{Binding Discord.SteamTab}" Style="{StaticResource NagiSectionStyle}" Command="{Binding Pick}" Focusable="False" Margin="8,0" />
+                                    <Grid>
+                                        <Button DataContext="{Binding Discord.DiscordTab}" Style="{StaticResource NagiSectionStyle}" Command="{Binding Pick}" Focusable="False" Margin="8,0" />
+                                        <Ellipse x:Name="DiscordUnread" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                 Margin="0,0,6,0" Fill="{DynamicResource NagiAccentBrush}" Stroke="{DynamicResource NagiBackgroundBrush}"
+                                                 StrokeThickness="2" IsHitTestVisible="False" Visibility="Collapsed" />
+                                    </Grid>
+                                    <TextBlock Text="{DynamicResource NagiKeyRB}" Style="{StaticResource NagiSectionKeyStyle}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Grid x:Name="DiscordIdentity" Grid.Column="1" VerticalAlignment="Center" Visibility="Collapsed">
+                            <Button Style="{StaticResource NagiFriendsButton}" Command="{Binding Discord.PickAccount}" IsEnabled="{Binding Discord.CanSetStatus}">
+                                <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="42" Height="84" MaxWidth="400" Padding="16,0,28,0">
+                                    <DockPanel>
+                                        <ContentControl Content="{Binding Discord.Identity}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}"
+                                                        Focusable="False" Width="56" Height="56" Margin="0,0,16,0" />
+                                        <Path x:Name="StatusChevron" DockPanel.Dock="Right" Style="{DynamicResource NagiInlineIconStyle}"
+                                              Data="{DynamicResource NagiIconChevronDown}" Stroke="{DynamicResource NagiMutedInkBrush}" VerticalAlignment="Center" Margin="14,0,0,0" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Discord.Account}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Discord.MyStatus}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </Button>
+                            <Border x:Name="DiscordMeRing" Style="{StaticResource NagiFriendsRingStyle}" CornerRadius="48" IsHitTestVisible="False" />
+                        </Grid>
                         <Grid x:Name="PlayerCard" Grid.Column="1" VerticalAlignment="Center">
-                            <Border x:Name="MeCard" Style="{DynamicResource NagiGlassStyle}" Height="84" MaxWidth="400" CornerRadius="42"
-                                    Padding="16,0,28,0" ToolTip="{Binding MyName}">
-                                <DockPanel>
-                                    <ContentControl DockPanel.Dock="Left" Content="{Binding Me}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}"
-                                                    Width="56" Height="56" Focusable="False" IsTabStop="False" />
-                                    <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding MyName}" TextTrimming="CharacterEllipsis" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" />
-                                        <TextBlock Text="{Binding MyStatus}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
+                            <Button Style="{StaticResource NagiFriendsButton}" Command="{Binding PickAccount}" AutomationProperties.Name="{Binding MyName}">
+                                <Border x:Name="MeCard" Style="{DynamicResource NagiGlassStyle}" Height="84" MaxWidth="400" CornerRadius="42"
+                                        Padding="16,0,28,0">
+                                    <DockPanel>
+                                        <ContentControl DockPanel.Dock="Left" Content="{Binding Me}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}"
+                                                        Width="56" Height="56" Focusable="False" IsTabStop="False" />
+                                        <Path DockPanel.Dock="Right" Style="{DynamicResource NagiInlineIconStyle}"
+                                              Data="{DynamicResource NagiIconChevronDown}" Stroke="{DynamicResource NagiMutedInkBrush}" VerticalAlignment="Center" Margin="14,0,0,0" />
+                                        <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding MyName}" TextTrimming="CharacterEllipsis" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" />
+                                            <TextBlock Text="{Binding MyStatus}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </Button>
                             <Border x:Name="MeRing" Style="{StaticResource NagiFriendsRingStyle}" CornerRadius="48" />
                         </Grid>
                         <Canvas Grid.Column="1" VerticalAlignment="Bottom">
                             <Border x:Name="StatusList" Canvas.Top="0" Canvas.Right="0" Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="12" Width="320"
                                     Visibility="Collapsed" Panel.ZIndex="5">
-                                <ItemsControl ItemsSource="{Binding Statuses}" Focusable="False">
+                                <ItemsControl x:Name="StatusRows" ItemsSource="{Binding Statuses}" Focusable="False">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border x:Name="Row" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="20,12" Margin="0,0">
-                                                <DockPanel>
-                                                    <Path x:Name="Check" DockPanel.Dock="Right" Data="{DynamicResource NagiIconCheck}" Style="{DynamicResource NagiInlineIconStyle}"
-                                                          Stroke="{DynamicResource NagiAccentBrush}" Visibility="Collapsed" />
-                                                    <TextBlock x:Name="Label" Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" />
-                                                </DockPanel>
-                                            </Border>
+                                            <Button Style="{StaticResource NagiFriendsButton}" Command="{Binding Pick}">
+                                                <Border x:Name="Row" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="20,12" Margin="0,0">
+                                                    <DockPanel>
+                                                        <Path x:Name="Check" DockPanel.Dock="Right" Data="{DynamicResource NagiIconCheck}" Style="{DynamicResource NagiInlineIconStyle}"
+                                                              Stroke="{DynamicResource NagiAccentBrush}" Visibility="Collapsed" />
+                                                        <TextBlock x:Name="Label" Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" />
+                                                    </DockPanel>
+                                                </Border>
+                                            </Button>
                                             <DataTemplate.Triggers>
                                                 <DataTrigger Binding="{Binding IsCurrent}" Value="True">
                                                     <Setter TargetName="Check" Property="Visibility" Value="Visible" />
@@ -5112,7 +5708,9 @@
                                Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,0,0,16" />
 
 
-                    <Grid>
+                    <Grid x:Name="NagiFriendsServiceBody">
+                        <ContentControl x:Name="DiscordContent" Focusable="False" Visibility="Collapsed" ContentTemplate="{StaticResource NagiDiscordTemplate}" />
+                        <Grid x:Name="SteamContent">
                         <StackPanel x:Name="Message" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,120" MaxWidth="640">
                             <TextBlock Text="{Binding Message}" Style="{DynamicResource NagiBodyText}" FontWeight="Regular" TextAlignment="Center" TextWrapping="Wrap" />
                             <Grid x:Name="SignIn" HorizontalAlignment="Center" Margin="0,32,0,0" Visibility="Collapsed">
@@ -5192,6 +5790,7 @@
                                 </ItemsControl>
                             </StackPanel>
                         </ScrollViewer>
+                        </Grid>
                     </Grid>
                 </DockPanel>
                 <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom" HorizontalAlignment="Right"
@@ -5299,6 +5898,40 @@
             </Grid>
         </Border>
         <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Discord.HasUnread}" Value="True">
+                <Setter TargetName="DiscordUnread" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding StackServiceTabs}" Value="True">
+                <Setter TargetName="ServiceTabs" Property="Grid.Row" Value="1" />
+                <Setter TargetName="ServiceTabs" Property="Margin" Value="0,16,0,0" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Discord.Enabled}" Value="True">
+                <Setter TargetName="ServiceTabs" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Discord.Open}" Value="True">
+                <Setter TargetName="DiscordIdentity" Property="Visibility" Value="Visible" />
+                <Setter TargetName="DiscordSummary" Property="Visibility" Value="Visible" />
+                <Setter TargetName="DiscordContent" Property="Content" Value="{Binding Discord}" />
+                <Setter TargetName="DiscordContent" Property="Visibility" Value="Visible" />
+                <Setter TargetName="SteamContent" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="PlayerCard" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Summary" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Notice" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Discord.CanSetStatus}" Value="False">
+                <Setter TargetName="StatusChevron" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Discord.AccountFocused}" Value="True">
+                <Setter TargetName="DiscordMeRing" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Discord.StatusOpen}" Value="True">
+                <Setter TargetName="StatusList" Property="Canvas.Top" Value="8" />
+                <Setter TargetName="StatusRows" Property="ItemsSource" Value="{Binding Discord.Statuses}" />
+                <Setter TargetName="StatusList" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Discord.Account}" Value="">
+                <Setter TargetName="DiscordIdentity" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding HasPlaying}" Value="False">
                 <Setter TargetName="PlayingHeading" Property="Visibility" Value="Collapsed" />
                 <Setter TargetName="NagiFriendsPlaying" Property="Visibility" Value="Collapsed" />
@@ -5568,7 +6201,7 @@
     <DataTemplate x:Key="NagiPopUpTemplate">
         <Border x:Name="NagiPopUpCard" Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="12,12,28,12" MinWidth="340" MaxWidth="520"
                 TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
-            <StackPanel Orientation="Horizontal">
+            <DockPanel>
                 <ContentControl x:Name="Face" Content="{Binding Face}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}" Width="56" Height="56"
                                 Focusable="False" IsTabStop="False" />
                 <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
@@ -5580,7 +6213,7 @@
                         <TextBlock Text="{Binding ActionLabel}" Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold" Margin="8,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </StackPanel>
-            </StackPanel>
+            </DockPanel>
         </Border>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding HasAction}" Value="True">
@@ -5789,17 +6422,33 @@
                                     <Button Tag="{DynamicResource NagiLive}" x:Name="NagiFriendsPill" Command="{DynamicResource NagiFriendsPillOpen}" Margin="0,0,8,0"
                                             Visibility="{Binding Tag.FriendsPillVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}" Style="{StaticResource NagiStatusPillStyle}">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Data="{DynamicResource NagiIconUsers}" Style="{DynamicResource NagiInlineIconStyle}" Stroke="{DynamicResource NagiInkBrush}"
-                                                  VerticalAlignment="Center" />
-                                            <TextBlock Tag="{DynamicResource NagiLive}" Text="{Binding Tag.FriendsOnlineText, RelativeSource={RelativeSource Self}, FallbackValue=0}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
-                                                       Foreground="{DynamicResource NagiInkBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                                            <Ellipse Tag="{DynamicResource NagiLive}" Width="9" Height="9" Fill="{DynamicResource NagiSuccessBrush}" Margin="8,0,0,0" VerticalAlignment="Center"
-                                                     Visibility="{Binding Tag.FriendsOnlineDot, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}" />
-                                            <StackPanel Tag="{DynamicResource NagiLive}" Orientation="Horizontal" Margin="16,0,0,0" Visibility="{Binding Tag.FriendsUnreadVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}">
-                                                <Path Data="{DynamicResource NagiIconMessageCircle}" Style="{DynamicResource NagiInlineIconStyle}"
-                                                      Stroke="{DynamicResource NagiAccentBrush}" VerticalAlignment="Center" />
-                                                <TextBlock Tag="{DynamicResource NagiLive}" Text="{Binding Tag.FriendsUnreadText, RelativeSource={RelativeSource Self}, FallbackValue=''}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" Foreground="{DynamicResource NagiAccentBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                            <StackPanel Tag="{DynamicResource NagiLive}" Orientation="Horizontal"
+                                                        Visibility="{Binding Tag.SteamCountVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}">
+                                                <Path Data="{DynamicResource NagiIconUsers}" Style="{DynamicResource NagiInlineIconStyle}" Stroke="{DynamicResource NagiInkBrush}"
+                                                      VerticalAlignment="Center" />
+                                                <TextBlock Tag="{DynamicResource NagiLive}" Text="{Binding Tag.FriendsOnlineText, RelativeSource={RelativeSource Self}, FallbackValue=0}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
+                                                           Foreground="{DynamicResource NagiInkBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                                <Ellipse Tag="{DynamicResource NagiLive}" Width="9" Height="9" Fill="{DynamicResource NagiSuccessBrush}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                         Visibility="{Binding Tag.FriendsOnlineDot, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}" />
+                                                <StackPanel Tag="{DynamicResource NagiLive}" Orientation="Horizontal" Margin="16,0,0,0" Visibility="{Binding Tag.FriendsUnreadVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}">
+                                                    <Path Data="{DynamicResource NagiIconMessageCircle}" Style="{DynamicResource NagiInlineIconStyle}"
+                                                          Stroke="{DynamicResource NagiAccentBrush}" VerticalAlignment="Center" />
+                                                    <TextBlock Tag="{DynamicResource NagiLive}" Text="{Binding Tag.FriendsUnreadText, RelativeSource={RelativeSource Self}, FallbackValue=''}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" Foreground="{DynamicResource NagiAccentBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                                </StackPanel>
                                             </StackPanel>
+                                            <Path Tag="{DynamicResource NagiLive}" Width="24" Height="20" VerticalAlignment="Center"
+                                                  Stretch="Uniform" Data="{DynamicResource NagiPlatformDiscord}" Fill="{DynamicResource NagiSuccessBrush}"
+                                                  AutomationProperties.Name="{DynamicResource NagiSayDiscord}" Visibility="{Binding Tag.DiscordCallVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}">
+                                                <Path.Style>
+                                                    <Style TargetType="Path">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Tag.SteamCountVisibility, RelativeSource={RelativeSource Self}}" Value="Visible">
+                                                                <Setter Property="Margin" Value="14,0,0,0" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Path.Style>
+                                            </Path>
                                         </StackPanel>
                                     </Button>
 
@@ -6004,11 +6653,12 @@
                                         Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                         ContentTemplate="{StaticResource NagiSoundPackBrowserTemplate}" />
 
-                        <!-- Pop-ups never take focus: Nagi Core shows them here, and only a card that names its own button takes that button. -->
-                        <Grid Panel.ZIndex="50" Margin="{DynamicResource NagiScreenMargin}" IsHitTestVisible="False">
-                            <ContentControl x:Name="NagiPopUpHost" Focusable="False" IsTabStop="False"
-                                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,0,0"
-                                            ContentTemplate="{DynamicResource NagiPopUpTemplate}" Visibility="Collapsed" />
+                        <!-- Nagi Core enables clicks only on an actionable card. The rest of the screen stays reachable. -->
+                        <Grid Panel.ZIndex="50" Margin="{DynamicResource NagiScreenMargin}">
+                            <Button x:Name="NagiPopUpHost" Style="{StaticResource NagiFriendsButton}" IsTabStop="False"
+                                    IsHitTestVisible="False" Cursor="Hand" AutomationProperties.Name="{Binding Content.ActionLabel, RelativeSource={RelativeSource Self}}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,0,0"
+                                    ContentTemplate="{DynamicResource NagiPopUpTemplate}" Visibility="Collapsed" />
                         </Grid>
 
                         <Grid x:Name="NagiIdle" Panel.ZIndex="90" Visibility="Collapsed" Opacity="0"

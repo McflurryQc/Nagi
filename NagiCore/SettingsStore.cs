@@ -157,6 +157,11 @@ namespace Nagi.Core
             }
 
             if (values == null) return;
+            // Older profiles used the Steam message preference for both services.
+            if (!values.ContainsKey(nameof(NagiSettings.DiscordMessagePopUps)) &&
+                values.TryGetValue(nameof(NagiSettings.FriendMessagePopUps), out var popUps))
+                values[nameof(NagiSettings.DiscordMessagePopUps)] = popUps;
+
             if (properties.Any(p => p.Name == nameof(NagiSettings.TrailerPreviewLocation)) &&
                 (!values.TryGetValue(nameof(NagiSettings.TrailerPreviewLocation), out var location) ||
                     !TryConvert(location, typeof(TrailerAutoplay), out _)) &&

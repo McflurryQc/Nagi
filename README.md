@@ -23,8 +23,31 @@ Requires Windows and Playnite 10 or later.
 - **HowLongToBeat** adds completion time estimates.
 - **GameActivity** adds play sessions to Activity and Timeline.
 - **Playnite Achievements** adds achievements to game pages and the Achievements section.
+- **DiscordBridge** adds Discord chat, servers and voice calls to Friends. Turn on **Show Discord** under **Accounts** to use it.
 
 Nagi recommends these add-ons after setup. You can also find them under **Nagi settings → About → Companion add-ons**. Steam trailer streaming uses the Microsoft Edge WebView2 Runtime.
+
+### Optional Discord integration
+
+1. Install [DiscordBridge](https://github.com/justin-delano/DiscordBridge/releases) from **Companion add-ons** and restart Playnite. Nagi targets version 1.0.0. For a more reliable experience, we recommend **Auto** mode. Sign in to DiscordBridge’s web session with the same account you use in the Discord desktop app.
+2. In fullscreen, open **Nagi settings → Accounts → Show Discord**. Each profile starts with this off. If Friends is hidden, enable it under **Top bar**.
+3. In **Friends**, press **RB** for Discord or **LB** for Steam. Choose Friends, Messages or Servers. **A** opens a conversation or previews a voice room. Choose **Join voice** to connect. **B** goes back one level and stops at the Discord menu. Press **LB** or select **Steam** to switch back.
+4. Press **Up** from the top of the navigation list to focus your Discord account. Press **A** to choose a status when DiscordBridge supports it.
+5. In a writable conversation, press **X** to open the fullscreen keyboard. Confirm the draft, then choose **Send**. During a local call, the Friends pill shows a Discord icon. Call controls appear under Discord navigation and in the **Start** menu. From a game, press **Guide** first. When a game and call are both active, the Quick menu uses compact cards.
+
+Press **B** during a conversation or server load to return to its row. If DiscordBridge is still busy, Nagi waits before opening your next selection. A busy call control asks you to try again. Nagi never queues a delayed mute, deafen or hang-up.
+
+If Friends fails to refresh, open Friends in the Discord desktop app and select **Try again** in Nagi. Previously loaded rows stay read-only until the refresh succeeds. If Discord Desktop fails to expand a folder, Nagi can list the servers from DiscordBridge’s folder data. Servers without a known name are numbered in folder order. Opening a server still requires DiscordBridge to reach it.
+
+When you revisit Discord Friends, Messages, Servers or a server’s channels, Nagi shows up to 100 rows from the last successful load while refreshing. Channel previews cover the eight most recently used servers with stable numeric IDs. You can browse cached rows while the list refreshes. Actions become available once DiscordBridge confirms the live list. Nagi keeps up to 64 portraits and the latest 50 messages from each of eight conversations in memory. Reopening a channel or DM with a stable ID shows recent messages in the chat panel. You can scroll while it refreshes. Sending stays disabled until DiscordBridge confirms the conversation. Changing profile, account or source, losing the session or disabling Discord clears this cache.
+
+Discord chats show bot cards with the available author, title and description. DiscordBridge 1.0.0 omits embed footers. Supported JPEG, PNG, WebP and GIF previews appear inline. Discord Desktop sometimes reports a GIF without a link. Nagi shows that the preview is unavailable and updates the row when DiscordBridge supplies it. DiscordBridge pauses animation during games.
+
+A dot on the Discord tab signals unread direct messages. **Messages** counts unread conversations. Each DM shows its unread count or a dot when DiscordBridge only reports unread activity. Friends show a badge when Nagi can identify their DM. Servers and channels never add badges or pop-ups in Nagi.
+
+With **Accounts → Show Discord** on, use **Nagi settings → Friends → Pop-ups → Discord direct messages** to control DM previews across Nagi, including Home. Turning previews off leaves unread badges and Steam preferences unchanged. Only notifications DiscordBridge identifies as direct messages can appear. Discord message cards use the same portrait and **Reply** shortcut as Steam. The sender’s initial appears while their picture loads or if no portrait is available. When **Reply** appears, click the card or press the left stick (**L3**) to open the DM in **Friends → Discord → Messages**. Press **B** to return to Messages. Alerts stay informational when the DM lacks a stable ID, Friends is hidden, or opening the chat would interrupt a draft or dialog.
+
+All enabled profiles use the same Discord session. DiscordBridge can keep local message history and display its own notifications. Disabling Show Discord hides the integration and leaves the Discord session and any call running. [The author describes the account risk of automating Discord](https://github.com/justin-delano/DiscordBridge/tree/v1.0.0#how-it-works).
 
 ## Features
 

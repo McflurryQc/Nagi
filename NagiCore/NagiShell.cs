@@ -539,6 +539,16 @@ namespace Nagi.Core
             }
         }
 
+        internal bool CanOpenDiscord => window != null && topBar.IsVisible(NagiScreen.Friends) &&
+            ScreenInFront() && GameMediaInFront() && !HasSectionDetail && store?.Search.IsOpen != true &&
+            !library.FiltersOpen && friends?.Model.ProfileOpen != true && friends?.Model.StatusOpen != true;
+
+        internal void ShowFriendsForMessage()
+        {
+            if (Current == NagiScreen.Friends) FocusContent();
+            else Switch(NagiScreen.Friends);
+        }
+
         public void Switch(NagiScreen screen)
         {
             if (screen == Current || !topBar.IsVisible(screen)) return;
@@ -677,7 +687,7 @@ namespace Nagi.Core
             else if (!OnAchievementsPage && InTopBar()) hints.Show(Battery != null && Battery.IsOpen ? HintPlace.TopBarCard : HintPlace.TopBar);
             else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf,
                 nextAction: home.OnActions ? null : home.ShelfActionLabel, trailerAudio: home.TrailerAudioHint);
-            else if (Current == NagiScreen.Friends && friends != null) hints.Show(friends.HintPlace);
+            else if (Current == NagiScreen.Friends && friends != null) hints.Show(friends.HintPlace, nextAction: friends.Model.Discord?.HintAction);
             else if (Current == NagiScreen.Trophies && trophies != null) hints.Show(trophies.HintPlace);
             else if (Current == NagiScreen.Store && store != null) hints.Show(store.HintPlace, false, store.HintAction);
             else if (Current == NagiScreen.Activity) hints.Show(playnite?.CanOpenDetails == true && activity?.CanOpenFocusedGame == true
@@ -696,7 +706,7 @@ namespace Nagi.Core
         internal bool CanShowIdle => NagiInFront && window.WindowState != WindowState.Minimized && window.IsEnabled
             && !RunningViewOpen && live.IntroVisibility == Visibility.Collapsed && !profiles.IsOpen && !themes.IsOpen
             && companionAddons?.IsOpen != true && !sessionCard.IsOpen && !quickMenu.IsConfirming && (signIn?.IsOpen != true) && (chat?.IsOpen != true)
-            && (Trailer?.IsOpen != true) && !page.MediaOpen && (store?.Search.IsOpen != true)
+            && friends?.Model.Discord?.Editing != true && (Trailer?.IsOpen != true) && !page.MediaOpen && (store?.Search.IsOpen != true)
             && (store?.Page.MediaOpen != true) && gameImagePicker?.IsVisible != true && playnite?.GameMenuPending != true;
 
         // The chat covers the screens but sits under Nagi's menus: it takes buttons only while none of them is open.

@@ -937,6 +937,34 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void GameAndCallShareTheCompactLayoutOnlyWhenBothAreActive()
+        {
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+            var hide = main.Descendants().Single(e => (string)e.Attribute("TargetName") == "RunningStatusBadge");
+            Assert.Equal("Visibility", (string)hide.Attribute("Property"));
+            Assert.Equal("Collapsed", (string)hide.Attribute("Value"));
+            var compact = hide.Parent;
+            Assert.Equal(main.Name.Namespace + "MultiDataTrigger", compact.Name);
+            var conditions = compact.Descendants(main.Name.Namespace + "Condition").ToArray();
+            Assert.Equal(new[] { "{Binding HasRunning}", "{Binding HasVoice}" }, conditions.Select(c => (string)c.Attribute("Binding")));
+            Assert.All(conditions, c => Assert.Equal("True", (string)c.Attribute("Value")));
+            Assert.Contains(compact.Elements(), e => (string)e.Attribute("TargetName") == "QuickVoiceActions" && (string)e.Attribute("Value") == "Compact");
+        }
+
+        [Fact]
+        public void FriendsServicesUseAnIndependentPillWithTheSectionLabelTemplate()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+            var services = main.Descendants().Single(e => (string)e.Attribute(x + "Name") == "ServiceTabs");
+            var pill = services.Descendants().Single(e => (string)e.Attribute(x + "Name") == SlidingPill.ServicePillName);
+            Assert.Equal(main.Name.Namespace + "Canvas", pill.Parent.Name);
+            var buttons = services.Descendants(main.Name.Namespace + "Button").ToArray();
+            Assert.Equal(2, buttons.Length);
+            Assert.All(buttons, button => Assert.Equal("{StaticResource NagiSectionStyle}", (string)button.Attribute("Style")));
+        }
+
+        [Fact]
         public void SectionNamesFollowTheSectionLabelsSetting()
         {
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";

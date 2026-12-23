@@ -574,6 +574,34 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SteamAccountClickTogglesTheSameStatusPickerAsTheController()
+        {
+            var steam = new SteamAccount(null, Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()));
+            var library = new SteamLibraryIndex(() => Array.Empty<Game>(), path => path);
+            var screen = new FriendsScreen(new LiveState(), steam, new FriendsOnGames(steam, library), library);
+            var model = screen.Model;
+            screen.Show(true);
+            model.PickAccount.Execute(null);
+            Assert.False(model.StatusOpen);
+            model.SignedIn = true;
+            model.PickAccount.Execute(null);
+            Assert.True(model.StatusOpen);
+            Assert.True(model.Statuses.Single(s => s.IsCurrent).IsFocused);
+            Assert.All(model.Statuses, s => Assert.NotNull(s.Pick));
+            screen.Handle(new NagiInput(PadButton.Down, NagiAction.MoveDown, InputKind.Press, InputSource.Controller));
+            Assert.True(model.Statuses[1].IsFocused);
+            model.PickAccount.Execute(null);
+            Assert.False(model.StatusOpen);
+            Assert.True(model.MeFocused);
+            screen.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+            Assert.True(model.StatusOpen);
+            Assert.True(model.Statuses[0].IsFocused);
+            screen.Show(false);
+            model.PickAccount.Execute(null);
+            Assert.False(model.StatusOpen);
+        }
+
+        [Fact]
         public void ComingBackToAnUnchangedFriendsKeepsItsTiles()
         {
             var steam = new SteamAccount(null, Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()));

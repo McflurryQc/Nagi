@@ -80,7 +80,8 @@ namespace Nagi.Core
                     ExtraMetadataLoader, "NagiCoreTextExtraMetadataPurpose"),
                 Result("playnite-howlongtobeat-plugin", HltbReader.AddonId, HowLongToBeat, "NagiCoreTextHowLongToBeatPurpose"),
                 Result("playnite-gameactivity-plugin", PlaySessions.AddonId, GameActivity, "NagiCoreTextGameActivityPurpose"),
-                Result("PlayniteAchievements", PlayniteAchievementsId, PlayniteAchievements, "NagiCoreTextPlayniteAchievementsPurpose")
+                Result("PlayniteAchievements", PlayniteAchievementsId, PlayniteAchievements, "NagiCoreTextPlayniteAchievementsPurpose"),
+                Result(DiscordAccess.AddonId, DiscordAccess.PluginId, "DiscordBridge", "NagiCoreTextDiscordBridgePurpose")
             };
         }
 

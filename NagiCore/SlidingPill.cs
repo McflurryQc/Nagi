@@ -21,6 +21,7 @@ namespace Nagi.Core
     internal sealed class SlidingPill
     {
         public const string SectionPillName = "NagiSectionPill";
+        public const string ServicePillName = "NagiServicePill";
         public const string SectionLabelName = "NagiSectionLabel";
         public const string SectionLabelOnName = "NagiSectionLabelOn";
         public const string ChipPillName = "NagiChipPill";
@@ -46,9 +47,11 @@ namespace Nagi.Core
             public Func<MotionProfile, Duration> Duration { get; }
         }
 
+        private static readonly Kind Section = new Kind(SectionLabelName, SectionLabelOnName, profile => profile.Section);
         private static readonly Dictionary<string, Kind> Kinds = new Dictionary<string, Kind>
         {
-            [SectionPillName] = new Kind(SectionLabelName, SectionLabelOnName, profile => profile.Section),
+            [SectionPillName] = Section,
+            [ServicePillName] = Section,
             [ChipPillName] = new Kind(ChipLabelName, ChipLabelOnName, profile => profile.Chip)
         };
 

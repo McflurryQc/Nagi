@@ -27,6 +27,7 @@ namespace Nagi.Core
 
         public string Key { get; }
         public FriendFace Face { get; }
+        public bool IsDiscord { get; internal set; }
         public string Title { get; }
         public string Line { get; }
 
@@ -62,12 +63,11 @@ namespace Nagi.Core
             return next;
         }
 
+        internal void RemoveDiscord() => waiting.RemoveAll(p => p.IsDiscord);
         public void Clear() => waiting.Clear();
     }
 
-    // Nagi's pop-up card at the top right (NagiPopUpHost). It never takes focus; the host is not hit tested, and the only
-    // press it takes is the own button of the card on screen (Owns, Handle). Shown only while Nagi is in front with no
-    // game running.
+    // Pop-ups never take focus and only claim the shortcut of the current card.
     public sealed class PopUps
     {
         public const string HostName = "NagiPopUpHost";
@@ -101,7 +101,9 @@ namespace Nagi.Core
 
         public void Attach(Window window)
         {
+            if (host is Button previous) previous.Click -= ClickCard;
             host = VisualTree.Named<ContentControl>(window, HostName);
+            if (host is Button button) button.Click += ClickCard;
             window.Deactivated += (s, e) => Clear();
             if (host == null) NagiLog.Info($"Pop-ups: the theme has no {HostName}");
             else host.Visibility = Visibility.Collapsed;
@@ -109,12 +111,10 @@ namespace Nagi.Core
 
         public bool Show(PopUp popUp)
         {
-            if (host == null || !InFront()) return false;
+            if (host == null || !canShow()) return false;
             if (ChangesInPlace(Showing, popUp))
             {
-                shown = popUp;
-                RefreshHint();
-                host.Content = popUp;
+                Present(popUp);
                 stay.Stop();
                 stay.Start();
                 return true;
@@ -125,6 +125,16 @@ namespace Nagi.Core
             return true;
         }
 
+        internal void DismissDiscord()
+        {
+            queue.RemoveDiscord();
+            if (shown?.IsDiscord != true) return;
+            stay.Stop();
+            transitionVersion++;
+            host.Content = null;
+            ShowNext();
+        }
+
         public void Clear()
         {
             transitionVersion++;
@@ -133,7 +143,11 @@ namespace Nagi.Core
             showing = false;
             leaving = false;
             shown = null;
-            if (host != null) host.Visibility = Visibility.Collapsed;
+            if (host != null)
+            {
+                host.Visibility = Visibility.Collapsed;
+                host.Content = null;
+            }
         }
 
         // The card on screen takes its own button, and only that one.
@@ -153,18 +167,37 @@ namespace Nagi.Core
         public bool Handle(NagiInput input)
         {
             if (!Owns(input.Button)) return false;
-            if (input.Kind != InputKind.Press) return true;
-            var act = shown.Act;
+            if (input.Kind == InputKind.Press) Activate();
+            return true;
+        }
+
+        private void ClickCard(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            if (sender == host && host.IsHitTestVisible) Activate();
+        }
+
+        private void Activate()
+        {
+            var act = Showing?.Act;
+            if (act == null) return;
             stay.Stop();
             Leave();
-            act?.Invoke();
-            return true;
+            act();
+        }
+
+        private void Present(PopUp card)
+        {
+            shown = card;
+            RefreshHint();
+            host.Content = card;
+            host.IsHitTestVisible = card.IsDiscord && card.HasAction;
         }
 
         private void ShowNext()
         {
             var next = queue.Next();
-            if (next == null || !InFront())
+            if (next == null || !canShow())
             {
                 Clear();
                 return;
@@ -172,9 +205,7 @@ namespace Nagi.Core
 
             showing = true;
             leaving = false;
-            shown = next;
-            RefreshHint();
-            host.Content = next;
+            Present(next);
             host.Visibility = Visibility.Visible;
             var ticket = ++transitionVersion;
             host.Dispatcher.BeginInvoke(new Action(() =>
@@ -185,9 +216,7 @@ namespace Nagi.Core
         }
 
         // WPF can still call the window active while another app's window is in front of it, so Windows is asked too.
-        private bool InFront() => canShow() && ForegroundIsOurs();
-
-        private static bool ForegroundIsOurs()
+        internal static bool ForegroundIsOurs()
         {
             GetWindowThreadProcessId(GetForegroundWindow(), out var processId);
             using (var self = Process.GetCurrentProcess()) return processId == self.Id;
@@ -197,14 +226,15 @@ namespace Nagi.Core
         {
             var ticket = ++transitionVersion;
             leaving = true;
+            host.IsHitTestVisible = false;
             Animate(false, () =>
             {
                 if (ticket != transitionVersion) return;
                 showing = false;
                 leaving = false;
                 shown = null;
-                if (host != null) host.Visibility = Visibility.Collapsed;
                 if (queue.Count > 0) ShowNext();
+                else Clear();
             });
         }
 

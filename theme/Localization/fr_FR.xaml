@@ -62,4 +62,8 @@
     <sys:String x:Key="NagiSayWizardPreferencesTitle">Illustrations et réglages</sys:String>
     <sys:String x:Key="NagiSayWizardPreferencesHelp">Choisissez l’apparence et le comportement de Nagi. Vous pourrez modifier ces choix dans les réglages de Nagi.</sys:String>
     <sys:String x:Key="NagiSayNoNotifications">Aucune notification</sys:String>
+    <sys:String x:Key="NagiSayDiscord">Discord</sys:String>
+    <sys:String x:Key="NagiSayDiscordDisconnected">Discord n’est pas connecté</sys:String>
+    <sys:String x:Key="NagiSayDiscordGif">Aperçu du GIF indisponible</sys:String>
+    <sys:String x:Key="NagiSayDiscordImage">Aperçu de l’image indisponible</sys:String>
 </ResourceDictionary>

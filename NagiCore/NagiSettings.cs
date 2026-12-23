@@ -45,6 +45,7 @@ namespace Nagi.Core
         public IdleDelay IdleScreenAfter { get; set; }
         public IdleStyle IdleScreenStyle { get; set; }
         public SectionLabels SectionLabels { get; set; } = SectionLabels.Text;
+        public bool ShowDiscord { get; set; }
         public bool ShowFriendsSection { get; set; } = true;
         public bool ShowAchievementsSection { get; set; } = true;
         public bool ShowStoreSection { get; set; } = true;
@@ -80,6 +81,7 @@ namespace Nagi.Core
         public bool FriendOnlinePopUps { get; set; }
         public bool FriendGamePopUps { get; set; } = true;
         public bool FriendMessagePopUps { get; set; } = true;
+        public bool DiscordMessagePopUps { get; set; } = true;
 
         // A Steam price region; empty means Windows' region.
         public string StoreCountry { get; set; } = "";

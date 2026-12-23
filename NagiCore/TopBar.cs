@@ -26,22 +26,30 @@ namespace Nagi.Core
         public void Execute(object parameter) => run();
     }
 
-    public sealed class SectionItem : Observable, ICurrentItem
+    public sealed class SectionItem : SectionTab
+    {
+        public SectionItem(NagiScreen screen, string label, Action<NagiScreen> pick)
+            : base(label, () => pick(screen), screen.ToString())
+        {
+            Screen = screen;
+        }
+
+        public NagiScreen Screen { get; }
+    }
+
+    public class SectionTab : Observable, ICurrentItem
     {
         private bool isCurrent;
         private SectionLabels labels;
 
-        public SectionItem(NagiScreen screen, string label, Action<NagiScreen> pick)
+        internal SectionTab(string label, Action pick, string kind = null)
         {
-            Screen = screen;
+            Kind = kind;
             Label = Words.Say(label);
-            Pick = new ActionCommand(() => pick(screen));
+            Pick = new ActionCommand(pick);
         }
 
-        public NagiScreen Screen { get; }
-
-        // Names the section's icon for the theme.
-        public string Kind => Screen.ToString();
+        public string Kind { get; }
 
         public string Label { get; }
 
@@ -172,17 +180,23 @@ namespace Nagi.Core
             Tick();
         }
 
-        // Null hides the pill: signed out of Steam, or the friend list not there yet.
+        public void ShowDiscordCall(bool connected)
+        {
+            live.DiscordCallVisibility = connected ? Visibility.Visible : Visibility.Collapsed;
+            PublishFriendsVisibility();
+        }
+
         public void ShowFriends(int? online)
         {
             friendsOnline = online;
+            live.SteamCountVisibility = online.HasValue ? Visibility.Visible : Visibility.Collapsed;
             PublishFriendsVisibility();
             live.FriendsOnlineText = (online ?? 0).ToString(Words.Culture);
             live.FriendsOnlineDot = online > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void PublishFriendsVisibility() =>
-            live.FriendsPillVisibility = friendsOnline.HasValue && IsVisible(NagiScreen.Friends)
+            live.FriendsPillVisibility = (friendsOnline.HasValue || live.DiscordCallVisibility == Visibility.Visible) && IsVisible(NagiScreen.Friends)
                 ? Visibility.Visible : Visibility.Collapsed;
 
         public void ShowUnread(int friends)

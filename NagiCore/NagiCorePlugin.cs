@@ -40,6 +40,7 @@ namespace Nagi.Core
         private WizardPreferences wizardPreferences;
         private IReadOnlyList<CompanionAddonCheck> companionChecks = Array.Empty<CompanionAddonCheck>();
         private CompanionAddonsCard companionCard;
+        private DiscordScreen discord;
         private ProfileDraft additionalProfile;
         private Action<NagiSettings> publishDisplay;
         private SquareKeys keys;
@@ -92,6 +93,14 @@ namespace Nagi.Core
             });
         }
 
+
+        private static bool ConfirmDiscord(IPlayniteAPI api, string question, string action)
+        {
+            var cancel = new MessageBoxOption(Words.Say("NagiCoreTextCancel"), true, true);
+            var accept = new MessageBoxOption(Words.Say(action));
+            return api.Dialogs.ShowMessage(Words.Say(question), Words.Say("NagiCoreTextDiscordSetting"), MessageBoxImage.None,
+                new List<MessageBoxOption> { cancel, accept }) == accept;
+        }
 
         private void Start(IPlayniteAPI api)
         {
@@ -171,6 +180,9 @@ namespace Nagi.Core
                     streams, glass.Follow, () => updater.Status, () => CompanionAddons.Summary(companionChecks));
                 UseUpdates(settingsScreen);
                 settingsScreen.FollowAddons(companionChecks);
+                var bridge = DiscordAccess.Find(api.Addons);
+                bridge.Configure(settingsScreen.Row("NagiCoreTextDiscordSetting"));
+                settingsScreen.ConfirmDiscord = () => ConfirmDiscord(api, "NagiCoreTextDiscordConsent", "NagiCoreTextDiscordEnable");
                 companionCard = new CompanionAddonsCard(live, companionChecks);
                 var companionRow = settingsScreen.Row(SettingsCatalog.CompanionAddonsRow);
                 if (companionRow != null) companionRow.Open = () => shell.OpenCompanionAddons(fromSettings: true);
@@ -338,6 +350,14 @@ namespace Nagi.Core
                 Input.Listen(trailer.Handle, trailer.Owns);
                 Input.Listen(companionCard.Handle, companionCard.Owns);
                 intro.Listen(Input);
+                discord = new DiscordScreen(bridge, (prompt, caption, prefill) =>
+                {
+                    var typed = api.Dialogs.SelectString(prompt, caption, prefill);
+                    return typed != null && typed.Result ? typed.SelectedString : null;
+                }, (question, action) => ConfirmDiscord(api, question, action));
+                discord.VoiceChanged += () => topBar.ShowDiscordCall(discord.LocalVoice);
+                quickMenu.UseDiscord(discord);
+                discord.Configure(Settings.FilePath, Settings.Current.ShowDiscord);
                 StartFriends(api, app, live, settingsScreen);
                 shell.UseTrophies(new TrophiesScreen(api, live, trophies, () => Settings.Current));
                 StartStore(api, app, live, storeClient, storePictures, counts);
@@ -409,6 +429,8 @@ namespace Nagi.Core
                 };
                 Settings.Changed += (s, e) =>
                 {
+                    discord.Configure(Settings.FilePath, Settings.Current.ShowDiscord);
+                    if (!Settings.Current.DiscordMessagePopUps) popUps.DismissDiscord();
                     if (!Settings.Current.PauseOnGuide) pauser.Resume("Pause games on Guide was turned off");
                     publishDisplay(Settings.Current);
                     shell.ReconcileSectionVisibility();
@@ -429,6 +451,7 @@ namespace Nagi.Core
                 settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
                 profiles.SignedInChanged += () =>
                 {
+                    discord.Configure(Settings.FilePath, Settings.Current.ShowDiscord);
                     idle.Reset();
                     home.EndTrailerPreviewVisit();
                     page.InterruptTrailerPreview();
@@ -454,12 +477,21 @@ namespace Nagi.Core
             var friendsScreen = new FriendsScreen(live, steam, onGames, steamLibrary);
             var signInScreen = new SteamSignInScreen(live, steam);
             var chat = new ChatScreen(live, steam, onGames, Input, () => shell.ChatInFront);
+            friendsScreen.UseDiscord(discord, motion, glass.Follow);
             shell.UseFriends(friendsScreen, signInScreen, chat);
             Input.Listen(signInScreen.Handle, signInScreen.Owns);
             Input.Listen(chat.Handle, chat.Owns);
             friendsScreen.ChatRequested += chat.Open;
-            popUps = new PopUps(app.Dispatcher, motion, () => shell.NagiInFront && playing.Count == 0 && !signInScreen.IsOpen, glass.Follow);
+            popUps = new PopUps(app.Dispatcher, motion,
+                () => shell.NagiInFront && playing.Count == 0 && !signInScreen.IsOpen && PopUps.ForegroundIsOurs(), glass.Follow);
             hints.StyleChanged += popUps.RefreshHint;
+            discord.CanShowFriends = () => shell.CanOpenDiscord && playing.Count == 0 && Settings.Current.DiscordMessagePopUps;
+            discord.ShowFriends = shell.ShowFriendsForMessage;
+            discord.MessageAlert += alert =>
+            {
+                if (Settings.Current.DiscordMessagePopUps && popUps.Show(alert)) discord.LoadAlertPortrait(alert.Face);
+            };
+            discord.SessionReset += popUps.DismissDiscord;
             new FriendActivity(steam, onGames, popUps, () => Settings.Current, app.Dispatcher) { OpenChat = chat.Open };
             Input.Listen(popUps.Handle, popUps.Owns);
             steam.Chat.Changed += () => topBar.ShowUnread(steam.SignedIn ? steam.Chat.UnreadFriends : 0);
@@ -873,6 +905,7 @@ namespace Nagi.Core
             metadataProgress?.Dispose();
             Application.Current?.Dispatcher.Invoke(new Action(() =>
             {
+                discord?.Configure(null, false);
                 launch?.Shutdown();
                 hoverMusic?.Dispose();
                 home?.ReleaseTrailerPreview();

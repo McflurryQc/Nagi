@@ -73,6 +73,7 @@ namespace Nagi.Core
         }
 
         public int Status { get; }
+        public ICommand Pick { get; internal set; }
         public string Label { get; }
         public bool IsCurrent { get; }
 
@@ -222,6 +223,10 @@ namespace Nagi.Core
 
     public sealed class FriendsModel : Observable
     {
+        public DiscordScreen Discord { get; internal set; }
+        private bool stackServiceTabs;
+        public bool StackServiceTabs { get => stackServiceTabs; internal set => Set(ref stackServiceTabs, value); }
+        public ICommand PickAccount { get; internal set; }
         private bool signedIn;
         private string message;
         private bool hasButton;
@@ -346,6 +351,8 @@ namespace Nagi.Core
         private readonly FriendsModel model = new FriendsModel();
         internal FriendsModel Model => model;
         private ContentControl host;
+        private MotionPublisher serviceMotion;
+        private SectionMotion serviceTransition;
         private FrameworkElement focusElement;
         private FriendsFocus focus = FriendsFocus.Tile;
         private FriendTile focusedTile;
@@ -361,6 +368,7 @@ namespace Nagi.Core
             this.steam = steam;
             this.names = names;
             this.steamLibrary = steamLibrary;
+            model.PickAccount = new ActionCommand(ToggleStatus);
             tileArt = new FriendTileArt(id => Task.Run<ImageSource>(() => ArtLoader.Decode(steamLibrary.Find(id)?.BackgroundPath, 720)), HeaderArt);
             live.FriendsVisibility = Visibility.Collapsed;
             steam.Connection.Changed += () => Refresh(false);
@@ -383,12 +391,58 @@ namespace Nagi.Core
 
         public bool IsShown { get; private set; }
 
-        public bool AtTop => !model.ProfileOpen && !model.StatusOpen && focus != FriendsFocus.Tile;
+        internal void UseDiscord(DiscordScreen screen, MotionPublisher motion = null, Action<TimeSpan> followGlass = null)
+        {
+            model.Discord = screen;
+            serviceMotion = motion;
+            serviceTransition = motion == null ? null : new SectionMotion(motion, followGlass);
+            screen.PropertyChanged += (sender, args) =>
+            {
+                if (args.PropertyName == nameof(DiscordScreen.Open)) SwitchService();
+                if (args.PropertyName == nameof(DiscordScreen.Enabled) && IsShown) PlaceServiceTabAfterLayout();
+            };
+            screen.Changed += () =>
+            {
+                if (screen.Open && model.StatusOpen) CloseStatus();
+                if (IsShown) FocusMoved?.Invoke();
+            };
+            screen.ScrollMessage = (item, down) =>
+            {
+                if (host == null || !IsShown) return false;
+                var box = VisualTree.Named<ListBox>(host, "NagiDiscordDetails");
+                if (!(box?.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem row)) return false;
+                var scroll = VisualTree.Descendants(box).OfType<ScrollViewer>().FirstOrDefault();
+                if (scroll == null || scroll.ViewportHeight <= 0 || row.ActualHeight <= scroll.ViewportHeight) return false;
+
+                // Scroll through a long post before moving focus to the next message.
+                var top = row.TranslatePoint(new Point(), scroll).Y;
+                var remaining = down ? top + row.ActualHeight - scroll.ViewportHeight : -top;
+                if (remaining <= 1) return false;
+                var step = Math.Min(remaining, scroll.ViewportHeight * 0.8);
+                scroll.ScrollToVerticalOffset(scroll.VerticalOffset + (down ? step : -step));
+                return true;
+            };
+            screen.Reveal += (pane, item) =>
+            {
+                if (host == null || !IsShown) return;
+                var name = pane == 0 ? (screen.CallActions.Contains(item) ? "NagiDiscordActions" : "NagiDiscordNavigation")
+                    : pane == 1 ? "NagiDiscordBrowser" : "NagiDiscordDetails";
+                host.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (!IsShown || !screen.Open || !item.Focused) return;
+                    var box = VisualTree.Named<ListBox>(host, name);
+                    if (box != null && box.Items.Contains(item)) box.ScrollIntoView(item);
+                }), DispatcherPriority.Loaded);
+            };
+        }
+
+        public bool AtTop => model.Discord?.Open == true ? model.Discord.AtTop : !model.ProfileOpen && !model.StatusOpen && focus != FriendsFocus.Tile;
 
         public HintPlace HintPlace
         {
             get
             {
+                if (model.Discord?.Open == true) return model.Discord.Hints;
                 if (model.ProfileOpen) return model.Profile.HintPlace;
                 if (model.StatusOpen) return HintPlace.FriendStatus;
                 switch (focus)
@@ -409,6 +463,10 @@ namespace Nagi.Core
                 return;
             }
 
+            // Keep the centered switch clear of both the title and a full-width account card.
+            void ArrangeTabs() => model.StackServiceTabs = host.ActualWidth < 1344;
+            host.SizeChanged += (s, e) => ArrangeTabs();
+            ArrangeTabs();
             host.Content = model;
         }
 
@@ -430,13 +488,40 @@ namespace Nagi.Core
             }
         }
 
+        private void SwitchService()
+        {
+            if (!IsShown || host == null || serviceTransition == null || !model.Discord.Enabled) return;
+            var body = VisualTree.Named<FrameworkElement>(host, "NagiFriendsServiceBody");
+            var parts = body == null ? Array.Empty<FrameworkElement>() : new[] { body };
+            serviceTransition.Switch(parts, model.Discord.Open ? 1 : -1, FollowServiceTab);
+        }
+
+        private void FollowServiceTab()
+        {
+            if (IsShown && serviceMotion != null && model.Discord.Enabled)
+                SlidingPill.In(host, SlidingPill.ServicePillName, serviceMotion)?.Follow();
+        }
+
+        private void PlaceServiceTabAfterLayout()
+        {
+            // On the first visit the path can load before its buttons have their tab bindings.
+            if (serviceMotion != null && model.Discord.Enabled)
+                host?.Dispatcher.BeginInvoke(new Action(FollowServiceTab), DispatcherPriority.Loaded);
+        }
+
         public void Show(bool shown)
         {
             if (IsShown == shown) return;
             IsShown = shown;
             awaitingRefresh = shown;
             live.FriendsVisibility = shown ? Visibility.Visible : Visibility.Hidden;
-            if (!shown) Close();
+            if (shown) PlaceServiceTabAfterLayout();
+            else
+            {
+                serviceTransition?.Stop();
+                model.Discord?.Close();
+                Close();
+            }
         }
 
         // Rebuilding every tile is what made Friends slow to slide in, so an unchanged list keeps its tiles and only their
@@ -488,6 +573,8 @@ namespace Nagi.Core
             if (!press && input.Kind != InputKind.Repeat) return true;
             if (model.ProfileOpen) HandleProfile(model.Profile, input.Action, press);
             else if (model.StatusOpen) HandleStatus(input.Action, press);
+            else if (model.Discord?.Open == true) model.Discord.Handle(input.Action, press);
+            else if (press && input.Action == NagiAction.NextTab) model.Discord?.Enter();
             else HandleSection(input.Action, press);
             return true;
         }
@@ -505,7 +592,7 @@ namespace Nagi.Core
                 case NagiAction.Confirm:
                     if (!press) break;
                     if (focus == FriendsFocus.Button && model.HasButton) SignInRequested?.Invoke();
-                    else if (focus == FriendsFocus.Me) OpenStatus();
+                    else if (focus == FriendsFocus.Me) ToggleStatus();
                     else if (focus == FriendsFocus.Tile && tileIndex < model.Tiles.Count) OpenProfile(model.Tiles[tileIndex]);
                     break;
                 case NagiAction.GameMenu:
@@ -549,14 +636,11 @@ namespace Nagi.Core
                     break;
                 case NagiAction.Confirm:
                     if (!press) break;
-                    SetStatus(model.Statuses[statusIndex].Status);
-                    model.StatusOpen = false;
-                    ShowFocus();
+                    model.Statuses[statusIndex].Pick.Execute(null);
                     break;
                 case NagiAction.Back:
                     if (!press) break;
-                    model.StatusOpen = false;
-                    ShowFocus();
+                    CloseStatus();
                     break;
             }
         }
@@ -596,10 +680,27 @@ namespace Nagi.Core
             }
         }
 
-        private void OpenStatus()
+        private void CloseStatus()
         {
+            model.StatusOpen = false;
+            ShowFocus();
+        }
+
+        private void ToggleStatus()
+        {
+            if (!IsShown || !model.SignedIn || model.ProfileOpen || model.Discord?.Open == true) return;
+            if (model.StatusOpen) { CloseStatus(); return; }
+            focus = FriendsFocus.Me;
             var chosen = steam.Connection.ChosenStatus;
-            model.Statuses = StatusOrder.Select((s, i) => new StatusChoice(s, StatusLabels[i], s == chosen)).ToList();
+            model.Statuses = StatusOrder.Select((s, i) => new StatusChoice(s, StatusLabels[i], s == chosen)
+            {
+                Pick = new ActionCommand(() =>
+                {
+                    if (!model.StatusOpen || !steam.SignedIn) return;
+                    SetStatus(s);
+                    CloseStatus();
+                })
+            }).ToList();
             statusIndex = Math.Max(0, Array.IndexOf(StatusOrder, chosen));
             model.StatusOpen = true;
             ShowFocus();
