@@ -70,7 +70,8 @@ namespace Nagi.Core
         public const string DownloadPrefix = "https://github.com/McflurryQc/Nagi/releases/download/";
         public const string PagePrefix = "https://github.com/McflurryQc/Nagi/releases/";
         public const string CoreId = "NagiCore_9b9f6bd5-3100-4149-837e-981c786bdd10";
-        public const int NotesLength = 1200;
+        // The update dialog scrolls, so this only guards against an unusually long release body.
+        public const int NotesLength = 6000;
         public static readonly TimeSpan Interval = TimeSpan.FromHours(24);
 
         public static Release Parse(string json)

@@ -128,6 +128,17 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void AFullReleaseBodyIsShownWhole()
+        {
+            var body = string.Join("\r\n", Enumerable.Repeat("- Text stays readable on the launch screen and in the profile switcher.", 50));
+
+            var notes = UpdateCheck.PlainNotes(body);
+
+            Assert.True(notes.Length > 3000);
+            Assert.EndsWith("profile switcher.", notes);
+        }
+
+        [Fact]
         public void TheCheckRunsOnceADayAndSurvivesARestart()
         {
             Directory.CreateDirectory(folder);
