@@ -718,6 +718,7 @@
     <Thickness x:Key="NagiLibraryListMargin">25,0,25,0</Thickness>
     <Thickness x:Key="NagiLibraryCoverMargin">10</Thickness>
     <AlignmentY x:Key="NagiLibraryCoverAlignment">Center</AlignmentY>
+    <sys:Double x:Key="NagiCoverPlaceholderOpacity">1</sys:Double>
     <Rect x:Key="NagiLibraryCoverRect">0,0,184,276</Rect>
     <sys:Double x:Key="NagiHomeTileWidth">184</sys:Double>
     <Rect x:Key="NagiHomeTileRect">0,0,184,276</Rect>

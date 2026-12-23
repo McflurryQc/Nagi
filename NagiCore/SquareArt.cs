@@ -71,6 +71,7 @@ namespace Nagi.Core
     {
         public const int AtOnce = 2;
         public const int MaxSide = 1024;
+        internal const int DecodeWidth = 560;
         private static readonly TimeSpan Pause = TimeSpan.FromMinutes(1);
         private static readonly Guid SteamPlugin = Guid.Parse("cb91dfc9-b977-43bf-8e70-55f46e410fab");
         private const string Grids = "?dimensions=1024x1024,512x512&types=static&nsfw=false&humor=false&epilepsy=false";
@@ -86,6 +87,8 @@ namespace Nagi.Core
         private readonly Dictionary<Guid, LinkedListNode<Game>> queued = new Dictionary<Guid, LinkedListNode<Game>>();
         private readonly HashSet<Guid> fetching = new HashSet<Guid>();
         private readonly HashSet<string> logged = new HashSet<string>();
+        // Home and Library share these on the UI thread. Keep portraits used as tiles out of the shelf's eviction cycle.
+        private readonly PictureCache<FallbackCover> fallbacks = new PictureCache<FallbackCover>(16);
         private Dictionary<Guid, SquareRecord> index;
         private bool on;
         private string key;
@@ -111,6 +114,29 @@ namespace Nagi.Core
         internal string ManualPath(Guid id) => Path.Combine(folder, "Picked", id + ".png");
 
         internal void ManualChanged(Guid id) => Arrived?.Invoke(id);
+
+        internal BitmapSource CachedFallback(string path, string key = null)
+        {
+            var cover = fallbacks.Get(path);
+            return cover != null && cover.Key == (key ?? ArtLoader.CoverKey(path, DecodeWidth)) ? cover.Picture : null;
+        }
+
+        internal void RememberFallback(string path, string key, BitmapSource picture)
+        {
+            if (key != null && picture != null) fallbacks.Add(path, new FallbackCover(key, picture));
+        }
+
+        private sealed class FallbackCover
+        {
+            public FallbackCover(string key, BitmapSource picture)
+            {
+                Key = key;
+                Picture = picture;
+            }
+
+            public string Key { get; }
+            public BitmapSource Picture { get; }
+        }
 
         public string FileFor(Guid id)
         {

@@ -1,6 +1,12 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Nagi.Core;
 using Xunit;
 
@@ -35,6 +41,83 @@ namespace Nagi.Core.Tests
             var settings = new NagiSettings { SquareTiles = home, LibrarySquareTiles = library };
 
             Assert.Equal(enabled, settings.UsesSquareArt);
+        }
+
+        [Fact]
+        public void LibraryShowsCachedSquaresBeforeTheFirstDrawEvenWhenEarlierTilesNeedDecoding()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var ids = Enumerable.Range(0, 6).Select(_ => Guid.NewGuid()).ToArray();
+                var bitmap = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[] { 0, 0, 0, 255 }, 4);
+                bitmap.Freeze();
+                Directory.CreateDirectory(folder);
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(bitmap));
+                using (var file = File.Create(Path.Combine(folder, ids[0] + ".png"))) encoder.Save(file);
+
+                var face = new FrameworkElementFactory(typeof(Border), "NagiLibrarySquareArt");
+                face.SetValue(FrameworkElement.HeightProperty, 20.0);
+                var template = new ControlTemplate(typeof(ListBoxItem)) { VisualTree = face };
+                var style = new Style(typeof(ListBoxItem));
+                style.Setters.Add(new Setter(Control.TemplateProperty, template));
+                var list = new ListBox { ItemsSource = ids, ItemContainerStyle = style };
+                var window = new Window
+                {
+                    Content = list, Width = 240, Height = 300, ShowActivated = false, ShowInTaskbar = false,
+                    WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
+                };
+                try
+                {
+                    window.Show();
+                    ListBoxItem Item(int index) => (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(index);
+                    Border Layer(int index) => (Border)template.FindName("NagiLibrarySquareArt", Item(index));
+                    var library = new LibraryScreen(null, null, null, null, new SquareArt(folder, null, null));
+                    const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                    FieldInfo Field(string name) => typeof(LibraryScreen).GetField(name, flags);
+                    Field("list").SetValue(library, list);
+                    Field("shapedPanel").SetValue(library, VisualTreeHelper.GetParent(Item(0)));
+                    Field("squareTilesOn").SetValue(library, true);
+                    var cache = (PictureCache<BitmapSource>)Field("squarePictures").GetValue(library);
+                    cache.Add(ids[5].ToString(), bitmap);
+
+                    typeof(LibraryScreen).GetMethod("QueueSquareTiles", flags).Invoke(library, null);
+                    list.InvalidateArrange();
+                    list.UpdateLayout();
+                    Assert.Same(bitmap, Assert.IsType<ImageBrush>(Layer(5).Background).ImageSource);
+
+                    var deadline = DateTime.UtcNow.AddSeconds(3);
+                    while (Layer(0).Background == null && DateTime.UtcNow < deadline) await Task.Delay(10);
+                    Assert.IsType<ImageBrush>(Layer(0).Background);
+                    Assert.Null(Layer(1).Background);
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        [Fact]
+        public void FallbackUsesTheSamePortraitUntilTheFileChangesOrDisappears()
+        {
+            Directory.CreateDirectory(folder);
+            var squares = new SquareArt(folder, null, null);
+            var path = Path.Combine(folder, "portrait.png");
+            var bitmap = BitmapSource.Create(1, 2, 96, 96, PixelFormats.Bgra32, null, new byte[8], 4);
+            bitmap.Freeze();
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            using (var file = File.Create(path)) encoder.Save(file);
+
+            var key = ArtLoader.CoverKey(path, SquareArt.DecodeWidth);
+            squares.RememberFallback(path, key, bitmap);
+            Assert.Same(bitmap, squares.CachedFallback(path, key));
+            Assert.Same(bitmap, squares.CachedFallback(path));
+            Assert.Null(squares.CachedFallback(null));
+
+            File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddMinutes(-1));
+            Assert.Null(squares.CachedFallback(path));
+            squares.RememberFallback(path, ArtLoader.CoverKey(path, SquareArt.DecodeWidth), bitmap);
+            File.Delete(path);
+            Assert.Null(squares.CachedFallback(path));
         }
 
         [Fact]

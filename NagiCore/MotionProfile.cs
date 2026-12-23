@@ -37,8 +37,7 @@ namespace Nagi.Core
             EditImagesStep = Of(slide ? 125 * factor : 85);
             EditImagesStepExit = Of(slide ? 55 * factor : 45);
             Chip = Of(slide ? 220 * factor : 140);
-            ResultsExit = Of(slide ? 85 * factor : 60);
-            Results = Of(slide ? 170 * factor : 115);
+            Results = Of(slide ? 150 * factor : 100);
             TextDelay = TimeSpan.FromMilliseconds(Math.Round(BaseTextDelayMs * factor));
             Stagger = TimeSpan.FromMilliseconds(Math.Round(BaseStaggerMs * factor));
             Drift = slide ? TextDrift : 0;
@@ -93,8 +92,6 @@ namespace Nagi.Core
         internal Duration Chip { get; }
 
         internal Duration Results { get; }
-
-        internal Duration ResultsExit { get; }
 
         // How long a newly selected game's text waits after its art starts.
         public TimeSpan TextDelay { get; }
