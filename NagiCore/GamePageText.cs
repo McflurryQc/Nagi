@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Playnite.SDK.Models;
 
 namespace Nagi.Core
@@ -49,6 +50,72 @@ namespace Nagi.Core
 
         public string Label { get; }
         public string Value { get; }
+    }
+
+    public enum AgeBand { All, Teen, Mature, Unknown }
+
+    // A rating name saved by Playnite ("PEGI 16", "ESRB Mature 17+") read into what About's badge draws.
+    public sealed class AgeRatingBadge
+    {
+        private static readonly Regex Named = new Regex(@"^(PEGI|ESRB|USK|CERO|ACB|GRAC|CLASS[ _-]?IND)[ _-]+(.+)$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        // Each system's levels as "<level> <minimum age> <keys...>"; a key is the level in lower case without spaces,
+        // dashes or underscores.
+        private static readonly Dictionary<string, Dictionary<string, AgeRatingBadge>> Levels = new Dictionary<string, Dictionary<string, AgeRatingBadge>>
+        {
+            ["PEGI"] = Table("PEGI", "3 3 3", "7 7 7", "12 12 12", "16 16 16", "18 18 18"),
+            ["ESRB"] = Table("ESRB", "EC 3 ec earlychildhood", "E 6 e everyone", "E10+ 10 e10 e10+ everyone10 everyone10+", "T 13 t teen",
+                "M 17 m m17+ mature mature17+", "AO 18 ao adultsonly adultsonly18+"),
+            ["USK"] = Table("USK", "0 0 0", "6 6 6", "12 12 12", "16 16 16", "18 18 18"),
+            ["CERO"] = Table("CERO", "A 0 a", "B 12 b", "C 15 c", "D 17 d", "Z 18 z"),
+            ["ACB"] = Table("ACB", "G 0 g", "PG 7 pg", "M 15 m", "MA15+ 15 ma15 ma15+", "R18+ 18 r18 r18+", "X18+ 18 x18 x18+"),
+            ["GRAC"] = Table("GRAC", "ALL 0 all", "12 12 12 twelve", "15 15 15 fifteen", "18 18 18 eighteen"),
+            ["CLASSIND"] = Table("CLASSIND", "L 0 l", "10 10 10 ten", "12 12 12 twelve", "14 14 14 fourteen", "16 16 16 sixteen",
+                "18 18 18 eighteen")
+        };
+
+        private AgeRatingBadge(string system, string level, AgeBand band)
+        {
+            System = system;
+            Level = level;
+            Band = band;
+        }
+
+        // Null when the rating could not be read.
+        public string System { get; }
+        public string Level { get; }
+        public AgeBand Band { get; }
+
+        public static AgeRatingBadge From(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            var trimmed = name.Trim();
+            var match = Named.Match(trimmed);
+            if (match.Success)
+            {
+                var system = Compact(match.Groups[1].Value).ToUpperInvariant();
+                if (Levels[system].TryGetValue(Compact(match.Groups[2].Value), out var known)) return known;
+            }
+
+            return new AgeRatingBadge(null, trimmed, AgeBand.Unknown);
+        }
+
+        private static AgeBand BandFor(int age) => age <= 7 ? AgeBand.All : age <= 16 ? AgeBand.Teen : AgeBand.Mature;
+
+        private static string Compact(string text) => Regex.Replace(text, @"[\s_-]", "").ToLowerInvariant();
+
+        private static Dictionary<string, AgeRatingBadge> Table(string system, params string[] levels)
+        {
+            var table = new Dictionary<string, AgeRatingBadge>();
+            foreach (var parts in levels.Select(level => level.Split(' ')))
+            {
+                var badge = new AgeRatingBadge(system, parts[0], BandFor(int.Parse(parts[1], CultureInfo.InvariantCulture)));
+                foreach (var key in parts.Skip(2)) table[key] = badge;
+            }
+
+            return table;
+        }
     }
 
     // The game's names and dates as plain values, so the facts can be worked out without Playnite's database.

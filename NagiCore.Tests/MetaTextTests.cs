@@ -41,9 +41,9 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(false, "Never played · Added today · Age rating: PEGI 16", "Never played · Added today · 28 h main story · Age rating: PEGI 16")]
-        [InlineData(true, "Age rating: PEGI 16", "Age rating: PEGI 16")]
-        public void AnAgeRatingUsesTheFirstUsableSavedNameAndFollowsTheOtherFacts(bool noHistory, string page, string history)
+        [InlineData(false, "Never played · Added today · 28 h main story · Age rating: PEGI 16")]
+        [InlineData(true, "Age rating: PEGI 16")]
+        public void AnAgeRatingUsesTheFirstUsableSavedNameAndFollowsTheOtherFacts(bool noHistory, string history)
         {
             var names = new[] { null, "  ", " PEGI 16 ", "ESRB T" };
             var ids = Array.ConvertAll(names, _ => Guid.NewGuid());
@@ -58,12 +58,13 @@ namespace Nagi.Core.Tests
 
             info.ApplyAgeRating(true, id => names[Array.IndexOf(ids, id)]);
 
-            Assert.Equal(page, info.MetaWithAgeRating);
             Assert.Equal(history, info.HistoryWithAgeRating);
+            Assert.Equal("PEGI", info.AgeRating.System);
+            Assert.Equal("16", info.AgeRating.Level);
 
             info.ApplyAgeRating(false, _ => throw new InvalidOperationException("Age ratings are off."));
-            Assert.Equal(info.Meta, info.MetaWithAgeRating);
             Assert.Equal(info.History, info.HistoryWithAgeRating);
+            Assert.Null(info.AgeRating);
         }
 
         [Fact]
@@ -75,10 +76,42 @@ namespace Nagi.Core.Tests
 
             info.ApplyAgeRating(true, _ => " ");
             Assert.Equal("Never played", info.HistoryWithAgeRating);
+            Assert.Null(info.AgeRating);
 
             game.AgeRatingIds = null;
             info.ApplyAgeRating(true, _ => throw new InvalidOperationException("No ratings are saved."));
-            Assert.Equal("Never played", info.MetaWithAgeRating);
+            Assert.Equal("Never played", info.HistoryWithAgeRating);
+            Assert.Null(info.AgeRating);
+        }
+
+        [Theory]
+        [InlineData("PEGI 16", "PEGI", "16", AgeBand.Teen)]
+        [InlineData("pegi_3", "PEGI", "3", AgeBand.All)]
+        [InlineData("PEGI 18", "PEGI", "18", AgeBand.Mature)]
+        [InlineData("ESRB M", "ESRB", "M", AgeBand.Mature)]
+        [InlineData("ESRB Mature 17+", "ESRB", "M", AgeBand.Mature)]
+        [InlineData("ESRB Everyone 10+", "ESRB", "E10+", AgeBand.Teen)]
+        [InlineData("ESRB Everyone", "ESRB", "E", AgeBand.All)]
+        [InlineData("USK 18", "USK", "18", AgeBand.Mature)]
+        [InlineData("CERO Z", "CERO", "Z", AgeBand.Mature)]
+        [InlineData("CLASS_IND_Twelve", "CLASSIND", "12", AgeBand.Teen)]
+        [InlineData(" Rating Pending ", null, "Rating Pending", AgeBand.Unknown)]
+        [InlineData("ESRB RP", null, "ESRB RP", AgeBand.Unknown)]
+        [InlineData("XYZ 9", null, "XYZ 9", AgeBand.Unknown)]
+        public void ARatingNameReadsIntoSystemLevelAndBand(string name, string system, string level, AgeBand band)
+        {
+            var badge = AgeRatingBadge.From(name);
+            Assert.Equal(system, badge.System);
+            Assert.Equal(level, badge.Level);
+            Assert.Equal(band, badge.Band);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("  ")]
+        public void ABlankRatingNameHasNoBadge(string name)
+        {
+            Assert.Null(AgeRatingBadge.From(name));
         }
 
         [Theory]
