@@ -42,7 +42,7 @@ namespace Nagi.Core
                 const string required = "DataSource DesktopAccount WebAccount UsingDesktop LoggedIn AccountMismatch WebBlocked " +
                     "Busy Pending LastCommand LastResult Friends Dms Servers Channels Messages OpenGuildId OpenConversation " +
                     "ComposeText ComposeMode ComposeLimit HasComposeAttachments RecordingVoice CanType CanSend " +
-                    "InVoice InVoiceElsewhere Muted Deafened Voice VoiceUsers HasIncomingCall CallsHere";
+                    "InVoice InVoiceElsewhere Muted Deafened Voice VoiceUsers HasIncomingCall Ringing CallsHere";
                 if (run != null && required.Split(' ').All(key => properties[key] != null) && !properties["ComposeText"].IsReadOnly)
                     Availability = DiscordAvailability.Ready;
             }

@@ -232,8 +232,8 @@
     <sys:String x:Key="NagiCoreTextFriends">Amis</sys:String>
     <sys:String x:Key="NagiCoreTextFriendSendsAMessage">Un ami envoie un message</sys:String>
     <sys:String x:Key="NagiCoreTextFriendSendsAMessageDescription">Affichez un aperçu du message d’un ami Steam et répondez-y.</sys:String>
-    <sys:String x:Key="NagiCoreTextDiscordMessagePopUps">Messages privés Discord</sys:String>
-    <sys:String x:Key="NagiCoreTextDiscordMessagePopUpsDescription">Affichez un aperçu des messages privés Discord. Les badges de messages non lus restent visibles si vous désactivez cette option.</sys:String>
+    <sys:String x:Key="NagiCoreTextDiscordMessagePopUps">Messages et appels Discord</sys:String>
+    <sys:String x:Key="NagiCoreTextDiscordMessagePopUpsDescription">Affichez un aperçu des messages privés et des appels entrants Discord. Les badges de messages non lus restent visibles si vous désactivez cette option.</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordMessagePopUpsNeeds">Activez Afficher Discord dans Comptes pour modifier ce paramètre.</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsSince0">Amis depuis le {0}</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsStatusesAreHiddenWhileYouAre0">Les statuts de vos amis sont masqués tant que vous êtes {0}</sys:String>
@@ -1095,6 +1095,9 @@
     <sys:String x:Key="NagiCoreTextDiscordTransfer">Transférer l’appel vers cet appareil?</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordHere">Rejoindre ici</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordIncoming">Appel entrant</sys:String>
+    <sys:String x:Key="NagiCoreTextDiscordIncomingVideo">Appel vidéo entrant</sys:String>
+    <sys:String x:Key="NagiCoreTextDiscordJoinCall">Rejoindre l’appel</sys:String>
+    <sys:String x:Key="NagiCoreTextDiscordViewCall">Voir l’appel</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordSpeaking">Parle</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordUnknown">Inconnu</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordDraft">Vérifiez votre message</sys:String>

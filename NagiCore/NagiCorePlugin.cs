@@ -497,6 +497,7 @@ namespace Nagi.Core
                 if (Settings.Current.DiscordMessagePopUps && popUps.Show(alert)) discord.LoadAlertPortrait(alert.Face);
             };
             discord.SessionReset += popUps.DismissDiscord;
+            discord.CallEnded += () => popUps.Dismiss(DiscordScreen.CallAlertKey);
             new FriendActivity(steam, onGames, popUps, () => Settings.Current, app.Dispatcher) { OpenChat = chat.Open };
             Input.Listen(popUps.Handle, popUps.Owns);
             steam.Chat.Changed += () => topBar.ShowUnread(steam.SignedIn ? steam.Chat.UnreadFriends : 0);

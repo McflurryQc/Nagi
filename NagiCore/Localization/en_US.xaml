@@ -232,8 +232,8 @@
     <sys:String x:Key="NagiCoreTextFriends">Friends</sys:String>
     <sys:String x:Key="NagiCoreTextFriendSendsAMessage">Friend sends a message</sys:String>
     <sys:String x:Key="NagiCoreTextFriendSendsAMessageDescription">Preview a Steam friend’s message in a pop-up with an option to reply.</sys:String>
-    <sys:String x:Key="NagiCoreTextDiscordMessagePopUps">Discord direct messages</sys:String>
-    <sys:String x:Key="NagiCoreTextDiscordMessagePopUpsDescription">Show pop-ups for Discord direct messages. Unread badges stay visible when this is off.</sys:String>
+    <sys:String x:Key="NagiCoreTextDiscordMessagePopUps">Discord messages and calls</sys:String>
+    <sys:String x:Key="NagiCoreTextDiscordMessagePopUpsDescription">Show pop-ups for Discord direct messages and incoming calls. Unread badges stay visible when this is off.</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordMessagePopUpsNeeds">Turn on Show Discord under Accounts to change this setting.</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsSince0">Friends since {0}</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsStatusesAreHiddenWhileYouAre0">Friends’ statuses are hidden while you are {0}</sys:String>
@@ -1095,6 +1095,9 @@
     <sys:String x:Key="NagiCoreTextDiscordTransfer">Move the call to this device?</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordHere">Join here</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordIncoming">Incoming call</sys:String>
+    <sys:String x:Key="NagiCoreTextDiscordIncomingVideo">Incoming video call</sys:String>
+    <sys:String x:Key="NagiCoreTextDiscordJoinCall">Join call</sys:String>
+    <sys:String x:Key="NagiCoreTextDiscordViewCall">View call</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordSpeaking">Speaking</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordUnknown">Unknown</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordDraft">Review your message</sys:String>

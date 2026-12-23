@@ -68,8 +68,16 @@ namespace Nagi.Core
                 Notify(nameof(VoiceCard));
                 Notify(nameof(HasVoiceCard));
             }
+            if (callAnnounced && !Ringing)
+            {
+                callAnnounced = false;
+                CallEnded?.Invoke();
+            }
             VoiceChanged?.Invoke();
         }
+
+        // DiscordBridge keeps HasIncomingCall on for a call that is still open but no longer rings.
+        private bool Ringing => bridge.Flag("Ringing");
 
         internal string MuteKey => bridge.Flag("Muted") ? "NagiCoreTextDiscordUnmute" : "NagiCoreTextDiscordMute";
         internal string DeafenKey => bridge.Flag("Deafened") ? "NagiCoreTextDiscordUndeafen" : "NagiCoreTextDiscordDeafen";
@@ -81,9 +89,10 @@ namespace Nagi.Core
             {
                 var who = bridge.Text("IncomingCallName");
                 var call = bridge.Text("IncomingCallId");
-                if (who == "") who = Words.Say("NagiCoreTextDiscordIncoming");
-                yield return Item("answer", Words.Say("NagiCoreTextDiscordAnswer"), () => VoiceAction("voice.answer", call), who);
-                yield return Item("decline", Words.Say("NagiCoreTextDiscordDecline"), () => VoiceAction("voice.dismiss", call));
+                if (who == "") who = Words.Say(Ringing ? "NagiCoreTextDiscordIncoming" : "NagiCoreTextDiscordVoice");
+                yield return Item("answer", Words.Say(Ringing ? "NagiCoreTextDiscordAnswer" : "NagiCoreTextDiscordJoinCall"),
+                    () => VoiceAction("voice.answer", call), who);
+                if (Ringing) yield return Item("decline", Words.Say("NagiCoreTextDiscordDecline"), () => VoiceAction("voice.dismiss", call));
             }
             if (LocalVoice)
             {
@@ -159,6 +168,7 @@ namespace Nagi.Core
             if (!Enabled || profile != id || account != bridge.Session || active != LocalVoice ||
                 active && VoiceRoom != oldRoom || elsewhere != bridge.Flag("InVoiceElsewhere")) return;
             if (incoming != null && (!bridge.Flag("HasIncomingCall") || incoming != bridge.Text("IncomingCallId"))) return;
+            if (command == "voice.dismiss" && !Ringing) return;
             if (command == "voice.call" && (!bridge.Flag("CallsHere") || target == null || target != bridge.Text("OpenConversation"))) return;
             if (command.StartsWith("voice.join:") && (command != room || server != bridge.Text("OpenGuildId") ||
                 bridge.Rows("Channels").Count(r => Flag(r, "IsVoice") && Text(r, "OpenCommand") == room) != 1)) return;

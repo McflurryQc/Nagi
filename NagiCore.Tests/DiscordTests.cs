@@ -67,6 +67,8 @@ namespace Nagi.Core.Tests
             public Func<string, string, string, string> Keyboard;
             public ObservableCollection<object> VoiceUsers { get; } = new ObservableCollection<object>();
             public bool HasIncomingCall { get; set; }
+            public bool Ringing { get; set; }
+            public string IncomingCallName { get; set; } = "";
             public bool CallsHere => OpenConversation.StartsWith("@me/");
             public string IncomingCallId => "incoming";
             public readonly List<string> Commands = new List<string>();
@@ -1812,7 +1814,7 @@ namespace Nagi.Core.Tests
                 screen.Details[1].Pick.Execute(null);
                 fake.Messages = new object[] { new { Id = "1", Text = "Earlier" }, fake.Messages[0], new { Id = "3", Text = "Later" } };
                 fake.HistoryDone = true;
-                fake.HasIncomingCall = true;
+                fake.HasIncomingCall = fake.Ringing = true;
                 fake.Signal("HistoryDone");
                 fake.Signal("HasIncomingCall");
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -1822,6 +1824,157 @@ namespace Nagi.Core.Tests
                 Assert.Equal("voice.dismiss", fake.Commands.Last());
                 screen.Destinations.Single(i => i.Id == "answer").Pick.Execute(null);
                 Assert.Equal("voice.answer", fake.Commands.Last());
+            });
+        }
+
+        [Fact]
+        public void DeclineIsOnlyOfferedWhileTheCallRings()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var fake = new FakeBridge { HasIncomingCall = true, Ringing = true, IncomingCallName = "Sam" };
+                var screen = Start(fake);
+                var answer = screen.Destinations.Single(i => i.Id == "answer");
+                Assert.Equal(Words.Say("NagiCoreTextDiscordAnswer"), answer.Label);
+                Assert.Equal("Sam", answer.Detail);
+                screen.Destinations.Single(i => i.Id == "decline").Pick.Execute(null);
+                Assert.Equal("voice.dismiss", fake.Commands.Last());
+                Assert.Equal("decline", screen.Destinations.Single(i => i.Focused).Id);
+
+                fake.Commands.Clear();
+                fake.Ringing = false;
+                screen.VoiceAction("voice.dismiss", "incoming");
+                Assert.Empty(fake.Commands);
+                fake.Signal("Ringing");
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.DoesNotContain(screen.Destinations, i => i.Id == "decline");
+                Assert.Equal("Friends", screen.Destinations.Single(i => i.Focused).Id);
+                var join = screen.Destinations.Single(i => i.Id == "answer");
+                Assert.Equal(Words.Say("NagiCoreTextDiscordJoinCall"), join.Label);
+                join.Pick.Execute(null);
+                Assert.Equal(new[] { "voice.answer" }, fake.Commands);
+            });
+        }
+
+        [Theory]
+        [InlineData("call", "NagiCoreTextDiscordIncoming")]
+        [InlineData("videocall", "NagiCoreTextDiscordIncomingVideo")]
+        public void CallAlertOpensDiscordOnAnswerWithoutJoining(string kind, string line)
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var fake = new FakeBridge { HasIncomingCall = true, Ringing = true };
+                fake.Dms = new object[] { new { Id = "123", Name = "Sam", Status = "online", AvatarUrl = "https://cdn.discordapp.com/avatars/22/dm.png" } };
+                var screen = Start(fake);
+                screen.Close();
+                fake.Commands.Clear();
+                var visits = 0;
+                screen.CanShowFriends = () => true;
+                screen.ShowFriends = () => visits++;
+                PopUp card = null;
+                screen.MessageAlert += alert => card = alert;
+                fake.LastNotification = new { Kind = kind, Key = "@me/123", Who = "Sam" };
+                fake.NotificationSeq++;
+                fake.Signal("NotificationSeq");
+                Assert.True(card.IsDiscord);
+                Assert.Equal("Sam", card.Title);
+                Assert.Equal(Words.Say(line), card.Line);
+                Assert.Equal(PadButton.L3, card.Button);
+                Assert.Equal("https://cdn.discordapp.com/avatars/22/dm.png?size=256", card.Face.AvatarUrl);
+                Assert.Equal(FriendRing.Online, card.Face.Ring);
+
+                card.Act();
+                Assert.Equal(1, visits);
+                Assert.True(screen.Open);
+                Assert.Equal("answer", screen.Destinations.Single(i => i.Focused).Id);
+                Assert.True(string.IsNullOrEmpty(screen.Notice));
+                Assert.Empty(fake.Commands);
+                Press(screen, PadButton.A);
+                Assert.Equal(new[] { "voice.answer" }, fake.Commands);
+
+                screen.Close();
+                fake.Ringing = false;
+                card.Act();
+                Assert.False(screen.Open);
+                fake.Ringing = true;
+                screen.Configure("second", true);
+                card.Act();
+                Assert.Equal(1, visits);
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public void CallAlertKeepsADraftAndHandlesAnUnknownCaller()
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var fake = WithFriend();
+                fake.HasIncomingCall = fake.Ringing = true;
+                var screen = Start(fake);
+                var visits = 0;
+                screen.CanShowFriends = () => true;
+                screen.ShowFriends = () => visits++;
+                PopUp card = null;
+                screen.MessageAlert += alert => card = alert;
+                fake.LastNotification = new { Kind = "call" };
+                fake.NotificationSeq++;
+                fake.Signal("NotificationSeq");
+                Assert.Equal(Words.Say("NagiCoreTextDiscordSettingLabel"), card.Title);
+                Assert.Null(card.Face.AvatarUrl);
+                Press(screen, PadButton.A);
+                fake.Keyboard = (p, c, text) => "unsent";
+                Press(screen, PadButton.X);
+                card.Act();
+                Assert.Equal("unsent", screen.Draft);
+                Assert.Equal(0, visits);
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public void CallAlertLeavesWhenTheRingingStops()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var fake = new FakeBridge { HasIncomingCall = true, Ringing = true };
+                var screen = Start(fake);
+                screen.Close();
+                var host = new Button { Name = PopUps.HostName, Focusable = false };
+                var window = new Window
+                {
+                    Content = host, ShowActivated = false, ShowInTaskbar = false, Width = 320, Height = 140,
+                    WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
+                };
+                try
+                {
+                    window.Show();
+                    var popUps = new PopUps(window.Dispatcher, new MotionPublisher(new ResourceDictionary()), () => true);
+                    popUps.Attach(window);
+                    screen.MessageAlert += card => popUps.Show(card);
+                    screen.CallEnded += () => popUps.Dismiss(DiscordScreen.CallAlertKey);
+                    fake.LastNotification = new { Kind = "call", Key = "@me/123", Who = "Sam" };
+                    fake.NotificationSeq++;
+                    fake.Signal("NotificationSeq");
+                    Assert.Equal("Sam", Assert.IsType<PopUp>(host.Content).Title);
+                    popUps.Show(new PopUp("steam", null, "Steam", "Hello"));
+
+                    fake.HasIncomingCall = fake.Ringing = false;
+                    fake.Signal("Ringing");
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    Assert.Equal("Steam", Assert.IsType<PopUp>(host.Content).Title);
+
+                    fake.Ringing = true;
+                    fake.NotificationSeq++;
+                    fake.Signal("NotificationSeq");
+                    fake.Ringing = false;
+                    fake.Signal("Ringing");
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    popUps.Dismiss("steam");
+                    Assert.Null(host.Content);
+                    popUps.Clear();
+                }
+                finally { window.Close(); }
             });
         }
 

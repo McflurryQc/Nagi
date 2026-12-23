@@ -64,7 +64,7 @@ namespace Nagi.Core
         private static readonly HashSet<string> SessionFields = new HashSet<string>
         {
             "MyStatus", "MyAvatar", "CanSetStatus", "DataSource", "DesktopAccount", "WebAccount", "AccountMismatch", "WebBlocked", "UsingDesktop", "LoggedIn",
-            "InVoice", "Voice", "ConnectedChannel", "VoiceUsers", "Muted", "Deafened", "InVoiceElsewhere", "HasIncomingCall", "IncomingCallId"
+            "InVoice", "Voice", "ConnectedChannel", "VoiceUsers", "Muted", "Deafened", "InVoiceElsewhere", "HasIncomingCall", "Ringing", "IncomingCallId", "IncomingCallName"
         };
         private static readonly HashSet<string> ConversationFields = new HashSet<string>
         {
@@ -753,6 +753,8 @@ namespace Nagi.Core
                 var first = rows.FirstOrDefault(r => !r.IsPaging && !r.IsGroup && !r.IsHeading && (r.Select != null || RefreshingList));
                 positions[column] = first == null ? 0 : rows.IndexOf(first);
             }
+            // The next row can be Join call, which a late press meant for Decline must not reach.
+            if (column == 0 && previous?.Id == "decline" && rows.All(r => r.Id != "decline")) positions[0] = 0;
             positions[column] = Math.Min(positions[column], Math.Max(0, index - 1));
             if (rows.ElementAtOrDefault(positions[column])?.IsHeading == true)
             {
