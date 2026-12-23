@@ -541,6 +541,28 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SessionSummaryEndsGameDetailsAndIsSavedPerProfile()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"Corners\":12}");
+            var store = NewStore();
+            var games = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Games");
+            var section = games.Sections.First();
+            var row = section.Rows.Last();
+
+            Assert.Equal("NagiCoreTextDetails", section.LabelKey);
+            Assert.Equal("Session summary", row.Label);
+            Assert.True(store.Current.SessionSummary);
+            Assert.Equal(true, row.DefaultValue);
+            row.Refresh(store.Current);
+            ((ISettingsSource)store).Update(row, row.Activated());
+
+            Assert.False(NewStore().Current.SessionSummary);
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.True(store.Current.SessionSummary);
+        }
+
+        [Fact]
         public void ASavedFileFromBeforeTheTimelineReadsItAsOn()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath));

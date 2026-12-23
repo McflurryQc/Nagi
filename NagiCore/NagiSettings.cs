@@ -75,6 +75,7 @@ namespace Nagi.Core
         public bool TrailerPreviewSound { get; set; }
         public bool TrailerPreviewFade { get; set; } = true;
         public TrophyListOrder AchievementsOrder { get; set; } = TrophyListOrder.Default;
+        public bool SessionSummary { get; set; } = true;
         public bool PauseOnGuide { get; set; } = true;
         public bool UseSteamProfile { get; set; }
         public bool ShowSteamStatusRing { get; set; }

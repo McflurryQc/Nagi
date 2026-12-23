@@ -21,13 +21,11 @@
     <sys:String x:Key="NagiSayNextValue">Valeur suivante</sys:String>
     <sys:String x:Key="NagiSayPreviousValue">Valeur précédente</sys:String>
     <sys:String x:Key="NagiSayNewMessageBelow">Nouveau message plus bas</sys:String>
-    <sys:String x:Key="NagiSayNewTrophies">Nouveaux succès</sys:String>
     <sys:String x:Key="NagiSayNextTrack">Piste suivante</sys:String>
     <sys:String x:Key="NagiSayNoDescription">Aucune description</sys:String>
     <sys:String x:Key="NagiSayOnline">En ligne</sys:String>
     <sys:String x:Key="NagiSayPause">Pause</sys:String>
     <sys:String x:Key="NagiSayPlay">Jouer</sys:String>
-    <sys:String x:Key="NagiSayPlayAgain">Rejouer</sys:String>
     <sys:String x:Key="NagiSayPlayingNow">en jeu</sys:String>
     <sys:String x:Key="NagiSayPreviousTrack">Piste précédente</sys:String>
     <sys:String x:Key="NagiSayProfileFailed">Le profil n’a pas pu être chargé.</sys:String>
@@ -41,11 +39,9 @@
     <sys:String x:Key="NagiSaySortBy">TRIER PAR</sys:String>
     <sys:String x:Key="NagiSaySteam">Steam</sys:String>
     <sys:String x:Key="NagiSayThemePreviewNote">Déplacez-vous pour prévisualiser un thème, choisissez-en un, puis personnalisez-le.</sys:String>
-    <sys:String x:Key="NagiSayTotal">Total</sys:String>
     <sys:String x:Key="NagiSayTrailer">Bande-annonce</sys:String>
     <sys:String x:Key="NagiSayTrophies">SUCCÈS</sys:String>
     <sys:String x:Key="NagiSayWhoIsPlaying">Qui joue?</sys:String>
-    <sys:String x:Key="NagiSayYouPlayed">VOUS AVEZ JOUÉ</sys:String>
     <sys:String x:Key="NagiSayCoreSetupTitle">Configurer Nagi Core</sys:String>
     <sys:String x:Key="NagiSayCoreSetupDescription">Nagi Core est l’extension Playnite qui gère l’accueil, les profils et les réglages de Nagi.</sys:String>
     <sys:String x:Key="NagiSayCoreSetupInstallTitle">Installer Nagi Core</sys:String>

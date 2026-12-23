@@ -272,8 +272,7 @@ namespace Nagi.Core
         }
 
         private static FrameworkElement OverlayHost(Border border) =>
-            Ancestors(border).FirstOrDefault(parent => parent.Name == QuickMenu.HostName || parent.Name == PopUps.HostName ||
-                parent.Name == SessionCard.HostName);
+            Ancestors(border).FirstOrDefault(parent => parent.Name == QuickMenu.HostName || parent.Name == PopUps.HostName);
 
         private static bool IsFadeImage(object element) => element.GetType().FullName == "Playnite.Controls.FadeImage";
 

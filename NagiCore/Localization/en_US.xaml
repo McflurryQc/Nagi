@@ -88,9 +88,6 @@
     <sys:String x:Key="NagiCoreTextBack">Back</sys:String>
     <sys:String x:Key="NagiCoreTextBackground">Background</sys:String>
     <sys:String x:Key="NagiCoreTextBackgroundMusicVolume">Background music volume</sys:String>
-    <sys:String x:Key="NagiCoreTextBackToHome">Back to Home</sys:String>
-    <sys:String x:Key="NagiCoreTextBackToLibrary">Back to Library</sys:String>
-    <sys:String x:Key="NagiCoreTextBackToTheGamePage">Back to the game page</sys:String>
     <sys:String x:Key="NagiCoreTextBackupFrequency">Backup frequency</sys:String>
     <sys:String x:Key="NagiCoreTextBelgium">Belgium</sys:String>
     <sys:String x:Key="NagiCoreTextBestReviewedOnSale">Best reviewed on sale</sys:String>
@@ -444,7 +441,6 @@
     <sys:String x:Key="NagiCoreTextNoImageChanges">No image changes</sys:String>
     <sys:String x:Key="NagiCoreTextNoImagesOnThisPage">No images on this page.</sys:String>
     <sys:String x:Key="NagiCoreTextNoKey">No key</sys:String>
-    <sys:String x:Key="NagiCoreTextNone">None</sys:String>
     <sys:String x:Key="NagiCoreTextNoPicturesYet">No pictures yet</sys:String>
     <sys:String x:Key="NagiCoreTextNoRecentMessages">No recent messages</sys:String>
     <sys:String x:Key="NagiCoreTextNormal">Normal</sys:String>
@@ -588,7 +584,6 @@
     <sys:String x:Key="NagiCoreTextPlatforms">Platforms</sys:String>
     <sys:String x:Key="NagiCoreTextPlatinum">Platinum</sys:String>
     <sys:String x:Key="NagiCoreTextPlay">Play</sys:String>
-    <sys:String x:Key="NagiCoreTextPlayAgain">Play again</sys:String>
     <sys:String x:Key="NagiCoreTextPlayed0">Played {0}</sys:String>
     <sys:String x:Key="NagiCoreTextPlayedLately">Played lately</sys:String>
     <sys:String x:Key="NagiCoreTextPlayedLately0Total">Played lately · {0} total</sys:String>
@@ -919,8 +914,6 @@
     <sys:String x:Key="NagiCoreTextVietnam">Vietnam</sys:String>
     <sys:String x:Key="NagiCoreTextVietnameseDong">Vietnamese dong</sys:String>
     <sys:String x:Key="NagiCoreTextView">View</sys:String>
-    <sys:String x:Key="NagiCoreTextViewCaptures">View captures</sys:String>
-    <sys:String x:Key="NagiCoreTextViewCaptures0">View captures ({0})</sys:String>
     <sys:String x:Key="NagiCoreTextViewInSteam">View in Steam</sys:String>
     <sys:String x:Key="NagiCoreTextVolume">Volume</sys:String>
     <sys:String x:Key="NagiCoreTextWaitForASale">Wait for a sale</sys:String>
@@ -1023,6 +1016,12 @@
     <sys:String x:Key="NagiCoreTextSteamNewsDescription">Show the developer’s Steam posts on the game page.</sys:String>
     <sys:String x:Key="NagiCoreTextSteamDlc">Steam DLC</sys:String>
     <sys:String x:Key="NagiCoreTextSteamDlcDescription">Show the game’s Steam DLC on the game page.</sys:String>
+    <sys:String x:Key="NagiCoreTextSessionSummary">Session summary</sys:String>
+    <sys:String x:Key="NagiCoreTextSessionSummaryDescription">After a game, show a small pop-up with how long you played and the achievements you unlocked.</sys:String>
+    <sys:String x:Key="NagiCoreTextSessionPlayed0">Played {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextSessionPlayed0Unlocked1">Played {0} · {1}</sys:String>
+    <sys:String x:Key="NagiCoreText0AchievementUnlocked">{0} achievement unlocked</sys:String>
+    <sys:String x:Key="NagiCoreText0AchievementsUnlocked">{0} achievements unlocked</sys:String>
     <sys:String x:Key="NagiCoreTextDlc">DLC</sys:String>
     <sys:String x:Key="NagiCoreTextDlcOwned">Owned</sys:String>
     <sys:String x:Key="NagiCoreTextDlcTotal">DLC · {0}</sys:String>

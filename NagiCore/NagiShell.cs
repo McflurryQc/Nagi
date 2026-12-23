@@ -40,7 +40,6 @@ namespace Nagi.Core
         private SlidingPill sectionPill;
         private readonly GamePage page;
         private readonly RunningView runningView;
-        private readonly SessionCard sessionCard;
         private readonly ProfilesScreen profiles;
         private readonly InputRouter input;
         private Window window;
@@ -95,7 +94,7 @@ namespace Nagi.Core
         }
 
         public NagiShell(LiveState live, InputRouter input, HomeScreen home, LibraryScreen library, TopBar topBar, HintBar hints,
-            SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion, GamePage page, RunningView runningView, SessionCard sessionCard, ProfilesScreen profiles,
+            SettingsScreen settings, QuickMenu quickMenu, MotionPublisher motion, GamePage page, RunningView runningView, ProfilesScreen profiles,
             ThemesScreen themes, WizardPreferences wizardPreferences, Action<TimeSpan> followMotion = null)
         {
             refreshTimer.Tick += (s, e) => RefreshCurrent();
@@ -112,7 +111,6 @@ namespace Nagi.Core
             home.ArtworkSelected = page.PrewarmArtwork;
             library.ArtworkSelected = page.PrewarmArtwork;
             this.runningView = runningView;
-            this.sessionCard = sessionCard;
             this.profiles = profiles;
             this.themes = themes;
             this.wizardPreferences = wizardPreferences;
@@ -156,30 +154,12 @@ namespace Nagi.Core
             page.FocusMoved += ShowHints;
             runningView.FocusMoved += ShowHints;
             runningView.Left += AfterRunningView;
-            sessionCard.FocusMoved += ShowHints;
             profiles.FocusMoved += ShowHints;
             profiles.SignedIn += ShowSignedInHome;
             profiles.Closed += () =>
             {
                 if (!quickMenu.ResumeFrom(QuickAction.EditProfile)) FocusContent();
                 ShowHints();
-            };
-            sessionCard.Closed += () =>
-            {
-                FocusContent();
-                ShowHints();
-            };
-            sessionCard.CapturesRequested += (gameId, newest) =>
-            {
-                if (playnite == null) return;
-                if (page.IsOpen)
-                {
-                    page.ShowCaptures(newest);
-                    return;
-                }
-
-                page.OpenNextOnCapture(newest);
-                if (playnite.OpenDetails(gameId)) restoreOnActivate = true;
             };
             input.CanHoldView = () => LibraryInFront() && library.CanHoldView
                 || SectionInFront(NagiScreen.Trophies) && !InTopBar() && trophies?.CanHoldView == true;
@@ -335,7 +315,7 @@ namespace Nagi.Core
             activity.FocusMoved += ShowHints;
             activity.FocusEmpty += FocusTopBar;
             activity.CanFocus = () => Current == NagiScreen.Activity && ChatInFront && !page.IsOpen && !RunningViewOpen
-                && !sessionCard.IsOpen && (chat == null || !chat.IsOpen);
+                && (chat == null || !chat.IsOpen);
             activity.OpenGame = (gameId, tab, achievement, fromMilestone) =>
             {
                 if (playnite == null) return false;
@@ -366,10 +346,8 @@ namespace Nagi.Core
 
         public StreamDevices Streams { get; set; }
 
-        public SessionOrigin Origin => page.IsOpen ? SessionOrigin.GamePage : Current == NagiScreen.Home ? SessionOrigin.Home : SessionOrigin.Library;
-
-        // The card after a game waits for Playnite in front with the running view gone and no Playnite window over it.
-        public bool CanShowSessionCard => window != null && window.IsActive && !RunningViewOpen && !PlayniteInFront() && !profiles.IsOpen;
+        // The summary after a game waits for Playnite in front with the running view gone and no Playnite window over it.
+        public bool CanShowSessionSummary => window != null && window.IsActive && !RunningViewOpen && !PlayniteInFront() && !profiles.IsOpen;
 
         public void Start(Window mainWindow, AddonData addons)
         {
@@ -467,7 +445,6 @@ namespace Nagi.Core
             page.Attach(window, playnite, addons, () => TopBar.Name(Current), CoverSection,
                 () => page.DisplayedGameId.HasValue && GameMediaInFront());
             runningView.Attach(window, playnite);
-            sessionCard.Attach(window, addons);
             Trailer?.Attach(window);
             Pauser?.Attach(window);
             profiles.Attach(window);
@@ -680,7 +657,6 @@ namespace Nagi.Core
             else if (settings.IsOpen) hints.ShowSettings(settings.HintPlace, settings.CanReset, settings.HintAction);
             else if (quickMenu.IsOpen) hints.ShowQuickMenu(quickMenu.HintPlace, quickMenu.HintAction);
             else if (chat != null && chat.IsOpen) hints.Show(chat.HintPlace);
-            else if (sessionCard.IsOpen) hints.Show(HintPlace.SessionCard, false, sessionCard.ActionLabel);
             else if (runningView.IsOpen) hints.Show(HintPlace.RunningGame, false, runningView.ActionLabel);
             else if (page.IsOpen) hints.Show(page.HintPlace, nextAction: page.ActionLabel, trailerAudio: page.TrailerAudioHint);
             else if (store?.IsFromElsewhere == true) hints.Show(store.HintPlace, false, store.HintAction);
@@ -705,7 +681,7 @@ namespace Nagi.Core
 
         internal bool CanShowIdle => NagiInFront && window.WindowState != WindowState.Minimized && window.IsEnabled
             && !RunningViewOpen && live.IntroVisibility == Visibility.Collapsed && !profiles.IsOpen && !themes.IsOpen
-            && companionAddons?.IsOpen != true && !sessionCard.IsOpen && !quickMenu.IsConfirming && (signIn?.IsOpen != true) && (chat?.IsOpen != true)
+            && companionAddons?.IsOpen != true && !quickMenu.IsConfirming && (signIn?.IsOpen != true) && (chat?.IsOpen != true)
             && friends?.Model.Discord?.Editing != true && (Trailer?.IsOpen != true) && !page.MediaOpen && (store?.Search.IsOpen != true)
             && (store?.Page.MediaOpen != true) && gameImagePicker?.IsVisible != true && playnite?.GameMenuPending != true;
 
@@ -726,12 +702,12 @@ namespace Nagi.Core
         private bool LibraryInFront() => SectionInFront(NagiScreen.Library);
 
         private bool SectionInFront(NagiScreen screen) => Current == screen && ScreenInFront() && ChatInFront
-            && !wizardPreferences.IsOpen && !sessionCard.IsOpen && chat?.IsOpen != true && Trailer?.IsOpen != true;
+            && !wizardPreferences.IsOpen && chat?.IsOpen != true && Trailer?.IsOpen != true;
 
         private bool GameMediaInFront() =>
             window.IsEnabled && window.WindowState != WindowState.Minimized && !RunningViewOpen && MenusClosed
             && window.IsActive && live.IntroVisibility == Visibility.Collapsed && !wizardPreferences.IsOpen
-            && !sessionCard.IsOpen && chat?.IsOpen != true && gameImagePicker?.IsVisible != true && idleOverlay?.IsVisible != true
+            && chat?.IsOpen != true && gameImagePicker?.IsVisible != true && idleOverlay?.IsVisible != true
             && playnite?.GameMenuPending != true && !FilterPresetsPending && Trailer?.IsOpen != true && !page.MediaOpen;
 
         private bool HomePreviewInFront() =>
@@ -860,7 +836,6 @@ namespace Nagi.Core
             profiles.Close();
             quickMenu.Close();
             chat?.Close();
-            sessionCard.Close();
             store?.CloseElsewherePage();
             page.CloseImmediately();
             if (RunningViewOpen) playnite?.CloseRunningView();

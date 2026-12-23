@@ -14,12 +14,14 @@ namespace Nagi.Core
 {
     public sealed class PopUp : Observable
     {
+        private string line;
+
         public PopUp(string key, FriendFace face, string title, string line, PadButton button = PadButton.None, string action = null, Action act = null)
         {
             Key = key;
             Face = face;
             Title = title;
-            Line = line;
+            this.line = line;
             Button = button;
             ActionLabel = action == null ? null : Words.Say(action);
             Act = act;
@@ -29,7 +31,15 @@ namespace Nagi.Core
         public FriendFace Face { get; }
         public bool IsDiscord { get; internal set; }
         public string Title { get; }
-        public string Line { get; }
+
+        // Shown in the face's place when the pop-up has no face, such as the game's icon after a session.
+        public ImageSource Picture { get; set; }
+
+        public string Line
+        {
+            get => line;
+            set => Set(ref line, value);
+        }
 
         // The one button this pop-up takes while it shows, with its hint; None for a pop-up that takes nothing.
         public PadButton Button { get; }
