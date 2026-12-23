@@ -30,8 +30,19 @@ namespace Nagi.Core.Tests
         [InlineData("Vendor.Player_xyz!App", "Player")]
         [InlineData(@"C:\Apps\Player.exe", "Player")]
         [InlineData("Chrome", "Chrome")]
+        [InlineData("F0DC299D809B9700", null)]
+        [InlineData("{96B17C13-1649-48F7-A62B-B143F2381898}", null)]
         public void UnregisteredPlayersGetAReadableName(string id, string name) =>
             Assert.Equal(name, WindowsMediaSession.NameFromId(id));
+
+        [Fact]
+        public void RegisteredNamesHideOpaqueIdsAndIdentifyZen()
+        {
+            Assert.Equal("Zen Browser", WindowsMediaSession.FriendlyName("Zen"));
+            Assert.Equal("Spotify", WindowsMediaSession.FriendlyName("Spotify"));
+            Assert.Null(WindowsMediaSession.FriendlyName("F0DC299D809B9700"));
+            Assert.Null(WindowsMediaSession.FriendlyName(null));
+        }
 
         [Fact]
         public async Task MusicFollowsTheSessionAndDiscardsAClosedPanelsRead()

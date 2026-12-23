@@ -122,7 +122,7 @@ namespace Nagi.Core
             var id = sessionType.GetProperty("SourceAppUserModelId").GetValue(session) as string;
             if (id != lastId)
             {
-                lastPlayer = DisplayName(id);
+                lastPlayer = await Task.Run(() => DisplayName(id));
                 lastId = id;
             }
             return new MediaTrack
@@ -145,15 +145,42 @@ namespace Nagi.Core
                 if (app != null && display != null)
                 {
                     var name = display.PropertyType.GetProperty("DisplayName").GetValue(display.GetValue(app)) as string;
-                    if (!string.IsNullOrWhiteSpace(name)) return name;
+                    if (!string.IsNullOrWhiteSpace(name) && !IsOpaque(name)) return FriendlyName(name);
                 }
             }
             catch (Exception) { }
-            return NameFromId(id);
+            if (!IsOpaque(id)) return NameFromId(id);
+
+            // Desktop browsers can register an installation hash only in the Windows Apps folder.
+            var item = IntPtr.Zero;
+            try
+            {
+                if (SHParseDisplayName(@"shell:AppsFolder\" + id, IntPtr.Zero, out item, 0, IntPtr.Zero) == 0 &&
+                    SHGetNameFromIDList(item, 0, out var name) == 0)
+                    return FriendlyName(name);
+            }
+            finally { Marshal.FreeCoTaskMem(item); }
+            return null;
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern int SHParseDisplayName(string name, IntPtr context, out IntPtr item, uint attributes, IntPtr result);
+
+        [DllImport("shell32.dll", ExactSpelling = true)]
+        private static extern int SHGetNameFromIDList(IntPtr item, uint format, [MarshalAs(UnmanagedType.LPWStr)] out string name);
+
+        private static bool IsOpaque(string id) =>
+            Guid.TryParse(id, out _) || (id.Length >= 12 && id.All(Uri.IsHexDigit));
+
+        internal static string FriendlyName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name) || IsOpaque(name)) return null;
+            return name.Equals("Zen", StringComparison.OrdinalIgnoreCase) ? "Zen Browser" : name;
         }
 
         internal static string NameFromId(string id)
         {
+            if (string.IsNullOrWhiteSpace(id) || IsOpaque(id)) return null;
             var parts = id.Split('!');
             if (parts.Length == 2 && parts[1].Length > 0 && !parts[1].Equals("App", StringComparison.OrdinalIgnoreCase))
                 return parts[1];

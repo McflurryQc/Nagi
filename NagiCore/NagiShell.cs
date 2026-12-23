@@ -848,6 +848,8 @@ namespace Nagi.Core
         private bool Handle(NagiInput input)
         {
             if (!ScreenInFront()) return false;
+            // A native Game settings window can close before the returning overlay takes input.
+            if (Current == NagiScreen.Home && GameMenuPending) return true;
             if (Current == NagiScreen.Home && home.TakeTrailerFocusInput(input)) return true;
             if (Current == NagiScreen.Library && library.FiltersOpen)
             {
