@@ -6241,54 +6241,67 @@
                             </Grid.RowDefinitions>
 
                             <Grid x:Name="NagiBackdrop" Grid.RowSpan="3">
+                                <Grid.Resources>
+                                    <Style x:Key="NagiSectionWallpaper" TargetType="Control">
+                                        <Setter Property="Focusable" Value="False" />
+                                        <Setter Property="Template" Value="{DynamicResource NagiWallpaperLayersTemplate}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Opacity, ElementName=NagiArtGround}" Value="1">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Resources>
                                 <Grid x:Name="NagiGlassBase" Background="{DynamicResource NagiBackgroundBrush}" IsHitTestVisible="False">
-                                    <Control Tag="Frost" Template="{DynamicResource NagiWallpaperLayersTemplate}" Focusable="False">
-                                        <Control.Style>
-                                            <Style TargetType="Control">
+                                    <Control Tag="Frost" Style="{DynamicResource NagiSectionWallpaper}" />
+                                    <Border Background="{DynamicResource NagiBackgroundBrush}" Opacity="{Binding Opacity, ElementName=NagiArtGround}" />
+                                </Grid>
+                                <Grid x:Name="NagiBackdropBase" Background="{DynamicResource NagiBackgroundBrush}" IsHitTestVisible="False">
+                                    <Control Style="{DynamicResource NagiSectionWallpaper}" />
+                                    <!-- Cover both wallpapers with the palette in step with the section art. -->
+                                    <Border x:Name="NagiArtGround" Background="{DynamicResource NagiBackgroundBrush}">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Opacity" Value="0" />
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Tag, ElementName=NagiBackdropBase}" Value="Palette">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    <DataTrigger Binding="{Binding Visibility, ElementName=NagiLibraryArt}" Value="Visible">
+                                                        <Setter Property="Opacity" Value="{Binding Opacity, ElementName=NagiLibraryArt}" />
                                                     </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Source, ElementName=PART_ImageBackground, FallbackValue={x:Null}}" Value="{x:Null}">
+                                                        <Setter Property="Opacity" Value="0" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Source, ElementName=PART_ImageBackground}" Value="">
+                                                        <Setter Property="Opacity" Value="0" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Visibility, ElementName=NagiHomeArt}" Value="Visible">
+                                                        <Setter Property="Opacity" Value="{Binding Opacity, ElementName=NagiHomeArt}" />
+                                                    </DataTrigger>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding Visibility, ElementName=NagiLibraryArt}" Value="Visible" />
+                                                            <Condition Binding="{Binding Visibility, ElementName=NagiHomeArt}" Value="Visible" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Opacity" Value="1" />
+                                                    </MultiDataTrigger>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding Visibility, ElementName=NagiHomeArt}" Value="Visible" />
+                                                            <Condition Binding="{Binding Content.Art, ElementName=NagiHomeArt, FallbackValue={x:Null}}" Value="{x:Null}" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Opacity" Value="0" />
+                                                    </MultiDataTrigger>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding Visibility, ElementName=NagiHomeArt}" Value="Visible" />
+                                                            <Condition Binding="{Binding Content.ArtIsCover, ElementName=NagiHomeArt}" Value="True" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Opacity" Value="0" />
+                                                    </MultiDataTrigger>
                                                 </Style.Triggers>
                                             </Style>
-                                        </Control.Style>
-                                    </Control>
+                                        </Border.Style>
+                                    </Border>
                                 </Grid>
-                                <Control x:Name="NagiBackdropBase" Template="{DynamicResource NagiBackdropTemplate}"
-                                         Focusable="False" IsHitTestVisible="False">
-                                    <Control.Style>
-                                        <Style TargetType="Control">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Visibility, ElementName=NagiLibraryArt}" Value="Visible">
-                                                    <Setter Property="Tag" Value="Palette" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding Source, ElementName=PART_ImageBackground, FallbackValue={x:Null}}" Value="{x:Null}">
-                                                    <Setter Property="Tag" Value="{x:Null}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding Source, ElementName=PART_ImageBackground}" Value="">
-                                                    <Setter Property="Tag" Value="{x:Null}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding Visibility, ElementName=NagiHomeArt}" Value="Visible">
-                                                    <Setter Property="Tag" Value="Palette" />
-                                                </DataTrigger>
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding Visibility, ElementName=NagiHomeArt}" Value="Visible" />
-                                                        <Condition Binding="{Binding Content.Art, ElementName=NagiHomeArt, FallbackValue={x:Null}}" Value="{x:Null}" />
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter Property="Tag" Value="{x:Null}" />
-                                                </MultiDataTrigger>
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding Visibility, ElementName=NagiHomeArt}" Value="Visible" />
-                                                        <Condition Binding="{Binding Content.ArtIsCover, ElementName=NagiHomeArt}" Value="True" />
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter Property="Tag" Value="{x:Null}" />
-                                                </MultiDataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Control.Style>
-                                </Control>
                                 <Grid x:Name="NagiLibraryArt" Tag="{DynamicResource NagiLive}"
                                       Visibility="{Binding Tag.LibraryVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Visible}">
                                     <Grid.ColumnDefinitions>

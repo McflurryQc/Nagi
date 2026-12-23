@@ -8,6 +8,7 @@ using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
@@ -432,10 +433,23 @@ namespace Nagi.Core
                 Blur();
             }
 
+            // SectionMotion keeps the outgoing host visible until its last frame. Fade the whole
+            // masked blend with it, independently of any game-to-game fade inside the host.
+            var section = frontAt >= 0 && !fades.Any(f => f != top && f.IsVisible) ? children[frontAt] : null;
+            FollowSectionArt(art, section);
             if (ReferenceEquals(top, front)) return;
             front = top;
             NagiLog.Info("Glass: following the art in " + (frontAt < 0 ? "nothing" : NameOf(children[frontAt])));
             Snap();
+        }
+
+        internal static void FollowSectionArt(DrawingGroup layer, FrameworkElement section)
+        {
+            if (section == null)
+                BindingOperations.ClearBinding(layer, DrawingGroup.OpacityProperty);
+            else
+                BindingOperations.SetBinding(layer, DrawingGroup.OpacityProperty,
+                    new Binding(nameof(UIElement.Opacity)) { Source = section, Mode = BindingMode.OneWay });
         }
 
         private static string NameOf(FrameworkElement element) => string.IsNullOrEmpty(element.Name) ? element.GetType().Name : element.Name;

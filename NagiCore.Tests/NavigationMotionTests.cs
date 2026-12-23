@@ -56,6 +56,50 @@ namespace Nagi.Core.Tests
             });
         }
 
+        [Theory]
+        [InlineData(MotionStyle.Fluid)]
+        [InlineData(MotionStyle.Reduced)]
+        public void WallpaperSectionsKeepTheGlassFadeThroughRapidSwitches(MotionStyle style)
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var art = new Grid();
+                var section = new Border();
+                var window = TestWindow(new Grid { Children = { art, section } });
+                var motion = new MotionPublisher(window.Resources);
+                motion.Apply(new NagiSettings { Motion = style });
+                var transition = new SectionMotion(motion, null);
+                var glass = new DrawingGroup();
+                GlassSurfaces.FollowSectionArt(glass, art);
+                try
+                {
+                    window.Show();
+                    var parts = new FrameworkElement[] { section };
+                    transition.Switch(parts, 1, () => art.Visibility = Visibility.Hidden, previousArt: art);
+                    transition.Switch(parts, 1, () => { });
+                    Assert.True(art.IsVisible);
+                    await WaitUntil(() => glass.Opacity < 1);
+                    Assert.True(art.IsVisible);
+                    Assert.Equal(art.Opacity, glass.Opacity);
+                    var midway = glass.Opacity;
+                    transition.Switch(parts, 1, () => { });
+                    Assert.True(art.IsVisible);
+                    Assert.Equal(midway, glass.Opacity);
+                    transition.Switch(parts, -1, () => art.Visibility = Visibility.Visible, nextArt: art);
+                    Assert.Equal(midway, glass.Opacity);
+                    await WaitUntil(() => glass.Opacity == 1);
+                    Assert.True(art.IsVisible);
+                    transition.Switch(parts, 1, () => art.Visibility = Visibility.Hidden, previousArt: art);
+                    await WaitUntil(() => !art.IsVisible);
+                }
+                finally
+                {
+                    transition.Stop();
+                    window.Close();
+                }
+            });
+        }
+
         [Fact]
         public void HomeAndLibrarySlideLikeOtherSectionsWhileArtworkBlends()
         {
