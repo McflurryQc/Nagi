@@ -431,7 +431,12 @@ namespace Nagi.Core
                 {
                     if (!IsShown || !screen.Open || !item.Focused) return;
                     var box = VisualTree.Named<ListBox>(host, name);
-                    if (box != null && box.Items.Contains(item)) box.ScrollIntoView(item);
+                    if (box == null) return;
+                    var at = box.Items.IndexOf(item);
+                    if (at < 0) return;
+                    // Keep a group's heading in view with its first friend.
+                    if (at > 0 && box.Items[at - 1] is DiscordItem above && above.IsHeading) box.ScrollIntoView(above);
+                    box.ScrollIntoView(item);
                 }), DispatcherPriority.Loaded);
             };
         }

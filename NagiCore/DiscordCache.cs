@@ -69,7 +69,7 @@ namespace Nagi.Core
             {
                 Id = i.Id, Label = i.Label, Detail = i.Detail, Ring = i.Ring,
                 Initial = i.Initial, Avatar = i.Avatar, LoadPicture = Portrait,
-                IsGroup = i.IsGroup, InFolder = i.InFolder, Selected = i.Selected, ActionKey = i.ActionKey,
+                IsGroup = i.IsGroup, IsHeading = i.IsHeading, InFolder = i.InFolder, Selected = i.Selected, ActionKey = i.ActionKey,
                 IsChannel = i.IsChannel, IsVoice = i.IsVoice, HasUnread = i.HasUnread, Unread = i.Unread
             }).ToArray();
             if (list == "Channels") cachedChannels.Add(server, rows);
