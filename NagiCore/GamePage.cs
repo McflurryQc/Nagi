@@ -312,7 +312,6 @@ namespace Nagi.Core
         private int? nextDlc;
         private DlcReturn nextDlcReturn;
         private Task<IReadOnlyList<Capture>> pageCaptures;
-        private string nextCapture;
 
         private sealed class DlcReturn
         {
@@ -591,14 +590,13 @@ namespace Nagi.Core
             closesOnBack = nextClosesOnBack;
             nextClosesOnBack = false;
             timelineTab.Start();
-            capturesTab.Start(nextCapture);
+            capturesTab.Start();
             newsTab.Start(game, ShowsNews(game));
             capturePictures.Clear();
             pageCaptures = null;
             var built = Build(game, picture, nativeArt);
             nextTab = GamePageTab.Overview;
             nextTrophy = null;
-            nextCapture = null;
             var action = nextAction;
             nextAction = null;
             var dlcAt = nextDlc;
@@ -740,19 +738,6 @@ namespace Nagi.Core
             prewarmArtwork = details.Dispatcher.BeginInvoke(new Action(() => _ = ReadArtwork(game.BackgroundImage)), DispatcherPriority.Background);
         }
 
-        // The open page goes to its Captures tab, read again for what the last session saved, with this capture focused.
-        public void ShowCaptures(string path)
-        {
-            if (model == null) return;
-            pageCaptures = null;
-            Filled(GamePageTab.Captures);
-            var wasInGrid = capturesTab.InGrid;
-            capturesTab.Start(path);
-            if (wasInGrid) FocusAction(actionIndex);
-            if (model.Tab == GamePageTab.Captures) capturesTab.Show(PageCaptures());
-            else ShowTab(GamePageTab.Captures);
-        }
-
         // The tab the page opens on next, and the trophy focused there; Overview otherwise.
         public void OpenNextOn(GamePageTab tab, Trophy trophy, bool closeOnBack = false)
         {
@@ -777,13 +762,6 @@ namespace Nagi.Core
                 nextAction = null;
                 nextDlc = null;
             };
-        }
-
-        // The Captures tab with this capture focused, when the page opens next.
-        public void OpenNextOnCapture(string path)
-        {
-            nextTab = GamePageTab.Captures;
-            nextCapture = path;
         }
 
         public PlayerCounts Counts { get; set; }
