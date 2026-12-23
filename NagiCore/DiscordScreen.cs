@@ -20,6 +20,7 @@ namespace Nagi.Core
         public bool IsMessage => Id.StartsWith("msg/", StringComparison.Ordinal);
         public bool IsPaging => Id == "above" || Id == "more" || Id == "older";
         public bool IsGroup { get; internal set; }
+        public bool IsHeading { get; internal set; }
         public bool InFolder { get; internal set; }
         public bool IsVoice { get; internal set; }
         public bool IsChannel { get; internal set; }
@@ -110,7 +111,7 @@ namespace Nagi.Core
                 if (pending && HasDetails) return Loading;
                 if (pending && Entries.Count == 0) return ListTitle ?? Label(list);
                 if (retry != null) return Entries.Count > 1 ? Words.Say("NagiCoreTextDiscordReadOnly") : "";
-                var count = Entries.Count(i => !i.IsPaging && !i.IsGroup);
+                var count = Entries.Count(i => !i.IsPaging && !i.IsGroup && !i.IsHeading);
                 switch (list)
                 {
                     case "Friends": return Words.Count(count, "NagiCoreTextDiscordFriendOne", "NagiCoreTextDiscordFriendMany");
@@ -560,6 +561,23 @@ namespace Nagi.Core
             }
         }
 
+        private static bool Available(FriendRing ring) => ring == FriendRing.Online || ring == FriendRing.Game || ring == FriendRing.Away;
+
+        private static IEnumerable<DiscordItem> Grouped(string id, string key, List<DiscordItem> friends)
+        {
+            if (friends.Count == 0) yield break;
+            yield return new DiscordItem { Id = "heading/" + id, Label = Words.Say(key, friends.Count), IsHeading = true };
+            foreach (var friend in friends) yield return friend;
+        }
+
+        // Headings label the Friends groups but never take focus.
+        private static int NextFocusable(IList<DiscordItem> rows, int from, int step)
+        {
+            for (var at = from + step; at >= 0 && at < rows.Count; at += step)
+                if (!rows[at].IsHeading) return at;
+            return -1;
+        }
+
         private IEnumerable<DiscordItem> Browser()
         {
             if (list == null) yield break;
@@ -570,6 +588,8 @@ namespace Nagi.Core
                 yield break;
             }
             var unreadFriends = list == "Friends" ? UnreadFriends() : null;
+            var online = list == "Friends" ? new List<DiscordItem>() : null;
+            var offline = online == null ? null : new List<DiscordItem>();
             var prefix = list.ToLowerInvariant();
             if (false.Equals(Read(bridge.Root, list + "TopDone")))
                 yield return Item("above", Words.Say("NagiCoreTextDiscordAbove"), () => Command(prefix + ".above"));
@@ -605,9 +625,19 @@ namespace Nagi.Core
                 if (list == "Friends" || list == "Dms") Face(item, Text(row, "AvatarUrl"), Text(row, "Status"));
                 else if (list == "Servers" && !item.IsGroup) Face(item, Text(row, "IconUrl"), "");
                 item.Selected = Flag(row, "IsOpen") || Flag(row, "Selected") || item.Id == room;
+                if (online != null)
+                {
+                    (Available(item.Ring) ? online : offline).Add(item);
+                    continue;
+                }
                 yield return item;
                 if (local)
                     foreach (var member in FolderMembers(row)) yield return member;
+            }
+            if (online != null)
+            {
+                foreach (var item in Grouped("online", "NagiCoreTextOnline0", online)) yield return item;
+                foreach (var item in Grouped("offline", "NagiCoreTextOffline0", offline)) yield return item;
             }
             if (false.Equals(Read(bridge.Root, list + "Done")))
                 yield return Item("more", Words.Say("NagiCoreTextDiscordMore"), () => Command(prefix + ".more"));
@@ -688,7 +718,9 @@ namespace Nagi.Core
             var previous = rows.ElementAtOrDefault(positions[column]);
             // Page controls move as results arrive. Step from the adjacent row into the new page.
             var step = previous?.IsPaging == true ? (previous.Id == "more" ? 1 : -1) : 0;
-            var anchor = rows.ElementAtOrDefault(positions[column] - step)?.Id;
+            var anchorAt = positions[column] - step;
+            while (step != 0 && rows.ElementAtOrDefault(anchorAt)?.IsHeading == true) anchorAt -= step;
+            var anchor = rows.ElementAtOrDefault(anchorAt)?.Id;
             var index = 0;
             foreach (var next in updated)
             {
@@ -718,10 +750,17 @@ namespace Nagi.Core
             if (column == 1 && badgeChanged && !pending && retry == null && list != null) RememberList();
             if (enteringList)
             {
-                var first = rows.FirstOrDefault(r => !r.IsPaging && !r.IsGroup && (r.Select != null || RefreshingList));
+                var first = rows.FirstOrDefault(r => !r.IsPaging && !r.IsGroup && !r.IsHeading && (r.Select != null || RefreshingList));
                 positions[column] = first == null ? 0 : rows.IndexOf(first);
             }
             positions[column] = Math.Min(positions[column], Math.Max(0, index - 1));
+            if (rows.ElementAtOrDefault(positions[column])?.IsHeading == true)
+            {
+                var toward = step < 0 ? -1 : 1;
+                var near = NextFocusable(rows, positions[column], toward);
+                if (near < 0) near = NextFocusable(rows, positions[column], -toward);
+                positions[column] = Math.Max(0, near);
+            }
         }
 
         private void Focus()
@@ -767,7 +806,7 @@ namespace Nagi.Core
             }
             if (WaitingForContent) return;
             if (AccountFocused) { HandleAccount(action, press); return; }
-            if (!pending && press && action == NagiAction.MoveUp && pane != 2 && positions[pane] == 0 && CanSetStatus)
+            if (!pending && press && action == NagiAction.MoveUp && pane != 2 && NextFocusable(Items(pane), positions[pane], -1) < 0 && CanSetStatus)
             {
                 AccountFocused = true;
                 Focus();
@@ -804,9 +843,11 @@ namespace Nagi.Core
             if (action == NagiAction.MoveRight && pane == 0 && Entries.Count > 0) pane = Details.Count > 0 ? 2 : 1;
             if (pane == 2 && focused?.IsMessage == true && (action == NagiAction.MoveUp || action == NagiAction.MoveDown)
                 && ScrollMessage?.Invoke(focused, action == NagiAction.MoveDown) == true) return;
-            if (action == NagiAction.MoveUp && positions[pane] > 0) positions[pane]--;
-            if (action == NagiAction.MoveDown && positions[pane] + 1 < Items(pane).Count) positions[pane]++;
-            if (action == NagiAction.JumpToFirst) positions[pane] = 0;
+            var rows = Items(pane);
+            var next = action == NagiAction.MoveUp ? NextFocusable(rows, positions[pane], -1)
+                : action == NagiAction.MoveDown ? NextFocusable(rows, positions[pane], 1)
+                : action == NagiAction.JumpToFirst ? Math.Max(0, NextFocusable(rows, -1, 1)) : -1;
+            if (next >= 0) positions[pane] = next;
             Focus();
         }
     }

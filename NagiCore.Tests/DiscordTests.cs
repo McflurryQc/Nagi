@@ -103,7 +103,9 @@ namespace Nagi.Core.Tests
 
         private static void Press(DiscordScreen screen, PadButton button) => screen.Handle(ButtonGrammar.ActionFor(button), true);
         private static NagiInput Input(PadButton button) => new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Press, InputSource.Controller);
-        private static object Friend(string name) => new { Name = name, Id = name, OpenCommand = "friend.open:" + name };
+        private static IEnumerable<DiscordItem> People(DiscordScreen screen) => screen.Entries.Where(i => !i.IsHeading);
+        private static object Friend(string name, string status = null) => status != null
+            ? (object)new { Name = name, Id = name, OpenCommand = "friend.open:" + name, Status = status } : new { Name = name, Id = name, OpenCommand = "friend.open:" + name };
         private static FakeBridge WithFriend()
         {
             var fake = new FakeBridge { OpenConversation = "" };
@@ -290,7 +292,7 @@ namespace Nagi.Core.Tests
                 screen.Enter();
                 Assert.True(screen.RefreshingList);
                 Assert.False(screen.LoadingList);
-                Assert.Equal("Sam", Assert.Single(screen.Entries).Label);
+                Assert.Equal("Sam", Assert.Single(People(screen)).Label);
                 Press(screen, PadButton.A);
                 Press(screen, PadButton.LB);
                 screen.Enter();
@@ -301,7 +303,7 @@ namespace Nagi.Core.Tests
                 fake.Friends.Add(Friend("Kim"));
                 await FinishLoad(fake, screen);
                 Assert.False(screen.RefreshingList);
-                Assert.Equal("Kim", Assert.Single(screen.Entries).Label);
+                Assert.Equal("Kim", Assert.Single(People(screen)).Label);
                 Assert.True(screen.Destinations[0].Focused);
 
                 screen.Close();
@@ -309,13 +311,13 @@ namespace Nagi.Core.Tests
                 fake.Delay = false;
                 fake.Refuse = true;
                 screen.Enter();
-                Assert.Equal(new[] { "retry", "friend.open:Kim" }, screen.Entries.Select(i => i.Id));
-                Assert.Null(screen.Entries[1].Select);
+                Assert.Equal(new[] { "retry", "heading/offline", "friend.open:Kim" }, screen.Entries.Select(i => i.Id));
+                Assert.Null(screen.Entries[2].Select);
                 Assert.True(screen.Entries[0].Focused);
                 fake.Refuse = false;
                 fake.Friends.Add(Friend("Lee"));
                 Press(screen, PadButton.A);
-                Assert.Equal("Lee", Assert.Single(screen.Entries).Label);
+                Assert.Equal("Lee", Assert.Single(People(screen)).Label);
                 screen.Close();
                 fake.DesktopAccount = "another";
                 fake.Delay = true;
@@ -341,11 +343,11 @@ namespace Nagi.Core.Tests
                 screen.Enter();
                 Assert.Equal("above", screen.Entries[0].Id);
                 Assert.Null(screen.Entries[0].Pick);
-                Assert.True(screen.Entries[1].Focused);
+                Assert.True(screen.Entries[2].Focused);
                 Assert.Equal("Sam", screen.PreviewItem.Label);
                 Assert.Null(screen.PreviewItem.Pick);
                 await FinishLoad(fake, screen);
-                Assert.True(screen.Entries[1].Focused);
+                Assert.True(screen.Entries[2].Focused);
                 Assert.NotNull(screen.PreviewItem.Pick);
                 fake.Delay = false;
                 screen.Entries[0].Pick.Execute(null);
@@ -562,7 +564,7 @@ namespace Nagi.Core.Tests
             fake.Refuse = false;
             Press(screen, PadButton.A);
             Assert.Null(screen.Notice);
-            Assert.NotNull(Assert.Single(screen.Entries).Pick);
+            Assert.NotNull(Assert.Single(People(screen)).Pick);
             Assert.All(fake.Commands, c => Assert.Equal("friends.list:all", c));
         }
 
@@ -581,7 +583,7 @@ namespace Nagi.Core.Tests
             retry.Pick.Execute(null);
             Assert.Equal("player", screen.Account);
             Assert.Null(screen.Notice);
-            Assert.Equal("Sam", Assert.Single(screen.Entries).Label);
+            Assert.Equal("Sam", Assert.Single(People(screen)).Label);
         }
 
         [Fact]
@@ -664,8 +666,8 @@ namespace Nagi.Core.Tests
                     new { Name = "Sam", Id = "92", Unread = true, IsGroup = false }
                 };
                 var screen = Start(fake);
-                Assert.False(screen.Entries[0].HasUnread);
-                Assert.Equal(4, screen.Entries[1].Unread);
+                Assert.False(screen.Entries[1].HasUnread);
+                Assert.Equal(4, screen.Entries[2].Unread);
                 Assert.Equal(new[] { "friends.list:all" }, fake.Commands);
                 return Task.CompletedTask;
             });
@@ -1081,7 +1083,7 @@ namespace Nagi.Core.Tests
             fake.FriendsTopDone = false;
             var screen = Start(fake);
             Assert.True(screen.Entries[0].IsPaging);
-            Assert.True(screen.Entries[1].Focused);
+            Assert.True(screen.Entries[2].Focused);
             Assert.Equal("Sam", screen.PreviewItem.Label);
             Assert.Equal("Message", screen.PreviewItem.ActionLabel);
             Assert.Equal("1 Discord friend", screen.Subtitle);
@@ -1136,8 +1138,72 @@ namespace Nagi.Core.Tests
             Press(screen, PadButton.A);
             Assert.Equal("Sam", screen.Title);
             Press(screen, PadButton.B);
-            Assert.True(screen.Entries[0].Focused);
+            Assert.True(screen.Entries[1].Focused);
             Assert.Empty(screen.Details);
+        }
+
+        [Fact]
+        public void FriendsGroupOnlineAboveOfflineAndFocusSkipsHeadings()
+        {
+            var fake = new FakeBridge { CanSetStatus = true };
+            foreach (var friend in new[] { Friend("Ana", "online"), Friend("Bo", "offline"), Friend("Cy", "idle"), Friend("Di", "dnd"),
+                Friend("Ed", "streaming"), Friend("Fi", "invisible"), Friend("Gu") }) fake.Friends.Add(friend);
+            var screen = Start(fake);
+            Assert.Equal(new[] { "heading/online", "friend.open:Ana", "friend.open:Cy", "friend.open:Di", "friend.open:Ed",
+                "heading/offline", "friend.open:Bo", "friend.open:Fi", "friend.open:Gu" }, screen.Entries.Select(i => i.Id));
+            Assert.Equal(Words.Say("NagiCoreTextOnline0", 4), screen.Entries[0].Label);
+            Assert.Equal(Words.Say("NagiCoreTextOffline0", 3), screen.Entries[5].Label);
+            Assert.All(screen.Entries.Where(i => i.IsHeading), i => Assert.Null(i.Pick));
+            Assert.Equal("7 Discord friends", screen.Subtitle);
+            Assert.True(screen.Entries[1].Focused);
+            for (var i = 0; i < 4; i++) Press(screen, PadButton.Down);
+            Assert.True(screen.Entries[6].Focused);
+            Press(screen, PadButton.Up);
+            Assert.True(screen.Entries[4].Focused);
+            Press(screen, PadButton.L3);
+            Assert.True(screen.Entries[1].Focused);
+            Press(screen, PadButton.Up);
+            Assert.True(screen.AccountFocused);
+            Assert.Single(fake.Commands);
+        }
+
+        [Fact]
+        public void FriendsWithoutAnyoneOnlineShowOnlyTheOfflineHeading()
+        {
+            var fake = new FakeBridge();
+            fake.Friends.Add(Friend("Bo", "offline"));
+            fake.Friends.Add(Friend("Gu"));
+            var screen = Start(fake);
+            Assert.Equal(new[] { "heading/offline", "friend.open:Bo", "friend.open:Gu" }, screen.Entries.Select(i => i.Id));
+            Assert.True(screen.Entries[1].Focused);
+            Assert.Equal("2 Discord friends", screen.Subtitle);
+        }
+
+        [Fact]
+        public void FriendKeepsFocusWhenTheirStatusMovesThemToAnotherGroup()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var fake = new FakeBridge();
+                fake.Friends.Add(Friend("Ana", "online"));
+                fake.Friends.Add(Friend("Bo", "online"));
+                fake.Friends.Add(Friend("Cy", "offline"));
+                var screen = Start(fake);
+                Press(screen, PadButton.Down);
+                Assert.Equal("Bo", screen.PreviewItem.Label);
+                fake.Friends[1] = Friend("Bo", "offline");
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal(new[] { "heading/online", "friend.open:Ana", "heading/offline", "friend.open:Bo", "friend.open:Cy" },
+                    screen.Entries.Select(i => i.Id));
+                Assert.True(screen.Entries[3].Focused);
+                Assert.Equal(Words.Say("NagiCoreTextOnline0", 1), screen.Entries[0].Label);
+                Assert.Equal(Words.Say("NagiCoreTextOffline0", 2), screen.Entries[2].Label);
+
+                fake.Friends.RemoveAt(0);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal("heading/offline", screen.Entries[0].Id);
+                Assert.Contains(screen.Entries, i => i.Focused && !i.IsHeading);
+            });
         }
 
         [Fact]
