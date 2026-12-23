@@ -373,6 +373,7 @@ namespace Nagi.Core
         private readonly HintList settingsHints = new HintList();
         private readonly HintList themesHints = new HintList();
         private ButtonStyle preference = ButtonStyle.Automatic;
+        private ResourceDictionary buttonLabels;
         private ButtonStyle? inputStyle = ButtonStyle.Xbox;
         private readonly Dictionary<PadButton, double> heldHints = new Dictionary<PadButton, double>();
         private bool showFooterHints = true;
@@ -421,10 +422,17 @@ namespace Nagi.Core
             var next = InputPrompts.Effective(preference, inputStyle);
             if (next == Style) return false;
             Style = next;
+            // WPF walks the visual tree on each application resource change. Swap all the prompts in one pass.
+            var labels = new ResourceDictionary();
             foreach (var button in ButtonLabels.Published)
-                ResourceWriter.Set(resources, "NagiKey" + button, ButtonLabels.For(button, Style));
-            ResourceWriter.Set(resources, "NagiKeyKeyboardPaste", Style.HasValue
-                ? ButtonLabels.For(PadButton.R3, Style) : Words.Say("NagiCoreTextCtrlV"));
+                labels["NagiKey" + button] = ButtonLabels.For(button, Style);
+            labels["NagiKeyKeyboardPaste"] = Style.HasValue
+                ? ButtonLabels.For(PadButton.R3, Style) : Words.Say("NagiCoreTextCtrlV");
+            var dictionaries = resources.MergedDictionaries;
+            var index = buttonLabels == null ? -1 : dictionaries.IndexOf(buttonLabels);
+            if (index < 0) dictionaries.Add(labels);
+            else dictionaries[index] = labels;
+            buttonLabels = labels;
             Publish();
             StyleChanged?.Invoke();
             return true;
@@ -494,13 +502,26 @@ namespace Nagi.Core
             Publish();
         }
 
+        // Reset makes every screen rebuild its footer. Replace items in place so WPF retains the presenters.
+        private void UpdateFooter(IEnumerable<Hint> next)
+        {
+            var index = 0;
+            foreach (var hint in next)
+            {
+                if (index < hints.Count) hints[index] = hint;
+                else hints.Add(hint);
+                index++;
+            }
+            while (hints.Count > index) hints.RemoveAt(hints.Count - 1);
+        }
+
         private void Publish()
         {
             var next = !showFooterHints ? Enumerable.Empty<Hint>()
                 : modals.Count > 0 ? HintSets.For(modals[modals.Count - 1], Style)
                 : HintSets.For(place, Style, canReset, action, trailerAudioAction);
             // A Playnite window draws the main list over itself, even when it opens from Nagi settings or Themes.
-            if (overlayHints == null || overlayHints == quickMenuHints || modals.Count > 0) hints.ReplaceAll(next);
+            if (overlayHints == null || overlayHints == quickMenuHints || modals.Count > 0) UpdateFooter(next);
             overlayHints?.ReplaceAll(next);
             foreach (var hint in hints.OfType<Hint>())
                 if (heldHints.TryGetValue(hint.HoldButton, out var progress))

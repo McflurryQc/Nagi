@@ -353,13 +353,15 @@ namespace Nagi.Core.Tests
                     if (RenderCapability.Tier >> 16 >= 2)
                     {
                         var shared = Assert.IsType<GeometryDrawing>(behind.Children[0]);
-                        var brush = Assert.IsType<VisualBrush>(shared.Brush);
-                        Assert.IsType<BitmapCache>(Assert.IsType<Image>(brush.Visual).CacheMode);
-                        Assert.Equal(new Rect(backdrop.RenderSize), brush.Viewbox);
-                        var initialWidth = brush.Viewbox.Width;
+                        var brush = Assert.IsType<BitmapCacheBrush>(shared.Brush);
+                        Assert.Equal(0.5, brush.BitmapCache.RenderAtScale);
+                        var surface = Assert.IsType<Image>(brush.Target);
+                        Assert.Equal(backdrop.RenderSize, surface.RenderSize);
+                        var initialWidth = surface.ActualWidth;
                         window.Width += 32;
-                        await Until(() => brush.Viewbox.Width > initialWidth);
-                        Assert.Equal(new Rect(backdrop.RenderSize), brush.Viewbox);
+                        await Until(() => surface.ActualWidth > initialWidth);
+                        Assert.Equal(backdrop.RenderSize, surface.RenderSize);
+                        Assert.Equal(new Rect(backdrop.RenderSize), shared.Bounds);
                     }
 
                     CheckToneChangeKeepsCachedBlur(glass);
@@ -437,16 +439,17 @@ namespace Nagi.Core.Tests
             glass.Tone = GlassTone.None;
             Field("front").SetValue(glass, front);
             Field("backdrop").SetValue(glass, backdrop);
-            ((RectangleGeometry)Field("groundShape").GetValue(glass)).Rect = new Rect(size);
+            Invoke("SizeScene");
             var scene = (DrawingGroup)Field("scene").GetValue(glass);
+            var shared = (Drawing)Field("sharedScene").GetValue(glass);
             var next = (DrawingGroup)Field("next").GetValue(glass);
 
             BitmapSource Picture(byte shade) => BitmapSource.Create(
                 1, 1, 96, 96, PixelFormats.Pbgra32, null, new byte[] { shade, shade, shade, 255 }, 4);
-            int Shade()
+            int Shade(bool cached = false)
             {
                 var visual = new DrawingVisual();
-                using (var drawing = visual.RenderOpen()) drawing.DrawDrawing(scene);
+                using (var drawing = visual.RenderOpen()) drawing.DrawDrawing(cached ? shared : scene);
                 var pixels = new RenderTargetBitmap(16, 16, 96, 96, PixelFormats.Pbgra32);
                 pixels.Render(visual);
                 var pixel = new byte[4];
@@ -456,15 +459,18 @@ namespace Nagi.Core.Tests
 
             Invoke("Crossfade", Picture(240), "old", TimeSpan.Zero, false);
             Assert.InRange(Shade(), 119, 121);
+            Assert.InRange(Shade(cached: true), 118, 122);
             Invoke("Crossfade", Picture(120), "new", TimeSpan.FromSeconds(1), true);
             next.Opacity = 0.5;
             Assert.InRange(Shade(), 89, 91);
+            Assert.InRange(Shade(cached: true), 88, 92);
             next.Opacity = 1;
             var endingShade = Shade();
             Invoke("Settle");
             var settledShade = Shade();
             Assert.InRange(settledShade, 59, 61);
             Assert.Equal(settledShade, endingShade);
+            Assert.InRange(Shade(cached: true), 58, 62);
 
             Invoke("Crossfade", null, null, TimeSpan.FromSeconds(1), true);
             next.Opacity = 0.5;

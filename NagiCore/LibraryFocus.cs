@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -67,8 +68,24 @@ namespace Nagi.Core
             return property?.GetValue(item) ?? item;
         }
 
-        public static object Pick(IEnumerable<object> items, object rememberedId) =>
-            items.FirstOrDefault(i => Equals(IdOf(i), rememberedId)) ?? items.FirstOrDefault();
+        internal static int FindIndex(IList items, object gameId, int selectedIndex)
+        {
+            if (gameId == null) return -1;
+            if (selectedIndex >= 0 && selectedIndex < items.Count && Equals(IdOf(items[selectedIndex]), gameId))
+                return selectedIndex;
+
+            // A filter or sort can move the game or remove it altogether.
+            var index = 0;
+            foreach (var item in items)
+            {
+                if (Equals(IdOf(item), gameId)) return index;
+                index++;
+            }
+            return -1;
+        }
+
+        public static object Pick(IList items, object rememberedId, int selectedIndex = -1) =>
+            items.Count == 0 ? null : items[Math.Max(0, FindIndex(items, rememberedId, selectedIndex))];
 
         private void OnFocused(object sender, KeyboardFocusChangedEventArgs e)
         {
@@ -117,7 +134,7 @@ namespace Nagi.Core
 
         private void FocusRemembered()
         {
-            var item = Pick(list.Items.Cast<object>(), rememberedId);
+            var item = Pick(list.Items, rememberedId, list.SelectedIndex);
             if (item == null)
             {
                 list.Focus();
@@ -130,21 +147,30 @@ namespace Nagi.Core
         // Playnite's tile panel has no BringIndexIntoView, so ListBox.ScrollIntoView does nothing for a game far away, and its
         // ScrollToItem puts the row flush with the top. Playnite's own moves keep the offset a whole number of rows, a quarter
         // row showing above the first; a game out of view is brought in the same way, and focus waits for its cover.
-        public static void Bring(ListBox list, object item, bool first = false, Func<bool> canFocus = null)
+        public static void Bring(ListBox list, object item, bool first = false, Func<bool> canFocus = null, Panel rowPanel = null)
         {
             var request = Requests.GetValue(list, _ => new BringRequest());
             var ticket = ++request.Ticket;
-            list.SelectedItem = item;
-            var panel = VisualTree.Descendants(list).OfType<VirtualizingPanel>().FirstOrDefault();
+            if (!Equals(list.SelectedItem, item)) list.SelectedItem = item;
+            if (list.SelectedIndex < 0 || !Equals(list.SelectedItem, item)) return;
+            var tile = rowPanel == null ? null : list.ItemContainerGenerator.ContainerFromIndex(list.SelectedIndex) as ListBoxItem;
+            tile?.Focus();
+            var panel = rowPanel ?? VisualTree.Descendants(list).OfType<VirtualizingPanel>().FirstOrDefault();
             var itemRect = panel?.GetType().GetMethod("GetItemRect", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance, null, new[] { typeof(int) }, null);
             if (first && panel is IScrollInfo start) start.SetVerticalOffset(0);
-            else if (panel is IScrollInfo scroll && itemRect?.Invoke(panel, new object[] { list.Items.IndexOf(item) }) is Rect rect && rect.Height > 0)
+            else if (panel is IScrollInfo scroll && itemRect?.Invoke(panel, new object[] { list.SelectedIndex }) is Rect rect && rect.Height > 0)
             {
                 if (rect.Top < scroll.VerticalOffset || rect.Bottom > scroll.VerticalOffset + scroll.ViewportHeight)
-                    scroll.SetVerticalOffset(rect.Top - rect.Height * QuarterRow);
+                {
+                    // Keep the next row at the bottom even when another press interrupts a scroll.
+                    var offset = rowPanel != null && rect.Top >= scroll.VerticalOffset
+                        ? rect.Bottom + rect.Height * QuarterRow - scroll.ViewportHeight
+                        : rect.Top - rect.Height * QuarterRow;
+                    scroll.SetVerticalOffset(offset);
+                }
             }
             else list.ScrollIntoView(item);
-            FocusWhenMade(list, item, request, ticket, 0, canFocus);
+            if (tile == null) FocusWhenMade(list, item, request, ticket, 0, canFocus);
         }
 
         private sealed class BringRequest

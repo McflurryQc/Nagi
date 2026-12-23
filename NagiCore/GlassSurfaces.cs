@@ -67,7 +67,6 @@ namespace Nagi.Core
         private readonly DrawingGroup ground = new DrawingGroup();
         private readonly DrawingGroup scene = new DrawingGroup();
         private readonly Image sceneSurface;
-        private readonly VisualBrush sceneBrush;
         private readonly Drawing sharedScene;
         private readonly DrawingGroup art = new DrawingGroup();
         private readonly DrawingGroup current = new DrawingGroup();
@@ -118,8 +117,12 @@ namespace Nagi.Core
             if (RenderCapability.Tier >> 16 >= 2)
             {
                 // Composite the blurred backdrop once for every glass surface in the main window. Keep placement and tint per surface.
-                sceneSurface = new Image { Source = new DrawingImage(scene), CacheMode = new BitmapCache(0.5) };
-                sceneBrush = new VisualBrush(sceneSurface) { ViewboxUnits = BrushMappingMode.Absolute };
+                sceneSurface = new Image { Source = new DrawingImage(scene) };
+                var sceneBrush = new BitmapCacheBrush(sceneSurface)
+                {
+                    BitmapCache = new BitmapCache(0.5),
+                    AutoLayoutContent = false
+                };
                 sharedScene = new GeometryDrawing(sceneBrush, null, groundShape);
             }
             startLimit = new DispatcherTimer(StartLimit, DispatcherPriority.Normal, (s, e) => Start(), dispatcher);
@@ -417,10 +420,12 @@ namespace Nagi.Core
             var top = fades.Where(f => f.IsVisible).OrderBy(f => children.FindIndex(c => VisualTree.IsInside(c, f))).LastOrDefault();
             var frontAt = top == null ? -1 : children.FindIndex(c => VisualTree.IsInside(c, top));
             var backdropBase = children.FirstOrDefault(c => c.Name == "NagiBackdropBase");
-            var glassBase = children.FirstOrDefault(c => c.Name == "NagiGlassBase") ?? backdropBase;
+            var glassSource = children.FirstOrDefault(c => c.Name == "NagiGlassSource");
+            var glassBase = glassSource == null ? children.FirstOrDefault(c => c.Name == "NagiGlassBase") ?? backdropBase
+                : VisualTree.Named<FrameworkElement>(glassSource, "NagiGlassBase");
             groundFill.Brush = glassBase == null ? groundBrush : (Brush)PageGlass.Brush(glassBase);
             overlays.Children.Clear();
-            foreach (var child in children.Skip(frontAt + 1).Where(c => c != backdropBase && c != glassBase && c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0))
+            foreach (var child in children.Skip(frontAt + 1).Where(c => c != backdropBase && c != glassSource && c != glassBase && c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0))
             {
                 var brush = new VisualBrush(child) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(child.RenderSize) };
                 overlays.Children.Add(new GeometryDrawing(brush, null, new RectangleGeometry(BoundsOf(child))));
@@ -475,7 +480,6 @@ namespace Nagi.Core
             sceneSurface.Height = size.Height;
             sceneSurface.Measure(size);
             sceneSurface.Arrange(bounds);
-            sceneBrush.Viewbox = bounds;
         }
 
         // The art of a screen not in front (Library's while Home shows) is blurred ahead, so switching screens finds its

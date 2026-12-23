@@ -36,14 +36,14 @@
                                                   ShadowDepth="{DynamicResource NagiFocusShadowDepth}" Opacity="{DynamicResource NagiFocusShadowOpacity}" />
                             </Path.Effect>
                         </Path>
-                        <!-- A clip, not an opacity mask: a mask draws every cover into an extra layer each frame. -->
+                        <!-- Native or transparent art needs the layers clipped together. Opaque covers draw their own corners. -->
                         <Grid x:Name="Face">
                             <Grid.Clip>
                                 <RectangleGeometry Rect="{DynamicResource NagiLibraryCoverRect}"
                                                    RadiusX="{DynamicResource NagiCornerSize}" RadiusY="{DynamicResource NagiCornerSize}" />
                             </Grid.Clip>
-                            <Border Background="{DynamicResource NagiSurfaceBrush}" />
-                            <ContentPresenter />
+                            <Border x:Name="CoverBase" />
+                            <ContentPresenter x:Name="NagiLibraryNativeCover" Visibility="{DynamicResource NagiLibraryNativeCoverVisibility}" />
                             <Border x:Name="NagiLibrarySquareArt" IsHitTestVisible="False" />
                             <Border x:Name="NagiFocusSheen" Background="{DynamicResource NagiFocusSheenBrush}" Visibility="Collapsed" IsHitTestVisible="False" />
                         </Grid>
@@ -57,6 +57,23 @@
                         </Path>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger SourceName="NagiLibraryNativeCover" Property="Visibility" Value="Visible">
+                            <Setter TargetName="CoverBase" Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
+                        </Trigger>
+                        <Trigger SourceName="NagiLibrarySquareArt" Property="Background" Value="{x:Null}">
+                            <Setter TargetName="CoverBase" Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
+                        </Trigger>
+                        <!-- A collapsed presenter can still prepare Playnite's game template as rows enter the grid. -->
+                        <Trigger SourceName="NagiLibraryNativeCover" Property="Visibility" Value="Collapsed">
+                            <Setter TargetName="Face" Property="Clip" Value="{x:Null}" />
+                            <Setter TargetName="CoverBase" Property="CornerRadius" Value="{DynamicResource NagiCornerRadius}" />
+                            <Setter TargetName="NagiLibrarySquareArt" Property="IsHitTestVisible" Value="True" />
+                            <Setter TargetName="NagiLibrarySquareArt" Property="CornerRadius" Value="{DynamicResource NagiCornerRadius}" />
+                            <Setter TargetName="NagiFocusSheen" Property="CornerRadius" Value="{DynamicResource NagiCornerRadius}" />
+                            <Setter TargetName="NagiLibraryNativeCover" Property="Content" Value="{x:Null}" />
+                            <Setter TargetName="NagiLibraryNativeCover" Property="ContentTemplate" Value="{x:Null}" />
+                            <Setter TargetName="NagiLibraryNativeCover" Property="ContentTemplateSelector" Value="{x:Null}" />
+                        </Trigger>
                         <Trigger Property="IsFocused" Value="True">
                             <Setter Property="Visibility" Value="Visible" TargetName="NagiFocusRing" />
                             <Setter Property="Canvas.ZIndex" Value="90" />

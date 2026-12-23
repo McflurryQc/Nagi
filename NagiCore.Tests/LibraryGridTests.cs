@@ -7,6 +7,32 @@ namespace Nagi.Core.Tests
     public class LibraryGridTests
     {
         [Theory]
+        [InlineData(0, 13, 0, true, -1)]
+        [InlineData(-1, 13, 100, true, -1)]
+        [InlineData(12, 0, 100, false, -1)]
+        [InlineData(22, 13, 22, false, -1)]
+        [InlineData(6, 13, 100, false, 6)]
+        [InlineData(6, 13, 100, true, 19)]
+        [InlineData(19, 13, 100, false, 6)]
+        [InlineData(24, 13, 30, true, 29)]
+        [InlineData(26, 13, 30, true, 26)]
+        [InlineData(0, 1, 1, true, 0)]
+        public void VerticalMovesStayInTheColumnAndStopAtTheGridEdges(int index, int columns, int count, bool down, int expected)
+        {
+            Assert.Equal(expected, LibraryGrid.RowTarget(index, columns, count, down));
+        }
+
+        [Fact]
+        public void RapidReversalsCountEachStepFromTheLatestSelection()
+        {
+            var index = 0;
+            for (var i = 0; i < 26; i++) index = LibraryGrid.RowTarget(index, 13, 1100, true);
+            for (var i = 0; i < 8; i++) index = LibraryGrid.RowTarget(index, 13, 1100, false);
+            for (var i = 0; i < 3; i++) index = LibraryGrid.RowTarget(index, 13, 1100, true);
+            Assert.Equal(273, index);
+        }
+
+        [Theory]
         [InlineData(CoverSize.Small, 3)]
         [InlineData(CoverSize.Medium, 2)]
         [InlineData(CoverSize.Large, 1)]

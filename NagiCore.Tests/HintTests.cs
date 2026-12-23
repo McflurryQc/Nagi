@@ -46,6 +46,43 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void ChangingInputReplacesOnlyTheCurrentSetOfButtonLabels()
+        {
+            var theme = new ResourceDictionary { ["NagiKeyA"] = "A" };
+            var resources = new ResourceDictionary();
+            resources.MergedDictionaries.Add(theme);
+            var bar = new HintBar(resources, new LiveState());
+
+            foreach (var style in new ButtonStyle?[] { null, ButtonStyle.Nintendo, ButtonStyle.PlayStation, null, ButtonStyle.Xbox })
+            {
+                bar.ObserveInput(style);
+                Assert.Same(theme, resources.MergedDictionaries.First());
+                Assert.Equal(2, resources.MergedDictionaries.Count);
+                foreach (var button in ButtonLabels.Published)
+                    Assert.Equal(ButtonLabels.For(button, style), resources["NagiKey" + button]);
+                Assert.Equal(style.HasValue ? ButtonLabels.For(PadButton.R3, style) : Words.Say("NagiCoreTextCtrlV"),
+                    resources["NagiKeyKeyboardPaste"]);
+            }
+        }
+
+        [Fact]
+        public void SectionSwitchesKeepFooterPresentersAndReplaceAllPrompts()
+        {
+            var resources = new ResourceDictionary();
+            var bar = new HintBar(resources, new LiveState());
+            var footer = Assert.IsType<HintList>(resources["NagiHints"]);
+            footer.CollectionChanged += (s, e) =>
+                Assert.NotEqual(System.Collections.Specialized.NotifyCollectionChangedAction.Reset, e.Action);
+
+            foreach (var place in new[] { HintPlace.HomeShelf, HintPlace.Library, HintPlace.Trophies, HintPlace.None, HintPlace.HomeShelf })
+            {
+                bar.Show(place);
+                Assert.Equal(HintSets.For(place, ButtonStyle.Xbox).Select(h => new { h.Key, h.SecondKey, h.LabelKey, h.HoldButton }),
+                    footer.Cast<Hint>().Select(h => new { h.Key, h.SecondKey, h.LabelKey, h.HoldButton }));
+            }
+        }
+
+        [Fact]
         public void KeyboardCapsMatchTheRoutesTheyAdvertise()
         {
             var buttons = new[] { PadButton.X, PadButton.Y, PadButton.LB, PadButton.RB, PadButton.View, PadButton.R3 };
