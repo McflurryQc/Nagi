@@ -692,6 +692,7 @@
     <Visibility x:Key="NagiCoreNoticeVisibility">Visible</Visibility>
     <sys:Boolean x:Key="NagiCheckingAddons">False</sys:Boolean>
     <sys:Boolean x:Key="NagiStartupFailed">False</sys:Boolean>
+    <sys:Boolean x:Key="NagiMouseActive">True</sys:Boolean>
     <!-- Bind to Tag on Self so NagiLive can update each property; the fallback applies without Nagi Core. -->
     <sys:String x:Key="NagiLive"></sys:String>
     <!-- Profile avatars: a letter on one of eight colors (Nagi Core picks the index). -->
@@ -807,7 +808,7 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
                     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NagiFriendFaceTemplate}" Width="30" Height="30"
-                                    Margin="-4,0,0,0" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                                    Margin="-4,0,0,0" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
                                     Focusable="False" IsTabStop="False" />
                 </DataTemplate>
             </ItemsControl.ItemTemplate>

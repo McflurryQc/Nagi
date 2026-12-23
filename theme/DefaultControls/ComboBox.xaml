@@ -12,7 +12,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBox">
-                    <Grid Background="{TemplateBinding Background}">
+                    <Grid x:Name="MouseFeedback" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" Background="{TemplateBinding Background}">
                         <ToggleButton x:Name="ToggleButton" Focusable="False" ClickMode="Press"
                                       VerticalAlignment="Center" Margin="0,0,12,0"
                                       IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
@@ -74,12 +74,16 @@
                             <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
                             <Setter Property="Visibility" Value="Hidden" TargetName="BorderStandard" />
                         </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True">
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition SourceName="MouseFeedback" Property="ToolTipService.IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
                             <Setter Property="Background" Value="{DynamicResource NagiBackgroundBrush}" />
                             <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
                             <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
                             <Setter Property="Visibility" Value="Hidden" TargetName="BorderStandard" />
-                        </Trigger>
+                        </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -97,7 +101,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ComboBoxItem}">
-                    <Grid Background="{TemplateBinding Background}" >
+                    <Grid x:Name="MouseFeedback" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" Background="{TemplateBinding Background}" >
                         <TextBlock Style="{DynamicResource TextBlockBaseStyle}"                                   
                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
@@ -116,11 +120,15 @@
                             <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
                             <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
                         </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True">
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition SourceName="MouseFeedback" Property="ToolTipService.IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
                             <Setter Property="Background" Value="{DynamicResource NagiSurfaceBrush}" />
                             <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
                             <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
-                        </Trigger>
+                        </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

@@ -38,7 +38,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
-                    <Grid Background="{TemplateBinding Background}">
+                    <Grid x:Name="MouseFeedback" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" Background="{TemplateBinding Background}">
                         <Border Height="6" Background="{DynamicResource NagiSurfaceBrush}" />
                         <Border Height="6" VerticalAlignment="Center" HorizontalAlignment="Left"
                                 Background="{DynamicResource NagiAccentBrush}" 
@@ -68,10 +68,14 @@
                             <Setter Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
                             <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
                         </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True">
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition SourceName="MouseFeedback" Property="ToolTipService.IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
                             <Setter Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
                             <Setter Property="Visibility" Value="Visible" TargetName="BorderFocus" />
-                        </Trigger>
+                        </MultiTrigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.5" />
                         </Trigger>

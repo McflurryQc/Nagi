@@ -14,7 +14,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Row" Background="{TemplateBinding Background}" BorderBrush="Transparent"
+                    <Border x:Name="Row" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" Background="{TemplateBinding Background}" BorderBrush="Transparent"
                             BorderThickness="1" CornerRadius="{DynamicResource NagiPillRadius}"
                             Padding="{TemplateBinding Padding}">
                         <DockPanel>
@@ -33,9 +33,13 @@
 
                     </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition SourceName="Row" Property="ToolTipService.IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
                             <Setter TargetName="Row" Property="Background" Value="{DynamicResource NagiBackgroundBrush}" />
-                        </Trigger>
+                        </MultiTrigger>
                         <Trigger Property="Tag" Value="{StaticResource True}">
                             <Setter Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />

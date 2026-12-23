@@ -24,7 +24,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Grid>
+                    <Grid x:Name="MouseFeedback" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}">
                         <Border x:Name="Surface" Background="{DynamicResource NagiQuickSurfaceBrush}"
                                 BorderBrush="{DynamicResource NagiQuickEdgeBrush}" BorderThickness="1"
                                 CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="{TemplateBinding Padding}"
@@ -36,9 +36,13 @@
                                 BorderBrush="{DynamicResource NagiAccentBrush}" Visibility="Collapsed" IsHitTestVisible="False" />
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition SourceName="MouseFeedback" Property="ToolTipService.IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
                             <Setter TargetName="Surface" Property="Background" Value="{DynamicResource NagiQuickEdgeBrush}" />
-                        </Trigger>
+                        </MultiTrigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Surface" Property="Background">
                                 <Setter.Value>
@@ -1234,14 +1238,18 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border Background="Transparent">
+                    <Border x:Name="MouseFeedback" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" Background="Transparent">
                         <TextBlock x:Name="Chevron" Text="{TemplateBinding Content}" Style="{DynamicResource NagiBodyText}" Foreground="{TemplateBinding Foreground}"
                                    Opacity="0.6" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition SourceName="MouseFeedback" Property="ToolTipService.IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
                             <Setter TargetName="Chevron" Property="Opacity" Value="1" />
-                        </Trigger>
+                        </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -2280,7 +2288,7 @@
     <DataTemplate x:Key="NagiQuickPowerTemplate">
         <StackPanel Margin="4,0">
             <Button Style="{StaticResource NagiQuickRoundButtonStyle}" Width="64" Height="64" HorizontalAlignment="Center"
-                    AutomationProperties.Name="{Binding Label}" ToolTip="{Binding Label}">
+                    AutomationProperties.Name="{Binding Label}" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Label}">
                 <Viewbox Width="26" Height="26">
                     <Path Style="{StaticResource NagiQuickIconStyle}" />
                 </Viewbox>
@@ -2655,7 +2663,7 @@
                                 </Grid>
                                 <TextBlock Text="{Binding Name}" Style="{DynamicResource NagiHeadingText}" TextAlignment="Center" Margin="0,32,0,0"
                                            LineHeight="44" LineStackingStrategy="BlockLineHeight" MaxHeight="88" TextWrapping="Wrap"
-                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                           TextTrimming="CharacterEllipsis" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Name}" />
                                 <TextBlock Text="{Binding Line}" Style="{DynamicResource NagiLabelText}" HorizontalAlignment="Center" Margin="0,8,0,0"
                                            TextTrimming="CharacterEllipsis" Opacity="0.6" />
                             </StackPanel>
@@ -3135,7 +3143,7 @@
             <Grid x:Name="NagiInfoTitle" MaxWidth="960" Height="200" HorizontalAlignment="Left">
                 <TextBlock x:Name="NagiHomeTitle" Text="{Binding Name}"
                            Style="{DynamicResource NagiDisplayText}" Foreground="{DynamicResource NagiGameArtInkBrush}"
-                           TextWrapping="Wrap" TextTrimming="WordEllipsis" LineHeight="90" ToolTip="{Binding Name}"
+                           TextWrapping="Wrap" TextTrimming="WordEllipsis" LineHeight="90" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Name}"
                            LineStackingStrategy="BlockLineHeight" MaxHeight="180" VerticalAlignment="Bottom" Effect="{DynamicResource NagiTitleShadow}">
                 </TextBlock>
                 <Image x:Name="NagiHomeLogo" Style="{DynamicResource NagiGameLogoStyle}" Source="{Binding Logo}" Visibility="Collapsed" HorizontalAlignment="Left"
@@ -3186,7 +3194,7 @@
                         <Path Data="{DynamicResource NagiIconFilm}" Style="{DynamicResource NagiIconStyle}" />
                     </Button>
                     <Button x:Name="NagiHomeAchievements" Style="{StaticResource NagiGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
-                            AutomationProperties.Name="{DynamicResource NagiSayAchievements}" ToolTip="{DynamicResource NagiSayAchievements}">
+                            AutomationProperties.Name="{DynamicResource NagiSayAchievements}" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{DynamicResource NagiSayAchievements}">
                         <Path Data="{DynamicResource NagiIconTrophy}" Style="{DynamicResource NagiIconStyle}" />
                     </Button>
                     <Button x:Name="NagiHomeGameMenu" Style="{StaticResource NagiGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
@@ -3242,7 +3250,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid>
+                    <Grid x:Name="MouseFeedback" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}">
                         <Border x:Name="Pill" Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiPillRadius}" />
                         <Border x:Name="NagiChipTint" CornerRadius="{DynamicResource NagiPillRadius}" Background="{DynamicResource NagiAccentBrush}" Opacity="0" />
                         <Border x:Name="Fill" CornerRadius="{DynamicResource NagiPillRadius}" Background="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
@@ -3275,9 +3283,13 @@
                         </Grid>
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition SourceName="MouseFeedback" Property="ToolTipService.IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
                             <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource NagiFocusBrush}" />
-                        </Trigger>
+                        </MultiTrigger>
                         <DataTrigger Binding="{Binding IsCurrent}" Value="True">
                             <Setter TargetName="NagiChipTint" Property="Opacity" Value="0.34" />
                             <Setter TargetName="NagiChipLabel" Property="Opacity" Value="0" />
@@ -3490,7 +3502,7 @@
                            Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom" RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock x:Name="BandName" Text="{Binding Info.Name}"
                                Style="{DynamicResource NagiTitleText}" Foreground="{DynamicResource NagiGameArtInkBrush}" TextTrimming="WordEllipsis"
-                               VerticalAlignment="Bottom" ToolTip="{Binding Info.Name}" Effect="{DynamicResource NagiBandTitleShadow}">
+                               VerticalAlignment="Bottom" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Info.Name}" Effect="{DynamicResource NagiBandTitleShadow}">
                     </TextBlock>
                 </Grid>
                 <StackPanel x:Name="NagiInfoFacts" Margin="{DynamicResource NagiMetadataSpacing}"
@@ -3542,16 +3554,20 @@
                         AutomationProperties.Name="{Binding SortLabel}" Margin="24,0,0,0" VerticalAlignment="Center">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="Pill" Style="{DynamicResource NagiSortPillStyle}">
+                            <Border x:Name="Pill" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" Style="{DynamicResource NagiSortPillStyle}">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Path Data="{DynamicResource NagiIconArrowUpDown}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiAccentBrush}" />
                                     <TextBlock x:Name="Label" Text="{Binding SortOrder}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Border>
                             <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="IsMouseOver" Value="True" />
+                                        <Condition SourceName="Pill" Property="ToolTipService.IsEnabled" Value="True" />
+                                    </MultiTrigger.Conditions>
                                     <Setter TargetName="Label" Property="TextDecorations" Value="Underline" />
-                                </Trigger>
+                                </MultiTrigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Button.Template>
@@ -3567,7 +3583,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Button Style="{StaticResource NagiFilterChipStyle}" Command="{Binding Pick}" Focusable="False"
-                                            MaxWidth="320" ToolTip="{Binding Text}" Tag="NagiSlidingPill" />
+                                            MaxWidth="320" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Text}" Tag="NagiSlidingPill" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -4350,7 +4366,7 @@
                     </Border>
                     <Border x:Name="Ring" Style="{StaticResource NagiFriendsRingStyle}" />
                 </Grid>
-                <TextBlock Text="{Binding Name}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" Margin="0,8,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                <TextBlock Text="{Binding Name}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" Margin="0,8,0,0" TextTrimming="CharacterEllipsis" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Name}" />
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                     <TextBlock x:Name="OldPrice" Text="{Binding OldPrice}" Style="{DynamicResource NagiLabelText}" Margin="0,0,12,0" VerticalAlignment="Center"
                                Foreground="{DynamicResource NagiMutedInkBrush}" TextDecorations="Strikethrough" Visibility="Collapsed" />
@@ -5085,7 +5101,7 @@
          NagiFriendsFocus holds. The three groups share the focus list. -->
     <DataTemplate x:Key="NagiActiveFriendTileTemplate">
         <Grid x:Name="Cell" Width="{Binding DataContext.OnlineTileWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-              Height="112" Margin="0,0,24,24" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
+              Height="112" Margin="0,0,24,24" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
             <Border Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" />
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -5112,7 +5128,7 @@
                     </Grid>
                     <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="FriendName" Text="{Binding Name}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="Line" Text="{Binding Line}" Style="{DynamicResource NagiLabelText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Line}"
+                        <TextBlock x:Name="Line" Text="{Binding Line}" Style="{DynamicResource NagiLabelText}" TextTrimming="CharacterEllipsis" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Line}"
                                    Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,4,0,0" />
                     </StackPanel>
                 </DockPanel>
@@ -5722,7 +5738,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Grid Width="{Binding DataContext.OfflineTileWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                  Height="64" Margin="0,0,24,24" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
+                                                  Height="64" Margin="0,0,24,24" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
                                                 <Border Style="{DynamicResource NagiCardGlassStyle}" Padding="12,0" CornerRadius="{DynamicResource NagiCornerRadius}">
                                                     <DockPanel VerticalAlignment="Center">
                                                         <Grid DockPanel.Dock="Left">

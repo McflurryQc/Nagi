@@ -316,7 +316,7 @@ namespace Nagi.Core
 
         private void HoverTile(object sender, MouseEventArgs args)
         {
-            if (!IsOpen || model.Step != ProfileStep.Picker) return;
+            if (!IsOpen || model.Step != ProfileStep.Picker || host.TryFindResource(MouseFeedback.Key) is false) return;
             var position = args.GetPosition(host);
             if (mousePosition == position) return;
             mousePosition = position;

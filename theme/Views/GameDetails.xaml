@@ -167,13 +167,17 @@
                                         AutomationProperties.Name="{DynamicResource LOCBackLabel}">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
-                                            <Border x:Name="Pill" Style="{DynamicResource NagiGlassStyle}" CornerRadius="30" Padding="{TemplateBinding Padding}">
+                                            <Border x:Name="Pill" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" Style="{DynamicResource NagiGlassStyle}" CornerRadius="30" Padding="{TemplateBinding Padding}">
                                                 <TextBlock Text="{Binding BackLabel, StringFormat='‹ {0}'}" Style="{DynamicResource NagiBodyText}" VerticalAlignment="Center" />
                                             </Border>
                                             <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
+                                                <MultiTrigger>
+                                                    <MultiTrigger.Conditions>
+                                                        <Condition Property="IsMouseOver" Value="True" />
+                                                        <Condition SourceName="Pill" Property="ToolTipService.IsEnabled" Value="True" />
+                                                    </MultiTrigger.Conditions>
                                                     <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource NagiFocusBrush}" />
-                                                </Trigger>
+                                                </MultiTrigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
                                     </Button.Template>
@@ -229,7 +233,7 @@
                                 <StackPanel x:Name="NagiInfoTitle" DockPanel.Dock="Top">
                                     <TextBlock x:Name="Name" Text="{Binding Info.Name}" Style="{DynamicResource NagiTitleText}" Foreground="{DynamicResource NagiGameArtInkBrush}"
                                                MinHeight="88" MaxHeight="152" Padding="0,8,0,0" LineHeight="72" LineStackingStrategy="BlockLineHeight"
-                                               TextWrapping="Wrap" TextTrimming="WordEllipsis" ToolTip="{Binding Info.Name}" Effect="{DynamicResource NagiTitleShadow}">
+                                               TextWrapping="Wrap" TextTrimming="WordEllipsis" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Info.Name}" Effect="{DynamicResource NagiTitleShadow}">
                                     </TextBlock>
                                     <Image x:Name="Logo" Source="{Binding Info.Logo}" Style="{DynamicResource NagiGameLogoStyle}" Visibility="Collapsed" HorizontalAlignment="Left"
                                            MaxWidth="640" Height="88" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />

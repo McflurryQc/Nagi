@@ -31,6 +31,28 @@ namespace Nagi.Core.Tests
             throw new DirectoryNotFoundException("No theme folder above the test output.");
         }
 
+        [Fact]
+        public void MouseHighlightsAndTooltipsFollowTheInputRouter()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var resource = "{DynamicResource " + Nagi.Core.MouseFeedback.Key + "}";
+            foreach (var file in Directory.GetFiles(ThemeFolder(), "*.xaml", SearchOption.AllDirectories))
+            {
+                var elements = XDocument.Load(file).Descendants().ToList();
+                foreach (var owner in elements.Where(e => e.Attribute("ToolTip") != null))
+                    Assert.Equal(resource, (string)owner.Attribute("ToolTipService.IsEnabled"));
+                foreach (var hover in elements.Where(e => (string)e.Attribute("Property") == "IsMouseOver"))
+                {
+                    Assert.Equal("Condition", hover.Name.LocalName);
+                    var gate = hover.Parent.Elements().Single(e => (string)e.Attribute("Property") == "ToolTipService.IsEnabled");
+                    var template = hover.Ancestors().First(e => e.Name.LocalName == "ControlTemplate");
+                    var root = template.Elements().First();
+                    Assert.Equal((string)root.Attribute(x + "Name"), (string)gate.Attribute("SourceName"));
+                    Assert.Equal(resource, (string)root.Attribute("ToolTipService.IsEnabled"));
+                }
+            }
+        }
+
         private static string[] Keys(string xaml) =>
             Regex.Matches(xaml, @"x:Key=""([^""]+)""").Cast<Match>().Select(m => m.Groups[1].Value).ToArray();
 
