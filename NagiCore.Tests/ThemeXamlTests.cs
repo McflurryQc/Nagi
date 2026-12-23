@@ -591,6 +591,71 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SectionArtAndBothWallpaperLayersFadeTogether()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml"));
+                var backdrop = main.Descendants().Single(e => (string)e.Attribute(x + "Name") == "NagiBackdrop");
+                var ns = backdrop.Name.Namespace;
+                var library = backdrop.Elements().Single(e => (string)e.Attribute(x + "Name") == "NagiLibraryArt");
+                library.ReplaceWith(new XElement(ns + "Grid", new XAttribute(x + "Name", "NagiLibraryArt"),
+                    new XElement(ns + "MediaElement", new XAttribute(x + "Name", "PART_ImageBackground"))));
+                backdrop.Elements().Single(e => (string)e.Attribute(x + "Name") == "NagiHomeArt")
+                    .ReplaceWith(new XElement(ns + "ContentControl", new XAttribute(x + "Name", "NagiHomeArt"),
+                        new XAttribute("Visibility", "Hidden")));
+                var template = new XElement(ns + "ControlTemplate", new XAttribute(XNamespace.Xmlns + "x", x), backdrop);
+                var host = new Control { Template = (ControlTemplate)XamlReader.Parse(template.ToString()) };
+                host.ApplyTemplate();
+                object Part(string name) => host.Template.FindName(name, host);
+                var art = (Grid)Part("NagiLibraryArt");
+                var home = (ContentControl)Part("NagiHomeArt");
+                var source = (MediaElement)Part("PART_ImageBackground");
+                source.LoadedBehavior = MediaState.Manual;
+                var ground = (Border)Part("NagiArtGround");
+                var frost = (Grid)Part("NagiGlassBase");
+                var glass = new DrawingGroup();
+                GlassSurfaces.FollowSectionArt(glass, art);
+                var wallpapers = new[] { (Control)frost.Children[0], (Control)((Grid)Part("NagiBackdropBase")).Children[0] };
+                var window = new Window { Content = host, Width = 320, Height = 240, ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+                try
+                {
+                    window.Show();
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    void CheckGround(double opacity)
+                    {
+                        Assert.Equal(opacity, ground.Opacity);
+                        Assert.Equal(opacity, ((Border)frost.Children[1]).Opacity);
+                        Assert.All(wallpapers, layer => Assert.Equal(opacity < 1, layer.IsVisible));
+                    }
+
+                    CheckGround(0);
+                    source.Source = new Uri("file:///library.jpg");
+                    CheckGround(1);
+                    art.Opacity = 0.4;
+                    CheckGround(0.4);
+                    Assert.Equal(0.4, glass.Opacity);
+                    art.Visibility = Visibility.Hidden;
+                    CheckGround(0);
+                    home.Content = new { Art = "game.jpg", ArtIsCover = false };
+                    home.Opacity = 0.6;
+                    home.Visibility = Visibility.Visible;
+                    GlassSurfaces.FollowSectionArt(glass, home);
+                    CheckGround(0.6);
+                    art.Visibility = Visibility.Visible;
+                    CheckGround(1);
+                    art.Visibility = Visibility.Hidden;
+                    CheckGround(0.6);
+                    Assert.Equal(0.6, glass.Opacity);
+                    home.Content = new { Art = "cover.jpg", ArtIsCover = true };
+                    CheckGround(0);
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        [Fact]
         public void WizardPreferencesShowsTheCurrentWallpaperAndUsesItForGlass()
         {
             WallpaperTests.OnDispatcher(async () =>
