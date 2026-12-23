@@ -57,14 +57,14 @@ All enabled profiles use the same Discord session. DiscordBridge can keep local 
 
 ## Features
 
-- **Home and Library** let you jump back into recent games or browse, search, filter, and sort your collection with a controller. Home supports optional square covers.
+- **Home and Library** let you jump back into recent games or browse, search, filter, and sort your collection with a controller. Home supports optional square covers and can play trailer previews of the selected game, fading the interface away to show them full screen.
 - **Quick menu** opens from anywhere in Nagi. Return to or close a running game, adjust audio, control music, and access profiles, themes, settings, and power controls.
-- **Steam Friends and chat** show who’s online and what they’re playing. Sign in by QR code, get friend activity and message notifications, and chat with quick replies or the on-screen keyboard.
+- **Friends and chat** show who’s online on Steam and what they’re playing. Sign in by QR code, get friend activity and message notifications, and chat with quick replies or the on-screen keyboard. With the optional DiscordBridge add-on, Discord friends, messages, servers, and voice calls sit right next to Steam.
 - **Steam Store** brings deals, new releases, free games, and your wishlist into fullscreen. Compare Steam prices across PC storefronts with **GG.deals** for current offers, historical lows, and optional keyshop prices. **IsThereAnyDeal** powers the official-shop list in **All prices**, with DRM and platform details where available.
-- **Game details** bring together HowLongToBeat estimates, live Steam player counts, trailers, and screenshots. Browse Steam and Xbox Game Bar captures or revisit your play history in the timeline.
-- **Activity and achievements** show your play sessions, weekly totals, most-played games, and achievement progress. Achievements use the Playnite Achievements add-on.
-- **Launch and session screens** show when a game is starting and summarize playtime, new achievements, and captures after you quit. Use the Guide button to switch between Nagi and a running game.
-- **Personalization** includes local profiles with their own favorites and appearance, live previews for palettes and wallpapers, and an idle screen. Nagi shows controller battery status and can switch button prompts automatically. Edit game artwork through SteamGridDB and preview game music on hover through UniPlaySong.
+- **Game details** bring together HowLongToBeat estimates, live Steam player counts, trailers, screenshots, Steam news and patch notes, and Steam DLC with the add-ons you already own. Browse Steam and Xbox Game Bar captures or revisit your play history in the timeline.
+- **Activity and achievements** show your play sessions, weekly totals, most-played games, achievement milestones, and achievement progress. Achievements use the Playnite Achievements add-on.
+- **Launch and session screens** show when a game is starting, and a short pop-up shows your playtime and new achievements after you quit. Use the Guide button to switch between Nagi and a running game.
+- **Personalization** includes local profiles with their own favorites and appearance, live previews for palettes and wallpapers, and an idle screen. Nagi shows controller battery status and can switch button prompts automatically. Edit game artwork through SteamGridDB and preview game music on hover through UniPlaySong. Top bar sections and preset tabs can show icons. Performance mode keeps Nagi smooth on low-end PCs.
 - **Vibepollo streaming** adds **Exit stream** to the Quick menu and remembers settings for each Moonlight client. Set a client’s Performance mode, Library cover size, and startup profile.
 
 Nagi is available in English and French.
