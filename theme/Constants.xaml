@@ -134,6 +134,12 @@
     <!-- Online is the same blue in every palette, so it never reads as away. -->
     <SolidColorBrush x:Key="NagiOnlineBrush" Color="#FF4EA8F5" />
 
+    <!-- Age-rating bands read the same in every palette, so their ink stays dark on a light palette too. -->
+    <SolidColorBrush x:Key="NagiAgeRatingAllBrush" Color="#FF5DBE6E" />
+    <SolidColorBrush x:Key="NagiAgeRatingTeenBrush" Color="#FFF0A93A" />
+    <SolidColorBrush x:Key="NagiAgeRatingMatureBrush" Color="#FFE2544B" />
+    <SolidColorBrush x:Key="NagiAgeRatingInkBrush" Color="#FF101218" />
+
     <!-- Trophy grades keep their metal in every palette. -->
     <LinearGradientBrush x:Key="NagiGradePlatinumBrush" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#FFFFFFFF" Offset="0" />
@@ -427,6 +433,16 @@
         <Setter Property="Height" Value="36" />
         <Setter Property="CornerRadius" Value="18" />
         <Setter Property="Padding" Value="16,0" />
+    </Style>
+
+    <Style x:Key="NagiAgeRatingBadgeStyle" TargetType="Border">
+        <Setter Property="MinWidth" Value="104" />
+        <Setter Property="MinHeight" Value="104" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="TextElement.FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource NagiAgeRatingInkBrush}" />
     </Style>
 
     <!-- Sort and show labels sit at the top right of lists, often over bright art; the glass keeps them readable. -->

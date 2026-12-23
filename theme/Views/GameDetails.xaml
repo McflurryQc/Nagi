@@ -235,7 +235,7 @@
                                            MaxWidth="640" Height="88" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
                                 </StackPanel>
                                 <StackPanel x:Name="NagiInfoFacts" DockPanel.Dock="Top">
-                                    <TextBlock x:Name="MetaLine" Text="{Binding Info.MetaWithAgeRating}" Style="{DynamicResource NagiBodyText}"
+                                    <TextBlock x:Name="MetaLine" Text="{Binding Info.Meta}" Style="{DynamicResource NagiBodyText}"
                                                Foreground="{DynamicResource NagiGameArtMutedInkBrush}" TextTrimming="CharacterEllipsis"
                                                Margin="{DynamicResource NagiHeroTitleSpacing}" />
                                     <!-- The same chips as Home and Library, in the same order; the page adds the install state. -->
@@ -588,8 +588,26 @@
                                         <HtmlTextView x:Name="AboutDescription" Style="{StaticResource NagiDescriptionText}" Tag="{DynamicResource NagiFullScreenGameArt}"
                                                       PartialLoadEnabled="False" VerticalAlignment="Top" TemplatePath="{ThemeFile 'DescriptionView.html'}"
                                                       HtmlText="{Binding Description}" Visibility="{Binding HasDescription, Converter={StaticResource NagiGamePageShown}}" />
-                                        <ItemsControl Grid.Column="2" Grid.IsSharedSizeScope="True" ItemsSource="{Binding AllFacts}" Focusable="False"
-                                                      ItemTemplate="{StaticResource NagiGamePageFactTemplate}" />
+                                        <StackPanel Grid.Column="2">
+                                            <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding AllFacts}" Focusable="False"
+                                                          ItemTemplate="{StaticResource NagiGamePageFactTemplate}" />
+                                            <Grid x:Name="AgeRatingBadge" Margin="0,16,0,0" HorizontalAlignment="Left" Visibility="Collapsed">
+                                                <Border x:Name="AgeRatingRated" Style="{DynamicResource NagiAgeRatingBadgeStyle}" Visibility="Collapsed">
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Info.AgeRating.System}" FontSize="{DynamicResource NagiTextLabel}" FontWeight="ExtraBold"
+                                                                   HorizontalAlignment="Center" />
+                                                        <TextBlock Text="{Binding Info.AgeRating.Level}" FontSize="52" FontWeight="ExtraBold" HorizontalAlignment="Center"
+                                                                   LineHeight="56" LineStackingStrategy="BlockLineHeight" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border x:Name="AgeRatingUnread" Style="{DynamicResource NagiGlassStyle}" CornerRadius="16" Padding="16,12"
+                                                        MinHeight="104" MaxWidth="200" Visibility="Collapsed">
+                                                    <TextBlock Text="{Binding Info.AgeRating.Level}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiInkBrush}"
+                                                               VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                                               MaxHeight="44" />
+                                                </Border>
+                                            </Grid>
+                                        </StackPanel>
                                     </Grid>
                                 </ScrollViewer>
 
@@ -1199,6 +1217,25 @@
                         <DataTrigger Binding="{Binding DataContext.IsAbout, ElementName=NagiGamePage}" Value="True">
                             <Setter TargetName="NagiGamePageOverviewScroll" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="NagiGamePageAboutScroll" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.Info.AgeRating.Band, ElementName=NagiGamePage}" Value="All">
+                            <Setter TargetName="AgeRatingBadge" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="AgeRatingRated" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="AgeRatingRated" Property="Background" Value="{DynamicResource NagiAgeRatingAllBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.Info.AgeRating.Band, ElementName=NagiGamePage}" Value="Teen">
+                            <Setter TargetName="AgeRatingBadge" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="AgeRatingRated" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="AgeRatingRated" Property="Background" Value="{DynamicResource NagiAgeRatingTeenBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.Info.AgeRating.Band, ElementName=NagiGamePage}" Value="Mature">
+                            <Setter TargetName="AgeRatingBadge" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="AgeRatingRated" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="AgeRatingRated" Property="Background" Value="{DynamicResource NagiAgeRatingMatureBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.Info.AgeRating.Band, ElementName=NagiGamePage}" Value="Unknown">
+                            <Setter TargetName="AgeRatingBadge" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="AgeRatingUnread" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.IsTrophies, ElementName=NagiGamePage}" Value="True">
                             <Setter TargetName="NagiGamePageOverviewScroll" Property="Visibility" Value="Collapsed" />
