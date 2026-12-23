@@ -191,6 +191,7 @@ namespace Nagi.Core
                 window.Deactivated += (s, e) => InterruptTrailerPreview();
             }
             artSettle = ArtSettle.Attach(motion, artHost);
+            host.PreviewGotKeyboardFocus += KeepGameMenuOrigin;
             host.AddHandler(UIElement.GotFocusEvent, new RoutedEventHandler(OnFocused));
             host.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
             achievements = addons.Achievements;
@@ -373,7 +374,7 @@ namespace Nagi.Core
                     if (model.Info?.HasAchievements == true) AchievementsRequested?.Invoke(model.Info.Game.Id);
                     break;
                 case HomeAction.GameMenu:
-                    // Removing the overlay can briefly focus the first action. Restore the actual starting control.
+                    // A library change can recreate the cover while the menu is open.
                     var origin = onActions ? focusedAction : (HomeAction?)null;
                     playnite?.OpenGameMenu(game.Id, () => host.Dispatcher.BeginInvoke(new Action(() =>
                     {
@@ -870,6 +871,14 @@ namespace Nagi.Core
             trailerFocus?.RestoreNow();
             trailerPreview = null;
             trailerPreviewHost = null;
+        }
+
+        // WPF tries the first Home button when a focused menu page is detached. Only the
+        // original control may regain keyboard focus while the menu changes pages.
+        private void KeepGameMenuOrigin(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (playnite?.GameMenuPending == true && e.NewFocus is FrameworkElement target && !target.IsFocused)
+                e.Handled = true;
         }
 
         private void OnFocused(object sender, RoutedEventArgs e)

@@ -6581,7 +6581,7 @@
                                         Visibility="{Binding Tag.ChatVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiChatTemplate}" />
 
-                        <Grid x:Name="NagiGameMenuHost" Visibility="Collapsed"
+                        <Grid x:Name="NagiGameMenuHost" Visibility="Collapsed" FocusManager.IsFocusScope="True"
                               Background="Transparent" KeyboardNavigation.TabNavigation="Cycle"
                               KeyboardNavigation.DirectionalNavigation="Cycle" />
 
@@ -6617,7 +6617,7 @@
                                         Visibility="{Binding Tag.TrailerVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiTrailerTemplate}" />
 
-                        <Grid x:Name="NagiGameImagePickerHost" Panel.ZIndex="70" Background="Transparent" Visibility="Collapsed" />
+                        <Grid x:Name="NagiGameImagePickerHost" FocusManager.IsFocusScope="True" Panel.ZIndex="70" Background="Transparent" Visibility="Collapsed" />
                         <ContentControl x:Name="NagiSoundPackBrowserHost" Panel.ZIndex="70" Focusable="False"
                                         Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                         ContentTemplate="{StaticResource NagiSoundPackBrowserTemplate}" />

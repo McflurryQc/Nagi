@@ -232,6 +232,8 @@ namespace Nagi.Core.Tests
             var host = Named("NagiGameMenuHost");
             Assert.Same(Named("NagiQuickMenuHost").Parent, host.Parent);
             Assert.Contains(Named("PART_ViewHost"), host.ElementsBeforeSelf());
+            Assert.Equal("True", (string)host.Attribute("FocusManager.IsFocusScope"));
+            Assert.Equal("True", (string)Named("NagiGameImagePickerHost").Attribute("FocusManager.IsFocusScope"));
             Assert.Equal("Collapsed", (string)host.Attribute("Visibility"));
         }
 
