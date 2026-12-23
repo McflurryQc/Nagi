@@ -107,8 +107,7 @@ namespace Nagi.Core.Tests
         {
             var palette = Load(id);
             var background = palette.Colors["Background"];
-            var shade = AppearancePublisher.DialogShade(palette);
-            Assert.Equal(Color.FromArgb(77, background.R, background.G, background.B), shade);
+            var shade = palette.Colors["ScrimSoft"];
             var tints = new[] { AppearancePublisher.LightGlass(palette), AppearancePublisher.CardGlass(palette) };
             var tone = GlassTone.For(palette, tints);
 
@@ -126,8 +125,8 @@ namespace Nagi.Core.Tests
             {
                 var toned = Toned(picture);
                 foreach (var tint in tints) AssertText(palette, Contrast.Over(tint, toned), $"tint {tint} over {picture}");
-                var shaded = Toned(Contrast.Over(shade, picture));
-                AssertText(palette, Contrast.Over(tints[1], shaded), $"dialog glass over {picture}");
+                var shaded = Contrast.Over(shade, toned);
+                AssertText(palette, Contrast.Over(tints[0], shaded), $"dialog glass over {picture}");
             }
 
             var plain = Toned(background);

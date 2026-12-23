@@ -92,7 +92,6 @@ namespace Nagi.Core
         public InputRouter Input;
         public MotionPublisher Motion;
         public GlassSurfaces Glass;
-        public FrameworkElement LibraryView;
         public Action<bool> MenuHints;
         public Func<Guid, TrophyCount> Trophies;
         public Func<Guid, string> ScreenshotSource;
@@ -283,9 +282,6 @@ namespace Nagi.Core
             var frame = items == null ? host?.Parent as FrameworkElement : host;
             var height = frame != null && frame.ActualHeight > 0 ? frame.ActualHeight : menu.ActualHeight;
             panel.MaxHeight = Math.Max(400, height - ReservedHeight);
-            // WPF can repaint just the old and new focus bounds over a different sample of the live glass.
-            // Repaint the panel together so moving focus cannot leave rectangular patches.
-            panel.GotKeyboardFocus += (sender, args) => panel.InvalidateVisual();
             panel.Child = root;
         }
 

@@ -500,7 +500,6 @@ namespace Nagi.Core
             }
             Panel.SetZIndex(heldDim, int.MaxValue);
             root.Children.Add(heldDim);
-            DialogBackdrop.HeldDim = heldDim;
         }
 
         private void ReleaseDim()
@@ -508,7 +507,6 @@ namespace Nagi.Core
             if (heldDim == null) return;
             (heldDim.Parent as Panel)?.Children.Remove(heldDim);
             heldDim = null;
-            DialogBackdrop.HeldDim = null;
         }
 
         // Edit fields is one of Playnite's commands: its field list, then the chosen field's picker. Knowing whether the

@@ -73,7 +73,6 @@
     <Color x:Key="NagiOnFocusColor">#FF0B0D12</Color>
     <Color x:Key="NagiScrimColor">#F50B0D12</Color>
     <Color x:Key="NagiScrimSoftColor">#8C0B0D12</Color>
-    <Color x:Key="NagiDialogShadeColor">#4D0B0D12</Color>
     <Color x:Key="NagiGlassColor">#85141820</Color>
     <Color x:Key="NagiGlassBorderColor">#17FFFFFF</Color>
     <Color x:Key="NagiSuccessColor">#FF3DDC84</Color>
@@ -126,7 +125,6 @@
     <SolidColorBrush x:Key="NagiOnFocusBrush" Color="{DynamicResource NagiOnFocusColor}" />
     <SolidColorBrush x:Key="NagiScrimBrush" Color="{DynamicResource NagiScrimColor}" />
     <SolidColorBrush x:Key="NagiScrimSoftBrush" Color="{DynamicResource NagiScrimSoftColor}" />
-    <SolidColorBrush x:Key="NagiDialogShadeBrush" Color="{DynamicResource NagiDialogShadeColor}" />
     <SolidColorBrush x:Key="NagiGlassBrush" Color="{DynamicResource NagiGlassColor}" />
     <SolidColorBrush x:Key="NagiGlassBorderBrush" Color="{DynamicResource NagiGlassBorderColor}" />
     <SolidColorBrush x:Key="NagiSuccessBrush" Color="{DynamicResource NagiSuccessColor}" />
@@ -393,12 +391,11 @@
     </Style>
 
     <Style x:Key="NagiDialogGlassStyle" TargetType="Border" BasedOn="{StaticResource NagiGlassStyle}">
-        <Setter Property="Tag" Value="NagiDialogGlass" />
+        <Setter Property="Tag" Value="NagiModalGlass" />
         <Setter Property="CornerRadius" Value="{DynamicResource NagiCornerRadius}" />
     </Style>
 
-    <Style x:Key="NagiProfileCardStyle" TargetType="Border" BasedOn="{StaticResource NagiGlassStyle}">
-        <Setter Property="CornerRadius" Value="{DynamicResource NagiCornerRadius}" />
+    <Style x:Key="NagiProfileCardStyle" TargetType="Border" BasedOn="{StaticResource NagiDialogGlassStyle}">
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Padding" Value="36,32" />
