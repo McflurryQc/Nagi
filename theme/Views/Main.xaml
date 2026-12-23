@@ -5323,7 +5323,7 @@
     </DataTemplate>
 
     <DataTemplate x:Key="NagiDiscordRow">
-        <Button Command="{Binding Pick}" Style="{StaticResource NagiFriendsButton}" Margin="7,6" AutomationProperties.Name="{Binding Label}">
+        <Button x:Name="Row" Command="{Binding Pick}" Style="{StaticResource NagiFriendsButton}" Margin="7,6" AutomationProperties.Name="{Binding Label}">
             <Grid>
                 <Border x:Name="Surface" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="18,12">
                     <DockPanel>
@@ -5389,6 +5389,12 @@
                 <Setter TargetName="Name" Property="FontSize" Value="{DynamicResource NagiTextLabel}" />
                 <Setter TargetName="Name" Property="Foreground" Value="{DynamicResource NagiMutedInkBrush}" />
                 <Setter TargetName="Surface" Property="Padding" Value="18,6" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsHeading}" Value="True">
+                <Setter TargetName="Row" Property="IsHitTestVisible" Value="False" />
+                <Setter TargetName="Name" Property="Foreground" Value="{DynamicResource NagiMutedInkBrush}" />
+                <Setter TargetName="Name" Property="FontWeight" Value="ExtraBold" />
+                <Setter TargetName="Surface" Property="Padding" Value="18,14,18,2" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Selected}" Value="True">
                 <Setter TargetName="Surface" Property="Background" Value="{StaticResource NagiQuickSurfaceBrush}" />
