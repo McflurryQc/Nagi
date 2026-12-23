@@ -32,9 +32,12 @@ namespace Nagi.Core
             FrameworkElement previousArt = null, FrameworkElement nextArt = null, bool cacheEntrance = false)
         {
             var blendArt = animate && next.Length != 0 && !ReferenceEquals(previousArt, nextArt);
-            var previousOpacity = previousArt?.Opacity ?? 1;
+            var previousOpacity = previousArt?.Opacity ?? outgoingArt?.Opacity ?? 1;
             var nextOpacity = ReferenceEquals(nextArt, outgoingArt) ? outgoingArt?.Opacity : null;
-            Stop();
+            // Passing through another wallpaper section should let the original fade finish.
+            var continueExit = animate && next.Length != 0 && previousArt == null && nextArt == null && outgoingArt != null;
+            var pendingExit = continueExit && entrance != null;
+            Stop(continueExit);
             if (blendArt && previousArt?.IsVisible == true)
             {
                 outgoingArt = previousArt;
@@ -60,7 +63,7 @@ namespace Nagi.Core
                 if (x != 0 && MotionPublisher.TranslationOf(part) is TranslateTransform shift)
                     MotionPublisher.Hold(shift, TranslateTransform.XProperty, shift.X + x);
             }
-            if (outgoingArt != null) MotionPublisher.Hold(outgoingArt, UIElement.OpacityProperty, previousOpacity);
+            if (!continueExit && outgoingArt != null) MotionPublisher.Hold(outgoingArt, UIElement.OpacityProperty, previousOpacity);
             if (blendArt && nextArt != null)
             {
                 incomingArt = nextArt;
@@ -79,7 +82,7 @@ namespace Nagi.Core
                 }
                 foreach (var part in next)
                     StartEntrance(part, x, profile.Section);
-                if (blendArt) BlendArtwork(nextArt, previousOpacity, nextOpacity, profile.Section);
+                if (blendArt || pendingExit) BlendArtwork(nextArt, previousOpacity, nextOpacity, profile.Section);
                 if (x != 0) follow?.Invoke(profile.Section.TimeSpan);
             }), DispatcherPriority.Loaded);
             return profile.Section.TimeSpan;
@@ -113,14 +116,19 @@ namespace Nagi.Core
             MotionPublisher.Start(outgoingArt, UIElement.OpacityProperty, fade);
         }
 
-        public void Stop()
+        public void Stop() => Stop(false);
+
+        private void Stop(bool continueExit)
         {
             entrance?.Abort();
             entrance = null;
             cached?.BeginAnimation(UIElement.CacheModeProperty, null);
             cached = null;
-            artworkVersion++;
-            ClearOutgoingArtwork();
+            if (!continueExit)
+            {
+                artworkVersion++;
+                ClearOutgoingArtwork();
+            }
             incomingArt?.BeginAnimation(UIElement.OpacityProperty, null);
             incomingArt = null;
             foreach (var part in animated)
