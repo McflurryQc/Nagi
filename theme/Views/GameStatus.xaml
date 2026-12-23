@@ -118,16 +118,24 @@
                                     </Image>
                                 </Grid>
                                 <!-- Nagi Core moves the segment while the game starts. -->
-                                <!-- A soft dark glow keeps the small status and progress lines readable over bright art. -->
-                                <StackPanel HorizontalAlignment="Center" Effect="{DynamicResource NagiRunningStatusShadow}">
-                                    <Border x:Name="Progress" Width="200" Height="3" CornerRadius="1.5" Margin="0,40,0,0" ClipToBounds="True"
-                                            HorizontalAlignment="Center" Background="#40FFFFFF" Visibility="Collapsed">
-                                        <Border x:Name="NagiRunningProgress" Width="80" HorizontalAlignment="Left" CornerRadius="1.5"
-                                                Background="{DynamicResource NagiInkBrush}" />
-                                    </Border>
-                                    <TextBlock x:Name="Status" Text="{Binding Status}" Style="{DynamicResource NagiBodyText}" HorizontalAlignment="Center"
-                                               Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,24,0,0" />
-                                </StackPanel>
+                                <!-- The middle of the art stays bright, so a soft patch of the palette's background sits behind the small
+                                     status and progress lines, and a glow in the same colour outlines them. -->
+                                <Grid HorizontalAlignment="Center">
+                                    <Border Margin="-220,0,-220,-48" Background="{DynamicResource NagiRunningStatusFade}"
+                                            Opacity="{DynamicResource NagiRunningStatusFadeOpacity}" IsHitTestVisible="False" />
+                                    <StackPanel HorizontalAlignment="Center" Effect="{DynamicResource NagiRunningStatusShadow}">
+                                        <Border x:Name="Progress" Width="200" Height="3" CornerRadius="1.5" Margin="0,40,0,0" ClipToBounds="True"
+                                                HorizontalAlignment="Center" Visibility="Collapsed">
+                                            <Border.Background>
+                                                <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.25" />
+                                            </Border.Background>
+                                            <Border x:Name="NagiRunningProgress" Width="80" HorizontalAlignment="Left" CornerRadius="1.5"
+                                                    Background="{DynamicResource NagiInkBrush}" />
+                                        </Border>
+                                        <TextBlock x:Name="Status" Text="{Binding Status}" Style="{DynamicResource NagiBodyText}" HorizontalAlignment="Center"
+                                                   Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,24,0,0" />
+                                    </StackPanel>
+                                </Grid>
                                 <StackPanel x:Name="Actions" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,40,0,0">
                                     <Button x:Name="NagiRunningMain" Style="{DynamicResource NagiMainActionStyle}" Content="{Binding MainText}" />
                                     <Button x:Name="NagiRunningBack" Style="{DynamicResource NagiGlassButtonStyle}" Content="{DynamicResource NagiSayBack}" Margin="16,0,0,0" />

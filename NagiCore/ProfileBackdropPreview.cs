@@ -28,11 +28,13 @@ namespace Nagi.Core
         public Brush Background { get; }
         public ImageSource Picture { get; }
         public double Veil { get; }
+        public Brush Shade { get; internal set; }
 
         internal GlassTone GlassTone { get; }
 
         internal bool TryColor(string role, out Color color)
         {
+            if (role == "QuickSurface") role = "Ink";
             if (role == "LightGlass" && palette.Colors.ContainsKey("Glass"))
             {
                 color = AppearancePublisher.LightGlass(palette);
@@ -47,7 +49,7 @@ namespace Nagi.Core
         private static readonly CubicBezierEase CrossfadeEase = new CubicBezierEase(0.42, 0, 0.58, 1);
         private static readonly CubicBezierEase ColorEase = new CubicBezierEase(0.28, 0.14, 0.72, 0.86);
         private static readonly string[] PreviewColors =
-            { "Background", "Surface", "Ink", "MutedInk", "Focus", "OnFocus", "Accent", "LightGlass", "GlassBorder", "ScrimSoft", "Warning" };
+            { "Background", "Surface", "Ink", "MutedInk", "Focus", "OnFocus", "Accent", "LightGlass", "GlassBorder", "ScrimSoft", "Warning", "Success", "QuickSurface" };
         private readonly ContentControl host;
         private readonly MotionPublisher motion;
         private readonly Func<Guid, Task<ProfileBackdropScene>> load;
@@ -148,6 +150,9 @@ namespace Nagi.Core
             var scene = ready;
             var outgoing = front;
             var incoming = front == first ? second : first;
+            if (scene.Shade == null && host.TryFindResource("NagiProfileShadeFadeShape") is GradientBrush shape
+                && scene.TryColor("Background", out var ground))
+                scene.Shade = PaletteFades.Tint(shape, ground);
             incoming.Content = scene;
             ready = null;
             if (outgoing != null) Panel.SetZIndex(outgoing, 0);
@@ -195,8 +200,11 @@ namespace Nagi.Core
             {
                 if (!scene.TryColor(role, out var target)) continue;
                 var key = BrushKey(role);
-                var previous = (look.TryFindResource(key) as SolidColorBrush)?.Color ?? target;
-                var brush = role == "LightGlass" ? look.Resources[key] as SolidColorBrush : new SolidColorBrush(previous);
+                var current = look.TryFindResource(key) as SolidColorBrush;
+                var previous = current?.Color ?? target;
+                // QuickSurface is the ink at a low brush opacity, which the replacement brush has to keep.
+                var brush = role == "LightGlass" ? look.Resources[key] as SolidColorBrush
+                    : new SolidColorBrush(previous) { Opacity = current?.Opacity ?? 1 };
                 if (brush == null) continue;
                 timeline.Children.Add(BlendColor(previous, target, duration));
                 newBrushes.Add(new KeyValuePair<string, SolidColorBrush>(key, brush));

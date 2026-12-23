@@ -157,7 +157,8 @@
         <GradientStop Color="#FF000000" Offset="0.6" />
     </LinearGradientBrush>
 
-    <!-- "Who's playing?": the profile's art shows at the top and dims behind the faces. -->
+    <!-- "Who's playing?": the profile's art shows at the top and dims behind the faces. Nagi Core tints it in the background
+         colour of the profile being previewed. -->
     <LinearGradientBrush x:Key="NagiProfileShadeFadeShape" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#00000000" Offset="0.08" />
         <GradientStop Color="#C9000000" Offset="0.34" />
@@ -193,6 +194,14 @@
         <GradientStop Color="#00000000" Offset="0.62" />
         <GradientStop Color="#FF000000" Offset="1" />
     </LinearGradientBrush>
+    <!-- Behind the starting status and progress line. Nagi Core raises its opacity for light palettes, whose dark ink
+         needs more ground over dark art. -->
+    <RadialGradientBrush x:Key="NagiRunningStatusFadeShape">
+        <GradientStop Color="#FF000000" Offset="0" />
+        <GradientStop Color="#B0000000" Offset="0.5" />
+        <GradientStop Color="#00000000" Offset="1" />
+    </RadialGradientBrush>
+    <sys:Double x:Key="NagiRunningStatusFadeOpacity">0.55</sys:Double>
 
     <!-- The game page's About veil, in the art veil colour: full strength 100 px below its top. -->
     <LinearGradientBrush x:Key="NagiAboutVeilFadeShape" MappingMode="Absolute" StartPoint="0,0" EndPoint="0,100">

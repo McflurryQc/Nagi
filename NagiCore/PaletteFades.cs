@@ -29,13 +29,13 @@ namespace Nagi.Core
         internal static readonly Fade[] All =
         {
             new Fade("NagiWallpaperVeilFade", "Background"),
-            new Fade("NagiProfileShadeFade", "Background"),
             new Fade("NagiRunningCardFade", "Surface"),
             new Fade("NagiFooterFade", "Background"),
             new Fade("NagiIdleArtworkFade", "Background"),
             new Fade("NagiIdleWallpaperFade", "Background"),
             new Fade("NagiRunningVignetteFade", "Background"),
             new Fade("NagiRunningBottomFade", "Background"),
+            new Fade("NagiRunningStatusFade", "Background"),
             new Fade("NagiAboutVeilFade", "GameArtVeil"),
             new Fade("NagiLeftGameArtFade", "GameArtVeil"),
             new Fade("NagiArtFade", "Background"),
