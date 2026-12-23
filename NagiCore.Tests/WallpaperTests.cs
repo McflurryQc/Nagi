@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Markup;
 using System.Windows.Threading;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -368,6 +369,7 @@ namespace Nagi.Core.Tests
 
                     await CheckHomeTrailerGlass(view, backdrop, glass);
 
+                    await CheckGameInformationDialogs(root, overlay, glass, fallback);
                     await CheckPageAndList(root, ordinary, glass, fallback);
                     glass.Enabled = false;
                     Assert.Same(Brushes.SlateGray, overlay.Background);
@@ -492,6 +494,41 @@ namespace Nagi.Core.Tests
             glass.Tone = new GlassTone(Colors.Black, false, Enumerable.Range(0, 256).Select(k => (byte)(k / 3)).ToArray());
             glass.Refresh();
             Assert.Same(blur, cache.Get(path));
+        }
+
+        private static async Task CheckGameInformationDialogs(Grid root, Border quick, GlassSurfaces glass, Style fallback)
+        {
+            var details = new Control
+            {
+                Name = GamePage.DetailsName,
+                Template = (ControlTemplate)XamlReader.Parse(
+                    "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Control'>" +
+                    "<Grid Name='NagiCardBackdrop'/></ControlTemplate>")
+            };
+            var card = new Border { Tag = GlassSurfaces.CardTag, Style = fallback };
+            var panel = new Border { Tag = GlassSurfaces.ModalTag, Style = fallback };
+            var host = new Grid { Children = { details, card, panel } };
+            Drawing Source(Border border)
+            {
+                var layers = (DrawingGroup)Assert.IsType<DrawingBrush>(border.Background).Drawing;
+                return ((DrawingGroup)layers.Children[0]).Children[0];
+            }
+
+            var home = Source(quick);
+            root.Children.Add(host);
+            await Until(() => panel.Background is DrawingBrush);
+            var page = (Grid)details.Template.FindName("NagiCardBackdrop", details);
+            var dialogs = Source(panel);
+            Assert.Same(PageGlass.GameDialogSurface(page), dialogs);
+            Assert.Same(dialogs, Source(quick));
+            Assert.NotSame(dialogs, Source(card));
+            Assert.Same(PageGlass.Surface(page), Source(card));
+            glass.Enabled = false;
+            Assert.Same(Brushes.SlateGray, panel.Background);
+            glass.Enabled = true;
+            Assert.Same(dialogs, Source(panel));
+            root.Children.Remove(host);
+            await Until(() => Source(quick) == home);
         }
 
         private static async Task CheckPageAndList(Grid root, Border chip, GlassSurfaces glass, Style fallback)

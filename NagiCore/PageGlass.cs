@@ -14,6 +14,8 @@ namespace Nagi.Core
         private static readonly ConditionalWeakTable<FrameworkElement, Drawing> surfaces =
             new ConditionalWeakTable<FrameworkElement, Drawing>();
 
+        private static readonly ConditionalWeakTable<FrameworkElement, Drawing> gameDialogs =
+            new ConditionalWeakTable<FrameworkElement, Drawing>();
         private static readonly ConditionalWeakTable<FrameworkElement, Border> filters =
             new ConditionalWeakTable<FrameworkElement, Border>();
 
@@ -24,7 +26,10 @@ namespace Nagi.Core
 
         internal static VisualBrush Brush(FrameworkElement backdrop) => samples.GetValue(backdrop, Create);
 
-        internal static Drawing Surface(FrameworkElement backdrop) => surfaces.GetValue(backdrop, CreateSurface);
+        internal static Drawing Surface(FrameworkElement backdrop) => surfaces.GetValue(backdrop, page => CreateSurface(page, Brush(page)));
+
+        internal static Drawing GameDialogSurface(FrameworkElement backdrop) =>
+            gameDialogs.GetValue(backdrop, page => CreateSurface(page, CreateGameDialogBrush(page)));
 
         internal static void UseLocalTone(FrameworkElement backdrop, GlassTone localTone)
         {
@@ -41,10 +46,10 @@ namespace Nagi.Core
             filter.Effect = effect;
         }
 
-        private static Drawing CreateSurface(FrameworkElement backdrop)
+        private static Drawing CreateSurface(FrameworkElement backdrop, VisualBrush brush)
         {
             var bounds = new RectangleGeometry(new Rect(backdrop.RenderSize));
-            var filtered = new GeometryDrawing(Brush(backdrop), null, bounds);
+            var filtered = new GeometryDrawing(brush, null, bounds);
             if (RenderCapability.Tier >> 16 < 2)
             {
                 backdrop.SizeChanged += (s, e) => bounds.Rect = new Rect(e.NewSize);
@@ -70,6 +75,19 @@ namespace Nagi.Core
             return new GeometryDrawing(sample, null, bounds);
         }
 
+        // Game Information can show a different game from Home. Apply Home's box blur to the
+        // page artwork at the same resolution, independently of the lighter blur used by cards.
+        private static VisualBrush CreateGameDialogBrush(FrameworkElement backdrop)
+        {
+            FrameworkElement layer = new Rectangle { Fill = new VisualBrush(backdrop) { Stretch = Stretch.Fill } };
+            for (var pass = 0; pass < BoxBlur.DefaultPasses; pass++)
+            {
+                if (pass > 0) layer = new Border { Child = layer };
+                layer.Effect = new BlurEffect { KernelType = KernelType.Box, Radius = GlassPicture.BlurRadius };
+            }
+            return Filter(backdrop, layer, true);
+        }
+
         private static VisualBrush Create(FrameworkElement backdrop)
         {
             // The source contains only the page's art, masks and wallpaper. All lists and chips share its small blur.
@@ -78,12 +96,18 @@ namespace Nagi.Core
                 Fill = new VisualBrush(backdrop) { Stretch = Stretch.Fill },
                 Effect = new BlurEffect { Radius = 5, RenderingBias = RenderingBias.Performance }
             };
+            return Filter(backdrop, small, false);
+        }
+
+        private static VisualBrush Filter(FrameworkElement backdrop, FrameworkElement small, bool gameDialog)
+        {
             var toned = new Border { Child = small, Effect = Tone, CacheMode = new BitmapCache() };
-            filters.Add(backdrop, toned);
+            if (!gameDialog) filters.Add(backdrop, toned);
             var brush = new VisualBrush(toned) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute };
             void Resize()
             {
-                var bounds = new Rect(0, 0, backdrop.ActualWidth / 4, backdrop.ActualHeight / 4);
+                var scale = gameDialog && backdrop.ActualWidth > 0 ? GlassPicture.DecodeWidth / backdrop.ActualWidth : 0.25;
+                var bounds = new Rect(0, 0, backdrop.ActualWidth * scale, backdrop.ActualHeight * scale);
                 toned.Width = bounds.Width;
                 toned.Height = bounds.Height;
                 toned.Measure(bounds.Size);

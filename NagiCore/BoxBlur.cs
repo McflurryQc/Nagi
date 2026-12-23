@@ -5,7 +5,9 @@ namespace Nagi.Core
     // Three box passes approximate a Gaussian blur at a fraction of the cost, on 32-bit pixels (4 channels).
     public static class BoxBlur
     {
-        public static void Apply(byte[] pixels, int width, int height, int radius, int passes = 3)
+        internal const int DefaultPasses = 3;
+
+        public static void Apply(byte[] pixels, int width, int height, int radius, int passes = DefaultPasses)
         {
             if (pixels == null) throw new ArgumentNullException(nameof(pixels));
             if (pixels.Length < width * height * 4) throw new ArgumentException("The buffer is smaller than width x height pixels.", nameof(pixels));
