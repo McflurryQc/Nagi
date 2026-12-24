@@ -23,6 +23,8 @@ namespace Nagi.Core.Tests
         {
             public object Bridge => this;
             public ICommand Run => this;
+            public int NotificationSeq { get; private set; }
+            public object LastNotification { get; private set; }
             public string DataSource => "desktop";
             public string DesktopAccount { get; set; } = "me";
             public string WebAccount => "";
@@ -82,6 +84,13 @@ namespace Nagi.Core.Tests
                 IncomingCallId = id;
                 IncomingCallName = name;
                 Notify("Ringing");
+            }
+
+            public void Tell(string kind, string key)
+            {
+                LastNotification = new { Kind = kind, Key = key, Who = "Sam", Text = "Hello", Where = "", ImageUrl = "", AuthorId = "" };
+                NotificationSeq++;
+                Notify("NotificationSeq");
             }
 
             public void Stop()
@@ -418,6 +427,51 @@ namespace Nagi.Core.Tests
                 }
             });
         }
+
+        [Fact]
+        public void ACallReplacesTheMessageDiscordSendsJustBeforeIt() => Run(async stage =>
+        {
+            var alerts = new List<string>();
+            var calls = new List<string>();
+            stage.Discord.CallGrace = TimeSpan.FromMilliseconds(300);
+            stage.Discord.MessageAlert += alert => alerts.Add(alert.Key);
+            stage.Discord.CallStarted += (key, sentAsMessage) => calls.Add(key + " " + sentAsMessage);
+
+            stage.Bridge.Tell("message", "@me/123");
+            stage.Bridge.Tell("message", "@me/456");
+            stage.Bridge.Ring("123", "Sam");
+            stage.Bridge.Tell("call", "@me/123");
+            await Settle();
+            Assert.Empty(alerts);
+            Assert.True(stage.Dialog.IsOpen);
+            // Declining before the wait is over must not bring the message back.
+            stage.Bridge.Stop();
+            await Task.Delay(500);
+            Assert.Equal(new[] { "discord:@me/456" }, alerts);
+            Assert.Equal(new[] { "@me/123 False" }, calls);
+
+            stage.Bridge.Tell("message", "@me/123");
+            stage.Bridge.Tell("videocall", "@me/123");
+            stage.Bridge.Tell("call", null);
+            Assert.Equal(new[] { "@me/123 False", "@me/123 True", " False" }, calls);
+        });
+
+        [Fact]
+        public void AMessageDuringTheRingWaitsInTheUnreadBadge() => Run(async stage =>
+        {
+            var alerts = 0;
+            stage.Discord.MessageAlert += alert => alerts++;
+            stage.Bridge.Ring("123", "Sam");
+            await Settle();
+            stage.Bridge.Tell("message", "@me/123");
+            Assert.Equal(0, alerts);
+            stage.Bridge.Tell("message", "@me/456");
+            Assert.Equal(1, alerts);
+            stage.Bridge.Stop();
+            await Settle();
+            stage.Bridge.Tell("message", "@me/123");
+            Assert.Equal(2, alerts);
+        });
 
         [Fact]
         public void HintsNameTheSafeWayOut()

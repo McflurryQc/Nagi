@@ -77,11 +77,9 @@ namespace Nagi.Core
             dialog.Closed += previous =>
             {
                 // Whatever was open under the dialog keeps its own place.
-                if (previous == null || !previous.IsVisible || !previous.IsEnabled || !previous.Focus())
-                {
-                    if (window.IsActive) FocusContent();
-                    else restoreOnActivate = true;
-                }
+                // A game may be in front by now, so Nagi takes the focus only when the player comes back.
+                if (!window.IsActive) restoreOnActivate = true;
+                else if (previous == null || !previous.IsVisible || !previous.IsEnabled || !previous.Focus()) FocusContent();
                 ShowHints();
             };
         }
@@ -703,8 +701,10 @@ namespace Nagi.Core
         // its details view is up without Nagi's game page.
         public bool NagiInFront => window != null && !PlayniteInFront();
 
+        internal bool IsCallOpen => incomingCall?.IsOpen == true;
+
         internal bool CanShowCall => NagiInFront && window.WindowState != WindowState.Minimized && window.IsEnabled
-            && live.IntroVisibility == Visibility.Collapsed && !RunningViewOpen && !profiles.IsOpen && !themes.IsFirstSetupOpen
+            && live.IntroVisibility == Visibility.Collapsed && !runningView.IsStarting && !profiles.IsOpen && !themes.IsFirstSetupOpen
             && !wizardPreferences.IsOpen && companionAddons?.IsOpen != true && signIn?.IsOpen != true && !quickMenu.IsConfirming && !input.IsTyping
             && !GameMenuPending && gameImagePicker?.IsVisible != true && soundPackHost?.Content == null;
 

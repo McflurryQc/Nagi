@@ -270,7 +270,7 @@ namespace Nagi.Core
                 var quickMenu = new QuickMenu(api, live, motion, running, settingsScreen, () => shell != null && shell.NagiInFront && !profilesScreen.IsOpen,
                     () => profiles.DisplayName, streams: streams, profiles: profilesScreen, themes: themesScreen, follow: glass.Follow);
                 launch = new LaunchWatch(api, app.Dispatcher, DataDir);
-                runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen || profilesScreen.IsOpen);
+                runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen || profilesScreen.IsOpen || shell.IsCallOpen);
                 shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
                     library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current), squares), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, profilesScreen, themesScreen, wizardPreferences, glass.Follow);
                 shell.Streams = streams;
@@ -382,7 +382,7 @@ namespace Nagi.Core
                 Input.Listen(shell.HandleGuide, shell.OwnsGuide);
                 var callClock = System.Diagnostics.Stopwatch.StartNew();
                 var incomingCall = new IncomingCallDialog(live, motion, discord,
-                    () => Settings.Current.DiscordMessagePopUps && playing.Count == 0,
+                    () => Settings.Current.DiscordMessagePopUps,
                     () => shell.CanShowCall && PopUps.ForegroundIsOurs(), () => callClock.Elapsed, glass.Follow);
                 incomingCall.Opening += () => idle?.Reset();
                 shell.UseIncomingCalls(incomingCall);
@@ -505,6 +505,18 @@ namespace Nagi.Core
                 if (Settings.Current.DiscordMessagePopUps && popUps.Show(alert)) discord.LoadAlertPortrait(alert.Face);
             };
             discord.SessionReset += popUps.DismissDiscord;
+            discord.CallGrace = TimeSpan.FromSeconds(2);
+            discord.CallStarted += (conversation, sentAsMessage) =>
+            {
+                if (!Settings.Current.DiscordMessagePopUps) return;
+                if (conversation != null) popUps.Dismiss(DiscordScreen.AlertKey(conversation));
+                // The dialog announces the call. DiscordBridge adds its own notification right after this event.
+                app.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    api.Notifications.Remove("discordbridge-n-call");
+                    if (sentAsMessage) api.Notifications.Remove("discordbridge-n-" + conversation);
+                }));
+            };
             new FriendActivity(steam, onGames, popUps, () => Settings.Current, app.Dispatcher) { OpenChat = chat.Open };
             Input.Listen(popUps.Handle, popUps.Owns);
             steam.Chat.Changed += () => topBar.ShowUnread(steam.SignedIn ? steam.Chat.UnreadFriends : 0);
