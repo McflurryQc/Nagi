@@ -209,6 +209,8 @@ namespace Nagi.Core
         private static void Normalize(NagiSettings settings)
         {
             settings.Corners = Math.Max(NagiSettings.MinCorners, Math.Min(NagiSettings.MaxCorners, settings.Corners));
+            settings.WallpaperBlur = Math.Max(0, Math.Min(100, settings.WallpaperBlur));
+            settings.GameArtBlur = Math.Max(0, Math.Min(100, settings.GameArtBlur));
             settings.GameMusicVolume = Math.Max(0, Math.Min(100, settings.GameMusicVolume));
             settings.SoundPack = DeckThemesAudio.SelectionId(settings.SoundPack);
             settings.Palette = string.IsNullOrWhiteSpace(settings.Palette) ? Palette.DefaultId : settings.Palette.Trim();

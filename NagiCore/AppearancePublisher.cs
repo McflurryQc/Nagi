@@ -17,6 +17,7 @@ namespace Nagi.Core
         {
             this.resources = resources;
             this.palettes = palettes;
+            resources["NagiGameArtBlurStyle"] = GameArtLayer.CreateStyle();
         }
 
         internal WallpaperBackdrop Wallpaper { get; set; }
@@ -70,6 +71,7 @@ namespace Nagi.Core
             next["NagiThemeFocusRingRadius"] = new CornerRadius(settings.Corners + 6);
             next["NagiCornerRadiusInner"] = new CornerRadius(Math.Max(0, settings.Corners - 8));
             next["NagiCornerSize"] = (double)settings.Corners;
+            next["NagiGameArtBlur"] = settings.GameArtBlur;
             next["NagiFullScreenGameArt"] = settings.FullScreenGameArt;
             next["NagiHideLibraryGameHeader"] = settings.HideLibraryGameHeader;
             next["NagiLibraryFullScreenGameArt"] = settings.FullScreenGameArt || settings.HideLibraryGameHeader;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -33,6 +34,13 @@ namespace Nagi.Core
     public sealed class SettingsModel : Observable
     {
         private SettingsGroup group;
+        private ImageSource gameArt;
+
+        public ImageSource GameArt
+        {
+            get => gameArt;
+            internal set => Set(ref gameArt, value);
+        }
 
         public SettingsModel(IReadOnlyList<SettingsGroup> groups, string title = "NagiCoreTextNagiSettings")
         {
@@ -90,6 +98,10 @@ namespace Nagi.Core
         private SettingRow linkedRow;
         private Action returnOnBack;
         private SoundBoard sounds;
+        private readonly SettingRow gameBlur;
+        private bool previewing;
+        private int previewRequest;
+        internal Func<Task<ImageSource>> LoadGameArt { get; set; }
 
         public SettingsScreen(LiveState live, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version,
             Func<NagiSettings, KeySource> keys = null, Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null,
@@ -108,6 +120,8 @@ namespace Nagi.Core
                 streams.Changed += RefreshStreaming;
             }
             model = nagi = new SettingsModel(groups);
+            gameBlur = Row("NagiCoreTextGameArtBlur");
+            gameBlur.Explain = _ => previewing && nagi.GameArt == null ? "NagiCoreTextGameArtBlurUnavailable" : null;
             BindRows();
             store.Changed += (s, e) => { if (model == nagi) Refresh(); };
             RefreshStreaming();
@@ -368,6 +382,7 @@ namespace Nagi.Core
         {
             if (!IsOpen) return;
             IsOpen = false;
+            PreviewGame(false);
             linkedRow = null;
             returnOnBack = null;
             var profile = motion.Profile;
@@ -523,6 +538,22 @@ namespace Nagi.Core
             if (IsOpen) FocusMoved?.Invoke();
         }
 
+        private async void PreviewGame(bool show)
+        {
+            if (previewing == show) return;
+            previewing = show;
+            var request = ++previewRequest;
+            ImageSource picture = null;
+            if (show && LoadGameArt != null)
+            {
+                try { picture = await LoadGameArt(); }
+                catch (Exception error) { NagiLog.Error("Game art preview unavailable", error); }
+            }
+            if (request != previewRequest) return;
+            nagi.GameArt = picture;
+            gameBlur.Refresh(store.Current);
+        }
+
         private void ShowFocus(bool animateCategory = true)
         {
             for (var g = 0; g < groups.Count; g++)
@@ -541,6 +572,7 @@ namespace Nagi.Core
             FocusMoved?.Invoke();
             var group = groups[groupIndex];
             var row = inRows ? CurrentRow : null;
+            PreviewGame(row == gameBlur);
             var section = row == null ? null : CurrentGroup.Sections.FirstOrDefault(s => s.ShowsHeader && s.Rows[0] == row);
             // Scroll in the same frame as the focus change. Deferring it let one frame show the ring past the list's edge,
             // and a game stream, which only sends frames that change, could keep showing that frame.

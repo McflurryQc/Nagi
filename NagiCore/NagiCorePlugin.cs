@@ -251,6 +251,7 @@ namespace Nagi.Core
                             {
                                 var path = await resolveWallpaper(profileLook.Wallpaper);
                                 picture = await wallpaperSources.Pictures.Load(path, DisplayRate.WidthOf(app.MainWindow));
+                                if (picture != null) picture = await picture.Softened(profileLook.WallpaperBlur);
                             }
                             catch (Exception error) { NagiLog.Error("Profiles: wallpaper preview unavailable", error); }
                         }

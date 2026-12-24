@@ -1228,6 +1228,10 @@ namespace Nagi.Core.Tests
                 var focused = new PaletteItem(Palette.Parse("night", "{}", null)) { IsFocused = true };
                 var settings = ThemesScreen.TileRows.Concat(new[] { "NagiCoreTextVeil", "NagiCoreTextShuffleMyWallpapers" })
                     .Select(key => new ThemeTile(SettingRow.Info(key, "", () => ""))).ToList();
+                var blur = new ThemeTile(SettingRow.Slider("NagiCoreTextWallpaperBlur", "", s => s.WallpaperBlur,
+                    (s, v) => s.WallpaperBlur = v, 0, 100, 5, v => v + "%"));
+                blur.Row.Refresh(new NagiSettings { WallpaperBlur = 25 });
+                settings.Insert(3, blur);
                 var finished = false;
                 var done = new ThemeTile(SettingRow.ActionRow(() => "Terminer", () => "", () => { }))
                 {
@@ -1305,6 +1309,13 @@ namespace Nagi.Core.Tests
                     Assert.Equal("Terminer", doneButton.Content);
                     var customize = VisualTree.Named<StackPanel>(host, "CustomizePreview");
                     var secondRow = VisualTree.Named<ItemsControl>(host, "SecondThemeTileRow");
+                    var blurButton = ButtonFor(blur);
+                    Assert.Equal(3, secondRow.Items.Count);
+                    Assert.Equal(settingButton.ActualWidth, blurButton.ActualWidth, 2);
+                    var track = Assert.IsType<Grid>(blurButton.Template.FindName("BlurTrack", blurButton));
+                    Assert.True(track.IsVisible && track.ActualWidth > 0);
+                    Assert.Equal(.25, Assert.IsType<ScaleTransform>(track.Children[1].RenderTransform).ScaleX);
+                    Assert.False(((Grid)settingButton.Template.FindName("BlurTrack", settingButton)).IsVisible);
                     var doneOrigin = doneButton.TranslatePoint(new Point(), customize);
                     Assert.Equal(customize.ActualWidth / 2, doneOrigin.X + doneButton.ActualWidth / 2, 3);
                     Assert.True(doneOrigin.Y > secondRow.TranslatePoint(new Point(0, secondRow.ActualHeight), customize).Y);
@@ -1439,6 +1450,47 @@ namespace Nagi.Core.Tests
             Assert.Contains("PART_ButtonNotifications", names);
             Assert.Contains("NagiFriendsPill", names);
             Assert.Contains("NagiStatusPill", names);
+        }
+
+        [Fact]
+        public void SettingsGamePreviewProtectsHintsOnlyWhileArtIsPresent()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+                var preview = new XElement(main.Descendants().Single(e => (string)e.Attribute(x + "Name") == "NagiSettingsGamePreview"));
+                preview.SetAttributeValue(XNamespace.Xmlns + "x", x.NamespaceName);
+                var grid = (Grid)XamlReader.Parse(preview.ToString());
+                grid.Resources["NagiFooterFade"] = Brushes.White;
+                var model = new SettingsModel(new SettingsGroup[0]);
+                grid.DataContext = model;
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                Assert.Equal(Visibility.Collapsed, grid.Visibility);
+                model.GameArt = new DrawingImage();
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                Assert.Equal(Visibility.Visible, grid.Visibility);
+                var footer = grid.Children.OfType<Border>().Single(b => b.VerticalAlignment == VerticalAlignment.Bottom);
+                Assert.Same(Brushes.White, footer.Background);
+                grid.Resources["NagiFooterHintsVisibility"] = Visibility.Collapsed;
+                Assert.Equal(Visibility.Collapsed, footer.Visibility);
+                model.GameArt = null;
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                Assert.Equal(Visibility.Collapsed, grid.Visibility);
+            });
+        }
+
+        [Fact]
+        public void GameBlurIsLimitedToStillBackdropLayers()
+        {
+            var views = new[] { "Main.xaml", "GameDetails.xaml" }
+                .Select(file => XDocument.Load(Path.Combine(ThemeFolder(), "Views", file)));
+            var layers = views.SelectMany(view => view.Descendants())
+                .Where(e => (string)e.Attribute("Style") == "{DynamicResource NagiGameArtBlurStyle}").ToArray();
+            Assert.Equal(8, layers.Length);
+            Assert.Equal(5, layers.Count(e => e.Name.LocalName == "Image"));
+            Assert.DoesNotContain(layers.SelectMany(e => e.DescendantsAndSelf()),
+                e => e.Attributes().Any(a => a.Value.Contains("TrailerPreview")));
         }
 
         [Fact]

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -8,15 +9,24 @@ namespace Nagi.Core
 {
     internal sealed class WallpaperPicture
     {
-        public BitmapSource Image { get; }
+        private readonly BitmapSource original;
+        public ImageSource Image { get; private set; }
         public BitmapSource Frost { get; private set; }
         public double Luminance { get; }
 
         internal void PrepareGlass()
         {
-            if (Frost == null) Frost = GlassPicture.Blur(Image);
+            if (Frost == null) Frost = GlassPicture.Blur(original);
         }
-        public WallpaperPicture(BitmapSource image, double luminance) { Image = image; Luminance = luminance; }
+
+        internal async Task<WallpaperPicture> Softened(int strength, CancellationToken cancel = default)
+        {
+            if (strength == 0) return this;
+            var image = await BackdropBlur.Prepare(original, strength, cancel).ConfigureAwait(false);
+            return image == null ? null : new WallpaperPicture(original, Luminance) { Image = image, Frost = Frost };
+        }
+
+        public WallpaperPicture(BitmapSource image, double luminance) { original = image; Image = image; Luminance = luminance; }
     }
 
     internal sealed class WallpaperPictures

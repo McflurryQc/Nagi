@@ -633,7 +633,7 @@
                 <RowDefinition Height="25*" />
             </Grid.RowDefinitions>
             <Grid x:Name="NagiArtFrame" Style="{DynamicResource NagiColumnGameArtFrameStyle}">
-                <Grid x:Name="NagiArtZoom" RenderTransformOrigin="0.5,0.5">
+                <Grid x:Name="NagiArtZoom" Style="{DynamicResource NagiGameArtBlurStyle}" RenderTransformOrigin="0.5,0.5">
                     <Grid.RenderTransform>
                         <ScaleTransform ScaleX="1" ScaleY="1" />
                     </Grid.RenderTransform>
@@ -1403,6 +1403,21 @@
             <Grid x:Name="NagiSettingsBackdrop" IsHitTestVisible="False">
                 <Grid x:Name="NagiCardBackdrop">
                     <Control Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" />
+                    <Grid x:Name="NagiSettingsGamePreview">
+                        <Grid.Style>
+                            <Style TargetType="Grid">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding GameArt}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Grid.Style>
+                        <Image Source="{Binding GameArt}" Stretch="UniformToFill" Style="{DynamicResource NagiGameArtBlurStyle}" />
+                        <Border Background="{DynamicResource NagiLeftGameArtFade}" />
+                        <Border Height="160" VerticalAlignment="Bottom" Background="{DynamicResource NagiFooterFade}"
+                                Visibility="{DynamicResource NagiFooterHintsVisibility}" />
+                    </Grid>
                 </Grid>
             </Grid>
             <Grid x:Name="NagiSettingsContent">
@@ -1598,14 +1613,28 @@
                                     <Button x:Name="More" DockPanel.Dock="Right" Content="›" Command="{Binding Next}" Visibility="Collapsed"
                                             Style="{StaticResource NagiSettingChevronStyle}" Foreground="{Binding Foreground, ElementName=Value}"
                                             AutomationProperties.Name="{DynamicResource NagiSayNextValue}" />
-                                    <TextBlock x:Name="Value" Text="{Binding Row.ValueText}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
-                                               Foreground="{DynamicResource NagiInkBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    <Grid>
+                                        <Grid x:Name="BlurTrack" Height="6" Margin="0,0,88,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                            <Border CornerRadius="3" Background="{Binding Foreground, ElementName=Value}" Opacity="0.25" />
+                                            <Border CornerRadius="3" Background="{Binding Foreground, ElementName=Value}" RenderTransformOrigin="0,0.5">
+                                                <Border.RenderTransform>
+                                                    <ScaleTransform ScaleX="{Binding Row.Fill}" />
+                                                </Border.RenderTransform>
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock x:Name="Value" Text="{Binding Row.ValueText}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
+                                                   Foreground="{DynamicResource NagiInkBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    </Grid>
                                 </DockPanel>
                             </StackPanel>
                         </Border>
                         <Border x:Name="Ring" Style="{StaticResource NagiThemeFocusRingStyle}" />
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Row.Key}" Value="Wallpaper blur">
+                            <Setter TargetName="BlurTrack" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Value" Property="TextAlignment" Value="Right" />
+                        </DataTrigger>
                         <DataTrigger Binding="{Binding Row.Key}" Value="Accent">
                             <Setter TargetName="Value" Property="Foreground" Value="{DynamicResource NagiAccentBrush}" />
                         </DataTrigger>
@@ -1790,7 +1819,7 @@
                             <RowDefinition Height="25*" />
                         </Grid.RowDefinitions>
                         <Grid Style="{DynamicResource NagiColumnGameArtFrameStyle}">
-                            <Image Source="{Binding Art}" Stretch="UniformToFill" />
+                            <Image Source="{Binding Art}" Stretch="UniformToFill" Style="{DynamicResource NagiGameArtBlurStyle}" />
                             <Border Style="{DynamicResource NagiArtFadeStyle}" />
                         </Grid>
                         <Grid Grid.ColumnSpan="2" Grid.RowSpan="2" VerticalAlignment="Bottom" Height="880"
@@ -1992,13 +2021,8 @@
                                   Tag="{Binding ElementName=NagiGlassBackdrop}" ItemsPanel="{StaticResource NagiThemeGridPanel}"
                                   ItemTemplate="{StaticResource NagiThemeTileTemplate}" />
                     <ItemsControl x:Name="SecondThemeTileRow" ItemsSource="{Binding SecondTileRow}" Focusable="False" Margin="0,16,-16,0"
-                                  Tag="{Binding ElementName=NagiGlassBackdrop}" ItemTemplate="{StaticResource NagiThemeTileTemplate}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <UniformGrid Columns="2" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
+                                  Tag="{Binding ElementName=NagiGlassBackdrop}" ItemsPanel="{StaticResource NagiThemeGridPanel}"
+                                  ItemTemplate="{StaticResource NagiThemeTileTemplate}" />
                     <Button x:Name="NagiThemeDone" Style="{StaticResource NagiMainActionStyle}" DataContext="{Binding DoneTile}"
                             Content="{Binding Row.Label}" Command="{Binding Pick}" Tag="{Binding IsFocused}"
                             Focusable="False" IsTabStop="False" HorizontalAlignment="Center" Margin="0,24,0,0" Padding="28,0">
@@ -3971,7 +3995,7 @@
                     </Control.Style>
                 </Control>
                 <Grid Style="{DynamicResource NagiColumnGameArtFrameStyle}">
-                    <Image Source="{Binding Art}" Stretch="UniformToFill" />
+                    <Image Source="{Binding Art}" Stretch="UniformToFill" Style="{DynamicResource NagiGameArtBlurStyle}" />
                     <Rectangle Fill="{DynamicResource NagiBackgroundBrush}" Opacity="0.6">
                         <Rectangle.Style>
                             <Style TargetType="Rectangle">
@@ -4704,7 +4728,7 @@
                     <Grid x:Name="NagiGlassBackdrop" Grid.RowSpan="2" IsHitTestVisible="False">
                         <Control Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" />
                         <Grid Style="{DynamicResource NagiFixedGameArtFrameStyle}">
-                            <Image Source="{Binding Background}" Stretch="UniformToFill" />
+                            <Image Source="{Binding Background}" Stretch="UniformToFill" Style="{DynamicResource NagiGameArtBlurStyle}" />
                             <Border Style="{DynamicResource NagiArtFadeStyle}" />
                         </Grid>
                         <Border Style="{DynamicResource NagiGameArtVeilStyle}" DataContext="{Binding Background}">
@@ -6291,7 +6315,7 @@
                                     <Grid x:Name="NagiLibraryArtFrame" Style="{DynamicResource NagiLibraryGameArtFrameStyle}"
                                           Tag="{DynamicResource NagiLibraryFullScreenGameArt}">
                                         <!-- Nagi Core drifts this slowly, as on Home, and settles each new picture inside it. -->
-                                        <Grid x:Name="NagiLibraryArtZoom" RenderTransformOrigin="0.5,0.5">
+                                        <Grid x:Name="NagiLibraryArtZoom" Style="{DynamicResource NagiGameArtBlurStyle}" RenderTransformOrigin="0.5,0.5">
                                             <Grid.RenderTransform>
                                                 <ScaleTransform ScaleX="1" ScaleY="1" />
                                             </Grid.RenderTransform>

@@ -38,6 +38,8 @@ namespace Nagi.Core
         public int Corners { get; set; } = 18;
         public MotionStyle Motion { get; set; } = MotionStyle.Fluid;
         public bool PerformanceMode { get; set; }
+        public int WallpaperBlur { get; set; }
+        public int GameArtBlur { get; set; }
         public bool FullScreenGameArt { get; set; }
         public bool Clock { get; set; } = true;
         public bool ControllerBattery { get; set; } = true;

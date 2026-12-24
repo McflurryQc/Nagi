@@ -89,6 +89,8 @@ namespace Nagi.Core.Tests
             store.Load();
             Assert.Equal("", store.Current.Wallpaper);
             Assert.Equal(WallpaperVeil.Normal, store.Current.WallpaperVeil);
+            Assert.Equal(0, store.Current.WallpaperBlur);
+            Assert.Equal(0, store.Current.GameArtBlur);
             Assert.False(store.Current.ShuffleWallpapers);
             Assert.True(store.Current.WallpaperBehindLogo);
 
@@ -96,17 +98,23 @@ namespace Nagi.Core.Tests
             {
                 s.Wallpaper = "file:lake.png";
                 s.WallpaperVeil = WallpaperVeil.High;
+                s.WallpaperBlur = 40;
+                s.GameArtBlur = 105;
                 s.ShuffleWallpapers = true;
                 s.WallpaperBehindLogo = false;
             });
             store.SwitchTo(Path.Combine(folder, "other.json"));
             Assert.Equal("", store.Current.Wallpaper);
             Assert.Equal(WallpaperVeil.Normal, store.Current.WallpaperVeil);
+            Assert.Equal(0, store.Current.WallpaperBlur);
+            Assert.Equal(0, store.Current.GameArtBlur);
             Assert.False(store.Current.ShuffleWallpapers);
             Assert.True(store.Current.WallpaperBehindLogo);
             store.SwitchTo(FilePath);
             Assert.Equal("file:lake.png", store.Current.Wallpaper);
             Assert.Equal(WallpaperVeil.High, store.Current.WallpaperVeil);
+            Assert.Equal(40, store.Current.WallpaperBlur);
+            Assert.Equal(100, store.Current.GameArtBlur);
             Assert.True(store.Current.ShuffleWallpapers);
             Assert.False(store.Current.WallpaperBehindLogo);
         }

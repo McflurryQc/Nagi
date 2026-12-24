@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace Nagi.Core
@@ -137,6 +139,7 @@ namespace Nagi.Core
                 if (e.PropertyName == nameof(LiveState.IntroVisibility)) home.RefreshTrailerPreview();
             };
             topBar.Picked += Switch;
+            settings.LoadGameArt = SelectedArtwork;
             settings.FocusMoved += ShowHints;
             wizardPreferences.FocusMoved += ShowHints;
             themes.FocusMoved += ShowHints;
@@ -999,6 +1002,16 @@ namespace Nagi.Core
         {
             if (!Battery.Shown.Visible && Keyboard.FocusedElement is FrameworkElement focused && focused.Name == ControllerBattery.PillName) FocusTopBar();
             ShowHints();
+        }
+
+        private Task<ImageSource> SelectedArtwork()
+        {
+            if (store?.IsFromElsewhere == true) return Task.FromResult(store.Page.Model?.Background);
+            if (page.IsOpen) return page.PreviewArtwork();
+            if (OnAchievementsPage) return Task.FromResult(trophies.Page.Art);
+            if (Current == NagiScreen.Store) return Task.FromResult(store?.Page.Model?.Background);
+            return page.ReadArtwork(Current == NagiScreen.Home ? home.SelectedBackground :
+                Current == NagiScreen.Library ? library.ShownGame?.Game.BackgroundImage : null);
         }
 
         private bool OnAchievementsPage => Current == NagiScreen.Trophies && trophies?.Page != null;

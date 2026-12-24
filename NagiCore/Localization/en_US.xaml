@@ -180,6 +180,10 @@
     <sys:String x:Key="NagiCoreTextDevicePreferences">Device preferences</sys:String>
     <sys:String x:Key="NagiCoreTextDisplay">Display</sys:String>
     <sys:String x:Key="NagiCoreTextDisplay0">Display {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextWallpaperBlur">Wallpaper blur</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtBlur">Game art blur</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtBlurDescription">Soften the artwork behind game information.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtBlurUnavailable">No game artwork is available to preview.</sys:String>
     <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreen">Display game art full screen</sys:String>
     <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreenDescription">Fill the screen with the selected game’s artwork.</sys:String>
     <sys:String x:Key="NagiCoreTextDoNothing">Do nothing</sys:String>
