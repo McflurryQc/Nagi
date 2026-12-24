@@ -380,6 +380,14 @@ namespace Nagi.Core
                 shell.UseActivity(new ActivityScreen(api, live, motion, trophies, glass.Follow));
                 shell.Running = running;
                 Input.Listen(shell.HandleGuide, shell.OwnsGuide);
+                var callClock = System.Diagnostics.Stopwatch.StartNew();
+                var incomingCall = new IncomingCallDialog(live, motion, discord,
+                    () => Settings.Current.DiscordMessagePopUps && playing.Count == 0,
+                    () => shell.CanShowCall && PopUps.ForegroundIsOurs(), () => callClock.Elapsed, glass.Follow);
+                incomingCall.Opening += () => idle?.Reset();
+                shell.UseIncomingCalls(incomingCall);
+                // Last to listen, so first to hear: it takes every button from the screens it covers.
+                Input.Listen(incomingCall.Handle, incomingCall.Owns);
                 sounds.Apply(Settings.Current);
                 settingsScreen.UseSoundPacks(sounds, () =>
                 {
@@ -497,7 +505,6 @@ namespace Nagi.Core
                 if (Settings.Current.DiscordMessagePopUps && popUps.Show(alert)) discord.LoadAlertPortrait(alert.Face);
             };
             discord.SessionReset += popUps.DismissDiscord;
-            discord.CallEnded += () => popUps.Dismiss(DiscordScreen.CallAlertKey);
             new FriendActivity(steam, onGames, popUps, () => Settings.Current, app.Dispatcher) { OpenChat = chat.Open };
             Input.Listen(popUps.Handle, popUps.Owns);
             steam.Chat.Changed += () => topBar.ShowUnread(steam.SignedIn ? steam.Chat.UnreadFriends : 0);

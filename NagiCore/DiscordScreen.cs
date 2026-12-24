@@ -64,7 +64,8 @@ namespace Nagi.Core
         private static readonly HashSet<string> SessionFields = new HashSet<string>
         {
             "MyStatus", "MyAvatar", "CanSetStatus", "DataSource", "DesktopAccount", "WebAccount", "AccountMismatch", "WebBlocked", "UsingDesktop", "LoggedIn",
-            "InVoice", "Voice", "ConnectedChannel", "VoiceUsers", "Muted", "Deafened", "InVoiceElsewhere", "HasIncomingCall", "Ringing", "IncomingCallId", "IncomingCallName"
+            "InVoice", "Voice", "ConnectedChannel", "VoiceUsers", "Muted", "Deafened", "InVoiceElsewhere", "HasIncomingCall", "Ringing", "IncomingCallId", "IncomingCallName",
+            "HasIncomingVideoCall", "IncomingCallAvatar"
         };
         private static readonly HashSet<string> ConversationFields = new HashSet<string>
         {

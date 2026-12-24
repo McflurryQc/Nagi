@@ -73,8 +73,7 @@ namespace Nagi.Core
             return next;
         }
 
-        internal void RemoveDiscord() => Remove(p => p.IsDiscord);
-        internal void Remove(Predicate<PopUp> match) => waiting.RemoveAll(match);
+        internal void RemoveDiscord() => waiting.RemoveAll(p => p.IsDiscord);
         public void Clear() => waiting.Clear();
     }
 
@@ -136,14 +135,10 @@ namespace Nagi.Core
             return true;
         }
 
-        internal void DismissDiscord() => Dismiss(p => p.IsDiscord);
-
-        internal void Dismiss(string key) => Dismiss(p => p.Key == key);
-
-        private void Dismiss(Predicate<PopUp> match)
+        internal void DismissDiscord()
         {
-            queue.Remove(match);
-            if (shown == null || !match(shown)) return;
+            queue.RemoveDiscord();
+            if (shown?.IsDiscord != true) return;
             stay.Stop();
             transitionVersion++;
             host.Content = null;

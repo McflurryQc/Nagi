@@ -12,13 +12,10 @@ namespace Nagi.Core
         private int unreadDms, notificationSeq;
         public bool HasUnread { get => hasUnread; private set => Set(ref hasUnread, value); }
         private int sessionVersion;
-        private bool callAnnounced;
-        internal const string CallAlertKey = "discord:call";
         internal Func<bool> CanShowFriends { get; set; }
         internal Action ShowFriends { get; set; }
         internal event Action<PopUp> MessageAlert;
         internal event Action SessionReset;
-        internal event Action CallEnded;
 
         private static int Count(object source, string key) =>
             Read(source, key) is int value && value > 0 ? value : 0;
@@ -96,11 +93,6 @@ namespace Nagi.Core
             notificationSeq = sequence;
             var note = Read(bridge.Root, "LastNotification");
             var kind = Text(note, "Kind");
-            if (kind == "call" || kind == "videocall")
-            {
-                AnnounceCall(note, kind == "videocall");
-                return;
-            }
             if (kind != "mention" && kind != "message" && kind != "unread") return;
             var key = Text(note, "Key");
             // A web event without a conversation key could be from a server.
@@ -131,45 +123,6 @@ namespace Nagi.Core
                 : new PopUp("discord:" + key, face, title, line);
             alert.IsDiscord = true;
             MessageAlert?.Invoke(alert);
-        }
-
-        private void AnnounceCall(object note, bool video)
-        {
-            if (!Ringing) return;
-            // The bridge leaves out the key when two DMs share the caller's name.
-            var key = Text(note, "Key");
-            var dm = key == "" ? null : bridge.Rows("Dms").FirstOrDefault(d => "@me/" + Text(d, "Id") == key);
-            var who = Text(note, "Who");
-            if (who == "") who = bridge.Text("IncomingCallName");
-            var title = who == "" ? Words.Say("NagiCoreTextDiscordSettingLabel") : SteamRules.Preview(who, 42);
-            var face = new FriendFace(title, PortraitUrl(Text(note, "ImageUrl")) ?? PortraitUrl(Text(dm, "AvatarUrl")), RingFor(Text(dm, "Status")));
-            var line = Words.Say(video ? "NagiCoreTextDiscordIncomingVideo" : "NagiCoreTextDiscordIncoming");
-            var version = sessionVersion;
-            var alert = CanFollowAlert()
-                ? new PopUp(CallAlertKey, face, title, line, PadButton.L3, "NagiCoreTextDiscordViewCall", () => OpenCall(version))
-                : new PopUp(CallAlertKey, face, title, line);
-            alert.IsDiscord = true;
-            callAnnounced = true;
-            MessageAlert?.Invoke(alert);
-        }
-
-        private void OpenCall(int version)
-        {
-            if (!Enabled || version != sessionVersion || session == "" || session != bridge.Session ||
-                !Ringing || !CanFollowAlert()) return;
-
-            ShowFriends();
-            // No list is loaded here: the bridge refuses to answer while it is busy.
-            if (!Open)
-            {
-                Reset();
-                Open = true;
-            }
-            AccountFocused = false;
-            Refresh();
-            pane = 0;
-            positions[0] = Math.Max(0, Destinations.ToList().FindIndex(i => i.Id == "answer"));
-            Focus();
         }
 
         private bool CanFollowAlert() => !pending && !editing && !StatusOpen && Draft == "" &&

@@ -68,6 +68,23 @@ namespace Nagi.Core
         private ActivityScreen activity;
         private CompanionAddonsCard companionAddons;
         private bool companionFromSettings;
+        private IncomingCallDialog incomingCall;
+        private ContentControl soundPackHost;
+
+        internal void UseIncomingCalls(IncomingCallDialog dialog)
+        {
+            incomingCall = dialog;
+            dialog.Closed += previous =>
+            {
+                // Whatever was open under the dialog keeps its own place.
+                if (previous == null || !previous.IsVisible || !previous.IsEnabled || !previous.Focus())
+                {
+                    if (window.IsActive) FocusContent();
+                    else restoreOnActivate = true;
+                }
+                ShowHints();
+            };
+        }
 
         internal CompanionAddonsCard CompanionAddons
         {
@@ -445,6 +462,8 @@ namespace Nagi.Core
             themes.Attach(window);
             wizardPreferences.Attach(window);
             companionAddons?.Attach(window);
+            soundPackHost = VisualTree.Named<ContentControl>(window, SoundPackBrowser.HostName);
+            incomingCall?.Attach(window);
             quickMenu.Attach(window, playnite);
             page.Attach(window, playnite, addons, () => TopBar.Name(Current), CoverSection,
                 () => page.DisplayedGameId.HasValue && GameMediaInFront());
@@ -652,7 +671,8 @@ namespace Nagi.Core
 
         private void ShowHints()
         {
-            if (companionAddons?.IsOpen == true)
+            if (incomingCall?.IsOpen == true) hints.Show(HintPlace.IncomingCall);
+            else if (companionAddons?.IsOpen == true)
                 hints.Show(companionFromSettings ? HintPlace.CompanionAddonsFromSettings : HintPlace.CompanionAddons, nextAction: companionAddons.HintAction);
             else if (wizardPreferences.IsOpen) hints.Show(HintPlace.WizardPreferences, nextAction: wizardPreferences.HintAction);
             else if (signIn != null && signIn.IsOpen) hints.Show(signIn.HintPlace);
@@ -683,7 +703,12 @@ namespace Nagi.Core
         // its details view is up without Nagi's game page.
         public bool NagiInFront => window != null && !PlayniteInFront();
 
-        internal bool CanShowIdle => NagiInFront && window.WindowState != WindowState.Minimized && window.IsEnabled
+        internal bool CanShowCall => NagiInFront && window.WindowState != WindowState.Minimized && window.IsEnabled
+            && live.IntroVisibility == Visibility.Collapsed && !RunningViewOpen && !profiles.IsOpen && !themes.IsFirstSetupOpen
+            && !wizardPreferences.IsOpen && companionAddons?.IsOpen != true && signIn?.IsOpen != true && !quickMenu.IsConfirming && !input.IsTyping
+            && !GameMenuPending && gameImagePicker?.IsVisible != true && soundPackHost?.Content == null;
+
+        internal bool CanShowIdle => NagiInFront && incomingCall?.IsOpen != true && window.WindowState != WindowState.Minimized && window.IsEnabled
             && !RunningViewOpen && live.IntroVisibility == Visibility.Collapsed && !profiles.IsOpen && !themes.IsOpen
             && companionAddons?.IsOpen != true && !quickMenu.IsConfirming && (signIn?.IsOpen != true) && (chat?.IsOpen != true)
             && friends?.Model.Discord?.Editing != true && (Trailer?.IsOpen != true) && !page.MediaOpen && (store?.Search.IsOpen != true)
@@ -693,7 +718,7 @@ namespace Nagi.Core
         public bool ChatInFront => NagiInFront && MenusClosed;
 
         private bool MenusClosed => signIn?.IsOpen != true && !profiles.IsOpen && !themes.IsOpen && !settings.IsOpen && !quickMenu.IsOpen
-            && companionAddons?.IsOpen != true;
+            && companionAddons?.IsOpen != true && incomingCall?.IsOpen != true;
 
         private bool PlayniteInFront() => window != null && (!window.IsActive || playnite != null && playnite.DetailsOpen && !page.IsOpen);
 
@@ -752,7 +777,8 @@ namespace Nagi.Core
 
         internal void FocusContent()
         {
-            if (companionAddons?.IsOpen == true) companionAddons.Focus();
+            if (incomingCall?.IsOpen == true) incomingCall.Focus();
+            else if (companionAddons?.IsOpen == true) companionAddons.Focus();
             else if (wizardPreferences.IsOpen) wizardPreferences.Focus();
             else if (profiles.IsFirstSetupOpen || profiles.IsSignInOpen) profiles.Focus();
             else if (themes.IsFirstSetupOpen) themes.Focus();
