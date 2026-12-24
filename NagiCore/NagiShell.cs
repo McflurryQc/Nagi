@@ -69,11 +69,11 @@ namespace Nagi.Core
         private CompanionAddonsCard companionAddons;
         private bool companionFromSettings;
         private IncomingCallDialog incomingCall;
-        private ContentControl soundPackHost;
 
         internal void UseIncomingCalls(IncomingCallDialog dialog)
         {
             incomingCall = dialog;
+            dialog.HintsChanged += ShowHints;
             dialog.Closed += previous =>
             {
                 // Whatever was open under the dialog keeps its own place.
@@ -460,7 +460,6 @@ namespace Nagi.Core
             themes.Attach(window);
             wizardPreferences.Attach(window);
             companionAddons?.Attach(window);
-            soundPackHost = VisualTree.Named<ContentControl>(window, SoundPackBrowser.HostName);
             incomingCall?.Attach(window);
             quickMenu.Attach(window, playnite);
             page.Attach(window, playnite, addons, () => TopBar.Name(Current), CoverSection,
@@ -669,7 +668,7 @@ namespace Nagi.Core
 
         private void ShowHints()
         {
-            if (incomingCall?.IsOpen == true) hints.Show(HintPlace.IncomingCall);
+            if (incomingCall?.IsOpen == true) hints.Show(incomingCall.CanLeave ? HintPlace.IncomingCallFailed : HintPlace.IncomingCall);
             else if (companionAddons?.IsOpen == true)
                 hints.Show(companionFromSettings ? HintPlace.CompanionAddonsFromSettings : HintPlace.CompanionAddons, nextAction: companionAddons.HintAction);
             else if (wizardPreferences.IsOpen) hints.Show(HintPlace.WizardPreferences, nextAction: wizardPreferences.HintAction);
@@ -704,9 +703,10 @@ namespace Nagi.Core
         internal bool IsCallOpen => incomingCall?.IsOpen == true;
 
         internal bool CanShowCall => NagiInFront && window.WindowState != WindowState.Minimized && window.IsEnabled
-            && live.IntroVisibility == Visibility.Collapsed && !runningView.IsStarting && !profiles.IsOpen && !themes.IsFirstSetupOpen
-            && !wizardPreferences.IsOpen && companionAddons?.IsOpen != true && signIn?.IsOpen != true && !quickMenu.IsConfirming && !input.IsTyping
-            && !GameMenuPending && gameImagePicker?.IsVisible != true && soundPackHost?.Content == null;
+            && live.IntroVisibility == Visibility.Collapsed && !runningView.IsStarting && !profiles.IsFirstSetupOpen && !profiles.IsSignInOpen
+            && !themes.IsFirstSetupOpen && !wizardPreferences.IsOpen && signIn?.IsOpen != true && !input.IsTyping && !GameMenuPending;
+
+        internal bool CanReturnToGame => Running?.Current is Guid game && Running.CanResume(game);
 
         internal bool CanShowIdle => NagiInFront && incomingCall?.IsOpen != true && window.WindowState != WindowState.Minimized && window.IsEnabled
             && !RunningViewOpen && live.IntroVisibility == Visibility.Collapsed && !profiles.IsOpen && !themes.IsOpen

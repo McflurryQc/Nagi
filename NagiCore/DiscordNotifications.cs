@@ -22,6 +22,11 @@ namespace Nagi.Core
         // How long a message waits for a call: Discord sends "started a call" a moment before the bridge sees it ring.
         internal TimeSpan CallGrace { get; set; }
         private static readonly TimeSpan CallMessageAge = TimeSpan.FromSeconds(8);
+        // Whether a call matters now and the bridge only checks for one every few seconds, as it does during a game.
+        internal Func<bool> ChecksSlowly { get; set; }
+        private static readonly TimeSpan LookFor = TimeSpan.FromSeconds(4);
+        private DispatcherTimer look;
+        private DateTime lookUntil;
         private readonly List<PopUp> held = new List<PopUp>();
         private string lastMessageKey;
         private DateTime lastMessageAt;
@@ -112,6 +117,7 @@ namespace Nagi.Core
             if (kind != "mention" && kind != "message" && kind != "unread") return;
             lastMessageKey = key;
             lastMessageAt = DateTime.UtcNow;
+            if (key.StartsWith("@me/", StringComparison.Ordinal)) LookForCall();
             // A web event without a conversation key could be from a server.
             if (!key.StartsWith("@me/", StringComparison.Ordinal) || key.Length == 4 || Open && key == target) return;
 
@@ -140,6 +146,25 @@ namespace Nagi.Core
                 : new PopUp(AlertKey(key), face, title, line);
             alert.IsDiscord = true;
             Announce(alert, key);
+        }
+
+        internal void LookForCall()
+        {
+            if (!Enabled || ChecksSlowly?.Invoke() != true) return;
+            lookUntil = DateTime.UtcNow + LookFor;
+            if (look == null)
+            {
+                look = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                look.Tick += (s, e) =>
+                {
+                    // While it rings, keep looking: the dialog has to leave when the caller gives up.
+                    if (!Enabled || ChecksSlowly() != true || !Ringing && DateTime.UtcNow > lookUntil) look.Stop();
+                    else bridge.Poll();
+                };
+            }
+            if (look.IsEnabled) return;
+            look.Start();
+            bridge.Poll();
         }
 
         internal static string AlertKey(string conversation) => "discord:" + conversation;

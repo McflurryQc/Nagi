@@ -383,11 +383,17 @@ namespace Nagi.Core
                 var callClock = System.Diagnostics.Stopwatch.StartNew();
                 var incomingCall = new IncomingCallDialog(live, motion, discord,
                     () => Settings.Current.DiscordMessagePopUps,
-                    () => shell.CanShowCall && PopUps.ForegroundIsOurs(), () => callClock.Elapsed, glass.Follow);
-                incomingCall.Opening += () => idle?.Reset();
+                    () => shell.CanShowCall && PopUps.ForegroundIsOurs(), () => shell.CanReturnToGame, () => callClock.Elapsed, glass.Follow);
+                discord.ChecksSlowly = () => playing.Count > 0 && Settings.Current.DiscordMessagePopUps;
+                IDisposable callInput = null;
+                incomingCall.Opening += () =>
+                {
+                    idle?.Reset();
+                    // The last to listen is the first to hear, and some dialogs start listening only as they open.
+                    callInput = Input.Listen(incomingCall.Handle, incomingCall.Owns);
+                };
+                incomingCall.Closed += previous => callInput?.Dispose();
                 shell.UseIncomingCalls(incomingCall);
-                // Last to listen, so first to hear: it takes every button from the screens it covers.
-                Input.Listen(incomingCall.Handle, incomingCall.Owns);
                 sounds.Apply(Settings.Current);
                 settingsScreen.UseSoundPacks(sounds, () =>
                 {

@@ -63,7 +63,13 @@ namespace Nagi.Core.Tests
             public string IncomingCallName { get; set; } = "";
             public string IncomingCallAvatar => "";
             public bool CallsHere => false;
-            public bool Refuse;
+            public bool Refuse, KeepsRinging;
+            public int Polls;
+            public Task RefreshLightAsync()
+            {
+                Polls++;
+                return Task.CompletedTask;
+            }
             public readonly List<string> Commands = new List<string>();
             public event EventHandler CanExecuteChanged { add { } remove { } }
             public bool CanExecute(object parameter) => true;
@@ -73,7 +79,7 @@ namespace Nagi.Core.Tests
                 LastCommand = (string)parameter;
                 Commands.Add(LastCommand);
                 LastResult = Refuse ? "refused" : "ok";
-                if (!Refuse) Ringing = false;
+                if (!Refuse && !KeepsRinging) Ringing = false;
                 Notify("LastResult");
             }
 
@@ -113,7 +119,7 @@ namespace Nagi.Core.Tests
             public readonly Window Window;
             public readonly List<string> Questions = new List<string>();
             public TimeSpan Now = TimeSpan.FromMinutes(1);
-            public bool Wanted = true, CanShow = true, Consent = true;
+            public bool Wanted = true, CanShow = true, Consent = true, GameBehind;
             public int Closings;
 
             public Stage()
@@ -124,7 +130,7 @@ namespace Nagi.Core.Tests
                     return Consent;
                 });
                 Discord.Configure("first", true);
-                Dialog = new IncomingCallDialog(Live, Motion, Discord, () => Wanted, () => CanShow, () => Now);
+                Dialog = new IncomingCallDialog(Live, Motion, Discord, () => Wanted, () => CanShow, () => GameBehind, () => Now);
                 Dialog.Closed += previous =>
                 {
                     Closings++;
@@ -229,27 +235,69 @@ namespace Nagi.Core.Tests
         });
 
         [Fact]
-        public void NotNowLeavesTheCallRingingUntilTheNextOne() => Run(async stage =>
+        public void StaysOnTopWhileItRings() => Run(async stage =>
         {
             stage.Bridge.Ring("123", "Sam");
             await Settle();
             stage.PassGuard();
-            stage.Press(PadButton.B);
-            Assert.False(stage.Dialog.IsOpen);
-            Assert.Empty(stage.Bridge.Commands);
+            foreach (var button in new[] { PadButton.B, PadButton.Guide, PadButton.Start, PadButton.View, PadButton.Y })
+                Assert.True(stage.Press(button));
             stage.Dialog.Check();
-            Assert.False(stage.Dialog.IsOpen);
-            Assert.True(stage.Bridge.Ringing);
+            Assert.True(stage.Dialog.IsOpen);
+            Assert.Empty(stage.Bridge.Commands);
             stage.Bridge.Ring("456", "Alex");
             await Settle();
             Assert.Equal("Alex", stage.Model.Title);
-            stage.PassGuard();
-            stage.Press(PadButton.B);
-            stage.Bridge.Stop();
+        });
+
+        [Fact]
+        public void GuideGoesBackToTheGameAndLeavesTheDialogUp() => Run(async stage =>
+        {
+            stage.GameBehind = true;
+            stage.Bridge.Ring("123", "Sam");
             await Settle();
-            stage.Bridge.Ring("456", "Alex");
-            await Settle();
+            Assert.False(stage.Press(PadButton.Guide));
+            Assert.False(stage.Press(PadButton.Guide, InputKind.Release));
+            Assert.False(stage.Dialog.Owns(PadButton.Guide));
+            Assert.True(stage.Press(PadButton.B));
+            stage.CanShow = false;
+            stage.Dialog.Check();
             Assert.True(stage.Dialog.IsOpen);
+            Assert.Equal(0, stage.Closings);
+        });
+
+        [Fact]
+        public void ReturnsWhenAReplyDidNotStopTheRinging() => Run(async stage =>
+        {
+            stage.Bridge.KeepsRinging = true;
+            stage.Bridge.Ring("123", "Sam");
+            await Settle();
+            stage.PassGuard();
+            stage.Press(PadButton.A);
+            await Settle();
+            stage.Dialog.Check();
+            Assert.False(stage.Dialog.IsOpen);
+            stage.Now += IncomingCallDialog.ReplySettles;
+            stage.Dialog.Check();
+            Assert.True(stage.Dialog.IsOpen);
+        });
+
+        [Fact]
+        public void LooksForTheCallAtOnceDuringAGame() => Run(async stage =>
+        {
+            stage.Bridge.Tell("message", "@me/123");
+            stage.Discord.LookForCall();
+            Assert.Equal(0, stage.Bridge.Polls);
+            stage.Discord.ChecksSlowly = () => true;
+            stage.Bridge.Tell("message", "g/1");
+            Assert.Equal(0, stage.Bridge.Polls);
+            stage.Bridge.Tell("message", "@me/123");
+            Assert.Equal(1, stage.Bridge.Polls);
+            stage.Discord.LookForCall();
+            Assert.Equal(1, stage.Bridge.Polls);
+            await Task.Delay(1300);
+            Assert.Equal(2, stage.Bridge.Polls);
+            stage.Discord.ChecksSlowly = () => false;
         });
 
         [Fact]
@@ -302,10 +350,24 @@ namespace Nagi.Core.Tests
             Assert.True(stage.Dialog.IsOpen);
             Assert.True(stage.Model.Ready);
             Assert.Equal(Words.Say("NagiCoreTextDiscordFailed"), stage.Model.Line);
+            Assert.True(stage.Dialog.CanLeave);
+            stage.Press(PadButton.B);
+            Assert.False(stage.Dialog.IsOpen);
+            stage.Now += IncomingCallDialog.ReplySettles;
+            stage.Dialog.Check();
+            Assert.False(stage.Dialog.IsOpen);
+            stage.Bridge.Stop();
+            await Settle();
+            stage.Bridge.Ring("", "");
+            await Settle();
+            Assert.False(stage.Dialog.CanLeave);
+            stage.PassGuard();
+            stage.Press(PadButton.A);
+            await Settle();
             stage.Bridge.Refuse = false;
             stage.Press(PadButton.A);
             await Settle();
-            Assert.Equal(new[] { "voice.answer", "voice.answer" }, stage.Bridge.Commands);
+            Assert.Equal(new[] { "voice.answer", "voice.answer", "voice.answer" }, stage.Bridge.Commands);
             Assert.False(stage.Dialog.IsOpen);
         });
 
@@ -474,10 +536,11 @@ namespace Nagi.Core.Tests
         });
 
         [Fact]
-        public void HintsNameTheSafeWayOut()
+        public void HintsOfferBOnlyAfterAFailure()
         {
-            var hints = HintSets.For(HintPlace.IncomingCall, ButtonStyle.Xbox).Select(h => h.Key + " " + h.Label);
-            Assert.Equal("A Select|B Not now", string.Join("|", hints));
+            string Hints(HintPlace place) => string.Join("|", HintSets.For(place, ButtonStyle.Xbox).Select(h => h.Key + " " + h.Label));
+            Assert.Equal("A Select", Hints(HintPlace.IncomingCall));
+            Assert.Equal("A Select|B Not now", Hints(HintPlace.IncomingCallFailed));
         }
 
         [Fact]
