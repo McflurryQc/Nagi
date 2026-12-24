@@ -18,6 +18,7 @@ namespace Nagi.Core
         internal const string AddonId = "DiscordBridge";
         internal static readonly Guid PluginId = Guid.Parse("7f3c2a1e-5b7d-4c0e-9a2f-1d2e3f4a5b6c");
         private readonly ICommand run;
+        private readonly System.Reflection.MethodInfo poll;
         internal readonly INotifyPropertyChanged Root;
         internal readonly DiscordAvailability Availability;
 
@@ -38,11 +39,12 @@ namespace Nagi.Core
                 Root = Read(plugin, "Bridge") as INotifyPropertyChanged;
                 if (Root == null) return;
                 run = Read(Root, "Run") as ICommand;
+                poll = Root.GetType().GetMethod("RefreshLightAsync", Type.EmptyTypes);
                 var properties = TypeDescriptor.GetProperties(Root);
                 const string required = "DataSource DesktopAccount WebAccount UsingDesktop LoggedIn AccountMismatch WebBlocked " +
                     "Busy Pending LastCommand LastResult Friends Dms Servers Channels Messages OpenGuildId OpenConversation " +
                     "ComposeText ComposeMode ComposeLimit HasComposeAttachments RecordingVoice CanType CanSend " +
-                    "InVoice InVoiceElsewhere Muted Deafened Voice VoiceUsers HasIncomingCall CallsHere";
+                    "InVoice InVoiceElsewhere Muted Deafened Voice VoiceUsers HasIncomingCall Ringing CallsHere";
                 if (run != null && required.Split(' ').All(key => properties[key] != null) && !properties["ComposeText"].IsReadOnly)
                     Availability = DiscordAvailability.Ready;
             }
@@ -83,6 +85,13 @@ namespace Nagi.Core
             ? "" : Text("DataSource") + (Flag("UsingDesktop") ? "/desktop/" : "/web/") + Account;
 
         internal bool Busy => !false.Equals(Read(Root, "Busy")) || Text("Pending").Length != 0;
+
+        // The bridge's own periodic check, run now. Without it the next one still comes, up to five seconds later in a game.
+        internal void Poll()
+        {
+            try { if (Ready && !Busy) poll?.Invoke(Root, null); }
+            catch (Exception) { }
+        }
 
         internal bool Available(string command)
         {

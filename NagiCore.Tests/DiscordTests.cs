@@ -67,6 +67,8 @@ namespace Nagi.Core.Tests
             public Func<string, string, string, string> Keyboard;
             public ObservableCollection<object> VoiceUsers { get; } = new ObservableCollection<object>();
             public bool HasIncomingCall { get; set; }
+            public bool Ringing { get; set; }
+            public string IncomingCallName { get; set; } = "";
             public bool CallsHere => OpenConversation.StartsWith("@me/");
             public string IncomingCallId => "incoming";
             public readonly List<string> Commands = new List<string>();
@@ -1812,7 +1814,7 @@ namespace Nagi.Core.Tests
                 screen.Details[1].Pick.Execute(null);
                 fake.Messages = new object[] { new { Id = "1", Text = "Earlier" }, fake.Messages[0], new { Id = "3", Text = "Later" } };
                 fake.HistoryDone = true;
-                fake.HasIncomingCall = true;
+                fake.HasIncomingCall = fake.Ringing = true;
                 fake.Signal("HistoryDone");
                 fake.Signal("HasIncomingCall");
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -1822,6 +1824,35 @@ namespace Nagi.Core.Tests
                 Assert.Equal("voice.dismiss", fake.Commands.Last());
                 screen.Destinations.Single(i => i.Id == "answer").Pick.Execute(null);
                 Assert.Equal("voice.answer", fake.Commands.Last());
+            });
+        }
+
+        [Fact]
+        public void DeclineIsOnlyOfferedWhileTheCallRings()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var fake = new FakeBridge { HasIncomingCall = true, Ringing = true, IncomingCallName = "Sam" };
+                var screen = Start(fake);
+                var answer = screen.Destinations.Single(i => i.Id == "answer");
+                Assert.Equal(Words.Say("NagiCoreTextDiscordAnswer"), answer.Label);
+                Assert.Equal("Sam", answer.Detail);
+                screen.Destinations.Single(i => i.Id == "decline").Pick.Execute(null);
+                Assert.Equal("voice.dismiss", fake.Commands.Last());
+                Assert.Equal("decline", screen.Destinations.Single(i => i.Focused).Id);
+
+                fake.Commands.Clear();
+                fake.Ringing = false;
+                screen.VoiceAction("voice.dismiss", "incoming");
+                Assert.Empty(fake.Commands);
+                fake.Signal("Ringing");
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.DoesNotContain(screen.Destinations, i => i.Id == "decline");
+                Assert.Equal("Friends", screen.Destinations.Single(i => i.Focused).Id);
+                var join = screen.Destinations.Single(i => i.Id == "answer");
+                Assert.Equal(Words.Say("NagiCoreTextDiscordJoinCall"), join.Label);
+                join.Pick.Execute(null);
+                Assert.Equal(new[] { "voice.answer" }, fake.Commands);
             });
         }
 

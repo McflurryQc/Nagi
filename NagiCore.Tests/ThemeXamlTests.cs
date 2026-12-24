@@ -20,7 +20,7 @@ namespace Nagi.Core.Tests
 {
     public class ThemeXamlTests
     {
-        private static string ThemeFolder()
+        internal static string ThemeFolder()
         {
             for (var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null; dir = dir.Parent)
             {
@@ -1165,6 +1165,9 @@ namespace Nagi.Core.Tests
             AssertTreatment(profile, profileLayers[1], profileLayers[0]);
             var sound = main.Root.Elements().Single(element => (string)element.Attribute(x + "Key") == "NagiSoundPackBrowserTemplate");
             AssertTreatment(sound, Named(sound, "NagiSoundPackDialog"), Named(sound, "NagiSoundPackShade"));
+            var call = main.Root.Elements().Single(element => (string)element.Attribute(x + "Key") == "NagiIncomingCallTemplate");
+            var callCard = Named(call, IncomingCallDialog.CardName);
+            AssertTreatment(call, callCard, callCard.ElementsBeforeSelf().Single());
             // Nagi Core moves focus to these by name.
             foreach (var name in new[] { "NagiSoundPackResults", "NagiSoundPackCatalog", "NagiSoundPackInstalled", "NagiSoundPackSearch", "NagiSoundPackRetry" })
                 Named(sound, name);
