@@ -2474,6 +2474,36 @@
         </Grid>
     </DataTemplate>
 
+    <DataTemplate x:Key="NagiIncomingCallTemplate">
+        <Grid TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
+            <Border Background="{DynamicResource NagiScrimSoftBrush}" />
+            <Border x:Name="NagiIncomingCallCard" Width="560" Padding="36,32" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Style="{DynamicResource NagiDialogGlassStyle}">
+                <StackPanel>
+                    <ContentControl Content="{Binding Face}" ContentTemplate="{DynamicResource NagiFriendFaceTemplate}" Width="176" Height="176"
+                                    HorizontalAlignment="Center" Focusable="False" IsTabStop="False" />
+                    <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" TextAlignment="Center"
+                               TextTrimming="CharacterEllipsis" Margin="0,20,0,0" />
+                    <TextBlock Text="{Binding Line}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}"
+                               TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,28" />
+                    <Grid IsEnabled="{Binding Ready}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="NagiIncomingCallAnswer" Command="{Binding Answer}" Content="{Binding AnswerLabel}" Tag="{Binding AnswerFocused}"
+                                Style="{DynamicResource NagiPadDialogButtonStyle}" />
+                        <Button x:Name="NagiIncomingCallDecline" Grid.Column="2" Command="{Binding Decline}" Content="{Binding DeclineLabel}" Tag="{Binding DeclineFocused}"
+                                Style="{DynamicResource NagiPadDialogButtonStyle}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                          Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
+        </Grid>
+    </DataTemplate>
+
     <LinearGradientBrush x:Key="NagiMediaFooterShade" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#00000000" Offset="0" />
         <GradientStop Color="#F0000000" Offset="1" />
@@ -6612,6 +6642,11 @@
                         <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiCompanionAddonsHost" Panel.ZIndex="65" Focusable="True" IsTabStop="False"
                                         Visibility="{Binding Tag.CompanionAddonsVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiCompanionAddonsTemplate}" />
+
+                        <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiIncomingCallHost" Panel.ZIndex="80" Focusable="True" IsTabStop="False"
+                                        AutomationProperties.Name="{Binding Content.Title, RelativeSource={RelativeSource Self}}"
+                                        Visibility="{Binding Tag.IncomingCallVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
+                                        ContentTemplate="{DynamicResource NagiIncomingCallTemplate}" />
 
                         <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiSignInHost" Focusable="False" IsTabStop="False"
                                         Visibility="{Binding Tag.SignInVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"

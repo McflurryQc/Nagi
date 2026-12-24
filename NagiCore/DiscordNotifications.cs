@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Threading;
 using static Nagi.Core.DiscordAccess;
 
@@ -16,6 +17,19 @@ namespace Nagi.Core
         internal Action ShowFriends { get; set; }
         internal event Action<PopUp> MessageAlert;
         internal event Action SessionReset;
+        // The conversation a new call rings in, or null, and whether Discord also sent that call as a message.
+        internal event Action<string, bool> CallStarted;
+        // How long a message waits for a call: Discord sends "started a call" a moment before the bridge sees it ring.
+        internal TimeSpan CallGrace { get; set; }
+        private static readonly TimeSpan CallMessageAge = TimeSpan.FromSeconds(8);
+        // Whether a call matters now and the bridge only checks for one every few seconds, as it does during a game.
+        internal Func<bool> ChecksSlowly { get; set; }
+        private static readonly TimeSpan LookFor = TimeSpan.FromSeconds(4);
+        private DispatcherTimer look;
+        private DateTime lookUntil;
+        private readonly List<PopUp> held = new List<PopUp>();
+        private string lastMessageKey;
+        private DateTime lastMessageAt;
 
         private static int Count(object source, string key) =>
             Read(source, key) is int value && value > 0 ? value : 0;
@@ -93,8 +107,17 @@ namespace Nagi.Core
             notificationSeq = sequence;
             var note = Read(bridge.Root, "LastNotification");
             var kind = Text(note, "Kind");
-            if (kind != "mention" && kind != "message" && kind != "unread") return;
             var key = Text(note, "Key");
+            if (kind == "call" || kind == "videocall")
+            {
+                held.RemoveAll(p => p.Key == AlertKey(key));
+                CallStarted?.Invoke(key == "" ? null : key, key != "" && key == lastMessageKey && DateTime.UtcNow - lastMessageAt < CallMessageAge);
+                return;
+            }
+            if (kind != "mention" && kind != "message" && kind != "unread") return;
+            lastMessageKey = key;
+            lastMessageAt = DateTime.UtcNow;
+            if (key.StartsWith("@me/", StringComparison.Ordinal)) LookForCall();
             // A web event without a conversation key could be from a server.
             if (!key.StartsWith("@me/", StringComparison.Ordinal) || key.Length == 4 || Open && key == target) return;
 
@@ -118,11 +141,45 @@ namespace Nagi.Core
             var version = sessionVersion;
             var line = SteamRules.Preview(summary, 60);
             var alert = Numeric(id) && CanFollowAlert()
-                ? new PopUp("discord:" + key, face, title, line, PadButton.L3, "NagiCoreTextReply",
+                ? new PopUp(AlertKey(key), face, title, line, PadButton.L3, "NagiCoreTextReply",
                     () => OpenAlert(version, id, title))
-                : new PopUp("discord:" + key, face, title, line);
+                : new PopUp(AlertKey(key), face, title, line);
             alert.IsDiscord = true;
-            MessageAlert?.Invoke(alert);
+            Announce(alert, key);
+        }
+
+        internal void LookForCall()
+        {
+            if (!Enabled || ChecksSlowly?.Invoke() != true) return;
+            lookUntil = DateTime.UtcNow + LookFor;
+            if (look == null)
+            {
+                look = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                look.Tick += (s, e) =>
+                {
+                    // While it rings, keep looking: the dialog has to leave when the caller gives up.
+                    if (!Enabled || ChecksSlowly() != true || !Ringing && DateTime.UtcNow > lookUntil) look.Stop();
+                    else bridge.Poll();
+                };
+            }
+            if (look.IsEnabled) return;
+            look.Start();
+            bridge.Poll();
+        }
+
+        internal static string AlertKey(string conversation) => "discord:" + conversation;
+
+        private async void Announce(PopUp alert, string key)
+        {
+            var version = sessionVersion;
+            if (CallGrace > TimeSpan.Zero)
+            {
+                held.Add(alert);
+                await Task.Delay(CallGrace);
+                if (!held.Remove(alert) || !Enabled || version != sessionVersion || Open && key == target) return;
+            }
+            var call = RingingCall;
+            if (call == null || "@me/" + call.Id != key) MessageAlert?.Invoke(alert);
         }
 
         private bool CanFollowAlert() => !pending && !editing && !StatusOpen && Draft == "" &&

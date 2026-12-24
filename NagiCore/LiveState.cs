@@ -26,6 +26,7 @@ namespace Nagi.Core
         private Visibility themesVisibility = Visibility.Collapsed;
         private Visibility wizardPreferencesVisibility = Visibility.Collapsed;
         private Visibility companionAddonsVisibility = Visibility.Collapsed;
+        private Visibility incomingCallVisibility = Visibility.Collapsed;
         private Visibility signInVisibility = Visibility.Collapsed;
         private Visibility storePageVisibility = Visibility.Collapsed;
         private Visibility storeSearchVisibility = Visibility.Collapsed;
@@ -164,6 +165,12 @@ namespace Nagi.Core
         {
             get => companionAddonsVisibility;
             set => Set(ref companionAddonsVisibility, value);
+        }
+
+        public Visibility IncomingCallVisibility
+        {
+            get => incomingCallVisibility;
+            set => Set(ref incomingCallVisibility, value);
         }
 
         public Visibility SignInVisibility
