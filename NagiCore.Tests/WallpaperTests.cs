@@ -434,6 +434,12 @@ namespace Nagi.Core.Tests
                     await Until(() => holder.Children.Count == 4 && root.Children.Count == 4);
                     Assert.Null(trailer.Clip);
                     Assert.Same(Geometry.Empty, standalone.Clip);
+                    var previewLayer = Assert.IsType<GameArtLayer>(root.Children[3]);
+                    // Top shelf flips the frame and counter-flips its preview image.
+                    standalone.LayoutTransform = new ScaleTransform(1, -1);
+                    Assert.Equal(-1, previewLayer.LayoutTransform.Value.M22);
+                    standalone.LayoutTransform = Transform.Identity;
+                    Assert.Equal(1, previewLayer.LayoutTransform.Value.M22);
                     var layer = Assert.IsType<GameArtLayer>(holder.Children[1]);
                     Assert.Equal(.3, layer.Opacity);
                     first.OpacityMask = Brushes.Gray;

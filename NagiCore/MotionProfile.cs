@@ -18,6 +18,7 @@ namespace Nagi.Core
             Focus = Of(BaseFocusMs * factor);
             Move = Of(BaseMoveMs * factor);
             Scene = sceneAsMove ? Move : Of(BaseSceneMs * factor);
+            HomeListZoom = Of(900 * factor);
             Section = Of(slide ? 230 * factor : 145);
             Details = Of(slide ? 170 * factor : 105);
             DetailsExit = Of(slide ? 150 * factor : 95);
@@ -54,6 +55,8 @@ namespace Nagi.Core
         public Duration Move { get; }
 
         public Duration Scene { get; }
+
+        internal Duration HomeListZoom { get; }
 
         internal Duration Section { get; }
 

@@ -622,18 +622,38 @@
         <GradientStop Color="#00000000" Offset="0.70" />
     </LinearGradientBrush>
 
+    <!-- Mirror the framed fade below Top shelf. The picture and trailer undo the flip inside the frame. -->
+    <Style x:Key="NagiHomeArtPlacement" TargetType="Grid">
+        <Setter Property="Tag" Value="{DynamicResource NagiFullScreenGameArt}" />
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        <Style.Triggers>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Layout.IsTop}" Value="True" />
+                    <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="False" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="RenderTransform">
+                    <Setter.Value>
+                        <ScaleTransform ScaleY="-1" />
+                    </Setter.Value>
+                </Setter>
+            </MultiDataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <DataTemplate x:Key="NagiHomeArtTemplate">
-        <Grid>
+        <Grid x:Name="HomeArtwork" Style="{StaticResource NagiHomeArtPlacement}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="35*" />
-                <ColumnDefinition Width="65*" />
+                <ColumnDefinition Width="{Binding Layout.ArtWidth, FallbackValue=65*}" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="75*" />
-                <RowDefinition Height="25*" />
+                <RowDefinition Height="{Binding Layout.ArtGap, FallbackValue=25*}" />
             </Grid.RowDefinitions>
             <Grid x:Name="NagiArtFrame" Style="{DynamicResource NagiColumnGameArtFrameStyle}">
-                <Grid x:Name="NagiArtZoom" Style="{DynamicResource NagiGameArtBlurStyle}" RenderTransformOrigin="0.5,0.5">
+                <Grid x:Name="NagiArtZoom" Style="{DynamicResource NagiGameArtBlurStyle}" RenderTransformOrigin="0.5,0.5"
+                      LayoutTransform="{Binding RenderTransform, ElementName=HomeArtwork}">
                     <Grid.RenderTransform>
                         <ScaleTransform ScaleX="1" ScaleY="1" />
                     </Grid.RenderTransform>
@@ -654,7 +674,8 @@
                         </FadeImage.Style>
                     </FadeImage>
                 </Grid>
-                <Grid x:Name="NagiHomeTrailerPreview" Opacity="0" Focusable="False" IsHitTestVisible="False" />
+                <Grid x:Name="NagiHomeTrailerPreview" Opacity="0" Focusable="False" IsHitTestVisible="False"
+                      LayoutTransform="{Binding RenderTransform, ElementName=HomeArtwork}" />
                 <Border x:Name="NagiHomeArtFade" Style="{DynamicResource NagiArtFadeStyle}" />
             </Grid>
             <Grid Grid.ColumnSpan="2" Grid.RowSpan="2" VerticalAlignment="Bottom" Height="880"
@@ -1046,9 +1067,114 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <Style x:Key="NagiHomeCoverContainerStyle" TargetType="ContentPresenter">
+        <Style.Triggers>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="Panel.ZIndex" Value="1" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <ControlTemplate x:Key="NagiSpotlightTemplate" TargetType="Button">
+        <Grid x:Name="SpotlightRow" Height="80">
+            <Border Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" />
+            <Grid x:Name="SpotlightBanner" Opacity="0" IsHitTestVisible="False">
+                <Border x:Name="SpotlightArt" CornerRadius="{DynamicResource NagiCornerRadius}">
+                    <Border.Background>
+                        <ImageBrush ImageSource="{Binding SpotlightArt}" Stretch="UniformToFill" AlignmentX="Right" />
+                    </Border.Background>
+                </Border>
+                <Border CornerRadius="{DynamicResource NagiCornerRadius}">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#E0101014" Offset="0" />
+                            <GradientStop Color="#C0101014" Offset="0.62" />
+                            <GradientStop Color="#4A101014" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+            </Grid>
+            <DockPanel Margin="16,0,20,0" VerticalAlignment="Center">
+                <Grid x:Name="SpotlightThumb" Width="44" Height="66" Margin="0,0,20,0">
+                    <Border CornerRadius="{DynamicResource NagiCornerRadiusInner}">
+                        <Border.Background>
+                            <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill" AlignmentY="Top" />
+                        </Border.Background>
+                    </Border>
+                    <Border x:Name="NagiTileSquare" CornerRadius="{DynamicResource NagiCornerRadiusInner}">
+                        <Border.Background>
+                            <ImageBrush ImageSource="{Binding Square}" Stretch="UniformToFill" />
+                        </Border.Background>
+                    </Border>
+                </Grid>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="SpotlightName" Style="{DynamicResource NagiBodyText}" Text="{Binding Name}"
+                               Foreground="{DynamicResource NagiInkBrush}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="SpotlightStatus" Text="{Binding SpotlightStatus}" Height="0" Opacity="0"
+                               FontFamily="{DynamicResource NagiFont}" FontSize="20" Foreground="#EEFFFFFF"
+                               Padding="0,6,0,0" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </DockPanel>
+            <Border x:Name="NagiFocusRing" Margin="-6" CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="Collapsed"
+                    BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
+        </Grid>
+        <ControlTemplate.Triggers>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                <Setter TargetName="SpotlightRow" Property="Height" Value="176" />
+                <Setter TargetName="SpotlightBanner" Property="Opacity" Value="1" />
+                <Setter TargetName="SpotlightThumb" Property="Width" Value="92" />
+                <Setter TargetName="SpotlightThumb" Property="Height" Value="138" />
+                <Setter TargetName="SpotlightName" Property="FontWeight" Value="Bold" />
+                <Setter TargetName="SpotlightName" Property="FontSize" Value="24" />
+                <Setter TargetName="SpotlightName" Property="TextWrapping" Value="Wrap" />
+                <Setter TargetName="SpotlightName" Property="LineStackingStrategy" Value="BlockLineHeight" />
+                <Setter TargetName="SpotlightName" Property="LineHeight" Value="31" />
+                <Setter TargetName="SpotlightName" Property="MaxHeight" Value="64" />
+                <Setter TargetName="SpotlightName" Property="Foreground" Value="White" />
+                <Setter TargetName="SpotlightStatus" Property="Height" Value="34" />
+                <Setter TargetName="SpotlightStatus" Property="Opacity" Value="1" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding SpotlightArt}" Value="{x:Null}">
+                <Setter TargetName="SpotlightBanner" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="SpotlightName" Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+                <Setter TargetName="SpotlightStatus" Property="Foreground" Value="{DynamicResource NagiMutedInkBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding DataContext.Layout.Square, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                <Setter TargetName="SpotlightThumb" Property="Width" Value="60" />
+                <Setter TargetName="SpotlightThumb" Property="Height" Value="60" />
+            </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding DataContext.Layout.Square, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True" />
+                    <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="SpotlightThumb" Property="Width" Value="124" />
+                <Setter TargetName="SpotlightThumb" Property="Height" Value="124" />
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Cover}" Value="{x:Null}" />
+                    <Condition Binding="{Binding Square}" Value="{x:Null}" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="SpotlightThumb" Property="Visibility" Value="Collapsed" />
+            </MultiDataTrigger>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsFocused" Value="False" />
+                    <Condition Property="Focusable" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter TargetName="SpotlightArt" Property="Opacity" Value="0.75" />
+            </MultiTrigger>
+            <Trigger Property="IsFocused" Value="True">
+                <Setter TargetName="NagiFocusRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
     <Style x:Key="NagiCoverStyle" TargetType="Button">
+        <Setter Property="Tag" Value="{Binding IsSelected}" />
         <Setter Property="Width" Value="{DynamicResource NagiHomeTileWidth}" />
-        <Setter Property="Height" Value="276" />
+        <Setter Property="Height" Value="{DynamicResource NagiHomeTileHeight}" />
         <Setter Property="Focusable" Value="True" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
@@ -1105,6 +1231,12 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding DataContext.Layout.IsLeft, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                <Setter Property="Height" Value="Auto" />
+                <Setter Property="Template" Value="{StaticResource NagiSpotlightTemplate}" />
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
 
     <!-- Home's actions. The main action is the only solid light pill, with the A badge; the others sit on glass. -->
@@ -1790,6 +1922,21 @@
         </Grid>
     </DataTemplate>
 
+    <Style x:Key="NagiHomeGridFadeStyle" TargetType="Border">
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Background" Value="{DynamicResource NagiHomeGridFade}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Layout.IsGrid}" Value="True">
+                <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Layout.IsLeft}" Value="True">
+                <Setter Property="Visibility" Value="Visible" />
+                <Setter Property="Background" Value="{DynamicResource NagiSpotlightFade}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <DataTemplate x:Key="NagiThemeHomePreviewTemplate">
         <Grid Width="1920" Height="1080" ClipToBounds="True">
             <Border x:Name="HomePreviewShape" CornerRadius="{DynamicResource NagiCornerRadius}" Background="White" />
@@ -1809,17 +1956,18 @@
                             </Style>
                         </Control.Style>
                     </Control>
-                    <Grid Visibility="{Binding ArtVisibility}">
+                    <Grid x:Name="PreviewArtwork" Visibility="{Binding ArtVisibility}" Style="{StaticResource NagiHomeArtPlacement}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="35*" />
-                            <ColumnDefinition Width="65*" />
+                            <ColumnDefinition Width="{Binding Layout.ArtWidth, FallbackValue=65*}" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="75*" />
-                            <RowDefinition Height="25*" />
+                            <RowDefinition Height="{Binding Layout.ArtGap, FallbackValue=25*}" />
                         </Grid.RowDefinitions>
                         <Grid Style="{DynamicResource NagiColumnGameArtFrameStyle}">
-                            <Image Source="{Binding Art}" Stretch="UniformToFill" Style="{DynamicResource NagiGameArtBlurStyle}" />
+                            <Image Source="{Binding Art}" Stretch="UniformToFill" Style="{DynamicResource NagiGameArtBlurStyle}"
+                                   LayoutTransform="{Binding RenderTransform, ElementName=PreviewArtwork}" />
                             <Border Style="{DynamicResource NagiArtFadeStyle}" />
                         </Grid>
                         <Grid Grid.ColumnSpan="2" Grid.RowSpan="2" VerticalAlignment="Bottom" Height="880"
@@ -1850,49 +1998,66 @@
                         </StackPanel>
                     </Border>
                 </DockPanel>
-                <StackPanel VerticalAlignment="Bottom" Margin="96,0,0,112">
-                    <ContentControl Content="{Binding Info}" ContentTemplate="{DynamicResource NagiInfoTemplate}"
-                                    HorizontalAlignment="Left" Focusable="False" IsTabStop="False" Margin="0,0,0,40">
-                        <ContentControl.Style>
-                            <Style TargetType="ContentControl">
-                                <Style.Triggers>
-                                    <Trigger Property="Content" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ContentControl.Style>
-                    </ContentControl>
-                    <ItemsControl ItemsSource="{Binding Tabs}" ItemsPanel="{StaticResource NagiHintsPanel}" Focusable="False"
-                                  HorizontalAlignment="Left" Margin="0,0,0,32">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Style="{DynamicResource NagiShelfChipStyle}" Focusable="False" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <Grid Height="276">
-                        <TextBlock Text="{Binding EmptyMessage}" Style="{DynamicResource NagiBodyText}" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource NagiMutedInkBrush}" />
-                        <ItemsControl ItemsSource="{Binding Covers}" ItemsPanel="{StaticResource NagiHintsPanel}" Focusable="False">
+                <Border Style="{StaticResource NagiHomeGridFadeStyle}" />
+                <Grid Margin="96,0,0,80">
+                    <Grid VerticalAlignment="{Binding Layout.Alignment}" Margin="{Binding Layout.ContentMargin}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ContentControl Grid.Row="{Binding Layout.InfoRow}" Tag="{Binding Layout}" Content="{Binding Info}" ContentTemplate="{DynamicResource NagiInfoTemplate}"
+                                        HorizontalAlignment="Left" VerticalAlignment="{Binding Layout.InfoAlignment}" Focusable="False" IsTabStop="False" Margin="{Binding Layout.InfoMargin}">
+                            <ContentControl.Style>
+                                <Style TargetType="ContentControl">
+                                    <Style.Triggers>
+                                        <Trigger Property="Content" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ContentControl.Style>
+                        </ContentControl>
+                        <ItemsControl Grid.Row="{Binding Layout.TabsRow}" ItemsSource="{Binding Tabs}" ItemsPanel="{StaticResource NagiHintsPanel}"
+                                      Focusable="False" HorizontalAlignment="Left" Margin="0,0,0,32">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="0,0,24,0">
-                                        <Button Style="{StaticResource NagiCoverStyle}" DataContext="{Binding Game}" Focusable="False" />
-                                        <Border x:Name="SelectedCover" CornerRadius="{DynamicResource NagiCornerRadius}" Margin="-6"
-                                                BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}"
-                                                Visibility="Collapsed" />
-                                    </Grid>
-                                    <DataTemplate.Triggers>
-                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                            <Setter TargetName="SelectedCover" Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </DataTemplate.Triggers>
+                                    <Button Style="{DynamicResource NagiShelfChipStyle}" Focusable="False" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <Grid Grid.Row="{Binding Layout.CoversRow}" Height="{Binding Layout.CoversHeight}">
+                            <TextBlock Text="{Binding EmptyMessage}" Style="{DynamicResource NagiBodyText}" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource NagiMutedInkBrush}" />
+                            <Canvas>
+                                <ItemsControl ItemsSource="{Binding Covers}" Width="{Binding Layout.PanelWidth}" Canvas.Left="{Binding CoverOffset}"
+                                              ItemContainerStyle="{StaticResource NagiHomeCoverContainerStyle}" Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,24,24">
+                                                <Button Style="{StaticResource NagiCoverStyle}" DataContext="{Binding Game}" Focusable="False"
+                                                        Tag="{Binding DataContext.IsSelected, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" />
+                                                <Border x:Name="SelectedCover" CornerRadius="{DynamicResource NagiCornerRadius}" Margin="-6"
+                                                        BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}"
+                                                        Visibility="Collapsed" />
+                                            </Grid>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                    <Setter TargetName="SelectedCover" Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Canvas>
+                        </Grid>
                     </Grid>
-                </StackPanel>
+                </Grid>
             </Grid>
             <Border CornerRadius="{DynamicResource NagiCornerRadius}" BorderThickness="2" BorderBrush="{DynamicResource NagiGlassBorderBrush}" />
         </Grid>
@@ -3160,13 +3325,13 @@
             <StackPanel x:Name="NagiInfoFacts">
                 <TextBlock x:Name="HistoryLine" Text="{Binding History, TargetNullValue=''}" Style="{DynamicResource NagiBodyText}"
                            Foreground="{DynamicResource NagiGameArtMutedInkBrush}" VerticalAlignment="Center" HorizontalAlignment="Left"
-                           MaxWidth="960" TextTrimming="CharacterEllipsis" Margin="{DynamicResource NagiHeroTitleSpacing}" />
-                <StackPanel x:Name="Badges" Orientation="Horizontal" Height="44" Margin="{DynamicResource NagiHeroFactsSpacing}">
-                    <Border x:Name="PlatformPill" Style="{DynamicResource NagiBadgePillStyle}" Margin="0,0,8,0">
+                           MaxWidth="960" TextTrimming="CharacterEllipsis" Margin="0,18,0,0" />
+                <StackPanel x:Name="Badges" Orientation="Horizontal" Height="36" Margin="0,12,0,0">
+                    <Border x:Name="PlatformPill" Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0">
                         <ContentControl Content="{Binding}" ContentTemplate="{DynamicResource NagiLabeledPlatformTemplate}"
                                         Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
                     </Border>
-                    <Border x:Name="Achievements" Style="{DynamicResource NagiBadgePillStyle}" Margin="0,0,8,0">
+                    <Border x:Name="Achievements" Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path x:Name="Cup" Data="{DynamicResource NagiIconTrophy}" Style="{DynamicResource NagiIconStyle}"
                                   Stroke="{DynamicResource NagiAccentBrush}" />
@@ -3181,31 +3346,31 @@
                             </Grid>
                         </StackPanel>
                     </Border>
-                    <Border x:Name="Friends" Style="{DynamicResource NagiBadgePillStyle}" Margin="0,0,8,0">
+                    <Border x:Name="Friends" Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <ContentControl Content="{Binding FriendsGlance}" ContentTemplate="{DynamicResource NagiFriendsGlanceTemplate}"
                                             Focusable="False" IsTabStop="False" />
                             <TextBlock x:Name="FriendsMore" Text="{Binding FriendsGlance.More}" Margin="8,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
-                    <Border x:Name="Playing" Style="{DynamicResource NagiBadgePillStyle}" Margin="0,0,8,0" Visibility="Collapsed">
+                    <Border x:Name="Playing" Style="{DynamicResource NagiCompactBadgePillStyle}" Margin="0,0,8,0" Visibility="Collapsed">
                         <ContentControl Content="{Binding PlayingNow}" ContentTemplate="{DynamicResource NagiPlayingNowTemplate}"
                                         Focusable="False" IsTabStop="False" VerticalAlignment="Center" />
                     </Border>
                 </StackPanel>
                 <!-- Nagi Core finds these by name, moves focus between them and runs them. -->
-                <StackPanel Orientation="Horizontal" Margin="{DynamicResource NagiHeroActionsSpacing}">
+                <StackPanel x:Name="HomeActions" Orientation="Horizontal" Margin="0,26,0,0">
                     <Button x:Name="NagiHomeMainAction" Style="{StaticResource NagiMainActionStyle}" Content="{Binding MainAction}" />
-                    <Button x:Name="NagiHomeDetails" Style="{StaticResource NagiGlassButtonStyle}" Content="{DynamicResource NagiSayDetails}" Margin="16,0,0,0" />
-                    <Button x:Name="NagiHomeTrailer" Style="{StaticResource NagiGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
+                    <Button x:Name="NagiHomeDetails" Style="{StaticResource NagiCompactGlassButtonStyle}" Content="{DynamicResource NagiSayDetails}" Margin="16,0,0,0" />
+                    <Button x:Name="NagiHomeTrailer" Style="{StaticResource NagiCompactGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
                             Visibility="{Binding TrailerVisibility}" AutomationProperties.Name="{DynamicResource NagiSayTrailer}">
                         <Path Data="{DynamicResource NagiIconFilm}" Style="{DynamicResource NagiIconStyle}" />
                     </Button>
-                    <Button x:Name="NagiHomeAchievements" Style="{StaticResource NagiGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
+                    <Button x:Name="NagiHomeAchievements" Style="{StaticResource NagiCompactGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
                             AutomationProperties.Name="{DynamicResource NagiSayAchievements}" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{DynamicResource NagiSayAchievements}">
                         <Path Data="{DynamicResource NagiIconTrophy}" Style="{DynamicResource NagiIconStyle}" />
                     </Button>
-                    <Button x:Name="NagiHomeGameMenu" Style="{StaticResource NagiGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
+                    <Button x:Name="NagiHomeGameMenu" Style="{StaticResource NagiCompactGlassButtonStyle}" Padding="0" Margin="16,0,0,0"
                             AutomationProperties.Name="{DynamicResource NagiSayGameSettings}">
                         <Path Data="{DynamicResource NagiIconSettings}" Style="{DynamicResource NagiIconStyle}" />
                     </Button>
@@ -3218,6 +3383,31 @@
             </DataTrigger>
             <DataTrigger Binding="{Binding HasAchievements}" Value="False">
                 <Setter TargetName="NagiHomeAchievements" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag.IsTop, RelativeSource={RelativeSource AncestorType=ContentControl}}" Value="True">
+                <Setter TargetName="HistoryLine" Property="Margin" Value="0,14,0,0" />
+                <Setter TargetName="HomeActions" Property="Margin" Value="0,32,0,0" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag.IsGrid, RelativeSource={RelativeSource AncestorType=ContentControl}}" Value="True">
+                <Setter TargetName="NagiInfoTitle" Property="LayoutTransform">
+                    <Setter.Value>
+                        <ScaleTransform ScaleX="0.78" ScaleY="0.78" />
+                    </Setter.Value>
+                </Setter>
+                <Setter TargetName="HistoryLine" Property="Margin" Value="0,14,0,0" />
+                <Setter TargetName="HomeActions" Property="Margin" Value="0,22,0,0" />
+                <Setter TargetName="NagiHomeMainAction" Property="Height" Value="{StaticResource NagiCompactActionHeight}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag.IsLeft, RelativeSource={RelativeSource AncestorType=ContentControl}}" Value="True">
+                <Setter TargetName="NagiInfoTitle" Property="LayoutTransform">
+                    <Setter.Value>
+                        <ScaleTransform ScaleX="1.1" ScaleY="1.1" />
+                    </Setter.Value>
+                </Setter>
+                <Setter TargetName="NagiInfoTitle" Property="Height" Value="Auto" />
+                <Setter TargetName="HistoryLine" Property="Margin" Value="{DynamicResource NagiHeroTitleSpacing}" />
+                <Setter TargetName="Badges" Property="Margin" Value="{DynamicResource NagiHeroFactsSpacing}" />
+                <Setter TargetName="HomeActions" Property="Margin" Value="{DynamicResource NagiHeroActionsSpacing}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Name, RelativeSource={RelativeSource AncestorType=ContentControl}}" Value="NagiHomeInfo">
                 <Setter TargetName="HistoryLine" Property="Text" Value="{Binding HistoryWithAgeRating, TargetNullValue=''}" />
@@ -3360,10 +3550,20 @@
                 <RowDefinition Height="*" />
                 <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
             </Grid.RowDefinitions>
-            <StackPanel Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="{DynamicResource NagiSectionSpacing}">
-                <ContentControl x:Name="NagiHomeInfo" Content="{Binding Info}" ContentTemplate="{StaticResource NagiInfoTemplate}"
-                                Focusable="False" IsTabStop="False" HorizontalAlignment="Left" Margin="0,0,0,40" />
-                <Grid HorizontalAlignment="Left" Margin="{DynamicResource NagiSectionSpacing}">
+            <Border Grid.ColumnSpan="2" Grid.RowSpan="2" Style="{StaticResource NagiHomeGridFadeStyle}" />
+            <Border x:Name="TopShelfFooter" Grid.ColumnSpan="2" Grid.RowSpan="2" IsHitTestVisible="False"
+                    Height="164" VerticalAlignment="Bottom" Opacity="0.85" Visibility="Collapsed"
+                    Tag="{DynamicResource NagiFullScreenGameArt}" Background="{DynamicResource NagiFooterFade}" />
+            <Grid Grid.Column="1" VerticalAlignment="{Binding Layout.Alignment}" Margin="{Binding Layout.ContentMargin}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <ContentControl x:Name="NagiHomeInfo" Grid.Row="{Binding Layout.InfoRow}" Tag="{Binding Layout}" VerticalAlignment="{Binding Layout.InfoAlignment}"
+                                Content="{Binding Info}" ContentTemplate="{StaticResource NagiInfoTemplate}"
+                                Focusable="False" IsTabStop="False" HorizontalAlignment="Left" Margin="{Binding Layout.InfoMargin}" />
+                <Grid Grid.Row="{Binding Layout.TabsRow}" HorizontalAlignment="Left" Margin="{DynamicResource NagiSectionSpacing}">
                     <ItemsControl x:Name="NagiHomeChips" ItemsSource="{Binding Tabs}" Focusable="False">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -3386,47 +3586,44 @@
                         </Path>
                     </Canvas>
                 </Grid>
-                <Grid x:Name="NagiHomeResults">
+                <Grid x:Name="NagiHomeResults" Grid.Row="{Binding Layout.CoversRow}" Height="{Binding Layout.CoversHeight}">
                     <Border x:Name="NagiHomeEmpty" Focusable="True" FocusVisualStyle="{x:Null}" HorizontalAlignment="Left" VerticalAlignment="Center">
                         <TextBlock Text="{Binding EmptyMessage}" Style="{DynamicResource NagiBodyText}"
                                    Foreground="{DynamicResource NagiMutedInkBrush}" />
                     </Border>
-                    <!-- In a Canvas the row is measured at its full length; laid out at screen width, WPF would clip it
-                         before the slide and the covers past the first screen would never show. -->
-                    <Canvas Height="276">
-                        <ItemsControl x:Name="NagiHomeShelf" ItemsSource="{Binding Games}" Height="276" Focusable="False">
+                    <!-- The canvas measures the entire shelf. The grid clip leaves room for the lifted ring. -->
+                    <Canvas ClipToBounds="{Binding Layout.IsVertical}" Margin="-18">
+                        <ItemsControl x:Name="NagiHomeShelf" Canvas.Top="18" Canvas.Left="18" ItemsSource="{Binding Games}"
+                                      Width="{Binding Layout.PanelWidth}" ItemContainerStyle="{StaticResource NagiHomeCoverContainerStyle}" Focusable="False">
                             <ItemsControl.RenderTransform>
                                 <TranslateTransform />
                             </ItemsControl.RenderTransform>
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" />
+                                    <WrapPanel Orientation="Horizontal" />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
-                            <!-- The focused cover draws above the next one, so its shadow falls over its neighbours. -->
-                            <ItemsControl.ItemContainerStyle>
-                                <Style TargetType="ContentPresenter">
-                                    <Style.Triggers>
-                                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                                            <Setter Property="Panel.ZIndex" Value="1" />
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ItemsControl.ItemContainerStyle>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Button Style="{StaticResource NagiCoverStyle}" Margin="0,0,24,0" />
+                                    <Button Style="{StaticResource NagiCoverStyle}" Margin="0,0,24,24" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </Canvas>
                 </Grid>
-            </StackPanel>
+            </Grid>
 
             <ItemsControl Grid.Row="1" Grid.ColumnSpan="2" ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                           Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
         </Grid>
         <DataTemplate.Triggers>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Layout.IsTop}" Value="True" />
+                    <Condition Binding="{Binding Tag, ElementName=TopShelfFooter}" Value="False" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="TopShelfFooter" Property="Visibility" Value="{DynamicResource NagiFooterHintsVisibility}" />
+            </MultiDataTrigger>
             <DataTrigger Binding="{Binding EmptyMessage}" Value="{x:Null}">
                 <Setter TargetName="NagiHomeEmpty" Property="Visibility" Value="Collapsed" />
             </DataTrigger>

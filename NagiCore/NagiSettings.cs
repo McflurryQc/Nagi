@@ -17,6 +17,7 @@ namespace Nagi.Core
 
     public enum ButtonStyle { Xbox, PlayStation, Nintendo, Automatic }
 
+    public enum HomeLayout { BottomShelf, TopShelf, VerticalGrid, LeftShelf }
     public enum TabSource { Nagi, Playnite }
 
     public enum TrailerAutoplay { Never, Home, GameInfo, Both }
@@ -58,6 +59,7 @@ namespace Nagi.Core
         public SectionLabels PresetLabels { get; set; } = SectionLabels.Text;
 
         public string DefaultShelf { get; set; } = "JumpBackIn";
+        public HomeLayout HomeLayout { get; set; } = HomeLayout.BottomShelf;
         public bool SquareTiles { get; set; }
 
         // Sealed with Secret for the Windows user; empty when no key was added.

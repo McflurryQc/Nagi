@@ -755,6 +755,12 @@
     <sys:String x:Key="NagiCoreTextSports">Sports</sys:String>
     <sys:String x:Key="NagiCoreTextSquareArtKeyRequired">Ajoutez une clé SteamGridDB dans Comptes pour télécharger des images carrées. Les tuiles affichent les images carrées enregistrées ou les jaquettes recadrées.</sys:String>
     <sys:String x:Key="NagiCoreTextSquareCover">Jaquette carrée</sys:String>
+    <sys:String x:Key="NagiCoreTextHomeLayout">Disposition</sys:String>
+    <sys:String x:Key="NagiCoreTextHomeLayoutDescription">Choisissez où afficher les jaquettes sur l’accueil.</sys:String>
+    <sys:String x:Key="NagiCoreTextBottomShelf">Étagère en bas</sys:String>
+    <sys:String x:Key="NagiCoreTextTopShelf">Étagère en haut</sys:String>
+    <sys:String x:Key="NagiCoreTextLeftShelf">Liste verticale</sys:String>
+    <sys:String x:Key="NagiCoreTextVerticalGrid">Grille verticale</sys:String>
     <sys:String x:Key="NagiCoreTextSquareTiles">Tuiles carrées</sys:String>
     <sys:String x:Key="NagiCoreTextSquareTilesDescription">Affichez des images carrées sur l’étagère de l’accueil.</sys:String>
     <sys:String x:Key="NagiCoreTextLibrarySquareTilesDescription">Affichez des images carrées dans la grille de la bibliothèque.</sys:String>

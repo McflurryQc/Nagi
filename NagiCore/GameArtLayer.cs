@@ -141,6 +141,7 @@ namespace Nagi.Core
                 Bind(OpacityProperty);
                 Bind(OpacityMaskProperty);
                 Bind(VisibilityProperty);
+                Bind(LayoutTransformProperty);
                 Bind(RenderTransformOriginProperty);
                 Bind(RenderTransformProperty);
                 Bind(Panel.ZIndexProperty);

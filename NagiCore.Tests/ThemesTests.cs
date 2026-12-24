@@ -119,6 +119,45 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void EmptyGridPreviewKeepsItsLayoutAndMessage()
+        {
+            var layout = new HomeShelfLayout(HomeLayout.VerticalGrid, false);
+            var preview = new ThemePreview(null, new HomeGame[0], new ShelfTab[0], "Empty", layout: layout);
+            Assert.Empty(preview.Covers);
+            Assert.True(preview.Layout.IsGrid);
+            Assert.Equal("Empty", preview.EmptyMessage);
+            Assert.Null(preview.Info);
+        }
+
+        [Theory]
+        [InlineData(false, 12)]
+        [InlineData(true, 9)]
+        public void GridPreviewKeepsTheSelectedRowAndShape(bool square, int visible)
+        {
+            var games = Enumerable.Range(0, 30).Select(i => new HomeGame(new Game(i.ToString()), _ => null)).ToArray();
+            var layout = new HomeShelfLayout(HomeLayout.VerticalGrid, square);
+            var preview = new ThemePreview(games[12], games, new ShelfTab[0], null, layout: layout, firstVisible: 12);
+            Assert.Equal(visible, preview.Covers.Count);
+            Assert.True(preview.Covers.First().IsSelected);
+            Assert.Same(games[12], preview.Covers.First().Game);
+            var top = new ThemePreview(games[29], games, new ShelfTab[0], null, layout: new HomeShelfLayout(HomeLayout.TopShelf, square));
+            Assert.True(top.Layout.IsTop);
+            Assert.True(top.Covers.Last().IsSelected);
+            Assert.True(top.CoverOffset < 0);
+        }
+
+        [Fact]
+        public void SpotlightPreviewKeepsTheSelectedGameBetweenItsNeighbours()
+        {
+            var games = Enumerable.Range(0, 10).Select(i => new HomeGame(new Game(i.ToString()), _ => null)).ToArray();
+            var layout = new HomeShelfLayout(HomeLayout.LeftShelf, false);
+            var preview = new ThemePreview(games[3], games, new ShelfTab[0], null, layout: layout);
+            Assert.Equal(games.Skip(1).Take(6), preview.Covers.Select(cover => cover.Game));
+            Assert.True(preview.Covers[2].IsSelected);
+            Assert.Equal(0, preview.CoverOffset);
+        }
+
+        [Fact]
         public void PreviewHighlightsTheSelectedGameInItsActualShelf()
         {
             var first = new HomeGame(new Game("First"), _ => null);
