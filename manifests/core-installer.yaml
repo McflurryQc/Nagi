@@ -1,5 +1,23 @@
 AddonId: NagiCore_9b9f6bd5-3100-4149-837e-981c786bdd10
 Packages:
+  - Version: 1.2.1
+    RequiredApiVersion: 6.19.0
+    ReleaseDate: 2026-12-23
+    PackageUrl: https://github.com/McflurryQc/Nagi/releases/download/v1.2.1/NagiCore_1.2.1.pext
+    Changelog:
+      - 'Fixed'
+      - 'Long release notes can now be scrolled in the update dialog.'
+      - 'Incoming Discord calls now appear in a dedicated dialog with Answer and Decline, including when returning from a game with Guide.'
+      - 'Coming from 1.1.1 or earlier? Here''s what''s new in 1.2'
+      - 'Discord integration with messaging, servers and voice calls.'
+      - 'Steam news and DLC on game pages.'
+      - 'Trailer previews on Home.'
+      - 'Achievement milestones in Activity.'
+      - 'Post-game session summaries.'
+      - 'Customizable navigation icons and labels.'
+      - 'Smoother animations and improved performance on lower-end PCs.'
+      - 'Redesigned settings and more consistent dialogs.'
+      - 'Nagi Core is now the only required companion add-on.'
   - Version: 1.2.0
     RequiredApiVersion: 6.19.0
     ReleaseDate: 2026-12-23
