@@ -929,6 +929,7 @@ namespace Nagi.Core
             if (InTopBar()) return HandleTopBar(input, acts);
             if (input.Action == NagiAction.MoveUp && acts && AtTopOfContent())
             {
+                if (Current == NagiScreen.Home && input.Kind == InputKind.Repeat) return true;
                 FocusTopBar();
                 return true;
             }

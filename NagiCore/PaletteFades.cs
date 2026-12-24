@@ -38,6 +38,8 @@ namespace Nagi.Core
             new Fade("NagiRunningStatusFade", "Background"),
             new Fade("NagiAboutVeilFade", "GameArtVeil"),
             new Fade("NagiLeftGameArtFade", "GameArtVeil"),
+            new Fade("NagiHomeGridFade", "Background"),
+            new Fade("NagiSpotlightFade", "Background"),
             new Fade("NagiArtFade", "Background"),
             new Fade("NagiFullScreenArtFade", "Background")
         };

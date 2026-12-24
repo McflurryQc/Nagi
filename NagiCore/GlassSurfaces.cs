@@ -761,7 +761,7 @@ namespace Nagi.Core
 
         private static bool IsHomeTrailerGlass(Border border) =>
             Ancestors(border).Any(parent => parent.Name == TopBar.ElementName
-                || parent.Name == HomeScreen.InfoName || parent.Name == HomeScreen.ChipsName);
+                || parent.Name == HomeScreen.InfoName || parent.Name == HomeScreen.ShelfName || parent.Name == HomeScreen.ChipsName);
 
         private void PaintSurfaces()
         {

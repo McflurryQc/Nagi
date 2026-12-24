@@ -105,16 +105,17 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(MotionStyle.Fluid, 200, 320, 700, 80)]
-        [InlineData(MotionStyle.Calm, 320, 512, 1120, 128)]
-        [InlineData(MotionStyle.Snappy, 110, 176, 385, 44)]
-        public void MotionScalesEveryDuration(MotionStyle motion, double focus, double move, double scene, double textDelay)
+        [InlineData(MotionStyle.Fluid, 200, 320, 700, 900, 80)]
+        [InlineData(MotionStyle.Calm, 320, 512, 1120, 1440, 128)]
+        [InlineData(MotionStyle.Snappy, 110, 176, 385, 495, 44)]
+        public void MotionScalesEveryDuration(MotionStyle motion, double focus, double move, double scene, double listZoom, double textDelay)
         {
             var profile = Profile(motion);
 
             Assert.Equal(focus, Ms(profile.Focus));
             Assert.Equal(move, Ms(profile.Move));
             Assert.Equal(scene, Ms(profile.Scene));
+            Assert.Equal(listZoom, Ms(profile.HomeListZoom));
             Assert.Equal(textDelay, profile.TextDelay.TotalMilliseconds);
             Assert.True(profile.Lift && profile.Slide && profile.Zoom && profile.Depth);
         }

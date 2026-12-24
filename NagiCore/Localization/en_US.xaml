@@ -751,6 +751,12 @@
     <sys:String x:Key="NagiCoreTextSports">Sports</sys:String>
     <sys:String x:Key="NagiCoreTextSquareArtKeyRequired">Add a SteamGridDB key in Accounts to download square art. Tiles use saved square art or cropped covers.</sys:String>
     <sys:String x:Key="NagiCoreTextSquareCover">Square cover</sys:String>
+    <sys:String x:Key="NagiCoreTextHomeLayout">Layout</sys:String>
+    <sys:String x:Key="NagiCoreTextHomeLayoutDescription">Choose where covers appear on Home.</sys:String>
+    <sys:String x:Key="NagiCoreTextBottomShelf">Bottom shelf</sys:String>
+    <sys:String x:Key="NagiCoreTextTopShelf">Top shelf</sys:String>
+    <sys:String x:Key="NagiCoreTextLeftShelf">Vertical list</sys:String>
+    <sys:String x:Key="NagiCoreTextVerticalGrid">Vertical grid</sys:String>
     <sys:String x:Key="NagiCoreTextSquareTiles">Square tiles</sys:String>
     <sys:String x:Key="NagiCoreTextSquareTilesDescription">Show square artwork on Home’s shelf.</sys:String>
     <sys:String x:Key="NagiCoreTextLibrarySquareTilesDescription">Show square artwork in the Library grid.</sys:String>

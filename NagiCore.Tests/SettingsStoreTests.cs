@@ -611,6 +611,33 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void HomeLayoutAppliesPerProfileAndResetsToTheBottomShelf()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"HomeLayout\":\"Unknown\"}");
+            var store = NewStore();
+            var row = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Home").Rows.Last();
+            row.Refresh(store.Current);
+            Assert.Equal("Bottom shelf", row.ValueText);
+            ((ISettingsSource)store).Update(row, row.Stepped(1));
+            row.Refresh(store.Current);
+            Assert.Equal("Top shelf", row.ValueText);
+            ((ISettingsSource)store).Update(row, row.Stepped(1));
+            Assert.Equal(HomeLayout.VerticalGrid, NewStore().Current.HomeLayout);
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.Equal(HomeLayout.BottomShelf, store.Current.HomeLayout);
+            store.SwitchTo(FilePath);
+            row.Refresh(store.Current);
+            Assert.Equal("Vertical grid", row.ValueText);
+            ((ISettingsSource)store).Update(row, row.Stepped(1));
+            row.Refresh(store.Current);
+            Assert.Equal("Vertical list", row.ValueText);
+            Assert.Equal(HomeLayout.LeftShelf, NewStore().Current.HomeLayout);
+            ((ISettingsSource)store).Update(row, row.DefaultValue);
+            Assert.Equal(HomeLayout.BottomShelf, NewStore().Current.HomeLayout);
+        }
+
+        [Fact]
         public void AnOlderDefaultShelfValueKeepsItsKeyAndShowsTheNewLabel()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
@@ -621,7 +648,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(TabSource.Nagi, current.TabSource);
             Assert.Equal(SectionLabels.Text, current.PresetLabels);
             Assert.Equal("NeverPlayed", current.DefaultShelf);
-            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles" }, home.Rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles", "Layout" }, home.Rows.Select(r => r.Label));
             home.Rows[0].Refresh(current);
             home.Rows[2].Refresh(current);
             Assert.Equal("Nagi’s", home.Rows[0].ValueText);

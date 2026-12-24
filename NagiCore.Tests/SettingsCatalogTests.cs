@@ -47,7 +47,7 @@ namespace Nagi.Core.Tests
         {
             var settings = new NagiSettings();
             var home = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Home");
-            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles" }, home.Rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles", "Layout" }, home.Rows.Select(r => r.Label));
             var row = home.Rows[1];
             Assert.True(row.IsChild);
             row.Refresh(settings);

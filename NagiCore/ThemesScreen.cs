@@ -141,16 +141,26 @@ namespace Nagi.Core
         public bool ShowsSection { get => showsSection; internal set => Set(ref showsSection, value); }
 
         public string SectionTitle => Words.Say("NagiCoreTextFriends");
-        public const int CoverCount = 10;
         public const string NoGameName = "Nagi";
 
-        public ThemePreview(HomeGame info, IEnumerable<HomeGame> games, IReadOnlyList<ShelfTab> tabs, string emptyMessage, ImageSource art = null)
+        public ThemePreview(HomeGame info, IList<HomeGame> games, IReadOnlyList<ShelfTab> tabs, string emptyMessage,
+            ImageSource art = null, HomeShelfLayout layout = null, int firstVisible = 0)
         {
             this.art = art;
             Info = info;
             Tabs = tabs;
             EmptyMessage = emptyMessage;
-            Covers = games.Take(CoverCount).Select(game => new ThemeCover(game, game == info)).ToList();
+            // The miniature always uses a 1920-wide canvas, even on an ultrawide display.
+            Layout = layout == null ? new HomeShelfLayout(HomeLayout.BottomShelf, false)
+                : layout.IsVertical ? layout : new HomeShelfLayout(layout.Mode, layout.Square);
+            var selected = Math.Max(0, games.IndexOf(info));
+            var first = Layout.FirstVisible(selected, games.Count, firstVisible);
+            Covers = games.Skip(first).Take(Layout.Capacity).Select(game => new ThemeCover(game, game == info)).ToList();
+            if (!Layout.IsVertical && selected > first + 1)
+            {
+                var width = Covers.Count * Layout.Stride - HomeShelfLayout.Gap;
+                CoverOffset = Math.Min(0, 1920 - 2 * HomeShelfLayout.Inset - width);
+            }
         }
 
         public static ThemePreview Empty => new ThemePreview(null, Array.Empty<HomeGame>(), Array.Empty<ShelfTab>(), null);
@@ -164,6 +174,8 @@ namespace Nagi.Core
 
         public Visibility ArtVisibility => Art == null ? Visibility.Collapsed : Visibility.Visible;
 
+        public HomeShelfLayout Layout { get; }
+        public double CoverOffset { get; }
         public IReadOnlyList<ThemeCover> Covers { get; }
 
         internal async Task LoadArt(string path, int width)
