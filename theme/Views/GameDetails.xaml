@@ -105,8 +105,8 @@
                                 </Control.Style>
                             </Control>
                             <Grid Style="{DynamicResource NagiFixedGameArtFrameStyle}">
-                                <FadeImage x:Name="PART_ImageBackground" Stretch="UniformToFill" />
-                                <Image Source="{Binding DataContext.Artwork, ElementName=NagiGamePage}" Stretch="UniformToFill" />
+                                <FadeImage x:Name="PART_ImageBackground" Style="{DynamicResource NagiGameArtBlurStyle}" Stretch="UniformToFill" />
+                                <Image Source="{Binding DataContext.Artwork, ElementName=NagiGamePage}" Style="{DynamicResource NagiGameArtBlurStyle}" Stretch="UniformToFill" />
                                 <Grid x:Name="NagiGamePageTrailerPreview" Opacity="0" Focusable="False" IsHitTestVisible="False" />
                                 <Border Style="{DynamicResource NagiArtFadeStyle}" />
                             </Grid>

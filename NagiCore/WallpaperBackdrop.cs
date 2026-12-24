@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
@@ -20,10 +21,13 @@ namespace Nagi.Core
         private int current;
         private int width;
         private WallpaperPicture shown;
+        private WallpaperPicture original;
         private bool loading;
         private bool light;
         private bool behindLogo;
         private WallpaperVeil level;
+        private int blur;
+        private CancellationTokenSource pending;
 
         public WallpaperBackdrop(ResourceDictionary resources, WallpaperPictures pictures, MotionPublisher motion, Func<string, Task<string>> resolve)
         {
@@ -66,24 +70,52 @@ namespace Nagi.Core
             var key = settings.Wallpaper ?? "";
             int pixels = DisplayRate.WidthOf(Application.Current?.MainWindow);
             var identity = previewPath ?? key;
-            if (!reload && identity == requested && width == pixels && glass == !settings.PerformanceMode) { Publish(key); return; }
+            var sameSource = !reload && identity == requested && width == pixels && glass == !settings.PerformanceMode;
+            if (sameSource && blur == settings.WallpaperBlur) { Publish(key); return; }
+            if (!sameSource) original = null;
             glass = !settings.PerformanceMode;
             requested = identity;
             width = pixels;
-            var ticket = ++generation;
+            CancelPending();
+            var ticket = generation;
+            blur = settings.WallpaperBlur;
             if (key.Length == 0) { Show(null, key); return; }
-            loading = true;
-            ResourceWriter.Set(resources, "NagiIntroBackdrop", "Black");
+            pending = new CancellationTokenSource();
+            var cancel = pending.Token;
+            var decoded = original;
             WallpaperPicture picture = null;
             try
             {
-                var path = previewPath ?? await resolve(key);
-                if (ticket != generation) return;
-                picture = await pictures.Load(path, pixels, glass);
+                if (decoded == null)
+                {
+                    loading = true;
+                    ResourceWriter.Set(resources, "NagiIntroBackdrop", "Black");
+                    var path = previewPath ?? await resolve(key);
+                    if (ticket != generation) return;
+                    decoded = await pictures.Load(path, pixels, glass);
+                    if (ticket != generation) return;
+                }
+                if (decoded != null) picture = await decoded.Softened(blur, cancel);
             }
             catch (Exception e) { NagiLog.Error("Wallpaper could not be decoded", e); }
             var ui = layers[0].Dispatcher;
-            await ui.InvokeAsync(() => { if (ticket == generation) Show(picture, key); });
+            await ui.InvokeAsync(() =>
+            {
+                if (ticket != generation) return;
+                if (original != null && picture != null)
+                {
+                    // A slider step replaces the picture without restarting the wallpaper fade.
+                    shown = picture;
+                    layers[current].ImageSource = picture.Image;
+                    resources["NagiWallpaper"] = picture.Image;
+                    Publish(key);
+                }
+                else
+                {
+                    original = decoded;
+                    Show(picture, key);
+                }
+            });
         }
 
         internal void Detach()
@@ -93,7 +125,13 @@ namespace Nagi.Core
                 resources.Remove(key);
         }
 
-        internal void CancelPending() => generation++;
+        internal void CancelPending()
+        {
+            generation++;
+            pending?.Cancel();
+            pending?.Dispose();
+            pending = null;
+        }
 
         private void Show(WallpaperPicture picture, string key)
         {

@@ -619,6 +619,27 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void LookHasOnlyGameArtBlurAndResetLeavesTheWallpaperAlone()
+        {
+            Assert.DoesNotContain(SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows), r => r.Label == "Wallpaper blur");
+            var game = Row("Game art blur");
+            var settings = new NagiSettings { WallpaperBlur = 100, WallpaperVeil = WallpaperVeil.High, PerformanceMode = true };
+            game.Refresh(settings);
+            Assert.True(game.IsEnabled && game.IsSlider);
+            Assert.Equal(0, game.Stepped(-1));
+            game.Write(settings, game.Stepped(1));
+            game.Refresh(settings);
+            Assert.Equal("5%", game.ValueText);
+            game.Write(settings, 100);
+            game.Refresh(settings);
+            Assert.Equal(100, game.Stepped(1));
+            game.Write(settings, game.DefaultValue);
+            Assert.Equal(0, settings.GameArtBlur);
+            Assert.Equal(100, settings.WallpaperBlur);
+            Assert.Equal(WallpaperVeil.High, settings.WallpaperVeil);
+        }
+
+        [Fact]
         public void TheCornersSliderMovesInStepsWithinItsRange()
         {
             var corners = Row("Corners");

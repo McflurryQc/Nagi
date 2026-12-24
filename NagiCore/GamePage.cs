@@ -702,7 +702,10 @@ namespace Nagi.Core
             details.BeginAnimation(UIElement.OpacityProperty, null);
         }
 
-        private async Task<ImageSource> ReadArtwork(string path)
+        internal Task<ImageSource> PreviewArtwork() => model?.Artwork != null
+            ? Task.FromResult(model.Artwork) : ReadArtwork(model?.Info.Game.BackgroundImage);
+
+        internal async Task<ImageSource> ReadArtwork(string path)
         {
             if (string.IsNullOrEmpty(path)) return null;
             try

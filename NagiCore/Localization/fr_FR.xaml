@@ -180,6 +180,10 @@
     <sys:String x:Key="NagiCoreTextDevicePreferences">Préférences de l’appareil</sys:String>
     <sys:String x:Key="NagiCoreTextDisplay">Affichage</sys:String>
     <sys:String x:Key="NagiCoreTextDisplay0">Écran {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextWallpaperBlur">Flou du fond d’écran</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtBlur">Flou de l’image du jeu</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtBlurDescription">Atténuez les détails de l’image derrière les informations du jeu.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtBlurUnavailable">Aucune image de jeu à prévisualiser.</sys:String>
     <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreen">Afficher l’image du jeu en plein écran</sys:String>
     <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreenDescription">Remplissez l’écran avec l’image du jeu sélectionné.</sys:String>
     <sys:String x:Key="NagiCoreTextDoNothing">Ne rien faire</sys:String>

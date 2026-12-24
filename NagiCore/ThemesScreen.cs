@@ -90,7 +90,6 @@ namespace Nagi.Core
         }
     }
 
-    // Accent, Corners or Motion: its own copy of the settings row, refreshed with the previewed settings while it changes.
     public sealed class ThemeTile : Observable
     {
         private bool isFocused;
@@ -160,6 +159,7 @@ namespace Nagi.Core
         public IReadOnlyList<ShelfTab> Tabs { get; }
         public string EmptyMessage { get; }
 
+        internal bool ArtIsCover { get; set; }
         public ImageSource Art => art;
 
         public Visibility ArtVisibility => Art == null ? Visibility.Collapsed : Visibility.Visible;
@@ -212,7 +212,7 @@ namespace Nagi.Core
                     if (dy > 0 && tile < done)
                         tile = tile < Columns ? Math.Min(tile + Columns, done - 1) : done;
                     else if (dy < 0 && tile >= Columns)
-                        tile = tile == done ? done - 1 : tile == Columns ? 0 : Columns - 1;
+                        tile = tile == done ? Columns + Columns / 2 : tile - Columns;
                     else if (dx != 0 && tile < done)
                         tile = GridMoves.Step(tile, done, Columns, dx, 0);
                     return new ThemesFocus(ThemesMode.Tiles, at.Palette, tile);
@@ -361,6 +361,8 @@ namespace Nagi.Core
 
             var rows = SettingsCatalog.Build(paletteList).SelectMany(g => g.Rows).ToList();
             tiles = TileRows.Select(label => rows.FirstOrDefault(r => r.LabelKey == label)).Where(r => r != null).Select(r => new ThemeTile(r)).ToList();
+            tiles.Add(new ThemeTile(SettingRow.Slider("NagiCoreTextWallpaperBlur", "",
+                s => s.WallpaperBlur, (s, v) => s.WallpaperBlur = v, 0, 100, 5, v => Words.Say("NagiCoreTextPercent", v))));
             tiles.Add(new ThemeTile(SettingRow.Choice("NagiCoreTextVeil", "", s => s.WallpaperVeil, (s, v) => s.WallpaperVeil = v,
                 new SettingOption(WallpaperVeil.Low, "NagiCoreTextLow"), new SettingOption(WallpaperVeil.Normal, "NagiCoreTextNormal"),
                 new SettingOption(WallpaperVeil.High, "NagiCoreTextHigh"))));

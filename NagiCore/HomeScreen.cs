@@ -149,6 +149,7 @@ namespace Nagi.Core
 
         public bool OnActions => onActions;
 
+        internal string SelectedBackground => model.Selected?.Game.BackgroundImage;
         public string ShelfActionLabel => model.Selected?.MainActionKey;
 
         // Up from here leaves Home's content for the top bar: from the actions, or from an empty tab.
@@ -658,7 +659,7 @@ namespace Nagi.Core
             var path = wantedArt ?? model.Art;
             var showArt = model.Selected != null && path != null && (!wantedArtIsCover || string.IsNullOrEmpty(settings()?.Wallpaper));
             var image = showArt && !artLoadTimedOut && path == previewArtPath ? previewArt : null;
-            var preview = new ThemePreview(model.Selected, model.Games.Skip(firstCover), model.Tabs.ToArray(), model.EmptyMessage, image);
+            var preview = new ThemePreview(model.Selected, model.Games.Skip(firstCover), model.Tabs.ToArray(), model.EmptyMessage, image) { ArtIsCover = wantedArtIsCover };
             if (showArt && image == null)
                 _ = preview.LoadArt(path, ThemePreviewArtWidth);
             return preview;

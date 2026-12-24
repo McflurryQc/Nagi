@@ -8,7 +8,7 @@ namespace Nagi.Core.Tests
     public class ThemesTests
     {
         private const int Palettes = 22;
-        private const int Tiles = 6;
+        private const int Tiles = 7;
 
         private static ThemesFocus List(int palette) => new ThemesFocus(ThemesMode.List, palette, 0);
 
@@ -29,19 +29,23 @@ namespace Nagi.Core.Tests
         {
             Assert.Equal(List(5), Move(List(5), 1, 0));
             var accent = new ThemesFocus(ThemesMode.Tiles, 7, 0);
-            var veil = Move(accent, 0, 1);
-            Assert.Equal(3, veil.Tile);
-            Assert.Equal(ThemesMode.Picker, Move(veil, -1, 0).Mode);
+            var blur = Move(accent, 0, 1);
+            Assert.Equal(3, blur.Tile);
+            Assert.Equal(ThemesMode.Picker, Move(blur, -1, 0).Mode);
+            Assert.Equal(accent, Move(blur, 0, -1));
+            var veil = Move(blur, 1, 0);
+            Assert.Equal(4, veil.Tile);
             Assert.Equal(ThemesMode.Picker, Move(accent, -1, 0).Mode);
             var shuffle = Move(veil, 1, 0);
-            Assert.Equal(4, shuffle.Tile);
-            Assert.Equal(0, Move(veil, 0, -1).Tile);
+            Assert.Equal(5, shuffle.Tile);
+            Assert.Equal(1, Move(veil, 0, -1).Tile);
             Assert.Equal(2, Move(shuffle, 0, -1).Tile);
             Assert.Equal(shuffle, Move(shuffle, 1, 0));
             var done = Move(shuffle, 0, 1);
-            Assert.Equal(5, done.Tile);
+            Assert.Equal(6, done.Tile);
+            Assert.Equal(done, Move(blur, 0, 1));
             Assert.Equal(done, Move(veil, 0, 1));
-            Assert.Equal(shuffle, Move(done, 0, -1));
+            Assert.Equal(veil, Move(done, 0, -1));
             Assert.Equal(ThemesMode.Picker, Move(done, -1, 0).Mode);
             Assert.Equal(done, Move(done, 1, 0));
             Assert.Equal(done, Move(done, 0, 1));

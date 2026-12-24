@@ -201,10 +201,10 @@ namespace Nagi.Core.Tests
             var decoder = new WallpaperPictures();
             var file = AddFile("one.png");
             var first = await decoder.Load(file, 3840);
-            Assert.Equal(8, first.Image.PixelWidth);
+            Assert.Equal(8, Assert.IsAssignableFrom<BitmapSource>(first.Image).PixelWidth);
             Assert.True(first.Image.IsFrozen);
             Assert.Same(first, await decoder.Load(file, 3840));
-            Assert.Equal(4, (await decoder.Load(file, 4)).Image.PixelWidth);
+            Assert.Equal(4, Assert.IsAssignableFrom<BitmapSource>((await decoder.Load(file, 4)).Image).PixelWidth);
             for (int i = 0; i < 6; i++) await decoder.Load(AddFile(i + ".png"), 3840);
             Assert.NotSame(first, await decoder.Load(file, 3840));
             Assert.Equal(8, WallpaperPictures.Thumbnail(file).PixelWidth);
@@ -232,6 +232,16 @@ namespace Nagi.Core.Tests
             Assert.Null(plain.Frost);
             var picture = await pictures.Load(path, width, true);
             Assert.Same(plain, picture);
+            var soft = await picture.Softened(65);
+            Assert.Same(picture, await picture.Softened(0));
+            Assert.NotSame(picture.Image, soft.Image);
+            Assert.Same(picture.Frost, soft.Frost);
+            Assert.Equal(picture.Luminance, soft.Luminance);
+            foreach (WallpaperVeil level in Enum.GetValues(typeof(WallpaperVeil)))
+            {
+                Assert.Equal(WallpaperPictures.Veil(picture.Luminance, false, level),
+                    WallpaperPictures.Veil(soft.Luminance, false, level));
+            }
             Assert.Equal(GlassPicture.DecodeWidth, picture.Frost.PixelWidth);
             Assert.Equal(picture.Frost.PixelWidth / 3, picture.Frost.PixelHeight);
             var row = new byte[picture.Frost.PixelWidth * 4];
@@ -253,6 +263,38 @@ namespace Nagi.Core.Tests
             Assert.True(Measure((x, y) => x > 96 && y < 12) > 0);
             Assert.True(Measure((x, y) => x > 96 && y > 98) > 0);
             Assert.Equal(0, Measure((x, y) => x > 96 && y == 54));
+        }
+
+        [Fact]
+        public void ChangingOnlyWallpaperBlurKeepsTheCurrentFadeAndResetsInPerformanceMode()
+        {
+            var path = AddFile("wallpaper.png");
+            OnDispatcher(async () =>
+            {
+                var resources = new Grid().Resources;
+                var backdrop = new WallpaperBackdrop(resources, new WallpaperPictures(), new MotionPublisher(resources),
+                    _ => Task.FromResult(path));
+                var settings = new NagiSettings { Wallpaper = "file:wallpaper.png", PerformanceMode = true };
+                await backdrop.Apply(settings, true);
+                var original = resources["NagiWallpaper"];
+                var veil = resources["NagiWallpaperVeil"];
+                settings.WallpaperBlur = 50;
+                await backdrop.Apply(settings, true);
+                Assert.NotSame(original, resources["NagiWallpaper"]);
+                Assert.Same(resources["NagiWallpaper"], ((ImageBrush)resources["NagiWallpaperLayerB"]).ImageSource);
+                Assert.Null(((ImageBrush)resources["NagiWallpaperFrostB"]).ImageSource);
+                Assert.Equal(veil, resources["NagiWallpaperVeil"]);
+                settings.WallpaperBlur = 75;
+                var older = backdrop.Apply(settings, true);
+                settings.WallpaperBlur = 0;
+                await backdrop.Apply(settings, true);
+                await older;
+                Assert.Same(original, resources["NagiWallpaper"]);
+                settings.Wallpaper = "";
+                settings.WallpaperBlur = 100;
+                await backdrop.Apply(settings, true);
+                Assert.Null(resources["NagiWallpaper"]);
+            });
         }
 
         [Fact]
@@ -306,6 +348,141 @@ namespace Nagi.Core.Tests
                 Assert.Null(((ImageBrush)screen.Resources["NagiWallpaperFrostA"]).ImageSource);
                 Assert.Equal(0d, screen.Resources["NagiWallpaperVeil"]);
             });
+        }
+
+        [Fact]
+        public void GameBlurPreviewTracksRowFocusAndDiscardsLatePictures()
+        {
+            OnDispatcher(async () =>
+            {
+                var host = new Window { Name = SettingsScreen.HostName };
+                var store = new SettingsStore(Path.Combine(folder, "settings.json"));
+                var screen = new SettingsScreen(new LiveState(), store, new MotionPublisher(host.Resources), new Palette[0], "");
+                store.Update(s => s.WallpaperBlur = 5);
+                var late = new TaskCompletionSource<ImageSource>();
+                var picture = new DrawingImage();
+                screen.LoadGameArt = () => late.Task;
+                Assert.True(screen.Attach(host));
+                screen.Open();
+                var model = (SettingsModel)host.Content;
+                void Press(PadButton button, NagiAction action) =>
+                    Assert.True(screen.Handle(new NagiInput(button, action, InputKind.Press, InputSource.Controller)));
+                Press(PadButton.A, NagiAction.Confirm);
+                for (var i = 0; i < 4; i++) Press(PadButton.Down, NagiAction.MoveDown);
+                Press(PadButton.Up, NagiAction.MoveUp);
+                late.SetResult(picture);
+                await Dispatcher.Yield(DispatcherPriority.Background);
+                Assert.Null(model.GameArt);
+
+                screen.LoadGameArt = () => Task.FromResult<ImageSource>(picture);
+                Press(PadButton.Down, NagiAction.MoveDown);
+                Assert.Same(picture, model.GameArt);
+                Press(PadButton.Right, NagiAction.MoveRight);
+                Press(PadButton.Right, NagiAction.MoveRight);
+                Press(PadButton.Left, NagiAction.MoveLeft);
+                Assert.Equal(5, store.Current.GameArtBlur);
+                Press(PadButton.X, NagiAction.GameMenu);
+                Assert.Equal(0, store.Current.GameArtBlur);
+                Assert.Equal(5, store.Current.WallpaperBlur);
+                Press(PadButton.B, NagiAction.Back);
+                Assert.Null(model.GameArt);
+                screen.LoadGameArt = () => Task.FromResult<ImageSource>(null);
+                var row = screen.Row("NagiCoreTextGameArtBlur");
+                row.Pick.Execute(null);
+                Assert.Null(model.GameArt);
+                Assert.Equal("No game artwork is available to preview.", row.Description);
+                Press(PadButton.Right, NagiAction.MoveRight);
+                Assert.Equal(5, store.Current.GameArtBlur);
+                screen.Close();
+                Assert.Null(model.GameArt);
+                host.Close();
+            });
+        }
+
+        [Fact]
+        public void GameBlurFollowsFadeImagesAndRestoresTheirOriginalDrawing()
+        {
+            OnDispatcher(async () =>
+            {
+                var root = new Grid();
+                var zoom = new Grid();
+                var holder = new Grid();
+                zoom.Children.Add(new UserControl { Content = holder });
+                var first = new Image { Source = Picture(48), Opacity = .3, Stretch = Stretch.UniformToFill };
+                var next = new Image { Source = Picture(200), Opacity = .7 };
+                holder.Children.Add(first);
+                holder.Children.Add(next);
+                root.Children.Add(zoom);
+                var trailer = new Image { Source = Picture(100) };
+                root.Children.Add(trailer);
+                var standalone = new Image { Source = Picture(27) };
+                root.Children.Add(standalone);
+                var window = new Window
+                {
+                    Content = root, Width = 320, Height = 240, ShowActivated = false, ShowInTaskbar = false,
+                    WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
+                };
+                zoom.SetResourceReference(FrameworkElement.StyleProperty, "NagiGameArtBlurStyle");
+                standalone.SetResourceReference(FrameworkElement.StyleProperty, "NagiGameArtBlurStyle");
+                try
+                {
+                    window.Show();
+                    Assert.Null(first.Clip);
+                    Assert.Null(standalone.Clip);
+                    var publisher = new AppearancePublisher(window.Resources, new Palette[0]);
+                    publisher.Apply(new NagiSettings { GameArtBlur = 40 });
+                    await Until(() => holder.Children.Count == 4 && root.Children.Count == 4);
+                    Assert.Null(trailer.Clip);
+                    Assert.Same(Geometry.Empty, standalone.Clip);
+                    var layer = Assert.IsType<GameArtLayer>(holder.Children[1]);
+                    Assert.Equal(.3, layer.Opacity);
+                    first.OpacityMask = Brushes.Gray;
+                    Assert.Same(first.OpacityMask, layer.OpacityMask);
+                    first.Opacity = .8;
+                    first.RenderTransform = new ScaleTransform(1.1, 1.1);
+                    Assert.Equal(.8, layer.Opacity);
+                    Assert.Same(first.RenderTransform, layer.RenderTransform);
+                    var last = Picture(220);
+                    first.Source = Picture(12);
+                    first.Source = last;
+                    await Until(() => VisualTreeHelper.GetDrawing(layer)?.Children.OfType<ImageDrawing>()
+                        .Any(d => Shade(d.ImageSource) == 220) == true);
+                    Assert.Same(last, first.Source);
+                    next.DataContext = new HomeModel { ArtIsCover = true };
+                    next.Source = Picture(80);
+                    await Until(() => holder.Children.Count == 3);
+                    Assert.Null(next.Clip);
+                    root.Children.Remove(zoom);
+                    await Until(() => first.Clip == null);
+                    root.Children.Add(zoom);
+                    await Until(() => first.Clip != null);
+                    publisher.Apply(new NagiSettings { FullScreenGameArt = true });
+                    await Until(() => holder.Children.Count == 2 && root.Children.Count == 3);
+                    Assert.Null(first.Clip);
+                    Assert.Null(standalone.Clip);
+                }
+                finally { window.Close(); }
+            });
+
+            BitmapSource Picture(byte shade)
+            {
+                var bitmap = BitmapSource.Create(64, 32, 96, 96, PixelFormats.Gray8, null,
+                    Enumerable.Repeat(shade, 64 * 32).ToArray(), 64);
+                bitmap.Freeze();
+                return bitmap;
+            }
+
+            byte Shade(ImageSource image)
+            {
+                var visual = new DrawingVisual();
+                using (var context = visual.RenderOpen())
+                    context.DrawImage(image, new Rect(0, 0, 64, 32));
+                var bitmap = new RenderTargetBitmap(64, 32, 96, 96, PixelFormats.Pbgra32);
+                bitmap.Render(visual);
+                var pixel = new byte[4];
+                bitmap.CopyPixels(new Int32Rect(0, 0, 1, 1), pixel, 4, 0);
+                return pixel[0];
+            }
         }
 
         [Fact]
@@ -663,7 +840,7 @@ namespace Nagi.Core.Tests
                 Assert.Equal("night", store.Current.Palette);
                 Assert.True(model.IsCustomizeStep && model.Preview.ShowsSection);
                 Assert.Equal(new[] { "Accent", "Corners", "Motion" }, model.FirstTileRow.Select(t => t.Row.Label));
-                Assert.Equal(new[] { "Veil", "Shuffle my wallpapers" }, model.SecondTileRow.Select(t => t.Row.Label));
+                Assert.Equal(new[] { "Wallpaper blur", "Veil", "Shuffle my wallpapers" }, model.SecondTileRow.Select(t => t.Row.Label));
                 Assert.Equal("Done", model.DoneTile.Row.Label);
                 Assert.Equal("", store.Current.Wallpaper);
                 Assert.Equal("Plain backdrop", model.Picker.Focused.Label);
@@ -674,18 +851,20 @@ namespace Nagi.Core.Tests
                 Assert.True(model.FirstTileRow[0].IsFocused);
                 Assert.False(model.Picker.Focused.IsFocused);
                 Press(NagiAction.MoveDown);
+                Press(NagiAction.MoveRight);
                 Press(NagiAction.Confirm);
                 Press(NagiAction.MoveRight);
-                Assert.Equal("High", model.SecondTileRow[0].Row.ValueText);
+                Assert.Equal("High", model.SecondTileRow[1].Row.ValueText);
                 var beforeRepeat = previews;
                 screen.Handle(new NagiInput(PadButton.Left, NagiAction.MoveLeft, InputKind.Repeat, InputSource.Controller));
                 screen.Handle(new NagiInput(PadButton.Right, NagiAction.MoveRight, InputKind.Repeat, InputSource.Controller));
-                Assert.Equal("High", model.SecondTileRow[0].Row.ValueText);
+                Assert.Equal("High", model.SecondTileRow[1].Row.ValueText);
                 Assert.Equal(beforeRepeat, previews);
                 await Until(() => previews > beforeRepeat);
                 Assert.Equal(beforeRepeat + 1, previews);
                 Press(NagiAction.Back);
-                Assert.Equal("Normal", model.SecondTileRow[0].Row.ValueText);
+                Assert.Equal("Normal", model.SecondTileRow[1].Row.ValueText);
+                Press(NagiAction.MoveLeft);
                 Press(NagiAction.MoveLeft);
                 Assert.True(model.Picker.Focused.IsFocused);
                 Press(NagiAction.MoveDown);
@@ -702,8 +881,10 @@ namespace Nagi.Core.Tests
                 Press(NagiAction.MoveRight);
                 Press(NagiAction.MoveDown);
                 Press(NagiAction.MoveRight);
+                Press(NagiAction.MoveRight);
                 Press(NagiAction.Confirm);
                 Assert.True(store.Current.ShuffleWallpapers);
+                Press(NagiAction.MoveLeft);
                 Press(NagiAction.MoveLeft);
                 Press(NagiAction.MoveLeft);
                 Assert.Equal("night 2", model.Picker.Focused.Label);
@@ -718,6 +899,28 @@ namespace Nagi.Core.Tests
                 Assert.True(model.Picker.Focused.IsApplied);
                 Assert.False(model.Picker.Focused.IsFocused);
                 Press(NagiAction.MoveDown);
+                var blur = model.SecondTileRow[0];
+                Assert.True(blur.IsFocused && blur.Row.IsSlider);
+                Assert.Equal(0, blur.Row.Stepped(-1));
+                await Until(() => host.Resources["NagiWallpaper"] is BitmapSource);
+                var original = host.Resources["NagiWallpaper"];
+                Press(NagiAction.Confirm);
+                Press(NagiAction.MoveRight);
+                Assert.True(blur.IsEditing);
+                Assert.Equal("5%", blur.Row.ValueText);
+                Assert.Equal(0, store.Current.WallpaperBlur);
+                await Until(() => host.Resources["NagiWallpaper"] is DrawingImage);
+                Press(NagiAction.Back);
+                await Until(() => ReferenceEquals(original, host.Resources["NagiWallpaper"]));
+                Assert.True(blur.IsFocused && !blur.IsEditing);
+                Assert.Equal("0%", blur.Row.ValueText);
+                Press(NagiAction.Confirm);
+                Press(NagiAction.MoveRight);
+                Press(NagiAction.Confirm);
+                Assert.Equal(5, store.Current.WallpaperBlur);
+                Assert.Equal(0, store.Current.GameArtBlur);
+                Assert.Equal(WallpaperVeil.Normal, store.Current.WallpaperVeil);
+                Press(NagiAction.MoveRight);
                 Press(NagiAction.Confirm);
                 Press(NagiAction.MoveRight);
                 Press(NagiAction.Confirm);
@@ -738,6 +941,7 @@ namespace Nagi.Core.Tests
                 }
                 Assert.False(screen.IsOpen);
                 Assert.Equal("file:lake.png", store.Current.Wallpaper);
+                Assert.Equal(5, store.Current.WallpaperBlur);
                 Assert.Equal(WallpaperVeil.High, store.Current.WallpaperVeil);
             });
         }
