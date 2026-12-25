@@ -136,6 +136,7 @@ namespace Nagi.Core
         public ITextEntry TextEntry { get; set; }
 
         internal Window InputWindow { get; set; }
+        internal Func<bool> CanSwitchShelves { set => tracker.CanSwitchShelves = value; }
         internal Func<bool> CanHoldView { get; set; }
         internal Func<bool> CanHoldLibraryFilters { get; set; }
         internal Func<bool> IdleActivity { get; set; }

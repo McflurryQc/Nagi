@@ -1075,6 +1075,17 @@
         </Style.Triggers>
     </Style>
 
+    <DataTemplate x:Key="NagiPinBadge">
+        <Border x:Name="Badge" Visibility="Collapsed" Background="#D0000000" CornerRadius="18">
+            <Path Fill="White" Stretch="Uniform" Margin="6" Data="M9,3 L21,15 17,15 13,19 12,15 4,22 11,14 6,12 10,8 Z" />
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Pinned}" Value="True">
+                <Setter TargetName="Badge" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
     <ControlTemplate x:Key="NagiSpotlightTemplate" TargetType="Button">
         <Grid x:Name="SpotlightRow" Height="80">
             <Border Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" />
@@ -1106,6 +1117,8 @@
                             <ImageBrush ImageSource="{Binding Square}" Stretch="UniformToFill" />
                         </Border.Background>
                     </Border>
+                    <ContentControl Focusable="False" Content="{Binding}" ContentTemplate="{DynamicResource NagiPinBadge}"
+                                    Width="28" Height="28" Margin="2" VerticalAlignment="Top" HorizontalAlignment="Left" />
                 </Grid>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="SpotlightName" Style="{DynamicResource NagiBodyText}" Text="{Binding Name}"
@@ -1212,6 +1225,8 @@
                                 </Border.Background>
                             </Border>
                             <Border x:Name="NagiFocusSheen" Style="{StaticResource NagiFocusSheenStyle}" />
+                            <ContentControl Focusable="False" Content="{Binding}" ContentTemplate="{DynamicResource NagiPinBadge}"
+                                            Width="36" Height="36" Margin="10" VerticalAlignment="Top" HorizontalAlignment="Left" />
                         </Grid>
                         <Border x:Name="NagiFocusRing" Margin="-6" CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="Collapsed"
                                 BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
@@ -3463,6 +3478,9 @@
                                         <Path Data="{Binding Icon}" Style="{DynamicResource NagiIconStyle}" Stroke="{Binding Foreground, ElementName=ChipText}" />
                                     </Viewbox>
                                 </Grid>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding PersonalCount, FallbackValue={x:Null}}" FontFamily="{DynamicResource NagiFont}"
+                                           FontSize="{TemplateBinding FontSize}" VerticalAlignment="Center" FontWeight="SemiBold"
+                                           Foreground="{Binding Foreground, ElementName=ChipText}" />
                                 <TextBlock x:Name="ChipText" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
                                            FontFamily="{DynamicResource NagiFont}" FontSize="{TemplateBinding FontSize}" VerticalAlignment="Center"
                                            FontWeight="SemiBold" Foreground="{DynamicResource NagiInkBrush}" TextTrimming="CharacterEllipsis" />
@@ -3474,6 +3492,9 @@
                                         <Path Data="{Binding Icon}" Style="{DynamicResource NagiIconStyle}" Stroke="{Binding Foreground, ElementName=ChipTextOn}" />
                                     </Viewbox>
                                 </Grid>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding PersonalCount, FallbackValue={x:Null}}" FontFamily="{DynamicResource NagiFont}"
+                                           FontSize="{TemplateBinding FontSize}" VerticalAlignment="Center" FontWeight="SemiBold"
+                                           Foreground="{Binding Foreground, ElementName=ChipTextOn}" />
                                 <TextBlock x:Name="ChipTextOn" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
                                            FontFamily="{DynamicResource NagiFont}" FontSize="{TemplateBinding FontSize}" VerticalAlignment="Center"
                                            FontWeight="SemiBold" Foreground="{DynamicResource NagiAccentBrush}" TextTrimming="CharacterEllipsis" />
@@ -3540,6 +3561,112 @@
         <Setter Property="Content" Value="{Binding Label}" />
     </Style>
 
+    <Style x:Key="NagiCollectionButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+        <Setter Property="Background" Value="{DynamicResource NagiQuickEdgeBrush}" />
+        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource NagiTextBody}" />
+        <Setter Property="Padding" Value="18,8" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="MouseFeedback" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}">
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource NagiCornerRadius}" />
+                        <Border x:Name="Ring" Margin="-5" BorderThickness="3" BorderBrush="{DynamicResource NagiAccentBrush}"
+                                CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="Collapsed" />
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"
+                                          Margin="{TemplateBinding Padding}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition SourceName="MouseFeedback" Property="ToolTipService.IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </MultiTrigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.55" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NagiCollectionCoverButton" TargetType="Button" BasedOn="{StaticResource NagiCollectionButton}">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="NagiFocusLift" RenderTransformOrigin="0.5,0.5" Background="Transparent" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}">
+                        <Grid.RenderTransform><ScaleTransform /></Grid.RenderTransform>
+                        <Border x:Name="NagiFocusShadow" Style="{StaticResource NagiFocusShadowStyle}" CornerRadius="{DynamicResource NagiCornerRadius}">
+                            <Border.Effect>
+                                <DropShadowEffect Color="#FF000000" Direction="270" BlurRadius="{DynamicResource NagiFocusShadowRadius}"
+                                                  ShadowDepth="{DynamicResource NagiFocusShadowDepth}" Opacity="{DynamicResource NagiFocusShadowOpacity}" />
+                            </Border.Effect>
+                        </Border>
+                        <ContentPresenter />
+                        <Border x:Name="NagiFocusSheen" Style="{StaticResource NagiFocusSheenStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" />
+                        <Border x:Name="NagiFocusRing" Style="{StaticResource NagiThemeFocusRingStyle}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition SourceName="NagiFocusLift" Property="ToolTipService.IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="NagiFocusRing" Property="Visibility" Value="Visible" />
+                        </MultiTrigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="NagiFocusRing" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <DataTemplate x:Key="NagiShelfPosition">
+        <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiPillRadius}" Padding="14,0" Margin="8,0,0,0">
+            <TextBlock Text="{Binding}" Style="{DynamicResource NagiLabelText}" VerticalAlignment="Center" Foreground="{DynamicResource NagiInkBrush}" />
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate x:Key="NagiShelfSelector">
+        <Button Focusable="False" Cursor="Hand" Command="{Binding Switch}" Margin="0,0,14,0" Height="{DynamicResource NagiPillHeight}"
+                AutomationProperties.Name="{Binding Title}">
+            <Button.Template>
+                <ControlTemplate TargetType="Button">
+                    <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiPillRadius}" Padding="16,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiBodyText}" VerticalAlignment="Center" Foreground="{DynamicResource NagiInkBrush}" />
+                            <StackPanel Orientation="Horizontal" Visibility="{DynamicResource NagiFooterHintsVisibility}">
+                                <TextBlock Text="{Binding Hold}" Margin="12,0,6,0" Style="{DynamicResource NagiLabelText}" VerticalAlignment="Center" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                <Grid>
+                                    <ContentControl Content="{DynamicResource NagiKeyY}" Style="{DynamicResource NagiKeyCapStyle}" />
+                                    <Border Height="3" VerticalAlignment="Bottom" Background="{DynamicResource NagiAccentBrush}">
+                                        <Border.RenderTransform>
+                                            <ScaleTransform ScaleX="{Binding Progress}" />
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </ControlTemplate>
+            </Button.Template>
+        </Button>
+    </DataTemplate>
+
     <DataTemplate x:Key="NagiHomeTemplate">
         <Grid x:Name="NagiHomeLayout">
             <Grid.ColumnDefinitions>
@@ -3563,7 +3690,11 @@
                 <ContentControl x:Name="NagiHomeInfo" Grid.Row="{Binding Layout.InfoRow}" Tag="{Binding Layout}" VerticalAlignment="{Binding Layout.InfoAlignment}"
                                 Content="{Binding Info}" ContentTemplate="{StaticResource NagiInfoTemplate}"
                                 Focusable="False" IsTabStop="False" HorizontalAlignment="Left" Margin="{Binding Layout.InfoMargin}" />
-                <Grid Grid.Row="{Binding Layout.TabsRow}" HorizontalAlignment="Left" Margin="{DynamicResource NagiSectionSpacing}">
+                <DockPanel Grid.Row="{Binding Layout.TabsRow}" Margin="{DynamicResource NagiSectionSpacing}">
+                    <ContentControl Content="{Binding Selector}" Visibility="{Binding Selector.Visible}" ContentTemplate="{DynamicResource NagiShelfSelector}" Focusable="False" />
+                    <ContentControl DockPanel.Dock="Right" Focusable="False" Content="{Binding Selector.Position}" Visibility="{Binding Selector.PositionVisibility}" ContentTemplate="{DynamicResource NagiShelfPosition}" Margin="0,0,32,0" />
+                    <ScrollViewer x:Name="NagiShelfViewport" Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                    <Grid HorizontalAlignment="Left">
                     <ItemsControl x:Name="NagiHomeChips" ItemsSource="{Binding Tabs}" Focusable="False">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -3573,7 +3704,7 @@
                         <!-- LB and RB change tabs; the tabs never take focus, but a click picks one. -->
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Style="{StaticResource NagiShelfChipStyle}" Command="{Binding Pick}" Focusable="False" Tag="NagiSlidingPill" />
+                                <Button Style="{StaticResource NagiShelfChipStyle}" MaxWidth="320" Command="{Binding Pick}" Focusable="False" Tag="NagiSlidingPill" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -3585,9 +3716,11 @@
                             </Path.Data>
                         </Path>
                     </Canvas>
-                </Grid>
+                    </Grid>
+                    </ScrollViewer>
+                </DockPanel>
                 <Grid x:Name="NagiHomeResults" Grid.Row="{Binding Layout.CoversRow}" Height="{Binding Layout.CoversHeight}">
-                    <Border x:Name="NagiHomeEmpty" Focusable="True" FocusVisualStyle="{x:Null}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <Border x:Name="NagiHomeEmpty" Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="24,16" Focusable="True" FocusVisualStyle="{x:Null}" HorizontalAlignment="Left" VerticalAlignment="Center">
                         <TextBlock Text="{Binding EmptyMessage}" Style="{DynamicResource NagiBodyText}"
                                    Foreground="{DynamicResource NagiMutedInkBrush}" />
                     </Border>
@@ -3777,7 +3910,9 @@
                         </ControlTemplate>
                     </Button.Template>
                 </Button>
-                <ScrollViewer Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                <ContentControl Content="{Binding Selector}" Visibility="{Binding Selector.Visible}" ContentTemplate="{DynamicResource NagiShelfSelector}" Focusable="False" />
+                <ContentControl DockPanel.Dock="Right" Focusable="False" Content="{Binding Selector.Position}" Visibility="{Binding Selector.PositionVisibility}" ContentTemplate="{DynamicResource NagiShelfPosition}" />
+                <ScrollViewer x:Name="NagiShelfViewport" Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
                     <Grid HorizontalAlignment="Left">
                         <ItemsControl x:Name="NagiLibraryChips" ItemsSource="{Binding Chips}" Focusable="False">
                             <ItemsControl.ItemsPanel>
@@ -6836,6 +6971,8 @@
                                         Visibility="{Binding Tag.ChatVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                         ContentTemplate="{DynamicResource NagiChatTemplate}" />
 
+                        <Grid x:Name="NagiCollectionsHost" Visibility="Collapsed" Panel.ZIndex="60" FocusManager.IsFocusScope="True"
+                              KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle" />
                         <Grid x:Name="NagiGameMenuHost" Visibility="Collapsed" FocusManager.IsFocusScope="True"
                               Background="Transparent" KeyboardNavigation.TabNavigation="Cycle"
                               KeyboardNavigation.DirectionalNavigation="Cycle" />

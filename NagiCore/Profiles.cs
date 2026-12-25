@@ -15,6 +15,7 @@ namespace Nagi.Core
         public string Name { get; set; }
         public string Avatar { get; set; }
         public DateTime Created { get; set; }
+        public PersonalGames Personal { get; set; } = new PersonalGames();
         public List<Guid> Favorites { get; set; } = new List<Guid>();
         public Guid LastGameId { get; set; }
         public DateTime? LastPlayedAt { get; set; }
@@ -350,7 +351,7 @@ namespace Nagi.Core
                 ProfileFile.Write(FilePath, Serialize(), File.Replace, checkExisting: true);
                 return true;
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException)
             {
                 onError("Profiles could not be saved", e);
                 return false;
@@ -361,7 +362,7 @@ namespace Nagi.Core
         {
             try
             {
-                var root = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(text);
+                var root = new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024 }.Deserialize<Dictionary<string, object>>(text);
                 if (root == null || !(root.TryGetValue("Profiles", out var list) && list is System.Collections.ArrayList items)) return false;
                 var profiles = new List<ProfileRecord>();
                 foreach (var item in items.OfType<Dictionary<string, object>>())
@@ -378,6 +379,7 @@ namespace Nagi.Core
                         Favorites = item.TryGetValue("Favorites", out var f) && f is System.Collections.ArrayList favorites
                             ? favorites.OfType<string>().Select(ParseGuid).Where(g => g != Guid.Empty).Distinct().ToList()
                             : new List<Guid>(),
+                        Personal = PersonalGames.Read(item),
                         LastGameId = GuidOf(item, "LastGameId"),
                         LastPlayedAt = DateOf(item, "LastPlayedAt"),
                         SteamAvatarAccount = item.TryGetValue("SteamAvatarAccount", out var account) &&
@@ -402,7 +404,7 @@ namespace Nagi.Core
 
         private string Serialize()
         {
-            var json = new JavaScriptSerializer();
+            var json = new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024 };
             var root = new Dictionary<string, object>
             {
                 ["SignedInId"] = SignedInId.ToString(),
@@ -412,6 +414,7 @@ namespace Nagi.Core
                     ["Name"] = p.Name,
                     ["Avatar"] = p.Avatar,
                     ["Created"] = Iso(p.Created),
+                    ["Personal"] = p.Personal,
                     ["Favorites"] = p.Favorites.Select(g => g.ToString()).ToList(),
                     ["LastGameId"] = p.LastGameId == Guid.Empty ? null : p.LastGameId.ToString(),
                     ["LastPlayedAt"] = p.LastPlayedAt == null ? null : Iso(p.LastPlayedAt.Value),

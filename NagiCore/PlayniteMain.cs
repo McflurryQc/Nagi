@@ -357,6 +357,7 @@ namespace Nagi.Core
                         return;
                     }
                     Action afterMenu = null;
+                    Action openCollections = null;
                     var restoreFocus = true;
                     var editRow = new GameMenuRow(GameMenuRole.EditImages, Words.Say("NagiCoreTextEditImages"));
                     Action requestEdit = EditImages == null ? (Action)null : () =>
@@ -372,6 +373,20 @@ namespace Nagi.Core
                         };
                     }
 
+                    // Hand off after both the native dialog and the in-window overlay release input.
+                    if (GameMenuServices?.ManageCollections != null)
+                    {
+                        GameMenuServices.RequestCollections = () =>
+                        {
+                            restoreFocus = false;
+                            var row = new GameMenuRow(GameMenuRole.ManageCollections, null);
+                            openCollections = () => GameMenuServices.ManageCollections(() =>
+                            {
+                                if (GameMenuServices.Api.Database.Games.Get(gameId) == null) afterClose?.Invoke();
+                                else ComeBack(gameId, afterClose, row);
+                            });
+                        };
+                    }
                     var requestScreenshots = InGameMenu(OpenScreenshotSource);
                     var requestTrailer = InGameMenu(OpenManageTrailer);
                     Action requestAchievements = OpenAchievements == null || CanOpenAchievements?.Invoke() != true ? (Action)null : () =>
@@ -436,10 +451,13 @@ namespace Nagi.Core
                         GameMenuReturns.Reopens(choice.Role) && GameMenuServices?.Api.Database.Games.Get(gameId) != null;
                     if (back) ComeBack(gameId, afterClose, choice, choice.Role == GameMenuRole.EditFields ? editFields.PickerField : null);
                     else if (restoreFocus) afterClose?.Invoke();
-                    if (afterMenu != null) _ = window.Dispatcher.BeginInvoke(afterMenu, DispatcherPriority.ContextIdle);
+                    // Claim input before gameMenuPending clears. Waiting for ContextIdle lets a second A launch the game.
+                    if (openCollections != null) openCollections();
+                    else if (afterMenu != null) _ = window.Dispatcher.BeginInvoke(afterMenu, DispatcherPriority.ContextIdle);
                 }
                 finally
                 {
+                    if (GameMenuServices != null) GameMenuServices.RequestCollections = null;
                     NativeFullscreenDialogs.PlayniteWindowLoaded -= editFields.Loaded;
                     nativeSelection = null;
                     gameMenuPending = false;

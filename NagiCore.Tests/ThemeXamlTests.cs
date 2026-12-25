@@ -43,6 +43,18 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void CollectionCoversUseTheSharedFocusMotion()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml"));
+            var style = main.Descendants().Single(e => (string)e.Attribute(x + "Key") == "NagiCollectionCoverButton");
+            var lift = style.Descendants().Single(e => (string)e.Attribute(x + "Name") == MotionPublisher.LiftPartName);
+            Assert.Contains(lift.Descendants(), e => e.Name.LocalName == "ScaleTransform");
+            foreach (var part in new[] { MotionPublisher.RingPartName, MotionPublisher.ShadowPartName, MotionPublisher.SheenPartName })
+                Assert.Contains(lift.Descendants(), e => (string)e.Attribute(x + "Name") == part);
+        }
+
+        [Fact]
         public void MouseHighlightsAndTooltipsFollowTheInputRouter()
         {
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";

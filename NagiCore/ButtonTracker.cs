@@ -34,6 +34,7 @@ namespace Nagi.Core
     // source event was taken by Nagi, so its own copy can be kept from Playnite.
     public sealed class ButtonTracker
     {
+        public Func<bool> CanSwitchShelves { get; set; }
         private const int HoldMs = 600;
 
         private sealed class Held
@@ -70,6 +71,7 @@ namespace Nagi.Core
 
             var state = new Held { Source = source, Since = nowMs };
             held[button] = state;
+            if (button == PadButton.Y && CanSwitchShelves?.Invoke() == true) state.CanHold = CanSwitchShelves;
             if (button == PadButton.View && canHoldView?.Invoke() == true) state.CanHold = canHoldView;
             if (button == PadButton.L3 && source == InputSource.Controller && canHoldLibraryFilters?.Invoke() == true)
                 state.CanHold = canHoldLibraryFilters;
@@ -131,7 +133,8 @@ namespace Nagi.Core
 
             state.Resolved = true;
             HoldProgressChanged?.Invoke(button, 0);
-            var action = button == PadButton.View
+            var action = button == PadButton.Y ? (longPress ? NagiAction.SwitchShelves : ButtonGrammar.ActionFor(button))
+                : button == PadButton.View
                 ? (longPress ? NagiAction.SortFilter : NagiAction.SwitchScreen)
                 : (longPress ? NagiAction.LibraryFilterPresets : NagiAction.LibraryFilters);
             deliver(new NagiInput(button, action, InputKind.Press, state.Source));

@@ -11,6 +11,42 @@ namespace Nagi.Core.Tests
 {
     public class LibraryFiltersTests
     {
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void TwentyFiveFullscreenPresetsStayInOrderAndDoNotWrap(bool home)
+        {
+            var presets = Enumerable.Range(1, 25).Select(i => Preset("Long personal preset number " + i)).ToArray();
+            var tabs = LibraryFilters.BuildTabs(TabSource.Playnite, home, presets, NoWords).ToList();
+            Assert.Equal(presets, tabs.Skip(1).Select(t => t.Preset));
+            Assert.Equal(25, LibraryFilters.Step(25, tabs.Count, 1));
+            Assert.Equal(0, LibraryFilters.Step(0, tabs.Count, -1));
+        }
+
+        [Fact]
+        public void CollectionCountIsIndependentOfTheTrimmedLabel()
+        {
+            var chip = new FilterChip("list", "A very long name", "NagiCoreTextEmptyList", null, _ => { });
+            chip.UseCollectionIcon(14);
+            chip.Count = 0;
+            Assert.Equal("A very long name", chip.Text);
+            Assert.Equal(" · 0", chip.PersonalCount);
+            chip.Count = 257;
+            Assert.Equal(" · 257", chip.PersonalCount);
+        }
+
+        [Fact]
+        public void CollectionIntersectionPreservesTheLibraryOrderAndIndependentFilters()
+        {
+            var games = new[] { new Game("A"), new Game("B"), new Game("C") };
+            var ids = new HashSet<Guid> { games[2].Id, games[0].Id };
+            var include = PersonalGames.Restrict(ids, item => item != games[0]);
+            Assert.Equal(games[2], Assert.Single(games, g => include(g)));
+            var all = PersonalGames.Restrict(ids, null);
+            Assert.Equal(new[] { games[0], games[2] }, games.Where(g => all(g)));
+            Assert.False(all(null));
+        }
+
         [Fact]
         public void BuiltInChipsComeInOrderWithTheirFilters()
         {

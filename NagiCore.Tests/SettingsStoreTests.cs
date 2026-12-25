@@ -624,7 +624,7 @@ namespace Nagi.Core.Tests
             Directory.CreateDirectory(folder);
             File.WriteAllText(FilePath, "{\"HomeLayout\":\"Unknown\"}");
             var store = NewStore();
-            var row = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Home").Rows.Last();
+            var row = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Home").Rows.Single(item => item.Label == "Layout");
             row.Refresh(store.Current);
             Assert.Equal("Bottom shelf", row.ValueText);
             ((ISettingsSource)store).Update(row, row.Stepped(1));
@@ -656,7 +656,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(TabSource.Nagi, current.TabSource);
             Assert.Equal(SectionLabels.Text, current.PresetLabels);
             Assert.Equal("NeverPlayed", current.DefaultShelf);
-            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles", "Layout" }, home.Rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles", "Layout", "Manage collections" }, home.Rows.Select(r => r.Label));
             home.Rows[0].Refresh(current);
             home.Rows[2].Refresh(current);
             Assert.Equal("Nagi’s", home.Rows[0].ValueText);

@@ -165,6 +165,8 @@ namespace Nagi.Core
 
         public SettingRow Row(string label) => nagi.Groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.LabelKey == label);
 
+        internal void UseCollections(Action open) => Row("NagiCoreTextManageCollections").Open = open;
+
         internal void UseSoundPacks(SoundBoard soundBoard, Action openBrowser)
         {
             sounds = soundBoard;

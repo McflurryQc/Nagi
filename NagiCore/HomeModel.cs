@@ -56,6 +56,7 @@ namespace Nagi.Core
         }
 
         public Game Game { get; }
+        public bool Pinned { get; internal set; }
 
         public string Name { get; }
 
@@ -325,6 +326,7 @@ namespace Nagi.Core
             set => Set(ref artPicture, value);
         }
 
+        public ShelfSelector Selector { get; } = new ShelfSelector();
         public ObservableCollection<ShelfTab> Tabs { get; } = new ObservableCollection<ShelfTab>();
 
         // Null while the shelf has games.

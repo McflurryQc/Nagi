@@ -1,0 +1,297 @@
+using Playnite.SDK;
+using Playnite.SDK.Models;
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using Path = System.Windows.Shapes.Path;
+
+namespace Nagi.Core
+{
+    internal sealed partial class CollectionManager
+    {
+        private readonly IPlayniteAPI api;
+        private readonly ProfileKeeper profiles;
+        private readonly InputRouter input;
+        private readonly HintBar hints;
+        private readonly Action changed;
+        private readonly Grid left = new Grid();
+        private readonly Grid right = new Grid();
+        private readonly Grid footer = new Grid();
+        private readonly PictureCache<BitmapSource> artCache = new PictureCache<BitmapSource>(32);
+        private readonly SemaphoreSlim artWorkers = new SemaphoreSlim(3);
+        private Grid host;
+        private ProfileRecord owner;
+        private Guid listId;
+        private IDisposable listener;
+        private Action closed;
+        private bool picking;
+        private bool dialog;
+        private int panelVersion;
+        private PersonalGames Data => owner.Personal;
+        private GameCollection CurrentList => Data.Lists.Find(item => item.Id == listId);
+        private string ListName => CurrentList?.Name ?? Words.Say("NagiCoreTextPinnedGames");
+        internal bool IsOpen => listener != null;
+
+        internal CollectionManager(IPlayniteAPI api, ProfileKeeper profiles, InputRouter input, HintBar hints, Action changed)
+        {
+            this.api = api;
+            this.profiles = profiles;
+            this.input = input;
+            this.hints = hints;
+            this.changed = changed;
+        }
+
+        internal void Attach(Grid host)
+        {
+            this.host = host;
+            if (host == null) return;
+            host.SetResourceReference(Panel.BackgroundProperty, "NagiBackgroundBrush");
+            var canvas = new Grid { Width = 1920, Height = 1080 };
+            canvas.SetResourceReference(TextBlock.FontFamilyProperty, "NagiFont");
+            canvas.SetResourceReference(TextBlock.ForegroundProperty, "NagiInkBrush");
+            var panel = Card(left);
+            panel.Padding = new Thickness(28);
+            panel.HorizontalAlignment = HorizontalAlignment.Left;
+            panel.Width = 550;
+            panel.Margin = new Thickness(40, 34, 0, 86);
+            right.Margin = new Thickness(626, 34, 44, 86);
+            footer.Margin = new Thickness(42, 1004, 42, 16);
+            footer.SetResourceReference(UIElement.VisibilityProperty, "NagiFooterHintsVisibility");
+            canvas.Children.Add(panel);
+            canvas.Children.Add(right);
+            canvas.Children.Add(footer);
+            host.Children.Add(new Viewbox { Child = canvas });
+        }
+
+        internal void Open(Guid list, Action closed)
+        {
+            if (host == null || IsOpen || profiles.SignedIn == null) return;
+            this.closed = closed;
+            owner = profiles.SignedIn;
+            listId = Data.Members(list) == null ? Guid.Empty : list;
+            profiles.SignedInChanged += Close;
+            hints.StyleChanged += RefreshHints;
+            listener = input.Listen(Handle, button => IsOpen && !dialog);
+            host.Visibility = Visibility.Visible;
+            ShowLists(0, false);
+        }
+
+        private void Close()
+        {
+            if (!IsOpen) return;
+            profiles.SignedInChanged -= Close;
+            hints.StyleChanged -= RefreshHints;
+            listener.Dispose();
+            listener = null;
+            if (picking) LeavePicker();
+            picking = false;
+            draft = null;
+            host.Visibility = Visibility.Collapsed;
+            ClearPanels();
+            details = null;
+            tiles = null;
+            problem = null;
+            artCache.Clear();
+            owner = null;
+            var callback = closed;
+            closed = null;
+            callback?.Invoke();
+        }
+
+        private void ClearPanels()
+        {
+            ResetPanels();
+            games.Clear();
+            listButtons.Clear();
+            gameButtons.Clear();
+            gameActions.Clear();
+            listActions.Clear();
+            editButtons.Clear();
+        }
+
+        private void ResetPanels()
+        {
+            panelVersion++;
+            foreach (var grid in new[] { left, right, footer })
+            {
+                grid.Children.Clear();
+                grid.RowDefinitions.Clear();
+                grid.ColumnDefinitions.Clear();
+            }
+        }
+
+        private bool Save(Action<PersonalGames> edit)
+        {
+            if (!IsOpen || owner != profiles.SignedIn || Data.Members(listId) == null) return false;
+            if (PersonalGames.Edit(profiles.Store, owner, edit))
+            {
+                changed();
+                return true;
+            }
+            dialog = true;
+            try { api.Dialogs.ShowMessage(Words.Say("NagiCoreTextCollectionSaveError"), Words.Say("NagiCoreTextManageCollections")); }
+            finally { input.Forget(); dialog = false; }
+            return false;
+        }
+
+        private string ReadText(string caption, string start)
+        {
+            dialog = true;
+            try
+            {
+                var read = api.Dialogs.SelectString(caption, caption, start);
+                return IsOpen && read?.Result == true ? read.SelectedString : null;
+            }
+            finally { input.Forget(); dialog = false; }
+        }
+
+        private bool Handle(NagiInput value)
+        {
+            if (dialog || !IsOpen) return false;
+            if (profiles.SignedIn != owner) { Close(); return true; }
+            if (value.Kind == InputKind.Release) return true;
+            if (picking) return HandlePicker(value);
+            if (draft != null) HandleEditor(value.Button);
+            else HandleManager(value.Button);
+            return true;
+        }
+
+        private void StartPicker()
+        {
+            draft = null;
+            ClearPanels();
+            picking = true;
+            OpenPicker();
+        }
+
+        private void FinishPicker()
+        {
+            if (!IsOpen || !picking) return;
+            LeavePicker();
+            picking = false;
+            ShowLists(0, true);
+        }
+
+        private double CornerSize => host.TryFindResource("NagiCornerSize") is double size ? size : 18;
+
+        private Grid CoverTile(double side)
+        {
+            var radius = CornerSize;
+            return new Grid { Width = side, Height = side,
+                Clip = new RectangleGeometry(new Rect(0, 0, side, side), radius, radius) };
+        }
+
+        private static Border Card(UIElement content)
+        {
+            var card = new Border { Child = content, BorderThickness = new Thickness(1) };
+            card.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadius");
+            card.SetResourceReference(Border.BackgroundProperty, "NagiQuickSurfaceBrush");
+            card.SetResourceReference(Border.BorderBrushProperty, "NagiQuickEdgeBrush");
+            return card;
+        }
+
+        private static TextBlock Label(string text, double size = 23) =>
+            new TextBlock { Text = text, FontSize = size, FontWeight = size >= 27 ? FontWeights.SemiBold : FontWeights.Normal,
+                VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+
+        private static Button ActionButton(string text, Action run)
+        {
+            var button = new Button { Content = Label(text), Margin = new Thickness(6), Padding = new Thickness(15, 8, 15, 8),
+                HorizontalContentAlignment = HorizontalAlignment.Center, MinHeight = 48 };
+            button.SetResourceReference(FrameworkElement.StyleProperty, "NagiCollectionButton");
+            AutomationProperties.SetName(button, text);
+            button.Click += (sender, args) => run();
+            return button;
+        }
+
+        private static Path Icon(int index, double size)
+        {
+            var icon = new Path { Data = CollectionIcons.At(index), Width = size, Height = size, Stretch = Stretch.Uniform,
+                StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round, VerticalAlignment = VerticalAlignment.Center };
+            icon.SetBinding(Shape.StrokeProperty, new Binding { Source = icon, Path = new PropertyPath(TextBlock.ForegroundProperty) });
+            return icon;
+        }
+
+        private static void Focus(Button button)
+        {
+            if (button == null) return;
+            void Activate()
+            {
+                if (!button.IsVisible) return;
+                button.Focus();
+                button.BringIntoView();
+            }
+            if (button.IsLoaded) Activate();
+            else button.Dispatcher.BeginInvoke(new Action(Activate), DispatcherPriority.Loaded);
+        }
+
+        private static void Rows(Grid grid, params double[] sizes)
+        {
+            foreach (var height in sizes)
+                grid.RowDefinitions.Add(new RowDefinition { Height = height > 0 ? new GridLength(height) : new GridLength(1, GridUnitType.Star) });
+        }
+
+        private static void Put(Grid grid, int row, UIElement item)
+        {
+            Grid.SetRow(item, row);
+            grid.Children.Add(item);
+        }
+
+        private Hint Key(PadButton button, string labelKey) => new Hint(ButtonLabels.For(button, hints.Style), labelKey);
+
+        private void RefreshHints()
+        {
+            if (picking) PickerHints();
+            else if (draft != null) EditorHints();
+            else ManagerHints();
+        }
+
+        private void ShowHints(params Hint[] items)
+        {
+            footer.Children.Clear();
+            var bar = new ItemsControl { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
+                ItemsSource = items, Focusable = false };
+            bar.SetResourceReference(ItemsControl.ItemsPanelProperty, "NagiHintsPanel");
+            bar.SetResourceReference(ItemsControl.ItemTemplateProperty, "NagiHintTemplate");
+            footer.Children.Add(bar);
+        }
+
+        private async void LoadArt(Image image, Game game, int width = 360)
+        {
+            image.Source = null;
+            var token = image.Tag = new object();
+            if (string.IsNullOrEmpty(game?.CoverImage)) return;
+            var version = panelVersion;
+            string path;
+            try { path = api.Database.GetFullFilePath(game.CoverImage); }
+            catch (Exception e) when (e is IOException || e is ArgumentException || e is NotSupportedException)
+            {
+                return;
+            }
+            var key = ArtLoader.CoverKey(path, width);
+            if (key == null) return;
+            var cached = artCache.Get(key);
+            if (cached != null) { image.Source = cached; return; }
+            await artWorkers.WaitAsync();
+            try
+            {
+                if (version != panelVersion || image.Tag != token) return;
+                var bitmap = await Task.Run(() => ArtLoader.Decode(path, width));
+                if (version != panelVersion || image.Tag != token) return;
+                artCache.Add(key, bitmap);
+                image.Source = bitmap;
+            }
+            finally { artWorkers.Release(); }
+        }
+    }
+}

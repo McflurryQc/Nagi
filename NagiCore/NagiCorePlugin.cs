@@ -274,6 +274,10 @@ namespace Nagi.Core
                 runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen || profilesScreen.IsOpen || shell.IsCallOpen);
                 shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
                     library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current), squares), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, profilesScreen, themesScreen, wizardPreferences, glass.Follow);
+                shell.Collections = new CollectionManager(api, profiles, Input, hints, shell.RefreshCollections);
+                shell.ConnectShelves(profiles);
+                if (profiles.Enabled)
+                    settingsScreen.UseCollections(() => shell.Collections.Open(Guid.Empty, settingsScreen.RestoreFocus));
                 shell.Streams = streams;
                 shell.CompanionAddons = companionCard;
                 companionCard.Closed += shell.CompanionAddonsClosed;
@@ -313,6 +317,14 @@ namespace Nagi.Core
                     Motion = motion,
                     Glass = glass,
                     MenuHints = open => hints.ShowModal(HintPlace.GameMenu, open),
+                    IsPinned = id => profiles.SignedIn?.Personal.Pins.Contains(id),
+                    ManageCollections = closed => shell.Collections.Open(shell.ActiveCollection, closed),
+                    TogglePin = id =>
+                    {
+                        if (PersonalGames.Edit(profiles.Store, profiles.SignedIn, data => data.Toggle(id)))
+                            shell.RefreshCollections();
+                        else api.Dialogs.ShowMessage(Words.Say("NagiCoreTextCollectionSaveError"));
+                    },
                     Trophies = id => trophies?.For(id)?.Count,
                     ScreenshotSource = id => ScreenshotSourceMenu.Describe(screenshotSources.Choice(id)),
                 };

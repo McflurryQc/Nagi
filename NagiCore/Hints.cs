@@ -173,7 +173,8 @@ namespace Nagi.Core
             {
                 case HintPlace.HomeShelf:
                     hints = new List<Hint>();
-                    if (action != null)
+                    if (action == "NagiCoreTextManageCollections") hints.Add(On(PadButton.A, action));
+                    else if (action != null)
                     {
                         hints.Add(On(PadButton.A, action));
                         hints.Add(On(PadButton.X, "NagiCoreTextDetails"));

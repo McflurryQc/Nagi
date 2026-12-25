@@ -32,12 +32,22 @@ namespace Nagi.Core
 
         // What an icon-only tab shows beside its icon; nothing on Home.
         public virtual string CountText => null;
+        public virtual string PersonalCount => null;
+        protected bool IsCollection { get; private set; }
 
         // Stays Text without an icon, so a tab never loses its name.
         public SectionLabels Labels
         {
             get => labels;
             set => Set(ref labels, Icon == null ? SectionLabels.Text : value);
+        }
+
+        internal void UseCollectionIcon(int index)
+        {
+            IsCollection = true;
+            Icon = CollectionIcons.At(index);
+            IconIsOutline = true;
+            Labels = SectionLabels.TextAndIcon;
         }
 
         internal void ShowIcon(string key, Func<string, Geometry> find)
@@ -71,7 +81,9 @@ namespace Nagi.Core
 
         public ICommand Pick { get; }
 
-        public string Text => count == null ? Label : $"{Label} · {count}";
+        public override string PersonalCount => IsCollection && count != null ? $" · {count}" : null;
+
+        public string Text => IsCollection || count == null ? Label : $"{Label} · {count}";
 
         public override string CountText => count?.ToString();
 
@@ -83,6 +95,7 @@ namespace Nagi.Core
                 Set(ref count, value);
                 Notify(nameof(Text));
                 Notify(nameof(CountText));
+                Notify(nameof(PersonalCount));
             }
         }
 
