@@ -168,7 +168,7 @@
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border x:Name="Pill" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" Style="{DynamicResource NagiGlassStyle}" CornerRadius="30" Padding="{TemplateBinding Padding}">
-                                                <TextBlock Text="{Binding BackLabel, StringFormat='‹ {0}'}" Style="{DynamicResource NagiBodyText}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding BackLabel, StringFormat='‹ {0}'}" MaxWidth="600" TextTrimming="CharacterEllipsis" Style="{DynamicResource NagiBodyText}" VerticalAlignment="Center" />
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <MultiTrigger>
@@ -319,11 +319,10 @@
                             </DockPanel>
 
                             <Grid x:Name="NagiInfoAside" Grid.Row="2" Grid.Column="1">
-                                <!-- Nagi Core glides Overview up while the DLC row is focused. The margins give back the room
-                                     the cards' edges and the media row's reach past the right edge need inside its clip. -->
+                                <!-- Reserve room inside the clip for the first tile's lift and ring, and for media at the right edge. -->
                                 <ScrollViewer x:Name="NagiGamePageOverviewScroll" Focusable="False" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
-                                              Margin="-8,-8,-96,0">
-                                <StackPanel Margin="8,8,96,0">
+                                              Margin="-24,-8,-96,0">
+                                <StackPanel Margin="24,8,96,0">
                                     <UniformGrid Rows="1" Height="224" Margin="-8,0,-8,16"
                                                  Visibility="{Binding HasOverviewCards, Converter={StaticResource NagiGamePageShown}}">
                                         <Border Style="{DynamicResource NagiOverviewCardStyle}" Visibility="{Binding HasHighlight, Converter={StaticResource NagiGamePageShown}}">
@@ -575,6 +574,93 @@
                                                 </ItemsControl>
                                             </ItemsControl>
                                         </ScrollViewer>
+                                    </StackPanel>
+                                    <StackPanel x:Name="SimilarRow"
+                                                Visibility="{Binding Screenshots.HasSimilar, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Setter Property="Margin" Value="0,16,0,24" />
+                                                <Style.Triggers>
+                                                    <!-- Keep the shorter DLC row's heading clear of the tab edge at the end of the glide. -->
+                                                    <DataTrigger Binding="{Binding Screenshots.Dlc.HasDlc}" Value="True">
+                                                        <Setter Property="Margin" Value="0,28,0,24" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </StackPanel.Style>
+                                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource NagiHeadingToContentSpacing}">
+                                            <TextBlock Text="{DynamicResource NagiSaySimilarGames}" Style="{DynamicResource NagiSectionHeadingText}" />
+                                            <TextBlock Text="{DynamicResource NagiSaySimilarLibrary}" Style="{DynamicResource NagiCaptionText}"
+                                                       VerticalAlignment="Center" Margin="16,0,0,0" Foreground="{DynamicResource NagiMutedInkBrush}" />
+                                        </StackPanel>
+                                        <ItemsControl x:Name="NagiGamePageSimilar" Focusable="False" ItemsSource="{Binding Screenshots.Similar}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Width="320" Margin="0,0,32,0">
+                                                        <Button Height="180" FocusVisualStyle="{x:Null}" AutomationProperties.Name="{Binding Name}"
+                                                                ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Name}">
+                                                            <Button.Template>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Grid x:Name="NagiFocusLift" RenderTransformOrigin="0.5,0.5">
+                                                                        <Grid.RenderTransform>
+                                                                            <ScaleTransform />
+                                                                        </Grid.RenderTransform>
+                                                                        <Border x:Name="NagiFocusShadow" Style="{DynamicResource NagiFocusShadowStyle}" CornerRadius="{DynamicResource NagiCornerRadius}">
+                                                                            <Border.Effect>
+                                                                                <DropShadowEffect Color="Black" Direction="270" BlurRadius="{DynamicResource NagiFocusShadowRadius}"
+                                                                                                  ShadowDepth="{DynamicResource NagiFocusShadowDepth}" Opacity="{DynamicResource NagiFocusShadowOpacity}" />
+                                                                            </Border.Effect>
+                                                                        </Border>
+                                                                        <Border Background="{DynamicResource NagiSurfaceBrush}" CornerRadius="{DynamicResource NagiCornerRadius}" />
+                                                                        <Grid>
+                                                                            <Grid.Clip>
+                                                                                <RectangleGeometry Rect="0,0,320,180" RadiusX="{DynamicResource NagiCornerSize}" RadiusY="{DynamicResource NagiCornerSize}" />
+                                                                            </Grid.Clip>
+                                                                            <Image x:Name="Art" Source="{Binding Picture}" Stretch="UniformToFill" />
+                                                                            <Border x:Name="Shade">
+                                                                                <Border.Background>
+                                                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                                                        <GradientStop Offset="0.4" Color="#00000000" />
+                                                                                        <GradientStop Offset="1" Color="#E6000000" />
+                                                                                    </LinearGradientBrush>
+                                                                                </Border.Background>
+                                                                            </Border>
+                                                                            <TextBlock x:Name="GameTitle" Text="{Binding Name}" Style="{DynamicResource NagiBodyText}" Foreground="White" FontWeight="ExtraBold"
+                                                                                       Margin="14,0,14,12" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis" />
+                                                                            <Border x:Name="NagiFocusSheen" Style="{DynamicResource NagiFocusSheenStyle}" />
+                                                                        </Grid>
+                                                                        <Border x:Name="NagiFocusRing" Style="{DynamicResource NagiFriendsRingStyle}" />
+                                                                    </Grid>
+                                                                    <ControlTemplate.Triggers>
+                                                                        <Trigger Property="IsFocused" Value="True">
+                                                                            <Setter TargetName="NagiFocusRing" Property="Visibility" Value="Visible" />
+                                                                        </Trigger>
+                                                                        <DataTrigger Binding="{Binding Picture}" Value="{x:Null}">
+                                                                            <Setter TargetName="Shade" Property="Visibility" Value="Collapsed" />
+                                                                            <Setter TargetName="GameTitle" Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+                                                                            <Setter TargetName="GameTitle" Property="VerticalAlignment" Value="Center" />
+                                                                            <Setter TargetName="GameTitle" Property="TextAlignment" Value="Center" />
+                                                                            <Setter TargetName="GameTitle" Property="TextWrapping" Value="Wrap" />
+                                                                            <Setter TargetName="GameTitle" Property="Margin" Value="14" />
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Contain}" Value="True">
+                                                                            <Setter TargetName="Art" Property="Stretch" Value="Uniform" />
+                                                                        </DataTrigger>
+                                                                    </ControlTemplate.Triggers>
+                                                                </ControlTemplate>
+                                                            </Button.Template>
+                                                        </Button>
+                                                        <TextBlock Text="{Binding Reason}" Style="{DynamicResource NagiCaptionText}" Margin="0,18,0,0"
+                                                                   Foreground="{DynamicResource NagiMutedInkBrush}" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
                                     </StackPanel>
                                 </StackPanel>
                                 </ScrollViewer>

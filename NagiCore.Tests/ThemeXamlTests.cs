@@ -32,6 +32,23 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SimilarGamesFollowDlcAndCollapseWithoutCore()
+        {
+            var view = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "GameDetails.xaml"));
+            XName name = XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml") + "Name";
+            var row = view.Descendants().Single(e => (string)e.Attribute(name) == "SimilarRow");
+            Assert.Equal("DlcRow", (string)row.ElementsBeforeSelf().Last().Attribute(name));
+            Assert.Contains("FallbackValue=Collapsed", (string)row.Attribute("Visibility"));
+            var names = row.Descendants().Select(e => (string)e.Attribute(name)).ToList();
+            Assert.Contains("NagiFocusLift", names);
+            var ring = row.Descendants().Single(e => (string)e.Attribute(name) == "NagiFocusRing");
+            Assert.Equal("{DynamicResource NagiFriendsRingStyle}", (string)ring.Attribute("Style"));
+            Assert.Contains("NagiGamePageSimilar", names);
+            Assert.Contains("Binding Picture", row.ToString());
+            Assert.Contains("Binding Reason", row.ToString());
+        }
+
+        [Fact]
         public void SharedDialogTintsAreResolvedWhenThePaletteChanges()
         {
             foreach (var file in Directory.EnumerateFiles(ThemeFolder(), "*.xaml", SearchOption.AllDirectories))

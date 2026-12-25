@@ -1151,4 +1151,8 @@
     <sys:String x:Key="NagiCoreTextDiscordConnecting">Connexion à l’appel…</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordLeaving">Déconnexion de l’appel…</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordAudio">Mise à jour du son de l’appel…</sys:String>
+    <sys:String x:Key="NagiCoreTextSameSeries">Même série</sys:String>
+    <sys:String x:Key="NagiCoreTextSeriesDeveloper">Même série · {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextSharedTraits">{0} · {1}</sys:String>
+    <sys:String x:Key="NagiCoreTextSimilarDetails">Détails du jeu</sys:String>
 </ResourceDictionary>

@@ -6,7 +6,7 @@ using System.Windows.Media;
 
 namespace Nagi.Core
 {
-    public enum GamePageZone { Actions, Shots, Viewer, Dlc }
+    public enum GamePageZone { Actions, Shots, Viewer, Dlc, Similar }
 
     public static class DlcText
     {
@@ -68,6 +68,41 @@ namespace Nagi.Core
         public bool ViewerOpen => Zone == GamePageZone.Viewer;
         public ImageSource Viewed { get => viewed; internal set => Set(ref viewed, value); }
         public string ViewedCount => ViewerOpen ? (shotIndex + 1) + " / " + Shots.Count : null;
+
+        public IReadOnlyList<SimilarGame> Similar { get; private set; } = Array.Empty<SimilarGame>();
+        public bool HasSimilar => Similar.Count > 0;
+        internal int SimilarIndex { get; private set; }
+        internal int ReturnShot => returnShot;
+
+        internal void ShowSimilar(SimilarGame[] games)
+        {
+            var focused = Zone == GamePageZone.Similar ? Similar[SimilarIndex].Id : (Guid?)null;
+            Similar = games;
+            Notify(nameof(Similar));
+            Notify(nameof(HasSimilar));
+            if (focused.HasValue) RestoreSimilar(focused.Value, SimilarIndex, returnShot, dlcIndex);
+        }
+
+        internal void RestoreSimilar(Guid id, int index, int media, int dlc)
+        {
+            returnShot = media;
+            dlcIndex = dlc;
+            if (!HasSimilar)
+            {
+                PreviousRow();
+                return;
+            }
+
+            var at = Similar.ToList().FindIndex(game => game.Id == id);
+            Select(GamePageZone.Similar, at >= 0 ? at : Math.Min(index, Similar.Count - 1));
+        }
+
+        private void PreviousRow()
+        {
+            if (Dlc.HasDlc) Select(GamePageZone.Dlc, Math.Min(dlcIndex, Dlc.Tiles.Count - 1));
+            else if (HasMedia) Select(GamePageZone.Shots, Math.Max(FirstMedia, Math.Min(Shots.Count - 1, returnShot)));
+            else ReturnToActions();
+        }
 
         internal int ShotIndex => shotIndex;
         internal int DlcIndex => dlcIndex;
@@ -140,7 +175,8 @@ namespace Nagi.Core
 
         private int FirstMedia => HasTrailer ? -1 : 0;
 
-        internal bool Handle(NagiInput input, Action<int> stepTab, Action playTrailer = null, Action<StoreTile> openDlc = null)
+        internal bool Handle(NagiInput input, Action<int> stepTab, Action playTrailer = null, Action<StoreTile> openDlc = null,
+            Action<SimilarGame> openSimilar = null, bool oneTab = false)
         {
             var press = input.Kind == InputKind.Press;
             var moves = press || input.Kind == InputKind.Repeat;
@@ -152,6 +188,22 @@ namespace Nagi.Core
                 case NagiAction.MoveDown when (Zone == GamePageZone.Actions && !HasMedia || Zone == GamePageZone.Shots) && Dlc.HasDlc && moves:
                     returnShot = Zone == GamePageZone.Shots ? shotIndex : FirstMedia;
                     Select(GamePageZone.Dlc, 0);
+                    return true;
+                case NagiAction.MoveDown when HasSimilar && !ViewerOpen && moves:
+                    if (Zone == GamePageZone.Similar) return true;
+                    if (Zone != GamePageZone.Dlc) returnShot = Zone == GamePageZone.Shots ? shotIndex : FirstMedia;
+                    Select(GamePageZone.Similar, 0);
+                    return true;
+                case NagiAction.MoveUp when Zone == GamePageZone.Similar && moves:
+                    PreviousRow();
+                    return true;
+                case NagiAction.MoveLeft when Zone == GamePageZone.Similar && moves:
+                case NagiAction.MoveRight when Zone == GamePageZone.Similar && moves:
+                    var next = SimilarIndex + (input.Action == NagiAction.MoveRight ? 1 : -1);
+                    Select(Zone, Math.Max(0, Math.Min(Similar.Count - 1, next)));
+                    return true;
+                case NagiAction.Confirm when Zone == GamePageZone.Similar:
+                    if (press) openSimilar?.Invoke(Similar[SimilarIndex]);
                     return true;
                 case NagiAction.MoveUp when Zone == GamePageZone.Shots && moves:
                     ReturnToActions();
@@ -186,6 +238,7 @@ namespace Nagi.Core
                     return true;
                 case NagiAction.PreviousTab when Zone != GamePageZone.Actions && press:
                 case NagiAction.NextTab when Zone != GamePageZone.Actions && press:
+                    if (oneTab) return true;
                     ReturnToActions();
                     stepTab(input.Action == NagiAction.NextTab ? 1 : -1);
                     return true;
@@ -196,12 +249,13 @@ namespace Nagi.Core
 
         private void Select(GamePageZone next, int index)
         {
-            if (next == zone && index == (zone == GamePageZone.Dlc ? dlcIndex : shotIndex)) return;
+            if (next == zone && index == (zone == GamePageZone.Similar ? SimilarIndex : zone == GamePageZone.Dlc ? dlcIndex : shotIndex)) return;
             var before = FocusedShot;
             if (before != null) before.IsFocused = false;
             var beforeTile = FocusedDlc;
             if (beforeTile != null) beforeTile.IsFocused = false;
             if (next == GamePageZone.Dlc) dlcIndex = index;
+            else if (next == GamePageZone.Similar) SimilarIndex = index;
             else shotIndex = index;
             Set(ref zone, next, nameof(Zone));
             var focused = FocusedShot;

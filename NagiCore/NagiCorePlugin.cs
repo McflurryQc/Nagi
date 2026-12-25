@@ -474,6 +474,7 @@ namespace Nagi.Core
                     discord.Configure(Settings.FilePath, Settings.Current.ShowDiscord);
                     idle.Reset();
                     home.EndTrailerPreviewVisit();
+                    page.ProfileChanged();
                     page.InterruptTrailerPreview();
                     settingsWatcher.Dispose();
                     settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
