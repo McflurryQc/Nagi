@@ -99,6 +99,10 @@ namespace Nagi.Core
         private Action returnOnBack;
         private SoundBoard sounds;
         private readonly SettingRow gameBlur;
+        private readonly SettingRow greeting;
+        private readonly SettingRow startup;
+        private readonly SettingOption[] startupChoices;
+        private readonly System.Collections.ObjectModel.ObservableCollection<SettingRow> homeRows;
         private bool previewing;
         private int previewRequest;
         internal Func<Task<ImageSource>> LoadGameArt { get; set; }
@@ -119,7 +123,13 @@ namespace Nagi.Core
                 groups.Insert(groups.Count - 1, streaming.Group);
                 streams.Changed += RefreshStreaming;
             }
+            var at = groups.FindIndex(g => g.LabelKey == "NagiCoreTextHome");
+            homeRows = new System.Collections.ObjectModel.ObservableCollection<SettingRow>(groups[at].Rows);
+            groups[at] = new SettingsGroup("NagiCoreTextHome", homeRows);
             model = nagi = new SettingsModel(groups);
+            greeting = Row("NagiCoreTextHubGreeting");
+            startup = Row("NagiCoreTextHubStartup");
+            startupChoices = startup.Options.ToArray();
             gameBlur = Row("NagiCoreTextGameArtBlur");
             gameBlur.Explain = _ => previewing && nagi.GameArt == null ? "NagiCoreTextGameArtBlurUnavailable" : null;
             BindRows();
@@ -534,6 +544,13 @@ namespace Nagi.Core
 
         private void Refresh()
         {
+            if (model == nagi)
+            {
+                var enabled = store.Current.ShowHubSection;
+                if (!enabled) homeRows.Remove(greeting);
+                else if (!homeRows.Contains(greeting)) homeRows.Add(greeting);
+                startup.SetOptions(startupChoices.Where(o => enabled || !Equals(o.Value, HubStart.Hub)).ToArray());
+            }
             foreach (var row in groups.SelectMany(g => g.Rows)) row.Refresh(source.Values);
             if (IsOpen) FocusMoved?.Invoke();
         }

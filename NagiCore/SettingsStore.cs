@@ -102,6 +102,12 @@ namespace Nagi.Core
             settings.Wallpaper = wallpaper;
         });
 
+        internal bool SaveHub(HubPreset preset, string widgets) => SaveProfileSettings(settings =>
+        {
+            settings.HubPreset = preset;
+            settings.HubWidgets = widgets;
+        });
+
         internal bool SaveSoundPack(string id) => SaveProfileSettings(settings => settings.SoundPack = id);
 
         internal bool SaveFirstRunPreferences(NagiSettings draft) => SaveProfileSettings(settings =>
@@ -120,7 +126,10 @@ namespace Nagi.Core
             settings.StartupSound = draft.StartupSound;
         });
 
-        private bool SaveProfileSettings(Action<NagiSettings> change)
+        internal bool RememberSection(NagiScreen screen) =>
+            SaveProfileSettings(settings => settings.LastSection = screen.ToString(), false);
+
+        private bool SaveProfileSettings(Action<NagiSettings> change, bool notify = true)
         {
             var settings = Current.Clone();
             change(settings);
@@ -133,7 +142,7 @@ namespace Nagi.Core
             if (text != Serialize(Current, properties))
             {
                 Current = settings;
-                Changed?.Invoke(this, EventArgs.Empty);
+                if (notify) Changed?.Invoke(this, EventArgs.Empty);
             }
             return true;
         }

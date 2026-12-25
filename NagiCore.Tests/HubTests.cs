@@ -1,0 +1,392 @@
+using System;
+using System.IO;
+using System.Linq;
+using Playnite.SDK.Models;
+using Xunit;
+
+namespace Nagi.Core.Tests
+{
+    public class HubTests
+    {
+        [Fact]
+        public void OptionalHubAndStartupFollowProfile()
+        {
+            var s = new NagiSettings { StartupSection = HubStart.Hub };
+            NagiScreen Start(bool manual = false, bool ready = true) =>
+                HubLayout.Destination(s, TopBar.VisibleOrder(s), manual, ready);
+            Assert.Equal(NagiScreen.Home, Start());
+            var row = SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows).Single(r => r.Label == "Show Hub");
+            row.Refresh(s);
+            row.Write(s, row.Activated());
+            Assert.Equal(NagiScreen.Hub, Start());
+            Assert.Equal("Hub", TopBar.Name(Start()));
+            Assert.Equal(NagiScreen.Home, Start(true));
+            Assert.Equal(NagiScreen.Library, Start(false, false));
+            Assert.Equal(NagiScreen.Hub, TopBar.StepIn(TopBar.VisibleOrder(s), NagiScreen.Home, -1));
+            Assert.Equal(NagiScreen.Home, TopBar.StepIn(TopBar.VisibleOrder(s), NagiScreen.Hub, 1));
+            row.Write(s, row.DefaultValue);
+            Assert.False(s.ShowHubSection);
+            s.StartupSection = HubStart.Last;
+            s.LastSection = "Library";
+            Assert.Equal(NagiScreen.Library, Start());
+            s.LastSection = "Hub";
+            Assert.Equal(NagiScreen.Home, Start());
+        }
+
+        [Theory]
+        [InlineData(1728)]
+        [InlineData(960)]
+        public void RowsFitAndMovesDoNotWrap(double width)
+        {
+            foreach (HubPreset preset in Enum.GetValues(typeof(HubPreset)))
+            {
+                var slots = HubLayout.Preset(preset);
+                var cells = HubGrid.Pack(slots, width);
+                foreach (var row in cells.GroupBy(c => c.Top))
+                {
+                    Assert.Equal(0, row.First().Left);
+                    Assert.Equal(width, row.Last().Right, 6);
+                    Assert.True(row.All(c => cells.Count(o => c.IntersectsWith(o)) == 1));
+                }
+                Assert.Equal(0, HubGrid.Neighbor(cells, 0, PadButton.Left));
+                Assert.Equal(0, HubGrid.Neighbor(cells, 0, PadButton.Up));
+            }
+            var balanced = HubLayout.Preset(HubPreset.Balanced);
+            Assert.Equal(3, HubGrid.Swap(balanced, 2, PadButton.Right, false));
+            Assert.Equal(Widget.Week, balanced[3].Id);
+            Assert.Equal(Widget.Latest, balanced[2].Id);
+        }
+
+        [Fact]
+        public void DiscoverySkipsHiddenAndDuplicateEditions()
+        {
+            var now = new DateTime(2026, 12, 24);
+            var genre = Guid.NewGuid();
+            var source = new Game("Playing") { IsInstalled = true, LastActivity = now, Playtime = 12000, GenreIds = new System.Collections.Generic.List<Guid> { genre } };
+            var similar = new Game("Related") { IsInstalled = true, GenreIds = source.GenreIds };
+            var hidden = new Game("Private") { Hidden = true, IsInstalled = true, LastActivity = now.AddDays(1), CommunityScore = 90 };
+            var other = new Game("Other") { IsInstalled = true, CommunityScore = 80 };
+            var games = new[] { source, similar, similar, hidden, other };
+            Assert.Same(source, HubData.Resume(games));
+            var picks = HubData.Suggestions(games, source, now).ToArray();
+            Assert.Equal(new[] { "Related", "Other" }, picks.Select(p => p.Title));
+            Assert.Contains(source.Name, picks[0].Detail);
+            Assert.True(HubData.Short(other, 18000));
+            Assert.False(HubData.Short(other, 18001));
+            Assert.False(HubData.Short(other, 0));
+            Assert.False(HubData.Short(source, 100));
+        }
+
+        [Fact]
+        public void MidnightSplitsWeeklyTimeAndUnknownAchievementsStayUnknown()
+        {
+            var monday = new DateTime(2026, 12, 21);
+            var week = HubData.Week(new[] { new PlaySession(monday.AddMinutes(-2), 180),
+                new PlaySession(monday.AddHours(23), 7200) }, monday);
+            Assert.Equal(new double[] { 3660, 3600, 0, 0, 0, 0, 0 }, week);
+            var game = new Game("Example");
+            var games = new[] { game }.ToDictionary(g => g.Id);
+            var unlocked = new Trophy { Name = "Reached", Unlocked = true };
+            var set = new TrophySet(game.Id, game.Name, new[] { unlocked, new Trophy() });
+            Assert.Equal(Widget.Almost, Assert.Single(HubData.Progress(new[] { set }, games)).Id);
+            unlocked.UnlockedAt = monday;
+            set = new TrophySet(game.Id, game.Name, new[] { unlocked });
+            Assert.Equal(Widget.Latest, Assert.Single(HubData.Progress(new[] { set }, games)).Id);
+        }
+
+        [Fact]
+        public void ExpiredOffersAndUnknownDatesDoNotProduceDeals()
+        {
+            var now = DateTime.UtcNow;
+            var offer = new StoreGame { Discount = 25, SaleEnds = now.AddMinutes(1) };
+            Assert.False(HubData.Deal(offer, now));
+            offer.Price = "$5";
+            Assert.True(HubData.Deal(offer, now));
+            Assert.False(HubData.Deal(offer, now.AddHours(1)));
+            Assert.Null(HubData.Release("Coming soon"));
+            Assert.Equal(new DateTime(2027, 2, 1), HubData.Release("Feb 1, 2027"));
+            Assert.Null(HubData.Storage(null));
+            Assert.Null(HubData.Storage(@"\\server\games"));
+        }
+
+        [Fact]
+        public void EmptyCaptureSourcesAreSafeAndHiddenGamesAreExcluded()
+        {
+            Assert.Empty(CaptureIndex.Recent(null, null, Array.Empty<CaptureGame>()));
+            Assert.Empty(CaptureIndex.Recent(null, Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()), Array.Empty<CaptureGame>()));
+        }
+
+        private static HubEditor Edit(Func<HubPreset, string, bool> save = null) =>
+            new HubEditor(new NagiSettings { HubPreset = HubPreset.Balanced }, Widget.Week, save ?? ((p, s) => true), id => null);
+
+        [Fact]
+        public void DraftMoveCancelAndFailedSavePreserveState()
+        {
+            int saves = 0;
+            var e = Edit((p, text) => ++saves == 2);
+            e.Press(PadButton.Y);
+            var resized = e.Slots.ToArray();
+            e.Press(PadButton.X);
+            e.Press(PadButton.Down);
+            e.Press(PadButton.B);
+            Assert.Equal(resized, e.Slots);
+            Assert.Equal(2, e.Index);
+            e.Select(e.Slots.Count + 1);
+            e.Press(PadButton.A);
+            Assert.Equal(EditMode.Confirm, e.Mode);
+            Assert.False(e.Yes);
+            e.Press(PadButton.Right);
+            e.Press(PadButton.A);
+            Assert.True(e.Failed);
+            Assert.False(e.Closed);
+            e.Press(PadButton.A);
+            e.Press(PadButton.Right);
+            e.Press(PadButton.A);
+            Assert.True(e.Closed);
+        }
+
+        [Fact]
+        public void SelectingLayoutsDoesNotCommitAndMoveSwapsOnlyOnPlace()
+        {
+            var e = Edit();
+            e.Press(PadButton.RB);
+            e.Press(PadButton.Down);
+            e.Press(PadButton.Down);
+            Assert.Equal(HubPreset.Social, e.Highlighted);
+            Assert.Equal(5, e.Preview(e.Highlighted).Count);
+            Assert.Equal(HubPreset.Balanced, e.Applied);
+            e.Press(PadButton.B);
+            Assert.Equal(8, e.Slots.Count);
+            e.Press(PadButton.X);
+            e.Press(PadButton.Right);
+            Assert.Equal(3, e.Index);
+            e.Press(PadButton.A);
+            Assert.Equal(Widget.Week, e.Slots[3].Id);
+            Assert.Equal(HubPreset.Custom, e.Preset);
+            e.Press(PadButton.RB);
+            e.Select((int)HubPreset.Minimal);
+            e.Press(PadButton.A);
+            Assert.Equal(3, e.Slots.Count);
+            Assert.Equal(Widget.Week, e.Preview(HubPreset.Custom)[3].Id);
+        }
+
+        [Fact]
+        public void PickerFiltersAndReplaceCanBeCanceled()
+        {
+            var e = Edit();
+            e.Select(e.Slots.Count);
+            e.Press(PadButton.A);
+            Assert.Equal(8, e.Choices.Length);
+            e.Press(PadButton.LB);
+            Assert.All(e.Choices, id => Assert.Equal(5, HubEditor.Group(id)));
+            e.Press(PadButton.RB);
+            e.Select(Array.IndexOf(e.Choices, Widget.Almost));
+            e.Press(PadButton.A);
+            Assert.Equal(Widget.Almost, e.Slots.Last().Id);
+            e.Press(PadButton.A);
+            e.Select(2);
+            e.Press(PadButton.A);
+            e.Press(PadButton.B);
+            Assert.Equal(EditMode.Actions, e.Mode);
+            e.Select(3);
+            e.Press(PadButton.A);
+            e.Press(PadButton.Right);
+            e.Press(PadButton.A);
+            Assert.Equal(8, e.Slots.Count);
+        }
+
+        [Fact]
+        public void EveryWidgetHasAnActionAndOnlyContinueCanLaunch()
+        {
+            var targets = new[] { HubTarget.Play, HubTarget.Friends, HubTarget.Activity, HubTarget.Achievements,
+                HubTarget.Details, HubTarget.Store, HubTarget.Viewer, HubTarget.News, HubTarget.Details,
+                HubTarget.Details, HubTarget.Achievements, HubTarget.Store, HubTarget.Chat, HubTarget.Voice,
+                HubTarget.Music, HubTarget.Storage };
+            Assert.Equal(targets, HubLayout.Catalog.Select(id => HubData.Target(id)));
+            Assert.Equal(HubTarget.Details, HubData.Target(Widget.Continue, true));
+        }
+
+        [Fact]
+        public void LateResultsRequireTheSameVisibleVisitAccountAndRegion()
+        {
+            using (var visit = new System.Threading.CancellationTokenSource())
+            {
+                bool Accept(bool shown = true, string profile = "A", string country = "CA", ulong user = 17) =>
+                    HubData.Accept(shown, visit.Token, "A", profile, "CA", country, 17, user);
+                Assert.True(Accept());
+                Assert.False(Accept(false));
+                Assert.False(Accept(profile: "B"));
+                Assert.False(Accept(country: "US"));
+                Assert.False(Accept(user: 0));
+                Assert.False(Accept(user: 18));
+                visit.Cancel();
+                Assert.False(Accept());
+            }
+        }
+
+        [Fact]
+        public void PrivateOrUnavailableSourcesStayEmpty()
+        {
+            Assert.False(HubData.SocialAllowed(false, true, true));
+            Assert.False(HubData.SocialAllowed(true, false, true));
+            Assert.False(HubData.SocialAllowed(true, true, false));
+            Assert.False(new SteamFriend { AppId = 22, StateKnown = false, State = FriendState.Online }.InGame);
+            Assert.False(HubData.VoiceAllowed(true, true, false));
+            Assert.False(HubData.VoiceAllowed(false, true, true));
+            Assert.False(HubData.VoiceAllowed(true, false, true));
+            Assert.Null(HubData.Music(null));
+            Assert.Null(HubData.Music(new MediaTrack { Title = " " }));
+            Assert.Equal("Artist · Player", HubData.Music(new MediaTrack { Title = "Track", Artist = "Artist", Player = "Player" }).Detail);
+            Assert.Null(HubData.Storage(@"\\server\share"));
+            Assert.Null(HubData.Storage(null));
+        }
+
+        [Fact]
+        public void KeyboardEditingKeepsFocusAndProtectsTheLastSlot()
+        {
+            var s = new NagiSettings { HubWidgets = "Week:Small" };
+            var editor = new HubEditor(s, Widget.Week, (p, w) => false, id => null);
+            void Key(System.Windows.Input.Key key) => editor.Press(ButtonGrammar.FromKey(key, System.Windows.Input.ModifierKeys.None));
+            Key(System.Windows.Input.Key.E);
+            Assert.Equal(EditMode.Layouts, editor.Mode);
+            Key(System.Windows.Input.Key.Q);
+            Key(System.Windows.Input.Key.M);
+            Assert.Equal(EditMode.Move, editor.Mode);
+            Key(System.Windows.Input.Key.E);
+            Assert.Equal(EditMode.Move, editor.Mode);
+            Key(System.Windows.Input.Key.Escape);
+            Key(System.Windows.Input.Key.Enter);
+            editor.Select(3);
+            Key(System.Windows.Input.Key.Enter);
+            Assert.Single(editor.Slots);
+            Assert.Equal(EditMode.Actions, editor.Mode);
+            Key(System.Windows.Input.Key.Escape);
+            Key(System.Windows.Input.Key.F);
+            Assert.NotEqual(CoverSize.Small, editor.Slots[0].Size);
+            Key(System.Windows.Input.Key.Escape);
+            Assert.False(editor.Yes);
+            Key(System.Windows.Input.Key.Enter);
+            Assert.False(editor.Closed);
+            editor.Select(3);
+            editor.Press(PadButton.A);
+            Assert.Equal(HubPrompt.Reset, editor.Prompt);
+            editor.Select(1);
+            editor.Press(PadButton.A);
+            Assert.Equal(5, editor.Slots.Count);
+            Assert.Equal("Week:Small", s.HubWidgets);
+        }
+
+        [Fact]
+        public void ReplacementKeepsSizeAndForkRequiresConfirmation()
+        {
+            var s = new NagiSettings { HubPreset = HubPreset.Minimal, HubWidgets = "Week:Small" };
+            int writes = 0;
+            var editor = new HubEditor(s, Widget.Continue, (p, w) => ++writes == 1, id => null);
+            editor.Press(PadButton.A);
+            editor.Select(2);
+            editor.Press(PadButton.A);
+            var pick = editor.Pick.Value;
+            editor.Press(PadButton.A);
+            Assert.Equal(pick, editor.Slots.First().Id);
+            Assert.Equal(CoverSize.Large, editor.Slots.First().Size);
+            editor.Select(editor.Slots.Count + 1);
+            editor.Press(PadButton.A);
+            Assert.Equal(HubPrompt.Overwrite, editor.Prompt);
+            Assert.Equal(0, writes);
+            editor.Select(1);
+            editor.Press(PadButton.A);
+            Assert.Equal(1, writes);
+            Assert.True(editor.Closed);
+        }
+
+        [Fact]
+        public void FocusFollowsTheWidgetAndFallsBackToTheNearestIndex()
+        {
+            var slots = HubLayout.Preset(HubPreset.Balanced);
+            Assert.Equal(3, HubGrid.Restore(slots, Widget.Latest, 0));
+            slots.RemoveAt(0);
+            Assert.Equal(2, HubGrid.Restore(slots, Widget.Latest, 3));
+            slots.RemoveAt(2);
+            Assert.Equal(2, HubGrid.Restore(slots, Widget.Latest, 2));
+            Assert.Equal(5, HubGrid.Restore(slots, Widget.Latest, 6));
+            slots.Clear();
+            Assert.Equal(0, HubGrid.Restore(slots, Widget.Latest, 6));
+        }
+
+        [Fact]
+        public void SteamCapturesBelongToTheSignedInAccount()
+        {
+            var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+            try
+            {
+                var folder = Directory.CreateDirectory(Path.Combine(root, "userdata", "42", "760", "remote", "12", "screenshots"));
+                File.WriteAllText(Path.Combine(folder.FullName, "sample.jpg"), "");
+                var games = new[] { new CaptureGame { Name = "A", SteamAppId = "12" } };
+                Assert.Empty(CaptureIndex.Recent(root, null, games));
+                Assert.Empty(CaptureIndex.Recent(root, null, games, SteamRules.SteamIdBase + 41));
+                Assert.Single(CaptureIndex.Recent(root, null, games, SteamRules.SteamIdBase + 42));
+                Assert.Empty(CaptureIndex.Recent(root, null, Array.Empty<CaptureGame>(), SteamRules.SteamIdBase + 42));
+            }
+            finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+        }
+
+        [Fact]
+        public void ConfirmedReleaseDatesSurviveLocalizedStoreFormatting()
+        {
+            var game = Assert.Single(StoreItems.Parse(@"{""response"":{""store_items"":[{""appid"":123,""name"":""Example"",""release"":{""steam_release_date"":1893499200}}]}}"));
+            Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1893499200).LocalDateTime.Date, HubData.ReleaseDay(game));
+            Assert.Null(HubData.ReleaseDay(new StoreGame { Release = "TBA" }));
+        }
+
+        [Fact]
+        public void CatalogCapacityBlocksDuplicates()
+        {
+            var s = new NagiSettings { HubWidgets = string.Join(",", HubLayout.Catalog.Select(id => new HubSlot(id))) };
+            var editor = new HubEditor(s, Widget.Storage, (p, w) => false, id => null);
+            Assert.Empty(editor.Choices);
+            editor.Select(editor.Slots.Count);
+            editor.Press(PadButton.A);
+            Assert.Equal(EditMode.Widgets, editor.Mode);
+            Assert.Equal(16, editor.Slots.Count);
+        }
+
+        [Fact]
+        public void HubKeepsSectionNavigationAndContextualHints()
+        {
+            var order = TopBar.VisibleOrder(new NagiSettings { ShowHubSection = true });
+            Assert.Equal(NagiScreen.Hub, TopBar.StepIn(order, NagiScreen.Hub, -1));
+            Assert.Equal(NagiAction.SwitchScreen, ButtonGrammar.ActionFor(PadButton.View));
+            Assert.Equal(NagiAction.Guide, ButtonGrammar.ActionFor(PadButton.Guide));
+            Assert.Equal(NagiAction.MoveUp, ButtonGrammar.ActionFor(PadButton.Up));
+            Assert.Equal(NagiAction.Back, ButtonGrammar.ActionFor(PadButton.B));
+            Assert.Contains(HintSets.For(HintPlace.HubPlay, null), hint => hint.LabelKey == "NagiCoreTextDetails");
+            Assert.Contains(HintSets.For(HintPlace.Hub, null), hint => hint.LabelKey == "NagiCoreTextCustomize");
+            Assert.DoesNotContain(HintSets.For(HintPlace.HubEdit, null), hint => hint.LabelKey == "NagiCoreTextPlay");
+        }
+
+        [Fact]
+        public void StoredLayoutRecoversAndProfilesAreIndependent()
+        {
+            Assert.Equal(5, HubLayout.Preset(HubPreset.Custom, "missing").Count);
+            var slots = HubLayout.Preset(HubPreset.Custom, "Week:99,Week:Large,Unknown:Small,Music:Small");
+            Assert.Equal(new[] { CoverSize.Medium, CoverSize.Small }, slots.Select(x => x.Size));
+            var a = Path.GetTempFileName();
+            var b = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(a, "{}");
+                var store = new SettingsStore(a);
+                store.Load();
+                Assert.False(store.Current.ShowHubSection);
+                Assert.Equal(HubStart.Home, store.Current.StartupSection);
+                Assert.True(store.SaveHub(HubPreset.Social, string.Join(",", slots)));
+                store.SwitchTo(b);
+                Assert.Equal(HubPreset.Custom, store.Current.HubPreset);
+                store.SwitchTo(a);
+                Assert.Equal(HubPreset.Social, store.Current.HubPreset);
+                Assert.Equal("Week:Medium,Music:Small", store.Current.HubWidgets);
+            }
+            finally { File.Delete(a); File.Delete(b); }
+        }
+    }
+}

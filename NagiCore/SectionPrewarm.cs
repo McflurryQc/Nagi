@@ -9,7 +9,7 @@ namespace Nagi.Core
 
         public SectionPrewarm(IEnumerable<NagiScreen> visibleSections)
         {
-            remaining = new Queue<NagiScreen>(visibleSections.Where(screen => screen != NagiScreen.Home && screen != NagiScreen.Library));
+            remaining = new Queue<NagiScreen>(visibleSections.Where(screen => screen != NagiScreen.Hub && screen != NagiScreen.Home && screen != NagiScreen.Library));
         }
 
         public bool HasNext => remaining.Count > 0;

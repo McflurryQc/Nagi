@@ -767,6 +767,9 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Visibility" Value="Collapsed" />
         <Style.Triggers>
+            <DataTrigger Binding="{Binding Kind}" Value="Hub">
+                <Setter Property="Data" Value="{DynamicResource NagiIconLayoutGrid}" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding Kind}" Value="Home">
                 <Setter Property="Data" Value="{DynamicResource NagiIconHouse}" />
             </DataTrigger>
@@ -6567,6 +6570,16 @@
                                             Visibility="{Binding Tag.StoreVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                             ContentTemplate="{DynamicResource NagiStoreTemplate}" />
 
+                            <Grid x:Name="NagiHubHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="True"
+                                  Visibility="Collapsed" TextElement.FontFamily="{DynamicResource NagiFont}"
+                                  TextElement.Foreground="{DynamicResource NagiInkBrush}">
+                                <Viewbox x:Name="NagiHubSurface" Stretch="Uniform" />
+                                <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False"
+                                              Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom"
+                                              HorizontalAlignment="Right" Margin="{DynamicResource NagiHintsMargin}"
+                                              ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
+                            </Grid>
+
                             <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiActivityHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
                                             Visibility="{Binding Tag.ActivityVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                             ContentTemplate="{StaticResource NagiActivityTemplate}" />
@@ -6574,6 +6587,15 @@
                             <!-- Floats over the art with no bar behind it; each group sits on its own glass. Nagi Core fills
                                  the sections, clock and user initial, and moves focus here with Up. -->
                             <Grid x:Name="NagiTopBar" Grid.Row="0" Panel.ZIndex="2" Margin="{DynamicResource NagiTopBarMargin}" Height="64">
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Tag, ElementName=NagiHubHost}" Value="Editing">
+                                                <Setter Property="Visibility" Value="Hidden" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
                                 <StackPanel x:Name="SectionBar" Tag="{DynamicResource NagiLive}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                                     <Button x:Name="BackPillButton" Height="60" Visibility="Collapsed" IsHitTestVisible="False"
                                             Focusable="False" IsTabStop="False" Cursor="Hand"

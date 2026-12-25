@@ -79,6 +79,36 @@ namespace Nagi.Core
             return found.OrderByDescending(capture => capture.Taken).ToList();
         }
 
+        internal static Capture[] Recent(string steam, string folder, CaptureGame[] games, ulong steamId = 0)
+        {
+            var ids = new HashSet<string>(games.Select(g => g.SteamAppId).Where(id => id != null));
+            var names = new HashSet<string>(games.Select(g => Normalised(g.Name)).Where(n => n.Length > 0));
+            var captures = new List<Capture>();
+            var user = SteamRules.AccountId(steamId);
+            if (user != 0 && !string.IsNullOrEmpty(steam))
+            {
+                var account = Path.Combine(steam, "userdata", user.ToString(CultureInfo.InvariantCulture));
+                foreach (var app in Folders(Path.Combine(account, "760", "remote")))
+                {
+                    if (!ids.Contains(Path.GetFileName(app))) continue;
+                    foreach (var file in Files(Path.Combine(app, "screenshots")))
+                        if (Pictures.Contains(Path.GetExtension(file).ToLowerInvariant()))
+                            captures.Add(new Capture(file, CaptureKind.Screenshot,
+                                SteamDate(Path.GetFileNameWithoutExtension(file)) ?? Created(file)));
+                }
+            }
+            foreach (var file in GameBarFiles(folder))
+            {
+                var extension = Path.GetExtension(file).ToLowerInvariant();
+                if (extension != ClipExtension && !Pictures.Contains(extension)) continue;
+                var name = Path.GetFileNameWithoutExtension(file);
+                var date = GameBarDate(name, out var prefix);
+                if (names.Contains(Normalised(prefix ?? name)))
+                    captures.Add(new Capture(file, extension == ClipExtension ? CaptureKind.Clip : CaptureKind.Screenshot, date ?? Created(file)));
+            }
+            return captures.OrderByDescending(c => c.Taken).Take(3).ToArray();
+        }
+
         private static IEnumerable<Capture> Steam(string steamPath, string appId)
         {
             if (string.IsNullOrEmpty(steamPath) || string.IsNullOrEmpty(appId) || !appId.All(char.IsDigit)) yield break;

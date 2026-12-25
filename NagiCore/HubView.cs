@@ -1,0 +1,512 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+
+namespace Nagi.Core
+{
+    internal sealed partial class HubScreen
+    {
+        private Viewbox surface;
+        private bool showSelection;
+        private Widget? previewSelection;
+        private Canvas canvas;
+        private readonly Dictionary<string, Task<ImageSource>> artwork = new Dictionary<string, Task<ImageSource>>();
+        private readonly Dictionary<Widget, Border> tiles = new Dictionary<Widget, Border>();
+        private static readonly string[] Names = { "NagiCoreTextHubContinue", "NagiCoreTextHubFriends", "NagiCoreTextHubWeek", "NagiCoreTextHubLatest", "NagiCoreTextHubSuggestion", "NagiCoreTextHubDeals", "NagiCoreTextHubCaptures", "NagiCoreTextHubNews", "NagiCoreTextHubShort", "NagiCoreTextHubTogether", "NagiCoreTextHubAlmost", "NagiCoreTextHubUpcoming", "NagiCoreTextHubMessages", "NagiCoreTextHubVoice", "NagiCoreTextHubMusic", "NagiCoreTextHubStorage" };
+        private static readonly string[] Descriptions = { "NagiCoreTextHubContinueInfo", "NagiCoreTextHubFriendsInfo", "NagiCoreTextHubWeekInfo", "NagiCoreTextHubLatestInfo", "NagiCoreTextHubSuggestionInfo", "NagiCoreTextHubDealsInfo", "NagiCoreTextHubCapturesInfo", "NagiCoreTextHubNewsInfo", "NagiCoreTextHubShortInfo", "NagiCoreTextHubTogetherInfo", "NagiCoreTextHubAlmostInfo", "NagiCoreTextHubUpcomingInfo", "NagiCoreTextHubMessagesInfo", "NagiCoreTextHubVoiceInfo", "NagiCoreTextHubMusicInfo", "NagiCoreTextHubStorageInfo" };
+        private static readonly string[] Icons = { "Play", "Users", "ChartColumns", "Trophy", "Gamepad2", "Store", "Film", "Bell",
+            "Library", "Users", "Trophy", "Store", "MessageCircle", "Headphones", "Music", "Monitor" };
+        private static readonly PadButton[] Directions = { PadButton.Left, PadButton.Up, PadButton.Right, PadButton.Down };
+        private static string Name(Widget id) => Words.Say(Names[(int)id]);
+        private static string SizeName(CoverSize size) => Words.Say(size == CoverSize.Large ? "NagiCoreTextLarge" :
+            size == CoverSize.Small ? "NagiCoreTextSmall" : "NagiCoreTextMedium");
+
+        private string Unavailable(Widget id)
+        {
+            switch (id)
+            {
+                case Widget.Week: return addons.Sessions == null || !visible(NagiScreen.Activity) ? Words.Say("NagiCoreTextHubNeedActivity") : null;
+                case Widget.Latest: case Widget.Almost:
+                    return addons.Achievements == null ? Words.Say("NagiCoreTextHubNeedTrophies") : null;
+                case Widget.Short: return addons.Hltb == null || Options.HltbTimes == HltbTimes.Off ? Words.Say("NagiCoreTextHubNeedHltb") : null;
+                case Widget.News: return !Options.SteamNews ? Words.Say("NagiCoreTextHubNeedNews") : null;
+                case Widget.Voice:
+                    if (!visible(NagiScreen.Friends)) return Words.Say("NagiCoreTextHubNeedFriends");
+                    return !Options.ShowDiscord || !discord.Enabled ? Words.Say("NagiCoreTextHubNeedDiscord") : null;
+                case Widget.Friends: case Widget.Messages: case Widget.Together:
+                    if (!visible(NagiScreen.Friends)) return Words.Say("NagiCoreTextHubNeedFriends");
+                    return !steam.SignedIn ? Words.Say("NagiCoreTextHubNeedSteam") : null;
+                case Widget.Deals: case Widget.Upcoming:
+                    if (!visible(NagiScreen.Store)) return Words.Say("NagiCoreTextHubNeedStore");
+                    return !steam.SignedIn ? Words.Say("NagiCoreTextHubNeedSteam") : null;
+                default: return null;
+            }
+        }
+
+        public void Play(Guid id)
+        {
+            var game = api.Database.Games.Get(id);
+            if (game != null && !game.Hidden && game.IsInstalled && !game.IsRunning && !game.IsLaunching)
+                api.StartGame(game.Id);
+        }
+
+        public bool Handle(NagiInput input)
+        {
+            if (viewer.IsOpen) return viewer.Handle(input);
+            if (input.Kind == InputKind.Press || input.Kind == InputKind.Repeat && Directions.Contains(input.Button))
+                Press(input.Button);
+            return true;
+        }
+
+        private void Press(PadButton key)
+        {
+            if (!active) return;
+            if (summary != null)
+            {
+                if (key == PadButton.B || key == PadButton.A) { summary = null; Render(); }
+                return;
+            }
+            if (editor != null)
+            {
+                var moving = editor.Mode == EditMode.Move && Directions.Contains(key);
+                var old = moving && !Options.PerformanceMode ? tiles.ToDictionary(p => p.Key,
+                    p => new Point(Canvas.GetLeft(p.Value), Canvas.GetTop(p.Value))) : null;
+                editor.Press(key);
+                if (editor.Closed)
+                {
+                    editor = null;
+                    navigated = false;
+                    LoadPreview();
+                    UpdateLayout();
+                    Focus();
+                    return;
+                }
+                if (editor.Mode == EditMode.Widgets || editor.Mode == EditMode.Layouts || editor.Mode == EditMode.Picker)
+                    LoadPreview();
+                Render();
+                if (old != null) AnimateMove(old);
+                return;
+            }
+            if (key == PadButton.Y || Current == null && key == PadButton.A)
+            {
+                editor = new HubEditor(Options, Current?.Id ?? remembered, settings.SaveHub, Unavailable);
+                Render();
+                return;
+            }
+            if (Current == null || !Directions.Contains(key) && key != PadButton.L3 && key != PadButton.A && key != PadButton.X) return;
+            remembered = Current.Id;
+            navigated = true;
+            if (focusChanged)
+            {
+                focusChanged = false;
+                if (key == PadButton.A || key == PadButton.X) return;
+            }
+            if (Directions.Contains(key) || key == PadButton.L3)
+            {
+                var next = key == PadButton.L3 ? 0 : HubGrid.Neighbor(HubGrid.Pack(layout), at, key);
+                if (next != at) SelectTile(next);
+                return;
+            }
+            if (key == PadButton.X && Current.Id == Widget.Suggestion && suggestions.Count > 1)
+            {
+                suggestions.RemoveAt(0);
+                Add(suggestions[0]);
+                Render();
+                return;
+            }
+            if (key != PadButton.A && !(key == PadButton.X && Current.Id == Widget.Continue)) return;
+            var item = Current;
+            if (Unavailable(item.Id) != null || !Valid(visit.Token) ||
+                (item.Id == Widget.Friends || item.Id == Widget.Messages || item.Id == Widget.Together || item.Offer != null) && !steam.Connection.IsOnline || item.GameId != Guid.Empty && api.Database.Games.Get(item.GameId)?.Hidden != false ||
+                item.Offer != null && (store.Wishlist.Has(item.Offer.AppId) != true || item.Id == Widget.Deals && !HubData.Deal(item.Offer, DateTime.Now)) ||
+                item.Id == Widget.Voice && !discord.LocalVoice || item.Id == Widget.Messages && steam.Chat.Unread(item.Friend) == 0)
+            {
+                Refresh();
+                return;
+            }
+            var target = HubData.Target(item.Id, key == PadButton.X);
+            if (target == HubTarget.Storage) { summary = item; Render(); return; }
+            if (target == HubTarget.Viewer)
+            {
+                var entries = item.Captures.Where(c => System.IO.File.Exists(c.Path)).Select(c => new CaptureItem(c, DateTime.Today)).ToList();
+                if (entries.Count == 0) { Refresh(); return; }
+                viewer.Open(entries, 0, Name(Widget.Captures), _ => { if (active) { Render(); Focus(); } });
+                Render();
+                return;
+            }
+            open(item, target);
+        }
+
+        private void LoadPreview()
+        {
+            if (visit == null) return;
+            var token = visit.Token;
+            if (!Valid(token)) return;
+            var wanted = new HashSet<Widget>(HubLayout.Catalog.Where(id => !requested.Contains(id) && Wants(id)));
+            if (wanted.Count == 0) return;
+            requested.UnionWith(wanted);
+            if (wanted.Contains(Widget.Together)) Social(library);
+            if (wanted.Contains(Widget.Deals) || wanted.Contains(Widget.Upcoming))
+            {
+                requested.Add(Widget.Deals);
+                requested.Add(Widget.Upcoming);
+                ReadStore(token);
+            }
+            if (wanted.Contains(Widget.Music)) ReadMusic(token);
+            wanted.ExceptWith(new[] { Widget.Continue, Widget.Friends, Widget.Together, Widget.Voice, Widget.Messages,
+                Widget.Deals, Widget.Upcoming, Widget.Music });
+            if (wanted.Contains(Widget.Almost) || wanted.Contains(Widget.Latest))
+            {
+                requested.Add(Widget.Almost);
+                requested.Add(Widget.Latest);
+            }
+            if (wanted.Count > 0) ReadLocal(library, resume, wanted, token);
+        }
+
+        private void AnimateMove(Dictionary<Widget, Point> old)
+        {
+            var duration = motion.Profile.Move;
+            foreach (var pair in tiles)
+            {
+                var tile = pair.Value;
+                if (!old.TryGetValue(pair.Key, out var start)) continue;
+                double dx = start.X - Canvas.GetLeft(tile), dy = start.Y - Canvas.GetTop(tile);
+                if (dx == 0 && dy == 0) continue;
+                if (!motion.Profile.Slide)
+                {
+                    motion.Reveal(tile, opacity: .8);
+                    continue;
+                }
+                var slide = new TranslateTransform();
+                var transform = new TransformGroup();
+                transform.Children.Add(tile.RenderTransform);
+                transform.Children.Add(slide);
+                tile.RenderTransform = transform;
+                slide.BeginAnimation(TranslateTransform.XProperty, motion.Tween(dx, 0, duration));
+                slide.BeginAnimation(TranslateTransform.YProperty, motion.Tween(dy, 0, duration));
+            }
+        }
+
+        private static T Put<T>(Canvas parent, T element, double x, double y, double w, double h) where T : FrameworkElement
+        {
+            Canvas.SetLeft(element, x);
+            Canvas.SetTop(element, y);
+            element.Width = w;
+            element.Height = h;
+            parent.Children.Add(element);
+            return element;
+        }
+
+        private static TextBlock Label(Canvas parent, string text, double x, double y, double width, double font = 24,
+            bool bold = false, string brush = "NagiInkBrush", int lines = 1)
+        {
+            var label = new TextBlock { Text = text ?? "", FontSize = font, FontWeight = bold ? FontWeights.Bold : FontWeights.Medium,
+                TextWrapping = lines > 1 ? TextWrapping.Wrap : TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis };
+            label.SetResourceReference(TextBlock.ForegroundProperty, brush);
+            return Put(parent, label, x, y, width, font * 1.45 * lines);
+        }
+
+        private static Border PanelAt(Canvas parent, double x, double y, double width, double height)
+        {
+            var border = Put(parent, new Border { Child = new Canvas() }, x, y, width, height);
+            border.SetResourceReference(FrameworkElement.StyleProperty, "NagiCardGlassStyle");
+            border.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadius");
+            border.BorderThickness = new Thickness(1);
+            border.SetResourceReference(Border.BorderBrushProperty, "NagiGlassBorderBrush");
+            return border;
+        }
+
+        // Keep the ring outside the layout so focus never shifts the contents of a glass card.
+        private void Highlight(Border card, bool focus, bool animate, bool accent = false, bool row = false)
+        {
+            var content = (Canvas)card.Child;
+            var ring = content.Tag as Border;
+            if (ring == null)
+            {
+                var inset = row ? 1 : -3;
+                ring = Put(content, new Border { IsHitTestVisible = false, Opacity = 0 },
+                    inset - 1, inset - 1, card.Width - 2 * inset, card.Height - 2 * inset);
+                ring.SetResourceReference(Border.BorderThicknessProperty, "NagiFocusRingBorder");
+                ring.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadius");
+                ring.SetResourceReference(Border.BorderBrushProperty, accent ? "NagiAccentBrush" : "NagiFocusBrush");
+                Panel.SetZIndex(ring, 3);
+                content.Tag = ring;
+                card.RenderTransformOrigin = new Point(.5, .5);
+                card.RenderTransform = new ScaleTransform();
+            }
+
+            var scale = (ScaleTransform)card.RenderTransform;
+            var lift = card.TryFindResource("NagiFocusScale") is double factor ? factor : 1.05;
+            var target = focus && motion.Profile.Lift && !row ? Math.Min(lift, 1 + 22 / card.Width) : 1;
+            var start = scale.ScaleX;
+            var opacity = ring.Opacity;
+            Panel.SetZIndex(card, focus ? 1 : 0);
+            ring.Opacity = focus ? 1 : 0;
+            scale.ScaleX = scale.ScaleY = target;
+            if (!animate) return;
+            MotionPublisher.Start(ring, UIElement.OpacityProperty, motion.Tween(opacity, focus ? 1 : 0, motion.Profile.Move));
+            MotionPublisher.Start(scale, ScaleTransform.ScaleXProperty, motion.Tween(start, target, motion.Profile.Move));
+            MotionPublisher.Start(scale, ScaleTransform.ScaleYProperty, motion.Tween(start, target, motion.Profile.Move));
+        }
+
+        private static void Click(FrameworkElement element, string name, Action press)
+        {
+            AutomationProperties.SetName(element, name);
+            element.Cursor = Cursors.Hand;
+            element.MouseLeftButtonUp += (s, e) => { e.Handled = true; press(); };
+        }
+
+        private Border ButtonAt(Canvas parent, string text, double x, double y, double width, double height,
+            bool selected, Action click, double font = 23)
+        {
+            var button = PanelAt(parent, x, y, width, height);
+            var label = new TextBlock { Text = text, TextAlignment = TextAlignment.Center, FontSize = font,
+                VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(8, 0, 8, 0) };
+            label.SetResourceReference(TextBlock.ForegroundProperty, selected ? "NagiOnFocusBrush" : "NagiInkBrush");
+            if (selected)
+            {
+                button.Style = null;
+                button.SetResourceReference(Border.BackgroundProperty, "NagiFocusBrush");
+            }
+            button.CornerRadius = new CornerRadius(height / 2);
+            button.Child = label;
+            if (click != null) Click(button, text, click);
+            else button.Opacity = .48;
+            return button;
+        }
+
+        private async void Paint(Border layer, string source, Func<Task<ImageSource>> load)
+        {
+            if (string.IsNullOrWhiteSpace(source) || visit == null) return;
+            var token = visit.Token;
+            try
+            {
+                if (!artwork.TryGetValue(source, out var task)) artwork[source] = task = load();
+                var picture = await task;
+                if (picture != null && Valid(token)) layer.Background = new ImageBrush(picture) { Stretch = Stretch.UniformToFill };
+            }
+            catch (Exception error) { NagiLog.Error("Hub image", error); }
+        }
+
+        private async void ShowLogo(Canvas content, TextBlock heading, string path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || visit == null) return;
+            var token = visit.Token;
+            try
+            {
+                if (!artwork.TryGetValue(path, out var task))
+                    artwork[path] = task = Task.Run<ImageSource>(() => ArtLoader.DecodeLogo(path));
+                var logo = await task;
+                if (!Valid(token) || logo == null) return;
+                heading.Visibility = Visibility.Hidden;
+                var picture = Put(content, new Border { Background = new ImageBrush(logo)
+                    { Stretch = Stretch.Uniform, AlignmentX = AlignmentX.Left } }, 25, 60, 480, 92);
+                picture.SetResourceReference(UIElement.EffectProperty, "NagiGameLogoShadow");
+            }
+            catch (Exception error) { NagiLog.Error("Hub logo", error); }
+        }
+
+        private void Card(Canvas parent, HubSlot slot, Rect rect, bool selected, bool moving, Action click)
+        {
+            double x = rect.X, y = rect.Y, w = rect.Width, h = rect.Height;
+            var tile = PanelAt(parent, x, y, w, h);
+            var content = (Canvas)tile.Child;
+            var id = slot.Id;
+            var name = Name(id);
+            tiles[id] = tile;
+            if (editor != null && previewSelection.HasValue && (selected || previewSelection == id) && selected != (previewSelection == id))
+            {
+                Highlight(tile, !selected, false, true);
+                Highlight(tile, selected, true, true);
+            }
+            else Highlight(tile, selected, false, editor != null);
+            if (click != null) Click(tile, name, click);
+            cards.TryGetValue(id, out var data);
+            var title = data?.Title ?? Unavailable(id) ?? Words.Say("NagiCoreTextHubNoData");
+            var hero = id == Widget.Continue && w > 750 && h >= 285;
+            var trophy = id == Widget.Latest && !string.IsNullOrWhiteSpace(data?.Art);
+            var hasArt = !trophy && (!string.IsNullOrWhiteSpace(data?.Art) || data?.Offer?.Picture != null);
+            if (hasArt)
+            {
+                var picture = Put(content, new Border(), 0, 0, w - 2, h - 2);
+                picture.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadius");
+                if (data.Offer != null) Paint(picture, data.Offer.Picture, async () => await pictures.Decode(data.Offer.Picture, 600));
+                else
+                {
+                    var path = System.IO.Path.IsPathRooted(data.Art) ? data.Art : api.Database.GetFullFilePath(data.Art);
+                    Paint(picture, path, async () => await Task.Run(() => ArtLoader.Decode(path, hero ? 1200 : 620)));
+                }
+                var shade = Put(content, new Border { Background = new LinearGradientBrush(Color.FromArgb(232, 8, 12, 22),
+                    Color.FromArgb(78, 8, 12, 22), 0) }, 0, 0, w - 2, h - 2);
+                shade.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadius");
+            }
+            var ink = hasArt ? "NagiHubArtInk" : "NagiInkBrush";
+            Label(content, name, 25, 15, w - 55, 25, true, ink);
+            if (data?.Captures != null)
+            {
+                int i = 0;
+                foreach (var shot in data.Captures)
+                {
+                    var image = Put(content, new Border { CornerRadius = new CornerRadius(12) }, 24 + i++ * (w - 42) / 3, 65,
+                        (w - 68) / 3, h - 94);
+                    Paint(image, shot.Path, () => shots.Tile(shot));
+                }
+            }
+            else if (data?.Playing != null)
+            {
+                for (int i = 0; i < data.Playing.Length; i++)
+                {
+                    double top = 61 + i * (h - 70) / 3;
+                    var avatar = Put(content, new Border { CornerRadius = new CornerRadius(30), BorderThickness = new Thickness(3) }, 25, top, 36, 36);
+                    avatar.SetResourceReference(Border.BorderBrushProperty, "NagiSuccessBrush");
+                    var friend = data.Playing[i];
+                    var nick = string.IsNullOrWhiteSpace(friend.Name) ? Words.Say("NagiCoreTextSteamFriend") : friend.Name;
+                    if (string.IsNullOrEmpty(friend.AvatarUrl))
+                        avatar.Child = new TextBlock { Text = nick.Substring(0, 1), FontSize = 19, TextAlignment = TextAlignment.Center };
+                    else Paint(avatar, friend.AvatarUrl, async () => await pictures.Decode(friend.AvatarUrl, 80));
+                    var playing = names.GameNameOf(friend);
+                    Label(content, nick + (string.IsNullOrEmpty(playing) ? "" : "  ·  " + playing), 76, top, w - 105, 22);
+                }
+            }
+            else
+            {
+                var textX = 25.0;
+                if (trophy)
+                {
+                    var side = Math.Min(108, h - 110);
+                    var icon = Put(content, new Border { CornerRadius = new CornerRadius(side / 2) }, 25, 64, side, side);
+                    Paint(icon, data.Art, async () => await Task.Run(() => ArtLoader.Decode(data.Art, 160)));
+                    textX += side + 20;
+                }
+                var heading = Label(content, title, textX, hero ? 70 : 59, w - textX - 32, hero ? 43 : data == null ? 22 : 30, true, ink);
+                if (hero && data != null && hasArt)
+                {
+                    var game = api.Database.Games.Get(data.GameId);
+                    if (game != null) ShowLogo(content, heading, HomeGame.LogoPathFor(api, game));
+                }
+                if (data?.Bars != null)
+                {
+                    var max = Math.Max(1, data.Bars.Max());
+                    for (int i = 0; i < 7; i++)
+                    {
+                        var left = 28 + i * (w - 45) / 7;
+                        var height = Math.Max(3, (h - 155) * data.Bars[i] / max);
+                        var bar = Put(content, new Border { CornerRadius = new CornerRadius(6) }, left, h - 53 - height, (w - 46) / 12, height);
+                        bar.SetResourceReference(Border.BackgroundProperty, "NagiAccentBrush");
+                        Label(content, Words.Culture.DateTimeFormat.ShortestDayNames[(i + 1) % 7], left + 9, h - 46, 48, 19);
+                    }
+                }
+                else if (data != null)
+                {
+                    Label(content, data.Detail, textX, hero ? 162 : 103, w - textX - 32, 22, false, ink, hero || h < 210 ? 1 : 2);
+                    if (data.Progress > 0)
+                    {
+                        var track = Put(content, new Border { CornerRadius = new CornerRadius(7) }, 25, h - 37, w - 58, 12);
+                        track.SetResourceReference(Border.BackgroundProperty, "NagiGlassBorderBrush");
+                        var fill = Put(content, new Border { CornerRadius = new CornerRadius(7) }, 25, h - 37, (w - 58) * data.Progress, 12);
+                        fill.SetResourceReference(Border.BackgroundProperty, "NagiAccentBrush");
+                    }
+                    if (hero && editor == null && click != null)
+                        ButtonAt(content, Words.Say(api.Database.Games.Get(data.GameId)?.IsRunning == true ? "NagiCoreTextHubReturn" : "NagiCoreTextPlay"),
+                            25, h - 92, 245, 60, true, click);
+                }
+            }
+            if (!moving) return;
+            Panel.SetZIndex(tile, 2);
+            for (int i = 0; i < 4; i++)
+            {
+                var key = Directions[i];
+                if (HubGrid.Swap(editor.Slots, editor.Index, key, true) == editor.Index) continue;
+                var arrow = ButtonAt(content, new[] { "◀", "▲", "▶", "▼" }[i], (i == 0 ? 0 : i == 2 ? w : w / 2) - 25,
+                    (i == 1 ? 0 : i == 3 ? h : h / 2) - 25, 48, 48, true, () => Press(key), 18);
+                Panel.SetZIndex(arrow, 4);
+            }
+        }
+
+        private void SelectTile(int index)
+        {
+            if (Current != null && tiles.TryGetValue(Current.Id, out var previous)) Highlight(previous, false, true);
+            at = index;
+            showSelection = true;
+            focusChanged = false;
+            remembered = Current.Id;
+            navigated = true;
+            var next = tiles[remembered];
+            Highlight(next, true, true);
+            next.BringIntoView(new Rect(-15, -12, next.Width + 30, next.Height + 24));
+            changed();
+        }
+
+        private void Render()
+        {
+            if (!active) return;
+            host.Tag = Editing ? "Editing" : null;
+            tiles.Clear();
+            canvas = new Canvas { Width = 1920, Height = 1080 };
+            surface.Child = canvas;
+            var veil = Put(canvas, new Border { IsHitTestVisible = false, Opacity = Editing ? .84 : .46 }, 0, 0, 1920, 1080);
+            veil.SetResourceReference(Border.BackgroundProperty, "NagiScrimSoftBrush");
+            if (viewer.IsOpen)
+            {
+                Put(canvas, new ContentPresenter { Content = viewer.Model,
+                    ContentTemplate = host.TryFindResource("NagiCaptureViewerTemplate") as DataTemplate }, 0, 0, 1920, 1080);
+            }
+            else if (summary != null)
+            {
+                Card(canvas, new HubSlot(summary.Id), new Rect(428, 350, 1064, 240), true, false, null);
+                ButtonAt(canvas, Words.Say("NagiCoreTextBack"), 860, 630, 200, 64, true, () => Press(PadButton.B));
+            }
+            else if (editor != null) DrawEditor();
+            else
+            {
+                lastList = null;
+                previewSelection = null;
+                var hour = DateTime.Now.Hour;
+                var greeting = Words.Say(hour < 12 ? "NagiCoreTextHubMorning" : hour < 18 ? "NagiCoreTextHubAfternoon" : "NagiCoreTextHubEvening", profile());
+                Label(canvas, Options.HubGreeting ? greeting : Words.Say("NagiCoreTextHub"), 96, 120, 1430, 42, true);
+                if (layout.Count == 0)
+                {
+                    Label(canvas, Words.Say("NagiCoreTextHubEmpty"), 410, 408, 1200, 34, true);
+                    ButtonAt(canvas, Words.Say("NagiCoreTextHubEdit"), 750, 520, 420, 70, true, () => Press(PadButton.Y));
+                }
+                else
+                {
+                    ButtonAt(canvas, Words.Say("NagiCoreTextCustomize"), 1548, 119, 275, 54, false, () => Press(PadButton.Y));
+                    Board(layout, 80, 182, 1760, 826, at);
+                }
+            }
+            changed();
+        }
+
+        private void Board(List<HubSlot> slots, double x, double y, double w, double h, int focus)
+        {
+            var cells = HubGrid.Pack(slots);
+            var area = new Canvas { Width = 1760, Height = cells.Last().Bottom + 34, VerticalAlignment = VerticalAlignment.Top };
+            double zoom = w / area.Width;
+            area.LayoutTransform = new ScaleTransform(zoom, zoom);
+            var scroll = Put(canvas, new ScrollViewer { Content = area, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false }, x, y, w, h);
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var pos = i;
+                var rect = cells[i];
+                rect.Offset(16, 16);
+                Card(area, slots[i], rect, i == focus && (editor != null || showSelection), i == focus && editor?.Mode == EditMode.Move, () =>
+                {
+                    if (editor == null) { SelectTile(pos); Press(PadButton.A); }
+                    else if (editor.Mode == EditMode.Widgets) { editor.Select(pos); Press(PadButton.A); }
+                });
+            }
+            if (editor != null) previewSelection = focus >= 0 ? slots[focus].Id : (Widget?)null;
+            if (focus >= 0 && focus < cells.Length)
+                scroll.ScrollToVerticalOffset(Math.Max(0, (cells[focus].Bottom + 34) * zoom - h));
+        }
+    }
+}

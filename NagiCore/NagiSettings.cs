@@ -48,6 +48,12 @@ namespace Nagi.Core
         public IdleDelay IdleScreenAfter { get; set; }
         public IdleStyle IdleScreenStyle { get; set; }
         public SectionLabels SectionLabels { get; set; } = SectionLabels.Text;
+        public bool ShowHubSection { get; set; }
+        public bool HubGreeting { get; set; } = true;
+        public HubStart StartupSection { get; set; }
+        public string LastSection { get; set; } = "";
+        public HubPreset HubPreset { get; set; } = HubPreset.Custom;
+        public string HubWidgets { get; set; } = "";
         public bool ShowDiscord { get; set; }
         public bool ShowFriendsSection { get; set; } = true;
         public bool ShowAchievementsSection { get; set; } = true;
