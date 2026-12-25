@@ -471,6 +471,7 @@ namespace Nagi.Core
                 settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
                 profiles.SignedInChanged += () =>
                 {
+                    shell.ResetGallery();
                     discord.Configure(Settings.FilePath, Settings.Current.ShowDiscord);
                     idle.Reset();
                     home.EndTrailerPreviewVisit();

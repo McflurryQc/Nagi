@@ -46,6 +46,22 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void GalleryViewerChangesOwnersAndPreservesSingleGameCallers()
+        {
+            var today = DateTime.Today;
+            var items = new[] { "First", "Second" }.Select(name =>
+                new CaptureItem(new Capture(name, CaptureKind.Screenshot, today), today) { OwnerName = name }).ToArray();
+            var viewer = new CaptureViewerModel();
+            viewer.Open(items, 0, "First");
+            Assert.True(viewer.Step(1));
+            Assert.Equal("Second", viewer.GameName);
+            Assert.False(viewer.Step(1));
+            viewer.Close();
+            viewer.Open(new[] { new CaptureItem(items[0].Capture, today) }, 0, "Single game");
+            Assert.Equal("Single game", viewer.GameName);
+        }
+
+        [Fact]
         public void ClipLengthsReadLikeAClock()
         {
             Assert.Equal("0:42", CaptureText.Length(TimeSpan.FromSeconds(42)));

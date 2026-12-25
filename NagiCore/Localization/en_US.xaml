@@ -1151,4 +1151,16 @@
     <sys:String x:Key="NagiCoreTextDiscordConnecting">Connecting to voice…</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordLeaving">Leaving the call…</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordAudio">Updating call audio…</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryClips">Clips</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryAllGames">All games</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryNewest">Newest first</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryOldest">Oldest first</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryRefresh">Refresh</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryOptions">Options</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryClear">Clear filters</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryFilter">Filter</sys:String>
+    <sys:String x:Key="NagiCoreTextGallerySteam">{0} · {1} · Steam</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryGameBar">{0} · {1} · Xbox Game Bar</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryUnavailable">Preview unavailable</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryNone">No matching captures</sys:String>
 </ResourceDictionary>

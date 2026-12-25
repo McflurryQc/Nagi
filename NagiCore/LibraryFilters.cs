@@ -74,6 +74,7 @@ namespace Nagi.Core
         public string Text => count == null ? Label : $"{Label} · {count}";
 
         public override string CountText => count?.ToString();
+        public string CountSuffix => count.HasValue ? " · " + CountText : "";
 
         public int? Count
         {
@@ -83,6 +84,7 @@ namespace Nagi.Core
                 Set(ref count, value);
                 Notify(nameof(Text));
                 Notify(nameof(CountText));
+                Notify(nameof(CountSuffix));
             }
         }
 
