@@ -27,6 +27,61 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void OlderProfilesKeepHomeAndEachGuideDraftBelongsToItsProfile()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"PauseOnGuide\":false}");
+            var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
+            store.Load();
+            Assert.False(store.Current.InGameGuide);
+            Assert.Equal(GuidePreset.Compact, store.Current.GuidePreset);
+            store.Update(s => s.InGameGuide = true);
+            var draft = new GuideDraft(store);
+            Assert.True(draft.Edit(new GuideLayout(draft.Layout.Cards.Reverse(), true, 30, 70)));
+            Assert.True(draft.Save());
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.False(store.Current.InGameGuide);
+            Assert.False(draft.Save());
+            Assert.False(new GuideDraft(store).Layout.Left);
+            store.SwitchTo(FilePath);
+            Assert.True(store.Current.InGameGuide);
+            Assert.False(store.Current.PauseOnGuide);
+            store.Update(s => s.InGameGuide = false);
+            var restored = new GuideDraft(NewStore());
+            Assert.Equal(GuidePreset.Custom, restored.Preset);
+            Assert.Equal(draft.Layout.Encode(), restored.Layout.Encode());
+        }
+
+        [Fact]
+        public void GuideCanRetryAfterFailedWriteAndCancelCustomReplacement()
+        {
+            var store = NewStore();
+            var draft = new GuideDraft(store);
+            var custom = new GuideLayout(draft.Layout.Cards, true);
+            Assert.True(draft.Edit(custom));
+            Directory.CreateDirectory(FilePath);
+            Assert.False(draft.Save());
+            Assert.True(draft.Dirty);
+            Assert.Equal(GuidePreset.Compact, store.Current.GuidePreset);
+            Directory.Delete(FilePath);
+            Assert.True(draft.Save());
+            draft = new GuideDraft(NewStore());
+            Assert.False(draft.Dirty);
+            Assert.False(draft.Preview(GuidePreset.Expanded).Left);
+            Assert.True(draft.Layout.Left);
+            draft.Select(GuidePreset.Expanded);
+            var next = new GuideLayout(draft.Layout.Cards, width: 25);
+            Assert.False(draft.Edit(next));
+            Assert.Equal(GuidePreset.Expanded, draft.Preset);
+            Assert.True(draft.Save());
+            draft = new GuideDraft(NewStore());
+            Assert.Equal(custom.Encode(), draft.Preview(GuidePreset.Custom).Encode());
+            Assert.True(draft.Edit(next, true));
+            Assert.True(draft.Save());
+            Assert.Equal(25, new GuideDraft(NewStore()).Layout.Width);
+        }
+
+        [Fact]
         public void DiscordStartsOffAndStaysWithTheProfile()
         {
             var store = NewStore();

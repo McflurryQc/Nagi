@@ -55,8 +55,10 @@ namespace Nagi.Core
         }
 
         // Another profile signed in: its file from now on, applied at once.
+        internal event Action ProfileChanging;
         public void SwitchTo(string profilePath)
         {
+            if (filePath != profilePath) ProfileChanging?.Invoke();
             filePath = profilePath;
             var before = Serialize(Current, Properties);
             Load();
@@ -100,6 +102,12 @@ namespace Nagi.Core
         {
             settings.Palette = palette;
             settings.Wallpaper = wallpaper;
+        });
+
+        internal bool SaveGuide(GuidePreset preset, string custom) => SaveProfileSettings(settings =>
+        {
+            settings.GuidePreset = preset;
+            settings.CustomGuide = custom;
         });
 
         internal bool SaveSoundPack(string id) => SaveProfileSettings(settings => settings.SoundPack = id);

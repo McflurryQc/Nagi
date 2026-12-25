@@ -1648,6 +1648,29 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void GuideDisconnectAppliesOnlyToTheConfirmedVoiceRoom()
+        {
+            var fake = WithFriend();
+            fake.InVoice = true;
+            fake.Voice = new { ChannelText = "One", ChannelPath = "/channels/22/33" };
+            var screen = Start(fake);
+            var room = screen.GuideRoom;
+            Assert.NotNull(room);
+            screen.LeaveGuideRoom(null);
+            fake.Voice = new { ChannelText = "Two", ChannelPath = "/channels/22/44" };
+            screen.LeaveGuideRoom(room);
+            Assert.DoesNotContain(fake.Commands, c => c.StartsWith("voice."));
+            screen.LeaveGuideRoom(screen.GuideRoom);
+            Assert.Single(fake.Commands, c => c == "voice.leave");
+            fake.InVoice = false;
+            Assert.Null(screen.GuideRoom);
+            screen.LeaveGuideRoom(room);
+            Assert.Single(fake.Commands, c => c == "voice.leave");
+            screen.Configure("first", false);
+            Assert.Null(screen.GuideRoom);
+        }
+
+        [Fact]
         public void VoiceRoomNeedsTwoPressesAndSwitchingAndLeavingRequireConsent()
         {
             var fake = new FakeBridge

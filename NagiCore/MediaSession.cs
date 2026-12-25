@@ -14,6 +14,7 @@ namespace Nagi.Core
         public string Title;
         public string Artist;
         public string Player;
+        internal object Session;
         public bool Playing;
     }
 
@@ -127,6 +128,7 @@ namespace Nagi.Core
             }
             return new MediaTrack
             {
+                Session = session,
                 Title = type.GetProperty("Title").GetValue(metadata) as string,
                 Artist = type.GetProperty("Artist").GetValue(metadata) as string,
                 Player = lastPlayer,
@@ -191,10 +193,15 @@ namespace Nagi.Core
             return package.Split('.').Last();
         }
 
-        public async Task<bool> TryControl(Transport control)
+        internal static bool CanControl(object session, MediaTrack expected, Func<bool> current) =>
+            session != null && current() && (expected == null || ReferenceEquals(session, expected.Session));
+
+        public Task<bool> TryControl(Transport control) => TryControl(control, null, () => true);
+
+        internal async Task<bool> TryControl(Transport control, MediaTrack expected, Func<bool> current)
         {
             var session = await Current();
-            if (session == null) return false;
+            if (!CanControl(session, expected, current)) return false;
             var name = control == Transport.Toggle ? "TryTogglePlayPauseAsync" :
                 control == Transport.Next ? "TrySkipNextAsync" : "TrySkipPreviousAsync";
             return (bool)await Await(session, sessionType.GetMethod(name));

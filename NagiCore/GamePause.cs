@@ -177,7 +177,15 @@ namespace Nagi.Core
     // they play, which tells the launch screen when a game has come up.
     public sealed class AppMute
     {
-        private readonly List<KeyValuePair<ISimpleAudioVolume, bool>> muted = new List<KeyValuePair<ISimpleAudioVolume, bool>>();
+        private readonly List<ISimpleAudioVolume> muted = new List<ISimpleAudioVolume>();
+        private readonly Action<ICollection<int>, Action<object>> visitSessions;
+
+        public AppMute() : this(EachSession) { }
+
+        internal AppMute(Action<ICollection<int>, Action<object>> visitSessions)
+        {
+            this.visitSessions = visitSessions;
+        }
 
         public int Count => muted.Count;
 
@@ -185,13 +193,11 @@ namespace Nagi.Core
         {
             try
             {
-                EachSession(processes, control =>
+                visitSessions(processes, control =>
                 {
-                    if (!(control is ISimpleAudioVolume volume)) return;
-                    volume.GetMute(out var before);
+                    if (!(control is ISimpleAudioVolume volume) || volume.GetMute(out var before) != 0 || before) return;
                     var context = Guid.Empty;
-                    if (!before) volume.SetMute(true, ref context);
-                    muted.Add(new KeyValuePair<ISimpleAudioVolume, bool>(volume, before));
+                    if (volume.SetMute(true, ref context) == 0) muted.Add(volume);
                 });
             }
             catch (Exception e) when (e is COMException || e is InvalidCastException)
@@ -249,12 +255,12 @@ namespace Nagi.Core
 
         public void Restore()
         {
-            foreach (var pair in muted)
+            foreach (var volume in muted)
             {
                 try
                 {
                     var context = Guid.Empty;
-                    if (!pair.Value) pair.Key.SetMute(false, ref context);
+                    volume.SetMute(false, ref context);
                 }
                 catch (Exception e) when (e is COMException || e is InvalidComObjectException)
                 {

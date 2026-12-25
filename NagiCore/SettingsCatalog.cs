@@ -513,7 +513,7 @@ namespace Nagi.Core
 
         public static List<SettingsGroup> Build(IEnumerable<Palette> palettes, string version = "", Func<NagiSettings, KeySource> keys = null,
             Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null,
-            Func<string> updateStatus = null, Func<string> companionStatus = null)
+            Func<string> updateStatus = null, Func<string> companionStatus = null, bool guideSupported = false)
         {
             var behindLogo = SettingRow.Switch("NagiCoreTextWallpaperBehindTheLogo", "NagiCoreTextWallpaperBehindTheLogoDescription",
                 s => s.WallpaperBehindLogo, (s, v) => s.WallpaperBehindLogo = v, enabledWhen: s => s.StartupLogo).AsChild();
@@ -657,7 +657,8 @@ namespace Nagi.Core
                     SettingRow.Entry("NagiCoreTextIsThereAnyDealKey", "NagiCoreTextIsThereAnyDealKeyDescription",
                         s => StoreKeyStatus(s.IsThereAnyDealKey, SecretPurpose.IsThereAnyDeal, "IsThereAnyDeal", keyRefused), s => s.IsThereAnyDealKey.Length > 0,
                         s => s.IsThereAnyDealKey = "")),
-                new SettingsGroup("NagiCoreTextControls",
+                new SettingsGroup("NagiCoreTextControls", new[]
+                {
                     SettingRow.Switch("NagiCoreTextShowButtonHint", "NagiCoreTextShowButtonHintDescription",
                         s => s.ShowButtonHints, (s, v) => s.ShowButtonHints = v),
                     SettingRow.Choice("NagiCoreTextButtonStyle", "NagiCoreTextButtonStyleDescription", s => s.ButtonStyle, (s, v) => s.ButtonStyle = v,
@@ -666,7 +667,11 @@ namespace Nagi.Core
                         new SettingOption(ButtonStyle.PlayStation, "NagiCoreTextPlayStation"),
                         new SettingOption(ButtonStyle.Nintendo, "NagiCoreTextNintendo")),
                     SettingRow.Switch("NagiCoreTextPauseGamesOnGuide", "NagiCoreTextPauseGamesOnGuideDescription",
-                        s => s.PauseOnGuide, (s, v) => s.PauseOnGuide = v)),
+                        s => s.PauseOnGuide, (s, v) => s.PauseOnGuide = v),
+                    SettingRow.Command("NagiCoreTextGuideCustomize", "NagiCoreTextGuideDescription", () => ""),
+                    guideSupported ? SettingRow.Switch("NagiCoreTextInGameGuide", "NagiCoreTextInGameGuideDescription",
+                        s => s.InGameGuide, (s, v) => s.InGameGuide = v) : null
+                }.Where(row => row != null).ToArray()),
                 new SettingsGroup("NagiCoreTextSound",
                     new SettingsSection("NagiCoreTextInterface",
                         SettingRow.Switch("NagiCoreTextStartUpSound", "NagiCoreTextStartUpSoundDescription", s => s.StartupSound, (s, v) => s.StartupSound = v),

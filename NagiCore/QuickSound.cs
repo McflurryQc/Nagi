@@ -95,6 +95,18 @@ namespace Nagi.Core
     {
         public const int StepSize = 2;
 
+        internal static bool Adjust(QuickSound sound, int direction, Func<int, bool> volume, Func<bool, bool> mute)
+        {
+            if (!sound.Available) return false;
+            int next = Step(sound.Volume, direction);
+            if (next == sound.Volume && !sound.Muted) return false;
+            if (volume(next) && sound.Muted) mute(false);
+            return true;
+        }
+
+        internal static string Output(QuickSound sound, int direction) => !sound.Available ? null :
+            Neighbour(sound.Outputs.Select(o => o.Id).ToList(), sound.CurrentId, direction);
+
         public static int Step(int volume, int direction) => Math.Max(0, Math.Min(100, volume + direction * StepSize));
 
         // The output next to the current one in Windows' list, or null at either end.

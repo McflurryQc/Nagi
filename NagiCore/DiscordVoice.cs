@@ -193,9 +193,16 @@ namespace Nagi.Core
 
         private bool voicePending, retryMuted, retryDeafened;
         private string retryVoiceRoom;
+        internal string GuideRoom => LocalVoice ? session + "|" + VoiceRoom : null;
         private string VoiceRoom => Text(Read(bridge.Root, "Voice"), "ChannelPath") + "|" + VoiceName;
 
-        internal async void VoiceAction(string command, string incoming = null)
+        internal void LeaveGuideRoom(string confirmedRoom)
+        {
+            if (confirmedRoom != null && confirmedRoom == GuideRoom)
+                VoiceAction("voice.leave", confirmedRoom: confirmedRoom);
+        }
+
+        internal async void VoiceAction(string command, string incoming = null, string confirmedRoom = null)
         {
             if (voicePending || !Enabled || session == "" || session != bridge.Session || command == null) return;
             var id = profile;
@@ -218,7 +225,11 @@ namespace Nagi.Core
             }
             if (command == "voice.leave")
             {
-                if (!confirm("NagiCoreTextDiscordLeavePrompt", "NagiCoreTextDiscordLeave")) return;
+                if (confirmedRoom == null)
+                {
+                    if (!confirm("NagiCoreTextDiscordLeavePrompt", "NagiCoreTextDiscordLeave")) return;
+                }
+                else if (confirmedRoom != GuideRoom) return;
             }
             else if (!local && command != "voice.dismiss" && !AllowJoin(active)) return;
             if (!Enabled || profile != id || account != bridge.Session || active != LocalVoice ||

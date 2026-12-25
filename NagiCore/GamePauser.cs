@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -26,7 +27,7 @@ namespace Nagi.Core
         private readonly RunningGames running;
         private readonly LaunchWatch launch;
         private readonly Func<bool> enabled;
-        private readonly AppMute mute = new AppMute();
+        private readonly AppMute mute;
         private IntPtr playniteWindow;
         private DispatcherTimer settle;
         private DispatcherTimer parking;
@@ -34,9 +35,49 @@ namespace Nagi.Core
         private IntPtr parkedWindow;
         private Guid pausedGame;
         private int frozen;
+        private IDisposable guidePause;
+
+        internal bool GuideOwnsPause => guidePause != null;
+
+        // A visible window must keep pumping messages. Only a verified cooperative pause can
+        // replace the normal minimize-then-freeze path while the Guide is above a game.
+        internal bool TryEnterGuide(GuideTarget target, ICollection<int> family, bool online, bool protectedGame,
+            Func<IDisposable> acquire)
+        {
+            if (GuideOwnsPause || State != PauseState.None || !enabled() || online || protectedGame ||
+                target.Route(true, true, true, target.Window) != GuideRoute.Overlay) return false;
+            var lease = acquire();
+            if (lease == null) return false;
+            settle?.Stop();
+            guidePause = lease;
+            pausedGame = target.Game;
+            State = PauseState.Paused;
+            try
+            {
+                mute.Mute(family);
+                Changed?.Invoke();
+                return GuideOwnsPause;
+            }
+            catch
+            {
+                Resume("Guide interrupted");
+                throw;
+            }
+        }
+
+        internal void LeaveGuide(bool homeActive)
+        {
+            if (!GuideOwnsPause) return;
+            Resume("Guide closed");
+            if (homeActive) settle?.Start();
+        }
 
         public GamePauser(RunningGames running, LaunchWatch launch, Func<bool> enabled)
+            : this(running, launch, enabled, new AppMute()) { }
+
+        internal GamePauser(RunningGames running, LaunchWatch launch, Func<bool> enabled, AppMute mute)
         {
+            this.mute = mute;
             this.running = running;
             this.launch = launch;
             this.enabled = enabled;
@@ -62,10 +103,11 @@ namespace Nagi.Core
                 parking.Stop();
                 Freeze();
             };
-            window.Activated += (s, e) => settle.Start();
+            window.Activated += (s, e) => { if (!GuideOwnsPause) settle.Start(); };
             window.Deactivated += (s, e) =>
             {
                 settle.Stop();
+                if (GuideOwnsPause) return;
                 if (State != PauseState.None) NagiLog.Info("Pause: front taken by " + Describe(GetForegroundWindow()));
                 Resume("Playnite left the front");
             };
@@ -148,6 +190,13 @@ namespace Nagi.Core
             if (State == PauseState.None) return;
             if (frozen != 0 && !GamePause.Resume(frozen)) NagiLog.Info("Pause: could not unfreeze process " + frozen);
             frozen = 0;
+            var lease = guidePause;
+            guidePause = null;
+            if (lease != null)
+            {
+                try { lease.Dispose(); }
+                catch (Exception error) { NagiLog.Error("Guide: cooperative release failed", error); }
+            }
             mute.Restore();
             pausedGame = Guid.Empty;
             State = PauseState.None;

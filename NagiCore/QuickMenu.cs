@@ -525,20 +525,15 @@ namespace Nagi.Core
             }
             if (model.VolumeItem.IsFocused)
             {
-                var volume = QuickVolume.Step(model.Sound.Volume, direction);
-                if (volume != model.Sound.Volume || model.Sound.Muted)
-                {
-                    WindowsAudio.SetVolume(volume);
-                    if (model.Sound.Muted) WindowsAudio.SetMuted(false);
+                if (QuickVolume.Adjust(model.Sound, direction, WindowsAudio.SetVolume, WindowsAudio.SetMuted))
                     ReadSound(false);
-                }
 
                 return true;
             }
 
             if (!model.OutputItem.IsFocused) return false;
             if (!press) return true;
-            var next = QuickVolume.Neighbour(model.Sound.Outputs.Select(o => o.Id).ToList(), model.Sound.CurrentId, direction);
+            var next = QuickVolume.Output(model.Sound, direction);
             if (next == null) return true;
             var name = model.Sound.Outputs.First(o => o.Id == next).Name;
             NagiLog.Info("Sound: output " + (WindowsAudio.SetDefault(next) ? "set to " : "could not be set to ") + name);

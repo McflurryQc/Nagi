@@ -62,6 +62,8 @@ namespace Nagi.Core
         private MetadataProgress metadataProgress;
         private readonly RunningGames running = new RunningGames();
         private GamePauser pauser;
+        private GuideOverlay guide;
+        internal Func<GuideTarget> VerifiedGame { get; set; }
         private readonly HashSet<Guid> playing = new HashSet<Guid>();
 
         private readonly string themeFolder;
@@ -182,6 +184,8 @@ namespace Nagi.Core
                     purpose => purpose == SecretPurpose.GgDeals ? prices.KeyRefused : purpose == SecretPurpose.IsThereAnyDeal && shops.KeyRefused,
                     streams, glass.Follow, () => updater.Status, () => CompanionAddons.Summary(companionChecks));
                 UseUpdates(settingsScreen);
+                settingsScreen.Row("NagiCoreTextInGameGuide").Explain = _ =>
+                    VerifiedGame == null ? "NagiCoreTextGuideUnavailable" : null;
                 settingsScreen.FollowAddons(companionChecks);
                 var bridge = DiscordAccess.Find(api.Addons);
                 bridge.Configure(settingsScreen.Row("NagiCoreTextDiscordSetting"));
@@ -209,6 +213,11 @@ namespace Nagi.Core
                 wizardPreferences.BackRequested += ReturnToAppearanceSetup;
                 wizardPreferences.Finished += FinishProfileWizard;
                 settingsScreen.ThemesRequested += themesScreen.OpenFromSettings;
+                settingsScreen.Row("NagiCoreTextGuideCustomize").Open = () =>
+                {
+                    var host = VisualTree.Named<System.Windows.Controls.ContentControl>(app.MainWindow, "NagiGuideEditorHost");
+                    new GuideEditor(Settings, profiles.DisplayName, hints.Style).Open(host, Input, settingsScreen, motion);
+                };
                 themesScreen.LeftSettings += settingsScreen.Close;
                 var keyEntry = new SquareKeyEntry(api, Settings, steamGridDb, settingsScreen);
                 var keyRow = settingsScreen.Row("NagiCoreTextSteamGridDBKey");
@@ -380,7 +389,13 @@ namespace Nagi.Core
                 steam.Connection.LoggedOn += () => app.Dispatcher.BeginInvoke(refreshDlcOwnership);
                 shell.UseActivity(new ActivityScreen(api, live, motion, trophies, glass.Follow));
                 shell.Running = running;
-                Input.Listen(shell.HandleGuide, shell.OwnsGuide);
+                Input.Listen(value =>
+                {
+                    if (value.Kind == InputKind.Press && value.Button == PadButton.Guide && guide != null &&
+                        CurrentGuideGame() is GuideTarget target && guide.TryOpen(true,
+                            api.Database.Games.Get(target.Game)?.Name ?? "", target.Pause)) return true;
+                    return shell.HandleGuide(value);
+                }, shell.OwnsGuide);
                 var callClock = System.Diagnostics.Stopwatch.StartNew();
                 var incomingCall = new IncomingCallDialog(live, motion, discord,
                     () => Settings.Current.DiscordMessagePopUps,
@@ -691,6 +706,18 @@ namespace Nagi.Core
             }), DispatcherPriority.Loaded);
         }
 
+        private GuideTarget CurrentGuideGame()
+        {
+            if (!active || VerifiedGame == null || !Settings.Current.InGameGuide || shell.IsCallOpen ||
+                profiles.SignedIn == null || playing.Count != 1 || !running.Current.HasValue) return null;
+            var game = VerifiedGame()?.Snapshot();
+            if (game == null || game.Pause == null || game.Game != running.Current.Value || !playing.Contains(game.Game) ||
+                game.Profile != Settings.FilePath || running.WindowOf(game.Game) != game.Window) return null;
+            game.Elapsed = running.Elapsed(game.Game);
+            game.Launching = launch.Waiting(game.Game);
+            return game;
+        }
+
         private void StartFullscreen(Application app)
         {
             metadataProgress = new MetadataProgress();
@@ -713,6 +740,9 @@ namespace Nagi.Core
             sounds.Apply(Settings.Current);
             var addons = AddonData.Find(PlayniteApi, trophies);
             shell.Start(Application.Current.MainWindow, addons);
+            guide = new GuideOverlay(app.MainWindow, Input, pauser, CurrentGuideGame, motion,
+                () => profiles.DisplayName, () => hints.Style, PlayniteApi, trophies, discord, steam);
+            guide.Avatar = () => profiles.SignedIn == null ? null : profiles.ViewOf(profiles.SignedIn)?.Picture;
             sessionSummary?.Attach(addons);
             hoverMusic?.Apply(Settings.Current);
             hoverMusic?.Attach(app.MainWindow, Input, shell.MusicTargetAt);
@@ -927,6 +957,7 @@ namespace Nagi.Core
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
                 hoverMusic?.GameStopped(args.Game.Id);
+                if (guide?.IsOpen == true && CurrentGuideGame() == null) guide.Dispose();
                 pauser?.Stopped(args.Game.Id);
                 page?.RefreshAction();
                 sessionSummary?.Stopped(args.Game.Id, args.ElapsedSeconds, cancelled);
@@ -945,6 +976,7 @@ namespace Nagi.Core
                 home?.ReleaseTrailerPreview();
                 page?.ReleaseTrailerPreview();
                 idle?.Dispose();
+                guide?.Dispose();
                 pauser?.Stop();
                 sounds?.Dispose();
             }));

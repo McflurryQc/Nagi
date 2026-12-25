@@ -81,6 +81,9 @@ namespace Nagi.Core
         public TrophyListOrder AchievementsOrder { get; set; } = TrophyListOrder.Default;
         public bool SessionSummary { get; set; } = true;
         public bool PauseOnGuide { get; set; } = true;
+        public bool InGameGuide { get; set; }
+        public GuidePreset GuidePreset { get; set; }
+        public string CustomGuide { get; set; } = "";
         public bool UseSteamProfile { get; set; }
         public bool ShowSteamStatusRing { get; set; }
         public bool FriendOnlinePopUps { get; set; }

@@ -58,6 +58,7 @@ namespace Nagi.Core
 
     public sealed class Trophy
     {
+        internal string ProviderId { get; set; }
         public string Name { get; set; } = "";
         public string Description { get; set; } = "";
         public string Icon { get; set; }
@@ -302,6 +303,7 @@ namespace Nagi.Core
                 var unlocked = Equals(Get(item, "Unlocked"), true);
                 var trophy = new Trophy
                 {
+                    ProviderId = Get(item, "Name") as string,
                     Name = Get(item, "DisplayName") as string ?? Get(item, "Name") as string ?? "",
                     Description = Get(item, "Description") as string ?? "",
                     Unlocked = unlocked,

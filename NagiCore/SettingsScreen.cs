@@ -112,7 +112,8 @@ namespace Nagi.Core
             this.motion = motion;
             this.follow = follow;
             source = store;
-            var groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused, updateStatus, companionStatus);
+            var groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused, updateStatus, companionStatus,
+                guideSupported: true);
             if (streams != null)
             {
                 streaming = new StreamingSettings(streams, OpenDevice);
