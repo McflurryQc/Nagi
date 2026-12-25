@@ -346,6 +346,20 @@ namespace Nagi.Core
             };
         }
 
+        private Guid? beforeStorageDetails;
+        internal bool CanShowStorageDetails => playnite?.CanOpenDetails == true;
+
+        internal bool StorageDetails(Guid id)
+        {
+            if (!CanShowStorageDetails) return false;
+            beforeStorageDetails = playnite.SelectedGameId;
+            page.OpenNextOn(GamePageTab.Overview, null);
+            if (playnite.OpenDetails(id) && playnite.DetailsOpen) return true;
+            playnite.RestoreSelection(beforeStorageDetails);
+            beforeStorageDetails = null;
+            return false;
+        }
+
         public void ShowHintsNow() => ShowHints();
 
         // Playnite's details view opened, from any screen or from Playnite's own list.
@@ -448,6 +462,13 @@ namespace Nagi.Core
                 playnite.DetailsClosed += () =>
                 {
                     restoreOnActivate = false;
+                    if (settings.Storage?.InDetails == true)
+                    {
+                        playnite.RestoreSelection(beforeStorageDetails);
+                        beforeStorageDetails = null;
+                        settings.Storage.ReturnFromDetails();
+                        return;
+                    }
                     if (profiles.IsSignInOpen) profiles.Focus();
                     else if (topBar.IsVisible(Current) || HasSectionDetail)
                         FocusScreen();
@@ -678,6 +699,7 @@ namespace Nagi.Core
             else if (signIn != null && signIn.IsOpen) hints.Show(signIn.HintPlace);
             else if (profiles.IsOpen) hints.Show(profiles.HintPlace);
             else if (themes.IsOpen) hints.ShowThemes(themes.HintPlace, themes.HintAction);
+            else if (settings.IsOpen && settings.Storage?.IsOpen == true) hints.Show(settings.Storage.Hints);
             else if (settings.IsOpen) hints.ShowSettings(settings.HintPlace, settings.CanReset, settings.HintAction);
             else if (quickMenu.IsOpen) hints.ShowQuickMenu(quickMenu.HintPlace, quickMenu.HintAction);
             else if (chat != null && chat.IsOpen) hints.Show(chat.HintPlace);

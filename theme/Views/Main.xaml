@@ -2312,6 +2312,27 @@
         </Style.Triggers>
     </Style>
 
+    <Geometry x:Key="NagiStorageDrive">M2,14 L6,5 H18 L22,14 V19 H2 Z M2,14 H22 M15,16.5 H16 M18,16.5 H19</Geometry>
+    <Geometry x:Key="NagiStorageFolder">M2,20 V4 H9 L12,7 H22 V20 Z M2,10 H22</Geometry>
+    <Geometry x:Key="NagiStoragePlug">M8,2 V8 M16,2 V8 M5,8 H19 V12 C19,21 5,21 5,12 Z M12,19 V23</Geometry>
+
+    <Style x:Key="NagiStorageRowStyle" TargetType="Button" BasedOn="{StaticResource NagiQuickItemStyle}">
+        <!-- Storage uses keyboard focus directly instead of a Quick menu item model. -->
+        <Setter Property="DataContext" Value="{Binding RelativeSource={RelativeSource Self}}" />
+        <Setter Property="Command" Value="{x:Null}" />
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Style.Triggers>
+            <Trigger Property="Tag" Value="Current">
+                <Setter Property="Background" Value="{DynamicResource NagiQuickEdgeBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource NagiFocusBrush}" />
+            </Trigger>
+            <Trigger Property="Tag" Value="SelectedGame">
+                <Setter Property="BorderBrush" Value="{DynamicResource NagiFocusBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="NagiQuickRoundButtonStyle" TargetType="Button" BasedOn="{StaticResource NagiQuickItemStyle}">
         <Setter Property="Tag" Value="Circle" />
         <Setter Property="Width" Value="40" />
@@ -6878,6 +6899,18 @@
                                         ContentTemplate="{DynamicResource NagiTrailerTemplate}" />
 
                         <Grid x:Name="NagiGameImagePickerHost" FocusManager.IsFocusScope="True" Panel.ZIndex="70" Background="Transparent" Visibility="Collapsed" />
+                        <Grid x:Name="NagiStorageHost" Panel.ZIndex="69" Visibility="Collapsed" Focusable="True"
+                              FocusVisualStyle="{x:Null}" Background="{DynamicResource NagiBackgroundBrush}"
+                              TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
+                            <Grid x:Name="NagiCardBackdrop" IsHitTestVisible="False">
+                                <Control Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" />
+                            </Grid>
+                            <Grid x:Name="NagiStorageCanvas" />
+                            <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" IsHitTestVisible="False"
+                                          Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom"
+                                          HorizontalAlignment="Right" Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{DynamicResource NagiHintsPanel}"
+                                          ItemTemplate="{DynamicResource NagiHintTemplate}" />
+                        </Grid>
                         <ContentControl x:Name="NagiSoundPackBrowserHost" Panel.ZIndex="70" Focusable="False"
                                         Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                         ContentTemplate="{StaticResource NagiSoundPackBrowserTemplate}" />
