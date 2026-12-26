@@ -258,7 +258,8 @@ namespace Nagi.Core
                 panelIndex = model.Oldest ? 1 : 0;
                 panelAction = i => { if (i == 2) Refresh(); else Apply(model.Type, model.Game, i == 1); };
             }
-            panel = new Grid { Background = new SolidColorBrush(Color.FromArgb(138, 0, 0, 0)) };
+            panel = new Grid();
+            panel.SetResourceReference(Panel.BackgroundProperty, "NagiScrimSoftBrush");
             var list = new StackPanel { Margin = new Thickness(16) };
             for (int i = 0; i < labels.Count; i++)
             {

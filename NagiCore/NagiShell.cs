@@ -557,7 +557,7 @@ namespace Nagi.Core
             captures.TopBar = FocusTopBar;
             captures.Changed = ShowHints;
             captures.RestoreGames = () => { FocusLibrary(); ShowHints(); };
-            quickMenu.CanBrowseCaptures = () => !captures.Active && ScreenInFront()
+            quickMenu.CanBrowseCaptures = () => !captures.Active && topBar.IsVisible(NagiScreen.Library) && ScreenInFront()
                 && !HasSectionDetail && !library.FiltersOpen && !library.InSortOrRail && !GameMenuPending
                 && Trailer?.IsOpen != true && !InTopBar() && chat?.IsOpen != true;
             quickMenu.BrowseCaptures = () =>
