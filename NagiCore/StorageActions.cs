@@ -77,6 +77,7 @@ namespace Nagi.Core
             var token = lifetime.Token;
             var item = Game;
             var drive = Disk.Id;
+            var openFolder = !confirming && option == 1;
             checking = true;
             bool refresh = false;
             try
@@ -96,7 +97,7 @@ namespace Nagi.Core
                     else notice = Words.Say("NagiCoreTextStorageRequested");
                     refresh = true;
                 }
-                else if (option == 1)
+                else if (openFolder)
                 {
                     returning = StorageRequest.OpenFolder(item, current, folder, path =>
                         Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, Verb = "open" }));

@@ -385,7 +385,12 @@ namespace Nagi.Core
         private Button Choice(string title, string icon = null, bool warning = false)
         {
             int at = choices.Count;
-            var button = ActionButton(title, () => { option = at; Accept(); }, icon, warning, dialog: true);
+            var button = ActionButton(title, () =>
+            {
+                if (checking || loading) return;
+                option = at;
+                Accept();
+            }, icon, warning, dialog: true);
             button.Margin = new Thickness(0, 8, 0, 8);
             choices.Add(button);
             return button;
