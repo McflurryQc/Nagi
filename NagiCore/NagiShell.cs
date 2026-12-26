@@ -48,6 +48,19 @@ namespace Nagi.Core
         private FrameworkElement homeArt;
         private FrameworkElement libraryArt;
         private FrameworkElement mainBackdrop;
+        private FrameworkElement artGround;
+
+        internal bool WallpaperVisible
+        {
+            get
+            {
+                if (window?.IsVisible != true || window.WindowState == WindowState.Minimized || RunningViewOpen ||
+                    home.TrailerPreviewActive || page.TrailerPreviewActive || profiles.IsOpen && !themes.IsOpen) return false;
+                if (themes.IsOpen || settings.IsOpen) return true;
+                if (page.IsOpen) return page.ShowsWallpaper;
+                return artGround?.Opacity < 1;
+            }
+        }
         private FrameworkElement[] coveredSection = Array.Empty<FrameworkElement>();
         private FrameworkElement topBarElement;
         private FrameworkElement gameImagePicker;
@@ -375,6 +388,7 @@ namespace Nagi.Core
             homeArt = VisualTree.Named<FrameworkElement>(window, HomeScreen.ArtHostName);
             libraryArt = VisualTree.Named<FrameworkElement>(window, "NagiLibraryArt");
             mainBackdrop = VisualTree.Named<FrameworkElement>(window, "NagiBackdrop");
+            artGround = VisualTree.Named<FrameworkElement>(window, "NagiArtGround");
             backToGame = new DispatcherTimer(DispatcherPriority.Normal, window.Dispatcher) { Interval = GuideHandedOver };
             backToGame.Tick += (s, e) => BackToGame();
             topBarElement = VisualTree.Named<FrameworkElement>(window, TopBar.ElementName);

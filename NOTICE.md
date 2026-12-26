@@ -2,6 +2,22 @@
 
 Nagi is MIT-licensed. See [LICENSE](LICENSE).
 
+## Optional live wallpaper samples
+
+The following locally installed review clips are separate from the theme and plugin packages. Each adaptation retains the indicated license.
+
+### Northern Lights
+
+[Aurora borealis timelapse](https://commons.wikimedia.org/wiki/File:Aurora_borealis_timelapse.webm) by Harriniva Hotels&Safaris, from the silent Wikimedia Commons edit. [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). A Lapland lake excerpt slowed to 24 fps and crossfaded into a 12-second loop.
+
+### Mountain Mist
+
+[Fog covering mountain time lapse](https://commons.wikimedia.org/wiki/File:Fog_covering_mountain_time_lapse.webm) by Athulvis. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Cropped, resized, color graded, slowed to 24 fps and crossfaded into a 17-second loop.
+
+### Amber Ridge
+
+[Sunset at Naked Creek Overlook, Shenandoah National Park](https://commons.wikimedia.org/wiki/File:Sunset_at_Naked_Creek_Overlook_Shenandoah_National_Park_VA_2024-10-11.60fps.uhd4k.webm) by G. Edward Johnson. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Cropped in time, scaled from UHD, color graded, slowed and played forward and backward over 28 seconds.
+
 ## Playnite
 
 Nagi uses Playnite's default fullscreen theme template and its assets in

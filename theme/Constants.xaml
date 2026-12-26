@@ -93,11 +93,13 @@
         <Grid ClipToBounds="True">
             <Rectangle x:Name="LayerA" Fill="{DynamicResource NagiWallpaperLayerA}" />
             <Rectangle x:Name="LayerB" Fill="{DynamicResource NagiWallpaperLayerB}" />
+            <Rectangle x:Name="Video" Fill="{DynamicResource NagiWallpaperVideo}" Effect="{DynamicResource NagiVideoBlur}" />
             <Border Background="{DynamicResource NagiBackgroundBrush}" Opacity="{DynamicResource NagiWallpaperVeil}" />
             <Border Background="{DynamicResource NagiWallpaperVeilFade}" Opacity="{DynamicResource NagiWallpaperVeil}" />
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="Tag" Value="Frost">
+                <Setter TargetName="Video" Property="Visibility" Value="Collapsed" />
                 <Setter TargetName="LayerA" Property="Fill" Value="{DynamicResource NagiWallpaperFrostA}" />
                 <Setter TargetName="LayerB" Property="Fill" Value="{DynamicResource NagiWallpaperFrostB}" />
             </Trigger>

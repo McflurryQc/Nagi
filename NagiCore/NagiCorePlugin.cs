@@ -144,14 +144,23 @@ namespace Nagi.Core
                 var streams = new StreamDevices(new StreamDeviceStore(DataDir), app.Dispatcher);
                 motion = new MotionPublisher(app.Resources);
                 performanceEffects = new PerformanceEffects(app.Resources);
+                var wallpaper = wallpaperSources.Playback = new LiveWallpaper(app.Resources, () =>
+                    launch?.IsStarting != true && (idle?.WallpaperVisible ?? shell?.WallpaperVisible == true));
+                wallpaperSources.Clips.CanDecode = () => wallpaper.CanDecode;
+                wallpaper.Suspended += wallpaperSources.Clips.Suspend;
                 Func<string, Task<string>> resolveWallpaper = async key =>
                 {
+                    if (key.StartsWith("live:", StringComparison.Ordinal))
+                    {
+                        var poster = await wallpaperSources.Clips.Read(key, wallpaperSources.Resolve(key), false, System.Threading.CancellationToken.None);
+                        return poster?.Poster;
+                    }
                     var parts = key.Split(':');
                     if (parts.Length != 3 || parts[0] != "online") return await wallpaperSources.LocalPath(wallpaperSources.Resolve(key)?.Path);
                     var saved = wallhaven.Saved(parts[1], parts[2], palettes.FirstOrDefault(p => p.Id == parts[1]));
                     return saved == null ? null : await wallhaven.FileFor(parts[1], saved, true);
                 };
-                appearance.Wallpaper = new WallpaperBackdrop(app.Resources, wallpaperSources.Pictures, motion, resolveWallpaper);
+                appearance.Wallpaper = new WallpaperBackdrop(app.Resources, wallpaperSources.Pictures, motion, resolveWallpaper, wallpaperSources);
                 wallpaperWatcher = wallpaperSources.WatchOwn(key =>
                     app.Dispatcher.BeginInvoke(new Action(() => appearance.Wallpaper.FileChanged(Settings.Current, key))));
                 intro = new StartupIntro(live, motion, Settings.Current.StartupLogo &&
@@ -319,6 +328,8 @@ namespace Nagi.Core
                 trailer = new TrailerPlayer(live, () => hoverMusic?.Silence(), () => hints.Style, trailerBrowserFolder);
                 hints.StyleChanged += trailer.RefreshHints;
                 shell.Trailer = trailer;
+                trailer.Opened += () => { wallpaper.Trailer = true; wallpaper.Refresh(); };
+                trailer.Closed += () => { wallpaper.Trailer = false; wallpaper.Refresh(); };
                 running.InstallFolder = id => api.Database.Games.Get(id)?.InstallDirectory;
                 pauser = new GamePauser(running, launch, () => Settings.Current.PauseOnGuide);
                 shell.Pauser = pauser;
@@ -348,6 +359,7 @@ namespace Nagi.Core
                 Input.PadBackPressed += runningView.PadBack;
                 Input.Listen(quickMenu.Handle, quickMenu.Owns);
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
+                Input.SuppressNavigationCopies = () => themesScreen.WallpaperOpen;
                 Input.Listen(themesScreen.Handle, themesScreen.Owns);
                 Input.Listen(profilesScreen.Handle, profilesScreen.Owns);
                 Input.Listen(wizardPreferences.Handle, wizardPreferences.Owns);
@@ -891,6 +903,7 @@ namespace Nagi.Core
                 home?.InterruptTrailerPreview();
                 page?.InterruptTrailerPreview();
                 trailer?.Close("a game is starting");
+                wallpaperSources?.Playback?.Refresh();
                 if (shell != null) sessionSummary?.Starting(game.Id, game.Name);
             }));
         }
@@ -903,6 +916,11 @@ namespace Nagi.Core
             launch?.Started(args.Game.Id, args.StartedProcessId);
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (wallpaperSources?.Playback != null)
+                {
+                    wallpaperSources.Playback.Game = true;
+                    wallpaperSources.Playback.Refresh();
+                }
                 hoverMusic?.GameStarted(args.Game.Id);
                 idle?.Reset();
                 home?.InterruptTrailerPreview();
@@ -926,6 +944,11 @@ namespace Nagi.Core
             shell?.AfterGame();
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (wallpaperSources?.Playback != null)
+                {
+                    wallpaperSources.Playback.Game = playing.Count != 0;
+                    wallpaperSources.Playback.Refresh();
+                }
                 hoverMusic?.GameStopped(args.Game.Id);
                 pauser?.Stopped(args.Game.Id);
                 page?.RefreshAction();
@@ -940,6 +963,7 @@ namespace Nagi.Core
             Application.Current?.Dispatcher.Invoke(new Action(() =>
             {
                 discord?.Configure(null, false);
+                wallpaperSources?.Playback?.Dispose();
                 launch?.Shutdown();
                 hoverMusic?.Dispose();
                 home?.ReleaseTrailerPreview();

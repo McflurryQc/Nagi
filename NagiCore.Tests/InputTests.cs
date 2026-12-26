@@ -341,6 +341,26 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void HandledPickerBackSuppressesLateNavigationCopiesButNotTheNextPress()
+        {
+            var copies = new InputRouter.NavigationCopies();
+            var key = InputPrompts.PlayniteKeyCopy(PadButton.B);
+            copies.Record(key, 0);
+            copies.Consumed(PadButton.B);
+            foreach (var posted in new[] { Key.Enter, Key.Escape, Key.Back })
+            {
+                Assert.True(copies.IsRecent(posted, 90, out var consumed));
+                Assert.True(consumed);
+                Assert.False(copies.IsRecent(posted, 301, out _));
+            }
+            copies.Record(Key.Enter, 100);
+            Assert.True(copies.IsRecent(Key.Enter, 110, out var handled));
+            Assert.False(handled);
+            copies.Clear();
+            Assert.False(copies.IsRecent(Key.Escape, 120, out _));
+        }
+
+        [Fact]
         public void ForgettingDropsHeldButtonsWithoutActing()
         {
             var screen = new Screen();

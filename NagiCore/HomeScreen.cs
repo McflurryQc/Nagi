@@ -138,6 +138,7 @@ namespace Nagi.Core
         public TrailerPlayer Trailer { get; set; }
         internal Action SilenceGameMusic { get; set; }
         internal string TrailerBrowserFolder { get; set; }
+        internal bool TrailerPreviewActive => trailerPreview?.HasPlayer == true;
         internal bool TrailerPreviewAudible => trailerPreview?.IsAudible == true;
         internal string TrailerAudioHint => trailerPreview?.AudioHint;
 
