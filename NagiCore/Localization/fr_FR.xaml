@@ -1151,6 +1151,8 @@
     <sys:String x:Key="NagiCoreTextDiscordConnecting">Connexion à l’appel…</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordLeaving">Déconnexion de l’appel…</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordAudio">Mise à jour du son de l’appel…</sys:String>
+    <sys:String x:Key="NagiCoreTextSettings">Paramètres</sys:String>
+    <sys:String x:Key="NagiCoreTextAddGamesToCollection">Ajouter des jeux à {0}</sys:String>
     <sys:String x:Key="NagiCoreTextManageCollections">Gérer les collections</sys:String>
     <sys:String x:Key="NagiCoreTextPinGame">Épingler</sys:String>
     <sys:String x:Key="NagiCoreTextUnpinGame">Désépingler</sys:String>

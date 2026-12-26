@@ -36,6 +36,7 @@ namespace Nagi.Core
         private Guid listId;
         private IDisposable listener;
         private Action closed;
+        private string returnLabelKey;
         private bool picking;
         private bool dialog;
         private int panelVersion;
@@ -64,12 +65,13 @@ namespace Nagi.Core
             var canvas = new Grid { Width = 1920, Height = 1080 };
             canvas.SetResourceReference(TextBlock.FontFamilyProperty, "NagiFont");
             canvas.SetResourceReference(TextBlock.ForegroundProperty, "NagiInkBrush");
-            Rows(canvas, 168, 0, 96);
-            header.Margin = new Thickness(96, 36, 96, 16);
+            canvas.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Rows(canvas, 0, 96);
+            header.Margin = new Thickness(96, 28, 96, 0);
             Put(canvas, 0, header);
             var panels = new Grid { Margin = new Thickness(96, 0, 96, 0) };
-            panels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(440) });
-            panels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
+            panels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(424) });
+            panels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
             panels.ColumnDefinitions.Add(new ColumnDefinition());
             panels.Children.Add(GlassPanel(left));
             var content = GlassPanel(right);
@@ -90,28 +92,24 @@ namespace Nagi.Core
             return panel;
         }
 
-        private void PageHeader(string context, string title, Action back)
+        internal void PageHeader(string backKey, string title, Action back)
         {
-            var bar = new DockPanel();
-            var button = ActionButton(Words.Say("NagiCoreTextBack"), back);
-            DockPanel.SetDock(button, Dock.Right);
+            var bar = new StackPanel();
+            var button = new Button { Content = Words.Say(backKey), HorizontalAlignment = HorizontalAlignment.Left };
+            button.SetResourceReference(FrameworkElement.StyleProperty, "NagiSectionBackButtonStyle");
+            button.Click += (s, e) => { e.Handled = true; back(); };
             bar.Children.Add(button);
-            var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            var caption = Label(context, "NagiLabelText");
-            caption.SetResourceReference(TextBlock.ForegroundProperty, "NagiAccentBrush");
-            caption.FontWeight = FontWeights.ExtraBold;
-            titles.Children.Add(caption);
             var heading = Label(title, "NagiTitleText");
-            heading.Margin = new Thickness(0, 8, 0, 0);
-            titles.Children.Add(heading);
-            bar.Children.Add(titles);
+            heading.Margin = new Thickness(0, 12, 0, 24);
+            bar.Children.Add(heading);
             header.Children.Add(bar);
         }
 
-        internal void Open(Guid list, Action closed)
+        internal void Open(Guid list, string returnLabelKey, Action closed)
         {
             if (host == null || IsOpen || profiles.SignedIn == null) return;
             this.closed = closed;
+            this.returnLabelKey = returnLabelKey;
             owner = profiles.SignedIn;
             listId = Data.Members(list) == null ? Guid.Empty : list;
             profiles.SignedInChanged += Close;
@@ -133,8 +131,6 @@ namespace Nagi.Core
             draft = null;
             host.Visibility = Visibility.Collapsed;
             ClearPanels();
-            details = null;
-            tiles = null;
             problem = null;
             artCache.Clear();
             owner = null;
@@ -146,6 +142,8 @@ namespace Nagi.Core
         private void ClearPanels()
         {
             ResetPanels();
+            details = null;
+            tiles = null;
             games.Clear();
             listButtons.Clear();
             gameButtons.Clear();

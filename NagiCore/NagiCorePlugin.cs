@@ -277,7 +277,7 @@ namespace Nagi.Core
                 shell.Collections = new CollectionManager(api, profiles, Input, hints, shell.RefreshCollections);
                 shell.ConnectShelves(profiles);
                 if (profiles.Enabled)
-                    settingsScreen.UseCollections(() => shell.Collections.Open(Guid.Empty, settingsScreen.RestoreFocus));
+                    settingsScreen.UseCollections(() => shell.Collections.Open(Guid.Empty, "NagiCoreTextSettings", settingsScreen.RestoreFocus));
                 shell.Streams = streams;
                 shell.CompanionAddons = companionCard;
                 companionCard.Closed += shell.CompanionAddonsClosed;
@@ -318,7 +318,7 @@ namespace Nagi.Core
                     Glass = glass,
                     MenuHints = open => hints.ShowModal(HintPlace.GameMenu, open),
                     IsPinned = id => profiles.SignedIn?.Personal.Pins.Contains(id),
-                    ManageCollections = closed => shell.Collections.Open(shell.ActiveCollection, closed),
+                    ManageCollections = closed => shell.Collections.Open(shell.ActiveCollection, "NagiCoreTextGameSettings", closed),
                     TogglePin = id =>
                     {
                         if (PersonalGames.Edit(profiles.Store, profiles.SignedIn, data => data.Toggle(id)))

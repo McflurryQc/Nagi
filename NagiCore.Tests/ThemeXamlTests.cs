@@ -51,7 +51,8 @@ namespace Nagi.Core.Tests
                 "NagiHintTemplate", "NagiKeyCapStyle", "NagiGlassStyle", "NagiCardGlassStyle", "NagiPillHeight",
                 "NagiPillRadius", "NagiWallpaperLayersTemplate", "NagiBackdropTemplate", "NagiEmptyCollectionTemplate",
                 "NagiCompactActionHeight", "NagiMainActionStyle", "NagiBodyText", "NagiLabelText", "NagiSectionHeadingText",
-                "NagiTextBody", "NagiTextLabel", "NagiActionBadgeVisibility", "NagiCornerRadius" };
+                "NagiTextBody", "NagiTextLabel", "NagiActionBadgeVisibility", "NagiCornerRadius",
+                "NagiSectionBackButtonStyle", "NagiTitleText", "NagiTextTitle", "NagiHeadingText", "NagiTextHeading" };
             var root = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
                 new XAttribute(XNamespace.Xmlns + "sys", "clr-namespace:System;assembly=mscorlib"),
                 Load("Constants.xaml").Elements().Concat(Load("Media.xaml").Elements()).Concat(main.Elements())
@@ -190,6 +191,70 @@ namespace Nagi.Core.Tests
                 var panels = VisualTree.Descendants(host).OfType<Border>().Where(b => Equals(b.Tag, "NagiCardGlass")).ToList();
                 Assert.Equal(2, panels.Count);
                 Assert.All(panels, panel => Assert.True(panel.ActualHeight > 700));
+                return Task.CompletedTask;
+            });
+        }
+
+        [Theory]
+        [InlineData("NagiCoreTextSettings", 0)]
+        [InlineData("NagiCoreTextHome", 6)]
+        [InlineData("NagiCoreTextLibrary", 0)]
+        [InlineData("NagiCoreTextGameSettings", 6)]
+        [InlineData("NagiCoreTextManageCollections", 0)]
+        public void CollectionHeaderAndDetailsFollowThePageAndGameCount(string backKey, int count)
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var host = new Grid { Resources = CollectionResources() };
+                var manager = new CollectionManager(null, null, null, null, null);
+                manager.Attach(host);
+                var returned = false;
+                manager.PageHeader(backKey, "Page title", () => returned = true);
+                manager.BuildListPanel("Pinned", count);
+                var size = new Size(1920, 1080);
+                void Layout()
+                {
+                    host.Measure(size);
+                    host.Arrange(new Rect(size));
+                    host.UpdateLayout();
+                }
+                Layout();
+                var parts = VisualTree.Descendants(host).ToList();
+                var back = parts.OfType<Button>().Single(b => b.Style == host.Resources["NagiSectionBackButtonStyle"]);
+                Assert.Equal(new Point(96, 28), back.TranslatePoint(new Point(), host));
+                Assert.Equal(60, back.ActualHeight);
+                Assert.False(back.Focusable);
+                Assert.Equal("‹ " + Words.Say(backKey), VisualTree.Descendants(back).OfType<TextBlock>().Single().Text);
+                var title = parts.OfType<TextBlock>().Single(t => t.Text == "Page title");
+                Assert.Equal(64, title.FontSize);
+                Assert.Equal(new Point(96, 100), title.TranslatePoint(new Point(), host));
+                back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.True(returned);
+
+                var panels = parts.OfType<Border>().Where(b => Equals(b.Tag, "NagiCardGlass")).ToList();
+                Assert.Equal(424, panels[0].ActualWidth);
+                Assert.Equal(600, panels[1].TranslatePoint(new Point(), host).X);
+                Assert.Equal(100 + title.ActualHeight + 24, panels[1].TranslatePoint(new Point(), host).Y, 2);
+                var panel = (Grid)panels[1].Child;
+                Assert.Equal(count == 0 ? 3 : 4, panel.RowDefinitions.Count);
+                Assert.Single(parts.OfType<Button>(), b => (b.Content as TextBlock)?.Text == "+  Add games");
+                if (count == 0)
+                {
+                    Assert.Single(parts.OfType<TextBlock>(), t => t.Text == "No games yet");
+                    Assert.DoesNotContain(parts.OfType<TextBlock>(), t => t.Text == "Add games");
+                    Assert.True(panel.RowDefinitions[2].Height.IsStar);
+                }
+                else
+                {
+                    var tiles = parts.OfType<System.Windows.Controls.Primitives.UniformGrid>().Single(g => g.Rows == 2);
+                    for (var i = 0; i < count; i++)
+                        tiles.Children.Add(new Border { Width = 256, Height = 256, Margin = new Thickness(12) });
+                    Layout();
+                    var details = panel.Children.OfType<Border>().Single(b => Grid.GetRow(b) == 3);
+                    Assert.Equal(88, details.ActualHeight);
+                    var last = (Border)tiles.Children[count - 1];
+                    Assert.True(last.TranslatePoint(new Point(0, last.ActualHeight), panel).Y + 10 < details.TranslatePoint(new Point(), panel).Y);
+                }
                 return Task.CompletedTask;
             });
         }

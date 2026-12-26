@@ -78,7 +78,7 @@ namespace Nagi.Core
             ClearPanels();
             games = Data.Resolve(listId, id => api.Database.Games.Get(id));
             order = new CollectionOrder(games.Count, at);
-            PageHeader(owner.Name, Words.Say("NagiCoreTextManageCollections"), Return);
+            PageHeader(returnLabelKey, Words.Say("NagiCoreTextManageCollections"), Close);
             Rows(left, 68, 0, 68);
             var create = ActionButton("+  " + Words.Say("NagiCoreTextCreateCollection"), () => EditCollection(true));
             listButtons.Add(create);
@@ -92,13 +92,26 @@ namespace Nagi.Core
             listButtons.Add(done);
             Put(left, 2, done);
 
-            Rows(right, 52, 68, 0, 88);
+            BuildListPanel(ListName, games.Count);
+            if (games.Count > 0) DrawTiles();
+            row = Data.Lists.Count == 0 && games.Count == 0 ? 0 : Data.Lists.FindIndex(c => c.Id == listId) + 2;
+            if (enter)
+            {
+                var selected = listButtons[row];
+                selected.Loaded += (sender, args) => selected.BringIntoView();
+            }
+            SetPane(enter ? Pane.Games : Pane.Lists);
+        }
+
+        internal void BuildListPanel(string name, int gameCount)
+        {
+            Rows(right, 52, 68, 0);
             var title = new DockPanel { Margin = new Thickness(12, 0, 12, 0) };
-            var count = Caption(CountLabel(games.Count));
+            var count = Caption(CountLabel(gameCount));
             count.Margin = new Thickness(18, 0, 0, 0);
             DockPanel.SetDock(count, Dock.Right);
             title.Children.Add(count);
-            var heading = Label(ListName, "NagiHeadingText");
+            var heading = Label(name, "NagiHeadingText");
             heading.MaxWidth = 1400;
             title.Children.Add(new Viewbox { Child = heading, StretchDirection = StretchDirection.DownOnly,
                 HorizontalAlignment = HorizontalAlignment.Left });
@@ -113,25 +126,19 @@ namespace Nagi.Core
             var actions = new UniformGrid { Rows = 1 };
             foreach (var button in listActions) actions.Children.Add(button);
             Put(right, 1, actions);
-            tiles = new UniformGrid { Columns = 3, Rows = 2, HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 8, 0, 8) };
-            Put(right, 2, tiles);
-            details = new DockPanel { Margin = new Thickness(22, 8, 22, 8) };
-            Put(right, 3, Card(details));
-            if (games.Count == 0)
+            if (gameCount == 0)
             {
                 var message = Caption(Words.Say("NagiCoreTextCollectionNoGames"));
                 message.HorizontalAlignment = HorizontalAlignment.Center;
                 Put(right, 2, message);
+                return;
             }
-            DrawTiles();
-            row = Data.Lists.Count == 0 && games.Count == 0 ? 0 : Data.Lists.FindIndex(c => c.Id == listId) + 2;
-            if (enter)
-            {
-                var selected = listButtons[row];
-                selected.Loaded += (sender, args) => selected.BringIntoView();
-            }
-            SetPane(enter ? Pane.Games : Pane.Lists);
+
+            Rows(right, 88);
+            tiles = new UniformGrid { Columns = 3, Rows = 2 };
+            Put(right, 2, new Viewbox { Child = tiles, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(0, 8, 0, 8) });
+            details = new DockPanel { Margin = new Thickness(22, 8, 22, 8) };
+            Put(right, 3, Card(details));
         }
 
         private void AddList(StackPanel stack, Guid id, string name, int icon)
@@ -207,13 +214,9 @@ namespace Nagi.Core
 
         private void Details()
         {
+            if (games.Count == 0) return;
             details.Children.Clear();
             gameActions.Clear();
-            if (games.Count == 0)
-            {
-                details.Children.Add(Label(Words.Say("NagiCoreTextAddCollectionGames")));
-                return;
-            }
             var game = games[order.Source(order.At)];
             bool pinned = Data.Pins.Contains(game.Id);
             if (!order.Moving)

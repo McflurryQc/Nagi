@@ -20,7 +20,7 @@ namespace Nagi.Core
             draft = create ? new GameCollection { Name = "" } : CurrentList.Copy();
             editIndex = chooseIcon ? draft.Icon + 1 : 0;
             ClearPanels();
-            PageHeader(owner.Name, Words.Say(create ? "NagiCoreTextCreateCollection" : "NagiCoreTextEditCollection"), CancelDraft);
+            PageHeader("NagiCoreTextManageCollections", Words.Say(create ? "NagiCoreTextCreateCollection" : "NagiCoreTextEditCollection"), CancelDraft);
             Rows(left, 44, 68, 54, 246, 0, 68, 68);
             var prompt = Words.Say("NagiCoreTextCollectionTitle");
             Put(left, 0, Label(prompt, "NagiDialogActionText"));

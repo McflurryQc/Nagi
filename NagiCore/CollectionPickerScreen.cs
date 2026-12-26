@@ -73,7 +73,7 @@ namespace Nagi.Core
 
         private void BuildPickerSide()
         {
-            PageHeader(ListName, Words.Say("NagiCoreTextAddCollectionGames"), FinishPicker);
+            PageHeader("NagiCoreTextManageCollections", Words.Say("NagiCoreTextAddGamesToCollection", ListName), FinishPicker);
             for (var i = 0; i <= ConfirmRow; i++)
             {
                 if (i == PendingStart)

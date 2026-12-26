@@ -392,7 +392,7 @@ namespace Nagi.Core
         private void ManageEmptyCollection(NagiScreen screen)
         {
             if (Current != screen || !MenusClosed || GameMenuPending) return;
-            Collections?.Open(ActiveCollection, FocusContent);
+            Collections?.Open(ActiveCollection, screen == NagiScreen.Home ? "NagiCoreTextHome" : "NagiCoreTextLibrary", FocusContent);
         }
 
         private void SwitchShelves(NagiScreen screen)
