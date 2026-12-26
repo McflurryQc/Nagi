@@ -7,7 +7,7 @@ namespace Nagi.Core
 
     public enum NagiAction
     {
-        None, Confirm, Back, GameMenu, Search, PreviousTab, NextTab, PreviousSection, NextSection, SortFilter, SwitchScreen,
+        None, SwitchShelves, Confirm, Back, GameMenu, Search, PreviousTab, NextTab, PreviousSection, NextSection, SortFilter, SwitchScreen,
         QuickMenu, JumpToFirst, LetterJump, MoveUp, MoveDown, MoveLeft, MoveRight, Guide, LibraryFilters, LibraryFilterPresets
     }
 

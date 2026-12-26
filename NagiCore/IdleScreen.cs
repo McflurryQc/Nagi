@@ -36,6 +36,7 @@ namespace Nagi.Core
         private UIElement originalFocus;
         private IdleDelay delay;
         private IdleStyle style;
+        internal bool? WallpaperVisible => host?.IsVisible == true ? style == IdleStyle.ThemeWallpaper : (bool?)null;
         private bool showing;
         private bool animating;
         private bool slideDue;

@@ -8,6 +8,22 @@ namespace Nagi.Core.Tests
 {
     public class HomeTests
     {
+        [Fact]
+        public void PinningAfterPresetSortingLeavesThePresetAndHiddenGamesAlone()
+        {
+            var first = Game("A");
+            var last = Game("Z");
+            var hidden = Game("B", hidden: true);
+            var sorted = HomeShelves.Preset(new[] { last, hidden, first }, false, null, null);
+            var personal = new PersonalGames();
+            personal.Toggle(hidden.Id);
+            personal.Toggle(last.Id);
+            Assert.Equal(new[] { last, first }, personal.Promote(sorted));
+            Assert.Equal(new[] { first, last }, sorted);
+            personal.Toggle(last.Id);
+            Assert.Equal(sorted, personal.Promote(sorted));
+        }
+
         private static Game Game(string name, int? playedDaysAgo = null, int addedDaysAgo = 100, bool hidden = false) => new Game(name)
         {
             LastActivity = playedDaysAgo == null ? (DateTime?)null : DateTime.Now.AddDays(-playedDaysAgo.Value),

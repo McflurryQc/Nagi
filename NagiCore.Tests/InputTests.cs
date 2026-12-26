@@ -64,6 +64,74 @@ namespace Nagi.Core.Tests
             Assert.Equal(button, ButtonGrammar.FromController(input));
         }
 
+        [Theory]
+        [InlineData(InputSource.Controller, false)]
+        [InlineData(InputSource.Controller, true)]
+        [InlineData(InputSource.Keyboard, false)]
+        [InlineData(InputSource.Keyboard, true)]
+        public void GameSettingsTapsAndShelfHoldsStaySeparate(InputSource source, bool onActions)
+        {
+            var button = source == InputSource.Controller
+                ? ButtonGrammar.FromController(ControllerInput.Y)
+                : ButtonGrammar.FromKey(Key.F, ModifierKeys.None);
+            var menus = 0;
+            var switches = 0;
+            var tracker = new ButtonTracker(input =>
+            {
+                if (input.Action == NagiAction.SwitchShelves) switches++;
+                else
+                {
+                    Assert.Equal(HomeAction.GameMenu, HomeActions.ForShelfInput(input, onActions));
+                    menus++;
+                }
+                return true;
+            }) { CanSwitchShelves = () => true };
+
+            tracker.Down(button, source, 0);
+            tracker.Up(button, source, 50);
+            Assert.Equal(1, menus);
+            Assert.Equal(0, switches);
+
+            tracker.Down(button, source, 100);
+            tracker.Tick(699);
+            Assert.Equal(0, switches);
+            tracker.Tick(700);
+            tracker.Tick(900);
+            tracker.Up(button, source, 950);
+            Assert.Equal(1, switches);
+            Assert.Equal(1, menus);
+
+            tracker.Down(button, source, 1000);
+            tracker.Up(button, source, 1090);
+            Assert.Equal(2, menus);
+            Assert.Equal(1, switches);
+            Assert.False(tracker.AnyHeld);
+        }
+
+        [Fact]
+        public void ControllerReleaseCanFinishOnlyItsOwnShelfGesture()
+        {
+            var seen = new List<NagiAction>();
+            var tracker = new ButtonTracker(input => { seen.Add(input.Action); return true; }) { CanSwitchShelves = () => true };
+
+            tracker.Down(PadButton.Y, InputSource.Controller, 0);
+            tracker.ReleaseShelfButton(80);
+            tracker.Tick(650);
+            tracker.Up(PadButton.Y, InputSource.Controller, 680);
+            Assert.Equal(new[] { NagiAction.Search }, seen);
+
+            tracker.Down(PadButton.Y, InputSource.Controller, 700);
+            tracker.ReleaseShelfButton(80);
+            tracker.Tick(1300);
+            tracker.ReleaseShelfButton(1400);
+            Assert.False(tracker.AnyHeld);
+
+            tracker.Down(PadButton.Y, InputSource.Keyboard, 1500);
+            tracker.ReleaseShelfButton(1600);
+            tracker.Up(PadButton.Y, InputSource.Keyboard, 2100);
+            Assert.Equal(new[] { NagiAction.Search, NagiAction.SwitchShelves, NagiAction.SwitchShelves }, seen);
+        }
+
         [Fact]
         public void EveryButtonHasAControllerInput()
         {
@@ -338,6 +406,26 @@ namespace Nagi.Core.Tests
             Assert.False(tracker.Up(PadButton.Guide, InputSource.Controller, 95));
 
             Assert.Equal(new[] { "Guide Press Guide", "Guide Release Guide" }, screen.Log);
+        }
+
+        [Fact]
+        public void HandledPickerBackSuppressesLateNavigationCopiesButNotTheNextPress()
+        {
+            var copies = new InputRouter.NavigationCopies();
+            var key = InputPrompts.PlayniteKeyCopy(PadButton.B);
+            copies.Record(key, 0);
+            copies.Consumed(PadButton.B);
+            foreach (var posted in new[] { Key.Enter, Key.Escape, Key.Back })
+            {
+                Assert.True(copies.IsRecent(posted, 90, out var consumed));
+                Assert.True(consumed);
+                Assert.False(copies.IsRecent(posted, 301, out _));
+            }
+            copies.Record(Key.Enter, 100);
+            Assert.True(copies.IsRecent(Key.Enter, 110, out var handled));
+            Assert.False(handled);
+            copies.Clear();
+            Assert.False(copies.IsRecent(Key.Escape, 120, out _));
         }
 
         [Fact]

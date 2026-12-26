@@ -31,16 +31,19 @@ namespace Nagi.Core
         internal PadButton HoldButton { get; }
         public DoubleCollection HoldDash { get; private set; }
 
+        internal static DoubleCollection RingFor(double progress) =>
+            progress > 0 ? TrophyCount.DashFor(progress, size: 38, thickness: 2) : null;
+
         internal void SetHoldProgress(double progress)
         {
             if (holdProgress == progress) return;
             holdProgress = progress;
-            HoldDash = progress > 0 ? TrophyCount.DashFor(progress, size: 38, thickness: 2) : null;
+            HoldDash = RingFor(progress);
             Notify(nameof(HoldDash));
         }
     }
 
-    public enum HintPlace { None, Gallery, GalleryEmpty, GalleryClear, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickMusic, QuickConfirm, GamePage, GamePageAbout, RunningGame, WhoIsPlaying, WhoIsPlayingAdd, FirstProfileName, ProfileName, ProfileAvatar, ProfileAvatarPages, QuickMenuProfile, WizardTheme, WizardPreferences, CompanionAddons, CompanionAddonsFromSettings, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileGame, FriendProfileStoreGame, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, GamePageTimeline, GamePageTimelineTrophy, GamePageTimelineTrophies, TrophyDetail, TrophyDetailHidden, Store, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults, StorePrices, StorePricesGgDeals, Activity, ActivityEmpty, SettingsInfo, SettingsOpen, AchievementsPage, AchievementsPageHidden, GamePageShot, WallpaperPicker, Trailer, TrailerPaused, TrailerFailed, GamePageCapture, CaptureViewer, CaptureViewerClip, GamePageTimelineCapture, StorePricesEmpty, StorePricesEmptyGgDeals, LibraryFilters, ProfileNameWithDelete, Confirmation, GameMenu, GameMenuList, Keyboard, LibraryFiltersList, GamePageNews, NewsReader, GamePageOneTab, GamePageShotOneTab, GamePageDlc, GamePageDlcOneTab, Discord, DiscordWrite, DiscordNavigation, IncomingCall, IncomingCallFailed }
+    public enum HintPlace { None, Gallery, GalleryEmpty, GalleryClear, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickMusic, QuickConfirm, GamePage, GamePageAbout, RunningGame, WhoIsPlaying, WhoIsPlayingAdd, FirstProfileName, ProfileName, ProfileAvatar, ProfileAvatarPages, QuickMenuProfile, WizardTheme, WizardPreferences, CompanionAddons, CompanionAddonsFromSettings, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileGame, FriendProfileStoreGame, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, GamePageTimeline, GamePageTimelineTrophy, GamePageTimelineTrophies, TrophyDetail, TrophyDetailHidden, Store, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults, StorePrices, StorePricesGgDeals, Activity, ActivityEmpty, SettingsInfo, SettingsOpen, AchievementsPage, AchievementsPageHidden, GamePageShot, WallpaperPicker, CustomWallpaper, WallpaperBrowserPages, Trailer, TrailerPaused, TrailerFailed, GamePageCapture, CaptureViewer, CaptureViewerClip, GamePageTimelineCapture, StorePricesEmpty, StorePricesEmptyGgDeals, LibraryFilters, ProfileNameWithDelete, Confirmation, GameMenu, GameMenuList, Keyboard, LibraryFiltersList, GamePageNews, NewsReader, GamePageOneTab, GamePageShotOneTab, GamePageDlc, GamePageDlcOneTab, GamePageSimilar, GamePageSimilarOneTab, Discord, DiscordWrite, DiscordNavigation, IncomingCall, IncomingCallFailed, StorageDrives, StorageGames }
 
     public static class ButtonLabels
     {
@@ -173,7 +176,8 @@ namespace Nagi.Core
             {
                 case HintPlace.HomeShelf:
                     hints = new List<Hint>();
-                    if (action != null)
+                    if (action == "NagiCoreTextManageCollections") hints.Add(On(PadButton.A, action));
+                    else if (action != null)
                     {
                         hints.Add(On(PadButton.A, action));
                         hints.Add(On(PadButton.X, "NagiCoreTextDetails"));
@@ -202,6 +206,12 @@ namespace Nagi.Core
                     return hints;
                 case HintPlace.LibraryFilters:
                     return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextClose") };
+                case HintPlace.StorageDrives:
+                case HintPlace.StorageGames:
+                    return new List<Hint> {
+                        On(PadButton.A, place == HintPlace.StorageGames ? "NagiCoreTextStorageManage" : "NagiCoreTextSelect"),
+                        On(PadButton.X, "NagiCoreTextSort"), On(PadButton.Y, "NagiCoreTextStorageRefresh"),
+                        On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.LibraryFiltersList:
                     return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.Gallery:
@@ -222,6 +232,12 @@ namespace Nagi.Core
                 case HintPlace.HomeActions:
                     return WithTrailerAudio(new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") }, trailingHints: 1);
                 case HintPlace.TopBarCard: return new List<Hint> { On(PadButton.B, "NagiCoreTextClose") };
+                case HintPlace.GamePageSimilar:
+                case HintPlace.GamePageSimilarOneTab:
+                    hints = new List<Hint> { On(PadButton.A, "NagiCoreTextSimilarDetails") };
+                    if (place == HintPlace.GamePageSimilar) hints.Add(Tabs("NagiCoreTextTabs"));
+                    hints.Add(On(PadButton.B, "NagiCoreTextBack"));
+                    return hints;
                 case HintPlace.GamePageShot:
                 case HintPlace.GamePageShotOneTab:
                 case HintPlace.GamePageDlc:
@@ -286,7 +302,15 @@ namespace Nagi.Core
                 case HintPlace.ThemesTile:
                     if (action == "NagiCoreTextDone") return new List<Hint> { On(PadButton.A, action), On(PadButton.B, "NagiCoreTextWallpapers") };
                     return new List<Hint> { On(PadButton.A, "NagiCoreTextChange"), On(PadButton.X, "NagiCoreTextDone"), On(PadButton.B, "NagiCoreTextWallpapers") };
-                case HintPlace.WallpaperPicker: return new List<Hint> { On(PadButton.A, "NagiCoreTextUse"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.WallpaperBrowserPages:
+                    return new List<Hint> { On(PadButton.A, "NagiCoreTextChoose"), new Hint(LeftRight, "NagiCoreTextSwitchPage"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.CustomWallpaper:
+                case HintPlace.WallpaperPicker:
+                    var wallpaper = new List<Hint> { On(PadButton.A, "NagiCoreTextUse") };
+                    if (action != null) wallpaper.Add(On(PadButton.X, action));
+                    if (place == HintPlace.CustomWallpaper) wallpaper.Add(On(PadButton.Y, "NagiCoreTextDeleteWallpaperAction"));
+                    wallpaper.Add(On(PadButton.B, "NagiCoreTextBack"));
+                    return wallpaper;
                 case HintPlace.ThemesEditing: return new List<Hint> { On(PadButton.A, "NagiCoreTextKeep"), On(PadButton.B, "NagiCoreTextCancel") };
                 case HintPlace.DiscordNavigation:
                 case HintPlace.Discord:

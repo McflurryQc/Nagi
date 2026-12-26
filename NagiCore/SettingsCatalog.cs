@@ -591,7 +591,8 @@ namespace Nagi.Core
                         new SettingOption(HomeLayout.BottomShelf, "NagiCoreTextBottomShelf"),
                         new SettingOption(HomeLayout.TopShelf, "NagiCoreTextTopShelf"),
                         new SettingOption(HomeLayout.VerticalGrid, "NagiCoreTextVerticalGrid"),
-                        new SettingOption(HomeLayout.LeftShelf, "NagiCoreTextLeftShelf"))),
+                        new SettingOption(HomeLayout.LeftShelf, "NagiCoreTextLeftShelf")),
+                    ManageCollections()),
                 new SettingsGroup("NagiCoreTextLibrary",
                     SettingRow.Choice("NagiCoreTextCoverSize", "NagiCoreTextCoverSizeDescription", s => s.CoverSize, (s, v) => s.CoverSize = v,
                         Options<CoverSize>("NagiCoreTextSmall", "NagiCoreTextMedium", "NagiCoreTextLarge")),
@@ -599,7 +600,8 @@ namespace Nagi.Core
                     SettingRow.Switch("NagiCoreTextHideLibraryGameHeader", "NagiCoreTextHideLibraryGameHeaderDescription",
                         s => s.HideLibraryGameHeader, (s, v) => s.HideLibraryGameHeader = v),
                     SettingRow.Choice(DefaultSortRow, "NagiCoreTextDefaultSortDescription", s => s.DefaultSort, (s, v) => s.DefaultSort = v,
-                        Options<LibrarySort>("NagiCoreTextLastPlayed", "NagiCoreTextNameAZ", "NagiCoreTextNameZA", "NagiCoreTextRecentlyAdded", "NagiCoreTextMostPlayed", "NagiCoreTextHowLongToBeat"))),
+                        Options<LibrarySort>("NagiCoreTextLastPlayed", "NagiCoreTextNameAZ", "NagiCoreTextNameZA", "NagiCoreTextRecentlyAdded", "NagiCoreTextMostPlayed", "NagiCoreTextHowLongToBeat")),
+                    SettingRow.Command("NagiCoreTextStorageTitle", "NagiCoreTextStorageDescription", () => "")),
                 new SettingsGroup("NagiCoreTextGames",
                     new SettingsSection("NagiCoreTextDetails",
                         SettingRow.Choice(HowLongToBeatTimesRow, "NagiCoreTextHowLongToBeatTimesDescription", s => s.HltbTimes, (s, v) => s.HltbTimes = v,
@@ -721,6 +723,13 @@ namespace Nagi.Core
 
         // The region's own country is saved empty, so the Store keeps following Windows' region if it changes.
         private static string RegionCountry() => StoreCurrencies.For("", StoreCurrencies.WindowsRegion()).Country;
+
+        private static SettingRow ManageCollections()
+        {
+            var row = SettingRow.Command("NagiCoreTextManageCollections", "NagiCoreTextManageCollectionsDescription", () => "");
+            row.AvailableWhen = () => row.Open != null;
+            return row;
+        }
 
         private static SettingRow BrowseSoundPacks()
         {

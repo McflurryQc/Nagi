@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Nagi.Core;
@@ -27,6 +28,8 @@ namespace Nagi.Core.Tests
         private static string[] Names(IEnumerable<Row> rows) => rows.Select(row => row.Name).ToArray();
 
         [Theory]
+        [InlineData(GameMenuRole.Pin, true)]
+        [InlineData(GameMenuRole.ManageCollections, false)]
         [InlineData(GameMenuRole.Completion, true)]
         [InlineData(GameMenuRole.ManageTrailer, true)]
         [InlineData(GameMenuRole.ScreenshotSource, true)]
@@ -42,6 +45,52 @@ namespace Nagi.Core.Tests
         [InlineData(GameMenuRole.Play, false)]
         public void OnlyInPlaceActionsKeepTheOverlayOpen(GameMenuRole role, bool stays)
             => Assert.Equal(stays, GameMenuRoles.StaysInPanel(role));
+
+        [Fact]
+        public void PersonalActionsStayTogetherBeforeTheEditingRows()
+        {
+            var plan = Arrange(R(GameMenuRole.Play), R(GameMenuRole.Favorite), Other("Benchmark"), R(GameMenuRole.EditFields),
+                R(GameMenuRole.EditImages), R(GameMenuRole.ManageCollections), R(GameMenuRole.Pin));
+            Assert.Equal(new[] { "Benchmark", "Pin", "ManageCollections", "EditFields", "EditImages" }, Names(plan.List));
+            Assert.Equal(new[] { "Favorite" }, Names(plan.Toggles));
+            Assert.True(new GameMenuRow(GameMenuRole.ManageCollections, null).Matches(GameMenuRole.ManageCollections, "Manage collections"));
+        }
+
+        [Fact]
+        public void MissingProfileOrGameHidesPersonalActions()
+        {
+            var services = new GameMenuServices { TogglePin = _ => { }, RequestCollections = () => { } };
+            Assert.Empty(services.PersonalEntries(Guid.NewGuid(), () => { }));
+            services.IsPinned = _ => false;
+            Assert.Empty(services.PersonalEntries(Guid.Empty, () => { }));
+        }
+
+        [Fact]
+        public void PinReflectsSavedStateAndManagementRequestsDismissal()
+        {
+            var id = Guid.NewGuid();
+            var pins = new PersonalGames();
+            var calls = new List<string>();
+            var services = new GameMenuServices
+            {
+                IsPinned = game => pins.Pins.Contains(game),
+                TogglePin = pins.Toggle,
+                RequestCollections = () => calls.Add("request")
+            };
+            var rows = services.PersonalEntries(id, () => calls.Add("dismiss")).ToList();
+            Assert.Equal(2, rows.Count);
+            var pin = rows[0];
+            Assert.Equal(Words.Say("NagiCoreTextPinGame"), pin.Label);
+            pin.Command.Execute(null);
+            Assert.Equal(id, Assert.Single(pins.Pins));
+            Assert.Equal(Words.Say("NagiCoreTextUnpinGame"), pin.Speech);
+            services.TogglePin = _ => { };
+            pin.Command.Execute(null);
+            Assert.Equal(Words.Say("NagiCoreTextUnpinGame"), pin.Speech);
+            Assert.Empty(calls);
+            rows[1].Command.Execute(null);
+            Assert.Equal(new[] { "request", "dismiss" }, calls);
+        }
 
         [Fact]
         public void AnInstalledGameFallsIntoTheGroupsInOrder()

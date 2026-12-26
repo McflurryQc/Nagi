@@ -7,7 +7,7 @@ namespace Nagi.Core
     public enum GameMenuRole
     {
         Other, Play, Install, Achievements, Completion, Favorite, Hidden, Hdr,
-        EditFields, EditImages, ScreenshotSource, ManageTrailer, Extensions, Remove, Uninstall, MusicInfoCard
+        EditFields, EditImages, ScreenshotSource, ManageTrailer, Extensions, Remove, Uninstall, MusicInfoCard, Pin, ManageCollections
     }
 
     public static class GameMenuRoles
@@ -35,7 +35,7 @@ namespace Nagi.Core
             templateKey != null && ByTemplate.TryGetValue(templateKey, out var role) ? role : GameMenuRole.Other;
 
         internal static bool StaysInPanel(GameMenuRole role) =>
-            IsToggle(role) || role == GameMenuRole.Completion ||
+            IsToggle(role) || role == GameMenuRole.Completion || role == GameMenuRole.Pin ||
             role == GameMenuRole.ScreenshotSource || role == GameMenuRole.ManageTrailer;
 
         public static bool IsToggle(GameMenuRole role) =>
@@ -72,6 +72,7 @@ namespace Nagi.Core
     {
         private static readonly GameMenuRole[] ListOrder =
         {
+            GameMenuRole.Pin, GameMenuRole.ManageCollections,
             GameMenuRole.EditFields, GameMenuRole.EditImages, GameMenuRole.MusicInfoCard,
             GameMenuRole.ScreenshotSource, GameMenuRole.ManageTrailer, GameMenuRole.Extensions
         };

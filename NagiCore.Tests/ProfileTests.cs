@@ -26,6 +26,52 @@ namespace Nagi.Core.Tests
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
         }
 
+        [Fact]
+        public void PersonalListsRoundTripAndStaySeparate()
+        {
+            var store = NewStore();
+            var one = new ProfileRecord { Id = Guid.NewGuid(), Name = "One" };
+            var two = new ProfileRecord { Id = Guid.NewGuid(), Name = "Two" };
+            store.Profiles.AddRange(new[] { one, two });
+            store.SignedInId = one.Id;
+            var game = Guid.NewGuid();
+            var list = Guid.NewGuid();
+            Assert.True(PersonalGames.Edit(store, one, data =>
+            {
+                data.Toggle(game);
+                data.Lists.Add(new GameCollection { Id = list, Name = "Weekend", Icon = 123, Members = new List<Guid> { game, game } });
+            }));
+            var loaded = NewStore();
+            loaded.Load(Now);
+            var saved = loaded.Find(one.Id).Personal;
+            Assert.Equal(game, Assert.Single(saved.Pins));
+            Assert.Equal(game, Assert.Single(saved.Members(list)));
+            Assert.Equal(14, saved.Lists[0].Icon);
+            Assert.Empty(loaded.Find(two.Id).Personal.Lists);
+            foreach (var name in new[] { "  ", " weekEND ", "Pinned", "Épinglés" })
+                Assert.False(saved.Valid(name, Guid.Empty));
+            Assert.True(saved.Valid("Weekend", list));
+            store.SignedInId = two.Id;
+            Assert.False(PersonalGames.Edit(store, one, d => d.Toggle(game)));
+            Assert.Empty(two.Personal.Pins);
+        }
+
+        [Fact]
+        public void LegacyProfileAndFailedWritesPreserveOwnership()
+        {
+            var store = NewStore();
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(store.FilePath, "{\"Profiles\":[{\"Id\":\"" + Guid.NewGuid() + "\",\"Name\":\"Player\"}]}");
+            store.Load(Now);
+            var owner = Assert.Single(store.Profiles);
+            store.SignedInId = owner.Id;
+            Assert.Empty(owner.Personal.Pins);
+            File.Delete(store.FilePath);
+            Directory.CreateDirectory(store.FilePath);
+            Assert.False(PersonalGames.Edit(store, owner, d => d.Toggle(Guid.NewGuid())));
+            Assert.Empty(owner.Personal.Pins);
+        }
+
         private ProfileStore NewStore() => new ProfileStore(folder, (message, error) => errors.Add(message));
 
         [Theory]

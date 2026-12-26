@@ -111,6 +111,7 @@ namespace Nagi.Core
         // Default timers (Background priority, made with the player) never ticked while a trailer played.
         private DispatcherTimer Timer(TimeSpan interval) => new DispatcherTimer(DispatcherPriority.Normal, window.Dispatcher) { Interval = interval };
 
+        public event Action Opened;
         public event Action Closed;
 
         public bool IsOpen { get; private set; }
@@ -156,6 +157,7 @@ namespace Nagi.Core
             host.Content = model;
             live.TrailerVisibility = Visibility.Visible;
             IsOpen = true;
+            Opened?.Invoke();
             silenceMusic();
             host.UpdateLayout();
             if (streamUri != null)

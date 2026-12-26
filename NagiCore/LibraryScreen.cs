@@ -28,6 +28,7 @@ namespace Nagi.Core
         public ICommand OpenSort { get; }
         public FrameworkElement ViewSwitch { get; internal set; }
 
+        public ShelfSelector Selector { get; } = new ShelfSelector();
         public ObservableCollection<FilterChip> Chips { get; } = new ObservableCollection<FilterChip>();
 
         public ObservableCollection<SortOption> SortOptions { get; } = new ObservableCollection<SortOption>();
@@ -57,6 +58,13 @@ namespace Nagi.Core
         {
             get => emptyMessage;
             set => Set(ref emptyMessage, value);
+        }
+
+        internal void ShowResults(int count, FilterChip chip, bool filteredOut)
+        {
+            if (filteredOut) chip = null;
+            Selector.EmptyCollection = count == 0 && chip?.IsCollection == true ? chip : null;
+            EmptyMessage = count > 0 ? null : chip?.EmptyMessage ?? Words.Say("NagiCoreTextNothingMatchesThisFilter");
         }
 
         public HomeGame Info
@@ -276,7 +284,7 @@ namespace Nagi.Core
             {
                 if (!FiltersOpen) return;
                 nativeFiltersChanged = true;
-                model.EmptyMessage = list.Items.Count == 0 ? Words.Say("NagiCoreTextNothingMatchesThisFilter") : null;
+                model.ShowResults(list.Items.Count, null, filteredOut: true);
             };
             ResourceWriter.Set(resources, "NagiLibraryListMargin", ListMargin(0, 0));
             ResourceWriter.Set(resources, "NagiPlayniteFiltersVisibility", Visibility.Collapsed);
@@ -333,7 +341,8 @@ namespace Nagi.Core
             return mask;
         }
 
-        private bool InGrid => list != null && Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(list, focused);
+        private bool InGrid => Gallery?.Active != true && list != null &&
+            Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(list, focused);
 
         internal bool CanHoldView => InGrid && !model.SortOpen && !FiltersOpen;
         internal bool CanOpenFilters => InGrid && !model.SortOpen && playnite?.CanOpenFilters == true;
@@ -377,6 +386,7 @@ namespace Nagi.Core
             if (model.SortOpen) return HandleSort(input, acts);
             if (InRail) return HandleRail(input, acts);
             if (!InGrid) return false;
+            if (Selector.HandleEmptyCollection(input)) return true;
             switch (input.Action)
             {
                 case NagiAction.MoveUp:
@@ -493,7 +503,12 @@ namespace Nagi.Core
 
         private void RestoreAfterNativeFilters(bool changed)
         {
-            if (changed)
+            if (changed && Selector.Personal)
+            {
+                FilterMembers();
+                QueueFirstResult();
+            }
+            else if (changed)
             {
                 var active = api.MainView.GetActiveFilterPreset();
                 var matching = active == Guid.Empty ? null : ChipForPreset(api.Database.FilterPresets.Get(active));
@@ -534,8 +549,8 @@ namespace Nagi.Core
         {
             if (list == null || chips == null) return;
             presetLabels = current.ShownPresetLabels;
-            foreach (var chip in chips) chip.Labels = presetLabels;
-            if (current.TabSource != tabSource)
+            foreach (var chip in chips) chip.Labels = Selector.Personal ? SectionLabels.TextAndIcon : presetLabels;
+            if (!Selector.Personal && current.TabSource != tabSource)
             {
                 var key = currentChip?.Key;
                 BuildChips(current.TabSource);
@@ -613,10 +628,14 @@ namespace Nagi.Core
             var direction = Math.Sign(model.Chips.IndexOf(chip) - model.Chips.IndexOf(currentChip));
             categoryResults.Switch(direction, () =>
             {
+                if (requestedChip != chip) return;
                 requestedChip = null;
                 if (chip == currentChip || !model.Chips.Contains(chip)) return;
+                RememberResult();
                 SelectChip(chip);
-                ApplyFilter(chip, first: true);
+                if (Selector.Personal) FilterMembers(false);
+                else ApplyFilter(chip);
+                RestoreResult(true);
             }, list, VisualTree.Named<FrameworkElement>(host, EmptyName));
         }
 
@@ -643,9 +662,9 @@ namespace Nagi.Core
         private void RefreshResults(bool first = false)
         {
             var count = list.Items.Count;
-            model.EmptyMessage = count == 0
-                ? (currentChip?.EmptyMessage ?? Words.Say("NagiCoreTextNothingMatchesThisFilter"))
-                : null;
+            var filteredOut = count == 0 && Selector.Personal &&
+                Selector.Data.Resolve(CollectionId, id => api.Database.Games.Get(id)).Count > 0;
+            model.ShowResults(count, currentChip, filteredOut);
             if (count == 0)
             {
                 settle.Stop();
@@ -681,6 +700,11 @@ namespace Nagi.Core
 
         private void CountChips()
         {
+            if (Selector.Personal)
+            {
+                FilterMembers();
+                return;
+            }
             foreach (var chip in chips)
                 chip.Count = Count(chip);
             UpdateVisibleChips();
@@ -690,7 +714,7 @@ namespace Nagi.Core
             () => api.Database.GetFilteredGames(chip.Preset.Settings ?? new FilterPresetSettings()).Count());
 
         private void UpdateVisibleChips() => LibraryFilters.UpdateVisible(chips, model.Chips, currentChip,
-            chip => chip == quickPresetChip ? null : chip.Count);
+            chip => Selector.Personal || chip == quickPresetChip ? null : chip.Count);
 
         // More chips than fit scroll sideways, so the selected one is brought into view.
         private void ShowChip()
@@ -740,9 +764,10 @@ namespace Nagi.Core
 
         private void FocusGrid(bool first = false)
         {
+            if (Gallery?.Active == true) return;
             var item = first && list.Items.Count > 0 ? list.Items[0] : LibraryFocus.Pick(list.Items, shownId, list.SelectedIndex);
             if (item == null) list.Focus();
-            else LibraryFocus.Bring(list, item, first);
+            else LibraryFocus.Bring(list, item, first, canFocus: () => Gallery?.Active != true);
         }
 
         private bool InFirstRow()

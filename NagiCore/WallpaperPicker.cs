@@ -21,6 +21,9 @@ namespace Nagi.Core
             Path = path;
         }
 
+        internal bool Custom => Key != null && (Key.StartsWith("file:", StringComparison.Ordinal) || Key.StartsWith("live:", StringComparison.Ordinal));
+        internal WallpaperClip Clip { get; set; }
+        public string Duration => Clip == null ? null : $"{Clip.Seconds / 60}:{Clip.Seconds % 60:00}";
         public string Label { get; }
         public string Key { get; }
         public string Path { get; }
@@ -34,6 +37,7 @@ namespace Nagi.Core
         internal string PreviewPath;
         internal bool Started;
         internal bool Choosing;
+        internal string ValidatedVersion;
         public string UnavailableText { get => unavailableText; internal set => Set(ref unavailableText, value); }
     }
 
@@ -57,7 +61,11 @@ namespace Nagi.Core
         private bool active = true;
         private WallpaperItem focused;
         private WallpaperItem applied;
-        private readonly List<WallpaperGroup> groups = new List<WallpaperGroup>();
+        private readonly ObservableCollection<WallpaperGroup> groups = new ObservableCollection<WallpaperGroup>();
+        private WallpaperGroup live;
+        private readonly WallpaperGroup files;
+        internal event Action AddRequested;
+        internal Func<WallpaperClip, bool> CanUseClip { get; set; }
         public IReadOnlyList<WallpaperGroup> Groups => groups;
         public string LoadingText => Words.Say("NagiCoreTextDownloading");
         internal bool AtRowEnd => focused != null && groups.Any(g => g.Items.Contains(focused) &&
@@ -79,8 +87,8 @@ namespace Nagi.Core
             var current = AddPalette(first);
             Add(current, new WallpaperItem(Words.Say("NagiCoreTextPlainBackdrop"), ""));
             Visible(current);
-            var files = AddGroup(Words.Say("NagiCoreTextYourWallpapers"), own);
-            Add(files, new WallpaperItem(Words.Say("NagiCoreTextPutPicturesInNagisWallpapersFolder")));
+            files = AddGroup(Words.Say("NagiCoreTextYourWallpapers"), own);
+            Add(files, new WallpaperItem(Words.Say("NagiCoreTextAddWallpaper")));
             AddGroup(Words.Say("NagiCoreTextYourGames"), games);
             foreach (var palette in palettes.Where(p => p != first))
             {
@@ -88,8 +96,73 @@ namespace Nagi.Core
                 if (selected?.StartsWith("online:" + palette.Id + ":", StringComparison.Ordinal) == true) Visible(group);
             }
             var selectedItem = groups.SelectMany(g => g.Items).FirstOrDefault(i => i.Key != null && i.Key == selected);
-            Focus(selectedItem ?? current.Items[0]);
+            var waitingForClip = selected?.StartsWith("live:", StringComparison.Ordinal) == true;
+            Focus(selectedItem ?? current.Items[0], !waitingForClip);
             if (selectedItem != null) MarkApplied();
+        }
+
+        internal void AddClip(WallpaperClip clip, string selected)
+        {
+            if (!active || clip?.Source == null) return;
+            if (live == null)
+            {
+                live = new WallpaperGroup(Words.Say("NagiCoreTextLiveWallpapers"));
+                groups.Insert(1, live);
+            }
+            var source = clip.Source;
+            if (Find(live, source.Key) != null) return;
+            var item = new WallpaperItem(source.Label, source.Key, clip.Poster) { Clip = clip, PreviewPath = clip.Poster };
+            Add(live, item);
+            if (selected == item.Key && (applied == null || applied.Key == selected))
+            {
+                if (focusVersion == 1 && focused.IsFocused) Focus(item);
+                applied = item;
+                item.IsApplied = true;
+            }
+            Changed?.Invoke(true);
+        }
+
+        private static WallpaperItem Find(WallpaperGroup group, string key) =>
+            group.Items.FirstOrDefault(i => string.Equals(i.Key, key, StringComparison.OrdinalIgnoreCase));
+
+        internal void Imported(WallpaperImport result)
+        {
+            if (!active) return;
+            var source = result.Source;
+            if (result.Clip != null) AddClip(result.Clip, null);
+            var item = Find(result.Clip == null ? files : live, source.Key);
+            if (item == null)
+            {
+                item = new WallpaperItem(source.Label, source.Key, source.Path);
+                Add(files, item, files.Items.Count - 1);
+            }
+            item.ValidatedVersion = result.Version;
+            item.Thumbnail = result.Thumbnail;
+            item.PreviewPath = item.Path;
+            item.Started = true;
+            item.IsLoading = false;
+            item.IsUnavailable = false;
+            Focus(item);
+        }
+
+        internal void Removed(WallpaperItem item)
+        {
+            var group = item.Clip == null ? files : live;
+            var index = group.Items.IndexOf(item);
+            if (index < 0) return;
+            group.Items.RemoveAt(index);
+            if (group == live && group.Items.Count == 0)
+            {
+                groups.Remove(live);
+                live = null;
+            }
+            if (item == applied)
+            {
+                applied = groups[0].Items[0];
+                applied.IsApplied = true;
+            }
+            var next = group.Items.Count == 0 ? files.Items[0] : group.Items[Math.Min(index, group.Items.Count - 1)];
+            Focus(next);
         }
 
         private WallpaperGroup AddGroup(string label, IList<WallpaperSource> sources)
@@ -117,7 +190,7 @@ namespace Nagi.Core
             Changed?.Invoke(false);
         }
 
-        private void Add(WallpaperGroup group, WallpaperItem item)
+        private void Add(WallpaperGroup group, WallpaperItem item, int? index = null)
         {
             item.Pick = new ActionCommand(() =>
             {
@@ -126,7 +199,7 @@ namespace Nagi.Core
                 Focus(item);
                 _ = Use();
             });
-            group.Items.Add(item);
+            group.Items.Insert(index ?? group.Items.Count, item);
         }
 
         private void MarkUnavailable(WallpaperItem item)
@@ -148,14 +221,15 @@ namespace Nagi.Core
             item.IsLoading = true;
             var path = await PathFor(item, false);
             var thumbnail = await Task.Run(() => WallpaperPictures.Thumbnail(path));
-            if (!active) return;
+            if (!active || item.ValidatedVersion != null) return;
             if (thumbnail != null && item.PreviewPath == null) item.PreviewPath = path;
             item.Thumbnail = thumbnail;
             item.IsLoading = item.Choosing;
             if (thumbnail == null && item.PreviewPath == null && !item.Choosing) MarkUnavailable(item);
             if (thumbnail == null && item.Key.StartsWith("file:", StringComparison.Ordinal))
             {
-                var group = groups.First(g => g.Items.Contains(item));
+                var group = groups.FirstOrDefault(g => g.Items.Contains(item));
+                if (group == null) return;
                 group.Items.Remove(item);
                 if (focused == item) Focus(group.Items.First());
                 Changed?.Invoke(false);
@@ -163,14 +237,19 @@ namespace Nagi.Core
             else if (focused == item && thumbnail != null && (item.Online != null || item.Path != path)) preview(item);
         }
 
-        private void Focus(WallpaperItem item)
+        internal void FinishClipScan()
+        {
+            if (active && applied == null && focusVersion == 1 && focused.Key == "") preview(focused);
+        }
+
+        private void Focus(WallpaperItem item, bool show = true)
         {
             if (!active || item == null) return;
             if (focused != item) focusVersion++;
             if (focused != null) focused.IsFocused = false;
             focused = item;
             item.IsFocused = true;
-            preview(item);
+            if (show) preview(item);
             Changed?.Invoke(true);
         }
 
@@ -190,7 +269,7 @@ namespace Nagi.Core
 
         internal void Move(int dx, int dy)
         {
-            var group = groups.FindIndex(g => g.Items.Contains(focused));
+            var group = groups.IndexOf(groups.FirstOrDefault(g => g.Items.Contains(focused)));
             if (group < 0) return;
             var items = groups[group].Items;
             var index = items.IndexOf(focused);
@@ -215,9 +294,21 @@ namespace Nagi.Core
         internal async Task Use()
         {
             var item = focused;
-            if (!active || item?.Key == null || item.IsUnavailable || item.Choosing) return;
+            if (!active || item == null || item.IsUnavailable || item.Choosing) return;
+            if (item.Key == null)
+            {
+                AddRequested?.Invoke();
+                return;
+            }
             if (item.Key.Length > 0)
             {
+                // An imported tile already has a decoded image. Commit it before a following Back can close the picker.
+                if (item.ValidatedVersion != null && item.ValidatedVersion == WallpaperClips.Version(item.Clip?.Source.Path ?? item.Path)
+                    && (item.Clip == null || item.Clip.Available && CanUseClip?.Invoke(item.Clip) != false))
+                {
+                    use(item.Key);
+                    return;
+                }
                 var version = focusVersion;
                 item.Choosing = true;
                 item.IsLoading = true;
@@ -226,6 +317,13 @@ namespace Nagi.Core
                 item.Choosing = false;
                 item.IsLoading = false;
                 if (!active || version != focusVersion) return;
+                if (item.Clip != null && (!item.Clip.Available || CanUseClip?.Invoke(item.Clip) == false))
+                {
+                    item.UnavailableText = Words.Say("NagiCoreTextNotAvailable");
+                    item.IsUnavailable = true;
+                    preview(item);
+                    return;
+                }
                 if (width == 0)
                 {
                     MarkUnavailable(item);
