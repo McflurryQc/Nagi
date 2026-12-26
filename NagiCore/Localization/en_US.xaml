@@ -1152,7 +1152,7 @@
     <sys:String x:Key="NagiCoreTextDiscordLeaving">Leaving the call…</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordAudio">Updating call audio…</sys:String>
     <sys:String x:Key="NagiCoreTextSettings">Settings</sys:String>
-    <sys:String x:Key="NagiCoreTextStorageTitle">Storage by drive</sys:String>
+    <sys:String x:Key="NagiCoreTextStorageTitle">Manage games</sys:String>
     <sys:String x:Key="NagiCoreTextStorageDescription">Check free space and manage installed games on each drive.</sys:String>
     <sys:String x:Key="NagiCoreTextStorageUnavailable">Storage information unavailable</sys:String>
     <sys:String x:Key="NagiCoreTextStorageUnknown">Unknown</sys:String>

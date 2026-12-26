@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
@@ -418,15 +419,17 @@ namespace Nagi.Core
             else if (kind == layer && drawn != kind) transition.Show(backing, y: 18);
         }
 
+        private void PickChoice(int at)
+        {
+            if (checking || loading) return;
+            option = at;
+            Accept();
+        }
+
         private Button Choice(string title, string icon = null, bool warning = false)
         {
             int at = choices.Count;
-            var button = ActionButton(title, () =>
-            {
-                if (checking || loading) return;
-                option = at;
-                Accept();
-            }, icon, warning, dialog: true);
+            var button = ActionButton(title, () => PickChoice(at), icon, warning, dialog: true);
             button.Margin = new Thickness(0, 8, 0, 8);
             choices.Add(button);
             return button;
@@ -441,6 +444,72 @@ namespace Nagi.Core
             card.Width = 530;
             card.VerticalAlignment = VerticalAlignment.Center;
             Overlay(card, Layer.Sort);
+        }
+
+        private Button DrawerChoice(string style, TextBlock label, UIElement content)
+        {
+            int at = choices.Count;
+            // The shared Game settings styles normally bind commands from a GameMenuEntry.
+            var button = new Button { Content = content, DataContext = null };
+            button.SetResourceReference(FrameworkElement.StyleProperty, style);
+            AutomationProperties.SetName(button, label.Text);
+            button.Click += (s, e) => { e.Handled = true; PickChoice(at); };
+            choices.Add(button);
+            return button;
+        }
+
+        private static Path MenuIcon(string key)
+        {
+            var icon = new Path();
+            icon.SetResourceReference(FrameworkElement.StyleProperty, "NagiGameMenuIconStyle");
+            icon.SetResourceReference(Path.DataProperty, key);
+            return icon;
+        }
+
+        private Action DrawerActions(StackPanel stack)
+        {
+            var details = Text(Words.Say("NagiCoreTextStorageDetails"), "NagiDialogActionText");
+            var view = DrawerChoice("NagiGameMenuPillStyle", details, new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Children =
+                {
+                    new Viewbox { Width = 18, Height = 18, Margin = new Thickness(0, 0, 8, 0), Child = MenuIcon("NagiIconInfo") },
+                    details
+                }
+            });
+            if (!canShowDetails()) view.Opacity = 0.5;
+            stack.Children.Add(view);
+
+            var open = Label(Words.Say("NagiCoreTextStorageFolder"));
+            open.FontWeight = FontWeights.ExtraBold;
+            var row = Row(0, -1, 0);
+            Put(row, 0, MenuIcon("NagiStorageFolder")).Margin = new Thickness(4, 0, 16, 0);
+            Put(row, 1, open);
+            var arrow = Put(row, 2, MenuIcon("NagiIconChevronRight"));
+            arrow.Width = 12;
+            arrow.Height = 20;
+            arrow.Stretch = Stretch.Uniform;
+            arrow.Margin = new Thickness(12, 0, 4, 0);
+            arrow.Opacity = 0.72;
+            var folder = DrawerChoice("NagiGameMenuRowStyle", open, row);
+            var group = new Border { Child = folder, Margin = new Thickness(8), Padding = new Thickness(8, 6, 8, 6), BorderThickness = new Thickness(1) };
+            group.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadius");
+            group.SetResourceReference(Border.BackgroundProperty, "NagiQuickSurfaceBrush");
+            group.SetResourceReference(Border.BorderBrushProperty, "NagiQuickEdgeBrush");
+            stack.Children.Add(group);
+
+            var remove = Label(Words.Say("NagiCoreTextStorageRemove"));
+            var package = MenuIcon("NagiIconPackageX");
+            package.Margin = new Thickness(0, 0, 12, 0);
+            var uninstall = DrawerChoice("NagiGameMenuDangerStyle", remove,
+                new StackPanel { Orientation = Orientation.Horizontal, Children = { package, remove } });
+            stack.Children.Add(uninstall);
+            return () =>
+            {
+                folder.Opacity = verified ? 1 : 0.5;
+                uninstall.Opacity = verified && !Game.Busy ? 1 : 0.5;
+            };
         }
 
         private void Drawer()
@@ -477,11 +546,7 @@ namespace Nagi.Core
             var reason = Label("", muted: true);
             reason.Height = 48;
             stack.Children.Add(reason);
-            var view = Choice(Words.Say("NagiCoreTextStorageDetails"), "NagiIconInfo");
-            if (!canShowDetails()) view.Opacity = 0.5;
-            stack.Children.Add(view);
-            var folder = Choice(Words.Say("NagiCoreTextStorageFolder"), "NagiStorageFolder");
-            var uninstall = Choice(Words.Say("NagiCoreTextStorageRemove"), "NagiIconTrash2", true);
+            var updateActions = DrawerActions(stack);
             // Probing the folder must not replace the animated panel or steal focus.
             updateDrawer = () =>
             {
@@ -492,12 +557,9 @@ namespace Nagi.Core
                 reason.Text = !canShowDetails() ? Words.Say("NagiCoreTextStorageNoDetails") :
                     probingFolder ? "" : !verified ? Words.Say("NagiCoreTextStorageNoFolder") :
                     Game.Busy ? Words.Say("NagiCoreTextStorageBusy") : "";
-                folder.Opacity = verified ? 1 : 0.5;
-                uninstall.Opacity = verified && !Game.Busy ? 1 : 0.5;
+                updateActions();
             };
             updateDrawer();
-            stack.Children.Add(folder);
-            stack.Children.Add(uninstall);
             var card = Card(stack, 28);
             card.Width = 782;
             card.Margin = new Thickness(32, 48, 96, 96);
@@ -511,7 +573,7 @@ namespace Nagi.Core
             choices.Clear();
             var stack = new StackPanel();
             var heading = Row(68, -1);
-            Put(heading, 0, Icon("NagiIconTrash2", 46)).SetResourceReference(Shape.StrokeProperty, "NagiWarningBrush");
+            Put(heading, 0, Icon("NagiIconPackageX", 46)).SetResourceReference(Shape.StrokeProperty, "NagiWarningBrush");
             var title = Put(heading, 1, Text(Words.Say("NagiCoreTextStorageConfirm", Game.Name), "NagiHeadingText"));
             title.TextWrapping = TextWrapping.Wrap;
             title.MaxHeight = 172;
@@ -530,7 +592,7 @@ namespace Nagi.Core
             var actions = Row(-1, 24, -1);
             actions.Margin = new Thickness(0, 22, 0, 0);
             Put(actions, 0, Choice(Words.Say("NagiCoreTextCancel")));
-            Put(actions, 2, Choice(Words.Say("NagiCoreTextStorageUninstall"), "NagiIconTrash2", warning: true));
+            Put(actions, 2, Choice(Words.Say("NagiCoreTextStorageUninstall"), "NagiIconPackageX", warning: true));
             stack.Children.Add(actions);
             var card = Card(stack, 42);
             card.Width = 960;

@@ -1152,7 +1152,7 @@
     <sys:String x:Key="NagiCoreTextDiscordLeaving">Déconnexion de l’appel…</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordAudio">Mise à jour du son de l’appel…</sys:String>
     <sys:String x:Key="NagiCoreTextSettings">Paramètres</sys:String>
-    <sys:String x:Key="NagiCoreTextStorageTitle">Stockage par disque</sys:String>
+    <sys:String x:Key="NagiCoreTextStorageTitle">Gérer les jeux</sys:String>
     <sys:String x:Key="NagiCoreTextStorageDescription">Vérifiez l’espace libre et gérez les jeux installés sur chaque disque.</sys:String>
     <sys:String x:Key="NagiCoreTextStorageUnavailable">Données de stockage indisponibles</sys:String>
     <sys:String x:Key="NagiCoreTextStorageUnknown">Inconnu</sys:String>

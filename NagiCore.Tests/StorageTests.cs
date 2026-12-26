@@ -22,18 +22,45 @@ namespace Nagi.Core.Tests
         {
             var theme = ThemeXamlTests.ThemeFolder();
             var main = XDocument.Load(System.IO.Path.Combine(theme, "Views", "Main.xaml")).Root;
+            var menu = XDocument.Load(System.IO.Path.Combine(theme, "Views", "GameMenu.xaml")).Root;
+            var media = XDocument.Load(System.IO.Path.Combine(theme, "Media.xaml")).Root;
             var constants = XDocument.Load(System.IO.Path.Combine(theme, "Constants.xaml")).Root;
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
             var keys = new[] { "NagiQuickItemStyle", "NagiStorageRowStyle", "NagiSectionBackButtonStyle",
-                "NagiTitleText", "NagiBodyText", "NagiLabelText", "NagiHeadingText" };
+                "NagiTitleText", "NagiBodyText", "NagiLabelText", "NagiHeadingText", "NagiDialogActionText",
+                "NagiDialogButtonTemplate", "NagiGameMenuItemStyle", "NagiGameMenuIconStyle", "NagiGameMenuPillStyle",
+                "NagiGameMenuRowStyle", "NagiGameMenuDangerStyle", "NagiStorageFolder", "NagiIconChevronRight",
+                "NagiIconInfo", "NagiIconPackageX" };
             var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
-                constants.Elements().Concat(main.Elements()).Where(e => keys.Contains((string)e.Attribute(x + "Key"))));
+                new XAttribute(XNamespace.Xmlns + "sys", "clr-namespace:System;assembly=mscorlib"),
+                constants.Elements().Concat(menu.Elements()).Concat(media.Elements()).Concat(main.Elements())
+                    .Where(e => keys.Contains((string)e.Attribute(x + "Key"))));
             var styles = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
             styles["NagiTextTitle"] = 64d;
             styles["NagiTextHeading"] = 38d;
             styles["NagiTextBody"] = 20d;
             styles["NagiTextLabel"] = 16d;
             return styles;
+        }
+
+        private static void CheckDrawerActions(Grid drawer)
+        {
+            drawer.UpdateLayout();
+            var buttons = VisualTree.Descendants(drawer).OfType<Button>().ToArray();
+            Assert.Equal(3, buttons.Length);
+            void Check(string style, string label, string icon, double size)
+            {
+                var button = Assert.Single(buttons, b => b.Style == drawer.FindResource(style));
+                var parts = VisualTree.Descendants(button);
+                Assert.Contains(parts.OfType<TextBlock>(), t => t.Text == label && t.FontSize == size);
+                Assert.Contains(parts.OfType<System.Windows.Shapes.Path>(), p => p.Data == drawer.FindResource(icon));
+                Assert.InRange(button.TranslatePoint(new Point(0, button.ActualHeight), drawer).Y, 0, 1080 - 96);
+            }
+            Check("NagiGameMenuPillStyle", "View game details", "NagiIconInfo", 20);
+            Check("NagiGameMenuRowStyle", "Open install folder", "NagiStorageFolder", 16);
+            Check("NagiGameMenuDangerStyle", "Uninstall game…", "NagiIconPackageX", 16);
+            Assert.Contains(VisualTree.Descendants(drawer).OfType<System.Windows.Shapes.Path>(),
+                p => p.Data == drawer.FindResource("NagiIconChevronRight"));
         }
 
         [Fact]
@@ -75,7 +102,7 @@ namespace Nagi.Core.Tests
                     Assert.Equal(2, VisualTree.Descendants(canvas).OfType<Button>().Count(b => b.Style == actionStyle));
                     canvas.UpdateLayout();
                     Assert.Equal("‹ Settings", VisualTree.Named<Border>(canvas, "BackPill").Child is TextBlock pill ? pill.Text : null);
-                    Assert.Contains(VisualTree.Descendants(canvas).OfType<TextBlock>(), t => t.Text == "Storage by drive" && t.FontSize == 64);
+                    Assert.Contains(VisualTree.Descendants(canvas).OfType<TextBlock>(), t => t.Text == "Manage games" && t.FontSize == 64);
                     Press(PadButton.Right);
                     for (int i = 0; i < 6; i++) Press(PadButton.Down);
                     Assert.Equal(HintPlace.StorageGames, screen.Hints);
@@ -100,6 +127,7 @@ namespace Nagi.Core.Tests
                     Assert.Equal(HintPlace.LibraryFiltersList, screen.Hints);
                     var drawer = (Grid)canvas.Children[1];
                     Assert.True(drawer.Children[1].HasAnimatedProperties);
+                    CheckDrawerActions(drawer);
                     await System.Windows.Threading.Dispatcher.Yield();
                     Assert.Same(drawer, canvas.Children[1]);
                     Press(PadButton.A);
@@ -132,7 +160,7 @@ namespace Nagi.Core.Tests
         {
             var group = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Library");
             Assert.True(group.Rows.Last().IsAction);
-            Assert.Equal("Storage by drive", group.Rows.Last().Label);
+            Assert.Equal("Manage games", group.Rows.Last().Label);
             var main = System.Xml.Linq.XDocument.Load(System.IO.Path.Combine(ThemeXamlTests.ThemeFolder(), "Views", "Main.xaml"));
             var host = main.Descendants().Single(e => e.Attributes().Any(a => a.Name.LocalName == "Name" && a.Value == "NagiStorageHost"));
             Assert.Equal("Collapsed", host.Attribute("Visibility").Value);
