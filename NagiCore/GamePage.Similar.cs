@@ -167,9 +167,19 @@ namespace Nagi.Core
                 foreach (var path in new[] { item.BackgroundImage, item.CoverImage, item.Icon })
                 {
                     if (!LocalArt(path)) continue;
-                    var file = resolve(path);
-                    if (!LocalArt(file)) continue;
-                    var image = await decode(file);
+                    ImageSource image;
+                    try
+                    {
+                        var file = resolve(path);
+                        if (!LocalArt(file)) continue;
+                        image = await decode(file);
+                    }
+                    catch (Exception error) when (error is System.IO.IOException || error is UnauthorizedAccessException ||
+                        error is ArgumentException || error is NotSupportedException)
+                    {
+                        if (!current()) return;
+                        continue;
+                    }
                     if (!current()) return;
                     if (image == null) continue;
                     match.Contain = path != item.BackgroundImage;

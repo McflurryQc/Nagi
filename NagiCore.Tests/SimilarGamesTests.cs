@@ -101,6 +101,19 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public async Task UnreadableArtworkFallsBackWithoutSkippingLaterGames()
+        {
+            var matches = query.Rank(new[] { Game("First"), Game("Second") });
+            var item = new Playnite.SDK.Models.Game { BackgroundImage = "invalid", CoverImage = "missing", Icon = "icon" };
+            var icon = new DrawingImage();
+            await GamePage.LoadSimilarArt(matches, () => true, id => item,
+                path => path == "invalid" ? throw new ArgumentException() : path,
+                file => file == "missing" ? Task.FromException<ImageSource>(new System.IO.IOException()) : Task.FromResult<ImageSource>(icon));
+            Assert.Equal(2, matches.Length);
+            Assert.All(matches, match => Assert.Same(icon, match.Picture));
+        }
+
+        [Fact]
         public void HistorySkipsRemovedGamesAndProfileChangeInvalidatesBothLookupsAndStoreReturns()
         {
             var trail = new GamePage.GameHistory();
