@@ -362,8 +362,8 @@ namespace Nagi.Core
 
         internal void ConnectShelves(ProfileKeeper keeper)
         {
-            home.Selector.Connect(keeper, () => SwitchShelves(NagiScreen.Home));
-            library.Selector.Connect(keeper, () => SwitchShelves(NagiScreen.Library));
+            home.Selector.Connect(keeper, () => SwitchShelves(NagiScreen.Home), () => ManageEmptyCollection(NagiScreen.Home));
+            library.Selector.Connect(keeper, () => SwitchShelves(NagiScreen.Library), () => ManageEmptyCollection(NagiScreen.Library));
             input.CanSwitchShelves = () => keeper.SignedIn != null && window != null && !InTopBar() &&
                 GameMediaInFront() && ScreenInFront() &&
                 (Current == NagiScreen.Home && homeReady ||
@@ -387,6 +387,12 @@ namespace Nagi.Core
         {
             if (homeReady) home.ChangeShelves(false);
             library.ChangeShelves(false);
+        }
+
+        private void ManageEmptyCollection(NagiScreen screen)
+        {
+            if (Current != screen || !MenusClosed || GameMenuPending) return;
+            Collections?.Open(ActiveCollection, FocusContent);
         }
 
         private void SwitchShelves(NagiScreen screen)
@@ -924,11 +930,6 @@ namespace Nagi.Core
             if (input.Action == NagiAction.SwitchShelves)
             {
                 SwitchShelves(Current);
-                return true;
-            }
-            if (Current == NagiScreen.Home && home.EmptyCollection && !InTopBar() && MenusClosed && input.Action == NagiAction.Confirm)
-            {
-                if (input.Kind == InputKind.Press) Collections?.Open(home.CollectionId, FocusContent);
                 return true;
             }
             if (Current == NagiScreen.Home && home.TakeTrailerFocusInput(input)) return true;

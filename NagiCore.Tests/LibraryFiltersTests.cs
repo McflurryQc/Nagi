@@ -24,6 +24,34 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void OnlyAnEmptyCollectionOffersManageAndOpensOncePerPress()
+        {
+            var model = new LibraryModel(null);
+            var opens = 0;
+            model.Selector.Connect(null, () => { }, () => opens++);
+            var chip = new FilterChip("list", "Games", ShelfSelector.EmptyTitleKey(Guid.NewGuid()), null, null);
+            chip.UseCollectionIcon(4);
+            bool Confirm(InputKind kind) => model.Selector.HandleEmptyCollection(
+                new NagiInput(PadButton.A, NagiAction.Confirm, kind, InputSource.Controller));
+
+            model.ShowResults(0, chip, filteredOut: false);
+            Assert.Same(chip, model.Selector.EmptyCollection);
+            Assert.True(Confirm(InputKind.Press));
+            Assert.True(Confirm(InputKind.Release));
+            Assert.Equal(1, opens);
+
+            model.ShowResults(0, chip, filteredOut: true);
+            Assert.Null(model.Selector.EmptyCollection);
+            Assert.Equal("Nothing matches this filter", model.EmptyMessage);
+            Assert.False(Confirm(InputKind.Press));
+
+            model.ShowResults(1, chip, filteredOut: false);
+            Assert.Null(model.EmptyMessage);
+            Assert.False(Confirm(InputKind.Press));
+            Assert.Equal(1, opens);
+        }
+
+        [Fact]
         public void CollectionCountIsIndependentOfTheTrimmedLabel()
         {
             var chip = new FilterChip("list", "A very long name", "NagiCoreTextEmptyList", null, _ => { });

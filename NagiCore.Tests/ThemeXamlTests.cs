@@ -49,7 +49,9 @@ namespace Nagi.Core.Tests
             var main = Load("Views/Main.xaml");
             var keys = new[] { "NagiPinBadge", "NagiIconStyle", "NagiShelfSelector", "NagiIconFilter", "NagiIconCollections", "NagiHoldRingTemplate",
                 "NagiHintTemplate", "NagiKeyCapStyle", "NagiGlassStyle", "NagiCardGlassStyle", "NagiPillHeight",
-                "NagiPillRadius", "NagiWallpaperLayersTemplate", "NagiBackdropTemplate" };
+                "NagiPillRadius", "NagiWallpaperLayersTemplate", "NagiBackdropTemplate", "NagiEmptyCollectionTemplate",
+                "NagiCompactActionHeight", "NagiMainActionStyle", "NagiBodyText", "NagiLabelText", "NagiSectionHeadingText",
+                "NagiTextBody", "NagiTextLabel", "NagiActionBadgeVisibility", "NagiCornerRadius" };
             var root = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
                 new XAttribute(XNamespace.Xmlns + "sys", "clr-namespace:System;assembly=mscorlib"),
                 Load("Constants.xaml").Elements().Concat(Load("Media.xaml").Elements()).Concat(main.Elements())
@@ -101,6 +103,53 @@ namespace Nagi.Core.Tests
                 resources["NagiFooterHintsVisibility"] = Visibility.Collapsed;
                 Layout();
                 Assert.InRange(toggle.DesiredSize.Width, 44, width - 20);
+            });
+        }
+
+        [Theory]
+        [InlineData("en", -1, "No pinned games yet", "A")]
+        [InlineData("fr", -1, "Aucun jeu épinglé", "Enter")]
+        [InlineData("en", 4, "This collection is empty", "Enter")]
+        [InlineData("fr", 4, "Cette collection est vide", "A")]
+        public void EmptyCollectionCardFitsTheTopShelfAndUsesTheSelectedIcon(string language, int icon, string title, string prompt)
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                Words.Use(language);
+                try
+                {
+                    var resources = CollectionResources();
+                    resources["NagiKeyA"] = prompt;
+                    var model = new HomeModel();
+                    var opens = 0;
+                    model.Selector.Connect(null, () => { }, () => opens++);
+                    var id = icon == -1 ? Guid.Empty : Guid.NewGuid();
+                    var tab = new ShelfTab(id.ToString(), "Games", ShelfSelector.EmptyTitleKey(id), null, null, null);
+                    tab.UseCollectionIcon(icon);
+                    model.Selector.EmptyCollection = tab;
+                    model.EmptyMessage = tab.EmptyMessage;
+                    var host = new ContentControl
+                    {
+                        Resources = resources, Content = model, ContentTemplate = (DataTemplate)resources["NagiEmptyCollectionTemplate"]
+                    };
+                    host.Measure(new Size(420, double.PositiveInfinity));
+                    Assert.InRange(host.DesiredSize.Height, 140, new HomeShelfLayout(HomeLayout.TopShelf, false).CoversHeight);
+                    host.Arrange(new Rect(host.DesiredSize));
+                    host.UpdateLayout();
+                    var parts = VisualTree.Descendants(host).ToList();
+                    Assert.Same(CollectionIcons.At(icon), Assert.Single(parts.OfType<System.Windows.Shapes.Path>()).Data);
+                    var labels = parts.OfType<TextBlock>().ToList();
+                    Assert.Equal(20, labels.Single(t => t.Text == title).FontSize);
+                    Assert.Equal(16, labels.Single(t => t.Text == tab.EmptyDescription).FontSize);
+                    Assert.Contains(labels, t => t.Text == prompt);
+                    var button = Assert.Single(parts.OfType<Button>());
+                    Assert.Equal(Words.Say("NagiCoreTextManageCollections"), button.Content);
+                    Assert.True(button.ActualWidth <= host.ActualWidth - 48);
+                    button.Command.Execute(null);
+                    Assert.Equal(1, opens);
+                }
+                finally { Words.Use("en"); }
+                return Task.CompletedTask;
             });
         }
 
@@ -393,6 +442,7 @@ namespace Nagi.Core.Tests
                 XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
                 var keys = new[] { "NagiFocusShadowStyle", "NagiFocusSheenStyle", "NagiCoverStyle", "NagiSpotlightTemplate",
                     "NagiHomeCoverContainerStyle", "NagiHomeGridFadeStyle", "NagiHomeTemplate",
+                    "NagiEmptyCollectionTemplate", "NagiHomeEmptyMessage",
                     "NagiInfoTemplate", "NagiCompactActionHeight", "NagiMainActionStyle", "NagiGlassButtonStyle",
                     "NagiCompactGlassButtonStyle" };
                 var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
@@ -506,6 +556,23 @@ namespace Nagi.Core.Tests
                 Assert.Same(shelf, VisualTree.Named<ItemsControl>(host, HomeScreen.ShelfName));
                 Assert.Same(info, VisualTree.Named<ContentControl>(host, HomeScreen.InfoName));
                 Assert.Equal(Position(0).Y, Position(7).Y);
+
+                model.Games.Clear();
+                model.Selected = model.Info = null;
+                var empty = VisualTree.Named<ContentControl>(host, HomeScreen.EmptyName);
+                host.Resources.MergedDictionaries.Add(resources);
+                var tab = new ShelfTab("Pinned", "Pinned", ShelfSelector.EmptyTitleKey(Guid.Empty), null, null, null);
+                tab.UseCollectionIcon(-1);
+                model.Selector.EmptyCollection = tab;
+                model.EmptyMessage = tab.EmptyMessage;
+                Arrange(HomeLayout.TopShelf);
+                Assert.Equal(Visibility.Visible, empty.Visibility);
+                Assert.Same(resources["NagiEmptyCollectionTemplate"], empty.ContentTemplate);
+                model.Selector.EmptyCollection = null;
+                model.EmptyMessage = "No games are installed.";
+                Arrange(HomeLayout.TopShelf);
+                Assert.Same(resources["NagiHomeEmptyMessage"], empty.ContentTemplate);
+                Assert.Empty(VisualTree.Descendants(empty).OfType<Button>());
             });
         }
 

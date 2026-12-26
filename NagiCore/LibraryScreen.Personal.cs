@@ -77,7 +77,7 @@ namespace Nagi.Core
                 if (!personal && currentChip != null && currentChip != chips[0]) ApplyFilter(chips[0]);
                 chips = Selector.Choices().Select(item =>
                 {
-                    var chip = new FilterChip(item.Id.ToString(), item.Name, "NagiCoreTextEmptyList",
+                    var chip = new FilterChip(item.Id.ToString(), item.Name, ShelfSelector.EmptyTitleKey(item.Id),
                         LibraryFilters.Transient(item.Name, new FilterPresetSettings()), Pick);
                     chip.UseCollectionIcon(item.Icon);
                     return chip;

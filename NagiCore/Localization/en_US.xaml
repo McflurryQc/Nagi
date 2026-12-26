@@ -1191,7 +1191,9 @@
     <sys:String x:Key="NagiCoreTextSwitchToFilters">Switch to filters</sys:String>
     <sys:String x:Key="NagiCoreTextSwitchToCollections">Switch to collections</sys:String>
     <sys:String x:Key="NagiCoreTextPinnedGames">Pinned</sys:String>
-    <sys:String x:Key="NagiCoreTextCollectionEmpty">No games yet. Open Manage collections to add games.</sys:String>
-    <sys:String x:Key="NagiCoreTextEmptyList">No games yet</sys:String>
+    <sys:String x:Key="NagiCoreTextCollectionEmpty">Add games to start building your collection.</sys:String>
+    <sys:String x:Key="NagiCoreTextEmptyList">This collection is empty</sys:String>
+    <sys:String x:Key="NagiCoreTextPinnedEmpty">No pinned games yet</sys:String>
+    <sys:String x:Key="NagiCoreTextPinnedEmptyDescription">Pin your favorite games to keep them within reach.</sys:String>
     <sys:String x:Key="NagiCoreTextCollectionSaveError">Couldn’t save your changes. Try again.</sys:String>
 </ResourceDictionary>

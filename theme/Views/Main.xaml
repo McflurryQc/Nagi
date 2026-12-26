@@ -3682,6 +3682,37 @@
         </StackPanel>
     </DataTemplate>
 
+    <DataTemplate x:Key="NagiEmptyCollectionTemplate">
+        <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}"
+                Padding="24" MaxWidth="520">
+            <StackPanel>
+                <DockPanel>
+                    <Path Data="{Binding Selector.EmptyCollection.Icon}" Style="{DynamicResource NagiIconStyle}"
+                          Stroke="{DynamicResource NagiAccentBrush}" Margin="0,0,12,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding EmptyMessage}" Style="{DynamicResource NagiSectionHeadingText}"
+                               Foreground="{DynamicResource NagiInkBrush}" TextWrapping="Wrap" />
+                </DockPanel>
+                <TextBlock Text="{Binding Selector.EmptyCollection.EmptyDescription}" Style="{DynamicResource NagiLabelText}"
+                           Foreground="{DynamicResource NagiMutedInkBrush}" TextWrapping="Wrap" Margin="0,8,0,20" />
+                <Button Style="{DynamicResource NagiMainActionStyle}" Height="{DynamicResource NagiCompactActionHeight}"
+                        Content="{Binding Selector.ManageLabel}" Command="{Binding Selector.Manage}"
+                        HorizontalAlignment="Left" Focusable="False" Cursor="Hand" />
+            </StackPanel>
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate x:Key="NagiHomeEmptyMessage">
+        <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="24,16">
+            <TextBlock Text="{Binding EmptyMessage}" Style="{DynamicResource NagiBodyText}"
+                       Foreground="{DynamicResource NagiMutedInkBrush}" />
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate x:Key="NagiLibraryEmptyMessage">
+        <TextBlock Text="{Binding EmptyMessage}" Style="{DynamicResource NagiBodyText}"
+                   Foreground="{DynamicResource NagiMutedInkBrush}" />
+    </DataTemplate>
+
     <DataTemplate x:Key="NagiHomeTemplate">
         <Grid x:Name="NagiHomeLayout">
             <Grid.ColumnDefinitions>
@@ -3735,10 +3766,8 @@
                     </ScrollViewer>
                 </DockPanel>
                 <Grid x:Name="NagiHomeResults" Grid.Row="{Binding Layout.CoversRow}" Height="{Binding Layout.CoversHeight}">
-                    <Border x:Name="NagiHomeEmpty" Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="24,16" Focusable="True" FocusVisualStyle="{x:Null}" HorizontalAlignment="Left" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding EmptyMessage}" Style="{DynamicResource NagiBodyText}"
-                                   Foreground="{DynamicResource NagiMutedInkBrush}" />
-                    </Border>
+                    <ContentControl x:Name="NagiHomeEmpty" Content="{Binding}" ContentTemplate="{DynamicResource NagiEmptyCollectionTemplate}"
+                                    Focusable="True" FocusVisualStyle="{x:Null}" HorizontalAlignment="Left" VerticalAlignment="Center" />
                     <!-- The canvas measures the entire shelf. The grid clip leaves room for the lifted ring. -->
                     <Canvas ClipToBounds="{Binding Layout.IsVertical}" Margin="-18">
                         <ItemsControl x:Name="NagiHomeShelf" Canvas.Top="18" Canvas.Left="18" ItemsSource="{Binding Games}"
@@ -3772,6 +3801,9 @@
                 </MultiDataTrigger.Conditions>
                 <Setter TargetName="TopShelfFooter" Property="Visibility" Value="{DynamicResource NagiFooterHintsVisibility}" />
             </MultiDataTrigger>
+            <DataTrigger Binding="{Binding Selector.EmptyCollection}" Value="{x:Null}">
+                <Setter TargetName="NagiHomeEmpty" Property="ContentTemplate" Value="{DynamicResource NagiHomeEmptyMessage}" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding EmptyMessage}" Value="{x:Null}">
                 <Setter TargetName="NagiHomeEmpty" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
@@ -3953,9 +3985,8 @@
                     </Grid>
                 </ScrollViewer>
             </DockPanel>
-            <TextBlock Grid.Column="1" x:Name="NagiLibraryEmpty" Text="{Binding EmptyMessage}" Margin="0,372,0,24" HorizontalAlignment="Center"
-                       VerticalAlignment="Center" Style="{DynamicResource NagiBodyText}"
-                       Foreground="{DynamicResource NagiMutedInkBrush}" />
+            <ContentControl Grid.Column="1" x:Name="NagiLibraryEmpty" Content="{Binding}" ContentTemplate="{DynamicResource NagiEmptyCollectionTemplate}"
+                            Margin="0,372,0,24" HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" />
             <ItemsControl Grid.Column="2" x:Name="NagiLibraryRail" ItemsSource="{Binding Letters}" Focusable="False" HorizontalAlignment="Right" Width="44"
                           Margin="0,352,24,32">
                 <ItemsControl.Template>
@@ -4033,6 +4064,9 @@
             <DataTrigger Binding="{Binding Info.HasLogo}" Value="True">
                 <Setter TargetName="BandName" Property="Visibility" Value="Collapsed" />
                 <Setter TargetName="BandLogo" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Selector.EmptyCollection}" Value="{x:Null}">
+                <Setter TargetName="NagiLibraryEmpty" Property="ContentTemplate" Value="{DynamicResource NagiLibraryEmptyMessage}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding EmptyMessage}" Value="{x:Null}">
                 <Setter TargetName="NagiLibraryEmpty" Property="Visibility" Value="Collapsed" />

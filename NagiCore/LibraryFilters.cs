@@ -33,7 +33,8 @@ namespace Nagi.Core
         // What an icon-only tab shows beside its icon; nothing on Home.
         public virtual string CountText => null;
         public virtual string PersonalCount => null;
-        protected bool IsCollection { get; private set; }
+        protected internal bool IsCollection { get; private set; }
+        public string EmptyDescription { get; private set; }
 
         // Stays Text without an icon, so a tab never loses its name.
         public SectionLabels Labels
@@ -45,6 +46,7 @@ namespace Nagi.Core
         internal void UseCollectionIcon(int index)
         {
             IsCollection = true;
+            EmptyDescription = Words.Say(index == -1 ? "NagiCoreTextPinnedEmptyDescription" : "NagiCoreTextCollectionEmpty");
             Icon = CollectionIcons.At(index);
             IconIsOutline = true;
             Labels = SectionLabels.TextAndIcon;

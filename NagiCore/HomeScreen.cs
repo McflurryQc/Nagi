@@ -146,7 +146,7 @@ namespace Nagi.Core
         public bool OnActions => onActions;
 
         internal string SelectedBackground => model.Selected?.Game.BackgroundImage;
-        public string ShelfActionLabel => EmptyCollection ? "NagiCoreTextManageCollections" : model.Selected?.MainActionKey;
+        public string ShelfActionLabel => Selector.EmptyCollection != null ? "NagiCoreTextManageCollections" : model.Selected?.MainActionKey;
 
         public bool AtTop => Layout.AtTop(index, model.Games.Count, onActions);
 
@@ -291,6 +291,7 @@ namespace Nagi.Core
                 return true;
             }
 
+            if (Selector.HandleEmptyCollection(input)) return true;
             if (HomeActions.ForShelfInput(input, onActions) is HomeAction action)
             {
                 Activate(action);
@@ -586,6 +587,7 @@ namespace Nagi.Core
             var target = HomeShelves.IndexToKeep(games.Select(game => game.Id).ToList(), keep, fallback);
             LoadCovers(shelf, target);
             model.Games.ReplaceAll(shelf);
+            Selector.EmptyCollection = Selector.Personal && shelf.Count == 0 ? tab : null;
             NagiLog.Info($"Home: {model.Games.Count} games in {tab.Label}");
             if (squareTiles) squares?.Prefer(games);
             LoadTrophies();

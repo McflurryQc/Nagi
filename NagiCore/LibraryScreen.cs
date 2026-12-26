@@ -59,6 +59,13 @@ namespace Nagi.Core
             set => Set(ref emptyMessage, value);
         }
 
+        internal void ShowResults(int count, FilterChip chip, bool filteredOut)
+        {
+            if (filteredOut) chip = null;
+            Selector.EmptyCollection = count == 0 && chip?.IsCollection == true ? chip : null;
+            EmptyMessage = count > 0 ? null : chip?.EmptyMessage ?? Words.Say("NagiCoreTextNothingMatchesThisFilter");
+        }
+
         public HomeGame Info
         {
             get => info;
@@ -270,7 +277,7 @@ namespace Nagi.Core
             {
                 if (!FiltersOpen) return;
                 nativeFiltersChanged = true;
-                model.EmptyMessage = list.Items.Count == 0 ? Words.Say("NagiCoreTextNothingMatchesThisFilter") : null;
+                model.ShowResults(list.Items.Count, null, filteredOut: true);
             };
             ResourceWriter.Set(resources, "NagiLibraryListMargin", ListMargin(0, 0));
             ResourceWriter.Set(resources, "NagiPlayniteFiltersVisibility", Visibility.Collapsed);
@@ -371,6 +378,7 @@ namespace Nagi.Core
             if (model.SortOpen) return HandleSort(input, acts);
             if (InRail) return HandleRail(input, acts);
             if (!InGrid) return false;
+            if (Selector.HandleEmptyCollection(input)) return true;
             switch (input.Action)
             {
                 case NagiAction.MoveUp:
@@ -646,11 +654,9 @@ namespace Nagi.Core
         private void RefreshResults(bool first = false)
         {
             var count = list.Items.Count;
-            model.EmptyMessage = count == 0
-                ? Selector.Personal && Selector.Data.Resolve(CollectionId, id => api.Database.Games.Get(id)).Count > 0
-                    ? Words.Say("NagiCoreTextNothingMatchesThisFilter")
-                    : (currentChip?.EmptyMessage ?? Words.Say("NagiCoreTextNothingMatchesThisFilter"))
-                : null;
+            var filteredOut = count == 0 && Selector.Personal &&
+                Selector.Data.Resolve(CollectionId, id => api.Database.Games.Get(id)).Count > 0;
+            model.ShowResults(count, currentChip, filteredOut);
             if (count == 0)
             {
                 settle.Stop();

@@ -14,6 +14,7 @@ namespace Nagi.Core
     {
         private ProfileKeeper profiles;
         private string position;
+        private IconTab emptyCollection;
         public bool Personal { get; private set; }
         internal static ShelfSelector CollectionPreview() => new ShelfSelector { Personal = true };
         internal PersonalGames Data => profiles?.SignedIn?.Personal;
@@ -40,15 +41,32 @@ namespace Nagi.Core
             Notify(nameof(HoldDash));
         }
 
+        public IconTab EmptyCollection
+        {
+            get => emptyCollection;
+            internal set => Set(ref emptyCollection, value);
+        }
+
+        internal static string EmptyTitleKey(Guid id) => id == Guid.Empty ? "NagiCoreTextPinnedEmpty" : "NagiCoreTextEmptyList";
+        public string ManageLabel => Words.Say("NagiCoreTextManageCollections");
+        public ICommand Manage { get; private set; }
         public ICommand Switch { get; private set; }
         private ScrollViewer viewport;
         private int index;
         private int count;
 
-        internal void Connect(ProfileKeeper keeper, Action change)
+        internal void Connect(ProfileKeeper keeper, Action change, Action manage)
         {
             profiles = keeper;
             Switch = new ActionCommand(change);
+            Manage = new ActionCommand(manage);
+        }
+
+        internal bool HandleEmptyCollection(NagiInput input)
+        {
+            if (EmptyCollection == null || input.Action != NagiAction.Confirm) return false;
+            if (input.Kind == InputKind.Press) Manage.Execute(null);
+            return true;
         }
 
         internal void SetView(bool personal)
@@ -109,7 +127,6 @@ namespace Nagi.Core
         private readonly Dictionary<string, ShelfTab> remembered = new Dictionary<string, ShelfTab>();
         private string filterKey, collectionKey;
         internal Guid CollectionId => Selector.Personal && Guid.TryParse(currentTab?.Key, out var id) ? id : Guid.Empty;
-        internal bool EmptyCollection => Selector.Personal && model.Games.Count == 0;
 
         private List<Game> OrderedShelf(ShelfTab tab)
         {
@@ -119,7 +136,7 @@ namespace Nagi.Core
 
         private ShelfTab PersonalTab(GameCollection item)
         {
-            var tab = new ShelfTab(item.Id.ToString(), item.Name, "NagiCoreTextCollectionEmpty",
+            var tab = new ShelfTab(item.Id.ToString(), item.Name, ShelfSelector.EmptyTitleKey(item.Id),
                 games => Selector.Data.Resolve(item.Id, id => api.Database.Games.Get(id)), () => 1, PickTab);
             tab.UseCollectionIcon(item.Icon);
             return tab;

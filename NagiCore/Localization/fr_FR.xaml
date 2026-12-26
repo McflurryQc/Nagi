@@ -1191,7 +1191,9 @@
     <sys:String x:Key="NagiCoreTextSwitchToFilters">Afficher les filtres</sys:String>
     <sys:String x:Key="NagiCoreTextSwitchToCollections">Afficher les collections</sys:String>
     <sys:String x:Key="NagiCoreTextPinnedGames">Épinglés</sys:String>
-    <sys:String x:Key="NagiCoreTextCollectionEmpty">Aucun jeu. Ouvrez Gérer les collections pour ajouter des jeux.</sys:String>
-    <sys:String x:Key="NagiCoreTextEmptyList">Aucun jeu pour le moment</sys:String>
+    <sys:String x:Key="NagiCoreTextCollectionEmpty">Ajoutez des jeux pour commencer votre collection.</sys:String>
+    <sys:String x:Key="NagiCoreTextEmptyList">Cette collection est vide</sys:String>
+    <sys:String x:Key="NagiCoreTextPinnedEmpty">Aucun jeu épinglé</sys:String>
+    <sys:String x:Key="NagiCoreTextPinnedEmptyDescription">Épinglez vos jeux préférés pour les garder à portée de main.</sys:String>
     <sys:String x:Key="NagiCoreTextCollectionSaveError">Impossible d’enregistrer vos changements. Réessayez.</sys:String>
 </ResourceDictionary>
