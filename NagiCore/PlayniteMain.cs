@@ -836,6 +836,11 @@ namespace Nagi.Core
             return added;
         }
 
+        internal void RestoreSelection(Guid? gameId)
+        {
+            if (gameId.HasValue && SelectedGameId != gameId) Select(gameId.Value);
+        }
+
         private object Select(Guid gameId)
         {
             if (entries == null || selectedGame == null) return null;

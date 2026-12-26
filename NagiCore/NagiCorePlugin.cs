@@ -408,6 +408,7 @@ namespace Nagi.Core
                 incomingCall.Closed += previous => callInput?.Dispose();
                 shell.UseIncomingCalls(incomingCall);
                 sounds.Apply(Settings.Current);
+                settingsScreen.UseStorage(new StorageScreen(api, () => app.MainWindow, () => shell.CanShowStorageDetails, shell.StorageDetails, motion));
                 settingsScreen.UseSoundPacks(sounds, () =>
                 {
                     var window = app.MainWindow;
