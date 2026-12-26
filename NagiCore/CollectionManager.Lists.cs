@@ -15,7 +15,7 @@ namespace Nagi.Core
         internal int At { get; private set; }
         internal int Start { get; private set; } = -1;
         internal bool Moving => Start >= 0;
-        internal int First => Math.Max(0, At / 3 - 1) * 3;
+        internal int First { get; private set; }
         internal int Count { get; }
 
         internal CollectionOrder(int count, int at)
@@ -24,11 +24,16 @@ namespace Nagi.Core
             Select(at);
         }
 
-        internal void Select(int at) => At = Math.Max(0, Math.Min(at, Count - 1));
+        internal void Select(int at)
+        {
+            At = Math.Max(0, Math.Min(at, Count - 1));
+            if (At < First) First = At / 3 * 3;
+            else if (At >= First + 6) First = (At / 3 - 1) * 3;
+        }
         internal void Begin() { if (Count > 1) Start = At; }
         internal void Cancel()
         {
-            if (Moving) At = Start;
+            if (Moving) Select(Start);
             Start = -1;
         }
 

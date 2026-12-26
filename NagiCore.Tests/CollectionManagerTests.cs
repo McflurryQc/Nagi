@@ -23,6 +23,23 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SelectingAnUpperTileAfterScrollingKeepsItsButtonAndGameAligned()
+        {
+            var order = new CollectionOrder(19, 7);
+            Assert.Equal(3, order.First);
+            order.Select(4);
+            Assert.Equal(3, order.First);
+            Assert.Equal(1, order.At - order.First);
+            order.Begin();
+            order.Select(18);
+            order.Cancel();
+            Assert.Equal(4, order.At);
+            Assert.InRange(order.At - order.First, 0, 5);
+            order.Step(PadButton.Up);
+            Assert.Equal(0, order.First);
+        }
+
+        [Fact]
         public void DragPreviewsTheSameOrderAsConfirmationAndCancelRestoresFocus()
         {
             var ids = Enumerable.Range(0, 7).Select(_ => Guid.NewGuid()).ToList();
