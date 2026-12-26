@@ -43,7 +43,7 @@ namespace Nagi.Core
         }
     }
 
-    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickMusic, QuickConfirm, GamePage, GamePageAbout, RunningGame, WhoIsPlaying, WhoIsPlayingAdd, FirstProfileName, ProfileName, ProfileAvatar, ProfileAvatarPages, QuickMenuProfile, WizardTheme, WizardPreferences, CompanionAddons, CompanionAddonsFromSettings, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileGame, FriendProfileStoreGame, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, GamePageTimeline, GamePageTimelineTrophy, GamePageTimelineTrophies, TrophyDetail, TrophyDetailHidden, Store, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults, StorePrices, StorePricesGgDeals, Activity, ActivityEmpty, SettingsInfo, SettingsOpen, AchievementsPage, AchievementsPageHidden, GamePageShot, WallpaperPicker, CustomWallpaper, WallpaperBrowserPages, Trailer, TrailerPaused, TrailerFailed, GamePageCapture, CaptureViewer, CaptureViewerClip, GamePageTimelineCapture, StorePricesEmpty, StorePricesEmptyGgDeals, LibraryFilters, ProfileNameWithDelete, Confirmation, GameMenu, GameMenuList, Keyboard, LibraryFiltersList, GamePageNews, NewsReader, GamePageOneTab, GamePageShotOneTab, GamePageDlc, GamePageDlcOneTab, GamePageSimilar, GamePageSimilarOneTab, Discord, DiscordWrite, DiscordNavigation, IncomingCall, IncomingCallFailed, StorageDrives, StorageGames }
+    public enum HintPlace { None, Gallery, GalleryEmpty, GalleryClear, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickMusic, QuickConfirm, GamePage, GamePageAbout, RunningGame, WhoIsPlaying, WhoIsPlayingAdd, FirstProfileName, ProfileName, ProfileAvatar, ProfileAvatarPages, QuickMenuProfile, WizardTheme, WizardPreferences, CompanionAddons, CompanionAddonsFromSettings, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileGame, FriendProfileStoreGame, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, GamePageTimeline, GamePageTimelineTrophy, GamePageTimelineTrophies, TrophyDetail, TrophyDetailHidden, Store, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults, StorePrices, StorePricesGgDeals, Activity, ActivityEmpty, SettingsInfo, SettingsOpen, AchievementsPage, AchievementsPageHidden, GamePageShot, WallpaperPicker, CustomWallpaper, WallpaperBrowserPages, Trailer, TrailerPaused, TrailerFailed, GamePageCapture, CaptureViewer, CaptureViewerClip, GamePageTimelineCapture, StorePricesEmpty, StorePricesEmptyGgDeals, LibraryFilters, ProfileNameWithDelete, Confirmation, GameMenu, GameMenuList, Keyboard, LibraryFiltersList, GamePageNews, NewsReader, GamePageOneTab, GamePageShotOneTab, GamePageDlc, GamePageDlcOneTab, GamePageSimilar, GamePageSimilarOneTab, Discord, DiscordWrite, DiscordNavigation, IncomingCall, IncomingCallFailed, StorageDrives, StorageGames }
 
     public static class ButtonLabels
     {
@@ -214,6 +214,17 @@ namespace Nagi.Core
                         On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.LibraryFiltersList:
                     return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.Gallery:
+                case HintPlace.GalleryEmpty:
+                case HintPlace.GalleryClear:
+                    hints = new List<Hint>();
+                    if (place != HintPlace.GalleryEmpty)
+                        hints.Add(On(PadButton.A, place == HintPlace.GalleryClear ? "NagiCoreTextGalleryClear" : "NagiCoreTextView"));
+                    hints.Add(On(PadButton.X, "NagiCoreTextGalleryOptions"));
+                    hints.Add(On(PadButton.Y, "NagiCoreTextGalleryFilter"));
+                    hints.Add(Tabs("NagiCoreTextTabs"));
+                    hints.Add(On(PadButton.B, "NagiCoreTextBack"));
+                    return hints;
                 case HintPlace.LibrarySort: return new List<Hint> { On(PadButton.A, "NagiCoreTextSort"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.LibraryRail: return new List<Hint> { On(PadButton.A, "NagiCoreTextJump"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.TopBar:
@@ -497,7 +508,7 @@ namespace Nagi.Core
         public void Show(HintPlace next, bool reset = false, string nextAction = null, string trailerAudio = null) =>
             Show(next, reset, nextAction, null, trailerAudio);
 
-        internal void ShowQuickMenu(HintPlace next, string nextAction = null) => Show(next, false, nextAction, quickMenuHints);
+        internal void ShowQuickMenu(HintPlace next, string nextAction = null, bool gallery = false) => Show(next, gallery, nextAction, quickMenuHints);
 
         internal void ShowSettings(HintPlace next, bool reset, string nextAction) => Show(next, reset, nextAction, settingsHints);
 
@@ -548,6 +559,8 @@ namespace Nagi.Core
             var next = !showFooterHints ? Enumerable.Empty<Hint>()
                 : modals.Count > 0 ? HintSets.For(modals[modals.Count - 1], Style)
                 : HintSets.For(place, Style, canReset, action, trailerAudioAction);
+            if (showFooterHints && modals.Count == 0 && overlayHints == quickMenuHints && canReset)
+                next = next.Concat(new[] { new Hint(ButtonLabels.For(PadButton.X, Style), "NagiCoreTextCaptures") });
             // A Playnite window draws the main list over itself, even when it opens from Nagi settings or Themes.
             if (overlayHints == null || overlayHints == quickMenuHints || modals.Count > 0) UpdateFooter(next);
             overlayHints?.ReplaceAll(next);

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using Playnite.SDK;
 using Playnite.SDK.Models;
 
@@ -33,12 +34,14 @@ namespace Nagi.Core
         public string Name { get; set; }
         public string SteamAppId { get; set; }
         public DateTime? LastPlayed { get; set; }
+        public bool Hidden { get; set; }
 
         public static CaptureGame Of(Game game) => new CaptureGame
         {
             Id = game.Id,
             Name = game.Name,
             SteamAppId = game.PluginId == SteamAppIds.SteamLibrary ? game.GameId : null,
+            Hidden = game.Hidden,
             LastPlayed = game.LastActivity
         };
     }
@@ -62,6 +65,68 @@ namespace Nagi.Core
             var steam = BigPicture.SteamPath();
             var gameBar = GameBarFolder();
             return () => Find(steam, gameBar, who, library);
+        }
+
+        internal static Func<List<GalleryFile>> GalleryReader(IPlayniteAPI api, CancellationToken token)
+        {
+            var games = api.Database.Games.Select(CaptureGame.Of).ToArray();
+            var steam = BigPicture.SteamPath();
+            var bar = GameBarFolder();
+            return () => Gallery(steam, bar, games, token);
+        }
+
+        internal static List<GalleryFile> Gallery(string steam, string bar, IEnumerable<CaptureGame> games,
+            CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            var library = games.ToList();
+            var apps = library.Where(g => !string.IsNullOrEmpty(g.SteamAppId) && g.SteamAppId.All(char.IsDigit))
+                .GroupBy(g => g.SteamAppId).ToDictionary(g => g.Key, g => Owner(g.ToList()));
+            var names = library.Where(g => !string.IsNullOrWhiteSpace(g.Name)).GroupBy(g => Normalised(g.Name))
+                .Where(g => g.Key.Length > 0).ToDictionary(g => g.Key, g => Owner(g.ToList()));
+            var result = new List<GalleryFile>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            void Add(CaptureGame game, string file, bool fromSteam, DateTime? date, CaptureKind kind)
+            {
+                if (game.Hidden || string.IsNullOrWhiteSpace(game.Name)) return;
+                try
+                {
+                    if (!seen.Add(Path.GetFullPath(file))) return;
+                }
+                catch (Exception e) when (Unreadable(e))
+                {
+                    LogOnce(file, e);
+                    return;
+                }
+                result.Add(new GalleryFile(game, new Capture(file, kind, date ?? Created(file)), fromSteam));
+            }
+
+            var accounts = string.IsNullOrEmpty(steam) ? Array.Empty<string>() : Folders(Path.Combine(steam, "userdata"));
+            foreach (var account in accounts)
+            {
+                foreach (var app in Folders(Path.Combine(account, "760", "remote")))
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (!apps.TryGetValue(Path.GetFileName(app), out var owner)) continue;
+                    foreach (var path in Files(Path.Combine(app, "screenshots")))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (Pictures.Contains(Path.GetExtension(path).ToLowerInvariant()))
+                            Add(owner, path, true, SteamDate(Path.GetFileNameWithoutExtension(path)), CaptureKind.Screenshot);
+                    }
+                }
+            }
+            foreach (var path in Files(bar))
+            {
+                token.ThrowIfCancellationRequested();
+                var ext = Path.GetExtension(path).ToLowerInvariant();
+                if (ext != ClipExtension && !Pictures.Contains(ext)) continue;
+                var name = Path.GetFileNameWithoutExtension(path);
+                var date = GameBarDate(name, out var prefix);
+                if (names.TryGetValue(Normalised(prefix ?? name), out var game))
+                    Add(game, path, false, date, ext == ClipExtension ? CaptureKind.Clip : CaptureKind.Screenshot);
+            }
+            return result;
         }
 
         public static string GameBarFolder()

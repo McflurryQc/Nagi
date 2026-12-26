@@ -31,6 +31,7 @@ namespace Nagi.Core
         private readonly LiveState live;
         private readonly HomeScreen home;
         private readonly LibraryScreen library;
+        private GalleryScreen gallery => library.Gallery;
         private readonly TopBar topBar;
         private readonly HintBar hints;
         private readonly SettingsScreen settings;
@@ -194,7 +195,7 @@ namespace Nagi.Core
                 if (!quickMenu.ResumeFrom(QuickAction.EditProfile)) FocusContent();
                 ShowHints();
             };
-            input.CanHoldView = () => LibraryInFront() && library.CanHoldView
+            input.CanHoldView = () => LibraryInFront() && (gallery?.Open == true ? !gallery.Modal && !InTopBar() : library.CanHoldView)
                 || SectionInFront(NagiScreen.Trophies) && !InTopBar() && trophies?.CanHoldView == true;
             input.CanHoldLibraryFilters = () => LibraryInFront() && library.CanOpenFilters;
             library.NativeFiltersChanged += () =>
@@ -202,7 +203,7 @@ namespace Nagi.Core
                 if (!library.FiltersOpen) input.Forget();
                 ShowHints();
             };
-            input.Listen(Handle, button => ScreenInFront() && (Current != NagiScreen.Library || button == PadButton.View || store?.IsFromElsewhere == true));
+            input.Listen(Handle, button => ScreenInFront() && (Current != NagiScreen.Library || gallery?.Active == true || button == PadButton.View || store?.IsFromElsewhere == true));
             topBar.SetCurrent(Current);
         }
 
@@ -374,6 +375,7 @@ namespace Nagi.Core
         }
 
         public void ShowHintsNow() => ShowHints();
+        internal void ResetGallery() => gallery?.Reset();
 
         // Playnite's details view opened, from any screen or from Playnite's own list.
         internal event Action DetailsOpened;
@@ -458,7 +460,7 @@ namespace Nagi.Core
                 gameImagePicker.IsVisibleChanged += (s, e) => hints.ShowModal(HintPlace.None, (bool)e.NewValue);
             idleOverlay = VisualTree.Named<FrameworkElement>(window, "NagiIdle");
             var list = VisualTree.Named<ListBox>(window, LibraryListName);
-            if (list != null) libraryFocus = new LibraryFocus(list, () => Current == NagiScreen.Library && window.IsActive && Collections?.IsOpen != true
+            if (list != null) libraryFocus = new LibraryFocus(list, () => Current == NagiScreen.Library && gallery?.Active != true && Collections?.IsOpen != true && window.IsActive
                 && playnite?.DetailsOpen != true && !GameMenuPending && !page.IsOpen && !RunningViewOpen && !library.FiltersOpen && !FilterPresetsPending);
             window.Activated += (s, e) =>
             {
@@ -539,7 +541,8 @@ namespace Nagi.Core
 
             Collections?.Attach(VisualTree.Named<Grid>(window, "NagiCollectionsHost"));
             homeReady = home.Attach(window, playnite, addons, HomePreviewInFront);
-            library.Attach(window, playnite, addons);
+            library.Attach(window, playnite, addons, Trailer);
+            if (gallery?.Available == true) ConnectGallery(gallery);
             home.ShelfHintsChanged += ShowHints;
             settings.Attach(window);
             themes.Attach(window);
@@ -631,6 +634,27 @@ namespace Nagi.Core
             else Switch(NagiScreen.Friends);
         }
 
+        private void ConnectGallery(GalleryScreen captures)
+        {
+            captures.FocusTopBar = FocusTopBar;
+            captures.Changed = ShowHints;
+            captures.RestoreGames = () => { FocusLibrary(); ShowHints(); };
+            quickMenu.CanBrowseCaptures = () => !captures.Active && topBar.IsVisible(NagiScreen.Library) && ScreenInFront()
+                && !HasSectionDetail && !library.FiltersOpen && !library.InSortOrRail && !GameMenuPending
+                && Trailer?.IsOpen != true && !InTopBar() && chat?.IsOpen != true;
+            quickMenu.BrowseCaptures = () =>
+            {
+                var origin = Current;
+                Switch(NagiScreen.Library);
+                captures.Enter(origin, () =>
+                {
+                    if (origin == NagiScreen.Library) FocusLibrary();
+                    else Switch(origin);
+                    ShowHints();
+                });
+            };
+        }
+
         public void Switch(NagiScreen screen)
         {
             if (screen == Current || !topBar.IsVisible(screen)) return;
@@ -660,7 +684,11 @@ namespace Nagi.Core
         private void Show(NagiScreen screen, int direction, bool animate = true, bool focus = true)
         {
             if (screen == NagiScreen.Home && !homeReady) return;
-            if (Current == NagiScreen.Library && screen != Current) library.CloseNativeFilters();
+            if (Current == NagiScreen.Library && screen != Current)
+            {
+                gallery?.Leave();
+                library.CloseNativeFilters();
+            }
             if (Current == NagiScreen.Home && screen != Current) home.EndTrailerPreviewVisit();
             returnFromAchievements = null;
             prewarm?.Stop();
@@ -762,12 +790,14 @@ namespace Nagi.Core
             else if (themes.IsOpen) hints.ShowThemes(themes.HintPlace, themes.HintAction);
             else if (settings.IsOpen && settings.Storage?.IsOpen == true) hints.Show(settings.Storage.Hints);
             else if (settings.IsOpen) hints.ShowSettings(settings.HintPlace, settings.CanReset, settings.HintAction);
-            else if (quickMenu.IsOpen) hints.ShowQuickMenu(quickMenu.HintPlace, quickMenu.HintAction);
+            else if (quickMenu.IsOpen) hints.ShowQuickMenu(quickMenu.HintPlace, quickMenu.HintAction,
+                !quickMenu.IsConfirming && quickMenu.CanBrowseCaptures?.Invoke() == true);
             else if (chat != null && chat.IsOpen) hints.Show(chat.HintPlace);
             else if (runningView.IsOpen) hints.Show(HintPlace.RunningGame, false, runningView.ActionLabel);
             else if (page.IsOpen) hints.Show(page.HintPlace, nextAction: page.ActionLabel, trailerAudio: page.TrailerAudioHint);
             else if (store?.IsFromElsewhere == true) hints.Show(store.HintPlace, false, store.HintAction);
             else if (!OnAchievementsPage && InTopBar()) hints.Show(Battery != null && Battery.IsOpen ? HintPlace.TopBarCard : HintPlace.TopBar);
+            else if (Current == NagiScreen.Library && gallery?.Active == true) hints.Show(gallery.Hints);
             else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf,
                 nextAction: home.OnActions ? null : home.ShelfActionLabel, trailerAudio: home.TrailerAudioHint);
             else if (Current == NagiScreen.Friends && friends != null) hints.Show(friends.HintPlace, nextAction: friends.Model.Discord?.HintAction);
@@ -794,7 +824,7 @@ namespace Nagi.Core
 
         internal bool CanReturnToGame => Running?.Current is Guid game && Running.CanResume(game);
 
-        internal bool CanShowIdle => NagiInFront && Collections?.IsOpen != true && incomingCall?.IsOpen != true && window.WindowState != WindowState.Minimized && window.IsEnabled
+        internal bool CanShowIdle => NagiInFront && gallery?.Modal != true && Collections?.IsOpen != true && incomingCall?.IsOpen != true && window.WindowState != WindowState.Minimized && window.IsEnabled
             && !RunningViewOpen && live.IntroVisibility == Visibility.Collapsed && !profiles.IsOpen && !themes.IsOpen
             && companionAddons?.IsOpen != true && !quickMenu.IsConfirming && (signIn?.IsOpen != true) && (chat?.IsOpen != true)
             && friends?.Model.Discord?.Editing != true && (Trailer?.IsOpen != true) && !page.MediaOpen && (store?.Search.IsOpen != true)
@@ -831,7 +861,7 @@ namespace Nagi.Core
 
         internal GameMusicTarget? MusicTargetAt(DependencyObject element)
         {
-            if (!GameMediaInFront() || page.TrailerPreviewAudible || home.TrailerPreviewAudible) return null;
+            if (gallery?.Open == true || !GameMediaInFront() || page.TrailerPreviewAudible || home.TrailerPreviewAudible) return null;
 
             if (page.DisplayedGameId is Guid game) return new GameMusicTarget(GameMusicLocation.GameInformation, game);
             if (playnite?.DetailsOpen == true)
@@ -945,6 +975,7 @@ namespace Nagi.Core
 
         private void CloseEverything()
         {
+            gallery?.Leave();
             library.CloseNativeFilters();
             Trailer?.Close("Guide");
             signIn?.Close(false);
@@ -1006,6 +1037,7 @@ namespace Nagi.Core
                     || Current == NagiScreen.Library && library.InSortOrRail))
                 input = new NagiInput(input.Button, NagiAction.SortFilter, input.Kind, input.Source);
             if (OnAchievementsPage) return trophies.Handle(input);
+            if (Current == NagiScreen.Library && gallery?.Modal == true) return gallery.Handle(input);
             var acts = input.Kind == InputKind.Press || input.Kind == InputKind.Repeat;
             switch (input.Action)
             {
@@ -1019,6 +1051,12 @@ namespace Nagi.Core
             }
 
             if (InTopBar()) return HandleTopBar(input, acts);
+            if (Current == NagiScreen.Library && gallery?.Active == true) return gallery.Handle(input);
+            if (Current == NagiScreen.Library && gallery?.ShortcutVisible == true && input.Action == NagiAction.MoveUp && acts && library.AtTop)
+            {
+                if (input.Kind == InputKind.Press) gallery.FocusShortcut();
+                return true;
+            }
             if (input.Action == NagiAction.MoveUp && acts && AtTopOfContent())
             {
                 if (Current == NagiScreen.Home && input.Kind == InputKind.Repeat) return true;
@@ -1203,6 +1241,7 @@ namespace Nagi.Core
         private void FocusLibrary()
         {
             if (window == null || library.FiltersOpen) return;
+            if (gallery?.Active == true) { gallery.Focus(); return; }
             if (libraryFocus != null)
             {
                 libraryFocus.Restore();

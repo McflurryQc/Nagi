@@ -58,9 +58,9 @@ namespace Nagi.Core.Tests
             chip.UseCollectionIcon(14);
             chip.Count = 0;
             Assert.Equal("A very long name", chip.Text);
-            Assert.Equal(" · 0", chip.PersonalCount);
+            Assert.Equal(" · 0", chip.CountSuffix);
             chip.Count = 257;
-            Assert.Equal(" · 257", chip.PersonalCount);
+            Assert.Equal(" · 257", chip.CountSuffix);
         }
 
         [Fact]

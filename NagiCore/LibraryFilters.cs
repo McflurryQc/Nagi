@@ -32,7 +32,6 @@ namespace Nagi.Core
 
         // What an icon-only tab shows beside its icon; nothing on Home.
         public virtual string CountText => null;
-        public virtual string PersonalCount => null;
         protected internal bool IsCollection { get; private set; }
         public string EmptyDescription { get; private set; }
 
@@ -83,11 +82,10 @@ namespace Nagi.Core
 
         public ICommand Pick { get; }
 
-        public override string PersonalCount => IsCollection && count != null ? $" · {count}" : null;
-
         public string Text => IsCollection || count == null ? Label : $"{Label} · {count}";
 
         public override string CountText => count?.ToString();
+        public string CountSuffix => count.HasValue ? " · " + CountText : "";
 
         public int? Count
         {
@@ -97,7 +95,7 @@ namespace Nagi.Core
                 Set(ref count, value);
                 Notify(nameof(Text));
                 Notify(nameof(CountText));
-                Notify(nameof(PersonalCount));
+                Notify(nameof(CountSuffix));
             }
         }
 

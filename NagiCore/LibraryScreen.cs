@@ -26,6 +26,7 @@ namespace Nagi.Core
         public LibraryModel(Action openSort) => OpenSort = new ActionCommand(openSort);
 
         public ICommand OpenSort { get; }
+        public Button CapturesButton { get; internal set; }
 
         public ShelfSelector Selector { get; } = new ShelfSelector();
         public ObservableCollection<FilterChip> Chips { get; } = new ObservableCollection<FilterChip>();
@@ -254,7 +255,8 @@ namespace Nagi.Core
             this.squares = squares;
         }
 
-        public bool Attach(Window window, PlayniteMain playniteMain, AddonData addonData)
+        internal GalleryScreen Gallery { get; private set; }
+        public bool Attach(Window window, PlayniteMain playniteMain, AddonData addonData, TrailerPlayer player = null)
         {
             addons = addonData;
             playnite = playniteMain;
@@ -267,7 +269,13 @@ namespace Nagi.Core
             }
 
             ObserveSquareTiles();
+            Gallery = new GalleryScreen(motion, token => Task.Run(CaptureIndex.GalleryReader(api, token), token));
+            model.CapturesButton = Gallery.Attach(window, player);
+            Gallery.ShowShortcut(settings().ShowLibraryCaptures);
             host.Content = model;
+            host.Loaded += (s, e) => ShowChip();
+            host.SizeChanged += (s, e) => ShowChip();
+            host.IsVisibleChanged += (s, e) => { if (host.IsVisible) ShowChip(); };
             categoryResults = new GameResultsMotion(motion);
             filterPanels = new[] { "PART_ElemFilters", "PART_ElemFiltersAdditional", "PART_ContentFilterItems" }
                 .Select(name => VisualTree.Named<FrameworkElement>(window, name)).Where(panel => panel != null).ToArray();
@@ -334,7 +342,8 @@ namespace Nagi.Core
             return mask;
         }
 
-        private bool InGrid => list != null && Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(list, focused);
+        private bool InGrid => Gallery?.Active != true && list != null &&
+            Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(list, focused);
 
         internal bool CanHoldView => InGrid && !model.SortOpen && !FiltersOpen;
         internal bool CanOpenFilters => InGrid && !model.SortOpen && playnite?.CanOpenFilters == true;
@@ -540,6 +549,7 @@ namespace Nagi.Core
         public void Apply(NagiSettings current)
         {
             if (list == null || chips == null) return;
+            if (Gallery?.ShowShortcut(current.ShowLibraryCaptures) == true) ShowChip();
             presetLabels = current.ShownPresetLabels;
             foreach (var chip in chips) chip.Labels = Selector.Personal ? SectionLabels.TextAndIcon : presetLabels;
             if (!Selector.Personal && current.TabSource != tabSource)
@@ -711,11 +721,33 @@ namespace Nagi.Core
         // More chips than fit scroll sideways, so the selected one is brought into view.
         private void ShowChip()
         {
-            Selector.Reveal(host, ChipsName, model.Chips.IndexOf(currentChip), model.Chips.Count);
-            if (currentChip == null) return;
             bringChip?.Abort();
             bringChip = list.Dispatcher.BeginInvoke(new Action(() =>
-                VisualTree.Descendants(host).OfType<ButtonBase>().FirstOrDefault(b => b.DataContext == currentChip)?.BringIntoView()), DispatcherPriority.Loaded);
+            {
+                var viewport = VisualTree.Named<ScrollViewer>(host, "NagiPresetViewport");
+                var position = VisualTree.Named<Border>(host, "NagiPresetPosition");
+                var label = VisualTree.Named<TextBlock>(host, "NagiPresetNumber");
+                if (viewport != null && position != null && label != null)
+                {
+                    var width = viewport.ViewportWidth + (position.IsVisible ? position.ActualWidth + position.Margin.Left : 0);
+                    label.Text = PresetPosition(model.Chips.IndexOf(currentChip), model.Chips.Count, viewport.ExtentWidth, width);
+                    position.Visibility = string.IsNullOrEmpty(label.Text) ? Visibility.Collapsed : Visibility.Visible;
+                    viewport.UpdateLayout();
+                }
+                if (currentChip == null) return;
+                var strip = VisualTree.Named<ItemsControl>(host, ChipsName);
+                if (strip == null || viewport == null) return;
+                var selected = strip.ItemContainerGenerator.ContainerFromItem(currentChip) as FrameworkElement;
+                if (selected == null || !selected.IsVisible) return;
+                var middle = selected.TranslatePoint(new Point(selected.ActualWidth / 2, 0), strip).X;
+                viewport.ScrollToHorizontalOffset(Math.Max(0, middle - viewport.ViewportWidth / 2));
+            }), DispatcherPriority.Loaded);
+        }
+
+        internal static string PresetPosition(int at, int count, double extent, double width)
+        {
+            if (at < 0 || count <= 1 || width <= 0 || extent <= width + 1) return null;
+            return (at > 0 ? "‹ " : "") + (at + 1) + " / " + count + (at < count - 1 ? " ›" : "");
         }
 
         // Playnite refreshes the collection and restores its own selection through the dispatcher.
@@ -734,9 +766,10 @@ namespace Nagi.Core
 
         private void FocusGrid(bool first = false)
         {
+            if (Gallery?.Active == true) return;
             var item = first && list.Items.Count > 0 ? list.Items[0] : LibraryFocus.Pick(list.Items, shownId, list.SelectedIndex);
             if (item == null) list.Focus();
-            else LibraryFocus.Bring(list, item, first);
+            else LibraryFocus.Bring(list, item, first, canFocus: () => Gallery?.Active != true);
         }
 
         private bool InFirstRow()

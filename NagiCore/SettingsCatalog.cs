@@ -599,6 +599,8 @@ namespace Nagi.Core
                     librarySquareTiles,
                     SettingRow.Switch("NagiCoreTextHideLibraryGameHeader", "NagiCoreTextHideLibraryGameHeaderDescription",
                         s => s.HideLibraryGameHeader, (s, v) => s.HideLibraryGameHeader = v),
+                    SettingRow.Switch("NagiCoreTextShowLibraryCaptures", "NagiCoreTextShowLibraryCapturesDescription",
+                        s => s.ShowLibraryCaptures, (s, v) => s.ShowLibraryCaptures = v),
                     SettingRow.Choice(DefaultSortRow, "NagiCoreTextDefaultSortDescription", s => s.DefaultSort, (s, v) => s.DefaultSort = v,
                         Options<LibrarySort>("NagiCoreTextLastPlayed", "NagiCoreTextNameAZ", "NagiCoreTextNameZA", "NagiCoreTextRecentlyAdded", "NagiCoreTextMostPlayed", "NagiCoreTextHowLongToBeat")),
                     SettingRow.Command("NagiCoreTextStorageTitle", "NagiCoreTextStorageDescription", () => "")),

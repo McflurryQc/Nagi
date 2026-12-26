@@ -169,6 +169,8 @@
     <sys:String x:Key="NagiCoreTextDefaultOrder">Default order</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultShelf">Default shelf</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultShelfDescription">Choose the shelf Home opens on.</sys:String>
+    <sys:String x:Key="NagiCoreTextShowLibraryCaptures">Show Captures button</sys:String>
+    <sys:String x:Key="NagiCoreTextShowLibraryCapturesDescription">Show a shortcut beside Sort to browse screenshots and clips. Captures is also available from the Quick menu.</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeader">Hide game header</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Hide the selected game’s details, move the filters and covers up, and show its background art full screen.</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSort">Default sort</sys:String>
@@ -1174,6 +1176,18 @@
     <sys:String x:Key="NagiCoreTextDiscordConnecting">Connecting to voice…</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordLeaving">Leaving the call…</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordAudio">Updating call audio…</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryClips">Clips</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryAllGames">All games</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryNewest">Newest first</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryOldest">Oldest first</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryRefresh">Refresh</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryOptions">Options</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryClear">Clear filters</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryFilter">Filter</sys:String>
+    <sys:String x:Key="NagiCoreTextGallerySteam">{0} · {1} · Steam</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryGameBar">{0} · {1} · Xbox Game Bar</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryUnavailable">Preview unavailable</sys:String>
+    <sys:String x:Key="NagiCoreTextGalleryNone">No matching captures</sys:String>
     <sys:String x:Key="NagiCoreTextSameSeries">Same series</sys:String>
     <sys:String x:Key="NagiCoreTextSeriesDeveloper">Same series · {0}</sys:String>
     <sys:String x:Key="NagiCoreTextSharedTraits">{0} · {1}</sys:String>
