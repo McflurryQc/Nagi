@@ -32,6 +32,61 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SimilarGamesFollowDlcAndCollapseWithoutCore()
+        {
+            var view = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "GameDetails.xaml"));
+            XName name = XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml") + "Name";
+            var row = view.Descendants().Single(e => (string)e.Attribute(name) == "SimilarRow");
+            Assert.Equal("DlcRow", (string)row.ElementsBeforeSelf().Last().Attribute(name));
+            Assert.Contains("FallbackValue=Collapsed", (string)row.Attribute("Visibility"));
+            var names = row.Descendants().Select(e => (string)e.Attribute(name)).ToList();
+            Assert.Contains("NagiFocusLift", names);
+            var ring = row.Descendants().Single(e => (string)e.Attribute(name) == "NagiFocusRing");
+            Assert.Equal("{DynamicResource NagiFriendsRingStyle}", (string)ring.Attribute("Style"));
+            Assert.Contains("NagiGamePageSimilar", names);
+            Assert.Contains("Binding Picture", row.ToString());
+            Assert.Contains("Binding Reason", row.ToString());
+        }
+
+        [Fact]
+        public void FiveSimilarGamesLeaveRoomForTheFocusedArtworkAndRing()
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var view = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "GameDetails.xaml"));
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var row = view.Descendants().Single(e => (string)e.Attribute(x + "Name") == "NagiGamePageSimilar");
+                row.SetAttributeValue(XNamespace.Xmlns + "x", x.NamespaceName);
+                var list = (ItemsControl)XamlReader.Parse(row.ToString());
+                list.ItemsSource = Enumerable.Range(1, 5).Select(i => new { Name = "Game " + i }).ToArray();
+                var host = new StackPanel { Children = { list } };
+                var size = new Size(1920 - 2 * 96, 360);
+                host.Measure(size);
+                host.Arrange(new Rect(size));
+                host.UpdateLayout();
+
+                foreach (int index in new[] { 0, 2, 4 })
+                {
+                    var tile = (FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(index);
+                    var button = VisualTree.Descendants(tile).OfType<Button>().Single();
+                    var lift = (FrameworkElement)button.Template.FindName("NagiFocusLift", button);
+                    lift.RenderTransform = new ScaleTransform(1.05, 1.05);
+                    host.UpdateLayout();
+                    var ring = new Rect(lift.RenderSize);
+                    ring.Inflate(6, 6);
+                    for (var parent = tile as Visual; parent != host; parent = VisualTreeHelper.GetParent(parent) as Visual)
+                    {
+                        var clip = VisualTreeHelper.GetClip(parent);
+                        if (clip != null)
+                            Assert.True(clip.Bounds.Contains(lift.TransformToAncestor(parent).TransformBounds(ring)),
+                                $"{parent.GetType().Name} clips the focus ring on tile {index + 1}");
+                    }
+                }
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
         public void SharedDialogTintsAreResolvedWhenThePaletteChanges()
         {
             foreach (var file in Directory.EnumerateFiles(ThemeFolder(), "*.xaml", SearchOption.AllDirectories))

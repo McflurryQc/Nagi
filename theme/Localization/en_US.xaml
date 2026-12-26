@@ -61,4 +61,6 @@
     <sys:String x:Key="NagiSayDiscordDisconnected">Discord isn’t connected</sys:String>
     <sys:String x:Key="NagiSayDiscordGif">GIF preview unavailable</sys:String>
     <sys:String x:Key="NagiSayDiscordImage">Image preview unavailable</sys:String>
+    <sys:String x:Key="NagiSaySimilarGames">Similar games</sys:String>
+    <sys:String x:Key="NagiSaySimilarLibrary">In your library</sys:String>
 </ResourceDictionary>
