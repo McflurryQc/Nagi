@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 
 namespace Nagi.Core
 {
@@ -82,7 +81,6 @@ namespace Nagi.Core
             var icon = new System.Windows.Shapes.Path();
             icon.SetResourceReference(FrameworkElement.StyleProperty, "NagiIconStyle");
             icon.SetResourceReference(System.Windows.Shapes.Path.DataProperty, "NagiIconImage");
-            icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "NagiAccentBrush");
             var button = new Button
             {
                 Content = icon, Width = 36, Height = 36, Padding = new Thickness(0),
@@ -91,13 +89,7 @@ namespace Nagi.Core
                 Cursor = System.Windows.Input.Cursors.Hand
             };
             button.SetResourceReference(FrameworkElement.StyleProperty, "NagiCompactGlassButtonStyle");
-            var label = Words.Say("NagiCoreTextCaptures");
-            AutomationProperties.SetName(button, label);
-            var tip = new ToolTip { Content = label, PlacementTarget = button, Placement = PlacementMode.Bottom };
-            button.ToolTip = tip;
-            button.SetResourceReference(ToolTipService.IsEnabledProperty, "NagiMouseActive");
-            button.GotKeyboardFocus += (s, e) => tip.IsOpen = true;
-            button.LostKeyboardFocus += (s, e) => tip.IsOpen = false;
+            AutomationProperties.SetName(button, Words.Say("NagiCoreTextCaptures"));
             return button;
         }
 

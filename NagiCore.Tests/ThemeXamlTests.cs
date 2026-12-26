@@ -86,6 +86,22 @@ namespace Nagi.Core.Tests
             });
         }
 
+        [Theory]
+        [InlineData("Main.xaml")]
+        [InlineData("GameDetails.xaml")]
+        public void SortPillArrowsUseTheSharedIconColor(string file)
+        {
+            var view = XDocument.Load(Path.Combine(ThemeFolder(), "Views", file));
+            var arrows = view.Descendants().Where(e => (string)e.Attribute("Data") == "{DynamicResource NagiIconArrowUpDown}"
+                && e.Ancestors().Any(a => (string)a.Attribute("Style") == "{DynamicResource NagiSortPillStyle}")).ToList();
+            Assert.NotEmpty(arrows);
+            foreach (var arrow in arrows)
+            {
+                Assert.Equal("{DynamicResource NagiIconStyle}", (string)arrow.Attribute("Style"));
+                Assert.Null(arrow.Attribute("Stroke"));
+            }
+        }
+
         [Fact]
         public void SharedDialogTintsAreResolvedWhenThePaletteChanges()
         {
@@ -119,6 +135,7 @@ namespace Nagi.Core.Tests
             root.Add(new XElement(main.Name.Namespace + "DataTemplate", new XAttribute(x + "Key", "LibraryRow"), heading));
             var resources = (ResourceDictionary)XamlReader.Parse(root.ToString());
             resources["NagiKeyY"] = "F";
+            resources["NagiInkBrush"] = Brushes.White;
             resources["NagiAccentBrush"] = Brushes.CornflowerBlue;
             resources["NagiIconSize"] = 24d;
             resources["NagiFooterHintsVisibility"] = Visibility.Visible;
@@ -171,9 +188,21 @@ namespace Nagi.Core.Tests
                 shortcut.Visibility = Visibility.Visible;
                 Layout();
                 Assert.Same(resources["NagiCompactGlassButtonStyle"], shortcut.Style);
-                Assert.Same(resources["NagiIconImage"], Assert.IsType<System.Windows.Shapes.Path>(shortcut.Content).Data);
-                Assert.Equal("Captures", Assert.IsType<ToolTip>(shortcut.ToolTip).Content);
-                Assert.Same(resources["NagiAccentBrush"], ((System.Windows.Shapes.Path)shortcut.Content).Stroke);
+                var image = Assert.IsType<System.Windows.Shapes.Path>(shortcut.Content);
+                Assert.Same(resources["NagiIconImage"], image.Data);
+                Assert.Null(shortcut.ToolTip);
+                Assert.Equal("Captures", System.Windows.Automation.AutomationProperties.GetName(shortcut));
+                var arrow = VisualTree.Descendants(sort).OfType<System.Windows.Shapes.Path>().Single();
+                foreach (var ink in new[] { Brushes.White, Brushes.Black })
+                {
+                    resources["NagiInkBrush"] = ink;
+                    Layout();
+                    Assert.Same(ink, image.Stroke);
+                    Assert.Same(ink, arrow.Stroke);
+                    Assert.Same(ink, mode.Stroke);
+                    Assert.Same(ink, VisualTree.Named<TextBlock>(row, "ChipText").Foreground);
+                    Assert.Same(resources["NagiAccentBrush"], VisualTree.Named<TextBlock>(row, "ChipTextOn").Foreground);
+                }
                 Assert.Equal(36, shortcut.ActualWidth);
                 Assert.Equal(shortcut.ActualWidth, shortcut.ActualHeight);
                 Assert.Equal(sort.ActualHeight, shortcut.ActualHeight);
@@ -264,7 +293,7 @@ namespace Nagi.Core.Tests
                         Assert.Equal(36, control.ActualHeight);
                         Assert.Same(window.Resources["NagiSortPillStyle"], VisualTree.Named<Border>(control, "Pill").Style);
                         Assert.Equal(16, VisualTree.Descendants(control).OfType<TextBlock>().Single().FontSize);
-                        Assert.Same(window.Resources["NagiAccentBrush"], VisualTree.Descendants(control).OfType<System.Windows.Shapes.Path>().Single().Stroke);
+                        Assert.Same(window.Resources["NagiInkBrush"], VisualTree.Descendants(control).OfType<System.Windows.Shapes.Path>().Single().Stroke);
                     }
                     CheckGalleryRows(canvas, 0);
                     Press(PadButton.Down);

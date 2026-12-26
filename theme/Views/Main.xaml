@@ -4246,7 +4246,7 @@
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="Pill" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" Style="{DynamicResource NagiSortPillStyle}">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="{DynamicResource NagiIconArrowUpDown}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiAccentBrush}" />
+                                    <Path Data="{DynamicResource NagiIconArrowUpDown}" Style="{DynamicResource NagiIconStyle}" />
                                     <TextBlock x:Name="Label" Text="{Binding SortOrder}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Border>
@@ -4728,7 +4728,7 @@
                 <Grid DockPanel.Dock="Top" Margin="0,0,0,8" Panel.ZIndex="1">
                     <Border Style="{DynamicResource NagiSortPillStyle}" Visibility="{Binding Tab.Label, Converter={StaticResource NullToVisibilityConverter}}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="{DynamicResource NagiIconArrowUpDown}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiAccentBrush}" />
+                            <Path Data="{DynamicResource NagiIconArrowUpDown}" Style="{DynamicResource NagiIconStyle}" />
                             <TextBlock Text="{Binding Tab.Label}" Margin="8,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
@@ -4844,7 +4844,7 @@
                                 <Grid DockPanel.Dock="Right">
                                     <Border Style="{DynamicResource NagiSortPillStyle}">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Data="{DynamicResource NagiIconArrowUpDown}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiAccentBrush}" />
+                                            <Path Data="{DynamicResource NagiIconArrowUpDown}" Style="{DynamicResource NagiIconStyle}" />
                                             <TextBlock Text="{Binding SortOrder}" Margin="8,0,0,0" VerticalAlignment="Center"
                                                        AutomationProperties.Name="{Binding SortLabel}" />
                                         </StackPanel>

@@ -759,7 +759,7 @@
                                     <Grid Grid.Column="1" Margin="32,0,0,8" Panel.ZIndex="5" Visibility="{Binding Visibility, ElementName=TrophyList}">
                                         <Border Style="{DynamicResource NagiSortPillStyle}" Visibility="{Binding Trophies.Label, Converter={StaticResource NullToVisibilityConverter}}">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Path Data="{DynamicResource NagiIconArrowUpDown}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiAccentBrush}" />
+                                                <Path Data="{DynamicResource NagiIconArrowUpDown}" Style="{DynamicResource NagiIconStyle}" />
                                                 <TextBlock Text="{Binding Trophies.Label}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </Border>

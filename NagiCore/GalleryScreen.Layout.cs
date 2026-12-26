@@ -55,7 +55,6 @@ namespace Nagi.Core
                 VerticalAlignment = VerticalAlignment.Center };
             icon.SetResourceReference(FrameworkElement.StyleProperty, "NagiIconStyle");
             icon.SetResourceReference(System.Windows.Shapes.Path.DataProperty, sort ? "NagiIconArrowUpDown" : "NagiIconChevronDown");
-            icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "NagiAccentBrush");
             DockPanel.SetDock(icon, sort ? Dock.Left : Dock.Right);
             text.SetResourceReference(FrameworkElement.StyleProperty, "NagiLabelText");
             text.SetResourceReference(TextBlock.ForegroundProperty, "NagiInkBrush");
