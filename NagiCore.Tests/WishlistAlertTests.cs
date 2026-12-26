@@ -182,6 +182,23 @@ namespace Nagi.Core.Tests
             public Task<SteamWebAnswer> WebPostAsync(string url, IDictionary<string, string> fields, string what) => throw new InvalidOperationException();
         }
 
+        [Theory]
+        [InlineData(@"""more_items"":1")]
+        [InlineData(@"""more_items"":""true""")]
+        [InlineData(@"""total_count"":""unknown""")]
+        [InlineData(@"""total_count"":3")]
+        public async Task IncompleteMembershipCannotReplaceTheLastKnownWishlist(string metadata)
+        {
+            var link = new Link();
+            var wishlist = new StoreWishlist(link, () => now);
+            Assert.Equal(7, Assert.Single(await wishlist.Read()));
+            now += StoreWishlist.Fresh;
+            link.Response = @"{""response"":{""items"":[]," + metadata + "}}";
+            Assert.Null(await wishlist.Read());
+            Assert.Null(wishlist.Current);
+            Assert.True(wishlist.Has(7));
+        }
+
         [Fact]
         public async Task SharedSteamRequestsKeepTheirAgeAndStaleAccountResponsesAreIgnored()
         {

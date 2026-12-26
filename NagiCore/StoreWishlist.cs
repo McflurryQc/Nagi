@@ -81,8 +81,11 @@ namespace Nagi.Core
                 var response = SteamWeb.At(SteamWeb.Parse(answer.Text), "response");
                 if (!(SteamWeb.At(response, "items") is IList items) || Account != steamId) return null;
                 var read = Ordered(items.Cast<object>());
-                var total = SteamWeb.Number(SteamWeb.At(response, "total_count"));
-                if (items.Count != read.Count || total > read.Count || Equals(SteamWeb.At(response, "more_items"), true)) return null;
+                var total = SteamWeb.At(response, "total_count");
+                var more = SteamWeb.At(response, "more_items");
+                if (items.Count != read.Count ||
+                    total != null && (!int.TryParse(total.ToString(), out var count) || count != read.Count) ||
+                    more != null && !Equals(more, false) && more.ToString() != "0") return null;
                 lock (gate)
                 {
                     if (startedAt != generation) return null;
