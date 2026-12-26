@@ -3256,7 +3256,9 @@
 
     <DataTemplate x:Key="NagiGuideEditorTemplate">
         <Grid Background="{DynamicResource NagiSurfaceBrush}" TextElement.Foreground="{DynamicResource NagiInkBrush}" TextElement.FontFamily="{DynamicResource NagiFont}">
-            <Control Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" />
+            <Grid x:Name="NagiGlassBackdrop" IsHitTestVisible="False">
+                <Control Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" />
+            </Grid>
             <Viewbox>
                 <Grid Width="1920" Height="1080">
                     <Button Style="{StaticResource NagiSectionBackButtonStyle}" Content="{Binding Back}" Command="{Binding GoBack}"
@@ -3269,7 +3271,7 @@
                             <ColumnDefinition Width="36" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="17,24">
+                        <Border Style="{DynamicResource NagiGlassStyle}" Tag="{Binding ElementName=NagiGlassBackdrop}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="17,24">
                             <DockPanel>
                                 <UniformGrid DockPanel.Dock="Top" Columns="2" Margin="0,0,0,16" Height="52">
                                     <Button x:Name="Sections" Style="{StaticResource NagiGuideButton}" Tag="Pill" HorizontalContentAlignment="Center" FontWeight="ExtraBold" Content="{Binding Sections}" Command="{Binding SectionTab}" Margin="7,0" />
@@ -3297,7 +3299,7 @@
                                     </Grid>
                                 </Viewbox>
                             </Border>
-                            <Border Grid.Row="2" Style="{DynamicResource NagiGlassStyle}" Margin="0,16,0,0" Padding="24,12"
+                            <Border Grid.Row="2" Style="{DynamicResource NagiGlassStyle}" Tag="{Binding ElementName=NagiGlassBackdrop}" Margin="0,16,0,0" Padding="24,12"
                                     CornerRadius="{DynamicResource NagiCornerRadius}">
                                 <DockPanel>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">

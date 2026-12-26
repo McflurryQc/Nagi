@@ -1,5 +1,7 @@
 using System;
+using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -23,6 +25,7 @@ namespace Nagi.Core
         private Window previous;
         private bool opened;
         private GuideVisit visit;
+        private GuideAchievements achievements;
         private readonly MotionPublisher motion;
         private readonly Func<string> profile;
         private readonly Func<ButtonStyle?> style;
@@ -59,6 +62,31 @@ namespace Nagi.Core
         public Func<ImageSource> Avatar { get; set; }
 
         internal GuideTarget ActiveTarget => session == null ? null : target;
+
+        public void GameStarted(Guid game)
+        {
+            ClearAchievements();
+            var settings = NagiCorePlugin.Settings;
+            if (!settings.Current.InGameGuide || !settings.Current.PauseOnGuide || settings.NeverPause(game)) return;
+            _ = AchievementsFor(game)?.Refresh();
+        }
+
+        public void ClearAchievements()
+        {
+            achievements?.Dispose();
+            achievements = null;
+        }
+
+        private GuideAchievements AchievementsFor(Guid game)
+        {
+            var settings = NagiCorePlugin.Settings;
+            if (achievements?.Matches(game, settings.FilePath) == true) return achievements;
+            ClearAchievements();
+            if (trophies == null || !new GuideDraft(settings).Layout.Cards.Any(c => c.Id == GuideSection.Achievements && c.Enabled))
+                return null;
+            return achievements = new GuideAchievements(game, settings.FilePath, id => Task.Run(() => trophies.Read(id)));
+        }
+
         private GuideTarget pending;
         private bool released;
         private bool restoreFocusSetting;
@@ -183,7 +211,7 @@ namespace Nagi.Core
                 if (height <= 0 || screen <= 0) { Dispose(); return false; }
                 int logicalHeight = Math.Min(1080, (int)(1920.0 * height / screen));
                 string last = null;
-                visit = new GuideVisit(game, title, profile(), style(), NagiCorePlugin.Settings, api, trophies, discord, steam,
+                visit = new GuideVisit(game, title, profile(), style(), NagiCorePlugin.Settings, api, AchievementsFor(game.Game), discord, steam,
                     model =>
                     {
                         model.Avatar = Avatar?.Invoke();

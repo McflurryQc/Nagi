@@ -16,10 +16,9 @@ namespace Nagi.Core
         private readonly string profile;
         private readonly ButtonStyle? style;
         private readonly SettingsStore settings;
-        private readonly TrophyStore trophies;
+        private readonly GuideAchievements achievements;
         private readonly DiscordScreen discord;
         private readonly SteamAccount steam;
-        private readonly GuideGoals goals;
         private readonly GuideLayout layout;
         private readonly QuickSound sound = new QuickSound();
         private readonly WindowsMediaSession media = new WindowsMediaSession();
@@ -32,7 +31,6 @@ namespace Nagi.Core
         private readonly string path;
         private readonly ulong account;
         private ulong Account => steam?.SignedIn == true ? steam.Connection.SteamId : 0;
-        private readonly Dictionary<string, ImageSource> icons = new Dictionary<string, ImageSource>();
         private ImageSource art, thumbnail;
         private Capture capture;
         private TrophySet set;
@@ -46,12 +44,12 @@ namespace Nagi.Core
         private int voice;
         private int limit;
         private DateTime next;
-        private DateTime refreshGoals;
+        private int achievementRevision;
         private bool focusLost;
         private string error;
 
         public GuideVisit(GuideTarget target, string title, string profile, ButtonStyle? style, SettingsStore settings,
-            IPlayniteAPI api, TrophyStore trophies, DiscordScreen discord, SteamAccount steam,
+            IPlayniteAPI api, GuideAchievements achievements, DiscordScreen discord, SteamAccount steam,
             Action<GuidePanel> show, Func<bool> active, Action resume, Func<GuideTarget> current, int height)
         {
             this.target = target;
@@ -59,7 +57,6 @@ namespace Nagi.Core
             this.profile = profile;
             this.style = style;
             this.settings = settings;
-            this.trophies = trophies;
             this.discord = discord;
             this.steam = steam;
             account = Account;
@@ -70,7 +67,8 @@ namespace Nagi.Core
             path = settings.FilePath;
             layout = new GuideDraft(settings).Layout;
             limit = Math.Max(180, height - 230);
-            goals = new GuideGoals(path, target.Game);
+            if (Enabled(GuideSection.Achievements) && achievements?.Matches(target.Game, path) == true)
+                this.achievements = achievements;
             var game = api?.Database.Games.Get(target.Game);
             if (game != null)
             {
@@ -108,32 +106,14 @@ namespace Nagi.Core
             catch (Exception e) { NagiLog.Error("Guide capture", e); }
         }
 
-        private async void Read()
+        private async void ReadMedia()
         {
             if (reading) return;
             reading = true;
             try
             {
-                if (Enabled(GuideSection.Achievements) && trophies != null)
-                {
-                    bool refresh = DateTime.UtcNow >= refreshGoals;
-                    if (refresh) refreshGoals = DateTime.UtcNow.AddSeconds(10);
-                    var data = await Task.Run(() => refresh ? trophies.Read(target.Game) : trophies.For(target.Game));
-                    if (!Valid) return;
-                    set = data?.GameId == target.Game && data.Total > 0 ? data : null;
-                    var tracked = goals.Current(set);
-                    if (tracked?.Icon != null && !icons.ContainsKey(tracked.Icon))
-                    {
-                        var icon = await Task.Run(() => ArtLoader.Decode(tracked.Icon, 96));
-                        if (!Valid) return;
-                        icons[tracked.Icon] = icon;
-                    }
-                }
-                if (Enabled(GuideSection.Audio))
-                {
-                    var playing = await media.Read();
-                    if (Valid) track = GuidePanel.AvailableTrack(playing);
-                }
+                var playing = await media.Read();
+                if (Valid) track = GuidePanel.AvailableTrack(playing);
             }
             catch (Exception) { track = null; }
             finally { reading = false; }
@@ -146,15 +126,24 @@ namespace Nagi.Core
 
         public void Tick()
         {
-            if (!Valid || DateTime.UtcNow < next) return;
+            if (!Valid) return;
+            if (DateTime.UtcNow < next)
+            {
+                if (achievements != null && achievements.Revision != achievementRevision) Render();
+                return;
+            }
             next = DateTime.UtcNow.AddSeconds(1);
             if (Enabled(GuideSection.Performance))
             {
                 var sample = current();
                 metrics.Sample(sample?.FrameMilliseconds?.Invoke(), sample?.GpuPercent?.Invoke());
             }
-            if (Enabled(GuideSection.Audio)) Sound();
-            Read();
+            if (Enabled(GuideSection.Audio))
+            {
+                Sound();
+                ReadMedia();
+            }
+            _ = achievements?.Refresh();
             Render();
         }
 
@@ -178,10 +167,10 @@ namespace Nagi.Core
                         break;
                     case GuideSection.Achievements:
                         if (set == null) break;
-                        var goal = goals.Current(set);
+                        var goal = achievements.Goal;
                         var row = panel.Section(card, goal?.Name, set.Unlocked + " / " + set.Total);
                         row.Level = set.Share;
-                        if (goal?.Icon != null && icons.TryGetValue(goal.Icon, out var icon)) row.Badge = icon;
+                        row.Badge = achievements.Icon;
                         if (large && !string.IsNullOrEmpty(goal?.Description)) row.Detail += " · " + goal.Description;
                         break;
                     case GuideSection.Discord:
@@ -221,6 +210,8 @@ namespace Nagi.Core
 
         private void Render()
         {
+            set = achievements?.Set;
+            achievementRevision = achievements?.Revision ?? 0;
             panel = new GuidePanel(layout, profile, settings.Current.ShowButtonHints, style) { Limit = limit };
             if (room != Room) { confirming = null; voice = 0; room = Room; }
             var list = panel.Rows;
@@ -231,7 +222,7 @@ namespace Nagi.Core
             }
             else if (choosing && set != null && set.Trophies.Any(GuideGoals.Visible))
             {
-                var tracked = goals.Current(set);
+                var tracked = achievements.Goal;
                 foreach (var goal in set.Trophies.Where(GuideGoals.Visible))
                     list.Add(new GuideRow { Id = "goal:" + GuideGoals.Id(goal), Label = goal.Name,
                         Detail = error ?? goal.Description, Checked = goal == tracked });
@@ -338,7 +329,7 @@ namespace Nagi.Core
                 else if (choosing)
                 {
                     var item = set?.Trophies.FirstOrDefault(t => "goal:" + GuideGoals.Id(t) == focus);
-                    if (!goals.Toggle(set, item)) error = Words.Say("NagiCoreTextGuideTrackingFailed");
+                    if (!achievements.Toggle(item)) error = Words.Say("NagiCoreTextGuideTrackingFailed");
                 }
                 else if (focus == "Discord" && room != null && Room == room)
                 {

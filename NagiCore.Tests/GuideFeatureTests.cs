@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Media;
 using Xunit;
 using static Nagi.Core.PadButton;
 
@@ -182,6 +184,118 @@ namespace Nagi.Core.Tests
                     Assert.Equal(key == A, visit.GoingHome);
                 }
             }
+        }
+
+        [Fact]
+        public async Task PreloadedGoalAndIconAreAvailableOnTheFirstFrameOfEveryVisit()
+        {
+            Configure(GuideSection.Achievements);
+            var target = Target();
+            var item = new Trophy { Name = "Summit", Icon = "summit.png" };
+            var data = new TrophySet(target.Game, "Title", new[] { item });
+            Assert.True(new GuideGoals(store.FilePath, target.Game).Toggle(data, item));
+            var reads = 0;
+            var decodes = 0;
+            using (var cache = new GuideAchievements(target.Game, store.FilePath, id => { reads++; return Task.FromResult(data); },
+                decode: path => { decodes++; var icon = new DrawingImage(); icon.Freeze(); return icon; }))
+            {
+                await cache.Refresh();
+                Assert.NotNull(cache.Icon);
+                for (var i = 0; i < 3; i++)
+                {
+                    GuidePanel panel = null;
+                    using (var visit = new GuideVisit(target, "Title", "Player", null, store, null, cache, null, null,
+                        p => panel = p, () => true, () => { }, () => target, 1080))
+                    {
+                        visit.Tick();
+                        var row = Assert.Single(panel.Sections);
+                        Assert.Equal("Summit", row.Detail);
+                        Assert.Same(cache.Icon, row.Badge);
+                        Assert.Equal("0 / 1", row.Value);
+                    }
+                }
+                Assert.Equal(1, reads);
+                Assert.Equal(1, decodes);
+                Assert.False(cache.Matches(Guid.NewGuid(), store.FilePath));
+                Assert.False(cache.Matches(target.Game, "another.json"));
+            }
+        }
+
+        [Fact]
+        public async Task GuideKeepsTheOldProgressDuringRefreshThenClearsAnUnlockedGoal()
+        {
+            var id = Guid.NewGuid();
+            var locked = new Trophy { Name = "Summit" };
+            var first = new TrophySet(id, "Title", new[] { locked });
+            var updated = new TrophySet(id, "Title", new[] { new Trophy { Name = "Summit", Unlocked = true } });
+            var now = DateTime.UtcNow;
+            var result = new TaskCompletionSource<TrophySet>();
+            var reads = 0;
+            using (var cache = new GuideAchievements(id, store.FilePath,
+                game => ++reads == 1 ? Task.FromResult(first) : result.Task, () => now))
+            {
+                await cache.Refresh();
+                Assert.True(cache.Toggle(locked));
+                now = now.AddSeconds(11);
+                var refresh = cache.Refresh();
+                Assert.Same(refresh, cache.Refresh());
+                Assert.Same(first, cache.Set);
+                Assert.Same(locked, cache.Goal);
+                result.SetResult(updated);
+                await refresh;
+                Assert.Equal(2, reads);
+                Assert.Same(updated, cache.Set);
+                Assert.Null(cache.Goal);
+                Assert.Null(new GuideGoals(store.FilePath, id).Current(first));
+            }
+        }
+
+        [Fact]
+        public async Task GuideShowsCompletedPreloadWithoutWaitingForTheNextMediaTick()
+        {
+            Configure(GuideSection.Achievements);
+            var target = Target();
+            var result = new TaskCompletionSource<TrophySet>();
+            GuidePanel panel = null;
+            using (var cache = new GuideAchievements(target.Game, store.FilePath, id => result.Task))
+            using (var visit = new GuideVisit(target, "Title", "Player", null, store, null, cache, null, null,
+                p => panel = p, () => true, () => { }, () => target, 1080))
+            {
+                var pending = cache.Refresh();
+                visit.Tick();
+                Assert.Empty(panel.Sections);
+                result.SetResult(new TrophySet(target.Game, "Title", new[] { new Trophy { Name = "Goal" } }));
+                await pending;
+                visit.Tick();
+                Assert.Equal("Achievements", Assert.Single(panel.Sections).Id);
+                Assert.True(panel.Resume.Selected);
+                visit.Input(Down, false);
+                visit.Input(A, false);
+                visit.Input(A, false);
+                Assert.Equal("Goal", cache.Goal.Name);
+                visit.Input(B, false);
+                Assert.Equal("Goal", Assert.Single(panel.Sections).Detail);
+            }
+        }
+
+        [Fact]
+        public async Task LateAchievementReadCannotRestoreAClosedSession()
+        {
+            var id = Guid.NewGuid();
+            var ready = new TaskCompletionSource<bool>();
+            var result = new TaskCompletionSource<TrophySet>();
+            var cache = new GuideAchievements(id, store.FilePath, game =>
+            {
+                ready.SetResult(true);
+                return result.Task;
+            });
+            var load = cache.Refresh();
+            await ready.Task;
+            cache.Dispose();
+            result.SetResult(new TrophySet(id, "Title", new[] { new Trophy { Name = "Summit" } }));
+            await load;
+            Assert.False(cache.Matches(id, store.FilePath));
+            Assert.Null(cache.Set);
         }
 
         [Fact]
