@@ -64,12 +64,15 @@ namespace Nagi.Core
             var token = lifetime.Token;
             string drive = Disk.Id;
             verified = false;
+            probingFolder = Disk.Known && item.Folder != null;
             Render();
-            if (!Disk.Known || item.Folder == null) return;
+            if (!probingFolder) return;
+            var drawer = updateDrawer;
             var folder = await StorageReader.Probe(() => StorageReader.Verify(item.Folder, drive), token);
-            if (token.IsCancellationRequested || item != Game || loading || layer != Layer.Manage || checking) return;
+            if (token.IsCancellationRequested || item != Game || drawer != updateDrawer || layer != Layer.Manage) return;
+            probingFolder = false;
             verified = folder != null;
-            Render();
+            drawer();
         }
 
         private async void VerifyAction(bool confirming)

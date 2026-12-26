@@ -14,6 +14,9 @@ namespace Nagi.Core
     internal sealed partial class StorageScreen
     {
         internal const int Page = 5;
+        private const double Edge = 96, SidebarWidth = 424, PanelGap = 80;
+        private const double RowHeight = 88, RowGap = 10, RowInset = 8, ScrollWidth = 12;
+        private Action updateDrawer, dismissDrawer;
         private readonly List<Button> choices = new List<Button>();
         private readonly Dictionary<string, ImageSource> art = new Dictionary<string, ImageSource>();
         private int artworkVersion;
@@ -32,19 +35,25 @@ namespace Nagi.Core
             string.IsNullOrWhiteSpace(volume.Label) ? volume.Root :
             Words.Say("NagiCoreTextStorageDrive", volume.Label, volume.Root);
 
-        private static TextBlock Text(string value, double size = 25, bool strong = false, string color = null)
+        private static TextBlock Text(string value, string style = "NagiBodyText")
         {
-            var block = new TextBlock { Text = value, FontSize = size, VerticalAlignment = VerticalAlignment.Center,
-                FontWeight = strong ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis };
-            if (color != null) block.SetResourceReference(TextBlock.ForegroundProperty, color);
+            var block = new TextBlock { Text = value, TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center };
+            block.SetResourceReference(FrameworkElement.StyleProperty, style);
             return block;
         }
 
-        private static TextBlock Heading(string title)
+        private static TextBlock Primary(string value)
         {
-            var block = new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis,
-                VerticalAlignment = VerticalAlignment.Center };
-            block.SetResourceReference(FrameworkElement.StyleProperty, "NagiHeadingText");
+            var block = Text(value);
+            block.FontWeight = FontWeights.ExtraBold;
+            return block;
+        }
+
+        private static TextBlock Label(string value, bool muted = false)
+        {
+            var block = Text(value, "NagiLabelText");
+            if (muted) block.SetResourceReference(TextBlock.ForegroundProperty, "NagiMutedInkBrush");
             return block;
         }
 
@@ -66,7 +75,7 @@ namespace Nagi.Core
 
         private static Border PagePanel(UIElement content)
         {
-            var panel = new Border { Child = content, Padding = new Thickness(24) };
+            var panel = new Border { Child = content, Padding = new Thickness(12), VerticalAlignment = VerticalAlignment.Top };
             panel.SetResourceReference(FrameworkElement.StyleProperty, "NagiCardGlassStyle");
             panel.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadius");
             return panel;
@@ -121,7 +130,7 @@ namespace Nagi.Core
             return button;
         }
 
-        private static Border Meter(StorageVolume disk, long first, long second, bool preview = false, double height = 28, bool inheritInk = false)
+        private static Border Meter(StorageVolume disk, long first, long second, bool preview = false, double height = 16, bool inheritInk = false)
         {
             var bar = new Grid { Height = height };
             var track = new Border { CornerRadius = new CornerRadius(height / 2), Opacity = 0.22 };
@@ -163,29 +172,41 @@ namespace Nagi.Core
         {
             if (!IsOpen || InDetails) return;
             canvas.Children.Clear();
+            updateDrawer = dismissDrawer = null;
             artworkVersion++;
             active = null;
             choices.Clear();
             if (loading)
             {
-                var loadingText = Text(Words.Say("NagiCoreTextLoading"), 36);
+                var loadingText = Text(Words.Say("NagiCoreTextLoading"));
                 loadingText.HorizontalAlignment = HorizontalAlignment.Center;
                 canvas.Children.Add(loadingText);
             }
             else
             {
-                var overview = Row(536, 40, -1);
-                overview.Margin = new Thickness(96, 48, 96, 96);
+                var page = new DockPanel { Margin = new Thickness(Edge, 28, Edge, 96) };
+                var header = new StackPanel();
+                DockPanel.SetDock(header, Dock.Top);
+                var back = new Button { Content = Words.Say("NagiCoreTextSettings"), HorizontalAlignment = HorizontalAlignment.Left };
+                back.SetResourceReference(FrameworkElement.StyleProperty, "NagiSectionBackButtonStyle");
+                back.Click += (s, e) => { e.Handled = true; Close(); };
+                header.Children.Add(back);
+                var title = Text(Words.Say("NagiCoreTextStorageTitle"), "NagiTitleText");
+                title.Margin = new Thickness(0, 12, 0, 24);
+                header.Children.Add(title);
+                page.Children.Add(header);
+                var overview = Row(SidebarWidth, PanelGap, -1);
                 Put(overview, 0, PagePanel(Sidebar()));
                 Put(overview, 2, PagePanel(GamesPanel()));
-                canvas.Children.Add(overview);
+                page.Children.Add(overview);
+                canvas.Children.Add(page);
                 if (layer == Layer.Sort) SortPanel();
                 if (layer == Layer.Manage || layer == Layer.Confirm) Drawer();
                 if (layer == Layer.Confirm) Confirmation();
             }
             if (!loading && !string.IsNullOrEmpty(notice))
             {
-                var status = Text(notice, 22);
+                var status = Label(notice);
                 status.Margin = new Thickness(96, 0, 980, 32);
                 status.VerticalAlignment = VerticalAlignment.Bottom;
                 canvas.Children.Add(status);
@@ -201,43 +222,40 @@ namespace Nagi.Core
         {
             var left = new DockPanel();
             var refresh = ActionButton(Words.Say("NagiCoreTextStorageRefreshDrives"), () => { notice = null; Refresh(); }, "NagiIconRefreshCw");
+            refresh.Margin = new Thickness(0, 12, 0, 0);
             DockPanel.SetDock(refresh, Dock.Bottom);
             left.Children.Add(refresh);
             var stack = new StackPanel();
             left.Children.Add(stack);
-            stack.Children.Add(Text(Words.Say("NagiCoreTextNagiSettings"), 23, false, "NagiAccentBrush"));
-            var title = Heading(Words.Say("NagiCoreTextStorageTitle"));
-            title.Margin = new Thickness(0, 8, 0, 24);
-            stack.Children.Add(title);
             driveStart = WindowStart(driveStart, driveIndex, drives.Count, 4);
             for (var i = driveStart; i < Math.Min(drives.Count, driveStart + 4); i++)
             {
                 var at = i;
                 var volume = drives[i];
-                var row = Row(64, -1);
-                Put(row, 0, Icon(volume.Disconnected ? "NagiStoragePlug" : "NagiStorageDrive", 42)).Margin = new Thickness(0, 0, 14, 0);
+                var row = Row(44, -1);
+                Put(row, 0, Icon(volume.Disconnected ? "NagiStoragePlug" : "NagiStorageDrive", 28)).Margin = new Thickness(0, 0, 14, 0);
                 var lines = Put(row, 1, new StackPanel());
-                lines.Children.Add(Text(Title(volume), 28, true));
+                lines.Children.Add(Primary(Title(volume)));
                 var caption = Row(-1, 0);
                 lines.Children.Add(caption);
                 var availability = volume.Disconnected ? Words.Say("NagiCoreTextStorageDisconnected") :
                     volume.Known ? Words.Say("NagiCoreTextStorageOf", Size(volume.Available), Size(volume.Total)) : Unknown;
-                Put(caption, 0, Text(availability, 22));
+                Put(caption, 0, Label(availability));
                 if (volume.Known)
                 {
                     var used = volume.Total - volume.Available;
-                    Put(caption, 1, Text(Words.Say("NagiCoreTextStoragePercent", Words.Number(100d * used / volume.Total, "0")), 21, true));
-                    var bar = Meter(volume, used, 0, height: 16, inheritInk: true);
-                    bar.Margin = new Thickness(0, 15, 0, 0);
+                    Put(caption, 1, Label(Words.Say("NagiCoreTextStoragePercent", Words.Number(100d * used / volume.Total, "0")))).Margin = new Thickness(8, 0, 0, 0);
+                    var bar = Meter(volume, used, 0, height: 8, inheritInk: true);
+                    bar.Margin = new Thickness(0, 10, 0, 0);
                     lines.Children.Add(bar);
                 }
-                var button = Button(row, () => SelectDrive(at), 140, at == driveIndex ? "Current" : null);
-                button.Margin = new Thickness(0, 0, 0, 18);
+                var button = Button(row, () => SelectDrive(at), 104, at == driveIndex ? "Current" : null);
+                button.Margin = new Thickness(0, 0, 0, 8);
                 stack.Children.Add(button);
                 if (at == driveIndex && layer == Layer.Drives) active = button;
             }
             if (drives.Count > 4)
-                stack.Children.Add(Text(Words.Say("NagiCoreTextStoragePosition", driveIndex + 1, drives.Count), 21));
+                stack.Children.Add(Label(Words.Say("NagiCoreTextStoragePosition", driveIndex + 1, drives.Count), muted: true));
             return left;
         }
 
@@ -246,68 +264,74 @@ namespace Nagi.Core
             var panel = new StackPanel();
             var heading = Row(-1, 0);
             panel.Children.Add(heading);
-            var name = Row(0, -1);
-            Put(heading, 0, name);
-            Put(name, 0, Heading(Disk == null ? Words.Say("NagiCoreTextStorageUnavailable") : Title(Disk))).MaxWidth = 850;
-            if (Disk != null)
-                Put(name, 1, Text(Words.Count(Disk.Games.Count, "NagiCoreText0Game", "NagiCoreText0Games"), 26, false, "NagiMutedInkBrush"))
-                    .Margin = new Thickness(15, 0, 36, 0);
-            Put(heading, 1, ActionButton(Words.Say("NagiCoreTextBack"), Close));
+            heading.Margin = new Thickness(RowInset, 4, RowInset, 0);
+            Put(heading, 0, Primary(Disk == null ? Words.Say("NagiCoreTextStorageUnavailable") : Title(Disk)));
             if (Disk == null) return panel;
+            Put(heading, 1, Label(Words.Count(Disk.Games.Count, "NagiCoreText0Game", "NagiCoreText0Games"), muted: true));
             var summary = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             if (Disk.Known)
             {
                 var capacity = Row(-1, 0);
-                Put(capacity, 0, Text(Words.Say("NagiCoreTextStorageFree", Size(Disk.Available)), 35, true));
-                Put(capacity, 1, Text(Words.Say("NagiCoreTextStorageTotal", Size(Disk.Total)), 28));
+                Put(capacity, 0, Text(Words.Say("NagiCoreTextStorageFree", Size(Disk.Available))));
+                Put(capacity, 1, Label(Words.Say("NagiCoreTextStorageTotal", Size(Disk.Total)), muted: true));
                 summary.Children.Add(capacity);
                 var used = Disk.Total - Disk.Available;
                 var games = Disk.GameBytes;
                 var bar = Meter(Disk, games ?? used, games.HasValue ? used - games.Value : 0);
-                bar.Margin = new Thickness(0, 18, 0, 16);
+                bar.Margin = new Thickness(0, 10, 0, 10);
                 summary.Children.Add(bar);
                 var legend = new StackPanel { Orientation = Orientation.Horizontal };
                 void Key(string label, long bytes, string color)
                 {
-                    var dot = new Ellipse { Width = 22, Height = 22, Margin = new Thickness(0, 0, 12, 0) };
+                    var dot = new Ellipse { Width = 12, Height = 12, Margin = new Thickness(0, 0, 8, 0) };
                     dot.SetResourceReference(Shape.FillProperty, color);
                     legend.Children.Add(dot);
-                    legend.Children.Add(new TextBlock { Text = label + "   " + Size(bytes), FontSize = 24, Margin = new Thickness(0, 0, 36, 0) });
+                    var entry = Label(label + "   " + Size(bytes));
+                    entry.Margin = new Thickness(0, 0, 28, 0);
+                    legend.Children.Add(entry);
                 }
                 Key(games.HasValue ? Words.Say("NagiCoreTextGames") : Words.Say("NagiCoreTextStorageUsed"), games ?? used, "NagiAccentBrush");
                 if (games.HasValue) Key(Words.Say("NagiCoreTextOther"), used - games.Value, "NagiFocusBrush");
                 Key(Words.Say("NagiCoreTextStorageAvailable"), Disk.Available, "NagiMutedInkBrush");
-                if (!games.HasValue) legend.Children.Add(Text(Words.Say("NagiCoreTextStoragePartial"), 21));
+                if (!games.HasValue) legend.Children.Add(Label(Words.Say("NagiCoreTextStoragePartial"), muted: true));
                 summary.Children.Add(legend);
             }
-            else summary.Children.Add(Text(Words.Say(Disk.Disconnected ? "NagiCoreTextStorageDisconnected" : "NagiCoreTextStorageUnavailable"), 28));
-            summary.Height = 148;
-            summary.Margin = new Thickness(0, 16, 0, 16);
+            else summary.Children.Add(Label(Words.Say(Disk.Disconnected ? "NagiCoreTextStorageDisconnected" : "NagiCoreTextStorageUnavailable")));
+            summary.Margin = new Thickness(RowInset, 10, RowInset, 16);
             panel.Children.Add(summary);
             var tools = Row(-1, 0);
-            Put(tools, 0, Heading(Words.Say("NagiCoreTextStorageInstalled")));
+            tools.Margin = new Thickness(RowInset, 0, RowInset, 0);
+            Put(tools, 0, Primary(Words.Say("NagiCoreTextStorageInstalled")));
             Put(tools, 1, ActionButton(SortName(sort), OpenSort, "NagiIconArrowUpDown"));
             panel.Children.Add(tools);
-            var headers = Row(-1, 258, 174);
-            headers.Margin = new Thickness(20, 16, 48, 16);
-            Put(headers, 0, Text(Words.Say("NagiCoreTextStorageGame"), 22));
-            Put(headers, 1, Text(Words.Say("NagiCoreTextLastPlayed"), 22));
-            Put(headers, 2, Text(Words.Say("NagiCoreTextStorageSize"), 22)).HorizontalAlignment = HorizontalAlignment.Right;
+            if (Game == null)
+            {
+                var empty = Label(Words.Say("NagiCoreTextStorageEmpty"), muted: true);
+                empty.Margin = new Thickness(RowInset, 12, RowInset, 12);
+                panel.Children.Add(empty);
+                return panel;
+            }
+            const double dateWidth = 200, sizeWidth = 140, rowPadding = 21;
+            var headers = Row(-1, dateWidth, sizeWidth);
+            headers.Margin = new Thickness(RowInset + rowPadding, 10, RowInset + rowPadding + ScrollWidth, 6);
+            Put(headers, 0, Label(Words.Say("NagiCoreTextStorageGame"), muted: true));
+            Put(headers, 1, Label(Words.Say("NagiCoreTextLastPlayed"), muted: true));
+            Put(headers, 2, Label(Words.Say("NagiCoreTextStorageSize"), muted: true)).HorizontalAlignment = HorizontalAlignment.Right;
             panel.Children.Add(headers);
-            if (Game == null) panel.Children.Add(Text(Words.Say("NagiCoreTextStorageEmpty"), 26));
             gameStart = WindowStart(gameStart, gameIndex, Disk.Games.Count, Page);
-            var rows = Row(-1, 12);
+            var rows = Row(-1, ScrollWidth);
             panel.Children.Add(rows);
             var list = Put(rows, 0, new StackPanel());
             if (Disk.Games.Count > Page)
             {
-                var track = Put(rows, 1, new Grid { Margin = new Thickness(1, 0, 1, 15) });
+                const double trackHeight = Page * (RowHeight + RowGap) - RowGap;
+                var track = Put(rows, 1, new Grid { Margin = new Thickness(1, RowGap / 2, 1, RowGap / 2) });
                 var rail = new Border { CornerRadius = new CornerRadius(5), Opacity = 0.16 };
                 rail.SetResourceReference(Border.BackgroundProperty, "NagiInkBrush");
                 track.Children.Add(rail);
-                double thumb = Math.Max(26, 520d * Page / Disk.Games.Count);
+                double thumb = Math.Max(26, trackHeight * Page / Disk.Games.Count);
                 var marker = new Border { VerticalAlignment = VerticalAlignment.Top, CornerRadius = new CornerRadius(5),
-                    Height = thumb, Margin = new Thickness(0, (520 - thumb) * gameStart / (Disk.Games.Count - Page), 0, 0) };
+                    Height = thumb, Margin = new Thickness(0, (trackHeight - thumb) * gameStart / (Disk.Games.Count - Page), 0, 0) };
                 marker.SetResourceReference(Border.BackgroundProperty, "NagiMutedInkBrush");
                 track.Children.Add(marker);
             }
@@ -315,14 +339,15 @@ namespace Nagi.Core
             {
                 int index = i;
                 var game = Disk.Games[i];
-                var content = Row(130, -1, 258, 174);
-                Put(content, 0, Picture(game.Cover, 106, 78));
-                Put(content, 1, Text(game.Name, 28, true)).Margin = new Thickness(0, 0, 24, 0);
-                Put(content, 2, Text(Played(game), 25));
-                Put(content, 3, Text(SizeOf(game), 27, true)).HorizontalAlignment = HorizontalAlignment.Right;
-                var button = Button(content, () => { gameIndex = index; layer = Layer.Games; Accept(); }, 92,
+                var content = Row(108, -1, dateWidth, sizeWidth);
+                Put(content, 0, Picture(game.Cover, 88, 64));
+                Put(content, 1, Primary(game.Name)).Margin = new Thickness(0, 0, 24, 0);
+                Put(content, 2, Label(Played(game)));
+                Put(content, 3, Text(SizeOf(game))).HorizontalAlignment = HorizontalAlignment.Right;
+                var button = Button(content, () => { gameIndex = index; layer = Layer.Games; Accept(); }, RowHeight,
                     index == gameIndex && (layer == Layer.Manage || layer == Layer.Confirm) ? "SelectedGame" : "Game");
-                button.Margin = new Thickness(0, 0, 16, 15);
+                // The shared Quick item ring extends five units outside the button.
+                button.Margin = new Thickness(RowInset, RowGap / 2, RowInset, RowGap / 2);
                 list.Children.Add(button);
                 if (layer == Layer.Games) choices.Add(button);
             }
@@ -376,10 +401,21 @@ namespace Nagi.Core
             {
                 if (e.OriginalSource == shade) { e.Handled = true; Back(); }
             };
-            shade.Children.Add(backing);
-            canvas.Children.Add(shade);
-            if (kind == layer && drawn != kind)
-                new OverlayMotion(motion, shade, () => { }).Show(backing, x: kind == Layer.Manage ? 80 : 0, y: kind == Layer.Manage ? 0 : 18);
+            var overlay = new Grid { Children = { shade, backing } };
+            canvas.Children.Add(overlay);
+            var transition = new OverlayMotion(motion, overlay, () => canvas.Children.Remove(overlay));
+            if (kind == Layer.Manage)
+            {
+                transition.Show(backing, x: 40, shade: shade, duration: motion.Profile.QuickMenu,
+                    instant: drawn == Layer.Manage || drawn == Layer.Confirm || layer == Layer.Confirm);
+                dismissDrawer = () =>
+                {
+                    // Keep the outgoing drawer above the rebuilt list while focus returns to its game.
+                    canvas.Children.Add(overlay);
+                    transition.Hide(motion.Profile.QuickMenuExit);
+                };
+            }
+            else if (kind == layer && drawn != kind) transition.Show(backing, y: 18);
         }
 
         private Button Choice(string title, string icon = null, bool warning = false)
@@ -410,15 +446,14 @@ namespace Nagi.Core
         private void Drawer()
         {
             var stack = new StackPanel();
-            stack.Children.Add(Heading(Words.Say("NagiCoreTextStorageManage")));
+            stack.Children.Add(Text(Words.Say("NagiCoreTextStorageManage"), "NagiHeadingText"));
             var banner = Picture(string.IsNullOrEmpty(Game.Background) ? Game.Cover : Game.Background, 722, 280);
             banner.Margin = new Thickness(0, 22, 0, 22);
             banner.Children.Add(new Border { Background = new LinearGradientBrush(Colors.Transparent, Color.FromArgb(235, 4, 6, 18), 90) });
             var caption = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(22) };
-            caption.Children.Add(new TextBlock { Text = Game.Name, FontSize = 36, FontWeight = FontWeights.SemiBold,
-                Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
-            if (!string.IsNullOrWhiteSpace(Game.Provider))
-                caption.Children.Add(new TextBlock { Text = Game.Provider, FontSize = 24, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
+            caption.SetValue(TextElement.ForegroundProperty, Brushes.White);
+            caption.Children.Add(Primary(Game.Name));
+            if (!string.IsNullOrWhiteSpace(Game.Provider)) caption.Children.Add(Label(Game.Provider));
             banner.Children.Add(caption);
             stack.Children.Add(banner);
             var stats = Row(-1, 185, 202);
@@ -428,20 +463,18 @@ namespace Nagi.Core
             for (int i = 0; i < 3; i++)
             {
                 var group = Put(stats, i, new StackPanel { Margin = new Thickness(6) });
-                group.Children.Add(Text(names[i], 22, false, "NagiMutedInkBrush"));
-                group.Children.Add(Text(values[i], 28, true));
+                group.Children.Add(Label(names[i], muted: true));
+                group.Children.Add(Primary(values[i]));
             }
             stack.Children.Add(stats);
             var preview = Row(-1, 0);
             preview.Margin = new Thickness(0, 24, 0, 12);
-            Put(preview, 0, Text(Words.Say("NagiCoreTextStoragePreview"), 22));
-            var recovery = verified && !Game.Busy ? Disk.Recovery(Game) : null;
-            Put(preview, 1, Text(recovery.HasValue ? Words.Say("NagiCoreTextStorageAfter", Size(Disk.Available),
-                Size(Disk.Available + recovery.Value)) : Unknown, 22, true));
+            Put(preview, 0, Label(Words.Say("NagiCoreTextStoragePreview")));
+            var estimate = Put(preview, 1, Primary(Unknown));
             stack.Children.Add(preview);
-            if (recovery.HasValue) stack.Children.Add(Meter(Disk, Disk.Available, recovery.Value, true, 22));
-            var reason = Text(!canShowDetails() ? Words.Say("NagiCoreTextStorageNoDetails") : !verified ? Words.Say("NagiCoreTextStorageNoFolder") :
-                Game.Busy ? Words.Say("NagiCoreTextStorageBusy") : "", 21, false, "NagiMutedInkBrush");
+            var meter = new Border { Height = 16 };
+            stack.Children.Add(meter);
+            var reason = Label("", muted: true);
             reason.Height = 48;
             stack.Children.Add(reason);
             var view = Choice(Words.Say("NagiCoreTextStorageDetails"), "NagiIconInfo");
@@ -449,8 +482,20 @@ namespace Nagi.Core
             stack.Children.Add(view);
             var folder = Choice(Words.Say("NagiCoreTextStorageFolder"), "NagiStorageFolder");
             var uninstall = Choice(Words.Say("NagiCoreTextStorageRemove"), "NagiIconTrash2", true);
-            if (!verified) folder.Opacity = 0.5;
-            if (!verified || Game.Busy) uninstall.Opacity = 0.5;
+            // Probing the folder must not replace the animated panel or steal focus.
+            updateDrawer = () =>
+            {
+                var recovery = verified && !Game.Busy ? Disk.Recovery(Game) : null;
+                estimate.Text = recovery.HasValue ? Words.Say("NagiCoreTextStorageAfter", Size(Disk.Available),
+                    Size(Disk.Available + recovery.Value)) : Unknown;
+                meter.Child = recovery.HasValue ? Meter(Disk, Disk.Available, recovery.Value, preview: true) : null;
+                reason.Text = !canShowDetails() ? Words.Say("NagiCoreTextStorageNoDetails") :
+                    probingFolder ? "" : !verified ? Words.Say("NagiCoreTextStorageNoFolder") :
+                    Game.Busy ? Words.Say("NagiCoreTextStorageBusy") : "";
+                folder.Opacity = verified ? 1 : 0.5;
+                uninstall.Opacity = verified && !Game.Busy ? 1 : 0.5;
+            };
+            updateDrawer();
             stack.Children.Add(folder);
             stack.Children.Add(uninstall);
             var card = Card(stack, 28);
@@ -467,20 +512,20 @@ namespace Nagi.Core
             var stack = new StackPanel();
             var heading = Row(68, -1);
             Put(heading, 0, Icon("NagiIconTrash2", 46)).SetResourceReference(Shape.StrokeProperty, "NagiWarningBrush");
-            var title = Put(heading, 1, Heading(Words.Say("NagiCoreTextStorageConfirm", Game.Name)));
+            var title = Put(heading, 1, Text(Words.Say("NagiCoreTextStorageConfirm", Game.Name), "NagiHeadingText"));
             title.TextWrapping = TextWrapping.Wrap;
             title.MaxHeight = 172;
             stack.Children.Add(heading);
             var body = Text(Words.Say("NagiCoreTextStoragePrompt", string.IsNullOrWhiteSpace(Game.Provider) ? "Playnite" : Game.Provider,
-                Title(Disk)), 28);
+                Title(Disk)));
             body.TextWrapping = TextWrapping.Wrap;
             body.Margin = new Thickness(0, 26, 0, 26);
             stack.Children.Add(body);
             var estimate = Row(60, -1, 0);
             Put(estimate, 0, Icon("NagiStorageDrive", 36));
-            Put(estimate, 1, Text(Words.Say("NagiCoreTextStorageEstimate"), 27));
+            Put(estimate, 1, Text(Words.Say("NagiCoreTextStorageEstimate")));
             var bytes = Disk.Recovery(Game);
-            Put(estimate, 2, Text(bytes.HasValue ? Size(bytes.Value) : Unknown, 32, true));
+            Put(estimate, 2, Primary(bytes.HasValue ? Size(bytes.Value) : Unknown));
             stack.Children.Add(Card(estimate, 18));
             var actions = Row(-1, 24, -1);
             actions.Margin = new Thickness(0, 22, 0, 0);

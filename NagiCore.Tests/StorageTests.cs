@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 using Xunit;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Markup;
+using System.Xml.Linq;
 
 namespace Nagi.Core.Tests
 {
@@ -16,14 +18,33 @@ namespace Nagi.Core.Tests
             new Game("Game") { InstallDirectory = path, IsInstalled = true, InstallSize = size },
             (game, value) => value.Replace("{Root}", @"C:\"));
 
+        private static ResourceDictionary StorageStyles()
+        {
+            var theme = ThemeXamlTests.ThemeFolder();
+            var main = XDocument.Load(System.IO.Path.Combine(theme, "Views", "Main.xaml")).Root;
+            var constants = XDocument.Load(System.IO.Path.Combine(theme, "Constants.xaml")).Root;
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var keys = new[] { "NagiQuickItemStyle", "NagiStorageRowStyle", "NagiSectionBackButtonStyle",
+                "NagiTitleText", "NagiBodyText", "NagiLabelText", "NagiHeadingText" };
+            var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
+                constants.Elements().Concat(main.Elements()).Where(e => keys.Contains((string)e.Attribute(x + "Key"))));
+            var styles = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
+            styles["NagiTextTitle"] = 64d;
+            styles["NagiTextHeading"] = 38d;
+            styles["NagiTextBody"] = 20d;
+            styles["NagiTextLabel"] = 16d;
+            return styles;
+        }
+
         [Fact]
         public void ControllerNavigatesTheWindowAndOnlyTheTopLayerResponds()
         {
             WallpaperTests.OnDispatcher(async () =>
             {
-                var canvas = new Grid { Name = "NagiStorageCanvas" };
+                var canvas = new Grid { Name = "NagiStorageCanvas", Width = 1920, Height = 1080 };
                 var host = new Grid { Name = "NagiStorageHost", Children = { canvas } };
                 var window = new Window { Content = host, ShowActivated = false, ShowInTaskbar = false, Left = -10000, Top = -10000 };
+                window.Resources = StorageStyles();
                 var panelStyle = new Style(typeof(Border));
                 var actionStyle = new Style(typeof(Button));
                 var dialogStyle = new Style(typeof(Button));
@@ -38,7 +59,7 @@ namespace Nagi.Core.Tests
                 {
                     if (++probes == 2) return pending.Task;
                     var disk = Disk();
-                    disk.Games.AddRange(Enumerable.Range(1, 10000).Select(i => new StorageGame { Name = "Item " + i, Size = (ulong)i }));
+                    disk.Games.AddRange(Enumerable.Range(1, 10000).Select(i => new StorageGame { Name = "Item " + i, Size = (ulong)i, Folder = @"C:\Games" }));
                     return Task.FromResult(new List<StorageVolume> { disk });
                 });
                 screen.Changed = () => { };
@@ -51,20 +72,41 @@ namespace Nagi.Core.Tests
                     screen.Open();
                     Assert.Equal(HintPlace.StorageDrives, screen.Hints);
                     Assert.Equal(2, VisualTree.Descendants(canvas).OfType<Border>().Count(b => b.Style == panelStyle));
-                    Assert.Equal(3, VisualTree.Descendants(canvas).OfType<Button>().Count(b => b.Style == actionStyle));
+                    Assert.Equal(2, VisualTree.Descendants(canvas).OfType<Button>().Count(b => b.Style == actionStyle));
+                    canvas.UpdateLayout();
+                    Assert.Equal("‹ Settings", VisualTree.Named<Border>(canvas, "BackPill").Child is TextBlock pill ? pill.Text : null);
+                    Assert.Contains(VisualTree.Descendants(canvas).OfType<TextBlock>(), t => t.Text == "Storage by drive" && t.FontSize == 64);
                     Press(PadButton.Right);
                     for (int i = 0; i < 6; i++) Press(PadButton.Down);
                     Assert.Equal(HintPlace.StorageGames, screen.Hints);
-                    Assert.Equal(StorageScreen.Page, VisualTree.Descendants(canvas).OfType<Button>().Count(b => Equals(b.Tag, "Game")));
+                    canvas.UpdateLayout();
+                    var rows = VisualTree.Descendants(canvas).OfType<Button>().Where(b => Equals(b.Tag, "Game")).ToList();
+                    Assert.Equal(StorageScreen.Page, rows.Count);
+                    foreach (var row in rows)
+                    {
+                        var ring = VisualTree.Named<Border>(row, "Ring");
+                        Assert.True(row.Margin.Left >= -ring.Margin.Left && row.Margin.Right >= -ring.Margin.Right);
+                        Assert.True(row.Margin.Top >= -ring.Margin.Top && row.Margin.Bottom >= -ring.Margin.Bottom);
+                        Assert.True(row.TranslatePoint(new Point(0, row.ActualHeight), canvas).Y - ring.Margin.Bottom <= 1080 - 96);
+                        var labels = VisualTree.Descendants(row).OfType<TextBlock>().ToList();
+                        Assert.Contains(labels, t => t.Text.StartsWith("Item ") && t.FontSize == 20);
+                        Assert.Contains(labels, t => t.FontSize == 16);
+                    }
                     Press(PadButton.X);
                     Assert.Equal(3, VisualTree.Descendants(canvas).OfType<Button>().Count(b => b.Style == dialogStyle));
                     Press(PadButton.Down);
                     Press(PadButton.A);
                     Press(PadButton.A);
                     Assert.Equal(HintPlace.LibraryFiltersList, screen.Hints);
+                    var drawer = (Grid)canvas.Children[1];
+                    Assert.True(drawer.Children[1].HasAnimatedProperties);
+                    await System.Windows.Threading.Dispatcher.Yield();
+                    Assert.Same(drawer, canvas.Children[1]);
                     Press(PadButton.A);
                     Assert.Equal(0, details);
                     Press(PadButton.B);
+                    Assert.Same(drawer, canvas.Children[1]);
+                    Assert.False(drawer.IsHitTestVisible);
                     Assert.Equal(HintPlace.StorageGames, screen.Hints);
                     Press(PadButton.Y);
                     Press(PadButton.Y);
@@ -76,6 +118,10 @@ namespace Nagi.Core.Tests
                     Press(PadButton.B);
                     Assert.False(screen.IsOpen);
                     Assert.Empty(canvas.Children);
+                    screen.Open();
+                    var back = VisualTree.Descendants(canvas).OfType<Button>().Single(b => Equals(b.Content, "Settings"));
+                    back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert.False(screen.IsOpen);
                 }
                 finally { screen.Close(); window.Close(); }
             });

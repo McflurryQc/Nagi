@@ -31,7 +31,7 @@ namespace Nagi.Core
         private enum Layer { Drives, Games, Sort, Manage, Confirm }
         private Layer layer, beforeSort;
         private CancellationTokenSource lifetime, scan;
-        private bool loading, checking, verified, returning;
+        private bool loading, checking, probingFolder, verified, returning;
         private string notice;
         private readonly StorageRequest request = new StorageRequest();
 
@@ -88,6 +88,7 @@ namespace Nagi.Core
             host.PreviewMouseWheel -= Wheel;
             host.Visibility = Visibility.Collapsed;
             canvas.Children.Clear();
+            updateDrawer = dismissDrawer = null;
             drives.Clear();
             choices.Clear();
             active = null;
@@ -189,7 +190,7 @@ namespace Nagi.Core
             e.Handled = true;
             if (loading || checking || layer == Layer.Confirm) return;
             if (layer == Layer.Games || layer == Layer.Drives)
-                layer = e.GetPosition(canvas).X < 652 || Game == null ? Layer.Drives : Layer.Games;
+                layer = e.GetPosition(canvas).X < Edge + SidebarWidth + PanelGap / 2 || Game == null ? Layer.Drives : Layer.Games;
             Move(e.Delta < 0 ? 1 : -1);
         }
 
@@ -251,10 +252,12 @@ namespace Nagi.Core
         {
             if (checking) return;
             if (loading || layer == Layer.Drives) { Close(); return; }
+            var dismiss = layer == Layer.Manage ? dismissDrawer : null;
             if (layer == Layer.Confirm) { request.Cancel(); layer = Layer.Manage; option = 2; }
             else if (layer == Layer.Sort) layer = beforeSort;
             else layer = layer == Layer.Manage ? Layer.Games : Layer.Drives;
             Render();
+            dismiss?.Invoke();
         }
 
         private void OpenSort()

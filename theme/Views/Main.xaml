@@ -2312,6 +2312,24 @@
         </Style.Triggers>
     </Style>
 
+    <Style x:Key="NagiSectionBackButtonStyle" TargetType="Button">
+        <Setter Property="Height" Value="60" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="AutomationProperties.Name" Value="{DynamicResource LOCBackLabel}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="BackPill" Style="{DynamicResource NagiGlassStyle}" CornerRadius="30" Padding="24,0">
+                        <TextBlock VerticalAlignment="Center" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiInkBrush}"
+                                   Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, StringFormat='‹ {0}'}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Geometry x:Key="NagiStorageDrive">M2,14 L6,5 H18 L22,14 V19 H2 Z M2,14 H22 M15,16.5 H16 M18,16.5 H19</Geometry>
     <Geometry x:Key="NagiStorageFolder">M2,20 V4 H9 L12,7 H22 V20 Z M2,10 H22</Geometry>
     <Geometry x:Key="NagiStoragePlug">M8,2 V8 M16,2 V8 M5,8 H19 V12 C19,21 5,21 5,12 Z M12,19 V23</Geometry>
@@ -6596,20 +6614,10 @@
                                  the sections, clock and user initial, and moves focus here with Up. -->
                             <Grid x:Name="NagiTopBar" Grid.Row="0" Panel.ZIndex="2" Margin="{DynamicResource NagiTopBarMargin}" Height="64">
                                 <StackPanel x:Name="SectionBar" Tag="{DynamicResource NagiLive}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                    <Button x:Name="BackPillButton" Height="60" Visibility="Collapsed" IsHitTestVisible="False"
-                                            Focusable="False" IsTabStop="False" Cursor="Hand"
-                                            AutomationProperties.Name="{DynamicResource LOCBackLabel}"
+                                    <Button x:Name="BackPillButton" Style="{StaticResource NagiSectionBackButtonStyle}"
+                                            Visibility="Collapsed" IsHitTestVisible="False"
                                             Content="{Binding Tag.BackLabel, ElementName=SectionBar}"
-                                            Command="{Binding Content.Back, ElementName=NagiStoreHost}">
-                                        <Button.Template>
-                                            <ControlTemplate TargetType="Button">
-                                                <Border x:Name="BackPill" Style="{DynamicResource NagiGlassStyle}" CornerRadius="30" Padding="24,0">
-                                                    <TextBlock VerticalAlignment="Center" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiInkBrush}"
-                                                               Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, StringFormat='‹ {0}'}" />
-                                                </Border>
-                                            </ControlTemplate>
-                                        </Button.Template>
-                                    </Button>
+                                            Command="{Binding Content.Back, ElementName=NagiStoreHost}" />
                                     <Border Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="4"
                                             Visibility="{Binding Tag.SectionsVisibility, RelativeSource={RelativeSource AncestorType=StackPanel}, FallbackValue=Visible}">
                                         <Grid>
