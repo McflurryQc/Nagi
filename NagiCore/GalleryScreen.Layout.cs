@@ -21,16 +21,15 @@ namespace Nagi.Core
         private readonly MotionPublisher motion;
         private readonly MediaTab[] types = new MediaTab[3];
         private readonly ContentControl mediaRow = new ContentControl { Focusable = false, HorizontalAlignment = HorizontalAlignment.Left };
-        private readonly LinearGradientBrush fade = new LinearGradientBrush();
-        private readonly Grid grid = new Grid { Margin = new Thickness(0, 16, 0, 0) };
+        private readonly Grid grid = new Grid();
         private readonly Dictionary<int, Button> tiles = new Dictionary<int, Button>();
         private readonly SemaphoreSlim workers = new SemaphoreSlim(3);
         private readonly StackPanel footer = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom,
             HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(96, 0, 0, 22), MaxWidth = 750 };
         private readonly List<Button> panelItems = new List<Button>();
         private Button back, games, order, clear;
-        private readonly TextBlock gameLabel = Label("");
-        private readonly TextBlock orderLabel = Label("");
+        private readonly TextBlock gameLabel = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock orderLabel = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
         private Grid panel;
         private int panelIndex;
         private Action<int> panelAction;
@@ -50,19 +49,28 @@ namespace Nagi.Core
             return button;
         }
 
-        private static DockPanel ToolbarLabel(TextBlock text, bool sort)
+        private static Button ToolbarButton(TextBlock text, bool sort, Action click)
         {
             var icon = new System.Windows.Shapes.Path { Margin = sort ? new Thickness(0, 0, 8, 0) : new Thickness(8, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center };
             icon.SetResourceReference(FrameworkElement.StyleProperty, "NagiIconStyle");
             icon.SetResourceReference(System.Windows.Shapes.Path.DataProperty, sort ? "NagiIconArrowUpDown" : "NagiIconChevronDown");
-            icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, sort ? "NagiAccentBrush" : "NagiMutedInkBrush");
+            icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "NagiAccentBrush");
             DockPanel.SetDock(icon, sort ? Dock.Left : Dock.Right);
-            return new DockPanel { Children = { icon, text } };
+            text.SetResourceReference(FrameworkElement.StyleProperty, "NagiLabelText");
+            text.SetResourceReference(TextBlock.ForegroundProperty, "NagiInkBrush");
+            var button = new Button { Content = new DockPanel { Children = { icon, text } } };
+            button.SetResourceReference(FrameworkElement.StyleProperty, "NagiGalleryToolbarButton");
+            button.Click += (s, e) => click();
+            return button;
         }
 
         private void Build()
         {
+            var wallpaper = new Control { Focusable = false };
+            wallpaper.SetResourceReference(Control.TemplateProperty, "NagiBackdropTemplate");
+            host.Children.Insert(0, new Grid { Name = "NagiCardBackdrop", IsHitTestVisible = false, Children = { wallpaper } });
+
             var page = new DockPanel { Margin = new Thickness(96, 28, 96, 108) };
             var header = new StackPanel();
             back = new Button { HorizontalAlignment = HorizontalAlignment.Left };
@@ -77,11 +85,9 @@ namespace Nagi.Core
 
             var bar = new DockPanel { LastChildFill = false };
             DockPanel.SetDock(bar, Dock.Top);
-            order = Pill("", () => Menu(false, true));
-            order.Margin = new Thickness(0);
-            games = Pill("", () => Menu(true));
-            games.Content = ToolbarLabel(gameLabel, false);
-            order.Content = ToolbarLabel(orderLabel, true);
+            order = ToolbarButton(orderLabel, true, () => Menu(false, true));
+            games = ToolbarButton(gameLabel, false, () => Menu(true));
+            games.Margin = new Thickness(0, 0, 12, 0);
             DockPanel.SetDock(order, Dock.Right);
             DockPanel.SetDock(games, Dock.Right);
             bar.Children.Add(order);
@@ -97,10 +103,10 @@ namespace Nagi.Core
             mediaRow.SizeChanged += (s, e) => SlidingPill.In(mediaRow, SlidingPill.ChipPillName, motion)?.Follow();
             bar.Children.Add(mediaRow);
             page.Children.Add(bar);
-            fade.EndPoint = new Point(0, 1);
-            fade.GradientStops.Add(new GradientStop(Colors.Black, 0.88));
-            fade.GradientStops.Add(new GradientStop(Colors.Transparent, 1));
-            page.Children.Add(grid);
+            var card = new Border { Child = grid, Padding = new Thickness(24), Margin = new Thickness(0, 16, 0, 0) };
+            card.SetResourceReference(FrameworkElement.StyleProperty, "NagiCardGlassStyle");
+            card.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadius");
+            page.Children.Add(card);
             canvas.Children.Add(page);
             grid.SizeChanged += (s, e) =>
             {
@@ -125,7 +131,6 @@ namespace Nagi.Core
                 for (int i = 0; i < types.Length; i++) types[i].IsCurrent = i == model.Type;
                 if (mediaRow.ActualWidth > 0) SlidingPill.In(mediaRow, SlidingPill.ChipPillName, motion)?.Follow();
             }
-            grid.OpacityMask = reading || model.Current == null ? null : fade;
             mediaRow.IsEnabled = games.IsEnabled = order.IsEnabled = !reading;
             gameLabel.Text = model.Games.Find(g => g.Id == model.Game)?.Name ?? Words.Say("NagiCoreTextGalleryAllGames");
             orderLabel.Text = Words.Say(model.Oldest ? "NagiCoreTextGalleryOldest" : "NagiCoreTextGalleryNewest");
@@ -174,30 +179,37 @@ namespace Nagi.Core
                 tiles.Remove(at);
             }
             foreach (var heading in grid.Children.OfType<TextBlock>().ToList()) grid.Children.Remove(heading);
-            double width = Math.Max(1, Math.Min((grid.ActualWidth - 66) / 4, (grid.ActualHeight * 0.88 / 2 - 76) * 16 / 9));
+            const double gap = 24, headingHeight = 56;
+            // Reserve a date above every visible row so tiles keep their size across day boundaries.
+            double columnWidth = (grid.ActualWidth - gap * (GalleryModel.Columns - 1)) / GalleryModel.Columns;
+            double rowHeight = (grid.ActualHeight - gap * (GalleryModel.PageRows - 1)) / GalleryModel.PageRows - headingHeight;
+            double width = Math.Max(1, Math.Min(columnWidth, rowHeight * 16 / 9));
             double height = width * 9 / 16;
             double y = 0;
             int limit = Math.Min(model.RowCount, drawnRow + GalleryModel.BufferedRows);
             for (int row = drawnRow; row < limit; row++)
             {
-                if (row == drawnRow || model.Heading(row))
+                bool visible = row < drawnRow + GalleryModel.PageRows;
+                if (visible && (row == drawnRow || model.Heading(row)))
                 {
                     var title = Label(GameTimeline.Title(model.Files[model.Start(row)].Media.Taken.Date, DateTime.Today), 28);
                     title.Margin = new Thickness(0, y, 0, 0);
                     title.VerticalAlignment = VerticalAlignment.Top;
                     grid.Children.Add(title);
-                    y += 54;
+                    y += headingHeight;
                 }
                 for (int at = model.Start(row); at < model.Start(row + 1); at++)
                 {
                     if (!tiles.TryGetValue(at, out var button)) button = Tile(at);
+                    button.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+                    if (!visible) continue;
                     button.Width = width;
                     button.Height = height;
                     double radius = canvas.TryFindResource("NagiCornerSize") is double value ? value : 18;
                     ((Grid)button.Content).Clip = new RectangleGeometry(new Rect(0, 0, width, height), radius, radius);
-                    button.Margin = new Thickness((at - model.Start(row)) * (width + 22), y, 0, 0);
+                    button.Margin = new Thickness((at - model.Start(row)) * (width + gap), y, 0, 0);
                 }
-                y += height + 22;
+                y += height + gap;
             }
         }
 

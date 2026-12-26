@@ -109,7 +109,8 @@ namespace Nagi.Core.Tests
                 "NagiTextBody", "NagiTextLabel", "NagiActionBadgeVisibility", "NagiCornerRadius",
                 "NagiSectionBackButtonStyle", "NagiTitleText", "NagiTextTitle", "NagiHeadingText", "NagiTextHeading",
                 "NagiFilterChipStyle", "NagiBadgePillStyle", "NagiCompactBadgePillStyle", "NagiSortPillStyle",
-                "NagiGlassButtonStyle", "NagiCompactGlassButtonStyle", "NagiIconImage", "NagiGalleryPill", "NagiGalleryMediaTemplate" };
+                "NagiGlassButtonStyle", "NagiCompactGlassButtonStyle", "NagiIconImage", "NagiGalleryPill", "NagiGalleryMediaTemplate",
+                "NagiGalleryToolbarButton", "NagiThemeFocusRingStyle", "NagiGalleryTile", "NagiFocusScale" };
             var root = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
                 new XAttribute(XNamespace.Xmlns + "sys", "clr-namespace:System;assembly=mscorlib"),
                 Load("Constants.xaml").Elements().Concat(Load("Media.xaml").Elements()).Concat(Load("Views/GameMenu.xaml").Elements()).Concat(main.Elements())
@@ -118,6 +119,7 @@ namespace Nagi.Core.Tests
             root.Add(new XElement(main.Name.Namespace + "DataTemplate", new XAttribute(x + "Key", "LibraryRow"), heading));
             var resources = (ResourceDictionary)XamlReader.Parse(root.ToString());
             resources["NagiKeyY"] = "F";
+            resources["NagiAccentBrush"] = Brushes.CornflowerBlue;
             resources["NagiIconSize"] = 24d;
             resources["NagiFooterHintsVisibility"] = Visibility.Visible;
             return resources;
@@ -171,9 +173,12 @@ namespace Nagi.Core.Tests
                 Assert.Same(resources["NagiCompactGlassButtonStyle"], shortcut.Style);
                 Assert.Same(resources["NagiIconImage"], Assert.IsType<System.Windows.Shapes.Path>(shortcut.Content).Data);
                 Assert.Equal("Captures", Assert.IsType<ToolTip>(shortcut.ToolTip).Content);
-                Assert.Equal(44, shortcut.ActualWidth);
+                Assert.Same(resources["NagiAccentBrush"], ((System.Windows.Shapes.Path)shortcut.Content).Stroke);
+                Assert.Equal(36, shortcut.ActualWidth);
                 Assert.Equal(shortcut.ActualWidth, shortcut.ActualHeight);
-                Assert.Equal(60, available - viewport.ViewportWidth);
+                Assert.Equal(sort.ActualHeight, shortcut.ActualHeight);
+                Assert.Equal(12, X(sort) - X(shortcut) - shortcut.ActualWidth);
+                Assert.Equal(48, available - viewport.ViewportWidth);
                 var fixedParts = new FrameworkElement[] { shortcut, mode, counter, sort };
                 var before = fixedParts.Select(X).ToArray();
                 Assert.True(X(shortcut) + shortcut.ActualWidth < X(sort));
@@ -201,7 +206,8 @@ namespace Nagi.Core.Tests
                     ShowInTaskbar = false, Left = -10000, Top = -10000 };
                 var motion = new MotionPublisher(window.Resources);
                 motion.Apply(new NagiSettings());
-                var gallery = new GalleryScreen(motion, token => Task.FromResult(new List<GalleryFile>()));
+                var files = new List<GalleryFile>();
+                var gallery = new GalleryScreen(motion, token => Task.FromResult(files));
                 int games = 0, top = 0, home = 0;
                 gallery.Changed = () => { };
                 gallery.RestoreGames = () => games++;
@@ -237,12 +243,34 @@ namespace Nagi.Core.Tests
                     gallery.FocusShortcut();
                     Press(PadButton.Down);
                     Assert.Equal(1, games);
+                    var owner = new CaptureGame { Id = Guid.NewGuid(), Name = "Sample" };
+                    for (int i = 0; i < 12; i++)
+                        files.Add(new GalleryFile(owner, new Capture("missing-" + i, CaptureKind.Screenshot,
+                            DateTime.Today.AddDays(-(i / 4)).AddMinutes(4 - i % 4)), true));
                     gallery.FocusShortcut();
                     Press(PadButton.A);
                     Assert.True(gallery.Open);
                     Assert.Equal("Library", back.Content);
                     Press(PadButton.Up);
                     Assert.Equal(1, top);
+                    canvas.UpdateLayout();
+                    var backdrop = VisualTree.Named<Grid>(host, "NagiCardBackdrop");
+                    Assert.Same(window.Resources["NagiBackdropTemplate"], Assert.IsType<Control>(backdrop.Children[0]).Template);
+                    var controls = VisualTree.Descendants(canvas).OfType<Button>()
+                        .Where(b => b.Style == window.Resources["NagiGalleryToolbarButton"]).ToList();
+                    Assert.Equal(2, controls.Count);
+                    foreach (var control in controls)
+                    {
+                        Assert.Equal(36, control.ActualHeight);
+                        Assert.Same(window.Resources["NagiSortPillStyle"], VisualTree.Named<Border>(control, "Pill").Style);
+                        Assert.Equal(16, VisualTree.Descendants(control).OfType<TextBlock>().Single().FontSize);
+                        Assert.Same(window.Resources["NagiAccentBrush"], VisualTree.Descendants(control).OfType<System.Windows.Shapes.Path>().Single().Stroke);
+                    }
+                    CheckGalleryRows(canvas, 0);
+                    Press(PadButton.Down);
+                    Press(PadButton.Down);
+                    canvas.UpdateLayout();
+                    CheckGalleryRows(canvas, 4);
                     Press(PadButton.Y);
                     Press(PadButton.B);
                     Assert.True(gallery.Open);
@@ -257,6 +285,31 @@ namespace Nagi.Core.Tests
                 finally { window.Close(); }
                 return Task.CompletedTask;
             });
+        }
+
+        private static void CheckGalleryRows(Grid canvas, int first)
+        {
+            var card = VisualTree.Descendants(canvas).OfType<Border>().Single(b => Equals(b.Tag, GlassSurfaces.CardTag));
+            var grid = Assert.IsType<Grid>(card.Child);
+            Assert.Null(grid.OpacityMask);
+            Assert.Equal(2, grid.Children.OfType<TextBlock>().Count());
+            var tiles = grid.Children.OfType<Button>().Where(b => b.IsVisible).ToList();
+            Assert.Equal(Enumerable.Range(first, 8).Select(i => "missing-" + i), tiles.Select(b => (string)b.Tag));
+            foreach (var button in tiles)
+            {
+                var lift = VisualTree.Named<Grid>(button, "NagiFocusLift");
+                double scale = (double)button.FindResource("NagiFocusScale");
+                lift.RenderTransform = new ScaleTransform(scale, scale);
+                var ring = new Rect(lift.RenderSize);
+                ring.Inflate(6, 6);
+                var bounds = lift.TransformToAncestor(card).TransformBounds(ring);
+                Assert.True(new Rect(card.RenderSize).Contains(bounds), $"Focus ring outside glass on {button.Tag}");
+                for (Visual parent = button; parent != card; parent = (Visual)VisualTreeHelper.GetParent(parent))
+                {
+                    var clip = VisualTreeHelper.GetClip(parent);
+                    if (clip != null) Assert.True(clip.Bounds.Contains(lift.TransformToAncestor(parent).TransformBounds(ring)));
+                }
+            }
         }
 
         [Fact]

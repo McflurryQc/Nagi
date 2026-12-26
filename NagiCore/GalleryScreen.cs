@@ -82,10 +82,12 @@ namespace Nagi.Core
             var icon = new System.Windows.Shapes.Path();
             icon.SetResourceReference(FrameworkElement.StyleProperty, "NagiIconStyle");
             icon.SetResourceReference(System.Windows.Shapes.Path.DataProperty, "NagiIconImage");
+            icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "NagiAccentBrush");
             var button = new Button
             {
-                Content = icon, Width = 44, Height = 44, Padding = new Thickness(0),
-                Margin = new Thickness(16, 0, 0, 0), Visibility = Visibility.Collapsed,
+                Content = icon, Width = 36, Height = 36, Padding = new Thickness(0),
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24, 0, 0, 0),
+                Visibility = Visibility.Collapsed,
                 Cursor = System.Windows.Input.Cursors.Hand
             };
             button.SetResourceReference(FrameworkElement.StyleProperty, "NagiCompactGlassButtonStyle");

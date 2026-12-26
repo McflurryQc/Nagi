@@ -4077,6 +4077,31 @@
         </Grid>
     </DataTemplate>
 
+    <Style x:Key="NagiGalleryToolbarButton" TargetType="Button">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="MaxWidth" Value="390" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Pill" Style="{DynamicResource NagiSortPillStyle}" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition SourceName="Pill" Property="ToolTipService.IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
+                        </MultiTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="NagiGalleryPill" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Cursor" Value="Hand" />
@@ -4206,7 +4231,17 @@
                  chips never take focus, but a click picks one. -->
             <DockPanel x:Name="NagiLibraryHeading" Grid.Column="1" Margin="0,320,0,0" VerticalAlignment="Top">
                 <Button x:Name="NagiLibrarySortLabel" DockPanel.Dock="Right" Command="{Binding OpenSort}" Cursor="Hand" Focusable="False"
-                        AutomationProperties.Name="{Binding SortLabel}" Margin="24,0,0,0" VerticalAlignment="Center">
+                        AutomationProperties.Name="{Binding SortLabel}" VerticalAlignment="Center">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Margin" Value="24,0,0,0" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CapturesButton.Visibility}" Value="Visible">
+                                    <Setter Property="Margin" Value="12,0,0,0" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="Pill" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" Style="{DynamicResource NagiSortPillStyle}">
@@ -7271,7 +7306,6 @@
                             </Grid>
                             <Grid x:Name="NagiGalleryHost" Grid.RowSpan="3" Panel.ZIndex="3" Visibility="Collapsed"
                                   Background="{DynamicResource NagiBackgroundBrush}" Focusable="True" FocusVisualStyle="{x:Null}">
-                                <Control Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" IsHitTestVisible="False" />
                                 <Border Background="{DynamicResource NagiFooterFade}" VerticalAlignment="Bottom" Height="180" />
                                 <Grid x:Name="NagiGalleryCanvas" TextElement.FontFamily="{DynamicResource NagiFont}"
                                       TextElement.Foreground="{DynamicResource NagiInkBrush}">
