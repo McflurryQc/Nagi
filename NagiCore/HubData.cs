@@ -155,9 +155,9 @@ namespace Nagi.Core
 
         public static HubCard Storage(string path)
         {
-            if (string.IsNullOrEmpty(path) || !Path.IsPathRooted(path) || path.StartsWith(@"\\")) return null;
             try
             {
+                if (string.IsNullOrEmpty(path) || !Path.IsPathRooted(path) || path.StartsWith(@"\\")) return null;
                 var drive = new DriveInfo(Path.GetPathRoot(path));
                 if (!drive.IsReady || (drive.DriveType != DriveType.Fixed && drive.DriveType != DriveType.Removable)) return null;
                 var free = drive.AvailableFreeSpace;

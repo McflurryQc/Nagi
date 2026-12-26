@@ -238,6 +238,7 @@ namespace Nagi.Core.Tests
             Assert.Null(HubData.Music(new MediaTrack { Title = " " }));
             Assert.Equal("Artist · Player", HubData.Music(new MediaTrack { Title = "Track", Artist = "Artist", Player = "Player" }).Detail);
             Assert.Null(HubData.Storage(@"\\server\share"));
+            Assert.Null(HubData.Storage("D:\\bad\0path"));
             Assert.Null(HubData.Storage(null));
         }
 

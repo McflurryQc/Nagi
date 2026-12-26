@@ -375,7 +375,7 @@ namespace Nagi.Core
                 if (!Valid(token) || !steam.Connection.IsOnline || offers == null) return;
                 var deal = offers.Where(g => HubData.Deal(g, DateTime.Now)).OrderByDescending(g => g.Discount).FirstOrDefault();
                 var next = offers.Where(g => HubData.ReleaseDay(g) > DateTime.Today).OrderBy(HubData.ReleaseDay).FirstOrDefault();
-                if (deal != null) Add(new HubCard(Widget.Deals, deal.Name, deal.Price + " " + store.Currency.Code + "   −" + deal.Discount + "%") { Offer = deal });
+                if (deal != null) Add(new HubCard(Widget.Deals, deal.Name, deal.Price + " " + store.Currency.Code + "   −" + Words.Say("NagiCoreTextPercent", deal.Discount)) { Offer = deal });
                 if (next != null) Add(new HubCard(Widget.Upcoming, next.Name, next.Release ?? Dates.Day(next.ReleaseDate.Value, DateTime.Now)) { Offer = next });
                 UpdateLayout();
             }
