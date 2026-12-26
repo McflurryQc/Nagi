@@ -38,6 +38,7 @@ namespace Nagi.Core
         private IdleStyle style;
         internal bool? WallpaperVisible => host?.IsVisible == true ? style == IdleStyle.ThemeWallpaper : (bool?)null;
         private bool showing;
+        internal bool Showing => showing;
         private bool animating;
         private bool slideDue;
         private int front = -1;

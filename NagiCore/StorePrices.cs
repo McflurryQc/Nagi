@@ -56,6 +56,14 @@ namespace Nagi.Core
             lock (asking) asking.Clear();
         }
 
+        internal PriceCheck Cached(int id, StoreCurrency currency, out DateTime until)
+        {
+            var gg = "gg|" + id + "|" + currency.Country;
+            if (cache.TryGet(gg, out var result, out until)) return result;
+            cache.TryGet("cs|" + id + "|USD", out result, out until);
+            return result;
+        }
+
         // The page's check: null when no source knows the game or none can be reached.
         public Task<PriceCheck> Check(int appId, StoreCurrency currency)
         {
@@ -91,15 +99,49 @@ namespace Nagi.Core
             for (var start = 0; start < missing.Count; start += Batch)
             {
                 var ids = missing.Skip(start).Take(Batch).ToList();
-                if (!Budget.Allows(PricePriority.Badge, ids.Count)) break;
-                var answer = await AskGg(ids, currency).ConfigureAwait(false);
-                if (answer == null) break;
-                foreach (var id in ids)
+                var pending = new Dictionary<int, TaskCompletionSource<PriceCheck>>();
+                var shared = new Dictionary<int, Task<PriceCheck>>();
+                string Name(int id) => "gg|" + id + "|" + currency.Country;
+                lock (asking)
                 {
-                    answer.TryGetValue(id, out var check);
-                    cache.Put("gg|" + id + "|" + currency.Country, check);
-                    found[id] = check;
+                    if (!Budget.Allows(PricePriority.Badge, ids.Count)) break;
+                    foreach (var id in ids)
+                    {
+                        if (cache.TryGet(Name(id), out var kept)) found[id] = kept;
+                        else if (asking.TryGetValue(Name(id), out var request)) shared[id] = request;
+                        else
+                        {
+                            pending[id] = new TaskCompletionSource<PriceCheck>(TaskCreationOptions.RunContinuationsAsynchronously);
+                            asking[Name(id)] = pending[id].Task;
+                        }
+                    }
                 }
+                try
+                {
+                    if (pending.Count > 0)
+                    {
+                        var answer = await AskGg(pending.Keys.ToList(), currency).ConfigureAwait(false);
+                        if (answer == null) break;
+                        foreach (var id in pending.Keys)
+                        {
+                            answer.TryGetValue(id, out var check);
+                            cache.Put(Name(id), check);
+                            found[id] = check;
+                        }
+                    }
+                }
+                finally
+                {
+                    lock (asking)
+                        foreach (var pair in pending)
+                        {
+                            var name = Name(pair.Key);
+                            if (asking.TryGetValue(name, out var active) && active == pair.Value.Task) asking.Remove(name);
+                            found.TryGetValue(pair.Key, out var result);
+                            pair.Value.SetResult(result);
+                        }
+                }
+                foreach (var pair in shared) found[pair.Key] = await pair.Value.ConfigureAwait(false);
             }
 
             return found;

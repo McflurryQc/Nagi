@@ -151,6 +151,7 @@ namespace Nagi.Core
         internal Func<bool> IdleActivity { get; set; }
         internal TimeSpan ButtonIdle => HasHeldButtons ? TimeSpan.Zero :
             lastButton.HasValue ? clock.Elapsed - lastButton.Value : TimeSpan.MaxValue;
+        internal Func<bool> RepeatShoulders { set => tracker.RepeatShoulders = value; }
         internal bool HasHeldButtons => tracker.AnyHeld || wakeButtons.AnyHeld || wakeKeys.AnyHeld || wakeClicks.AnyHeld;
         internal bool IsTyping => Typing() || TextEntry?.Active == true;
 

@@ -2217,6 +2217,86 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void ReachedBadgeKeepsTheBellHitAreaAndUsesThePaletteForContrast()
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                XElement Load(string file) => XDocument.Load(Path.Combine(ThemeFolder(), file)).Root;
+                var main = Load("Views/Main.xaml");
+                var keys = new[] { "NagiGlassStyle", "NagiIconStyle", "NagiIconBell", "NagiIconCheck",
+                    "NagiFriendsRingStyle", "NagiStoreTileTemplate", "NagiFriendsButton" };
+                var root = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
+                    Load("Constants.xaml").Elements().Concat(Load("Media.xaml").Elements()).Concat(main.Elements())
+                        .Where(e => keys.Contains((string)e.Attribute(x + "Key"))));
+                var resources = (ResourceDictionary)XamlReader.Parse(root.ToString());
+                resources["NagiSuccessBrush"] = Brushes.LightGreen;
+                resources["NagiBackgroundBrush"] = Brushes.Black;
+                var host = new ContentControl { Resources = resources, ContentTemplate = (DataTemplate)resources["NagiStoreTileTemplate"] };
+                var edit = new ActionCommand(() => { });
+                var game = new StoreGame { Name = "Sample", Discount = 40 };
+                foreach (bool reached in new[] { true, false })
+                {
+                    host.Content = new StoreTile(game, false) { Reached = reached, AlertText = "Status", EditAlert = edit };
+                    host.Measure(new Size(320, 320));
+                    host.Arrange(new Rect(0, 0, 320, 320));
+                    host.UpdateLayout();
+                    var button = VisualTree.Named<Button>(host, "AlertBell");
+                    var badge = VisualTree.Named<Border>(host, "ReachedBadge");
+                    var bell = VisualTree.Named<Border>(host, "BellGlass");
+                    Assert.Same(edit, button.Command);
+                    Assert.Equal(new Size(38, 38), button.RenderSize);
+                    Assert.Equal(reached ? Visibility.Collapsed : Visibility.Visible, bell.Visibility);
+                    Assert.Equal(reached ? Visibility.Visible : Visibility.Collapsed, badge.Visibility);
+                    if (!reached) continue;
+
+                    Assert.Equal(new Size(28, 28), badge.RenderSize);
+                    Assert.Equal(new Point(10, 0), badge.TranslatePoint(new Point(), button));
+                    var check = Assert.IsType<System.Windows.Shapes.Path>(badge.Child);
+                    Assert.Same(resources["NagiIconCheck"], check.Data);
+                    Assert.Same(Brushes.LightGreen, badge.Background);
+                    Assert.Same(Brushes.Black, check.Stroke);
+                    Assert.Same(Brushes.LightGreen, VisualTree.Named<TextBlock>(host, "AlertCaption").Foreground);
+                    resources["NagiSuccessBrush"] = Brushes.DarkGreen;
+                    resources["NagiBackgroundBrush"] = Brushes.White;
+                    Assert.Same(Brushes.DarkGreen, badge.Background);
+                    Assert.Same(Brushes.White, check.Stroke);
+                }
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public void WishlistOverlaysCollapseWithoutCoreAndOnlyTheEditorReceivesInput()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+            XElement Named(string name) => main.Descendants().Single(e => (string)e.Attribute(x + "Name") == name);
+            foreach (var host in new[] { Named("NagiAlertNotice"), Named("NagiAlertEditor") })
+            {
+                var trigger = host.Descendants(main.Name.Namespace + "Trigger").Single();
+                Assert.Equal("{x:Null}", (string)trigger.Attribute("Value"));
+                Assert.Equal("Collapsed", (string)trigger.Elements().Single().Attribute("Value"));
+            }
+            Assert.Equal("False", (string)Named("NagiAlertNotice").Attribute("IsHitTestVisible"));
+            foreach (var art in new[] { "EditorArt", "NoticeArt" })
+            {
+                var template = Named(art).Ancestors(main.Name.Namespace + "DataTemplate").First();
+                var hide = template.Descendants(main.Name.Namespace + "DataTrigger")
+                    .Single(t => (string)t.Attribute("Binding") == "{Binding Tile.Picture}");
+                Assert.Equal("{x:Null}", (string)hide.Attribute("Value"));
+                Assert.Equal(art, (string)hide.Elements().Single().Attribute("TargetName"));
+                Assert.Equal("Collapsed", (string)hide.Elements().Single().Attribute("Value"));
+            }
+            Assert.Equal("Collapsed", (string)Named("WishlistPlaceholder").Attribute("Visibility"));
+            Assert.Equal("Collapsed", (string)Named("AlertBell").Attribute("Visibility"));
+            Assert.Equal("Collapsed", (string)Named("AlertStatus").Attribute("Visibility"));
+            Assert.Contains(Named("AlertBell").Parent.Elements(), e => (string)e.Attribute(x + "Name") == "Low");
+            Assert.All(Named("AlertPanel").Descendants(main.Name.Namespace + "Button"),
+                b => Assert.Equal("{DynamicResource NagiPadDialogButtonStyle}", (string)b.Attribute("Style")));
+        }
+
+        [Fact]
         public void TheStatusRowHoldsEveryTopRightPillSoTheStorePageGlassesThemAll()
         {
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";

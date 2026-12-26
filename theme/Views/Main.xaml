@@ -5044,8 +5044,96 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
+    <DataTemplate x:Key="NagiAlertEditorTemplate">
+        <Grid x:Name="AlertPanel" Background="{DynamicResource NagiScrimSoftBrush}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
+            <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}"
+                          VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="{DynamicResource NagiHintsMargin}"
+                          ItemsPanel="{DynamicResource NagiHintsPanel}" ItemTemplate="{DynamicResource NagiHintTemplate}" />
+            <Border Width="740" Padding="40,36" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{DynamicResource NagiDialogGlassStyle}">
+                <StackPanel>
+                    <DockPanel>
+                        <Path Data="{DynamicResource NagiIconBell}" Style="{DynamicResource NagiIconStyle}" Margin="0,0,16,0" />
+                        <TextBlock Text="{Binding Heading}" Style="{DynamicResource NagiHeadingText}" TextWrapping="Wrap" />
+                    </DockPanel>
+                    <DockPanel Margin="0,26,0,28">
+                        <Border x:Name="EditorArt" Width="196" Height="92" CornerRadius="{DynamicResource NagiCornerRadius}" Margin="0,0,22,0">
+                            <Border.Background><ImageBrush ImageSource="{Binding Tile.Picture}" Stretch="UniformToFill" /></Border.Background>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Tile.Name}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextWrapping="Wrap" MaxHeight="56" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding SteamPrice}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                    <StackPanel x:Name="Setting">
+                        <DockPanel>
+                            <TextBlock Text="{DynamicResource NagiSayAlertPrice}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{DynamicResource NagiPadDialogButtonStyle}" Command="{Binding Less}" Content="−" />
+                                <Button Style="{DynamicResource NagiPadDialogButtonStyle}" Command="{Binding Exact}" Tag="{Binding OnValue}" Margin="14,0" MinWidth="184" MaxWidth="312">
+                                    <Viewbox StretchDirection="DownOnly">
+                                        <TextBlock Text="{Binding Value}" />
+                                    </Viewbox>
+                                </Button>
+                                <Button Style="{DynamicResource NagiPadDialogButtonStyle}" Command="{Binding More}" Content="+" />
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock Text="{DynamicResource NagiSayAlertExplain}" Style="{DynamicResource NagiBodyText}" TextWrapping="Wrap" Margin="0,22,0,8" />
+                        <TextBlock Text="{Binding Shops}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBlock x:Name="Keep" Visibility="Collapsed" Text="{DynamicResource NagiSayAlertKeep}" Style="{DynamicResource NagiBodyText}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="Error" Text="{Binding Error}" Style="{DynamicResource NagiBodyText}" TextWrapping="Wrap" Margin="0,16,0,0" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,32,0,0">
+                        <Button x:Name="Save" Style="{DynamicResource NagiPadDialogButtonStyle}" Command="{Binding Primary}" Content="{DynamicResource NagiSayAlertSave}" Tag="{Binding OnSave}" Margin="0,0,16,0" />
+                        <Button Style="{DynamicResource NagiPadDialogButtonStyle}" Command="{Binding Cancel}" Content="{DynamicResource NagiSayAlertCancel}" Tag="{Binding OnCancel}" />
+                        <Button x:Name="Remove" Style="{DynamicResource NagiPadDialogButtonStyle}" Command="{Binding Remove}" Content="{DynamicResource NagiSayAlertRemove}" Tag="{Binding OnRemove}" Margin="16,0,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Tile.Picture}" Value="{x:Null}">
+                <Setter TargetName="EditorArt" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Typing}" Value="True"><Setter TargetName="AlertPanel" Property="Visibility" Value="Collapsed" /></DataTrigger>
+            <DataTrigger Binding="{Binding Editing}" Value="False"><Setter TargetName="Remove" Property="Visibility" Value="Collapsed" /></DataTrigger>
+            <DataTrigger Binding="{Binding Error}" Value="{x:Null}"><Setter TargetName="Error" Property="Visibility" Value="Collapsed" /></DataTrigger>
+            <DataTrigger Binding="{Binding Confirming}" Value="True">
+                <Setter TargetName="Setting" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Save" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Keep" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="NagiAlertNoticeTemplate">
+        <Border Width="514" TextElement.Foreground="{DynamicResource NagiInkBrush}" Padding="24,20" Style="{DynamicResource NagiDialogGlassStyle}">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,16">
+                    <Path Data="{DynamicResource NagiIconBell}" Style="{DynamicResource NagiIconStyle}" Margin="0,0,12,0" />
+                    <TextBlock Text="{DynamicResource NagiSayAlertNow}" Foreground="{DynamicResource NagiMutedInkBrush}" DockPanel.Dock="Right" Style="{DynamicResource NagiCaptionText}" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource NagiSayPriceAlert}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" />
+                </DockPanel>
+                <DockPanel>
+                    <Border x:Name="NoticeArt" Width="144" Height="72" Margin="0,0,18,0" CornerRadius="{DynamicResource NagiCornerRadiusInner}">
+                        <Border.Background><ImageBrush ImageSource="{Binding Tile.Picture}" Stretch="UniformToFill" /></Border.Background>
+                    </Border>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Tile.Name}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextWrapping="Wrap" MaxHeight="56" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Offer}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiSuccessBrush}" TextWrapping="Wrap" Margin="0,4" />
+                        <TextBlock Text="{Binding Target}" Style="{DynamicResource NagiCaptionText}" />
+                    </StackPanel>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Tile.Picture}" Value="{x:Null}">
+                <Setter TargetName="NoticeArt" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
     <DataTemplate x:Key="NagiStoreTileTemplate">
-        <Grid Width="{Binding Width}" Margin="{Binding Margin}">
+        <Grid x:Name="StoreTile" Width="{Binding Width}" Margin="{Binding Margin}">
             <StackPanel>
                 <Grid Height="124">
                     <Border CornerRadius="{DynamicResource NagiCornerRadius}">
@@ -5058,6 +5146,9 @@
                             <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
                         </Border.Background>
                     </Border>
+                    <TextBlock x:Name="WishlistPlaceholder" Text="{Binding Name}" Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold"
+                               Opacity="{DynamicResource NagiCoverPlaceholderOpacity}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                               TextAlignment="Center" VerticalAlignment="Center" Margin="20,40" MaxHeight="44" Visibility="Collapsed" />
                     <Border x:Name="Discount" Background="{DynamicResource NagiAccentBrush}" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="8,4" Margin="8"
                             HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
                         <TextBlock Text="{Binding DiscountText}" Style="{DynamicResource NagiCaptionText}" Foreground="{DynamicResource NagiOnFocusBrush}" />
@@ -5071,6 +5162,20 @@
                         <TextBlock Text="{Binding HistoricalLowText}" Style="{DynamicResource NagiCaptionText}" Foreground="{DynamicResource NagiBackgroundBrush}" />
                     </Border>
                     <Border x:Name="Ring" Style="{StaticResource NagiFriendsRingStyle}" />
+                    <Button x:Name="AlertBell" Style="{DynamicResource NagiFriendsButton}" Visibility="Collapsed"
+                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Command="{Binding EditAlert}"
+                            Focusable="False" AutomationProperties.Name="{DynamicResource NagiSayPriceAlert}">
+                        <Grid Width="38" Height="38" Background="Transparent">
+                            <Border x:Name="BellGlass" Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiPillRadius}">
+                                <Path Data="{DynamicResource NagiIconBell}" Style="{DynamicResource NagiIconStyle}" Width="21" Height="21" Stretch="Uniform" />
+                            </Border>
+                            <Border x:Name="ReachedBadge" Width="28" Height="28" CornerRadius="14" Background="{DynamicResource NagiSuccessBrush}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">
+                                <Path Data="{DynamicResource NagiIconCheck}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiBackgroundBrush}"
+                                      Width="16" Height="16" Stretch="Uniform" StrokeThickness="2.5" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                    </Button>
                 </Grid>
                 <TextBlock Text="{Binding Name}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" Margin="0,8,0,0" TextTrimming="CharacterEllipsis" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Name}" />
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
@@ -5078,9 +5183,45 @@
                                Foreground="{DynamicResource NagiMutedInkBrush}" TextDecorations="Strikethrough" Visibility="Collapsed" />
                     <TextBlock Text="{Binding PriceText}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" VerticalAlignment="Center" />
                 </StackPanel>
+                <StackPanel x:Name="AlertStatus" Visibility="Collapsed" Margin="0,6,0,0">
+                    <DockPanel>
+                        <Path x:Name="AlertStatusIcon" Data="{DynamicResource NagiIconBell}" Style="{DynamicResource NagiIconStyle}"
+                              Stretch="Uniform" Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock x:Name="AlertCaption" Text="{Binding AlertText}" Style="{DynamicResource NagiCaptionText}" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                    <TextBlock x:Name="AlertSource" Text="{Binding AlertSource}" Style="{DynamicResource NagiCaptionText}" TextWrapping="Wrap" />
+                </StackPanel>
             </StackPanel>
         </Grid>
         <DataTemplate.Triggers>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding CanAlert}" Value="True" />
+                    <Condition Binding="{Binding Picture}" Value="{x:Null}" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="WishlistPlaceholder" Property="Visibility" Value="Visible" />
+            </MultiDataTrigger>
+            <DataTrigger Binding="{Binding AlertSource}" Value="{x:Null}">
+                <Setter TargetName="AlertSource" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding CanAlert}" Value="True" />
+                    <Condition Binding="{Binding IsMouseOver, ElementName=StoreTile}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="AlertBell" Property="Visibility" Value="Visible" />
+            </MultiDataTrigger>
+            <DataTrigger Binding="{Binding Tracked}" Value="True">
+                <Setter TargetName="AlertBell" Property="Visibility" Value="Visible" />
+                <Setter TargetName="AlertStatus" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Reached}" Value="True">
+                <Setter TargetName="BellGlass" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="ReachedBadge" Property="Visibility" Value="Visible" />
+                <Setter TargetName="AlertStatusIcon" Property="Data" Value="{DynamicResource NagiIconCheck}" />
+                <Setter TargetName="AlertStatusIcon" Property="Stroke" Value="{DynamicResource NagiSuccessBrush}" />
+                <Setter TargetName="AlertCaption" Property="Foreground" Value="{DynamicResource NagiSuccessBrush}" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding HasDiscount}" Value="True">
                 <Setter TargetName="Discount" Property="Visibility" Value="Visible" />
             </DataTrigger>
@@ -5323,7 +5464,11 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                         <StackPanel Margin="{DynamicResource NagiSectionSpacing}">
-                                            <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiSectionHeadingText}" Margin="{DynamicResource NagiHeadingToContentSpacing}" />
+                                            <StackPanel Orientation="Horizontal" Margin="{DynamicResource NagiHeadingToContentSpacing}">
+                                                <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiSectionHeadingText}" />
+                                                <TextBlock Text="{Binding AlertCounts}" Style="{DynamicResource NagiLabelText}" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource NagiMutedInkBrush}" Margin="16,0,0,0" />
+                                            </StackPanel>
                                                 <!-- Virtualized: a row builds only the tiles on screen when its games arrive. -->
                                                 <ItemsControl ItemsSource="{Binding Tiles}" Focusable="False" ItemTemplate="{StaticResource NagiStoreTileTemplate}" Margin="-10,-10,0,-10"
                                                               VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
@@ -5350,7 +5495,7 @@
                     </Grid>
                 </DockPanel>
                 <ItemsControl Grid.Row="1" ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom" HorizontalAlignment="Right"
-                              Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
+                              Opacity="{Binding FooterOpacity}" Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
 
                 <!-- The Store's search (Nagi Core's StoreSearchModel in Search): the text, the results in NagiStoreResults
                      (one row of tiles, as the section's rows, for their focus ring), and the keyboard. -->
@@ -7407,6 +7552,28 @@
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,0,0"
                                     ContentTemplate="{DynamicResource NagiPopUpTemplate}" Visibility="Collapsed" />
                         </Grid>
+
+                        <ContentPresenter x:Name="NagiAlertEditor" Panel.ZIndex="44" Content="{Binding Content.Editor, ElementName=NagiStoreHost}">
+                            <ContentPresenter.Style>
+                                <Style TargetType="ContentPresenter">
+                                    <Setter Property="ContentTemplate" Value="{StaticResource NagiAlertEditorTemplate}" />
+                                    <Style.Triggers>
+                                        <Trigger Property="Content" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ContentPresenter.Style>
+                        </ContentPresenter>
+                        <ContentPresenter x:Name="NagiAlertNotice" Panel.ZIndex="49" Content="{Binding Content.Notice, ElementName=NagiStoreHost}"
+                                          IsHitTestVisible="False" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,124,96,0">
+                            <ContentPresenter.Style>
+                                <Style TargetType="ContentPresenter">
+                                    <Setter Property="ContentTemplate" Value="{StaticResource NagiAlertNoticeTemplate}" />
+                                    <Style.Triggers>
+                                        <Trigger Property="Content" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ContentPresenter.Style>
+                        </ContentPresenter>
 
                         <Grid x:Name="NagiIdle" Panel.ZIndex="90" Visibility="Collapsed" Opacity="0"
                               IsHitTestVisible="False" ClipToBounds="True" Background="{DynamicResource NagiBackgroundBrush}">

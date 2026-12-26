@@ -47,6 +47,12 @@ namespace Nagi.Core
         public StoreGame Game { get; }
         public double Width => StoreGrid.TileWidth;
         public Thickness Margin => new Thickness(0, 0, StoreGrid.TileGap, 0);
+        public ICommand EditAlert { get; internal set; }
+        public bool CanAlert => EditAlert != null;
+        public string AlertText { get; internal set; }
+        public string AlertSource { get; internal set; }
+        public bool Reached { get; internal set; }
+        public bool Tracked => AlertText != null;
         public string Name => Game.Name;
         private readonly string offerPrice;
         private readonly string offerDiscount;
@@ -113,6 +119,7 @@ namespace Nagi.Core
         }
 
         public StoreRow Row { get; }
+        public string AlertCounts { get; internal set; }
         public string Title { get; }
         public ObservableCollection<StoreTile> Tiles { get; } = new ObservableCollection<StoreTile>();
     }
@@ -151,6 +158,11 @@ namespace Nagi.Core
         public IReadOnlyList<StoreTabItem> Tabs { get => tabs; set => Set(ref tabs, value); }
         public ObservableCollection<StoreRowView> Rows { get; } = new ObservableCollection<StoreRowView>();
         public string Note { get => note; set => Set(ref note, value); }
+        private AlertEditor editor;
+        private AlertCard notice;
+        public AlertEditor Editor { get => editor; internal set { Set(ref editor, value); Notify(nameof(FooterOpacity)); } }
+        public double FooterOpacity => Editor == null ? 1 : 0;
+        public AlertCard Notice { get => notice; internal set => Set(ref notice, value); }
         public string WishlistSummary { get => wishlistSummary; set => Set(ref wishlistSummary, value); }
         public Visibility WishlistSlot { get => wishlistSlot; set => Set(ref wishlistSlot, value); }
         public string Offline { get => offline; set => Set(ref offline, value); }
@@ -225,7 +237,7 @@ namespace Nagi.Core
     // The Store section (NagiStoreHost, shown through NagiLive.StoreVisibility): Steam's store in tabs of rows. LB/RB change
     // tab; A opens a game's store page. Rows load one after another in the tab's order and join the end of the list as
     // they come; genre rows go one at a time, so a tab of 22 searches doesn't make Steam turn Nagi away.
-    public sealed class StoreScreen
+    public sealed partial class StoreScreen
     {
         public const string HostName = "NagiStoreHost";
         public const string FocusName = "NagiStoreFocus";
@@ -413,9 +425,11 @@ namespace Nagi.Core
 
         public bool AtTop => !AllPrices.IsOpen && !Page.IsOpen && !Search.IsOpen && (rowIndex == 0 || model.Rows.Count == 0);
 
-        public HintPlace HintPlace => AllPrices.IsOpen ? AllPrices.HintPlace : Page.IsOpen ? Page.HintPlace : Search.IsOpen ? Search.HintPlace : HintPlace.Store;
+        public HintPlace HintPlace => model.Editor != null ? model.Editor.Hints : AllPrices.IsOpen ? AllPrices.HintPlace : Page.IsOpen ? Page.HintPlace : Search.IsOpen ? Search.HintPlace :
+            CurrentTab != StoreTabs.Wishlist ? HintPlace.Store :
+            Focused()?.CanAlert == true ? HintPlace.StoreAlert : HintPlace.StoreWishlistEmpty;
 
-        public string HintAction => !AllPrices.IsOpen && Page.IsOpen ? Page.HintActionKey : null;
+        public string HintAction => HintPlace == HintPlace.StoreAlert ? (Focused().Tracked ? "NagiCoreTextAlertEdit" : "NagiCoreTextAlertSet") : !AllPrices.IsOpen && Page.IsOpen ? Page.HintActionKey : null;
 
         private string CurrentTab => tabIndex < model.Tabs.Count ? model.Tabs[tabIndex].Name : StoreTabs.Featured;
 
@@ -543,6 +557,7 @@ namespace Nagi.Core
                 Search.Close();
             }
             catalog = new StoreCatalog(client, () => Country, game => owned.Has(game), () => signedIn() && Wishlist != null ? Wishlist.Read() : Task.FromResult<List<int>>(null));
+            if (alerts != null) catalog.Tracked = alerts.Ids;
             client.Forget();
             model.WishlistSummary = null;
             tabRows.Clear();
@@ -615,7 +630,9 @@ namespace Nagi.Core
                     if (press) Search.Open();
                     break;
                 case NagiAction.Search:
-                    if (press) SteamStoreRequested?.Invoke();
+                    if (!press) break;
+                    if (CurrentTab != StoreTabs.Wishlist) SteamStoreRequested?.Invoke();
+                    else if (Focused()?.CanAlert == true) OpenAlert(Focused());
                     break;
             }
 
@@ -682,6 +699,7 @@ namespace Nagi.Core
             }
 
             Fill(tab, display);
+            if (display && model.Rows.Count == 0) FocusMoved?.Invoke();
         }
 
         private void PreloadWishlist()
@@ -779,14 +797,16 @@ namespace Nagi.Core
         private void Settle(StoreRow row)
         {
             settled.Add(row);
+            var cache = row.Kind == StoreRowKind.Wishlist || row.Kind == StoreRowKind.WishlistSale ? wishlistLists : lists;
+            if (cache == null) return;
             if (row.Loaded)
             {
                 NagiLog.Info($"Store: {row.Key} {row.Games.Count} games");
-                if (row.Games.Count > 0) _ = lists.KeepAsync(Country, row.Key, row.Games, DateTime.Now);
+                if (row.Games.Count > 0 || cache == wishlistLists) _ = cache.KeepAsync(Country, row.Key, row.Games, DateTime.Now);
                 return;
             }
 
-            var kept = lists.Read(Country);
+            var kept = cache.Read(Country);
             if (kept != null && kept.Rows.TryGetValue(row.Key, out var games) && games.Count > 0)
             {
                 row.Games.Clear();
@@ -813,6 +833,16 @@ namespace Nagi.Core
         {
             var state = tabRows[tab];
             var rows = state.Rows;
+            if (tab == StoreTabs.Wishlist && alerts != null)
+            {
+                if (rows.All(settled.Contains)) PlaceWishlist(rows);
+                else
+                {
+                    model.Offline = null;
+                    model.Note = Words.Say("NagiCoreTextLoadingTheStore");
+                }
+                return;
+            }
             foreach (var row in StoreGrid.Joinable(rows, settled, state.Placed))
             {
                 state.Placed.Add(row);

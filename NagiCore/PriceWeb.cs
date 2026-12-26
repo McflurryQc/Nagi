@@ -153,12 +153,16 @@ namespace Nagi.Core
         }
 
         // Found: the answer, null meaning the source knows nothing for it.
-        public bool TryGet(string key, out T value)
+        public bool TryGet(string key, out T value) => TryGet(key, out value, out _);
+
+        internal bool TryGet(string key, out T value, out DateTime until)
         {
+            until = default;
             lock (kept)
             {
                 if (kept.TryGetValue(key, out var entry) && now() - entry.Key < Keep)
                 {
+                    until = entry.Key + Keep;
                     value = entry.Value;
                     return true;
                 }

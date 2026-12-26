@@ -93,6 +93,7 @@ namespace Nagi.Core
         private readonly DispatcherTimer stay;
         private ContentControl host;
         private bool showing;
+        internal bool Busy => showing || leaving;
         private PopUp shown;
         private bool leaving;
         private int transitionVersion;
