@@ -187,8 +187,16 @@ namespace Nagi.Core.Tests
                 var available = viewport.ViewportWidth;
                 shortcut.Visibility = Visibility.Visible;
                 Layout();
-                Assert.Same(resources["NagiCompactGlassButtonStyle"], shortcut.Style);
-                var image = Assert.IsType<System.Windows.Shapes.Path>(shortcut.Content);
+                Assert.True(shortcut.Focusable);
+                Assert.Same(resources["NagiGalleryToolbarButton"], shortcut.Style);
+                var pill = VisualTree.Named<Border>(shortcut, "Pill");
+                Assert.Same(VisualTree.Named<Border>(sort, "Pill").Style, pill.Style);
+                Assert.Equal(new Thickness(16, 0, 16, 0), pill.Padding);
+                Assert.Equal(new Thickness(-6), VisualTree.Named<Border>(shortcut, "Ring").Margin);
+                var label = VisualTree.Descendants(shortcut).OfType<TextBlock>().Single();
+                Assert.Equal("Captures", label.Text);
+                Assert.Equal(16, label.FontSize);
+                var image = VisualTree.Descendants(shortcut).OfType<System.Windows.Shapes.Path>().Single();
                 Assert.Same(resources["NagiIconImage"], image.Data);
                 Assert.Null(shortcut.ToolTip);
                 Assert.Equal("Captures", System.Windows.Automation.AutomationProperties.GetName(shortcut));
@@ -197,17 +205,19 @@ namespace Nagi.Core.Tests
                 {
                     resources["NagiInkBrush"] = ink;
                     Layout();
+                    Assert.Same(ink, label.Foreground);
                     Assert.Same(ink, image.Stroke);
                     Assert.Same(ink, arrow.Stroke);
                     Assert.Same(ink, mode.Stroke);
                     Assert.Same(ink, VisualTree.Named<TextBlock>(row, "ChipText").Foreground);
                     Assert.Same(resources["NagiAccentBrush"], VisualTree.Named<TextBlock>(row, "ChipTextOn").Foreground);
                 }
-                Assert.Equal(36, shortcut.ActualWidth);
-                Assert.Equal(shortcut.ActualWidth, shortcut.ActualHeight);
+                Assert.Equal(36, shortcut.ActualHeight);
+                Assert.Equal(8, X(label) - X(image) - image.ActualWidth, 3);
+                Assert.True(X(label) + label.ActualWidth <= X(shortcut) + shortcut.ActualWidth - pill.Padding.Right);
                 Assert.Equal(sort.ActualHeight, shortcut.ActualHeight);
-                Assert.Equal(12, X(sort) - X(shortcut) - shortcut.ActualWidth);
-                Assert.Equal(48, available - viewport.ViewportWidth);
+                Assert.Equal(12, X(sort) - X(shortcut) - shortcut.ActualWidth, 3);
+                Assert.Equal(shortcut.ActualWidth + 12, available - viewport.ViewportWidth, 3);
                 var fixedParts = new FrameworkElement[] { shortcut, mode, counter, sort };
                 var before = fixedParts.Select(X).ToArray();
                 Assert.True(X(shortcut) + shortcut.ActualWidth < X(sort));

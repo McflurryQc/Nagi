@@ -49,18 +49,17 @@ namespace Nagi.Core
             return button;
         }
 
-        private static Button ToolbarButton(TextBlock text, bool sort, Action click)
+        private static Button ToolbarButton(TextBlock text, string iconKey, Dock side = Dock.Left)
         {
-            var icon = new System.Windows.Shapes.Path { Margin = sort ? new Thickness(0, 0, 8, 0) : new Thickness(8, 0, 0, 0),
+            var icon = new System.Windows.Shapes.Path { Margin = side == Dock.Left ? new Thickness(0, 0, 8, 0) : new Thickness(8, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center };
             icon.SetResourceReference(FrameworkElement.StyleProperty, "NagiIconStyle");
-            icon.SetResourceReference(System.Windows.Shapes.Path.DataProperty, sort ? "NagiIconArrowUpDown" : "NagiIconChevronDown");
-            DockPanel.SetDock(icon, sort ? Dock.Left : Dock.Right);
+            icon.SetResourceReference(System.Windows.Shapes.Path.DataProperty, iconKey);
+            DockPanel.SetDock(icon, side);
             text.SetResourceReference(FrameworkElement.StyleProperty, "NagiLabelText");
             text.SetResourceReference(TextBlock.ForegroundProperty, "NagiInkBrush");
             var button = new Button { Content = new DockPanel { Children = { icon, text } } };
             button.SetResourceReference(FrameworkElement.StyleProperty, "NagiGalleryToolbarButton");
-            button.Click += (s, e) => click();
             return button;
         }
 
@@ -84,8 +83,10 @@ namespace Nagi.Core
 
             var bar = new DockPanel { LastChildFill = false };
             DockPanel.SetDock(bar, Dock.Top);
-            order = ToolbarButton(orderLabel, true, () => Menu(false, true));
-            games = ToolbarButton(gameLabel, false, () => Menu(true));
+            order = ToolbarButton(orderLabel, "NagiIconArrowUpDown");
+            order.Click += (s, e) => Menu(false, true);
+            games = ToolbarButton(gameLabel, "NagiIconChevronDown", Dock.Right);
+            games.Click += (s, e) => Menu(true);
             games.Margin = new Thickness(0, 0, 12, 0);
             DockPanel.SetDock(order, Dock.Right);
             DockPanel.SetDock(games, Dock.Right);

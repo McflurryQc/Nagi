@@ -4079,20 +4079,28 @@
 
     <Style x:Key="NagiGalleryToolbarButton" TargetType="Button">
         <Setter Property="Focusable" Value="False" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="MaxWidth" Value="390" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Pill" Style="{DynamicResource NagiSortPillStyle}" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}">
-                        <ContentPresenter VerticalAlignment="Center" />
-                    </Border>
+                    <Grid x:Name="Root" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}">
+                        <Border x:Name="Pill" Style="{DynamicResource NagiSortPillStyle}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <Border x:Name="Ring" Margin="-6" CornerRadius="24" Visibility="Collapsed" IsHitTestVisible="False"
+                                BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsMouseOver" Value="True" />
-                                <Condition SourceName="Pill" Property="ToolTipService.IsEnabled" Value="True" />
+                                <Condition SourceName="Root" Property="ToolTipService.IsEnabled" Value="True" />
                             </MultiTrigger.Conditions>
                             <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
                         </MultiTrigger>

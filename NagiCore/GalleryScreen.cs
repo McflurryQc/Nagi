@@ -78,18 +78,12 @@ namespace Nagi.Core
 
         internal static Button CreateShortcut()
         {
-            var icon = new System.Windows.Shapes.Path();
-            icon.SetResourceReference(FrameworkElement.StyleProperty, "NagiIconStyle");
-            icon.SetResourceReference(System.Windows.Shapes.Path.DataProperty, "NagiIconImage");
-            var button = new Button
-            {
-                Content = icon, Width = 36, Height = 36, Padding = new Thickness(0),
-                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24, 0, 0, 0),
-                Visibility = Visibility.Collapsed,
-                Cursor = System.Windows.Input.Cursors.Hand
-            };
-            button.SetResourceReference(FrameworkElement.StyleProperty, "NagiCompactGlassButtonStyle");
-            AutomationProperties.SetName(button, Words.Say("NagiCoreTextCaptures"));
+            var label = Words.Say("NagiCoreTextCaptures");
+            var button = ToolbarButton(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }, "NagiIconImage");
+            button.Focusable = true;
+            button.Margin = new Thickness(24, 0, 0, 0);
+            button.Visibility = Visibility.Collapsed;
+            AutomationProperties.SetName(button, label);
             return button;
         }
 
