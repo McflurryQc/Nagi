@@ -73,36 +73,33 @@ namespace Nagi.Core
 
         private void BuildPickerSide()
         {
-            PickerRow(left, Label(ListName, 21), GridLength.Auto);
-            var title = Label(Words.Say("NagiCoreTextAddCollectionGames"), 36);
-            title.Margin = new Thickness(0, 4, 0, 18);
-            PickerRow(left, title, GridLength.Auto);
+            PageHeader(ListName, Words.Say("NagiCoreTextAddCollectionGames"), FinishPicker);
             for (var i = 0; i <= ConfirmRow; i++)
             {
                 if (i == PendingStart)
                 {
-                    pickerPending = Label("", 23);
+                    pickerPending = Label("", "NagiDialogActionText");
                     pickerPending.Margin = new Thickness(6, 14, 0, 4);
                     PickerRow(left, pickerPending, GridLength.Auto);
                 }
                 if (i == ConfirmRow) PickerRow(left, new Border(), new GridLength(1, GridUnitType.Star));
 
                 int at = i;
-                var button = ActionButton("", () =>
+                void Choose()
                 {
                     pickerRow = at;
                     pickerInGrid = false;
                     PickerSideAction();
-                });
-                button.Margin = new Thickness(4, 5, 4, 5);
-                button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+                }
+                var button = at == ConfirmRow ? ActionButton("", Choose) : CollectionButton("", Choose);
+                if (at != ConfirmRow) button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
                 button.GotKeyboardFocus += (s, e) =>
                 {
                     pickerInGrid = false;
                     pickerRow = at;
                     PickerHints();
                 };
-                PickerRow(left, button, new GridLength(at == ConfirmRow ? 76 : 66));
+                PickerRow(left, button, new GridLength(68));
                 pickerSide.Add(button);
             }
             left.PreviewMouseWheel += PickerWheel;
@@ -110,15 +107,12 @@ namespace Nagi.Core
 
         private void BuildPickerGrid()
         {
-            var header = new DockPanel();
-            var back = ActionButton(Words.Say("NagiCoreTextBack"), FinishPicker);
-            DockPanel.SetDock(back, Dock.Right);
-            header.Children.Add(back);
-            header.Children.Add(Label(Words.Say("NagiCoreTextLibrary"), 38));
-            pickerCount = Label("", 23);
-            pickerCount.Margin = new Thickness(22, 0, 0, 0);
-            header.Children.Add(pickerCount);
-            PickerRow(right, header, new GridLength(68));
+            var heading = new DockPanel { Margin = new Thickness(12, 0, 12, 0) };
+            pickerCount = Caption("");
+            DockPanel.SetDock(pickerCount, Dock.Right);
+            heading.Children.Add(pickerCount);
+            heading.Children.Add(Label(Words.Say("NagiCoreTextLibrary"), "NagiHeadingText"));
+            PickerRow(right, heading, new GridLength(52));
 
             var grid = new UniformGrid { Columns = CollectionPicker.Columns, Rows = 2 };
             var viewport = new Grid { Margin = new Thickness(0, 12, 0, 12) };
@@ -127,14 +121,13 @@ namespace Nagi.Core
             for (var i = 0; i < CollectionPicker.PageSize; i++)
             {
                 int slot = i;
-                var button = ActionButton("", () =>
+                var button = CollectionButton("", () =>
                 {
                     pickerInGrid = true;
                     picker.Select(picker.First + slot);
                     TogglePicker();
-                });
-                button.SetResourceReference(FrameworkElement.StyleProperty, "NagiCollectionCoverButton");
-                button.Width = button.Height = 290;
+                }, "NagiCollectionCoverButton");
+                button.Width = button.Height = CoverSize;
                 button.Margin = new Thickness(8);
                 button.Padding = new Thickness(0);
                 button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
@@ -162,18 +155,16 @@ namespace Nagi.Core
             PickerRow(right, viewport, new GridLength(1, GridUnitType.Star));
 
             var description = new DockPanel { Margin = new Thickness(22, 0, 22, 0) };
-            pickerState = Label("", 21);
+            pickerState = Caption("");
             DockPanel.SetDock(pickerState, Dock.Right);
             description.Children.Add(pickerState);
             var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            pickerName = Label("", 26);
-            pickerDetail = Label("", 20);
+            pickerName = Label("", "NagiDialogActionText");
+            pickerDetail = Caption("");
             info.Children.Add(pickerName);
             info.Children.Add(pickerDetail);
             description.Children.Add(info);
-            var card = new Border { Child = description, CornerRadius = new CornerRadius(14) };
-            card.SetResourceReference(Border.BackgroundProperty, "NagiQuickSurfaceBrush");
-            PickerRow(right, card, new GridLength(100));
+            PickerRow(right, Card(description), new GridLength(88));
         }
 
         private void PickerWheel(object sender, MouseWheelEventArgs e)
@@ -206,11 +197,12 @@ namespace Nagi.Core
             void Choice(int at, string label, string value)
             {
                 var panel = new DockPanel();
-                var current = Label(value + "  ›", 20);
-                current.MaxWidth = 190;
+                var current = Label(value + "  ›", "NagiLabelText");
+                current.MaxWidth = 178;
+                current.Margin = new Thickness(8, 0, 0, 0);
                 DockPanel.SetDock(current, Dock.Right);
                 panel.Children.Add(current);
-                panel.Children.Add(Label(label, 21));
+                panel.Children.Add(Label(label, "NagiLabelText"));
                 pickerSide[at].Content = panel;
                 AutomationProperties.SetName(pickerSide[at], label + " " + value);
             }
@@ -245,11 +237,11 @@ namespace Nagi.Core
                     LoadArt(thumb, game, 80);
                 }
                 var title = game?.Name ?? Words.Say("NagiCoreTextPickerUnavailable");
-                panel.Children.Add(Label(title, 20));
+                panel.Children.Add(Label(title, "NagiLabelText"));
                 pending.Content = panel;
                 AutomationProperties.SetName(pending, Words.Say("NagiCoreTextRemove") + " " + title);
             }
-            pickerSide[ConfirmRow].Content = Label(PickerConfirmText);
+            pickerSide[ConfirmRow].Content = Label(PickerConfirmText, "NagiDialogActionText");
             pickerSide[ConfirmRow].HorizontalContentAlignment = HorizontalAlignment.Center;
             AutomationProperties.SetName(pickerSide[ConfirmRow], PickerConfirmText);
             pickerSide[ConfirmRow].IsEnabled = picker.Pending.Count > 0;
@@ -274,7 +266,7 @@ namespace Nagi.Core
                 button.Tag = game.Id;
                 if (button.Content is Grid previous && previous.Children[0] is Grid oldFace)
                     foreach (var old in oldFace.Children.OfType<Image>()) old.Tag = null;
-                var tile = CoverTile(290);
+                var tile = CoverTile(CoverSize);
                 var face = new Grid();
                 tile.Children.Add(face);
                 tile.SetResourceReference(Panel.BackgroundProperty, "NagiQuickSurfaceBrush");
@@ -293,14 +285,14 @@ namespace Nagi.Core
                     {
                         VerticalAlignment = VerticalAlignment.Bottom,
                         Padding = new Thickness(12, 9, 12, 9),
-                        Child = Label(Words.Say("NagiCoreTextPickerInCollection"), 20)
+                        Child = Label(Words.Say("NagiCoreTextPickerInCollection"), "NagiLabelText")
                     };
                     band.SetResourceReference(Border.BackgroundProperty, "NagiSurfaceBrush");
                     tile.Children.Add(band);
                 }
                 else
                 {
-                    var mark = Label("✓", 30);
+                    var mark = Label("✓", "NagiDialogActionText");
                     mark.HorizontalAlignment = HorizontalAlignment.Center;
                     mark.SetResourceReference(TextBlock.ForegroundProperty, "NagiOnFocusBrush");
                     var badge = new Border

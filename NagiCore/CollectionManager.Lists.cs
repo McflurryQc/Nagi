@@ -78,31 +78,27 @@ namespace Nagi.Core
             ClearPanels();
             games = Data.Resolve(listId, id => api.Database.Games.Get(id));
             order = new CollectionOrder(games.Count, at);
-            Rows(left, 34, 72, 92, 0, 84);
-            Put(left, 0, Label(owner.Name));
-            Put(left, 1, Label(Words.Say("NagiCoreTextManageCollections"), 36));
+            PageHeader(owner.Name, Words.Say("NagiCoreTextManageCollections"), Return);
+            Rows(left, 68, 0, 68);
             var create = ActionButton("+  " + Words.Say("NagiCoreTextCreateCollection"), () => EditCollection(true));
             listButtons.Add(create);
-            Put(left, 2, create);
+            Put(left, 0, create);
             var stack = new StackPanel();
-            Put(left, 3, new ScrollViewer { Content = stack, Focusable = false, CanContentScroll = true,
+            Put(left, 1, new ScrollViewer { Content = stack, Focusable = false, CanContentScroll = true,
                 Margin = new Thickness(0, 16, 0, 16), VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
             AddList(stack, Guid.Empty, Words.Say("NagiCoreTextPinnedGames"), -1);
             foreach (var item in Data.Lists) AddList(stack, item.Id, item.Name, item.Icon);
             var done = ActionButton(Words.Say("NagiCoreTextDone"), Close);
             listButtons.Add(done);
-            Put(left, 4, done);
+            Put(left, 2, done);
 
-            Rows(right, 74, 84, 0, 115);
-            var title = new DockPanel();
-            var back = ActionButton(Words.Say("NagiCoreTextBack"), Return);
-            DockPanel.SetDock(back, Dock.Right);
-            title.Children.Add(back);
-            var count = Label(CountLabel(games.Count), 26);
-            count.Margin = new Thickness(18, 0, 26, 0);
+            Rows(right, 52, 68, 0, 88);
+            var title = new DockPanel { Margin = new Thickness(12, 0, 12, 0) };
+            var count = Caption(CountLabel(games.Count));
+            count.Margin = new Thickness(18, 0, 0, 0);
             DockPanel.SetDock(count, Dock.Right);
             title.Children.Add(count);
-            var heading = Label(ListName, 46);
+            var heading = Label(ListName, "NagiHeadingText");
             heading.MaxWidth = 1400;
             title.Children.Add(new Viewbox { Child = heading, StretchDirection = StretchDirection.DownOnly,
                 HorizontalAlignment = HorizontalAlignment.Left });
@@ -118,13 +114,13 @@ namespace Nagi.Core
             foreach (var button in listActions) actions.Children.Add(button);
             Put(right, 1, actions);
             tiles = new UniformGrid { Columns = 3, Rows = 2, HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 12, 0, 12) };
+                Margin = new Thickness(0, 8, 0, 8) };
             Put(right, 2, tiles);
             details = new DockPanel { Margin = new Thickness(22, 8, 22, 8) };
             Put(right, 3, Card(details));
             if (games.Count == 0)
             {
-                var message = Label(Words.Say("NagiCoreTextCollectionNoGames"), 30);
+                var message = Caption(Words.Say("NagiCoreTextCollectionNoGames"));
                 message.HorizontalAlignment = HorizontalAlignment.Center;
                 Put(right, 2, message);
             }
@@ -140,33 +136,29 @@ namespace Nagi.Core
 
         private void AddList(StackPanel stack, Guid id, string name, int icon)
         {
-            var button = ActionButton(name, () =>
+            var button = CollectionButton(name, () =>
             {
                 if (order.Moving) return;
                 listId = id;
                 ShowLists(0, true);
             });
-            button.Height = 72;
+            button.Height = 56;
+            if (listId == id) button.SetResourceReference(Control.BackgroundProperty, "NagiQuickEdgeBrush");
+            else button.Background = Brushes.Transparent;
             button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             var content = new DockPanel();
-            var symbol = Icon(icon, 29);
+            var symbol = Icon(icon, 24);
             symbol.Margin = new Thickness(4, 0, 18, 0);
             content.Children.Add(symbol);
-            var count = Label(Words.Number(Data.Resolve(id, key => api.Database.Games.Get(key)).Count, "N0"));
+            var count = Label(Words.Number(Data.Resolve(id, key => api.Database.Games.Get(key)).Count, "N0"), "NagiLabelText");
             count.Margin = new Thickness(14, 0, 4, 0);
             DockPanel.SetDock(count, Dock.Right);
             content.Children.Add(count);
-            content.Children.Add(Label(name, 25));
+            content.Children.Add(Label(name, "NagiDialogActionText"));
             button.Content = content;
             button.ToolTip = name;
             button.SetResourceReference(ToolTipService.IsEnabledProperty, MouseFeedback.Key);
-            if (listId == id)
-            {
-                var marker = new Border { CornerRadius = new CornerRadius(3), Width = 5, Height = 55, HorizontalAlignment = HorizontalAlignment.Left };
-                marker.SetResourceReference(Border.BackgroundProperty, "NagiAccentBrush");
-                stack.Children.Add(new Grid { Children = { marker, button } });
-            }
-            else stack.Children.Add(button);
+            stack.Children.Add(button);
             listButtons.Add(button);
         }
 
@@ -179,19 +171,18 @@ namespace Nagi.Core
             {
                 var slot = i;
                 var game = games[order.Source(slot)];
-                var button = ActionButton(game.Name, () =>
+                var button = CollectionButton(game.Name, () =>
                 {
                     order.Select(slot);
                     if (order.Moving) CommitMove();
                     else SetPane(Pane.Actions);
-                });
-                button.SetResourceReference(FrameworkElement.StyleProperty, "NagiCollectionCoverButton");
+                }, "NagiCollectionCoverButton");
                 button.Margin = new Thickness(12);
                 button.Padding = new Thickness(0);
-                button.Width = button.Height = 304;
-                var face = CoverTile(304);
+                button.Width = button.Height = CoverSize;
+                var face = CoverTile(CoverSize);
                 face.SetResourceReference(Panel.BackgroundProperty, "NagiQuickSurfaceBrush");
-                var title = Label(game.Name, 25);
+                var title = Label(game.Name);
                 title.TextWrapping = TextWrapping.Wrap;
                 title.TextAlignment = TextAlignment.Center;
                 title.Margin = new Thickness(18);
@@ -236,12 +227,12 @@ namespace Nagi.Core
                 details.Children.Add(options);
             }
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(Label(game.Name, 28));
+            text.Children.Add(Label(game.Name, "NagiDialogActionText"));
             var position = Words.Say("NagiCoreTextCollectionPosition", order.At + 1, games.Count);
             if (pinned) position = Words.Say("NagiCoreTextPinnedGames") + " · " + position;
             if (order.Moving) position += " · " + Words.Say("NagiCoreTextCollectionMoving");
             else if (pinned && listId != Guid.Empty) position += " · " + Words.Say("NagiCoreTextCollectionPinOrder");
-            text.Children.Add(Label(position, 20));
+            text.Children.Add(Caption(position));
             details.Children.Add(text);
         }
 

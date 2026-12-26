@@ -371,8 +371,9 @@ namespace Nagi.Core
             input.HoldProgressChanged += (button, fraction) =>
             {
                 if (button != PadButton.Y) return;
-                home.Selector.Progress = library.Selector.Progress =
-                    motion.Profile.Style == MotionStyle.Reduced && fraction > 0 ? 1 : fraction;
+                var dash = Hint.RingFor(motion.Profile.Style == MotionStyle.Reduced && fraction > 0 ? 1 : fraction);
+                home.Selector.SetHoldProgress(dash);
+                library.Selector.SetHoldProgress(dash);
             };
             keeper.SignedInChanged += () =>
             {

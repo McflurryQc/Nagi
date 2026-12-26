@@ -1188,7 +1188,8 @@
     <sys:String x:Key="NagiCoreTextPickerUnavailable">Jeu indisponible</sys:String>
     <sys:String x:Key="NagiCoreTextCollectionView">Collections</sys:String>
     <sys:String x:Key="NagiCoreTextFilterView">Filtres</sys:String>
-    <sys:String x:Key="NagiCoreTextShelfHold">Maintenir</sys:String>
+    <sys:String x:Key="NagiCoreTextSwitchToFilters">Afficher les filtres</sys:String>
+    <sys:String x:Key="NagiCoreTextSwitchToCollections">Afficher les collections</sys:String>
     <sys:String x:Key="NagiCoreTextPinnedGames">Épinglés</sys:String>
     <sys:String x:Key="NagiCoreTextCollectionEmpty">Aucun jeu. Ouvrez Gérer les collections pour ajouter des jeux.</sys:String>
     <sys:String x:Key="NagiCoreTextEmptyList">Aucun jeu pour le moment</sys:String>

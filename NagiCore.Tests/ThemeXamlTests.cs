@@ -42,6 +42,109 @@ namespace Nagi.Core.Tests
             }
         }
 
+        private static ResourceDictionary CollectionResources()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            XElement Load(string path) => XDocument.Load(Path.Combine(ThemeFolder(), path)).Root;
+            var main = Load("Views/Main.xaml");
+            var keys = new[] { "NagiPinBadge", "NagiIconStyle", "NagiShelfSelector", "NagiIconSlidersHorizontal", "NagiIconCollections", "NagiHoldRingTemplate",
+                "NagiHintTemplate", "NagiKeyCapStyle", "NagiGlassStyle", "NagiCardGlassStyle", "NagiPillHeight",
+                "NagiPillRadius", "NagiWallpaperLayersTemplate", "NagiBackdropTemplate" };
+            var root = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
+                new XAttribute(XNamespace.Xmlns + "sys", "clr-namespace:System;assembly=mscorlib"),
+                Load("Constants.xaml").Elements().Concat(Load("Media.xaml").Elements()).Concat(main.Elements())
+                    .Where(e => keys.Contains((string)e.Attribute(x + "Key"))));
+            var resources = (ResourceDictionary)XamlReader.Parse(root.ToString());
+            resources["NagiKeyY"] = "F";
+            resources["NagiIconSize"] = 24d;
+            resources["NagiFooterHintsVisibility"] = Visibility.Visible;
+            return resources;
+        }
+
+        [Fact]
+        public void ShelfSelectorShowsTheModeAndSharesTheLibraryHoldRingWithoutMovingTheChips()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var resources = CollectionResources();
+                var selector = new ShelfSelector();
+                var toggle = new ContentControl { ContentTemplate = (DataTemplate)resources["NagiShelfSelector"], Content = selector };
+                var hint = new ContentControl { ContentTemplate = (DataTemplate)resources["NagiHintTemplate"],
+                    Content = new Hint("F", "NagiCoreTextFilterView") };
+                var row = new StackPanel { Resources = resources, Children = { toggle, hint } };
+                void Layout()
+                {
+                    row.Measure(new Size(640, 160));
+                    row.Arrange(new Rect(0, 0, 640, 160));
+                    row.UpdateLayout();
+                }
+                Layout();
+                var width = toggle.DesiredSize.Width;
+                Assert.InRange(width, 80, 125);
+                Assert.Same(resources["NagiIconSlidersHorizontal"], VisualTree.Named<System.Windows.Shapes.Path>(toggle, "ModeIcon").Data);
+                Assert.Contains(VisualTree.Descendants(toggle).OfType<Border>(), b => b.Width == 1 && b.Height > 0);
+                Assert.NotNull(VisualTree.Named<Grid>(hint, "HoldRing"));
+                var ring = VisualTree.Named<Grid>(toggle, "HoldRing");
+                Assert.Equal(Visibility.Collapsed, ring.Visibility);
+                selector.SetHoldProgress(Hint.RingFor(0.5));
+                await Dispatcher.Yield(DispatcherPriority.Loaded);
+                Layout();
+                Assert.Equal(Visibility.Visible, ring.Visibility);
+                Assert.Equal(selector.HoldDash, ring.Children.OfType<System.Windows.Shapes.Ellipse>().Last().StrokeDashArray);
+                Assert.Equal(width, toggle.DesiredSize.Width);
+                selector.SetHoldProgress(null);
+                toggle.Content = ShelfSelector.CollectionPreview();
+                await Dispatcher.Yield(DispatcherPriority.Loaded);
+                Layout();
+                Assert.Same(resources["NagiIconCollections"], VisualTree.Named<System.Windows.Shapes.Path>(toggle, "ModeIcon").Data);
+                Assert.Equal(width, toggle.DesiredSize.Width);
+                resources["NagiFooterHintsVisibility"] = Visibility.Collapsed;
+                Layout();
+                Assert.InRange(toggle.DesiredSize.Width, 44, width - 20);
+            });
+        }
+
+        [Fact]
+        public void HomeBadgeUsesTheSameOutlinedPinAsThePinnedShelf()
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var resources = CollectionResources();
+                var badge = new ContentControl
+                {
+                    Resources = resources,
+                    Content = new HomeGame(new Playnite.SDK.Models.Game("Pinned"), _ => null) { Pinned = true },
+                    ContentTemplate = (DataTemplate)resources["NagiPinBadge"]
+                };
+                badge.Measure(new Size(28, 28));
+                badge.Arrange(new Rect(0, 0, 28, 28));
+                var icon = Assert.Single(VisualTree.Descendants(badge).OfType<System.Windows.Shapes.Path>());
+                Assert.Same(CollectionIcons.At(-1), icon.Data);
+                Assert.Same(Brushes.White, icon.Stroke);
+                Assert.Null(icon.Fill);
+                Assert.Equal(PenLineCap.Round, icon.StrokeEndLineCap);
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public void CollectionManagerPlacesBothGlassPanelsOverTheSettingsBackdrop()
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var host = new Grid { Resources = CollectionResources() };
+                new CollectionManager(null, null, null, null, null).Attach(host);
+                host.Measure(new Size(1280, 720));
+                host.Arrange(new Rect(0, 0, 1280, 720));
+                var backdrop = VisualTree.Named<Grid>(host, "NagiCardBackdrop");
+                Assert.Same(host.Resources["NagiBackdropTemplate"], Assert.IsType<Control>(backdrop.Children[0]).Template);
+                var panels = VisualTree.Descendants(host).OfType<Border>().Where(b => Equals(b.Tag, "NagiCardGlass")).ToList();
+                Assert.Equal(2, panels.Count);
+                Assert.All(panels, panel => Assert.True(panel.ActualHeight > 700));
+                return Task.CompletedTask;
+            });
+        }
+
         [Fact]
         public void CollectionCoversUseTheSharedFocusMotion()
         {

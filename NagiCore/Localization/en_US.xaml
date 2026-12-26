@@ -1188,7 +1188,8 @@
     <sys:String x:Key="NagiCoreTextPickerUnavailable">Game unavailable</sys:String>
     <sys:String x:Key="NagiCoreTextCollectionView">Collections</sys:String>
     <sys:String x:Key="NagiCoreTextFilterView">Filters</sys:String>
-    <sys:String x:Key="NagiCoreTextShelfHold">Hold</sys:String>
+    <sys:String x:Key="NagiCoreTextSwitchToFilters">Switch to filters</sys:String>
+    <sys:String x:Key="NagiCoreTextSwitchToCollections">Switch to collections</sys:String>
     <sys:String x:Key="NagiCoreTextPinnedGames">Pinned</sys:String>
     <sys:String x:Key="NagiCoreTextCollectionEmpty">No games yet. Open Manage collections to add games.</sys:String>
     <sys:String x:Key="NagiCoreTextEmptyList">No games yet</sys:String>

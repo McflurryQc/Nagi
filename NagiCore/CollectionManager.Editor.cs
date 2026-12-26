@@ -20,21 +20,20 @@ namespace Nagi.Core
             draft = create ? new GameCollection { Name = "" } : CurrentList.Copy();
             editIndex = chooseIcon ? draft.Icon + 1 : 0;
             ClearPanels();
-            Rows(left, 34, 72, 76, 86, 70, 322, 0, 94, 88);
-            Put(left, 0, Label(owner.Name));
-            Put(left, 1, Label(Words.Say(create ? "NagiCoreTextCreateCollection" : "NagiCoreTextEditCollection"), 36));
+            PageHeader(owner.Name, Words.Say(create ? "NagiCoreTextCreateCollection" : "NagiCoreTextEditCollection"), CancelDraft);
+            Rows(left, 44, 68, 54, 246, 0, 68, 68);
             var prompt = Words.Say("NagiCoreTextCollectionTitle");
-            Put(left, 2, Label(prompt));
-            var name = ActionButton(prompt, EditName);
+            Put(left, 0, Label(prompt, "NagiDialogActionText"));
+            var name = CollectionButton(prompt, EditName);
             editButtons.Add(name);
-            Put(left, 3, name);
-            Put(left, 4, Label(Words.Say("NagiCoreTextIcon")));
+            Put(left, 1, name);
+            Put(left, 2, Label(Words.Say("NagiCoreTextIcon"), "NagiDialogActionText"));
             var choices = new UniformGrid { Columns = 5, Rows = 3 };
-            Put(left, 5, choices);
+            Put(left, 3, choices);
             for (int i = 0; i < 15; i++)
             {
                 var icon = i;
-                var option = ActionButton(Words.Say("NagiCoreTextCollectionIconNumber", i + 1), () =>
+                var option = CollectionButton(Words.Say("NagiCoreTextCollectionIconNumber", i + 1), () =>
                 {
                     editIndex = icon + 1;
                     draft.Icon = icon;
@@ -44,21 +43,22 @@ namespace Nagi.Core
                 var selected = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(5),
                     HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(6) };
                 selected.SetResourceReference(Border.BackgroundProperty, "NagiAccentBrush");
-                option.Content = new Grid { Height = 72, Children = { Icon(i, 38), selected } };
+                option.Content = new Grid { Height = 60, Children = { Icon(i, 30), selected } };
                 option.HorizontalContentAlignment = HorizontalAlignment.Stretch;
                 editButtons.Add(option);
                 choices.Children.Add(option);
             }
-            problem = Label("", 21);
+            problem = Label("", "NagiLabelText");
+            problem.SetResourceReference(TextBlock.ForegroundProperty, "NagiWarningBrush");
             problem.TextWrapping = TextWrapping.Wrap;
-            Put(left, 6, problem);
+            Put(left, 4, problem);
             var save = ActionButton(Words.Say(create ? "NagiCoreTextCollectionCreateGames" : "NagiCoreTextCollectionSave"), SaveDraft);
             var cancel = ActionButton(Words.Say("NagiCoreTextCancel"), CancelDraft);
             editButtons.Add(save);
             editButtons.Add(cancel);
-            Put(left, 7, save);
-            Put(left, 8, cancel);
-            Rows(right, 74, 0, 130);
+            Put(left, 5, save);
+            Put(left, 6, cancel);
+            Rows(right, 52, 0, 88);
             EditorHints();
             Preview();
         }
@@ -106,15 +106,12 @@ namespace Nagi.Core
         private void Preview()
         {
             var name = draft.Name.Length == 0 ? Words.Say("NagiCoreTextCreateCollection") : draft.Name;
-            editButtons[0].Content = Label(name, 26);
+            editButtons[0].Content = Label(name);
             for (int i = 1; i <= 15; i++)
                 ((Grid)editButtons[i].Content).Children[1].Visibility = draft.Icon + 1 == i ? Visibility.Visible : Visibility.Collapsed;
             right.Children.Clear();
-            var heading = new DockPanel();
-            var back = ActionButton(Words.Say("NagiCoreTextBack"), CancelDraft);
-            DockPanel.SetDock(back, Dock.Right);
-            heading.Children.Add(back);
-            heading.Children.Add(Label(Words.Say("NagiCoreTextCollectionPreview"), 42));
+            var heading = Label(Words.Say("NagiCoreTextCollectionPreview"), "NagiHeadingText");
+            heading.Margin = new Thickness(12, 0, 12, 0);
             Put(right, 0, heading);
             var sample = new Grid();
             sample.SizeChanged += (s, e) => sample.Clip = new RectangleGeometry(new Rect(e.NewSize), CornerSize, CornerSize);
@@ -129,8 +126,8 @@ namespace Nagi.Core
             sample.Children.Add(shade);
             var layout = new Grid { Margin = new Thickness(46, 22, 46, 38) };
             sample.Children.Add(layout);
-            Rows(layout, 62, 0, 77, 212);
-            var home = Label(Words.Say("NagiCoreTextHome"), 23);
+            Rows(layout, 56, 0, 72, 192);
+            var home = Label(Words.Say("NagiCoreTextHome"));
             home.Margin = new Thickness(24, 8, 24, 8);
             var tab = Card(home);
             tab.SetResourceReference(Border.BackgroundProperty, "NagiBackgroundBrush");
@@ -139,20 +136,17 @@ namespace Nagi.Core
 
             var members = draft.Id == Guid.Empty ? new List<Playnite.SDK.Models.Game>() :
                 Data.Promote(Data.Resolve(draft.Id, id => api.Database.Games.Get(id)));
-            if (members.Count > 0) Put(layout, 1, Label(members[0].Name, 50));
+            if (members.Count > 0) Put(layout, 1, Label(members[0].Name, "NagiHeadingText"));
             var strip = new StackPanel { Orientation = Orientation.Horizontal };
-            var view = Label(Words.Say("NagiCoreTextCollectionView"), 21);
-            view.Margin = new Thickness(20, 10, 20, 10);
-            var selector = Card(view);
-            selector.SetResourceReference(Border.BackgroundProperty, "NagiBackgroundBrush");
-            selector.VerticalAlignment = VerticalAlignment.Center;
-            selector.Margin = new Thickness(0, 0, 14, 0);
+            var selector = new ContentControl { Content = ShelfSelector.CollectionPreview(), Focusable = false,
+                IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Center };
+            selector.SetResourceReference(ContentControl.ContentTemplateProperty, "NagiShelfSelector");
             strip.Children.Add(selector);
             var chip = new DockPanel();
             var symbol = Icon(draft.Icon, 24);
             symbol.Margin = new Thickness(0, 0, 12, 0);
             chip.Children.Add(symbol);
-            chip.Children.Add(Label(name, 22));
+            chip.Children.Add(Label(name));
             var active = new Border { Child = chip, CornerRadius = new CornerRadius(26), Padding = new Thickness(22, 10, 22, 10),
                 MaxWidth = 740, VerticalAlignment = VerticalAlignment.Center };
             active.SetResourceReference(Border.BackgroundProperty, "NagiFocusBrush");
@@ -161,7 +155,7 @@ namespace Nagi.Core
             Put(layout, 2, strip);
             if (members.Count == 0)
             {
-                var empty = Label(Words.Say("NagiCoreTextCollectionNoGames"), 30);
+                var empty = Label(Words.Say("NagiCoreTextCollectionNoGames"));
                 empty.HorizontalAlignment = HorizontalAlignment.Center;
                 Put(layout, 3, Card(empty));
             }
@@ -171,7 +165,7 @@ namespace Nagi.Core
                 Put(layout, 3, covers);
                 foreach (var game in members.Take(5))
                 {
-                    var tile = CoverTile(208);
+                    var tile = CoverTile(192);
                     tile.Margin = new Thickness(0, 0, 20, 0);
                     var image = new Image { Stretch = Stretch.UniformToFill };
                     tile.Children.Add(Label(game.Name));
@@ -181,12 +175,12 @@ namespace Nagi.Core
                 }
             }
             var summary = new DockPanel { Margin = new Thickness(30, 12, 30, 12) };
-            var emblem = Icon(draft.Icon, 56);
+            var emblem = Icon(draft.Icon, 36);
             emblem.Margin = new Thickness(0, 0, 28, 0);
             summary.Children.Add(emblem);
             var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            info.Children.Add(Label(name, 32));
-            info.Children.Add(Label(CountLabel(members.Count)));
+            info.Children.Add(Label(name, "NagiDialogActionText"));
+            info.Children.Add(Caption(CountLabel(members.Count)));
             summary.Children.Add(info);
             Put(right, 2, Card(summary));
             Focus(editButtons[editIndex]);

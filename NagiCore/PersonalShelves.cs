@@ -14,12 +14,12 @@ namespace Nagi.Core
     {
         private ProfileKeeper profiles;
         private string position;
-        private double progress;
-        internal bool Personal { get; private set; }
+        public bool Personal { get; private set; }
+        internal static ShelfSelector CollectionPreview() => new ShelfSelector { Personal = true };
         internal PersonalGames Data => profiles?.SignedIn?.Personal;
         public Visibility Visible => Data == null ? Visibility.Collapsed : Visibility.Visible;
         public string Title => Words.Say(Personal ? "NagiCoreTextCollectionView" : "NagiCoreTextFilterView");
-        public string Hold => Words.Say("NagiCoreTextShelfHold");
+        public string SwitchLabel => Words.Say(Personal ? "NagiCoreTextSwitchToFilters" : "NagiCoreTextSwitchToCollections");
         public Visibility PositionVisibility => position == null ? Visibility.Collapsed : Visibility.Visible;
         public string Position
         {
@@ -31,7 +31,15 @@ namespace Nagi.Core
                 Notify(nameof(PositionVisibility));
             }
         }
-        public double Progress { get => progress; internal set => Set(ref progress, value); }
+        public DoubleCollection HoldDash { get; private set; }
+
+        internal void SetHoldProgress(DoubleCollection dash)
+        {
+            if (HoldDash == dash) return;
+            HoldDash = dash;
+            Notify(nameof(HoldDash));
+        }
+
         public ICommand Switch { get; private set; }
         private ScrollViewer viewport;
         private int index;
@@ -48,6 +56,8 @@ namespace Nagi.Core
             Personal = personal && Data != null;
             Notify(nameof(Visible));
             Notify(nameof(Title));
+            Notify(nameof(Personal));
+            Notify(nameof(SwitchLabel));
         }
 
         internal IEnumerable<GameCollection> Choices()

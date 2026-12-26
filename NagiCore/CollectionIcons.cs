@@ -8,7 +8,7 @@ namespace Nagi.Core
         // The persisted index follows the icon picker. The fixed Pinned shelf uses -1.
         private static readonly Geometry[] Icons = new[]
         {
-            "M9,3 L21,15 17,15 13,19 12,15 4,22 11,14 6,12 10,8 Z",
+            "M7,3 H17 Q18,3 18,4 V5 Q18,6 17,6 H16 V10 Q16,11 17,11.5 Q20,13 20,16 H4 Q4,13 7,11.5 Q8,11 8,10 V6 H7 Q6,6 6,5 V4 Q6,3 7,3 Z M12,16 V22",
             "M12,2 L15,9 22,10 17,15 18,22 12,18 6,22 7,15 2,10 9,9 Z",
             "M7,6 H17 Q21,6 22,18 Q22,22 16,16 H8 Q2,22 2,18 Q3,6 7,6 Z M6,11 H10 M8,9 V13 M16,12 H17 M18,10 H19",
             "M2,21 Q2,14 9,14 Q16,14 16,21 M5,8 A4,4 0 1 1 13,8 A4,4 0 1 1 5,8 M16,4 Q22,8 16,12 M17,15 Q22,16 22,21",

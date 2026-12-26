@@ -24,6 +24,8 @@ namespace Nagi.Core
         private readonly InputRouter input;
         private readonly HintBar hints;
         private readonly Action changed;
+        private const double CoverSize = 256;
+        private readonly Grid header = new Grid();
         private readonly Grid left = new Grid();
         private readonly Grid right = new Grid();
         private readonly Grid footer = new Grid();
@@ -55,22 +57,55 @@ namespace Nagi.Core
         {
             this.host = host;
             if (host == null) return;
-            host.SetResourceReference(Panel.BackgroundProperty, "NagiBackgroundBrush");
+            var wallpaper = new Control { Focusable = false };
+            wallpaper.SetResourceReference(Control.TemplateProperty, "NagiBackdropTemplate");
+            host.Children.Add(new Grid { Name = "NagiCardBackdrop", IsHitTestVisible = false, Children = { wallpaper } });
+
             var canvas = new Grid { Width = 1920, Height = 1080 };
             canvas.SetResourceReference(TextBlock.FontFamilyProperty, "NagiFont");
             canvas.SetResourceReference(TextBlock.ForegroundProperty, "NagiInkBrush");
-            var panel = Card(left);
-            panel.Padding = new Thickness(28);
-            panel.HorizontalAlignment = HorizontalAlignment.Left;
-            panel.Width = 550;
-            panel.Margin = new Thickness(40, 34, 0, 86);
-            right.Margin = new Thickness(626, 34, 44, 86);
-            footer.Margin = new Thickness(42, 1004, 42, 16);
+            Rows(canvas, 168, 0, 96);
+            header.Margin = new Thickness(96, 36, 96, 16);
+            Put(canvas, 0, header);
+            var panels = new Grid { Margin = new Thickness(96, 0, 96, 0) };
+            panels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(440) });
+            panels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
+            panels.ColumnDefinitions.Add(new ColumnDefinition());
+            panels.Children.Add(GlassPanel(left));
+            var content = GlassPanel(right);
+            Grid.SetColumn(content, 2);
+            panels.Children.Add(content);
+            Put(canvas, 1, panels);
+            footer.Margin = new Thickness(96, 8, 96, 16);
             footer.SetResourceReference(UIElement.VisibilityProperty, "NagiFooterHintsVisibility");
-            canvas.Children.Add(panel);
-            canvas.Children.Add(right);
-            canvas.Children.Add(footer);
+            Put(canvas, 2, footer);
             host.Children.Add(new Viewbox { Child = canvas });
+        }
+
+        private static Border GlassPanel(Grid content)
+        {
+            var panel = new Border { Child = content, Padding = new Thickness(12) };
+            panel.SetResourceReference(FrameworkElement.StyleProperty, "NagiCardGlassStyle");
+            panel.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadius");
+            return panel;
+        }
+
+        private void PageHeader(string context, string title, Action back)
+        {
+            var bar = new DockPanel();
+            var button = ActionButton(Words.Say("NagiCoreTextBack"), back);
+            DockPanel.SetDock(button, Dock.Right);
+            bar.Children.Add(button);
+            var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            var caption = Label(context, "NagiLabelText");
+            caption.SetResourceReference(TextBlock.ForegroundProperty, "NagiAccentBrush");
+            caption.FontWeight = FontWeights.ExtraBold;
+            titles.Children.Add(caption);
+            var heading = Label(title, "NagiTitleText");
+            heading.Margin = new Thickness(0, 8, 0, 0);
+            titles.Children.Add(heading);
+            bar.Children.Add(titles);
+            header.Children.Add(bar);
         }
 
         internal void Open(Guid list, Action closed)
@@ -122,7 +157,7 @@ namespace Nagi.Core
         private void ResetPanels()
         {
             panelVersion++;
-            foreach (var grid in new[] { left, right, footer })
+            foreach (var grid in new[] { header, left, right, footer })
             {
                 grid.Children.Clear();
                 grid.RowDefinitions.Clear();
@@ -200,15 +235,34 @@ namespace Nagi.Core
             return card;
         }
 
-        private static TextBlock Label(string text, double size = 23) =>
-            new TextBlock { Text = text, FontSize = size, FontWeight = size >= 27 ? FontWeights.SemiBold : FontWeights.Normal,
-                VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        private static TextBlock Label(string text, string style = "NagiBodyText")
+        {
+            var label = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis };
+            label.SetResourceReference(FrameworkElement.StyleProperty, style);
+            return label;
+        }
+
+        private static TextBlock Caption(string text)
+        {
+            var label = Label(text, "NagiLabelText");
+            label.SetResourceReference(TextBlock.ForegroundProperty, "NagiMutedInkBrush");
+            return label;
+        }
 
         private static Button ActionButton(string text, Action run)
         {
-            var button = new Button { Content = Label(text), Margin = new Thickness(6), Padding = new Thickness(15, 8, 15, 8),
-                HorizontalContentAlignment = HorizontalAlignment.Center, MinHeight = 48 };
-            button.SetResourceReference(FrameworkElement.StyleProperty, "NagiCollectionButton");
+            var button = CollectionButton(text, run, "NagiDialogButtonStyle");
+            button.Height = 52;
+            button.Margin = new Thickness(8);
+            button.Content = Label(text, "NagiDialogActionText");
+            return button;
+        }
+
+        private static Button CollectionButton(string text, Action run, string style = "NagiCollectionButton")
+        {
+            var button = new Button { Margin = new Thickness(6) };
+            button.SetResourceReference(FrameworkElement.StyleProperty, style);
             AutomationProperties.SetName(button, text);
             button.Click += (sender, args) => run();
             return button;
@@ -217,7 +271,8 @@ namespace Nagi.Core
         private static Path Icon(int index, double size)
         {
             var icon = new Path { Data = CollectionIcons.At(index), Width = size, Height = size, Stretch = Stretch.Uniform,
-                StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round, VerticalAlignment = VerticalAlignment.Center };
+                StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round, VerticalAlignment = VerticalAlignment.Center };
             icon.SetBinding(Shape.StrokeProperty, new Binding { Source = icon, Path = new PropertyPath(TextBlock.ForegroundProperty) });
             return icon;
         }
