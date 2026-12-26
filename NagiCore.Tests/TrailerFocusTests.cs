@@ -61,6 +61,29 @@ namespace Nagi.Core.Tests
             Assert.False(focus.Take(Pad(PadButton.A, InputKind.Press, NagiAction.Confirm)));
         }
 
+        [Theory]
+        [InlineData(InputSource.Controller)]
+        [InlineData(InputSource.Keyboard)]
+        public void WakingWithATapDoesNotConsumeTheNextGameSettingsShortcut(InputSource source)
+        {
+            var focus = Hidden();
+            var menus = 0;
+            var tracker = new ButtonTracker(input =>
+            {
+                if (!focus.Take(input) && HomeActions.ForShelfInput(input) == HomeAction.GameMenu) menus++;
+                return true;
+            }) { CanSwitchShelves = () => true };
+
+            tracker.Down(PadButton.Y, source, 0);
+            tracker.Up(PadButton.Y, source, 70);
+            Assert.False(focus.Hidden);
+            Assert.Equal(0, menus);
+
+            tracker.Down(PadButton.Y, source, 200);
+            tracker.Up(PadButton.Y, source, 270);
+            Assert.Equal(1, menus);
+        }
+
         [Fact]
         public void AHeldDirectionKeepsRevealingWithoutMoving()
         {

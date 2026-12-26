@@ -6,6 +6,17 @@ namespace Nagi.Core.Tests
 {
     public class LibraryGridTests
     {
+        [Fact]
+        public void EmptyCollectionsAreReachableEvenWithoutMatches()
+        {
+            var chips = new[] { "Pinned", "Empty", "Games" };
+            var visible = new System.Collections.ObjectModel.ObservableCollection<string>();
+            LibraryFilters.UpdateVisible(chips, visible, chips[0], item => null);
+            Assert.Equal(chips, visible);
+            Assert.Equal(1, LibraryFilters.Step(0, visible.Count, 1));
+            Assert.Equal(2, LibraryFilters.Step(2, visible.Count, 1));
+        }
+
         [Theory]
         [InlineData(0, 13, 0, true, -1)]
         [InlineData(-1, 13, 100, true, -1)]

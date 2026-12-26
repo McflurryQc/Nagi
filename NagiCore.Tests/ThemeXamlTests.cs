@@ -97,6 +97,235 @@ namespace Nagi.Core.Tests
             }
         }
 
+        private static ResourceDictionary CollectionResources()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            XElement Load(string path) => XDocument.Load(Path.Combine(ThemeFolder(), path)).Root;
+            var main = Load("Views/Main.xaml");
+            var keys = new[] { "NagiPinBadge", "NagiIconStyle", "NagiShelfSelector", "NagiIconFilter", "NagiIconCollections", "NagiHoldRingTemplate",
+                "NagiHintTemplate", "NagiKeyCapStyle", "NagiGlassStyle", "NagiCardGlassStyle", "NagiPillHeight",
+                "NagiPillRadius", "NagiWallpaperLayersTemplate", "NagiBackdropTemplate", "NagiEmptyCollectionTemplate",
+                "NagiCompactActionHeight", "NagiMainActionStyle", "NagiBodyText", "NagiLabelText", "NagiSectionHeadingText",
+                "NagiTextBody", "NagiTextLabel", "NagiActionBadgeVisibility", "NagiCornerRadius",
+                "NagiSectionBackButtonStyle", "NagiTitleText", "NagiTextTitle", "NagiHeadingText", "NagiTextHeading" };
+            var root = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
+                new XAttribute(XNamespace.Xmlns + "sys", "clr-namespace:System;assembly=mscorlib"),
+                Load("Constants.xaml").Elements().Concat(Load("Media.xaml").Elements()).Concat(main.Elements())
+                    .Where(e => keys.Contains((string)e.Attribute(x + "Key"))));
+            var resources = (ResourceDictionary)XamlReader.Parse(root.ToString());
+            resources["NagiKeyY"] = "F";
+            resources["NagiIconSize"] = 24d;
+            resources["NagiFooterHintsVisibility"] = Visibility.Visible;
+            return resources;
+        }
+
+        [Fact]
+        public void ShelfSelectorShowsTheModeAndSharesTheLibraryHoldRingWithoutMovingTheChips()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var resources = CollectionResources();
+                var selector = new ShelfSelector();
+                var toggle = new ContentControl { ContentTemplate = (DataTemplate)resources["NagiShelfSelector"], Content = selector };
+                var hint = new ContentControl { ContentTemplate = (DataTemplate)resources["NagiHintTemplate"],
+                    Content = new Hint("F", "NagiCoreTextFilterView") };
+                var row = new StackPanel { Resources = resources, Children = { toggle, hint } };
+                void Layout()
+                {
+                    row.Measure(new Size(640, 160));
+                    row.Arrange(new Rect(0, 0, 640, 160));
+                    row.UpdateLayout();
+                }
+                Layout();
+                var width = toggle.DesiredSize.Width;
+                Assert.InRange(width, 80, 125);
+                Assert.Same(resources["NagiIconFilter"], VisualTree.Named<System.Windows.Shapes.Path>(toggle, "ModeIcon").Data);
+                Assert.Contains(VisualTree.Descendants(toggle).OfType<Border>(), b => b.Width == 1 && b.Height > 0);
+                Assert.NotNull(VisualTree.Named<Grid>(hint, "HoldRing"));
+                var ring = VisualTree.Named<Grid>(toggle, "HoldRing");
+                Assert.Equal(Visibility.Collapsed, ring.Visibility);
+                selector.SetHoldProgress(Hint.RingFor(0.5));
+                await Dispatcher.Yield(DispatcherPriority.Loaded);
+                Layout();
+                Assert.Equal(Visibility.Visible, ring.Visibility);
+                Assert.Equal(selector.HoldDash, ring.Children.OfType<System.Windows.Shapes.Ellipse>().Last().StrokeDashArray);
+                Assert.Equal(width, toggle.DesiredSize.Width);
+                selector.SetHoldProgress(null);
+                toggle.Content = ShelfSelector.CollectionPreview();
+                await Dispatcher.Yield(DispatcherPriority.Loaded);
+                Layout();
+                Assert.Same(resources["NagiIconCollections"], VisualTree.Named<System.Windows.Shapes.Path>(toggle, "ModeIcon").Data);
+                Assert.Equal(width, toggle.DesiredSize.Width);
+                resources["NagiFooterHintsVisibility"] = Visibility.Collapsed;
+                Layout();
+                Assert.InRange(toggle.DesiredSize.Width, 44, width - 20);
+            });
+        }
+
+        [Theory]
+        [InlineData("en", -1, "No pinned games yet", "A")]
+        [InlineData("fr", -1, "Aucun jeu épinglé", "Enter")]
+        [InlineData("en", 4, "This collection is empty", "Enter")]
+        [InlineData("fr", 4, "Cette collection est vide", "A")]
+        public void EmptyCollectionCardFitsTheTopShelfAndUsesTheSelectedIcon(string language, int icon, string title, string prompt)
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                Words.Use(language);
+                try
+                {
+                    var resources = CollectionResources();
+                    resources["NagiKeyA"] = prompt;
+                    var model = new HomeModel();
+                    var opens = 0;
+                    model.Selector.Connect(null, () => { }, () => opens++);
+                    var id = icon == -1 ? Guid.Empty : Guid.NewGuid();
+                    var tab = new ShelfTab(id.ToString(), "Games", ShelfSelector.EmptyTitleKey(id), null, null, null);
+                    tab.UseCollectionIcon(icon);
+                    model.Selector.EmptyCollection = tab;
+                    model.EmptyMessage = tab.EmptyMessage;
+                    var host = new ContentControl
+                    {
+                        Resources = resources, Content = model, ContentTemplate = (DataTemplate)resources["NagiEmptyCollectionTemplate"]
+                    };
+                    host.Measure(new Size(420, double.PositiveInfinity));
+                    Assert.InRange(host.DesiredSize.Height, 140, new HomeShelfLayout(HomeLayout.TopShelf, false).CoversHeight);
+                    host.Arrange(new Rect(host.DesiredSize));
+                    host.UpdateLayout();
+                    var parts = VisualTree.Descendants(host).ToList();
+                    Assert.Same(CollectionIcons.At(icon), Assert.Single(parts.OfType<System.Windows.Shapes.Path>()).Data);
+                    var labels = parts.OfType<TextBlock>().ToList();
+                    Assert.Equal(20, labels.Single(t => t.Text == title).FontSize);
+                    Assert.Equal(16, labels.Single(t => t.Text == tab.EmptyDescription).FontSize);
+                    Assert.Contains(labels, t => t.Text == prompt);
+                    var button = Assert.Single(parts.OfType<Button>());
+                    Assert.Equal(Words.Say("NagiCoreTextManageCollections"), button.Content);
+                    Assert.True(button.ActualWidth <= host.ActualWidth - 48);
+                    button.Command.Execute(null);
+                    Assert.Equal(1, opens);
+                }
+                finally { Words.Use("en"); }
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public void HomeBadgeUsesTheSameOutlinedPinAsThePinnedShelf()
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var resources = CollectionResources();
+                var badge = new ContentControl
+                {
+                    Resources = resources,
+                    Content = new HomeGame(new Playnite.SDK.Models.Game("Pinned"), _ => null) { Pinned = true },
+                    ContentTemplate = (DataTemplate)resources["NagiPinBadge"]
+                };
+                badge.Measure(new Size(28, 28));
+                badge.Arrange(new Rect(0, 0, 28, 28));
+                var icon = Assert.Single(VisualTree.Descendants(badge).OfType<System.Windows.Shapes.Path>());
+                Assert.Same(CollectionIcons.At(-1), icon.Data);
+                Assert.Same(Brushes.White, icon.Stroke);
+                Assert.Null(icon.Fill);
+                Assert.Equal(PenLineCap.Round, icon.StrokeEndLineCap);
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public void CollectionManagerPlacesBothGlassPanelsOverTheSettingsBackdrop()
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var host = new Grid { Resources = CollectionResources() };
+                new CollectionManager(null, null, null, null, null).Attach(host);
+                host.Measure(new Size(1280, 720));
+                host.Arrange(new Rect(0, 0, 1280, 720));
+                var backdrop = VisualTree.Named<Grid>(host, "NagiCardBackdrop");
+                Assert.Same(host.Resources["NagiBackdropTemplate"], Assert.IsType<Control>(backdrop.Children[0]).Template);
+                var panels = VisualTree.Descendants(host).OfType<Border>().Where(b => Equals(b.Tag, "NagiCardGlass")).ToList();
+                Assert.Equal(2, panels.Count);
+                Assert.All(panels, panel => Assert.True(panel.ActualHeight > 700));
+                return Task.CompletedTask;
+            });
+        }
+
+        [Theory]
+        [InlineData("NagiCoreTextSettings", 0)]
+        [InlineData("NagiCoreTextHome", 6)]
+        [InlineData("NagiCoreTextLibrary", 0)]
+        [InlineData("NagiCoreTextGameSettings", 6)]
+        [InlineData("NagiCoreTextManageCollections", 0)]
+        public void CollectionHeaderAndDetailsFollowThePageAndGameCount(string backKey, int count)
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var host = new Grid { Resources = CollectionResources() };
+                var manager = new CollectionManager(null, null, null, null, null);
+                manager.Attach(host);
+                var returned = false;
+                manager.PageHeader(backKey, "Page title", () => returned = true);
+                manager.BuildListPanel("Pinned", count);
+                var size = new Size(1920, 1080);
+                void Layout()
+                {
+                    host.Measure(size);
+                    host.Arrange(new Rect(size));
+                    host.UpdateLayout();
+                }
+                Layout();
+                var parts = VisualTree.Descendants(host).ToList();
+                var back = parts.OfType<Button>().Single(b => b.Style == host.Resources["NagiSectionBackButtonStyle"]);
+                Assert.Equal(new Point(96, 28), back.TranslatePoint(new Point(), host));
+                Assert.Equal(60, back.ActualHeight);
+                Assert.False(back.Focusable);
+                Assert.Equal("‹ " + Words.Say(backKey), VisualTree.Descendants(back).OfType<TextBlock>().Single().Text);
+                var title = parts.OfType<TextBlock>().Single(t => t.Text == "Page title");
+                Assert.Equal(64, title.FontSize);
+                Assert.Equal(new Point(96, 100), title.TranslatePoint(new Point(), host));
+                back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.True(returned);
+
+                var panels = parts.OfType<Border>().Where(b => Equals(b.Tag, "NagiCardGlass")).ToList();
+                Assert.Equal(424, panels[0].ActualWidth);
+                Assert.Equal(600, panels[1].TranslatePoint(new Point(), host).X);
+                Assert.Equal(100 + title.ActualHeight + 24, panels[1].TranslatePoint(new Point(), host).Y, 2);
+                var panel = (Grid)panels[1].Child;
+                Assert.Equal(count == 0 ? 3 : 4, panel.RowDefinitions.Count);
+                Assert.Single(parts.OfType<Button>(), b => (b.Content as TextBlock)?.Text == "+  Add games");
+                if (count == 0)
+                {
+                    Assert.Single(parts.OfType<TextBlock>(), t => t.Text == "No games yet");
+                    Assert.DoesNotContain(parts.OfType<TextBlock>(), t => t.Text == "Add games");
+                    Assert.True(panel.RowDefinitions[2].Height.IsStar);
+                }
+                else
+                {
+                    var tiles = parts.OfType<System.Windows.Controls.Primitives.UniformGrid>().Single(g => g.Rows == 2);
+                    for (var i = 0; i < count; i++)
+                        tiles.Children.Add(new Border { Width = 256, Height = 256, Margin = new Thickness(12) });
+                    Layout();
+                    var details = panel.Children.OfType<Border>().Single(b => Grid.GetRow(b) == 3);
+                    Assert.Equal(88, details.ActualHeight);
+                    var last = (Border)tiles.Children[count - 1];
+                    Assert.True(last.TranslatePoint(new Point(0, last.ActualHeight), panel).Y + 10 < details.TranslatePoint(new Point(), panel).Y);
+                }
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public void CollectionCoversUseTheSharedFocusMotion()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml"));
+            var style = main.Descendants().Single(e => (string)e.Attribute(x + "Key") == "NagiCollectionCoverButton");
+            var lift = style.Descendants().Single(e => (string)e.Attribute(x + "Name") == MotionPublisher.LiftPartName);
+            Assert.Contains(lift.Descendants(), e => e.Name.LocalName == "ScaleTransform");
+            foreach (var part in new[] { MotionPublisher.RingPartName, MotionPublisher.ShadowPartName, MotionPublisher.SheenPartName })
+                Assert.Contains(lift.Descendants(), e => (string)e.Attribute(x + "Name") == part);
+        }
+
         [Fact]
         public void MouseHighlightsAndTooltipsFollowTheInputRouter()
         {
@@ -333,6 +562,7 @@ namespace Nagi.Core.Tests
                 XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
                 var keys = new[] { "NagiFocusShadowStyle", "NagiFocusSheenStyle", "NagiCoverStyle", "NagiSpotlightTemplate",
                     "NagiHomeCoverContainerStyle", "NagiHomeGridFadeStyle", "NagiHomeTemplate",
+                    "NagiEmptyCollectionTemplate", "NagiHomeEmptyMessage",
                     "NagiInfoTemplate", "NagiCompactActionHeight", "NagiMainActionStyle", "NagiGlassButtonStyle",
                     "NagiCompactGlassButtonStyle" };
                 var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
@@ -446,6 +676,23 @@ namespace Nagi.Core.Tests
                 Assert.Same(shelf, VisualTree.Named<ItemsControl>(host, HomeScreen.ShelfName));
                 Assert.Same(info, VisualTree.Named<ContentControl>(host, HomeScreen.InfoName));
                 Assert.Equal(Position(0).Y, Position(7).Y);
+
+                model.Games.Clear();
+                model.Selected = model.Info = null;
+                var empty = VisualTree.Named<ContentControl>(host, HomeScreen.EmptyName);
+                host.Resources.MergedDictionaries.Add(resources);
+                var tab = new ShelfTab("Pinned", "Pinned", ShelfSelector.EmptyTitleKey(Guid.Empty), null, null, null);
+                tab.UseCollectionIcon(-1);
+                model.Selector.EmptyCollection = tab;
+                model.EmptyMessage = tab.EmptyMessage;
+                Arrange(HomeLayout.TopShelf);
+                Assert.Equal(Visibility.Visible, empty.Visibility);
+                Assert.Same(resources["NagiEmptyCollectionTemplate"], empty.ContentTemplate);
+                model.Selector.EmptyCollection = null;
+                model.EmptyMessage = "No games are installed.";
+                Arrange(HomeLayout.TopShelf);
+                Assert.Same(resources["NagiHomeEmptyMessage"], empty.ContentTemplate);
+                Assert.Empty(VisualTree.Descendants(empty).OfType<Button>());
             });
         }
 

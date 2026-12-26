@@ -31,11 +31,14 @@ namespace Nagi.Core
         internal PadButton HoldButton { get; }
         public DoubleCollection HoldDash { get; private set; }
 
+        internal static DoubleCollection RingFor(double progress) =>
+            progress > 0 ? TrophyCount.DashFor(progress, size: 38, thickness: 2) : null;
+
         internal void SetHoldProgress(double progress)
         {
             if (holdProgress == progress) return;
             holdProgress = progress;
-            HoldDash = progress > 0 ? TrophyCount.DashFor(progress, size: 38, thickness: 2) : null;
+            HoldDash = RingFor(progress);
             Notify(nameof(HoldDash));
         }
     }
@@ -173,7 +176,8 @@ namespace Nagi.Core
             {
                 case HintPlace.HomeShelf:
                     hints = new List<Hint>();
-                    if (action != null)
+                    if (action == "NagiCoreTextManageCollections") hints.Add(On(PadButton.A, action));
+                    else if (action != null)
                     {
                         hints.Add(On(PadButton.A, action));
                         hints.Add(On(PadButton.X, "NagiCoreTextDetails"));

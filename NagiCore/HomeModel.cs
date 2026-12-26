@@ -56,6 +56,8 @@ namespace Nagi.Core
         }
 
         public Game Game { get; }
+        public bool Pinned { get; internal set; }
+        public Geometry PinIcon => CollectionIcons.At(-1);
 
         public string Name { get; }
 
@@ -325,6 +327,7 @@ namespace Nagi.Core
             set => Set(ref artPicture, value);
         }
 
+        public ShelfSelector Selector { get; } = new ShelfSelector();
         public ObservableCollection<ShelfTab> Tabs { get; } = new ObservableCollection<ShelfTab>();
 
         // Null while the shelf has games.
@@ -400,9 +403,10 @@ namespace Nagi.Core
 
         internal static string MainLabelKey(bool running, bool installed) => running ? "NagiCoreTextResume" : installed ? "NagiCoreTextPlay" : "NagiCoreTextInstall";
 
-        public static HomeAction? ForShelfInput(NagiInput input)
+        public static HomeAction? ForShelfInput(NagiInput input, bool onActions = false)
         {
             if (input.Kind != InputKind.Press) return null;
+            if (onActions && input.Action != NagiAction.Search) return null;
             switch (input.Action)
             {
                 case NagiAction.Confirm: return HomeAction.Main;

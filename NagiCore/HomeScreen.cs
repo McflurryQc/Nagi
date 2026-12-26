@@ -18,7 +18,7 @@ namespace Nagi.Core
 {
     // Fills the theme's NagiHomeHost (info, shelf, hints) and NagiHomeArt (the selected game's art, inside the
     // NagiBackdrop that glass blurs) with one HomeModel, and moves the selection along the shelf.
-    public sealed class HomeScreen
+    public sealed partial class HomeScreen
     {
         public const string HostName = "NagiHomeHost";
 
@@ -147,7 +147,7 @@ namespace Nagi.Core
         public bool OnActions => onActions;
 
         internal string SelectedBackground => model.Selected?.Game.BackgroundImage;
-        public string ShelfActionLabel => model.Selected?.MainActionKey;
+        public string ShelfActionLabel => Selector.EmptyCollection != null ? "NagiCoreTextManageCollections" : model.Selected?.MainActionKey;
 
         public bool AtTop => Layout.AtTop(index, model.Games.Count, onActions);
 
@@ -229,11 +229,11 @@ namespace Nagi.Core
             }
 
             var initial = tabs.FirstOrDefault(t => t.Key == settings().DefaultShelf) ?? tabs[0];
-            var games = initial.Games(api.Database.Games);
+            var games = OrderedShelf(initial);
             if (games.Count == 0 && initial != tabs[0])
             {
                 initial = tabs[0];
-                games = initial.Games(api.Database.Games);
+                games = OrderedShelf(initial);
             }
 
             SelectTab(initial);
@@ -292,13 +292,14 @@ namespace Nagi.Core
                 return true;
             }
 
-            if (onActions) return HandleActions(input);
-            if (HomeActions.ForShelfInput(input) is HomeAction action)
+            if (Selector.HandleEmptyCollection(input)) return true;
+            if (HomeActions.ForShelfInput(input, onActions) is HomeAction action)
             {
                 Activate(action);
                 return true;
             }
 
+            if (onActions) return HandleActions(input);
             if (Layout.EnterActions(index, model.Games.Count, input.Action, input.Kind))
             {
                 FocusAction(HomeAction.Main);
@@ -428,9 +429,10 @@ namespace Nagi.Core
 
         private void BuildTabs(TabSource source)
         {
-            var previous = tabs.ToDictionary(t => t.Key);
+            foreach (var existing in tabs) remembered[existing.Key] = existing;
+            var previous = remembered;
             tabSource = source;
-            tabs = LibraryFilters.BuildTabs(api, source, home: true).Select(CreateTab).ToList();
+            tabs = Selector.Personal ? Selector.Choices().Select(PersonalTab).ToList() : LibraryFilters.BuildTabs(api, source, home: true).Select(CreateTab).ToList();
             foreach (var tab in tabs)
             {
                 if (!previous.TryGetValue(tab.Key, out var old)) continue;
@@ -438,7 +440,7 @@ namespace Nagi.Core
                 tab.RememberedIndex = old.RememberedIndex;
             }
 
-            foreach (var tab in tabs) tab.Labels = presetLabels;
+            foreach (var tab in tabs) tab.Labels = Selector.Personal ? SectionLabels.TextAndIcon : presetLabels;
             model.Tabs.Clear();
         }
 
@@ -476,7 +478,7 @@ namespace Nagi.Core
             presetLabels = current.ShownPresetLabels;
             if (tabSource == current.TabSource)
             {
-                foreach (var tab in tabs) tab.Labels = presetLabels;
+                foreach (var tab in tabs) tab.Labels = Selector.Personal ? SectionLabels.TextAndIcon : presetLabels;
                 return;
             }
 
@@ -506,7 +508,7 @@ namespace Nagi.Core
                 return;
             }
             CountTabs();
-            var games = currentTab.Games(api.Database.Games);
+            var games = OrderedShelf(currentTab);
             var changed = games.Any(g => updatedGames.Contains(g.Id)) ||
                 !games.Select(g => g.Id).SequenceEqual(model.Games.Select(g => g.Game.Id));
             updatedGames.Clear();
@@ -526,7 +528,11 @@ namespace Nagi.Core
             NagiLog.Info($"Home: counted {tabs.Count} shelves in {watch.ElapsedMilliseconds} ms");
         }
 
-        private void UpdateVisibleTabs() => LibraryFilters.UpdateVisible(tabs, model.Tabs, currentTab, t => t.Count);
+        private void UpdateVisibleTabs()
+        {
+            LibraryFilters.UpdateVisible(tabs, model.Tabs, currentTab, t => t.Count);
+            Selector.Reveal(host, ChipsName, model.Tabs.IndexOf(currentTab), model.Tabs.Count);
+        }
 
         private void SelectTab(ShelfTab tab)
         {
@@ -572,14 +578,17 @@ namespace Nagi.Core
         private void Load(Guid? keep = null, int fallback = 0, List<Game> games = null)
         {
             var tab = currentTab;
-            games = games ?? tab.Games(api.Database.Games);
+            games = games ?? OrderedShelf(tab);
+            var pins = new HashSet<Guid>(Selector.Data?.Pins ?? new List<Guid>());
             var shelf = games.Select(game => new HomeGame(game, key => host.TryFindResource(key) as Geometry)
             {
+                Pinned = !game.Hidden && pins.Contains(game.Id),
                 LogoPath = HomeGame.LogoPathFor(api, game)
             }).ToList();
             var target = HomeShelves.IndexToKeep(games.Select(game => game.Id).ToList(), keep, fallback);
             LoadCovers(shelf, target);
             model.Games.ReplaceAll(shelf);
+            Selector.EmptyCollection = Selector.Personal && shelf.Count == 0 ? tab : null;
             NagiLog.Info($"Home: {model.Games.Count} games in {tab.Label}");
             if (squareTiles) squares?.Prefer(games);
             LoadTrophies();
