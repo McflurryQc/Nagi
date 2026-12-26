@@ -25,6 +25,7 @@ namespace Nagi.Core
         private readonly Func<DateTime> now;
         private readonly object gate = new object();
         private List<int> ids;
+        private ulong owner;
         private DateTime readAt;
         private Task<List<int>> reading;
         private int generation;
@@ -35,18 +36,31 @@ namespace Nagi.Core
             this.now = now ?? (() => DateTime.UtcNow);
         }
 
+        internal ulong Account => SignedIn ? link.SteamId : 0;
+        internal DateTime? LastRead { get { lock (gate) return ids == null ? (DateTime?)null : readAt; } }
+        internal List<int> Current
+        {
+            get { lock (gate) return owner == Account && ids != null && now() - readAt < Fresh ? ids.ToList() : null; }
+        }
+
         public bool SignedIn => link.SignedIn && link.SteamId != 0;
 
         // Null while it isn't known.
         public bool? Has(int appId)
         {
-            lock (gate) return ids?.Contains(appId);
+            lock (gate) return owner == Account ? ids?.Contains(appId) : null;
         }
 
         public Task<List<int>> Read()
         {
             lock (gate)
             {
+                if (!SignedIn) return Task.FromResult<List<int>>(null);
+                if (owner != Account)
+                {
+                    Forget();
+                    owner = Account;
+                }
                 if (ids != null && now() - readAt < Fresh) return Task.FromResult(ids.ToList());
                 if (reading != null) return reading;
                 var task = Fetch(generation);
@@ -63,8 +77,12 @@ namespace Nagi.Core
                 var steamId = link.SteamId;
                 var answer = await link.WebGetAsync(token => Service + "GetWishlist/v1/?access_token=" + Uri.EscapeDataString(token) + "&steamid=" + steamId,
                     "wishlist").ConfigureAwait(false);
-                if (!answer.Answered) return null;
-                var read = Parse(answer.Text);
+                if (!answer.Done) return null;
+                var response = SteamWeb.At(SteamWeb.Parse(answer.Text), "response");
+                if (!(SteamWeb.At(response, "items") is IList items) || Account != steamId) return null;
+                var read = Ordered(items.Cast<object>());
+                var total = SteamWeb.Number(SteamWeb.At(response, "total_count"));
+                if (items.Count != read.Count || total > read.Count || Equals(SteamWeb.At(response, "more_items"), true)) return null;
                 lock (gate)
                 {
                     if (startedAt != generation) return null;
@@ -88,6 +106,11 @@ namespace Nagi.Core
         public static List<int> Parse(string json)
         {
             var items = (SteamWeb.At(SteamWeb.Parse(json), "response", "items") as IEnumerable)?.Cast<object>() ?? Enumerable.Empty<object>();
+            return Ordered(items);
+        }
+
+        private static List<int> Ordered(IEnumerable<object> items)
+        {
             return items.Select((item, at) => new { Id = (int)SteamWeb.Number(SteamWeb.At(item, "appid")), Priority = SteamWeb.Number(SteamWeb.At(item, "priority")), At = at })
                 .Where(i => i.Id > 0)
                 .OrderBy(i => i.Priority == 0 ? 1 : 0).ThenBy(i => i.Priority).ThenBy(i => i.At)
@@ -98,10 +121,11 @@ namespace Nagi.Core
         public async Task<bool?> Toggle(int appId)
         {
             if (!SignedIn) return null;
+            var account = Account;
             var add = Has(appId) != true;
             var answer = await link.WebPostAsync(Service + (add ? "AddToWishlist" : "RemoveFromWishlist") + "/v1/",
                 new Dictionary<string, string> { { "appid", appId.ToString(System.Globalization.CultureInfo.InvariantCulture) } }, "wishlist change").ConfigureAwait(false);
-            if (!answer.Done)
+            if (!answer.Done || account != Account)
             {
                 NagiLog.Info("Store: wishlist change refused (HTTP " + answer.Status + ", result " + answer.Result + ")");
                 return null;
@@ -111,6 +135,8 @@ namespace Nagi.Core
             {
                 if (ids != null)
                 {
+                    generation++;
+                    reading = null;
                     ids.Remove(appId);
                     if (add) ids.Add(appId);
                 }

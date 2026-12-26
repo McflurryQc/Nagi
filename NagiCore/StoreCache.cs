@@ -74,7 +74,7 @@ namespace Nagi.Core
                     Rows = previous == null ? new Dictionary<string, List<StoreGame>>()
                         : new Dictionary<string, List<StoreGame>>(previous.Rows)
                 };
-                snapshot.Rows[key] = games.Take(StoreClient.PageSize).Select(g => g.Copy()).ToList();
+                snapshot.Rows[key] = games.Take(key == "wish" || key == "wishsale" ? int.MaxValue : StoreClient.PageSize).Select(g => g.Copy()).ToList();
                 file = snapshot;
                 writes = writes.ContinueWith(_ => Save(snapshot), TaskScheduler.Default);
                 return writes;
@@ -89,6 +89,7 @@ namespace Nagi.Core
             }
             try
             {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
                 var part = path + ".part";
                 File.WriteAllText(part, new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(snapshot));
                 if (File.Exists(path)) File.Replace(part, path, null);

@@ -1668,6 +1668,36 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void WishlistOverlaysCollapseWithoutCoreAndOnlyTheEditorReceivesInput()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+            XElement Named(string name) => main.Descendants().Single(e => (string)e.Attribute(x + "Name") == name);
+            foreach (var host in new[] { Named("NagiAlertNotice"), Named("NagiAlertEditor") })
+            {
+                var trigger = host.Descendants(main.Name.Namespace + "Trigger").Single();
+                Assert.Equal("{x:Null}", (string)trigger.Attribute("Value"));
+                Assert.Equal("Collapsed", (string)trigger.Elements().Single().Attribute("Value"));
+            }
+            Assert.Equal("False", (string)Named("NagiAlertNotice").Attribute("IsHitTestVisible"));
+            foreach (var art in new[] { "EditorArt", "NoticeArt" })
+            {
+                var template = Named(art).Ancestors(main.Name.Namespace + "DataTemplate").First();
+                var hide = template.Descendants(main.Name.Namespace + "DataTrigger")
+                    .Single(t => (string)t.Attribute("Binding") == "{Binding Tile.Picture}");
+                Assert.Equal("{x:Null}", (string)hide.Attribute("Value"));
+                Assert.Equal(art, (string)hide.Elements().Single().Attribute("TargetName"));
+                Assert.Equal("Collapsed", (string)hide.Elements().Single().Attribute("Value"));
+            }
+            Assert.Equal("Collapsed", (string)Named("WishlistPlaceholder").Attribute("Visibility"));
+            Assert.Equal("Collapsed", (string)Named("AlertBell").Attribute("Visibility"));
+            Assert.Equal("Collapsed", (string)Named("AlertStatus").Attribute("Visibility"));
+            Assert.Contains(Named("AlertBell").Parent.Elements(), e => (string)e.Attribute(x + "Name") == "Low");
+            Assert.All(Named("AlertPanel").Descendants(main.Name.Namespace + "Button"),
+                b => Assert.Equal("{DynamicResource NagiPadDialogButtonStyle}", (string)b.Attribute("Style")));
+        }
+
+        [Fact]
         public void TheStatusRowHoldsEveryTopRightPillSoTheStorePageGlassesThemAll()
         {
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";

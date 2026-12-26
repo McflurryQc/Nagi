@@ -61,4 +61,12 @@
     <sys:String x:Key="NagiSayDiscordDisconnected">Discord n’est pas connecté</sys:String>
     <sys:String x:Key="NagiSayDiscordGif">Aperçu du GIF indisponible</sys:String>
     <sys:String x:Key="NagiSayDiscordImage">Aperçu de l’image indisponible</sys:String>
+    <sys:String x:Key="NagiSayPriceAlert">Alerte de prix</sys:String>
+    <sys:String x:Key="NagiSayAlertNow">À l’instant</sys:String>
+    <sys:String x:Key="NagiSayAlertPrice">Prix cible</sys:String>
+    <sys:String x:Key="NagiSayAlertSave">Enregistrer</sys:String>
+    <sys:String x:Key="NagiSayAlertCancel">Annuler</sys:String>
+    <sys:String x:Key="NagiSayAlertRemove">Supprimer l’alerte</sys:String>
+    <sys:String x:Key="NagiSayAlertExplain">M’avertir quand le prix atteint ma cible ou passe en dessous.</sys:String>
+    <sys:String x:Key="NagiSayAlertKeep">Le jeu restera dans votre liste de souhaits Steam.</sys:String>
 </ResourceDictionary>

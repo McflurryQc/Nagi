@@ -37,6 +37,7 @@ namespace Nagi.Core
         private IdleDelay delay;
         private IdleStyle style;
         private bool showing;
+        internal bool Showing => showing;
         private bool animating;
         private bool slideDue;
         private int front = -1;

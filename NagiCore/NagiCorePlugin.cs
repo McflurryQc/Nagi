@@ -574,12 +574,17 @@ namespace Nagi.Core
             steam.Connection.LoginChanged += () => app.Dispatcher.BeginInvoke(new Action(() =>
             {
                 store.Wishlist.Forget();
+                store.ResetAlerts();
                 store.ForgetWishlist();
             }));
             var bigPicture = new BigPicture(() => app.MainWindow == null ? IntPtr.Zero : new System.Windows.Interop.WindowInteropHelper(app.MainWindow).Handle);
             store.Page.SteamRequested += (game, button) => bigPicture.OpenStore(game.AppId);
             store.SteamStoreRequested += () => bigPicture.OpenStore(null);
             shell.UseStore(store);
+            store.StartAlerts(Input, () => Path.GetDirectoryName(Settings.FilePath),
+                () => playing.Count != 0 || app.Dispatcher.HasShutdownStarted,
+                () => shell.CanShowIdle && shell.ChatInFront && !idle.Showing && !popUps.Busy
+                    && app.MainWindow.IsActive && PopUps.ForegroundIsOurs());
         }
 
         private void UseUpdates(SettingsScreen settingsScreen)
@@ -944,6 +949,7 @@ namespace Nagi.Core
                 hoverMusic?.Dispose();
                 home?.ReleaseTrailerPreview();
                 page?.ReleaseTrailerPreview();
+                store?.StopAlerts();
                 idle?.Dispose();
                 pauser?.Stop();
                 sounds?.Dispose();

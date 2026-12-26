@@ -181,6 +181,14 @@ namespace Nagi.Core
         private readonly Func<string> country;
         private readonly Func<StoreGame, bool> owned;
         private readonly Func<Task<List<int>>> wishlist;
+        internal int[] Tracked { get; set; } = new int[0];
+
+        internal static List<int> DisplayIds(List<int> ids, int[] tracked)
+        {
+            if (ids == null) return null;
+            var extra = new HashSet<int>(tracked);
+            return ids.Where((id, index) => index < 300 || extra.Contains(id)).Distinct().ToList();
+        }
 
         public StoreCatalog(StoreClient client, Func<string> country, Func<StoreGame, bool> owned, Func<Task<List<int>>> wishlist)
         {
@@ -213,7 +221,7 @@ namespace Nagi.Core
                     break;
                 default:
                     var ids = wishlist == null ? null : await wishlist().ConfigureAwait(false);
-                    games = (await ById(ids?.Take(300).ToList()).ConfigureAwait(false))?.Where(g => !owned(g)).ToList();
+                    games = (await ById(DisplayIds(ids, Tracked)).ConfigureAwait(false))?.Where(g => !owned(g)).ToList();
                     if (games != null && row.Kind == StoreRowKind.WishlistSale) games = games.Where(g => g.Discount > 0).OrderByDescending(g => g.Discount).ToList();
                     break;
             }
@@ -366,6 +374,7 @@ namespace Nagi.Core
             return byName.TryGetValue(Key(game.Name), out id) ? id : (Guid?)null;
         }
 
+        internal bool HasSteamId(int id) => bySteamId.ContainsKey(id);
         public bool Has(StoreGame game) => Find(game) != null;
 
         public static string Key(string name)

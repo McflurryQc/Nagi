@@ -34,6 +34,7 @@ namespace Nagi.Core
     // source event was taken by Nagi, so its own copy can be kept from Playnite.
     public sealed class ButtonTracker
     {
+        internal Func<bool> RepeatShoulders { get; set; }
         private const int HoldMs = 600;
 
         private sealed class Held
@@ -103,7 +104,8 @@ namespace Nagi.Core
                 }
 
                 var heldMs = nowMs - state.Since;
-                if (!state.Taken || !ButtonGrammar.Repeats(button)) continue;
+                if (!state.Taken || !ButtonGrammar.Repeats(button) &&
+                    !((button == PadButton.LB || button == PadButton.RB) && RepeatShoulders?.Invoke() == true)) continue;
                 var due = ButtonGrammar.RepeatsDue(heldMs);
                 if (state.Repeats >= due) continue;
                 state.Repeats = due;
