@@ -758,7 +758,8 @@ namespace Nagi.Core
             shell.Start(Application.Current.MainWindow, addons);
             guide = new GuideOverlay(app.MainWindow, Input, pauser, CurrentGuideGame, motion,
                 () => profiles.DisplayName, () => hints.Style, PlayniteApi, trophies, discord, steam);
-            Settings.ProfileChanging += guide.ClearAchievements;
+            Settings.ProfileChanging += guide.ClearGameData;
+            steam.Connection.LoginChanged += guide.ClearCaptures;
             guide.Avatar = () => profiles.SignedIn == null ? null : profiles.ViewOf(profiles.SignedIn)?.Picture;
             sessionSummary?.Attach(addons);
             hoverMusic?.Apply(Settings.Current);
@@ -957,7 +958,7 @@ namespace Nagi.Core
                 sessionSummary?.Started(args.Game.Id);
                 profiles?.GameStarted(args.Game.Id);
                 if (playing.Count == 1 && playing.Contains(args.Game.Id)) guide?.GameStarted(args.Game.Id);
-                else guide?.ClearAchievements();
+                else guide?.ClearGameData();
                 home?.RefreshActions();
                 page?.RefreshAction();
                 runningView?.Refresh();
@@ -976,7 +977,7 @@ namespace Nagi.Core
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
                 hoverMusic?.GameStopped(args.Game.Id);
-                guide?.ClearAchievements();
+                guide?.ClearGameData();
                 if (guide != null && CurrentGuideGame() == null) guide.Dispose();
                 pauser?.Stopped(args.Game.Id);
                 page?.RefreshAction();
@@ -998,8 +999,9 @@ namespace Nagi.Core
                 idle?.Dispose();
                 if (guide != null)
                 {
-                    Settings.ProfileChanging -= guide.ClearAchievements;
-                    guide.ClearAchievements();
+                    Settings.ProfileChanging -= guide.ClearGameData;
+                    steam.Connection.LoginChanged -= guide.ClearCaptures;
+                    guide.ClearGameData();
                     guide.Dispose();
                 }
                 pauser?.Stop();

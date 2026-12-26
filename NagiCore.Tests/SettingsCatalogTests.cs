@@ -16,8 +16,9 @@ namespace Nagi.Core.Tests
             Assert.DoesNotContain(SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows),
                 r => r.Key == "In-game Guide");
             var controls = SettingsCatalog.Build(new Palette[0], guideSupported: true).Single(g => g.Key == "Controls");
-            var row = controls.Rows.Last();
-            Assert.Equal("In-game Guide", row.Key);
+            var row = controls.Rows.Single(r => r.Key == "In-game Guide");
+            Assert.Equal(new[] { "Pause games on Guide", "In-game Guide", "Customize Guide" },
+                controls.Rows.SkipWhile(r => r.Key != "Pause games on Guide").Select(r => r.Key));
             var settings = new NagiSettings { PauseOnGuide = false };
             row.Refresh(settings);
             Assert.False(row.IsOn);

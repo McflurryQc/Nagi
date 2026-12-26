@@ -186,6 +186,124 @@ namespace Nagi.Core.Tests
             }
         }
 
+        private Capture MakeCapture(string name)
+        {
+            var path = Path.Combine(folder, name);
+            File.WriteAllText(path, "capture");
+            return new Capture(path, CaptureKind.Screenshot, DateTime.Now);
+        }
+
+        private static ImageSource Tile()
+        {
+            var tile = new DrawingImage();
+            tile.Freeze();
+            return tile;
+        }
+
+        [Fact]
+        public async Task ReopeningGuideShowsTheCachedTileOnTheFirstFrameWithoutReloading()
+        {
+            Configure(GuideSection.Captures);
+            var target = Target();
+            var shot = MakeCapture("shot.png");
+            var now = DateTime.UtcNow;
+            int reads = 0, decodes = 0;
+            using (var cache = new GuideCaptures(target.Game, store.FilePath, 0,
+                () => { reads++; return new[] { shot }; }, () => now,
+                c => { decodes++; return Task.FromResult(Tile()); }))
+            {
+                await cache.Refresh();
+                var tile = cache.Thumbnail;
+                Assert.NotNull(tile);
+                for (var i = 0; i < 3; i++)
+                {
+                    GuidePanel panel = null;
+                    using (var visit = new GuideVisit(target, "Title", "Player", null, store, null, null, null, null,
+                        p => panel = p, () => true, () => { }, () => target, 1080, cache))
+                    {
+                        visit.Tick();
+                        Assert.Same(tile, Assert.Single(panel.Sections).Badge);
+                    }
+                }
+                Assert.Equal(1, reads);
+                now = now.AddSeconds(4);
+                await cache.Refresh();
+                Assert.Equal(2, reads);
+                Assert.Equal(1, decodes);
+                File.AppendAllText(shot.Path, "replaced");
+                now = now.AddSeconds(4);
+                await cache.Refresh();
+                Assert.Equal(2, decodes);
+                Assert.NotSame(tile, cache.Thumbnail);
+            }
+        }
+
+        [Fact]
+        public async Task CaptureRefreshKeepsTheOldTileUntilTheNewOneIsReadyAndDropsDeletedFiles()
+        {
+            Configure(GuideSection.Captures);
+            var target = Target();
+            var old = MakeCapture("old.png");
+            var recent = MakeCapture("recent.png");
+            var shots = new[] { old };
+            var now = DateTime.UtcNow;
+            var ready = new TaskCompletionSource<ImageSource>();
+            GuidePanel panel = null;
+            using (var cache = new GuideCaptures(target.Game, store.FilePath, 0, () => shots, () => now,
+                c => c == recent ? ready.Task : Task.FromResult(Tile())))
+            using (var visit = new GuideVisit(target, "Title", "Player", null, store, null, null, null, null,
+                p => panel = p, () => true, () => { }, () => target, 1080, cache))
+            {
+                await cache.Refresh();
+                shots = new[] { recent, old };
+                now = now.AddSeconds(4);
+                var pending = cache.Refresh();
+                visit.Tick();
+                Assert.Same(pending, cache.Refresh());
+                Assert.Same(old, cache.Latest);
+                Assert.Same(cache.Thumbnail, Assert.Single(panel.Sections).Badge);
+                var tile = Tile();
+                ready.SetResult(tile);
+                await pending;
+                visit.Tick();
+                Assert.Same(tile, Assert.Single(panel.Sections).Badge);
+                Assert.True(panel.Resume.Selected);
+                File.Delete(recent.Path);
+                now = now.AddSeconds(4);
+                await cache.Refresh();
+                Assert.Same(old, cache.Latest);
+                File.Delete(old.Path);
+                now = now.AddSeconds(4);
+                await cache.Refresh();
+                visit.Tick();
+                Assert.Empty(panel.Sections);
+                Assert.Null(cache.Thumbnail);
+            }
+        }
+
+        [Fact]
+        public async Task AClosedCaptureSessionCannotPublishAnotherAccountsThumbnail()
+        {
+            var target = Target();
+            var shot = MakeCapture("late.png");
+            var decoding = new TaskCompletionSource<bool>();
+            var result = new TaskCompletionSource<ImageSource>();
+            var cache = new GuideCaptures(target.Game, store.FilePath, 42, () => new[] { shot },
+                decode: c => { decoding.SetResult(true); return result.Task; });
+            Assert.False(cache.Matches(Guid.NewGuid(), store.FilePath, 42));
+            Assert.False(cache.Matches(target.Game, "other", 42));
+            Assert.False(cache.Matches(target.Game, store.FilePath, 0));
+            Assert.False(cache.Matches(target.Game, store.FilePath, 43));
+            var pending = cache.Refresh();
+            await decoding.Task;
+            cache.Dispose();
+            result.SetResult(Tile());
+            await pending;
+            Assert.False(cache.Matches(target.Game, store.FilePath, 42));
+            Assert.Null(cache.Latest);
+            Assert.Null(cache.Thumbnail);
+        }
+
         [Fact]
         public async Task PreloadedGoalAndIconAreAvailableOnTheFirstFrameOfEveryVisit()
         {

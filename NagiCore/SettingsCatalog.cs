@@ -668,9 +668,9 @@ namespace Nagi.Core
                         new SettingOption(ButtonStyle.Nintendo, "NagiCoreTextNintendo")),
                     SettingRow.Switch("NagiCoreTextPauseGamesOnGuide", "NagiCoreTextPauseGamesOnGuideDescription",
                         s => s.PauseOnGuide, (s, v) => s.PauseOnGuide = v),
-                    SettingRow.Command("NagiCoreTextGuideCustomize", "NagiCoreTextGuideDescription", () => ""),
                     guideSupported ? SettingRow.Switch("NagiCoreTextInGameGuide", "NagiCoreTextInGameGuideDescription",
-                        s => s.InGameGuide, (s, v) => s.InGameGuide = v) : null
+                        s => s.InGameGuide, (s, v) => s.InGameGuide = v) : null,
+                    SettingRow.Command("NagiCoreTextGuideCustomize", "NagiCoreTextGuideDescription", () => "")
                 }.Where(row => row != null).ToArray()),
                 new SettingsGroup("NagiCoreTextSound",
                     new SettingsSection("NagiCoreTextInterface",

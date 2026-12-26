@@ -26,6 +26,7 @@ namespace Nagi.Core
         private bool opened;
         private GuideVisit visit;
         private GuideAchievements achievements;
+        private GuideCaptures captures;
         private readonly MotionPublisher motion;
         private readonly Func<string> profile;
         private readonly Func<ButtonStyle?> style;
@@ -65,26 +66,45 @@ namespace Nagi.Core
 
         public void GameStarted(Guid game)
         {
-            ClearAchievements();
-            var settings = NagiCorePlugin.Settings;
-            if (!settings.Current.InGameGuide) return;
-            _ = AchievementsFor(game)?.Refresh();
+            ClearGameData();
+            if (!NagiCorePlugin.Settings.Current.InGameGuide) return;
+            PrepareGameData(game);
+            _ = achievements?.Refresh();
+            _ = captures?.Refresh();
         }
 
-        public void ClearAchievements()
+        public void ClearGameData()
         {
             achievements?.Dispose();
             achievements = null;
+            ClearCaptures();
         }
 
-        private GuideAchievements AchievementsFor(Guid game)
+        public void ClearCaptures()
+        {
+            captures?.Dispose();
+            captures = null;
+        }
+
+        private void PrepareGameData(Guid game)
         {
             var settings = NagiCorePlugin.Settings;
-            if (achievements?.Matches(game, settings.FilePath) == true) return achievements;
-            ClearAchievements();
-            if (trophies == null || !new GuideDraft(settings).Layout.Cards.Any(c => c.Id == GuideSection.Achievements && c.Enabled))
-                return null;
-            return achievements = new GuideAchievements(game, settings.FilePath, id => Task.Run(() => trophies.Read(id)));
+            var path = settings.FilePath;
+            var account = steam?.SignedIn == true ? steam.Connection.SteamId : 0;
+            var cards = new GuideDraft(settings).Layout.Cards;
+            if (achievements != null && !achievements.Matches(game, path)) ClearGameData();
+            if (achievements == null && trophies != null && cards.Any(c => c.Id == GuideSection.Achievements && c.Enabled))
+                achievements = new GuideAchievements(game, path, id => Task.Run(() => trophies.Read(id)));
+
+            if (captures != null && !captures.Matches(game, path, account)) ClearCaptures();
+            if (captures != null || !cards.Any(c => c.Id == GuideSection.Captures && c.Enabled)) return;
+            try
+            {
+                var title = api?.Database.Games.Get(game);
+                if (title != null)
+                    captures = new GuideCaptures(game, path, account, CaptureIndex.Reader(api, title, SteamRules.AccountId(account)));
+            }
+            catch (Exception e) { NagiLog.Error("Guide capture sources", e); }
         }
 
         private GuideTarget pending;
@@ -210,7 +230,8 @@ namespace Nagi.Core
                 if (height <= 0 || screen <= 0) { Dispose(); return false; }
                 int logicalHeight = Math.Min(1080, (int)(1920.0 * height / screen));
                 string last = null;
-                visit = new GuideVisit(game, title, profile(), style(), NagiCorePlugin.Settings, api, AchievementsFor(game.Game), discord, steam,
+                PrepareGameData(game.Game);
+                visit = new GuideVisit(game, title, profile(), style(), NagiCorePlugin.Settings, api, achievements, discord, steam,
                     model =>
                     {
                         model.Avatar = Avatar?.Invoke();
@@ -219,7 +240,7 @@ namespace Nagi.Core
                         GuideView.RevealRow(view, selected == last ? null : motion);
                         last = selected;
                     }, () => opened && panel.IsActive && session.Interactive && pauser.CanControlGuide(game),
-                    () => session.Input(PadButton.B, InputKind.Press), current, logicalHeight);
+                    () => session.Input(PadButton.B, InputKind.Press), current, logicalHeight, captures);
                 int width = screen * visit.Layout.Width / 100;
                 int x = visit.Layout.Left ? bounds.Left + screen / 35 : bounds.Right - width - screen / 35;
                 var surface = new Grid { Width = visit.Layout.Width * 19.2, Height = Math.Max(440, logicalHeight) };

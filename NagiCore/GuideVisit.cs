@@ -31,8 +31,8 @@ namespace Nagi.Core
         private readonly string path;
         private readonly ulong account;
         private ulong Account => steam?.SignedIn == true ? steam.Connection.SteamId : 0;
-        private ImageSource art, thumbnail;
-        private Capture capture;
+        private readonly GuideCaptures captures;
+        private ImageSource art;
         private TrophySet set;
         private MediaTrack track;
         private GuidePanel panel;
@@ -44,13 +44,13 @@ namespace Nagi.Core
         private int voice;
         private int limit;
         private DateTime next;
-        private int achievementRevision;
+        private int achievementRevision, captureRevision;
         private bool focusLost;
         private string error;
 
         public GuideVisit(GuideTarget target, string title, string profile, ButtonStyle? style, SettingsStore settings,
             IPlayniteAPI api, GuideAchievements achievements, DiscordScreen discord, SteamAccount steam,
-            Action<GuidePanel> show, Func<bool> active, Action resume, Func<GuideTarget> current, int height)
+            Action<GuidePanel> show, Func<bool> active, Action resume, Func<GuideTarget> current, int height, GuideCaptures captures = null)
         {
             this.target = target;
             this.title = title;
@@ -69,12 +69,10 @@ namespace Nagi.Core
             limit = Math.Max(180, height - 230);
             if (Enabled(GuideSection.Achievements) && achievements?.Matches(target.Game, path) == true)
                 this.achievements = achievements;
+            if (Enabled(GuideSection.Captures) && captures?.Matches(target.Game, path, account) == true)
+                this.captures = captures;
             var game = api?.Database.Games.Get(target.Game);
-            if (game != null)
-            {
-                if (!string.IsNullOrEmpty(game.BackgroundImage)) LoadArt(api.Database.GetFullFilePath(game.BackgroundImage));
-                if (Enabled(GuideSection.Captures)) LoadCapture(CaptureIndex.Reader(api, game, SteamRules.AccountId(account)));
-            }
+            if (!string.IsNullOrEmpty(game?.BackgroundImage)) LoadArt(api.Database.GetFullFilePath(game.BackgroundImage));
         }
 
         public bool Valid => !disposed && settings.FilePath == path;
@@ -90,20 +88,6 @@ namespace Nagi.Core
                 if (Valid) art = picture;
             }
             catch (Exception e) { NagiLog.Error("Guide art", e); }
-        }
-
-        private async void LoadCapture(Func<IReadOnlyList<Capture>> read)
-        {
-            try
-            {
-                var latest = await Task.Run(() => read()?.Where(c => File.Exists(c.Path)).OrderByDescending(c => c.Taken).FirstOrDefault());
-                if (!Valid || latest == null) return;
-                var tile = await new CapturePictures().Tile(latest);
-                if (!Valid || tile == null) return;
-                thumbnail = tile;
-                capture = latest;
-            }
-            catch (Exception e) { NagiLog.Error("Guide capture", e); }
         }
 
         private async void ReadMedia()
@@ -129,7 +113,8 @@ namespace Nagi.Core
             if (!Valid) return;
             if (DateTime.UtcNow < next)
             {
-                if (achievements != null && achievements.Revision != achievementRevision) Render();
+                if ((achievements != null && achievements.Revision != achievementRevision) ||
+                    (captures != null && captures.Revision != captureRevision)) Render();
                 return;
             }
             next = DateTime.UtcNow.AddSeconds(1);
@@ -144,6 +129,7 @@ namespace Nagi.Core
                 ReadMedia();
             }
             _ = achievements?.Refresh();
+            if (captures != null && Account == account) _ = captures.Refresh();
             Render();
         }
 
@@ -193,10 +179,11 @@ namespace Nagi.Core
                         }
                         break;
                     case GuideSection.Captures:
+                        var capture = captures?.Latest;
                         if (Account != account || capture == null || !File.Exists(capture.Path)) break;
                         var shot = panel.Section(card, capture.Taken.ToString("g", Words.Culture));
-                        if (large) shot.Picture = thumbnail;
-                        else if (card.Size == GuideSize.Medium) shot.Badge = thumbnail;
+                        if (large) shot.Picture = captures.Thumbnail;
+                        else if (card.Size == GuideSize.Medium) shot.Badge = captures.Thumbnail;
                         break;
                     case GuideSection.Messages:
                         if (!CanReadMessages(settings.Current.ShowFriendsSection, steam?.Connection.ActiveAccountOnline == true,
@@ -212,6 +199,7 @@ namespace Nagi.Core
         {
             set = achievements?.Set;
             achievementRevision = achievements?.Revision ?? 0;
+            captureRevision = captures?.Revision ?? 0;
             panel = new GuidePanel(layout, profile, settings.Current.ShowButtonHints, style) { Limit = limit };
             if (room != Room) { confirming = null; voice = 0; room = Room; }
             var list = panel.Rows;
