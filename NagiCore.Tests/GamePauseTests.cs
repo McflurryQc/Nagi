@@ -74,6 +74,14 @@ namespace Nagi.Core.Tests
         [Fact]
         public void MissingStartTimeDoesNotAllowPause() => Assert.False(GamePauser.CanPause(null, false));
 
+        [Theory]
+        [InlineData(null, "connection check unavailable")]
+        [InlineData(0, null)]
+        [InlineData(42, "game has an active internet connection")]
+        [InlineData(43, "child process has an active internet connection")]
+        public void OnlyACompletedCheckWithoutInternetAllowsPause(int? owner, string reason) =>
+            Assert.Equal(reason, GamePauser.ConnectionBlock(42, owner));
+
         [Fact]
         public void FreezesAndGivesBackAProcess()
         {

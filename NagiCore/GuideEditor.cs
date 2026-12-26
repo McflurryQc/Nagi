@@ -290,7 +290,7 @@ namespace Nagi.Core
             {
                 Rows = rows, Layout = layout, Profile = profile, Hints = hints, Image = image,
                 Title = Words.Say("NagiCoreTextGuideCustomize"), Sections = Words.Say("NagiCoreTextGuideSections"), LayoutTab = Words.Say("NagiCoreTextGuideLayout"),
-                PreviewLabel = Words.Say("NagiCoreTextGuidePreview"), Back = Words.Say("NagiCoreTextBack"), GoBack = Key(PadButton.B),
+                PreviewLabel = Words.Say("NagiCoreTextGuidePreview"), Back = Words.Say("NagiCoreTextSettings"), GoBack = Key(PadButton.B),
                 Preview = GuidePanel.Example(shown, profile, focused, store.Current.ShowButtonHints, style, image),
                 SectionTab = new ActionCommand(() => { if (layout) Press(PadButton.LB); }),
                 PresetTab = new ActionCommand(() => { if (!layout) Press(PadButton.RB); }),

@@ -621,7 +621,7 @@
     <sys:String x:Key="NagiCoreTextGuideOpacityHelp">Change the background while keeping text clear.</sys:String>
     <sys:String x:Key="NagiCoreTextGuidePositionHelp">Choose the side of the screen for the Guide.</sys:String>
     <sys:String x:Key="NagiCoreTextGuideDoneHelp">Save this layout for your profile.</sys:String>
-    <sys:String x:Key="NagiCoreTextGuideGoHome">Go to Home</sys:String>
+    <sys:String x:Key="NagiCoreTextSettings">Settings</sys:String>
     <sys:String x:Key="NagiCoreTextNeverPause">Never pause</sys:String>
     <sys:String x:Key="NagiCoreTextInGameGuide">In-game Guide</sys:String>
     <sys:String x:Key="NagiCoreTextInGameGuideDescription">Open Guide over compatible offline games when pausing is enabled. Otherwise, Guide opens Home.</sys:String>

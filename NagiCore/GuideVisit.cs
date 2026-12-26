@@ -39,6 +39,7 @@ namespace Nagi.Core
         private MediaTrack track;
         private GuidePanel panel;
         private string focus = "resume";
+        private string sessionFocus = "resume";
         private string confirming, room;
         private bool choosing, disposed, reading, controlling;
         private int transport = 1;
@@ -296,13 +297,17 @@ namespace Nagi.Core
             }
             else if (key == PadButton.Up || key == PadButton.Down)
             {
-                var rows = panel.Rows.Where(r => r.Id != "game").ToList();
+                var rows = panel.Sections.ToList();
                 int at = rows.FindIndex(r => r.Id == focus);
-                focus = rows[Math.Max(0, Math.Min(rows.Count - 1, at + (key == PadButton.Up ? -1 : 1)))].Id;
+                if (at < 0) sessionFocus = focus;
+                if (key == PadButton.Down && at + 1 < rows.Count) focus = rows[at + 1].Id;
+                else if (key == PadButton.Up && at > 0) focus = rows[at - 1].Id;
+                else if (key == PadButton.Up && at == 0 && panel.Game != null) focus = sessionFocus;
             }
             else if (direction != 0)
             {
-                if (focus == "volume" || focus == "output")
+                if (focus == "resume" || focus == "home") focus = direction < 0 ? "resume" : "home";
+                else if (focus == "volume" || focus == "output")
                 {
                     string id = sound.CurrentId;
                     Sound();

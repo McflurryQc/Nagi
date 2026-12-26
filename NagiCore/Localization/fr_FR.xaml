@@ -621,7 +621,7 @@
     <sys:String x:Key="NagiCoreTextGuideOpacityHelp">Modifiez le fond sans changer la lisibilité du texte.</sys:String>
     <sys:String x:Key="NagiCoreTextGuidePositionHelp">Choisissez le côté de l’écran où afficher le Guide.</sys:String>
     <sys:String x:Key="NagiCoreTextGuideDoneHelp">Enregistrez cette disposition pour votre profil.</sys:String>
-    <sys:String x:Key="NagiCoreTextGuideGoHome">Aller à l’accueil</sys:String>
+    <sys:String x:Key="NagiCoreTextSettings">Paramètres</sys:String>
     <sys:String x:Key="NagiCoreTextNeverPause">Ne jamais figer</sys:String>
     <sys:String x:Key="NagiCoreTextInGameGuide">Guide en jeu</sys:String>
     <sys:String x:Key="NagiCoreTextInGameGuideDescription">Ouvrez le Guide par-dessus les jeux hors ligne compatibles lorsque la pause est activée. Sinon, vous revenez à l’accueil.</sys:String>

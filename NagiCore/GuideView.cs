@@ -15,11 +15,11 @@ namespace Nagi.Core
             {
                 if (host.Content != content || !host.IsVisible) return;
                 foreach (var ring in VisualTree.Descendants(host).OfType<Border>()
-                    .Where(b => b.Name == "NagiGuideRing" && b.IsVisible))
+                    .Where(b => b.IsVisible && (b.Name == "NagiGuideRing" || b.Name == "Ring" && b.DataContext is GuideRow)))
                 {
-                    if (ring.DataContext is GuideRow row && row.Id == "resume")
+                    if (ring.DataContext is GuideRow row && (row.Id == "resume" || row.Id == "home"))
                     {
-                        // Returning from a long layout should reveal the game card above Resume too.
+                        // Returning from a long layout should reveal the game card above both actions.
                         for (DependencyObject parent = ring; parent != null; parent = System.Windows.Media.VisualTreeHelper.GetParent(parent))
                         {
                             if (!(parent is ScrollViewer viewer)) continue;

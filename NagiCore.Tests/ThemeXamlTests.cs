@@ -1710,6 +1710,24 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void GuideSharesQuickActionsAndTheSettingsPageHeader()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+            var editor = main.Elements().Single(e => (string)e.Attribute(x + "Key") == "NagiGuideEditorTemplate");
+            Assert.Contains(editor.Descendants(), e => (string)e.Attribute("Style") == "{StaticResource NagiSectionBackButtonStyle}" &&
+                (string)e.Attribute("Command") == "{Binding GoBack}");
+            Assert.Contains(editor.Descendants(), e => (string)e.Attribute("Style") == "{DynamicResource NagiTitleText}");
+            var guide = main.Elements().Single(e => (string)e.Attribute(x + "Key") == "NagiGuideTemplate");
+            var buttons = guide.Descendants(main.Name.Namespace + "Button")
+                .Where(e => (string)e.Attribute("ContentTemplate") == "{StaticResource NagiGuideActionTemplate}").ToArray();
+            Assert.Equal(new[] { "{Binding Resume}", "{Binding Home}" }, buttons.Select(e => (string)e.Attribute("DataContext")));
+            Assert.Same(buttons[0].Parent, buttons[1].Parent);
+            Assert.Equal("1", (string)buttons[1].Attribute("Grid.Column"));
+            Assert.All(buttons, e => Assert.Equal("{DynamicResource NagiPadDialogButtonStyle}", (string)e.Attribute("Style")));
+        }
+
+        [Fact]
         public void GameBlurIsLimitedToStillBackdropLayers()
         {
             var views = new[] { "Main.xaml", "GameDetails.xaml" }

@@ -125,6 +125,13 @@ namespace Nagi.Core
         internal static bool CanPause(TimeSpan? elapsed, bool waitingForLaunch) =>
             !waitingForLaunch && elapsed >= StartingTime;
 
+        internal static string ConnectionBlock(int process, int? owner)
+        {
+            if (!owner.HasValue) return "connection check unavailable";
+            if (owner == 0) return null;
+            return owner == process ? "game has an active internet connection" : "child process has an active internet connection";
+        }
+
         public void Pause()
         {
             if (State != PauseState.None || !enabled()) return;
@@ -143,7 +150,7 @@ namespace Nagi.Core
             var why = NeverPause?.Invoke(game.Value) == true ? "excluded by the player"
                 : executable == null ? "unknown process"
                 : GamePause.HasAntiCheat(executable, unknown: true) ? "protected or inaccessible game"
-                : GamePause.IsOnline(family, unknown: true) ? "online or unknown connection" : null;
+                : ConnectionBlock(process, GamePause.InternetOwner(family));
             mute.Mute(family);
             pausedGame = game.Value;
             State = PauseState.Muted;

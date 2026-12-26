@@ -176,11 +176,40 @@ namespace Nagi.Core.Tests
                     p => { }, () => true, () => returns++, () => target, 1080))
                 {
                     visit.Tick();
-                    visit.Input(Down, false);
+                    visit.Input(Right, false);
                     visit.Input(key, false);
                     Assert.Equal(1, returns);
                     Assert.Equal(key == A, visit.GoingHome);
                 }
+            }
+        }
+
+        [Fact]
+        public void SessionPillsShareOneRowAndRememberTheLastColumn()
+        {
+            Configure(GuideSection.Performance);
+            var target = Target();
+            target.FrameMilliseconds = () => 20;
+            GuidePanel panel = null;
+            using (var visit = new GuideVisit(target, "Title", "Player", null, store, null, null, null, null,
+                p => panel = p, () => true, () => { }, () => target, 1080))
+            {
+                visit.Tick();
+                Assert.True(panel.Resume.Selected);
+                Assert.Equal("Performance", panel.Sections.Single().Id);
+                visit.Input(Down, false);
+                Assert.True(panel.Sections.Single().Selected);
+                visit.Input(Up, false);
+                Assert.True(panel.Resume.Selected);
+                visit.Input(Right, false);
+                Assert.True(panel.Home.Selected);
+                visit.Input(Down, false);
+                Assert.True(panel.Sections.Single().Selected);
+                visit.Input(Up, false);
+                Assert.True(panel.Home.Selected);
+                visit.Input(Left, false);
+                Assert.True(panel.Resume.Selected);
+                Assert.Single(panel.Rows, r => r.Selected);
             }
         }
 
@@ -219,10 +248,11 @@ namespace Nagi.Core.Tests
                 visit.Tick();
                 Assert.Contains(panel.Rows, r => r.Id == "Discord");
                 visit.Input(Down, false);
-                visit.Input(Down, false);
                 visit.Input(Left, false);
                 visit.Input(A, false);
                 Assert.Equal("cancel", panel.Rows.Single(r => r.Selected).Id);
+                Assert.Null(panel.Game);
+                Assert.Equal(new[] { "cancel", "leave" }, panel.Sections.Select(r => r.Id));
                 visit.Input(B, false);
                 Assert.Equal("Discord", panel.Rows.Single(r => r.Selected).Id);
                 Assert.DoesNotContain(fake.Commands, c => c.StartsWith("voice."));

@@ -55,13 +55,20 @@ namespace Nagi.Core
 
         public static bool IsOnline(ICollection<int> processes, bool unknown = false)
         {
+            var owner = InternetOwner(processes);
+            return owner.HasValue ? owner.Value != 0 : unknown;
+        }
+
+        // Zero means no established public connection. A failed lookup must never permit a pause.
+        internal static int? InternetOwner(ICollection<int> processes)
+        {
             var size = 0;
             GetExtendedTcpTable(IntPtr.Zero, ref size, false, AfInet, TcpTableOwnerPidAll, 0);
-            if (size <= 0) return unknown;
+            if (size <= 0) return null;
             var table = Marshal.AllocHGlobal(size);
             try
             {
-                if (GetExtendedTcpTable(table, ref size, false, AfInet, TcpTableOwnerPidAll, 0) != 0) return unknown;
+                if (GetExtendedTcpTable(table, ref size, false, AfInet, TcpTableOwnerPidAll, 0) != 0) return null;
                 var rows = Marshal.ReadInt32(table);
                 for (var i = 0; i < rows; i++)
                 {
@@ -69,9 +76,9 @@ namespace Nagi.Core
                     var state = Marshal.ReadInt32(row);
                     var remote = (uint)Marshal.ReadInt32(row + 12);
                     var owner = Marshal.ReadInt32(row + 20);
-                    if (state == Established && processes.Contains(owner) && IsInternet((byte)(remote & 0xFF), (byte)((remote >> 8) & 0xFF))) return true;
+                    if (state == Established && processes.Contains(owner) && IsInternet((byte)(remote & 0xFF), (byte)((remote >> 8) & 0xFF))) return owner;
                 }
-                return false;
+                return 0;
             }
             finally
             {

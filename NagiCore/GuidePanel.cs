@@ -52,6 +52,11 @@ namespace Nagi.Core
         public double Width { get; }
         public double Limit { get; set; } = 812;
         public List<GuideRow> Rows { get; } = new List<GuideRow>();
+        public GuideRow Game { get; private set; }
+        public GuideRow Resume { get; private set; }
+        public GuideRow Home { get; private set; }
+        public Visibility SessionVisibility => Game == null ? Visibility.Collapsed : Visibility.Visible;
+        public IEnumerable<GuideRow> Sections => Game == null ? Rows : Rows.Skip(3);
         public List<Hint> Hints { get; } = new List<Hint>();
         public Visibility HintVisibility => Hints.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -77,9 +82,12 @@ namespace Nagi.Core
 
         public void Session(string title, string status, ImageSource art)
         {
-            Rows.Add(new GuideRow { Id = "game", Label = title, Detail = status, Picture = art });
-            Rows.Add(new GuideRow { Id = "resume", Primary = true, Label = Words.Say("NagiCoreTextGuideResume"), Icon = "\uE768" });
-            Rows.Add(new GuideRow { Id = "home", Label = Words.Say("NagiCoreTextGuideGoHome"), Icon = "\uE80F" });
+            Game = new GuideRow { Id = "game", Label = title, Detail = status, Picture = art };
+            Resume = new GuideRow { Id = "resume", Primary = true, Label = Words.Say("NagiCoreTextGuideResume") };
+            Home = new GuideRow { Id = "home", Label = Words.Say("NagiCoreTextHome") };
+            Rows.Add(Game);
+            Rows.Add(Resume);
+            Rows.Add(Home);
         }
 
         public void Audio(QuickSound sound, MediaTrack track, int choice, bool small)

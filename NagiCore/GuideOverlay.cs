@@ -125,15 +125,16 @@ namespace Nagi.Core
             var game = released ? pending : null;
             ResetPress();
             if (game == null || IsOpen || GetForegroundWindow() != game.Window) return;
+            var reason = "handoff failed";
             try
             {
                 if (!game.SameGame(current())) return;
-                if (TryOpen(game, api?.Database.Games.Get(game.Game)?.Name ?? "")) return;
+                if (TryOpen(game, api?.Database.Games.Get(game.Game)?.Name ?? "", out reason)) return;
             }
             catch (Exception error) { NagiLog.Error("Guide: handoff failed", error); }
             if (GetForegroundWindow() == game.Window && GameWindow.ProcessOf(game.Window) == game.ProcessId)
             {
-                NagiLog.Info("Guide: unsupported session, returning to Home");
+                NagiLog.Info($"Guide: returning to Home ({reason})");
                 ForegroundWindow.BringToFront(new WindowInteropHelper(main).Handle,
                     () => GetForegroundWindow() == game.Window);
             }
@@ -146,8 +147,9 @@ namespace Nagi.Core
                 SHQueryUserNotificationState(out var state) == 0 && state != exclusiveFullscreen;
         }
 
-        private bool TryOpen(GuideTarget game, string title)
+        private bool TryOpen(GuideTarget game, string title, out string reason)
         {
+            reason = "busy or game window unavailable";
             if (IsOpen || pauser.State != PauseState.None || input.InputWindow != null || input.IsTyping ||
                 main.Dispatcher.HasShutdownStarted || !Visible(game) || !GetWindowRect(game.Window, out var bounds))
                 return false;
@@ -155,11 +157,22 @@ namespace Nagi.Core
             try
             {
                 var path = GamePause.ExecutableOf(game.ProcessId);
-                if (template == null || path == null) return false;
+                if (template == null || path == null)
+                {
+                    reason = template == null ? "Guide template missing" : "game executable unavailable";
+                    return false;
+                }
                 var family = GamePause.WithChildren(game.ProcessId);
                 var protectedGame = GamePause.HasAntiCheat(path, unknown: true);
-                var online = GamePause.IsOnline(family, unknown: true);
-                if (protectedGame || online || GetForegroundWindow() != game.Window) return false;
+                var owner = GamePause.InternetOwner(family);
+                var online = owner != 0;
+                if (protectedGame || online)
+                {
+                    reason = protectedGame ? "protected or inaccessible game" : GamePauser.ConnectionBlock(game.ProcessId, owner);
+                    return false;
+                }
+                reason = "game window changed or overlay could not be positioned";
+                if (GetForegroundWindow() != game.Window) return false;
                 target = game;
                 previous = input.InputWindow;
                 session = new GuideSession(game, input.ControllerSample);
@@ -207,6 +220,7 @@ namespace Nagi.Core
                 if (GetForegroundWindow() == game.Window)
                     ForegroundWindow.BringToFront(handle, () => GetForegroundWindow() == game.Window && !IsHungAppWindow(game.Window));
                 view.Focus();
+                reason = "overlay could not retain focus or safely pause the game";
                 // Do not suspend a foreground window or attach input to a frozen UI thread.
                 if (panel == null || !panel.IsActive || GetForegroundWindow() != handle || !Visible(game) ||
                     !pauser.TryEnterGuide(game, family, online, protectedGame, () => GamePause.PauseForGuide(game, handle)) ||
@@ -225,6 +239,7 @@ namespace Nagi.Core
             }
             catch (Exception error)
             {
+                reason = "overlay error";
                 NagiLog.Error("Guide: opening failed", error);
                 Dispose();
                 return false;
