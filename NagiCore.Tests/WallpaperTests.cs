@@ -56,6 +56,385 @@ namespace Nagi.Core.Tests
             return path;
         }
 
+        [Fact]
+        public async Task ImportPreservesOriginalAndExistingPicturesAndRejectsInvalidFiles()
+        {
+            var path = Path.Combine(folder, "Hill.png");
+            File.WriteAllBytes(path, Bitmap(32));
+            var original = AddFile("Hill.png");
+            var added = await sources.Import(path, false, CancellationToken.None);
+            Assert.Equal("file:Hill (2).png", added.Source.Key);
+            Assert.Equal(File.ReadAllBytes(path), File.ReadAllBytes(added.Source.Path));
+            Assert.Equal(8, WallpaperPictures.Width(original));
+            Assert.Equal(added.Source.Key, (await sources.Import(added.Source.Path, false, CancellationToken.None)).Source.Key);
+            Assert.Null(await sources.Import(path, true, CancellationToken.None));
+            File.WriteAllText(path, "invalid");
+            Assert.Null(await sources.Import(path, false, CancellationToken.None));
+            await Assert.ThrowsAsync<OperationCanceledException>(() => sources.Import(path, false, new CancellationToken(true)));
+            Assert.Equal(2, Directory.GetFiles(sources.Folder).Length);
+            Assert.Single(Directory.GetFiles(folder));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void AddTileReturnsFocusOnCancelAndPreviewsImportUntilUse(bool immediate)
+        {
+            OnDispatcher(async () =>
+            {
+                var store = new SettingsStore(Path.Combine(folder, "player.json"));
+                store.Load();
+                var root = new Grid();
+                var host = new ContentControl { Name = ThemesScreen.HostName };
+                root.Children.Add(host);
+                var screen = new ThemesScreen(new LiveState(), store, new MotionPublisher(root.Resources),
+                    new[] { PaletteFor("nagi") }, _ => { }, () => "Player", () => ThemePreview.Empty, sources);
+                Assert.True(screen.Attach(root));
+                screen.Open();
+                void Press(PadButton button, NagiAction action) =>
+                    screen.Handle(new NagiInput(button, action, InputKind.Press, InputSource.Controller));
+                Press(PadButton.A, NagiAction.Confirm);
+                var model = (ThemesModel)host.Content;
+                await Until(() => model.Picker != null);
+                Press(PadButton.Down, NagiAction.MoveDown);
+                var add = model.Picker.Focused;
+                Assert.Null(add.Key);
+                Assert.Equal(HintPlace.ThemesList, screen.HintPlace);
+                Press(PadButton.A, NagiAction.Confirm);
+                Assert.False(add.IsFocused);
+                var location = Directory.CreateDirectory(Path.Combine(folder, "Pictures")).FullName;
+                screen.WallpaperLocations = () => new[] { new WallpaperEntry(location, "Pictures") };
+                Press(PadButton.A, NagiAction.Confirm);
+                Assert.NotNull(model.WallpaperDialog.Browser);
+                Press(PadButton.B, NagiAction.Back);
+                Assert.Null(model.WallpaperDialog.Browser);
+                Press(PadButton.B, NagiAction.Back);
+                Assert.True(add.IsFocused);
+                Assert.Null(model.WallpaperDialog);
+                var path = Path.Combine(location, "Hill.png");
+                File.WriteAllBytes(path, Bitmap());
+                add.Pick.Execute(null);
+                Press(PadButton.A, NagiAction.Confirm);
+                var browser = model.WallpaperDialog.Browser;
+                await Until(() => browser.Rows.Length == 1);
+                Press(PadButton.A, NagiAction.Confirm);
+                await Until(() => browser.Rows.FirstOrDefault()?.Label == "Hill.png");
+                Press(PadButton.A, NagiAction.Confirm);
+                if (immediate) Press(PadButton.A, NagiAction.Confirm);
+                await Until(() => model.WallpaperDialog == null);
+                Assert.Equal("file:Hill.png", model.Picker.Focused.Key);
+                Assert.NotNull(model.Picker.Focused.Thumbnail);
+                Assert.Same(add, model.Picker.Groups[1].Items.Last());
+                if (!immediate)
+                {
+                    Assert.Equal("", store.Current.Wallpaper);
+                    Press(PadButton.A, NagiAction.Confirm);
+                }
+                Assert.Equal("file:Hill.png", store.Current.Wallpaper);
+                Assert.True(model.Picker.Focused.IsApplied);
+                Assert.True(model.FirstTileRow[0].IsFocused);
+                screen.Close(false);
+            });
+        }
+
+        [Fact]
+        public void BrowserPagesFiltersAndRestoresParentFocus()
+        {
+            OnDispatcher(async () =>
+            {
+                for (var i = 0; i < 8; i++) AddFile("Folder" + i + "/Pic.jpg");
+                var clip = AddFile(Path.Combine("Folder7", "Loop.MP4"));
+                string selected = null;
+                var browser = new WallpaperBrowser(true, null, CancellationToken.None,
+                    (path, video) => selected = video ? path : null, () => { });
+                await browser.Open(sources.Folder);
+                Assert.True(browser.HasPages);
+                Assert.False(browser.BackFocused);
+                Assert.Contains(HintSets.For(HintPlace.WallpaperBrowserPages, ButtonStyle.Xbox),
+                    hint => hint.Key == HintSets.LeftRight && hint.LabelKey == "NagiCoreTextSwitchPage");
+                browser.Handle(NagiAction.MoveRight, true);
+                browser.Handle(NagiAction.MoveDown, true);
+                Assert.Equal("Folder7", browser.Rows.Single(r => r.IsFocused).Label);
+                browser.Handle(NagiAction.Confirm, true);
+                await Until(() => browser.Rows.Length == 1);
+                Assert.True(browser.Rows.Single().Video);
+                browser.Handle(NagiAction.Confirm, true);
+                Assert.Equal(clip, selected);
+                browser.Handle(NagiAction.Back, true);
+                await Until(() => browser.Rows.Length == 2);
+                Assert.Equal("Folder7", browser.Rows.Single(r => r.IsFocused).Label);
+                await browser.Open(Path.Combine(folder, "missing"));
+                Assert.Empty(browser.Rows);
+                Assert.True(browser.BackFocused);
+                Assert.NotNull(browser.Status);
+                await browser.Open(Directory.CreateDirectory(Path.Combine(folder, "Empty")).FullName);
+                Assert.True(browser.BackFocused);
+            });
+        }
+
+        [Fact]
+        public void DeleteRejectsOutsideFilesAndChangesAfterConfirmation()
+        {
+            var path = AddFile("sub/Hill.png");
+            var version = WallpaperClips.Version(path);
+            var outside = Path.Combine(folder, "original.png");
+            File.Copy(path, outside);
+            Assert.False(sources.Delete("file:../original.png", version));
+            Assert.False(sources.Delete("online:hill", version));
+            File.AppendAllText(path, "changed");
+            Assert.False(sources.Delete("file:sub/Hill.png", version));
+            Assert.True(File.Exists(path));
+            Assert.True(sources.Delete("file:sub/Hill.png", WallpaperClips.Version(path)));
+            Assert.False(File.Exists(path));
+            Assert.True(File.Exists(outside));
+        }
+
+        [Fact]
+        public void DeleteRequiresExplicitConfirmationAndFallsBackToPlain()
+        {
+            OnDispatcher(async () =>
+            {
+                var path = AddFile("Hill.png");
+                var store = new SettingsStore(Path.Combine(folder, "player.json"));
+                store.Load();
+                store.Update(s => s.Wallpaper = "file:Hill.png");
+                var root = new Grid();
+                var host = new ContentControl { Name = ThemesScreen.HostName };
+                root.Children.Add(host);
+                var screen = new ThemesScreen(new LiveState(), store, new MotionPublisher(root.Resources),
+                    new[] { PaletteFor("nagi") }, _ => { }, () => "Player", () => ThemePreview.Empty, sources);
+                Assert.True(screen.Attach(root));
+                screen.Open();
+                void Press(PadButton button, NagiAction action) =>
+                    screen.Handle(new NagiInput(button, action, InputKind.Press, InputSource.Controller));
+                Press(PadButton.A, NagiAction.Confirm);
+                var model = (ThemesModel)host.Content;
+                await Until(() => model.Picker != null);
+                Assert.Equal(HintPlace.CustomWallpaper, screen.HintPlace);
+                Assert.Contains(HintSets.For(screen.HintPlace, ButtonStyle.Xbox), h => h.LabelKey == "NagiCoreTextDeleteWallpaperAction");
+                Press(PadButton.Y, NagiAction.Search);
+                Assert.Contains("Hill.png", model.WallpaperDialog.Message);
+                Assert.True(model.WallpaperDialog.Choices.Last().IsFocused);
+                Press(PadButton.A, NagiAction.Confirm);
+                Assert.True(File.Exists(path));
+                Assert.Null(model.WallpaperDialog);
+                Press(PadButton.Y, NagiAction.Search);
+                Press(PadButton.Up, NagiAction.MoveUp);
+                Press(PadButton.B, NagiAction.Back);
+                Assert.True(File.Exists(path));
+                Press(PadButton.Y, NagiAction.Search);
+                Press(PadButton.Up, NagiAction.MoveUp);
+                Press(PadButton.A, NagiAction.Confirm);
+                Assert.False(File.Exists(path));
+                Assert.Equal("", store.Current.Wallpaper);
+                Assert.True(model.Picker.Groups[0].Items[0].IsApplied);
+                Assert.Null(model.Picker.Focused.Key);
+                Press(PadButton.Y, NagiAction.Search);
+                Assert.Null(model.WallpaperDialog);
+                screen.Close(false);
+            });
+        }
+
+        [Fact]
+        public void LiveKeysSurviveReloadAndStayOutOfPictureShuffle()
+        {
+            var path = AddFile(@"Scenes\Night.MP4");
+            AddFile("Night.mp4");
+            var videos = sources.Videos();
+            Assert.Equal(2, videos.Count);
+            Assert.All(videos, v => Assert.Equal("Night", v.Label));
+            Assert.Empty(sources.Own());
+            var profile = new SettingsStore(Path.Combine(folder, "saved.json"));
+            profile.Load();
+            profile.Update(s => s.Wallpaper = @"live:Scenes\Night.MP4");
+            profile.Load();
+            Assert.Equal(path, sources.Resolve(profile.Current.Wallpaper).Path);
+            var other = new SettingsStore(Path.Combine(folder, "other.json"));
+            other.Load();
+            Assert.Equal("", other.Current.Wallpaper);
+            Assert.Null(sources.Resolve(@"live:..\Night.mp4"));
+            Assert.Null(sources.Resolve("live:https://example.org/Night.mp4"));
+            Assert.Null(sources.Resolve("file:Night.mp4"));
+            AddFile("A.jpg");
+            AddFile("B.jpg");
+            profile.Update(s => s.ShuffleWallpapers = true);
+            sources.Shuffle(profile, new Random(1));
+            Assert.StartsWith("file:", profile.Current.Wallpaper);
+        }
+
+        [Fact]
+        public async Task LivePosterCacheChecksVersionDurationAndFrame()
+        {
+            var bitmap = BitmapSource.Create(8, 4, 96, 96, PixelFormats.Gray8, null, new byte[32], 8);
+            bitmap.Freeze();
+            int count = 0;
+            var cache = new WallpaperClips(Path.Combine(folder, "cache"), (p, token) =>
+            {
+                count++;
+                return Task.FromResult(Tuple.Create(p.EndsWith("bad.mp4") ? 0L : 18L, p.EndsWith("audio.mp4") ? null : bitmap));
+            });
+            for (int i = 0; i < 40; i++) AddFile(i + ".mp4");
+            var videos = sources.Videos();
+            foreach (var v in videos) Assert.True((await cache.Read(v.Key, v, true, CancellationToken.None)).Available);
+            foreach (var v in videos) Assert.True((await cache.Read(v.Key, v, false, CancellationToken.None)).Available);
+            Assert.Equal(40, count);
+            var first = videos.First();
+            File.AppendAllText(first.Path, "new");
+            Assert.False((await cache.Read(first.Key, first, false, CancellationToken.None)).Available);
+            var changed = await cache.Read(first.Key, first, true, CancellationToken.None);
+            Assert.Equal(41, count);
+            File.Delete(first.Path);
+            Assert.False(changed.Available);
+            Assert.Equal(changed.Poster, (await cache.Read(first.Key, null, true, CancellationToken.None)).Poster);
+            foreach (var name in new[] { "bad.mp4", "audio.mp4" })
+            {
+                AddFile(name);
+                var key = "live:" + name;
+                Assert.Null((await cache.Read(key, sources.Resolve(key), true, CancellationToken.None)).Poster);
+            }
+            var slow = new WallpaperClips(folder, async (p, token) => { await Task.Delay(-1, token); return null; }, 20);
+            Assert.Null((await slow.Read(videos[1].Key, videos[1], true, CancellationToken.None)).Source);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => slow.Read(first.Key, null, true, new CancellationToken(true)));
+        }
+
+        [Fact]
+        public void ApplicationResourcesCannotFreezeTheLoopPlayer()
+        {
+            OnDispatcher(() =>
+            {
+                var player = new MediaPlayer();
+                Assert.False(WallpaperPlayer.BrushFor(player, 640, 360).CanFreeze);
+                player.Close();
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public void MissingLiveSourceUsesOnlyItsOwnPosterOrClearsTheWallpaper()
+        {
+            OnDispatcher(async () =>
+            {
+                var resources = new ResourceDictionary();
+                using (var playback = new LiveWallpaper(resources, () => false))
+                {
+                    sources.Playback = playback;
+                    var backdrop = new WallpaperBackdrop(resources, sources.Pictures, new MotionPublisher(resources),
+                        key => Task.FromResult<string>(null), sources);
+                    var look = new NagiSettings { Wallpaper = "live:missing.mp4" };
+                    await backdrop.Apply(look, false);
+                    Assert.Null(resources["NagiWallpaper"]);
+                    var saved = new WallpaperClip { Poster = AddFile("still.png") };
+                    await backdrop.Apply(look, false, reload: true, clip: saved);
+                    Assert.NotNull(resources["NagiWallpaper"]);
+                    Assert.False(playback.Playing);
+                    look.Wallpaper = "";
+                    await backdrop.Apply(look, false);
+                    Assert.Null(resources["NagiWallpaper"]);
+                }
+            });
+        }
+
+        private sealed class FakeVideo : IWallpaperPlayer
+        {
+            internal Action<Brush> Ready;
+            internal Action Ended, Failed;
+            internal bool Closed, Paused;
+            internal int Loops;
+
+            public void Open(string path, Action<Brush> ready, Action ended, Action failed)
+            {
+                Ready = ready;
+                Ended = ended;
+                Failed = failed;
+            }
+
+            public void Dispose() => Closed = true;
+            public void Restart() => Loops++;
+            public void Pause(bool pause) => Paused = pause;
+        }
+
+        [Fact]
+        public void LiveBackgroundHandsOffPreviewAndWaitsForEveryRestriction()
+        {
+            OnDispatcher(() =>
+            {
+                var opened = new List<FakeVideo>();
+                var resources = new ResourceDictionary();
+                bool visible = true;
+                var playback = new LiveWallpaper(resources, () => visible, () =>
+                {
+                    var next = new FakeVideo();
+                    Assert.All(opened, p => Assert.True(p.Closed));
+                    opened.Add(next);
+                    return next;
+                });
+                var clip = new WallpaperClip { Source = new WallpaperSource("live:A.mp4", "A", "A.mp4") };
+                playback.Select(clip, false);
+                var first = Assert.Single(opened);
+                first.Ended();
+                Assert.Equal(1, first.Loops);
+                playback.Select(new WallpaperClip { Source = new WallpaperSource("live:B.mp4", "B", "B.mp4") }, true);
+                first.Ready(Brushes.Red);
+                first.Failed();
+                Assert.False(resources.Contains("NagiWallpaperVideo"));
+                var preview = opened.Last();
+                preview.Ready(Brushes.Blue);
+                playback.Toggle();
+                Assert.True(preview.Paused);
+                playback.Toggle();
+                Assert.False(preview.Paused);
+                playback.Select(null, true, leave: true);
+                Assert.True(preview.Closed);
+                playback.Game = true;
+                playback.Trailer = true;
+                playback.Settings(new NagiSettings { Motion = MotionStyle.Reduced });
+                playback.Game = false;
+                playback.Settings(new NagiSettings());
+                Assert.False(playback.Playing);
+                playback.Trailer = false;
+                playback.Settings(new NagiSettings { PerformanceMode = true });
+                Assert.False(playback.Playing);
+                visible = false;
+                playback.Settings(new NagiSettings());
+                Assert.False(playback.Playing);
+                visible = true;
+                playback.Refresh();
+                Assert.True(playback.Playing);
+                opened.Last().Failed();
+                playback.Refresh();
+                Assert.False(playback.Playing);
+                playback.Select(null, false);
+                playback.Select(clip, false);
+                Assert.True(playback.Playing);
+                playback.Dispose();
+                Assert.All(opened, p => Assert.True(p.Closed));
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public async Task LiveGroupKeepsFocusAndRejectsRemovalBeforeUse()
+        {
+            var path = AddFile("Lake.mp4");
+            var source = sources.Videos().Single();
+            var clip = new WallpaperClip { Source = source, Poster = AddFile("poster.png"),
+                Version = WallpaperClips.Version(path), Seconds = 78 };
+            string selected = null;
+            var picker = new WallpaperPicker(new[] { PaletteFor("A") }, "A", "", sources.Own(), sources.Games(),
+                online, item => { }, key => selected = key);
+            picker.AddClip(clip, "");
+            Assert.Equal("", picker.Focused.Key);
+            picker.Move(0, 1);
+            Assert.Equal("1:18", picker.Focused.Duration);
+            await picker.Use();
+            Assert.Equal(source.Key, selected);
+            selected = null;
+            File.Delete(path);
+            await picker.Use();
+            Assert.Null(selected);
+            Assert.True(picker.Focused.IsUnavailable);
+        }
+
         private Task<byte[]> Fetch(string url)
         {
             lock (requests) requests.Add(url);
@@ -263,6 +642,38 @@ namespace Nagi.Core.Tests
             Assert.True(Measure((x, y) => x > 96 && y < 12) > 0);
             Assert.True(Measure((x, y) => x > 96 && y > 98) > 0);
             Assert.Equal(0, Measure((x, y) => x > 96 && y == 54));
+        }
+
+        [Fact]
+        public void PickerInheritsUntilReadyAndCanRetryAnInterruptedPreview()
+        {
+            OnDispatcher(async () =>
+            {
+                var parent = new Grid();
+                var host = new Grid();
+                parent.Children.Add(host);
+                var inherited = new ImageBrush();
+                parent.Resources["NagiWallpaperLayerA"] = inherited;
+                var source = AddFile("new.png");
+                var slow = new TaskCompletionSource<string>();
+                var attempts = 0;
+                var backdrop = new WallpaperBackdrop(host.Resources, sources.Pictures, new MotionPublisher(host.Resources),
+                    key => ++attempts == 1 ? slow.Task : Task.FromResult(source), sources, picker: true);
+                var look = new NagiSettings { Wallpaper = "file:new.png", WallpaperBlur = 35 };
+                var interrupted = backdrop.Apply(look, false);
+                Assert.Same(inherited, host.FindResource("NagiWallpaperLayerA"));
+                backdrop.CancelPending();
+                await backdrop.Apply(look, false);
+                var frame = host.Resources["NagiWallpaper"];
+                Assert.NotNull(frame);
+                await backdrop.Apply(look, false, source);
+                Assert.Same(frame, host.Resources["NagiWallpaper"]);
+                slow.SetResult(null);
+                await interrupted;
+                Assert.Same(frame, host.Resources["NagiWallpaper"]);
+                backdrop.Detach();
+                Assert.Same(inherited, host.FindResource("NagiWallpaperLayerA"));
+            });
         }
 
         [Fact]
@@ -952,6 +1363,60 @@ namespace Nagi.Core.Tests
             });
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void LivePickerUsesXOnlyForPreviewAndAConfirmsOnce(bool setup)
+        {
+            OnDispatcher(async () =>
+            {
+                var store = new SettingsStore(Path.Combine(folder, "player.json"));
+                store.Load();
+                var root = new Grid();
+                var host = new ContentControl { Name = ThemesScreen.HostName };
+                root.Children.Add(host);
+                using (var playback = new LiveWallpaper(root.Resources, () => true, () => new FakeVideo()))
+                {
+                    sources.Playback = playback;
+                    var screen = new ThemesScreen(new LiveState(), store, new MotionPublisher(root.Resources),
+                        new[] { PaletteFor("nagi") }, _ => { }, () => "Player", () => ThemePreview.Empty, sources);
+                    Assert.True(screen.Attach(root));
+                    var count = 0;
+                    if (setup) screen.OpenSetup(store.Current, null, (palette, key) =>
+                    {
+                        Assert.Equal("live:Lake.mp4", key);
+                        count++;
+                        return true;
+                    }, () => { }, null);
+                    else screen.Open();
+                    void Press(PadButton button, NagiAction action) =>
+                        screen.Handle(new NagiInput(button, action, InputKind.Press, InputSource.Controller));
+                    Press(PadButton.A, NagiAction.Confirm);
+                    var model = (ThemesModel)host.Content;
+                    await Until(() => model.Picker != null);
+                    var path = AddFile("Lake.mp4");
+                    var clip = new WallpaperClip { Source = sources.Videos().Single(), Poster = AddFile("still.png"),
+                        Version = WallpaperClips.Version(path), Seconds = 18 };
+                    model.Picker.AddClip(clip, "");
+                    Press(PadButton.Down, NagiAction.MoveDown);
+                    await Until(() => playback.Playing);
+                    Assert.Equal("NagiCoreTextPausePreview", screen.HintAction);
+                    Press(PadButton.X, NagiAction.GameMenu);
+                    Assert.Equal("NagiCoreTextResumePreview", screen.HintAction);
+                    Assert.Equal("", store.Current.Wallpaper);
+                    Press(PadButton.A, NagiAction.Confirm);
+                    await Until(() => !screen.IsOpen || screen.HintPlace == HintPlace.ThemesTile);
+                    if (setup) Assert.Equal(1, count);
+                    else
+                    {
+                        Assert.Equal("live:Lake.mp4", store.Current.Wallpaper);
+                        Press(PadButton.X, NagiAction.GameMenu);
+                        Assert.False(screen.IsOpen);
+                    }
+                }
+            });
+        }
+
         [Fact]
         public void FirstRunWallpaperStillAdvancesAppearanceSetup()
         {
@@ -1103,7 +1568,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(own[0].Key, saved);
             Assert.Empty(requests);
             Assert.Equal(new[] { "Plain backdrop", "b 1", "b 2" }, picker.Groups[0].Items.Select(i => i.Label));
-            Assert.Equal("Put pictures in Nagi’s Wallpapers folder", picker.Groups[1].Items.Last().Label);
+            Assert.Equal("Add wallpaper", picker.Groups[1].Items.Last().Label);
             picker.Move(0, -1);
             Assert.Equal("Plain backdrop", picker.Focused.Label);
             picker.Move(1, 0);

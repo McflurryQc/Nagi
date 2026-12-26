@@ -14,6 +14,28 @@ namespace Nagi.Core.Tests
 {
     public class HomeActionsTests
     {
+        [Fact]
+        public void EmptyCollectionRetainsManagementWithoutGameActions()
+        {
+            var hints = HintSets.For(HintPlace.HomeShelf, ButtonStyle.Xbox, action: "NagiCoreTextManageCollections");
+            Assert.Equal(new[] { "Manage collections", "Shelves", "Library" }, hints.Select(h => h.English));
+            var model = new HomeModel();
+            Assert.Equal(Visibility.Collapsed, model.Selector.Visible);
+            Assert.False(model.Selector.Personal);
+        }
+
+        [Theory]
+        [InlineData(0, 0, 0, null)]
+        [InlineData(0, 1, 1600, null)]
+        [InlineData(0, 14, 1300, "1 / 14  ›")]
+        [InlineData(5, 14, 1600, "‹  6 / 14  ›")]
+        [InlineData(24, 25, 5000, "‹  25 / 25")]
+        [InlineData(2, 4, 600, null)]
+        public void OnlyOverflowingRowsShowPosition(int index, int count, int width, string label)
+        {
+            Assert.Equal(label, ShelfSelector.Overflow(index, count, width, 900));
+        }
+
         [Theory]
         [InlineData(false, true, "Play")]
         [InlineData(false, false, "Install")]

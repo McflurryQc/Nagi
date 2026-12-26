@@ -196,6 +196,26 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public async Task BackgroundBatchSharesThePageRequestAndPreservesOriginalExpiry()
+        {
+            var answer = new TaskCompletionSource<WebAnswer>();
+            var count = 0;
+            var prices = new StorePrices(ask => { count++; return answer.Task; }, () => Key, () => clock);
+            var first = prices.Badges(new[] { 1145360 }, Canada);
+            var page = prices.Check(1145360, Canada);
+            var second = prices.Badges(new[] { 1145360 }, Canada);
+            answer.SetResult(new WebAnswer(200, GgHades));
+            var saved = (await first)[1145360];
+            Assert.Same(saved, await page);
+            Assert.Same(saved, (await second)[1145360]);
+            var until = clock.AddHours(1);
+            clock = clock.AddMinutes(45);
+            Assert.Same(saved, prices.Cached(1145360, Canada, out var expiry));
+            Assert.Equal(until, expiry);
+            Assert.Equal(1, count);
+        }
+
+        [Fact]
         public void BudgetCountsTheMinuteAndTheHour()
         {
             var budget = new PriceBudget(() => clock);

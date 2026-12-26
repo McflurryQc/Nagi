@@ -24,6 +24,7 @@ namespace Nagi.Core
         }
 
         public Capture Capture { get; }
+        internal string OwnerName { get; set; }
         public bool IsClip => Capture.IsClip;
         public string DateText { get; }
         public string TimeText { get; }
@@ -117,6 +118,7 @@ namespace Nagi.Core
         internal void Close()
         {
             IsOpen = false;
+            items = Array.Empty<CaptureItem>();
             Picture = null;
             Failed = false;
         }
@@ -124,6 +126,11 @@ namespace Nagi.Core
         private void Show(int at)
         {
             index = at;
+            if (Shown?.OwnerName != null)
+            {
+                GameName = Shown.OwnerName;
+                Notify(nameof(GameName));
+            }
             Picture = Shown?.Picture;
             Failed = false;
             Notify(nameof(Shown));

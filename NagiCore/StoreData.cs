@@ -15,6 +15,7 @@ namespace Nagi.Core
         public string Picture { get; set; }
         public string Price { get; set; }
         public string OldPrice { get; set; }
+        internal DateTime FreshUntil { get; set; }
         public long PriceCents { get; set; } = -1;
         public int Discount { get; set; }
         public bool IsFree { get; set; }
@@ -113,9 +114,8 @@ namespace Nagi.Core
                     || !kinds.Contains((int)SteamWeb.Number(SteamWeb.At(item, "type")))) continue;
                 var game = new StoreGame { AppId = (int)SteamWeb.Number(SteamWeb.At(item, "appid")), Name = name, Picture = Picture(item) };
                 var option = SteamWeb.At(item, "best_purchase_option");
-                if (option != null)
+                if (option != null && long.TryParse(SteamWeb.At(option, "final_price_in_cents")?.ToString(), out var final) && final >= 0)
                 {
-                    var final = SteamWeb.Number(SteamWeb.At(option, "final_price_in_cents"));
                     var original = SteamWeb.Number(SteamWeb.At(option, "original_price_in_cents"));
                     if (final == 0)
                     {

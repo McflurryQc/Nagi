@@ -26,6 +26,12 @@ namespace Nagi.Core
             lengths.Clear();
         }
 
+        internal void Forget(string path)
+        {
+            tiles.TryRemove(path, out _);
+            lengths.TryRemove(path, out _);
+        }
+
         public Task<ImageSource> Tile(Capture capture) => tiles.GetOrAdd(capture.Path, path => Picture(capture, TileWidth));
 
         internal Task<ImageSource> ClipTile(string path) => tiles.GetOrAdd(path, file => Shell.Run(() => ShellFiles.Thumbnail(file, TileWidth)));

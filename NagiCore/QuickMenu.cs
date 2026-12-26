@@ -490,8 +490,17 @@ namespace Nagi.Core
             return true;
         }
 
+        internal Func<bool> CanBrowseCaptures { get; set; }
+        internal Action BrowseCaptures { get; set; }
+
         private void HandlePanel(NagiAction action, bool press)
         {
+            if (action == NagiAction.GameMenu && press && CanBrowseCaptures?.Invoke() == true)
+            {
+                Close();
+                BrowseCaptures();
+                return;
+            }
             if (HandleSound(action, press)) return;
             switch (action)
             {

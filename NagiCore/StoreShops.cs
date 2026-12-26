@@ -71,6 +71,13 @@ namespace Nagi.Core
 
         public void Forget() => cache.Clear();
 
+        internal ShopList Cached(int id, string country, out DateTime until)
+        {
+            if (cache.TryGet("itad|" + country + "|" + id, out var list, out until)) return list;
+            cache.TryGet("cs|" + id, out list, out until);
+            return list;
+        }
+
         // Null when no shop list can be found.
         public async Task<ShopList> Shops(int appId, string country)
         {

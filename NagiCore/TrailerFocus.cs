@@ -30,6 +30,8 @@ namespace Nagi.Core
         internal bool Take(NagiInput input)
         {
             if (input.Button == PadButton.R3) return false;
+            // Tap-or-hold buttons deliver one press without a release. A fresh press starts a new gesture.
+            if (input.Kind == InputKind.Press) reveal.Take(input.Button, false, null);
             return reveal.Take(input.Button, input.Kind != InputKind.Release, () =>
             {
                 if (!Hidden) return false;

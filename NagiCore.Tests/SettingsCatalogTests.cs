@@ -43,11 +43,28 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void ManageCollectionsNeedsAnAvailableManager()
+        {
+            var row = Row("Manage collections");
+            var settings = new NagiSettings();
+            Assert.Equal(RowKind.Action, row.Kind);
+            row.Refresh(settings);
+            Assert.False(row.IsEnabled);
+            var opened = false;
+            row.Open = () => opened = true;
+            row.Refresh(settings);
+            Assert.True(row.IsEnabled);
+            row.Open();
+            Assert.True(opened);
+            Assert.False(row.IsChanged);
+        }
+
+        [Fact]
         public void PresetLabelsDimUnlessTabsArePlaynitesPresetsAndResetToTextOnly()
         {
             var settings = new NagiSettings();
             var home = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Home");
-            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles", "Layout", "Startup section", "Show Hub greeting" }, home.Rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles", "Layout", "Startup section", "Show Hub greeting", "Manage collections" }, home.Rows.Select(r => r.Label));
             var row = home.Rows[1];
             Assert.True(row.IsChild);
             row.Refresh(settings);

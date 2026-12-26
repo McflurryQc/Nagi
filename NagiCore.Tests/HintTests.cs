@@ -153,6 +153,8 @@ namespace Nagi.Core.Tests
         [InlineData(HintPlace.Trophies, "A Open", "⧉ Home / hold to sort")]
         [InlineData(HintPlace.AchievementsPage, "A Details", "X Game page", "⧉ Show", "B Back")]
         [InlineData(HintPlace.AchievementsPageHidden, "A Details", "X Game page", "Y Reveal", "⧉ Show", "B Back")]
+        [InlineData(HintPlace.StoreWishlistEmpty, "X Search", "LB RB Tabs", "⧉ Home")]
+        [InlineData(HintPlace.StoreAlert, "A Open", "X Search", "Y Set price alert", "LB RB Tabs", "⧉ Home")]
         [InlineData(HintPlace.Store, "A Open", "X Search", "Y Steam store", "LB RB Tabs", "⧉ Home")]
         [InlineData(HintPlace.Activity, "A Open", "⧉ Home")]
         [InlineData(HintPlace.ActivityEmpty, "⧉ Home")]

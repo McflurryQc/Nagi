@@ -116,7 +116,7 @@ namespace Nagi.Core
         }
 
         // "Title Deluxe Edition" and "Title - Game of the Year Edition" are the title; "Title 2" is not.
-        private static string WithoutEdition(string name)
+        internal static string WithoutEdition(string name)
         {
             var plain = Plain(name);
             var edition = Edition.Match(plain);

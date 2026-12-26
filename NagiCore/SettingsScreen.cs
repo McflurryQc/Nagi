@@ -167,13 +167,29 @@ namespace Nagi.Core
         // A on Palette: the Themes screen opens over this one.
         public event Action ThemesRequested;
 
-        public bool IsOpen { get; private set; }
+        private bool opened;
+        internal StorageScreen Storage { get; private set; }
+        public bool IsOpen => opened && Storage?.InDetails != true;
+
+        internal void UseStorage(StorageScreen storage)
+        {
+            Storage = storage;
+            Row("NagiCoreTextStorageTitle").Open = storage.Open;
+            storage.Changed = () =>
+            {
+                live.SettingsVisibility = storage.InDetails ? Visibility.Collapsed : Visibility.Visible;
+                if (!storage.IsOpen) RestoreFocus();
+                FocusMoved?.Invoke();
+            };
+        }
 
         public StreamingSettings Streaming => streaming;
 
         internal void FollowAddons(IReadOnlyCollection<CompanionAddonCheck> checks) => SettingsCatalog.FollowAddons(nagi.Groups, checks);
 
         public SettingRow Row(string label) => nagi.Groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.LabelKey == label);
+
+        internal void UseCollections(Action open) => Row("NagiCoreTextManageCollections").Open = open;
 
         internal void UseSoundPacks(SoundBoard soundBoard, Action openBrowser)
         {
@@ -260,6 +276,7 @@ namespace Nagi.Core
         public bool Handle(NagiInput input)
         {
             if (host == null || !IsOpen) return false;
+            if (Storage?.IsOpen == true) return Storage.Handle(input);
 
             var press = input.Kind == InputKind.Press;
             if (!press && input.Kind != InputKind.Repeat) return true;
@@ -335,7 +352,7 @@ namespace Nagi.Core
 
         internal void OpenAt(SettingRow row, Action back)
         {
-            if (host == null || IsOpen || (row != null && !nagi.Groups.Any(group => group.Rows.Contains(row))))
+            if (host == null || opened || (row != null && !nagi.Groups.Any(group => group.Rows.Contains(row))))
             {
                 back?.Invoke();
                 return;
@@ -348,7 +365,7 @@ namespace Nagi.Core
 
         internal void OpenPlaynite()
         {
-            if (host == null || IsOpen) return;
+            if (host == null || opened) return;
             if (playnite == null) playnite = PlayniteSettingsSource.Find();
             var catalog = PlayniteSettingsCatalog.Installed(playnite);
             Open(catalog.Build(), playnite);
@@ -356,13 +373,13 @@ namespace Nagi.Core
 
         internal void Open(SettingsModel catalog, ISettingsSource settings)
         {
-            if (host == null || IsOpen) return;
+            if (host == null || opened) return;
             ResetCategoryMotion();
             model = catalog;
             source = settings;
             if (model != nagi) BindRows();
             host.Content = model;
-            IsOpen = true;
+            opened = true;
             devicePage = null;
             inRows = linkedRow != null;
             groupIndex = inRows ? groups.ToList().FindIndex(group => group.Rows.Contains(linkedRow)) : 0;
@@ -390,8 +407,9 @@ namespace Nagi.Core
 
         public void Close()
         {
-            if (!IsOpen) return;
-            IsOpen = false;
+            if (!opened) return;
+            Storage?.Close();
+            opened = false;
             PreviewGame(false);
             linkedRow = null;
             returnOnBack = null;

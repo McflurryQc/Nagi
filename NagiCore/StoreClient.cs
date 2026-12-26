@@ -44,6 +44,7 @@ namespace Nagi.Core
         private readonly Func<DateTime> now;
         private readonly Func<TimeSpan, Task> wait;
         private readonly Dictionary<string, Tuple<DateTime, string>> answers = new Dictionary<string, Tuple<DateTime, string>>();
+        private readonly Dictionary<string, Task<string>> itemRequests = new Dictionary<string, Task<string>>();
         private readonly Dictionary<int, string> pictures = new Dictionary<int, string>();
         private readonly HashSet<string> logged = new HashSet<string>();
 
@@ -90,7 +91,7 @@ namespace Nagi.Core
                             country + "\"},\"data_request\":{\"include_assets\":true,\"include_release\":true,\"include_all_purchase_options\":true" +
                             (reviews ? ",\"include_reviews\":true" : "") + "}}";
                 var url = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" + Uri.EscapeDataString(input);
-                var json = await Get(url, "items").ConfigureAwait(false);
+                var json = await SharedItems(url).ConfigureAwait(false);
                 if (json == null) return at == 0 ? null : games;
                 var parsed = StoreItems.Read(json, kinds);
                 if (parsed == null)
@@ -100,6 +101,9 @@ namespace Nagi.Core
                     return at == 0 ? null : games;
                 }
 
+                lock (answers)
+                    if (answers.TryGetValue(url, out var stamp) && ReferenceEquals(stamp.Item2, json))
+                        foreach (var item in parsed) item.FreshUntil = stamp.Item1 + Fresh;
                 var byId = parsed.ToDictionary(g => g.AppId);
                 foreach (var id in batch)
                 {
@@ -195,6 +199,22 @@ namespace Nagi.Core
             {
                 var id = (int)SteamWeb.Number(SteamWeb.At(item, "id"));
                 if (id > 0 && SteamWeb.Number(SteamWeb.At(item, "type")) == 0 && !ids.Contains(id)) ids.Add(id);
+            }
+        }
+
+        private Task<string> SharedItems(string url)
+        {
+            lock (itemRequests)
+            {
+                if (itemRequests.TryGetValue(url, out var current)) return current;
+                var request = Get(url, "items");
+                if (request.IsCompleted) return request;
+                itemRequests[url] = request;
+                request.ContinueWith(_ =>
+                {
+                    lock (itemRequests) itemRequests.Remove(url);
+                }, TaskContinuationOptions.ExecuteSynchronously);
+                return request;
             }
         }
 
