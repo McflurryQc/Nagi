@@ -21,6 +21,8 @@ namespace Nagi.Core
         private readonly Func<string> profile;
         private readonly SteamAccount steam;
         private readonly DiscordScreen discord;
+        private readonly ControllerBattery battery;
+        private readonly List<HubCard> inbox = new List<HubCard>();
         private readonly StoreScreen store;
         private readonly StoreClient client;
         private readonly StorePictures pictures;
@@ -45,12 +47,15 @@ namespace Nagi.Core
         private string owner;
         private ulong account;
         private string country;
-        private HubCard summary;
+        private List<StorageVolume> drives = new List<StorageVolume>();
+        private string currentDrive;
         private HubEditor editor;
+
+        private HubCard summary;
 
         public HubScreen(IPlayniteAPI api, SettingsStore settings, Func<string> profile, SteamAccount steam,
             DiscordScreen discord, StoreScreen store, StoreClient client, StorePictures pictures, string data,
-            TrailerPlayer trailer, MotionPublisher motion, FriendsOnGames names, Action<HubCard, HubTarget> open, Func<NagiScreen, bool> visible)
+            TrailerPlayer trailer, MotionPublisher motion, FriendsOnGames names, Action<HubCard, HubTarget> open, Func<NagiScreen, bool> visible, ControllerBattery battery)
         {
             this.api = api;
             this.motion = motion;
@@ -59,6 +64,7 @@ namespace Nagi.Core
             this.profile = profile;
             this.steam = steam;
             this.discord = discord;
+            this.battery = battery;
             this.store = store;
             this.client = client;
             this.pictures = pictures;
@@ -72,9 +78,11 @@ namespace Nagi.Core
         public bool Editing => editor != null || summary != null || viewer.IsOpen;
         public bool AtTop => layout.Count == 0 || HubGrid.Pack(layout)[at].Y == 0;
         private HubCard Current => layout.Count == 0 ? null : cards[layout[at].Id];
-        public HintPlace Hints => viewer.IsOpen ? viewer.HintPlace : editor != null ? editor.Hints :
-            summary != null ? HintPlace.None : Current?.Id == Widget.Continue ? HintPlace.HubPlay :
-            Current?.Id == Widget.Suggestion && suggestions.Count > 1 ? HintPlace.HubNext : HintPlace.Hub;
+        public HintPlace Hints => summary != null ? HintPlace.None : viewer.IsOpen ? viewer.HintPlace : editor != null ? editor.Hints :
+            Current?.Id == Widget.Continue ? HintPlace.HubPlay :
+            (Current?.Id == Widget.Suggestion && suggestions.Count > 1 ||
+             Current?.Id == Widget.Storage && drives.Count > 1 ||
+             Current?.Id == Widget.Messages && inbox.Count > 1) ? HintPlace.HubNext : HintPlace.Hub;
         public string ActionLabel => Current == null ? "NagiCoreTextCustomize" : Current.Id == Widget.Continue ?
             (api.Database.Games.Get(Current.GameId)?.IsRunning == true ? "NagiCoreTextHubReturn" : "NagiCoreTextPlay") : "NagiCoreTextOpen";
 
@@ -92,6 +100,15 @@ namespace Nagi.Core
                 if (Current != null && tiles.TryGetValue(Current.Id, out var tile))
                     Highlight(tile, host.IsKeyboardFocusWithin, true);
             };
+            var footer = host.Children.OfType<ItemsControl>().FirstOrDefault();
+            if (footer != null)
+                footer.PreviewMouseLeftButtonUp += (sender, e) =>
+                {
+                    if (!active || Editing || !(e.OriginalSource is FrameworkElement element) ||
+                        !(element.DataContext is Hint hint) || hint.LabelKey != "NagiCoreTextCustomize") return;
+                    e.Handled = true;
+                    Press(PadButton.Y);
+                };
             viewer.Attach(host.Dispatcher);
             viewer.Changed += hints;
         }
@@ -114,6 +131,8 @@ namespace Nagi.Core
                 steam.Connection.Changed += PresenceChanged;
                 steam.Chat.Changed += PresenceChanged;
                 discord.VoiceChanged += PresenceChanged;
+                discord.InboxChanged += PresenceChanged;
+                battery.Changed += BatteryChanged;
                 Refresh();
             }
             else
@@ -123,6 +142,9 @@ namespace Nagi.Core
                 steam.Connection.Changed -= PresenceChanged;
                 steam.Chat.Changed -= PresenceChanged;
                 discord.VoiceChanged -= PresenceChanged;
+                discord.InboxChanged -= PresenceChanged;
+                battery.Changed -= BatteryChanged;
+                inbox.Clear();
                 Stop();
                 CancelEditor();
                 surface.Child = null;
@@ -184,12 +206,15 @@ namespace Nagi.Core
             navigated = focusChanged = false;
             requested.Clear();
             cards.Clear();
+            drives = new List<StorageVolume>();
+            currentDrive = Options.HubDrive;
             suggestions.Clear();
             var games = library = api.Database.Games.Where(g => !g.Hidden).ToArray();
             var recent = resume = HubData.Resume(games);
             if (recent != null)
                 Add(new HubCard(Widget.Continue, recent, MetaText.For(recent.Playtime, recent.LastActivity, recent.Added, DateTime.Now)));
             Social(games);
+            Add(HubData.Battery(battery.Shown));
             UpdateLayout();
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -216,7 +241,16 @@ namespace Nagi.Core
                 focusChanged = true;
                 if (Current != null) remembered = Current.Id;
             }
-            if (active && !viewer.IsOpen && summary == null) Render();
+            if (active && !viewer.IsOpen) Render();
+        }
+
+        private void BatteryChanged()
+        {
+            var card = HubData.Battery(battery.Shown);
+            cards.Remove(Widget.Battery);
+            Add(card);
+            if (summary != null) summary = card;
+            if (Wants(Widget.Battery) || layout.Any(s => s.Id == Widget.Battery)) UpdateLayout();
         }
 
         private void PresenceChanged()
@@ -231,7 +265,7 @@ namespace Nagi.Core
             var focused = Current;
             Social(library);
             if (focused != null && cards.TryGetValue(focused.Id, out var updated) &&
-                (focused.GameId != updated.GameId || focused.Friend != updated.Friend)) focusChanged = true;
+                (focused.GameId != updated.GameId || !focused.SameConversation(updated))) focusChanged = true;
             if (!steam.Connection.IsOnline)
             {
                 cards.Remove(Widget.Deals);
@@ -245,12 +279,32 @@ namespace Nagi.Core
 
         private void Social(IEnumerable<Game> games)
         {
+            cards.TryGetValue(Widget.Messages, out var previous);
+            inbox.Clear();
             foreach (var id in new[] { Widget.Friends, Widget.Messages, Widget.Together, Widget.Voice }) cards.Remove(id);
             var friendsVisible = visible(NagiScreen.Friends);
             if (HubData.VoiceAllowed(friendsVisible, Options.ShowDiscord, discord.LocalVoice))
-                Add(new HubCard(Widget.Voice, discord.VoiceName, discord.VoiceCard?.Detail));
-            if (!HubData.SocialAllowed(friendsVisible, steam.SignedIn, steam.Connection.IsOnline)) return;
-            var friends = steam.Friends.List();
+            {
+                var voice = discord.VoiceCard;
+                Add(new HubCard(Widget.Voice, voice?.Label ?? discord.VoiceName, voice?.Detail) { Voice = voice });
+            }
+            if (friendsVisible && Options.ShowDiscord) inbox.AddRange(discord.UnreadConversations());
+            if (HubData.SocialAllowed(friendsVisible, steam.SignedIn, steam.Connection.IsOnline))
+            {
+                var online = steam.Friends.List();
+                foreach (var friend in online)
+                {
+                    var unread = steam.Chat.Unread(friend.SteamId);
+                    if (unread > 0) inbox.Add(new HubCard(Widget.Messages, friend.Name,
+                        Words.Say("NagiCoreTextSteam") + " · " + Words.Say("NagiCoreTextHubUnread", unread)) { Friend = friend.SteamId });
+                }
+                PlayingFriends(games, online);
+            }
+            Add(inbox.FirstOrDefault(c => c.SameConversation(previous)) ?? inbox.FirstOrDefault());
+        }
+
+        private void PlayingFriends(IEnumerable<Game> games, IEnumerable<SteamFriend> friends)
+        {
             var playing = friends.Where(f => f.InGame).ToList();
             if (playing.Count > 0)
             {
@@ -264,9 +318,6 @@ namespace Nagi.Core
                     if (game != null) Add(new HubCard(Widget.Together, game, matches[game.GameId].First().Name));
                 }
             }
-            var message = friends.FirstOrDefault(f => steam.Chat.Unread(f.SteamId) > 0);
-            if (message != null) Add(new HubCard(Widget.Messages, message.Name,
-                Words.Say("NagiCoreTextHubUnread", steam.Chat.Unread(message.SteamId))) { Friend = message.SteamId });
         }
 
         private static bool IsMultiplayer(string name) => new[] { "multiplayer", "multi-player", "co-op", "multijoueur", "coopératif" }
@@ -289,7 +340,6 @@ namespace Nagi.Core
                         picks.AddRange(HubData.Suggestions(games, recent, DateTime.Now).Take(12));
                     if (achievements != null)
                         result.AddRange(HubData.Progress(achievements, games.ToDictionary(g => g.Id)));
-                    if (wanted.Contains(Widget.Storage)) result.Add(HubData.Storage(recent?.InstallDirectory));
                     if (readWeek && addons.Sessions != null)
                     {
                         var today = DateTime.Today;
@@ -382,16 +432,59 @@ namespace Nagi.Core
             catch (Exception error) { NagiLog.Error("Hub wishlist", error); }
         }
 
-        private async void ReadMusic(CancellationToken token)
+        internal void ReturnFromStorage()
         {
-            if (!Wants(Widget.Music)) return;
+            if (!active || visit == null) return;
+            Focus();
+            ReadDrives(visit.Token);
+        }
+
+        private async void ReadDrives(CancellationToken token)
+        {
             try
             {
-                var track = await new WindowsMediaSession().Read();
+                var all = await StorageReader.Load(new List<StorageGame>(), token);
                 if (!Valid(token)) return;
-                Add(HubData.Music(track));
+                drives = all?.Where(d => d.Known && !d.Disconnected).ToList() ?? new List<StorageVolume>();
+                if (editor != null) editor.Drives = drives;
+                SelectDrive(currentDrive);
                 UpdateLayout();
             }
+            catch (Exception error) { NagiLog.Error("Hub storage", error); }
+        }
+
+        private void SelectDrive(string id)
+        {
+            currentDrive = id;
+            var drive = HubData.SelectedDrive(drives, id, resume?.InstallDirectory);
+            if (drive == null) cards.Remove(Widget.Storage);
+            else Add(new HubCard(Widget.Storage, StorageScreen.Title(drive)) { Drive = drive });
+        }
+
+        private async void ReadMusic(CancellationToken token)
+        {
+            var session = new WindowsMediaSession();
+            MediaTrack previous = null;
+            try
+            {
+                while (Valid(token))
+                {
+                    if (Wants(Widget.Music))
+                    {
+                        var track = await session.Read(previous, true);
+                        if (!Valid(token)) return;
+                        if (track != previous)
+                        {
+                            previous = track;
+                            cards.Remove(Widget.Music);
+                            Add(HubData.Music(track));
+                            UpdateLayout();
+                        }
+                    }
+                    await Task.Delay(5000, token);
+                }
+            }
+            catch (OperationCanceledException) { }
             catch (Exception error) { NagiLog.Error("Hub music", error); }
         }
     }

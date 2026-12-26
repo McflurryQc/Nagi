@@ -379,6 +379,10 @@ namespace Nagi.Core
                     store.OpenFrom(new StoreOrigin(TopBar.Name(NagiScreen.Hub), FocusAfterStorePage), new StoreTile(card.Offer, false));
                     ShowHints();
                     return;
+                case HubTarget.Storage:
+                    settings.HubStorageClosed = Hub.ReturnFromStorage;
+                    settings.Storage.Open(card.Drive.Id);
+                    return;
                 case HubTarget.Chat: chat.Open(card.Friend); return;
                 case HubTarget.Music:
                 case HubTarget.Voice: quickMenu.OpenHubControls(target == HubTarget.Voice); return;

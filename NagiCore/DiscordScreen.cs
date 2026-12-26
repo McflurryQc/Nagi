@@ -181,7 +181,7 @@ namespace Nagi.Core
             if (sender == bridge.Root && (key == "NotificationSeq" || key == "UnreadDms" || key == "TotalMentions"))
             {
                 if (key == "NotificationSeq") OnNotification();
-                else QueueUnread();
+                QueueUnread();
                 return;
             }
             if (sender == bridge.Root && string.IsNullOrEmpty(key)) QueueUnread();

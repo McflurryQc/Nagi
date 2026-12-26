@@ -9,6 +9,80 @@ namespace Nagi.Core.Tests
     public class HubTests
     {
         [Fact]
+        public void FooterRemembersWidgetAndAction()
+        {
+            var editor = new HubEditor(new NagiSettings(), Widget.Week, (p, w) => true, id => null);
+            int index = editor.Index;
+            editor.Press(PadButton.A);
+            editor.Press(PadButton.Right);
+            editor.Press(PadButton.Down);
+            Assert.Equal(editor.Slots.Count + 1, editor.Index);
+            editor.Press(PadButton.Right);
+            Assert.Equal(editor.Slots.Count + 2, editor.Index);
+            editor.Press(PadButton.A);
+            Assert.Equal(HubPrompt.Reset, editor.Prompt);
+            editor.Press(PadButton.B);
+            editor.Press(PadButton.Up);
+            Assert.Equal(EditMode.Actions, editor.Mode);
+            Assert.Equal(1, editor.ActionIndex);
+            Assert.Equal(index, editor.Index);
+            editor.Press(PadButton.Down);
+            editor.Press(PadButton.A);
+            Assert.True(editor.Closed);
+        }
+
+        [Fact]
+        public void DriveChoiceUsesStableIdAndFallsBackToLongestMatchingMount()
+        {
+            var system = new StorageVolume { Id = "system", Roots = new[] { @"C:\" } };
+            var games = new StorageVolume { Id = "games", Roots = new[] { @"C:\Games\" } };
+            var drives = new[] { system, games };
+            Assert.Same(system, HubData.SelectedDrive(drives, "system", @"C:\Games\My game"));
+            Assert.Same(games, HubData.SelectedDrive(drives, "missing", @"c:\games\My game"));
+            Assert.Same(system, HubData.SelectedDrive(drives, null, @"\\remote\games"));
+            Assert.Same(system, HubData.SelectedDrive(drives, null, "D:\\bad\0path"));
+            Assert.Null(HubData.SelectedDrive(Array.Empty<StorageVolume>(), "missing", null));
+            var settings = new NagiSettings { HubWidgets = "Storage:Small" };
+            var editor = new HubEditor(settings, Widget.Storage, (p, w) => true, id => null) { Drives = drives };
+            editor.Press(PadButton.A);
+            editor.Select(4);
+            editor.Press(PadButton.A);
+            Assert.Equal("system", editor.Drive);
+            Assert.Empty(settings.HubDrive);
+            editor.Press(PadButton.A);
+            Assert.Equal("games", editor.Drive);
+            editor.Press(PadButton.A);
+            Assert.Empty(editor.Drive);
+        }
+
+        [Fact]
+        public void ConversationsStaySeparateAndMissingControllerDoesNotInventCharge()
+        {
+            var message = new HubCard(Widget.Messages, "Sam") { DiscordId = "23", DiscordSession = 2 };
+            Assert.False(message.SameConversation(new HubCard(Widget.Messages, "Sam") { Friend = 23 }));
+            Assert.False(message.SameConversation(new HubCard(Widget.Messages, "Sam") { DiscordId = "23", DiscordSession = 3 }));
+            Assert.True(message.SameConversation(new HubCard(Widget.Messages, "New name") { DiscordId = "23", DiscordSession = 2 }));
+            var battery = new ControllerBatteryShown { Name = "Pad", Cells = 3, ChargeText = "75%" };
+            Assert.Null(HubData.Battery(battery));
+            battery.Visible = true;
+            Assert.Equal(.75, HubData.Battery(battery).Progress);
+            Assert.Equal("75%", HubData.Battery(battery).Detail);
+        }
+
+        [Fact]
+        public void WhereToStartIsWithSectionsAndHonorsHiddenTabs()
+        {
+            var row = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows.Single(x => x.Label == "Where to start");
+            var settings = new NagiSettings { ShowStoreSection = true, StartupSection = HubStart.Store };
+            Assert.True(HubLayout.CanStart(HubStart.Store, settings));
+            Assert.Equal(NagiScreen.Store, HubLayout.Destination(settings, TopBar.VisibleOrder(settings), false, true));
+            settings.ShowStoreSection = false;
+            Assert.False(HubLayout.CanStart(HubStart.Store, settings));
+            Assert.Equal(NagiScreen.Home, HubLayout.Destination(settings, TopBar.VisibleOrder(settings), false, true));
+            Assert.Contains(row.Options, o => Equals(o.Value, HubStart.Last));
+        }
+
+        [Fact]
         public void OptionalHubAndStartupFollowProfile()
         {
             var s = new NagiSettings { StartupSection = HubStart.Hub };
@@ -105,8 +179,6 @@ namespace Nagi.Core.Tests
             Assert.False(HubData.Deal(offer, now.AddHours(1)));
             Assert.Null(HubData.Release("Coming soon"));
             Assert.Equal(new DateTime(2027, 2, 1), HubData.Release("Feb 1, 2027"));
-            Assert.Null(HubData.Storage(null));
-            Assert.Null(HubData.Storage(@"\\server\games"));
         }
 
         [Fact]
@@ -176,7 +248,8 @@ namespace Nagi.Core.Tests
             var e = Edit();
             e.Select(e.Slots.Count);
             e.Press(PadButton.A);
-            Assert.Equal(8, e.Choices.Length);
+            Assert.Equal(9, e.Choices.Length);
+            Assert.Contains(Widget.Battery, e.Choices);
             e.Press(PadButton.LB);
             Assert.All(e.Choices, id => Assert.Equal(5, HubEditor.Group(id)));
             e.Press(PadButton.RB);
@@ -201,7 +274,7 @@ namespace Nagi.Core.Tests
             var targets = new[] { HubTarget.Play, HubTarget.Friends, HubTarget.Activity, HubTarget.Achievements,
                 HubTarget.Details, HubTarget.Store, HubTarget.Viewer, HubTarget.News, HubTarget.Details,
                 HubTarget.Details, HubTarget.Achievements, HubTarget.Store, HubTarget.Chat, HubTarget.Voice,
-                HubTarget.Music, HubTarget.Storage };
+                HubTarget.Music, HubTarget.Storage, HubTarget.Battery };
             Assert.Equal(targets, HubLayout.Catalog.Select(id => HubData.Target(id)));
             Assert.Equal(HubTarget.Details, HubData.Target(Widget.Continue, true));
         }
@@ -237,9 +310,6 @@ namespace Nagi.Core.Tests
             Assert.Null(HubData.Music(null));
             Assert.Null(HubData.Music(new MediaTrack { Title = " " }));
             Assert.Equal("Artist · Player", HubData.Music(new MediaTrack { Title = "Track", Artist = "Artist", Player = "Player" }).Detail);
-            Assert.Null(HubData.Storage(@"\\server\share"));
-            Assert.Null(HubData.Storage("D:\\bad\0path"));
-            Assert.Null(HubData.Storage(null));
         }
 
         [Fact]
@@ -348,7 +418,7 @@ namespace Nagi.Core.Tests
             editor.Select(editor.Slots.Count);
             editor.Press(PadButton.A);
             Assert.Equal(EditMode.Widgets, editor.Mode);
-            Assert.Equal(16, editor.Slots.Count);
+            Assert.Equal(17, editor.Slots.Count);
         }
 
         [Fact]
@@ -380,11 +450,13 @@ namespace Nagi.Core.Tests
                 store.Load();
                 Assert.False(store.Current.ShowHubSection);
                 Assert.Equal(HubStart.Home, store.Current.StartupSection);
-                Assert.True(store.SaveHub(HubPreset.Social, string.Join(",", slots)));
+                Assert.True(store.SaveHub(HubPreset.Social, string.Join(",", slots), "disk"));
                 store.SwitchTo(b);
+                Assert.Empty(store.Current.HubDrive);
                 Assert.Equal(HubPreset.Custom, store.Current.HubPreset);
                 store.SwitchTo(a);
                 Assert.Equal(HubPreset.Social, store.Current.HubPreset);
+                Assert.Equal("disk", store.Current.HubDrive);
                 Assert.Equal("Week:Medium,Music:Small", store.Current.HubWidgets);
             }
             finally { File.Delete(a); File.Delete(b); }

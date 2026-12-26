@@ -1179,7 +1179,7 @@
     <sys:String x:Key="NagiCoreTextHub">Hub</sys:String>
     <sys:String x:Key="NagiCoreTextHubShow">Show Hub</sys:String>
     <sys:String x:Key="NagiCoreTextHubShowHelp">Add a personal dashboard before Home.</sys:String>
-    <sys:String x:Key="NagiCoreTextHubStartup">Startup section</sys:String>
+    <sys:String x:Key="NagiCoreTextHubStartup">Where to start</sys:String>
     <sys:String x:Key="NagiCoreTextHubStartupHelp">Choose where Nagi opens after sign-in.</sys:String>
     <sys:String x:Key="NagiCoreTextHubLast">Last visited</sys:String>
     <sys:String x:Key="NagiCoreTextHubGreeting">Show Hub greeting</sys:String>
@@ -1207,7 +1207,13 @@
     <sys:String x:Key="NagiCoreTextHubStorage">Storage</sys:String>
     <sys:String x:Key="NagiCoreTextHubBecause">Because you played {0}</sys:String>
     <sys:String x:Key="NagiCoreTextHubRated">Highly rated and unplayed</sys:String>
-    <sys:String x:Key="NagiCoreTextHubSpace">{0} GB free of {1} GB</sys:String>
+    <sys:String x:Key="NagiCoreTextHubDrive">Drive · {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextHubUnreadDms">Unread conversations · {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextHubBatteryInfo">Check controller charge and connection.</sys:String>
+    <sys:String x:Key="NagiCoreTextHubNeedBattery">Turn on Controller battery in Top bar.</sys:String>
+    <sys:String x:Key="NagiCoreTextHubNeedChat">Connect Steam or Discord to see messages.</sys:String>
+    <sys:String x:Key="NagiCoreTextHubDeafened">Deafened</sys:String>
+    <sys:String x:Key="NagiCoreTextHubMicMuted">Microphone muted</sys:String>
     <sys:String x:Key="NagiCoreTextHubUnread">Unread messages: {0}</sys:String>
     <sys:String x:Key="NagiCoreTextHubReturn">Return to game</sys:String>
     <sys:String x:Key="NagiCoreTextHubMorning">Good morning, {0}</sys:String>
@@ -1263,7 +1269,6 @@
     <sys:String x:Key="NagiCoreTextHubNeedStore">Show Store in Top bar settings.</sys:String>
     <sys:String x:Key="NagiCoreTextHubNeedNews">Enable Steam news.</sys:String>
     <sys:String x:Key="NagiCoreTextHubNeedTrophies">Enable Playnite Achievements.</sys:String>
-    <sys:String x:Key="NagiCoreTextHubProfile">Hub · {0}</sys:String>
     <sys:String x:Key="NagiCoreTextHubContinueInfo">Resume your latest installed game.</sys:String>
     <sys:String x:Key="NagiCoreTextHubFriendsInfo">See which Steam games friends are playing.</sys:String>
     <sys:String x:Key="NagiCoreTextHubWeekInfo">See your playtime by day.</sys:String>
@@ -1276,10 +1281,10 @@
     <sys:String x:Key="NagiCoreTextHubTogetherInfo">Find an installed game a friend is playing.</sys:String>
     <sys:String x:Key="NagiCoreTextHubAlmostInfo">Find games with only a few achievements left.</sys:String>
     <sys:String x:Key="NagiCoreTextHubUpcomingInfo">See what’s coming soon on your wishlist.</sys:String>
-    <sys:String x:Key="NagiCoreTextHubMessagesInfo">See who sent you unread Steam messages.</sys:String>
+    <sys:String x:Key="NagiCoreTextHubMessagesInfo">Check unread Steam and Discord messages.</sys:String>
     <sys:String x:Key="NagiCoreTextHubVoiceInfo">Manage your current Discord call.</sys:String>
     <sys:String x:Key="NagiCoreTextHubMusicInfo">Control your music player.</sys:String>
-    <sys:String x:Key="NagiCoreTextHubStorageInfo">Check free space on your last game’s drive.</sys:String>
+    <sys:String x:Key="NagiCoreTextHubStorageInfo">Check free space and manage games by drive.</sys:String>
     <sys:String x:Key="NagiCoreTextGalleryClips">Clips</sys:String>
     <sys:String x:Key="NagiCoreTextGalleryAllGames">All games</sys:String>
     <sys:String x:Key="NagiCoreTextGalleryNewest">Newest first</sys:String>

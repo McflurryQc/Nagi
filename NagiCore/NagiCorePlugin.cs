@@ -405,7 +405,7 @@ namespace Nagi.Core
                 steam.Connection.LoggedOn += () => app.Dispatcher.BeginInvoke(refreshDlcOwnership);
                 shell.UseActivity(new ActivityScreen(api, live, motion, trophies, glass.Follow));
                 shell.Hub = new HubScreen(api, Settings, () => profiles.DisplayName, steam, discord, store, storeClient,
-                    storePictures, DataDir, trailer, motion, home.Friends, shell.OpenHubItem, topBar.IsVisible);
+                    storePictures, DataDir, trailer, motion, home.Friends, shell.OpenHubItem, topBar.IsVisible, battery);
                 profiles.SignedInChanged += shell.Hub.ProfileChanged;
                 shell.Running = running;
                 Input.Listen(shell.HandleGuide, shell.OwnsGuide);

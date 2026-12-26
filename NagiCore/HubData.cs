@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using Playnite.SDK.Models;
 
@@ -14,7 +13,15 @@ namespace Nagi.Core
         public string Title, Detail, Art;
         public double[] Bars;
         public double Progress;
+        public StorageVolume Drive;
         public ulong Friend;
+        public string DiscordId;
+        public int DiscordSession;
+        public MediaTrack Track;
+        public DiscordItem Voice;
+
+        public bool SameConversation(HubCard other) => other != null && Friend == other.Friend &&
+            DiscordId == other.DiscordId && DiscordSession == other.DiscordSession;
         public StoreGame Offer;
         public Capture[] Captures;
         public SteamFriend[] Playing;
@@ -33,7 +40,7 @@ namespace Nagi.Core
         }
     }
 
-    internal enum HubTarget { Play, Friends, Activity, Achievements, Details, Store, Viewer, News, Chat, Voice, Music, Storage }
+    internal enum HubTarget { Play, Friends, Activity, Achievements, Details, Store, Viewer, News, Chat, Voice, Music, Storage, Battery }
 
     internal static class HubData
     {
@@ -52,6 +59,7 @@ namespace Nagi.Core
                 case Widget.Voice: return HubTarget.Voice;
                 case Widget.Music: return HubTarget.Music;
                 case Widget.Storage: return HubTarget.Storage;
+                case Widget.Battery: return HubTarget.Battery;
                 case Widget.Short: case Widget.Together: case Widget.Suggestion: return HubTarget.Details;
                 default: throw new ArgumentOutOfRangeException(nameof(id));
             }
@@ -69,7 +77,7 @@ namespace Nagi.Core
 
         public static HubCard Music(MediaTrack track) => string.IsNullOrWhiteSpace(track?.Title) ? null :
             new HubCard(Widget.Music, track.Title, string.Join(" · ", new[] { track.Artist, track.Player }
-                .Where(value => !string.IsNullOrWhiteSpace(value))));
+                .Where(value => !string.IsNullOrWhiteSpace(value)))) { Track = track };
 
         public static Game Resume(IEnumerable<Game> games) => games
             .Where(g => !g.Hidden && (g.IsRunning || g.IsInstalled && g.LastActivity.HasValue))
@@ -153,20 +161,18 @@ namespace Nagi.Core
             return null;
         }
 
-        public static HubCard Storage(string path)
+        internal static HubCard Battery(ControllerBatteryShown status) => status?.Visible != true ? null :
+            new HubCard(Widget.Battery, status.Name, string.Join(" · ", new[] { status.ConnectionText, status.ChargeText }
+                .Where(value => !string.IsNullOrWhiteSpace(value)))) { Progress = status.Cells / 4d };
+
+        internal static StorageVolume SelectedDrive(IReadOnlyList<StorageVolume> drives, string id, string path)
         {
-            try
-            {
-                if (string.IsNullOrEmpty(path) || !Path.IsPathRooted(path) || path.StartsWith(@"\\")) return null;
-                var drive = new DriveInfo(Path.GetPathRoot(path));
-                if (!drive.IsReady || (drive.DriveType != DriveType.Fixed && drive.DriveType != DriveType.Removable)) return null;
-                var free = drive.AvailableFreeSpace;
-                var total = drive.TotalSize;
-                if (total <= 0) return null;
-                return new HubCard(Widget.Storage, drive.Name, Words.Say("NagiCoreTextHubSpace", free / 1073741824, total / 1073741824))
-                    { Progress = 1 - (double)free / total };
-            }
-            catch (Exception e) when (e is IOException || e is ArgumentException || e is UnauthorizedAccessException) { return null; }
+            var chosen = drives.FirstOrDefault(d => d.Id == id);
+            if (chosen != null) return chosen;
+            var folder = StorageGame.LocalPath(path);
+            return drives.SelectMany(d => d.Roots.Select(root => new { root, drive = d }))
+                .Where(p => folder?.StartsWith(p.root, StringComparison.OrdinalIgnoreCase) == true)
+                .OrderByDescending(p => p.root.Length).FirstOrDefault()?.drive ?? drives.FirstOrDefault();
         }
     }
 }

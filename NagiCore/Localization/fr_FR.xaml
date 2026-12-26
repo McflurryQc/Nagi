@@ -1179,7 +1179,7 @@
     <sys:String x:Key="NagiCoreTextHub">Hub</sys:String>
     <sys:String x:Key="NagiCoreTextHubShow">Afficher le Hub</sys:String>
     <sys:String x:Key="NagiCoreTextHubShowHelp">Ajoutez un tableau de bord avant l’accueil.</sys:String>
-    <sys:String x:Key="NagiCoreTextHubStartup">Section au démarrage</sys:String>
+    <sys:String x:Key="NagiCoreTextHubStartup">Section de départ</sys:String>
     <sys:String x:Key="NagiCoreTextHubStartupHelp">Choisissez la section à ouvrir après la connexion.</sys:String>
     <sys:String x:Key="NagiCoreTextHubLast">Dernière section visitée</sys:String>
     <sys:String x:Key="NagiCoreTextHubGreeting">Afficher la salutation du Hub</sys:String>
@@ -1207,7 +1207,13 @@
     <sys:String x:Key="NagiCoreTextHubStorage">Stockage</sys:String>
     <sys:String x:Key="NagiCoreTextHubBecause">Vous avez joué à {0}</sys:String>
     <sys:String x:Key="NagiCoreTextHubRated">Bien coté et jamais joué</sys:String>
-    <sys:String x:Key="NagiCoreTextHubSpace">{0} Go libres sur {1} Go</sys:String>
+    <sys:String x:Key="NagiCoreTextHubDrive">Disque · {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextHubUnreadDms">Conversations non lues · {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextHubBatteryInfo">Vérifiez la charge et la connexion de votre manette.</sys:String>
+    <sys:String x:Key="NagiCoreTextHubNeedBattery">Activez Batterie de la manette dans Barre supérieure.</sys:String>
+    <sys:String x:Key="NagiCoreTextHubNeedChat">Connectez Steam ou Discord pour voir vos messages.</sys:String>
+    <sys:String x:Key="NagiCoreTextHubDeafened">Son désactivé</sys:String>
+    <sys:String x:Key="NagiCoreTextHubMicMuted">Micro coupé</sys:String>
     <sys:String x:Key="NagiCoreTextHubUnread">Messages non lus : {0}</sys:String>
     <sys:String x:Key="NagiCoreTextHubReturn">Retour au jeu</sys:String>
     <sys:String x:Key="NagiCoreTextHubMorning">Bonjour, {0}</sys:String>
@@ -1263,7 +1269,6 @@
     <sys:String x:Key="NagiCoreTextHubNeedStore">Affichez la boutique dans les paramètres de la barre du haut.</sys:String>
     <sys:String x:Key="NagiCoreTextHubNeedNews">Activez les nouvelles Steam.</sys:String>
     <sys:String x:Key="NagiCoreTextHubNeedTrophies">Activez Playnite Achievements.</sys:String>
-    <sys:String x:Key="NagiCoreTextHubProfile">Hub · {0}</sys:String>
     <sys:String x:Key="NagiCoreTextHubContinueInfo">Reprenez votre dernier jeu installé.</sys:String>
     <sys:String x:Key="NagiCoreTextHubFriendsInfo">Voyez à quoi jouent vos amis Steam.</sys:String>
     <sys:String x:Key="NagiCoreTextHubWeekInfo">Consultez votre temps de jeu par jour.</sys:String>
@@ -1276,10 +1281,10 @@
     <sys:String x:Key="NagiCoreTextHubTogetherInfo">Trouvez un jeu installé auquel joue un ami.</sys:String>
     <sys:String x:Key="NagiCoreTextHubAlmostInfo">Trouvez les jeux où il reste peu de succès à obtenir.</sys:String>
     <sys:String x:Key="NagiCoreTextHubUpcomingInfo">Voyez les prochaines sorties de votre liste de souhaits.</sys:String>
-    <sys:String x:Key="NagiCoreTextHubMessagesInfo">Voyez qui vous a envoyé des messages Steam non lus.</sys:String>
+    <sys:String x:Key="NagiCoreTextHubMessagesInfo">Consultez vos messages non lus sur Steam et Discord.</sys:String>
     <sys:String x:Key="NagiCoreTextHubVoiceInfo">Gérez votre appel Discord en cours.</sys:String>
     <sys:String x:Key="NagiCoreTextHubMusicInfo">Contrôlez votre lecteur de musique.</sys:String>
-    <sys:String x:Key="NagiCoreTextHubStorageInfo">Vérifiez l’espace libre sur le disque de votre dernier jeu.</sys:String>
+    <sys:String x:Key="NagiCoreTextHubStorageInfo">Gérez les jeux et voyez la place libre par disque.</sys:String>
     <sys:String x:Key="NagiCoreTextGalleryClips">Clips</sys:String>
     <sys:String x:Key="NagiCoreTextGalleryAllGames">Tous les jeux</sys:String>
     <sys:String x:Key="NagiCoreTextGalleryNewest">Plus récentes</sys:String>

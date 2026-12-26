@@ -11,7 +11,10 @@ namespace Nagi.Core
     {
         private readonly Func<HubPreset, string, bool> save;
         private readonly Func<Widget, string> unavailable;
-        private readonly string original;
+        private readonly string original, originalDrive;
+        public string Drive { get; private set; }
+        public IReadOnlyList<StorageVolume> Drives { get; set; } = Array.Empty<StorageVolume>();
+        public bool CanChooseDrive => ShowActions && Slots[Selected].Id == Widget.Storage && Drives.Count > 0;
         private readonly HubPreset applied;
         private List<HubSlot> beforeMove;
         private int beforeIndex;
@@ -25,6 +28,7 @@ namespace Nagi.Core
         public HubPreset Highlighted { get; private set; }
         public List<HubSlot> Slots { get; private set; }
         public int Index { get; private set; }
+        private int? footerOrigin;
         public int ActionIndex { get; private set; }
         public int Category { get; private set; }
         public int PickIndex { get; private set; }
@@ -35,7 +39,8 @@ namespace Nagi.Core
         public bool Failed { get; private set; }
         public bool Replacing => replacing;
         public HubPreset Applied => applied;
-        public int Selected => Math.Min(Index, Slots.Count - 1);
+        public int Selected => footerOrigin ?? Math.Min(Index, Slots.Count - 1);
+        public bool ShowActions => OnCard || footerOrigin.HasValue;
         public bool OnCard => Index < Slots.Count;
         public Widget[] Choices => HubLayout.Catalog.Where(id => Slots.All(s => s.Id != id)
             && (Category == 0 || Group(id) == Category)).ToArray();
@@ -46,6 +51,7 @@ namespace Nagi.Core
         public HubEditor(NagiSettings settings, Widget focus, Func<HubPreset, string, bool> save, Func<Widget, string> unavailable)
         {
             this.save = save;
+            Drive = originalDrive = settings.HubDrive;
             this.unavailable = unavailable;
             applied = Preset = Highlighted = settings.HubPreset;
             custom = original = string.Join(",", HubLayout.Preset(HubPreset.Custom, settings.HubWidgets));
@@ -60,7 +66,7 @@ namespace Nagi.Core
                 case Widget.Friends: case Widget.Together: case Widget.Messages: case Widget.Voice: return 2;
                 case Widget.Latest: case Widget.Week: case Widget.Almost: return 3;
                 case Widget.Deals: case Widget.Upcoming: return 4;
-                case Widget.Music: case Widget.Storage: return 5;
+                case Widget.Music: case Widget.Storage: case Widget.Battery: return 5;
                 default: return 1;
             }
         }
@@ -74,7 +80,7 @@ namespace Nagi.Core
         {
             if (Mode == EditMode.Layouts) Highlighted = (HubPreset)index;
             else if (Mode == EditMode.Picker) PickIndex = index;
-            else if (Mode == EditMode.Widgets) Index = index;
+            else if (Mode == EditMode.Widgets) { footerOrigin = null; Index = index; }
             else if (Mode == EditMode.Actions) ActionIndex = index;
             else if (Mode == EditMode.Confirm) Yes = index == 1;
         }
@@ -113,6 +119,8 @@ namespace Nagi.Core
                     Index = Selected;
                     break;
                 case HubPrompt.Reset:
+                    Drive = "";
+                    footerOrigin = null;
                     Slots = HubLayout.Preset(HubPreset.Custom);
                     Index = 0;
                     break;
@@ -182,6 +190,7 @@ namespace Nagi.Core
                         custom = Personal;
                         Slots = Preview(Highlighted);
                         Preset = Highlighted;
+                        footerOrigin = null;
                         Index = 0;
                         Tab(false);
                     }
@@ -199,23 +208,44 @@ namespace Nagi.Core
                     Mode = EditMode.Widgets;
                     break;
                 case EditMode.Actions:
-                    if (b) { Mode = EditMode.Widgets; break; }
-                    ActionIndex = Math.Max(0, Math.Min(3, ActionIndex + dx));
+                    if (b || dy < 0) { Mode = EditMode.Widgets; break; }
+                    if (dy > 0)
+                    {
+                        footerOrigin = Index;
+                        Index = Slots.Count + (ActionIndex < 2 ? 1 : 2);
+                        Mode = EditMode.Widgets;
+                        break;
+                    }
+                    ActionIndex = Math.Max(0, Math.Min(CanChooseDrive ? 4 : 3, ActionIndex + dx));
                     if (!a) break;
                     if (ActionIndex == 0) Move();
                     else if (ActionIndex == 1) Resize((CoverSize)(((int)Slots[Index].Size + 1) % 3));
                     else if (ActionIndex == 2) Picker(true);
+                    else if (ActionIndex == 4)
+                    {
+                        var index = Drives.ToList().FindIndex(d => d.Id == Drive);
+                        Drive = Drives.ElementAtOrDefault(index + 1)?.Id ?? "";
+                    }
                     else if (Slots.Count > 1) Ask(HubPrompt.Remove);
                     break;
                 case EditMode.Widgets:
+                    if (Index > Slots.Count && (dy < 0 || b && footerOrigin.HasValue))
+                    {
+                        Index = footerOrigin ?? Slots.Count;
+                        if (footerOrigin.HasValue) Mode = EditMode.Actions;
+                        footerOrigin = null;
+                        break;
+                    }
                     if (b)
                     {
-                        if (Preset != applied || Personal != original) Ask(HubPrompt.Discard);
+                        if (Preset != applied || Personal != original || Drive != originalDrive) Ask(HubPrompt.Discard);
                         else Closed = true;
                         break;
                     }
                     if (tab != 0) { Tab(true); break; }
-                    Index = Math.Max(0, Math.Min(Slots.Count + 2, Index + dy));
+                    Index = Index > Slots.Count
+                        ? Math.Max(Slots.Count + 1, Math.Min(Slots.Count + 2, Index + dx))
+                        : Math.Max(0, Index + dy);
                     if (OnCard)
                     {
                         if (key == PadButton.X) Move();

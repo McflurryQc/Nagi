@@ -612,6 +612,42 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void HubOpensOnlyTheSelectedUnreadDmInTheCurrentSession()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var fake = WithFriend();
+                fake.Dms = new object[]
+                {
+                    new { Id = "111", Name = "Sam", Unread = false },
+                    new { Id = "222", Name = "Sam", Unread = true, Text = "Private body" }
+                };
+                fake.UnreadDms = 1;
+                fake.Effect = command => { if (command == "dm.open:222") fake.OpenConversation = "@me/222"; };
+                var screen = Start(fake);
+                screen.Close();
+                int visits = 0;
+                screen.ShowFriends = () => visits++;
+                screen.CanShowFriends = () => true;
+                var card = Assert.Single(screen.UnreadConversations());
+                Assert.Equal("Sam", card.Title);
+                Assert.Equal("Discord", card.Detail);
+                Assert.Equal("222", card.DiscordId);
+                Assert.False(screen.Open);
+                screen.OpenUnread(card);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal(1, visits);
+                Assert.Contains("dm.open:222", fake.Commands);
+                fake.AccountMismatch = true;
+                fake.Signal("AccountMismatch");
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Empty(screen.UnreadConversations());
+                screen.OpenUnread(card);
+                Assert.Equal(1, visits);
+            });
+        }
+
+        [Fact]
         public void DiscordBadgesFollowTheBridgeWhileSteamIsSelectedAndNeverOpenAConversation()
         {
             WallpaperTests.OnDispatcher(async () =>

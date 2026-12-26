@@ -101,7 +101,8 @@ namespace Nagi.Core.Tests
                     if (++probes == 2) return pending.Task;
                     var disk = Disk();
                     disk.Games.AddRange(Enumerable.Range(1, 10000).Select(i => new StorageGame { Name = "Item " + i, Size = (ulong)i, Folder = @"C:\Games" }));
-                    return Task.FromResult(new List<StorageVolume> { disk });
+                    var second = new StorageVolume { Id = "drive2", Roots = new[] { @"D:\" }, Label = "Second" };
+                    return Task.FromResult(new List<StorageVolume> { disk, second });
                 });
                 screen.Changed = () => { };
                 void Press(PadButton button) => screen.Handle(new NagiInput(button, ButtonGrammar.ActionFor(button),
@@ -164,6 +165,17 @@ namespace Nagi.Core.Tests
                     var back = VisualTree.Descendants(canvas).OfType<Button>().Single(b => Equals(b.Content, "Settings"));
                     back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     Assert.False(screen.IsOpen);
+
+                    screen.Open("drive2");
+                    canvas.UpdateLayout();
+                    Assert.True(screen.FromHub);
+                    var buttons = VisualTree.Descendants(canvas).OfType<Button>().ToArray();
+                    Assert.Contains(buttons, b => Equals(b.Content, "Hub"));
+                    var drive = buttons.Single(b => Equals(b.Tag, "Current"));
+                    Assert.Contains(VisualTree.Descendants(drive).OfType<TextBlock>(), t => t.Text.Contains("Second"));
+                    Press(PadButton.B);
+                    Assert.False(screen.IsOpen);
+                    Assert.False(screen.FromHub);
                 }
                 finally { screen.Close(); window.Close(); }
             });

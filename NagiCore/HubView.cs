@@ -18,10 +18,10 @@ namespace Nagi.Core
         private Canvas canvas;
         private readonly Dictionary<string, Task<ImageSource>> artwork = new Dictionary<string, Task<ImageSource>>();
         private readonly Dictionary<Widget, Border> tiles = new Dictionary<Widget, Border>();
-        private static readonly string[] Names = { "NagiCoreTextHubContinue", "NagiCoreTextHubFriends", "NagiCoreTextHubWeek", "NagiCoreTextHubLatest", "NagiCoreTextHubSuggestion", "NagiCoreTextHubDeals", "NagiCoreTextHubCaptures", "NagiCoreTextHubNews", "NagiCoreTextHubShort", "NagiCoreTextHubTogether", "NagiCoreTextHubAlmost", "NagiCoreTextHubUpcoming", "NagiCoreTextHubMessages", "NagiCoreTextHubVoice", "NagiCoreTextHubMusic", "NagiCoreTextHubStorage" };
-        private static readonly string[] Descriptions = { "NagiCoreTextHubContinueInfo", "NagiCoreTextHubFriendsInfo", "NagiCoreTextHubWeekInfo", "NagiCoreTextHubLatestInfo", "NagiCoreTextHubSuggestionInfo", "NagiCoreTextHubDealsInfo", "NagiCoreTextHubCapturesInfo", "NagiCoreTextHubNewsInfo", "NagiCoreTextHubShortInfo", "NagiCoreTextHubTogetherInfo", "NagiCoreTextHubAlmostInfo", "NagiCoreTextHubUpcomingInfo", "NagiCoreTextHubMessagesInfo", "NagiCoreTextHubVoiceInfo", "NagiCoreTextHubMusicInfo", "NagiCoreTextHubStorageInfo" };
+        private static readonly string[] Names = { "NagiCoreTextHubContinue", "NagiCoreTextHubFriends", "NagiCoreTextHubWeek", "NagiCoreTextHubLatest", "NagiCoreTextHubSuggestion", "NagiCoreTextHubDeals", "NagiCoreTextHubCaptures", "NagiCoreTextHubNews", "NagiCoreTextHubShort", "NagiCoreTextHubTogether", "NagiCoreTextHubAlmost", "NagiCoreTextHubUpcoming", "NagiCoreTextHubMessages", "NagiCoreTextHubVoice", "NagiCoreTextHubMusic", "NagiCoreTextHubStorage", "NagiCoreTextControllerBattery" };
+        private static readonly string[] Descriptions = { "NagiCoreTextHubContinueInfo", "NagiCoreTextHubFriendsInfo", "NagiCoreTextHubWeekInfo", "NagiCoreTextHubLatestInfo", "NagiCoreTextHubSuggestionInfo", "NagiCoreTextHubDealsInfo", "NagiCoreTextHubCapturesInfo", "NagiCoreTextHubNewsInfo", "NagiCoreTextHubShortInfo", "NagiCoreTextHubTogetherInfo", "NagiCoreTextHubAlmostInfo", "NagiCoreTextHubUpcomingInfo", "NagiCoreTextHubMessagesInfo", "NagiCoreTextHubVoiceInfo", "NagiCoreTextHubMusicInfo", "NagiCoreTextHubStorageInfo", "NagiCoreTextHubBatteryInfo" };
         private static readonly string[] Icons = { "Play", "Users", "ChartColumns", "Trophy", "Gamepad2", "Store", "Film", "Bell",
-            "Library", "Users", "Trophy", "Store", "MessageCircle", "Headphones", "Music", "Monitor" };
+            "Library", "Users", "Trophy", "Store", "MessageCircle", "Headphones", "Music", "Monitor", "Gamepad2" };
         private static readonly PadButton[] Directions = { PadButton.Left, PadButton.Up, PadButton.Right, PadButton.Down };
         private static string Name(Widget id) => Words.Say(Names[(int)id]);
         private static string SizeName(CoverSize size) => Words.Say(size == CoverSize.Large ? "NagiCoreTextLarge" :
@@ -39,7 +39,12 @@ namespace Nagi.Core
                 case Widget.Voice:
                     if (!visible(NagiScreen.Friends)) return Words.Say("NagiCoreTextHubNeedFriends");
                     return !Options.ShowDiscord || !discord.Enabled ? Words.Say("NagiCoreTextHubNeedDiscord") : null;
-                case Widget.Friends: case Widget.Messages: case Widget.Together:
+                case Widget.Battery:
+                    return !Options.ControllerBattery ? Words.Say("NagiCoreTextHubNeedBattery") : null;
+                case Widget.Messages:
+                    if (!visible(NagiScreen.Friends)) return Words.Say("NagiCoreTextHubNeedFriends");
+                    return steam.SignedIn || Options.ShowDiscord && discord.Enabled ? null : Words.Say("NagiCoreTextHubNeedChat");
+                case Widget.Friends: case Widget.Together:
                     if (!visible(NagiScreen.Friends)) return Words.Say("NagiCoreTextHubNeedFriends");
                     return !steam.SignedIn ? Words.Say("NagiCoreTextHubNeedSteam") : null;
                 case Widget.Deals: case Widget.Upcoming:
@@ -81,6 +86,7 @@ namespace Nagi.Core
                 if (editor.Closed)
                 {
                     editor = null;
+                    SelectDrive(Options.HubDrive);
                     navigated = false;
                     LoadPreview();
                     UpdateLayout();
@@ -95,7 +101,7 @@ namespace Nagi.Core
             }
             if (key == PadButton.Y || Current == null && key == PadButton.A)
             {
-                editor = new HubEditor(Options, Current?.Id ?? remembered, settings.SaveHub, Unavailable);
+                editor = new HubEditor(Options, Current?.Id ?? remembered, (p, widgets) => settings.SaveHub(p, widgets, editor.Drive), Unavailable) { Drives = drives };
                 Render();
                 return;
             }
@@ -113,6 +119,18 @@ namespace Nagi.Core
                 if (next != at) SelectTile(next);
                 return;
             }
+            if (key == PadButton.X && Current.Id == Widget.Messages && inbox.Count > 1)
+            {
+                Add(inbox[(inbox.IndexOf(Current) + 1) % inbox.Count]);
+                Render();
+                return;
+            }
+            if (key == PadButton.X && Current.Id == Widget.Storage && drives.Count > 1)
+            {
+                SelectDrive(drives[(drives.IndexOf(Current.Drive) + 1) % drives.Count].Id);
+                Render();
+                return;
+            }
             if (key == PadButton.X && Current.Id == Widget.Suggestion && suggestions.Count > 1)
             {
                 suggestions.RemoveAt(0);
@@ -122,16 +140,24 @@ namespace Nagi.Core
             }
             if (key != PadButton.A && !(key == PadButton.X && Current.Id == Widget.Continue)) return;
             var item = Current;
-            if (Unavailable(item.Id) != null || !Valid(visit.Token) ||
-                (item.Id == Widget.Friends || item.Id == Widget.Messages || item.Id == Widget.Together || item.Offer != null) && !steam.Connection.IsOnline || item.GameId != Guid.Empty && api.Database.Games.Get(item.GameId)?.Hidden != false ||
+            bool steamMessage = item.Id == Widget.Messages && item.DiscordId == null;
+            bool needsSteam = steamMessage || item.Id == Widget.Friends || item.Id == Widget.Together || item.Offer != null;
+            if (Unavailable(item.Id) != null || !Valid(visit.Token) || needsSteam && !steam.Connection.IsOnline ||
+                item.GameId != Guid.Empty && api.Database.Games.Get(item.GameId)?.Hidden != false ||
                 item.Offer != null && (store.Wishlist.Has(item.Offer.AppId) != true || item.Id == Widget.Deals && !HubData.Deal(item.Offer, DateTime.Now)) ||
-                item.Id == Widget.Voice && !discord.LocalVoice || item.Id == Widget.Messages && steam.Chat.Unread(item.Friend) == 0)
+                item.Id == Widget.Voice && !discord.LocalVoice || steamMessage && steam.Chat.Unread(item.Friend) == 0)
             {
                 Refresh();
                 return;
             }
             var target = HubData.Target(item.Id, key == PadButton.X);
-            if (target == HubTarget.Storage) { summary = item; Render(); return; }
+            if (target == HubTarget.Chat && item.DiscordId != null)
+            {
+                discord.OpenUnread(item);
+                if (active) PresenceChanged();
+                return;
+            }
+            if (target == HubTarget.Battery) { summary = item; Render(); return; }
             if (target == HubTarget.Viewer)
             {
                 var entries = item.Captures.Where(c => System.IO.File.Exists(c.Path)).Select(c => new CaptureItem(c, DateTime.Today)).ToList();
@@ -158,9 +184,10 @@ namespace Nagi.Core
                 requested.Add(Widget.Upcoming);
                 ReadStore(token);
             }
+            if (wanted.Remove(Widget.Storage)) ReadDrives(token);
             if (wanted.Contains(Widget.Music)) ReadMusic(token);
             wanted.ExceptWith(new[] { Widget.Continue, Widget.Friends, Widget.Together, Widget.Voice, Widget.Messages,
-                Widget.Deals, Widget.Upcoming, Widget.Music });
+                Widget.Deals, Widget.Upcoming, Widget.Music, Widget.Battery });
             if (wanted.Contains(Widget.Almost) || wanted.Contains(Widget.Latest))
             {
                 requested.Add(Widget.Almost);
@@ -225,6 +252,7 @@ namespace Nagi.Core
         // Keep the ring outside the layout so focus never shifts the contents of a glass card.
         private void Highlight(Border card, bool focus, bool animate, bool accent = false, bool row = false)
         {
+            if (card.Tag is Button play) play.Tag = focus ? "HubSelected" : null;
             var content = (Canvas)card.Child;
             var ring = content.Tag as Border;
             if (ring == null)
@@ -262,23 +290,21 @@ namespace Nagi.Core
             element.MouseLeftButtonUp += (s, e) => { e.Handled = true; press(); };
         }
 
-        private Border ButtonAt(Canvas parent, string text, double x, double y, double width, double height,
-            bool selected, Action click, double font = 23)
+        private Button ButtonAt(Canvas parent, string text, double x, double y, double width, double height,
+            bool selected, Action click, double font = 20)
         {
-            var button = PanelAt(parent, x, y, width, height);
-            var label = new TextBlock { Text = text, TextAlignment = TextAlignment.Center, FontSize = font,
-                VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis,
-                Margin = new Thickness(8, 0, 8, 0) };
-            label.SetResourceReference(TextBlock.ForegroundProperty, selected ? "NagiOnFocusBrush" : "NagiInkBrush");
-            if (selected)
+            var button = Put(parent, new Button
             {
-                button.Style = null;
-                button.SetResourceReference(Border.BackgroundProperty, "NagiFocusBrush");
+                Content = text, Focusable = false, IsTabStop = false, Padding = new Thickness(8, 0, 8, 0),
+                Tag = selected ? "HubSelected" : null, FontSize = font
+            }, x, y, width, height);
+            button.SetResourceReference(FrameworkElement.StyleProperty, "NagiCompactGlassButtonStyle");
+            if (click == null) button.Opacity = .48;
+            else
+            {
+                button.Cursor = Cursors.Hand;
+                button.Click += (s, e) => { e.Handled = true; click(); };
             }
-            button.CornerRadius = new CornerRadius(height / 2);
-            button.Child = label;
-            if (click != null) Click(button, text, click);
-            else button.Opacity = .48;
             return button;
         }
 
@@ -349,7 +375,11 @@ namespace Nagi.Core
             }
             var ink = hasArt ? "NagiHubArtInk" : "NagiInkBrush";
             Label(content, name, 25, 15, w - 55, 25, true, ink);
-            if (data?.Captures != null)
+            if (data?.Track != null || data?.Voice != null)
+                DrawMedia(content, data, w, h);
+            else if (data?.Drive != null)
+                DrawDrives(content, slot.Size, data.Drive, w, h);
+            else if (data?.Captures != null)
             {
                 int i = 0;
                 foreach (var shot in data.Captures)
@@ -414,8 +444,8 @@ namespace Nagi.Core
                         fill.SetResourceReference(Border.BackgroundProperty, "NagiAccentBrush");
                     }
                     if (hero && editor == null && click != null)
-                        ButtonAt(content, Words.Say(api.Database.Games.Get(data.GameId)?.IsRunning == true ? "NagiCoreTextHubReturn" : "NagiCoreTextPlay"),
-                            25, h - 92, 245, 60, true, click);
+                        tile.Tag = ButtonAt(content, Words.Say(api.Database.Games.Get(data.GameId)?.IsRunning == true ? "NagiCoreTextHubReturn" : "NagiCoreTextPlay"),
+                            25, h - 88, 245, 56, selected, click);
                 }
             }
             if (!moving) return;
@@ -427,6 +457,73 @@ namespace Nagi.Core
                 var arrow = ButtonAt(content, new[] { "◀", "▲", "▶", "▼" }[i], (i == 0 ? 0 : i == 2 ? w : w / 2) - 25,
                     (i == 1 ? 0 : i == 3 ? h : h / 2) - 25, 48, 48, true, () => Press(key), 18);
                 Panel.SetZIndex(arrow, 4);
+            }
+        }
+
+        private void DrawMedia(Canvas content, HubCard card, double width, double height)
+        {
+            var track = card.Track;
+            var image = track?.Artwork ?? card.Voice?.Picture;
+            double x = 25;
+            if (image != null)
+            {
+                var size = Math.Min(height - 86, 190);
+                var art = Put(content, new Border { Background = new ImageBrush(image) { Stretch = Stretch.UniformToFill } },
+                    x, 60, size, size);
+                art.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadius");
+                x += size + 22;
+            }
+            var remaining = width - x - 25;
+            var top = 60 + Math.Max(0, (height - 196) / 2);
+            Label(content, card.Title, x, top, remaining, 27, true);
+            Label(content, card.Detail, x, top + 40, remaining, 20);
+            if (track == null)
+            {
+                Label(content, discord.VoiceStatus, x, top + 75, remaining, 18, false, "NagiAccentBrush");
+            }
+            else
+            {
+                if (track.Icon != null)
+                    Put(content, new Image { Source = track.Icon }, width - 56, 16, 30, 30);
+                var state = Words.Say(track.Playing ? "NagiCoreTextPlaying" : "NagiCoreTextPaused");
+                Label(content, string.IsNullOrWhiteSpace(track.Album) ? state : state + " · " + track.Album,
+                    x, top + 75, remaining, 18, false, "NagiAccentBrush");
+            }
+        }
+
+        private void DrawDrives(Canvas content, CoverSize size, StorageVolume selected, double w, double h)
+        {
+            if (editor != null) selected = HubData.SelectedDrive(drives, editor.Drive, resume?.InstallDirectory);
+            int count = Math.Min(drives.Count, size == CoverSize.Small ? 1 : size == CoverSize.Medium ? 2 : 3);
+            var step = (h - 80) / count;
+            var first = drives.IndexOf(selected) / count * count;
+            first = Math.Min(first, drives.Count - count);
+            for (var i = 0; i < count; i++)
+            {
+                var drive = drives[first + i];
+                var top = 60 + step * i;
+                var ink = selected == drive ? "NagiAccentBrush" : "NagiInkBrush";
+                var detail = StorageScreen.Space(drive);
+                Label(content, StorageScreen.Title(drive), 25, top, count == 1 ? w - 52 : w * .42, 22, true, ink);
+                var space = Label(content, detail, count == 1 ? 25 : w * .47, count == 1 ? top + 35 : top,
+                    count == 1 ? w - 52 : w * .53 - 25, 20);
+                if (count > 1) space.TextAlignment = TextAlignment.Right;
+                if (editor == null && count > 1)
+                {
+                    var hit = Put(content, new Border { Background = Brushes.Transparent }, 1, top - 5, w - 4, step);
+                    Panel.SetZIndex(hit, 2);
+                    Click(hit, StorageScreen.Title(drive), () =>
+                    {
+                        SelectTile(layout.FindIndex(s => s.Id == Widget.Storage));
+                        SelectDrive(drive.Id);
+                        Press(PadButton.A);
+                    });
+                }
+                var track = Put(content, new Border { CornerRadius = new CornerRadius(5) }, 25, top + step - 21, w - 52, 10);
+                track.SetResourceReference(Border.BackgroundProperty, "NagiGlassBorderBrush");
+                var used = 1 - (double)drive.Available / drive.Total;
+                var fill = Put(content, new Border { CornerRadius = new CornerRadius(5) }, 25, top + step - 21, (w - 52) * used, 10);
+                fill.SetResourceReference(Border.BackgroundProperty, ink);
             }
         }
 
@@ -460,8 +557,8 @@ namespace Nagi.Core
             }
             else if (summary != null)
             {
-                Card(canvas, new HubSlot(summary.Id), new Rect(428, 350, 1064, 240), true, false, null);
-                ButtonAt(canvas, Words.Say("NagiCoreTextBack"), 860, 630, 200, 64, true, () => Press(PadButton.B));
+                Card(canvas, new HubSlot(summary.Id), new Rect(528, 350, 864, 240), true, false, null);
+                ButtonAt(canvas, Words.Say("NagiCoreTextBack"), 860, 630, 200, 56, true, () => Press(PadButton.B));
             }
             else if (editor != null) DrawEditor();
             else
@@ -478,7 +575,6 @@ namespace Nagi.Core
                 }
                 else
                 {
-                    ButtonAt(canvas, Words.Say("NagiCoreTextCustomize"), 1548, 119, 275, 54, false, () => Press(PadButton.Y));
                     Board(layout, 80, 182, 1760, 826, at);
                 }
             }

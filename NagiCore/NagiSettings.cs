@@ -53,6 +53,7 @@ namespace Nagi.Core
         public HubStart StartupSection { get; set; }
         public string LastSection { get; set; } = "";
         public HubPreset HubPreset { get; set; } = HubPreset.Custom;
+        public string HubDrive { get; set; } = "";
         public string HubWidgets { get; set; } = "";
         public bool ShowDiscord { get; set; }
         public bool ShowFriendsSection { get; set; } = true;

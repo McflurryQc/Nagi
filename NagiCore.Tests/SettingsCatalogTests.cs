@@ -64,7 +64,7 @@ namespace Nagi.Core.Tests
         {
             var settings = new NagiSettings();
             var home = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Home");
-            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles", "Layout", "Startup section", "Show Hub greeting", "Manage collections" }, home.Rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles", "Layout", "Show Hub greeting", "Manage collections" }, home.Rows.Select(r => r.Label));
             var row = home.Rows[1];
             Assert.True(row.IsChild);
             row.Refresh(settings);
@@ -97,7 +97,7 @@ namespace Nagi.Core.Tests
         [Fact]
         public void TopBarSwitchesAreIndependentAndResetToOn()
         {
-            var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows.Skip(2).ToList();
+            var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows.Skip(3).ToList();
             Assert.Equal(new[] { "Show Friends", "Show Achievements", "Show Store", "Show Activity", "Clock", "Controller battery" }, rows.Select(row => row.Label));
             var settings = new NagiSettings();
 

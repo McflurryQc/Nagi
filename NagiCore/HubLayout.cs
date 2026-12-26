@@ -4,12 +4,12 @@ using System.Linq;
 
 namespace Nagi.Core
 {
-    public enum HubStart { Home, Hub, Library, Last }
+    public enum HubStart { Home, Hub, Library, Last, Friends, Trophies, Store, Activity }
     public enum HubPreset { Balanced, Minimal, Social, Completionist, Custom }
     internal enum Widget
     {
         Continue, Friends, Week, Latest, Suggestion, Deals, Captures, News,
-        Short, Together, Almost, Upcoming, Messages, Voice, Music, Storage
+        Short, Together, Almost, Upcoming, Messages, Voice, Music, Storage, Battery
     }
 
     internal struct HubSlot
@@ -28,13 +28,18 @@ namespace Nagi.Core
 
     internal static class HubLayout
     {
+        internal static bool CanStart(HubStart choice, NagiSettings settings, IEnumerable<NagiScreen> missing = null) =>
+            choice == HubStart.Last || TopBar.VisibleOrder(settings, missing).Contains(StartScreen(choice));
+
+        private static NagiScreen StartScreen(HubStart choice) =>
+            Enum.IsDefined(typeof(HubStart), choice) && Enum.TryParse(choice.ToString(), out NagiScreen screen)
+                ? screen : NagiScreen.Home;
+
         internal static NagiScreen Destination(NagiSettings settings, IEnumerable<NagiScreen> visible, bool switching, bool homeReady)
         {
             if (!homeReady) return NagiScreen.Library;
             if (switching) return NagiScreen.Home;
-            var target = NagiScreen.Home;
-            if (settings.StartupSection == HubStart.Library) target = NagiScreen.Library;
-            if (settings.StartupSection == HubStart.Hub) target = NagiScreen.Hub;
+            var target = StartScreen(settings.StartupSection);
             if (settings.StartupSection == HubStart.Last && !Enum.TryParse(settings.LastSection, out target))
                 target = NagiScreen.Home;
             return visible.Contains(target) ? target : NagiScreen.Home;

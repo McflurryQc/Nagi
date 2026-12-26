@@ -102,10 +102,11 @@ namespace Nagi.Core
             settings.Wallpaper = wallpaper;
         });
 
-        internal bool SaveHub(HubPreset preset, string widgets) => SaveProfileSettings(settings =>
+        internal bool SaveHub(HubPreset preset, string widgets, string drive = null) => SaveProfileSettings(settings =>
         {
             settings.HubPreset = preset;
             settings.HubWidgets = widgets;
+            settings.HubDrive = drive ?? "";
         });
 
         internal bool SaveSoundPack(string id) => SaveProfileSettings(settings => settings.SoundPack = id);

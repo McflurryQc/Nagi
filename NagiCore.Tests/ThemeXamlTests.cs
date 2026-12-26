@@ -113,6 +113,30 @@ namespace Nagi.Core.Tests
             }
         }
 
+        [Fact]
+        public void HubPillUsesSharedCompactDimensionsAndAnOutsideFocusRing()
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var resources = CollectionResources();
+                resources["NagiFocusBrush"] = Brushes.White;
+                var play = new Button { Content = "Play", Focusable = false, Resources = resources };
+                play.Style = (Style)resources["NagiCompactGlassButtonStyle"];
+                play.ApplyTemplate();
+                var ring = (Border)play.Template.FindName("Ring", play);
+                var fill = (Border)play.Template.FindName("Fill", play);
+                Assert.Equal(56d, play.Height);
+                Assert.Equal(Visibility.Collapsed, ring.Visibility);
+                play.Tag = "HubSelected";
+                Assert.Equal(Visibility.Visible, ring.Visibility);
+                Assert.True(ring.Margin.Left < 0);
+                Assert.Same(Brushes.White, fill.Background);
+                play.Tag = null;
+                Assert.Equal(Visibility.Collapsed, ring.Visibility);
+                return Task.CompletedTask;
+            });
+        }
+
         private static ResourceDictionary CollectionResources()
         {
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
