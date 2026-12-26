@@ -13,7 +13,7 @@ using System.Windows.Threading;
 
 namespace Nagi.Core
 {
-    public enum NagiScreen { Home, Library, Friends, Trophies, Store, Activity }
+    public enum NagiScreen { Home, Library, Friends, Trophies, Store, Activity, Hub }
 
     // Which screen shows, and the top bar above it. Library uses Playnite's own game list with Nagi's shortcuts.
     public sealed class NagiShell
@@ -82,6 +82,13 @@ namespace Nagi.Core
         private bool restoreFocusAfterMenus;
         private StoreScreen store;
         private ActivityScreen activity;
+        internal HubScreen Hub { get; set; }
+        internal SettingsStore Preferences { get; set; }
+        internal void StartSection(bool switching = false)
+        {
+            var target = HubLayout.Destination(Preferences.Current, topBar.VisibleSections, switching, homeReady);
+            if (switching || Current != target) Show(target, 0, animate: false, focus: false);
+        }
         private CompanionAddonsCard companionAddons;
         private bool companionFromSettings;
         private IncomingCallDialog incomingCall;
@@ -360,6 +367,35 @@ namespace Nagi.Core
             };
         }
 
+        internal void OpenHubItem(HubCard card, HubTarget target)
+        {
+            if (Current != NagiScreen.Hub || Hub.Editing) return;
+            switch (target)
+            {
+                case HubTarget.Friends: Switch(NagiScreen.Friends); return;
+                case HubTarget.Activity: Switch(NagiScreen.Activity); return;
+                case HubTarget.Achievements: OpenAchievements(card.GameId, Hub.Focus); return;
+                case HubTarget.Store:
+                    store.OpenFrom(new StoreOrigin(TopBar.Name(NagiScreen.Hub), FocusAfterStorePage), new StoreTile(card.Offer, false));
+                    ShowHints();
+                    return;
+                case HubTarget.Storage:
+                    settings.HubStorageClosed = Hub.ReturnFromStorage;
+                    settings.Storage.Open(card.Drive.Id);
+                    return;
+                case HubTarget.Chat: chat.Open(card.Friend); return;
+                case HubTarget.Music:
+                case HubTarget.Voice: quickMenu.OpenHubControls(target == HubTarget.Voice); return;
+                case HubTarget.Play:
+                    if (Running?.CanResume(card.GameId) == true) Running.Resume(card.GameId);
+                    else Hub.Play(card.GameId);
+                    return;
+            }
+            if (playnite == null || card.GameId == Guid.Empty) return;
+            page.OpenNextOn(target == HubTarget.News ? GamePageTab.News : GamePageTab.Overview, null);
+            if (!playnite.OpenDetails(card.GameId)) page.OpenNextOn(GamePageTab.Overview, null);
+        }
+
         private Guid? beforeStorageDetails;
         internal bool CanShowStorageDetails => playnite?.CanOpenDetails == true;
 
@@ -447,6 +483,7 @@ namespace Nagi.Core
         public void Start(Window mainWindow, AddonData addons)
         {
             window = mainWindow;
+            Hub.Attach(VisualTree.Named<Grid>(window, "NagiHubHost"), addons, ShowHints);
             homeArt = VisualTree.Named<FrameworkElement>(window, HomeScreen.ArtHostName);
             libraryArt = VisualTree.Named<FrameworkElement>(window, "NagiLibraryArt");
             mainBackdrop = VisualTree.Named<FrameworkElement>(window, "NagiBackdrop");
@@ -585,6 +622,7 @@ namespace Nagi.Core
                 prewarm?.Stop();
                 CancelRefresh();
                 sectionMotion.Stop();
+                Hub.Detach();
             };
             Streams?.Start();
         }
@@ -596,6 +634,7 @@ namespace Nagi.Core
             window.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (homeReady) home.Reload();
+                Hub.Refresh();
                 if (Current == NagiScreen.Activity && !refreshTimer.IsEnabled) activity?.Refresh();
                 if (window.IsActive) FocusContent();
                 else restoreOnActivate = true;
@@ -619,8 +658,7 @@ namespace Nagi.Core
             if (homeReady)
             {
                 home.LoadStartupShelf();
-                if (switchingProfile || Current != NagiScreen.Home)
-                    Show(NagiScreen.Home, 0, animate: false, focus: false);
+                StartSection(switchingProfile);
             }
         }
 
@@ -659,6 +697,8 @@ namespace Nagi.Core
         {
             if (screen == Current || !topBar.IsVisible(screen)) return;
             Show(screen, topBar.Direction(Current, screen));
+            if (Preferences.Current.StartupSection == HubStart.Last && Preferences.Current.LastSection != screen.ToString())
+                Preferences.RememberSection(screen);
         }
 
         internal bool ReconcileSectionVisibility()
@@ -797,6 +837,7 @@ namespace Nagi.Core
             else if (page.IsOpen) hints.Show(page.HintPlace, nextAction: page.ActionLabel, trailerAudio: page.TrailerAudioHint);
             else if (store?.IsFromElsewhere == true) hints.Show(store.HintPlace, false, store.HintAction);
             else if (!OnAchievementsPage && InTopBar()) hints.Show(Battery != null && Battery.IsOpen ? HintPlace.TopBarCard : HintPlace.TopBar);
+            else if (Current == NagiScreen.Hub) hints.Show(Hub.Hints, nextAction: Hub.ActionLabel);
             else if (Current == NagiScreen.Library && gallery?.Active == true) hints.Show(gallery.Hints);
             else if (Current == NagiScreen.Home) hints.Show(home.OnActions ? HintPlace.HomeActions : HintPlace.HomeShelf,
                 nextAction: home.OnActions ? null : home.ShelfActionLabel, trailerAudio: home.TrailerAudioHint);
@@ -907,6 +948,7 @@ namespace Nagi.Core
         private void FocusScreen()
         {
             if (store?.IsFromElsewhere == true) store.Focus();
+            else if (Current == NagiScreen.Hub) Hub.Focus();
             else if (Current == NagiScreen.Home) home.Focus();
             else if (Current == NagiScreen.Friends) friends?.Focus();
             else if (Current == NagiScreen.Trophies) trophies?.Focus();
@@ -975,6 +1017,7 @@ namespace Nagi.Core
 
         private void CloseEverything()
         {
+            Hub?.CancelEditor();
             gallery?.Leave();
             library.CloseNativeFilters();
             Trailer?.Close("Guide");
@@ -992,6 +1035,7 @@ namespace Nagi.Core
         private bool Handle(NagiInput input)
         {
             if (!ScreenInFront()) return false;
+            if (Current == NagiScreen.Hub && Hub.Editing) return Hub.Handle(input);
             // A native Game settings window can close before the returning overlay takes input.
             if (Current == NagiScreen.Home && GameMenuPending) return true;
             if (input.Action == NagiAction.SwitchShelves)
@@ -1067,6 +1111,7 @@ namespace Nagi.Core
             if (Current == NagiScreen.Friends) return friends == null || friends.Handle(input);
             if (Current == NagiScreen.Trophies) return trophies == null || trophies.Handle(input);
             if (Current == NagiScreen.Store) return store == null || store.Handle(input);
+            if (Current == NagiScreen.Hub) return Hub.Handle(input);
             if (Current == NagiScreen.Activity) return activity == null || activity.Handle(input);
             return Current == NagiScreen.Home ? home.Handle(input) : library.Handle(input);
         }
@@ -1150,7 +1195,7 @@ namespace Nagi.Core
         private bool InTopBar() =>
             topBarElement != null && Keyboard.FocusedElement is DependencyObject focused && VisualTree.IsInside(topBarElement, focused);
 
-        private bool AtTopOfContent() => Current == NagiScreen.Home ? home.AtTop : Current == NagiScreen.Friends ? friends == null || friends.AtTop
+        private bool AtTopOfContent() => Current == NagiScreen.Hub ? Hub.AtTop : Current == NagiScreen.Home ? home.AtTop : Current == NagiScreen.Friends ? friends == null || friends.AtTop
             : Current == NagiScreen.Trophies ? trophies == null || trophies.AtTop : Current == NagiScreen.Store ? store == null || store.AtTop
             : Current == NagiScreen.Activity ? activity == null || activity.AtTop : library.AtTop;
 
@@ -1186,7 +1231,12 @@ namespace Nagi.Core
             var parts = SectionParts(Current).Where(part => part.IsVisible).ToList();
             var art = SectionArtwork(Current);
             if (art != null && art.IsVisible && !parts.Any(part => art.IsDescendantOf(part))) parts.Add(art);
-            foreach (var part in parts) motion.Reveal(part, opacity: 0, duration: duration);
+            foreach (var part in parts)
+            {
+                if (Current == NagiScreen.Hub)
+                    motion.Reveal(part, y: 10, opacity: .6, duration: duration);
+                else motion.Reveal(part, opacity: 0, duration: duration);
+            }
             if (topBarElement?.IsVisible == true) motion.Reveal(topBarElement, y: -16, opacity: 0, duration: duration);
         }
 
@@ -1218,6 +1268,7 @@ namespace Nagi.Core
                 yield break;
             }
             foreach (var name in screen == NagiScreen.Home ? HomeParts : screen == NagiScreen.Friends ? FriendsParts : screen == NagiScreen.Trophies ? TrophiesParts
+                : screen == NagiScreen.Hub ? new[] { "NagiHubHost" }
                 : screen == NagiScreen.Store ? StoreParts : screen == NagiScreen.Activity ? ActivityParts : LibraryParts)
             {
                 var part = VisualTree.Named<FrameworkElement>(window, name);
@@ -1234,6 +1285,7 @@ namespace Nagi.Core
             trophies?.Show(Current == NagiScreen.Trophies);
             store?.Show(Current == NagiScreen.Store);
             activity?.Show(Current == NagiScreen.Activity);
+            Hub.Show(Current == NagiScreen.Hub);
             topBar.SetCurrent(Current);
             sectionPill?.Follow();
         }

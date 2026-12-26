@@ -28,6 +28,9 @@ namespace Nagi.Core
     public sealed partial class DiscordScreen
     {
         internal bool LocalVoice => Enabled && session != "" && session == bridge.Session && bridge.Flag("InVoice");
+        internal string VoiceStatus => Words.Say(bridge.Flag("Deafened") ? "NagiCoreTextHubDeafened" :
+            bridge.Flag("Muted") ? "NagiCoreTextHubMicMuted" : "NagiCoreTextDiscordConnected");
+
         internal string VoiceName
         {
             get

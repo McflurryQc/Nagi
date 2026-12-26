@@ -113,6 +113,55 @@ namespace Nagi.Core.Tests
             }
         }
 
+        [Fact]
+        public void HubPillUsesSharedCompactDimensionsAndAnOutsideFocusRing()
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var resources = CollectionResources();
+                resources["NagiFocusBrush"] = Brushes.White;
+                resources["NagiOnFocusBrush"] = Brushes.Black;
+                resources["NagiKeyA"] = "A";
+                var actions = new Canvas { Resources = resources };
+                var action = new Button { Content = "Add widget", Focusable = false };
+                actions.Children.Add(action);
+                action.Style = (Style)resources["NagiCompactGlassButtonStyle"];
+                action.ApplyTemplate();
+                var ring = (Border)action.Template.FindName("Ring", action);
+                var glass = (Border)action.Template.FindName("Fill", action);
+                var selection = (Border)action.Template.FindName("Selection", action);
+                var label = (ContentPresenter)action.Template.FindName("GlassLabel", action);
+                Assert.Equal(56d, action.Height);
+                Assert.Equal(Visibility.Collapsed, ring.Visibility);
+                action.Tag = "HubSelected";
+                // GlassSurfaces applies a local background after the template has been selected.
+                glass.Background = Brushes.DarkSlateGray;
+                Assert.Equal(Visibility.Visible, ring.Visibility);
+                Assert.True(ring.Margin.Left < 0);
+                Assert.Same(Brushes.White, selection.Background);
+                Assert.Equal(new CornerRadius(28), selection.CornerRadius);
+                Assert.Same(Brushes.Black, label.GetValue(System.Windows.Documents.TextElement.ForegroundProperty));
+                action.Tag = "HubTab";
+                Assert.Same(Brushes.White, selection.Background);
+                Assert.Equal(Visibility.Collapsed, ring.Visibility);
+                action.Tag = null;
+                Assert.Null(selection.Background);
+                Assert.Same(Brushes.DarkSlateGray, glass.Background);
+
+                var play = HubScreen.PlayButton(actions, "Play", 310, true, () => { });
+                play.ApplyTemplate();
+                Assert.Same(resources["NagiMainActionStyle"], play.Style);
+                var badge = (Border)play.Template.FindName("ActionBadge", play);
+                Assert.Equal("A", ((TextBlock)badge.Child).Text);
+                Assert.Equal(Visibility.Visible, badge.Visibility);
+                var playRing = (Border)play.Template.FindName("Ring", play);
+                Assert.Equal(Visibility.Visible, playRing.Visibility);
+                play.Tag = false;
+                Assert.Equal(Visibility.Collapsed, playRing.Visibility);
+                return Task.CompletedTask;
+            });
+        }
+
         private static ResourceDictionary CollectionResources()
         {
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";

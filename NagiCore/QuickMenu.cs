@@ -615,6 +615,11 @@ namespace Nagi.Core
             }
         }
 
+        internal void OpenHubControls(bool voice)
+        {
+            if (host != null && !IsOpen && available()) Open(voice ? QuickAction.DiscordMute : QuickAction.Music);
+        }
+
         private void Open(QuickAction? focus = null)
         {
             var game = api.Database.Games.FirstOrDefault(g => g.IsRunning || g.IsLaunching);

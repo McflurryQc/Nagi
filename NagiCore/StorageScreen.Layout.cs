@@ -32,7 +32,10 @@ namespace Nagi.Core
         private static string SizeOf(StorageGame item) => InstallText.Size(item.Size) ?? Unknown;
         private static string Played(StorageGame item) => item.Played?.ToLocalTime().ToString("d", Words.Culture)
             ?? Words.Say("NagiCoreTextStorageNever");
-        private static string Title(StorageVolume volume) => volume.Root == null ? Words.Say("NagiCoreTextStorageLocation") :
+        internal static string Space(StorageVolume volume) =>
+            Words.Say("NagiCoreTextStorageOf", Size(volume.Available), Size(volume.Total));
+
+        internal static string Title(StorageVolume volume) => volume.Root == null ? Words.Say("NagiCoreTextStorageLocation") :
             string.IsNullOrWhiteSpace(volume.Label) ? volume.Root :
             Words.Say("NagiCoreTextStorageDrive", volume.Label, volume.Root);
 
@@ -188,7 +191,7 @@ namespace Nagi.Core
                 var page = new DockPanel { Margin = new Thickness(Edge, 28, Edge, 96) };
                 var header = new StackPanel();
                 DockPanel.SetDock(header, Dock.Top);
-                var back = new Button { Content = Words.Say("NagiCoreTextSettings"), HorizontalAlignment = HorizontalAlignment.Left };
+                var back = new Button { Content = Words.Say(FromHub ? "NagiCoreTextHub" : "NagiCoreTextSettings"), HorizontalAlignment = HorizontalAlignment.Left };
                 back.SetResourceReference(FrameworkElement.StyleProperty, "NagiSectionBackButtonStyle");
                 back.Click += (s, e) => { e.Handled = true; Close(); };
                 header.Children.Add(back);
@@ -240,7 +243,7 @@ namespace Nagi.Core
                 var caption = Row(-1, 0);
                 lines.Children.Add(caption);
                 var availability = volume.Disconnected ? Words.Say("NagiCoreTextStorageDisconnected") :
-                    volume.Known ? Words.Say("NagiCoreTextStorageOf", Size(volume.Available), Size(volume.Total)) : Unknown;
+                    volume.Known ? Space(volume) : Unknown;
                 Put(caption, 0, Label(availability));
                 if (volume.Known)
                 {

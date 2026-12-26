@@ -21,6 +21,7 @@ namespace Nagi.Core
         public bool IsFree { get; set; }
         public bool FreeToKeep { get; set; }
         public string Release { get; set; }
+        public DateTime? ReleaseDate { get; set; }
         public int ReviewPercent { get; set; }
         public int Reviews { get; set; }
         public DateTime? SaleEnds { get; set; }
@@ -135,7 +136,11 @@ namespace Nagi.Core
                     if (end > 0 && game.Discount > 0) game.SaleEnds = DateTimeOffset.FromUnixTimeSeconds(end).LocalDateTime;
                 }
                 else if (SteamWeb.At(item, "is_free") is bool free && free) game.IsFree = true;
-                else game.Release = ReleaseText(SteamWeb.At(item, "release"));
+                var release = SteamWeb.At(item, "release");
+                var seconds = SteamWeb.Number(SteamWeb.At(release, "steam_release_date"));
+                if (seconds > 0 && seconds <= 253402300799 && string.IsNullOrWhiteSpace(SteamWeb.At(release, "custom_release_date_message") as string))
+                    game.ReleaseDate = DateTimeOffset.FromUnixTimeSeconds(seconds).LocalDateTime;
+                if (option == null && !game.IsFree) game.Release = ReleaseText(release);
 
                 var reviews = SteamWeb.At(item, "reviews", "summary_filtered");
                 if (reviews != null)

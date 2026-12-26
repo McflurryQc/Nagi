@@ -84,7 +84,7 @@ namespace Nagi.Core
         private int? friendsOnline;
 
         private static readonly NagiScreen[] SectionOrder =
-            { NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Trophies, NagiScreen.Store, NagiScreen.Activity };
+            { NagiScreen.Hub, NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Trophies, NagiScreen.Store, NagiScreen.Activity };
 
         public static string Name(NagiScreen screen) => Words.Say(SectionKey(screen));
 
@@ -92,6 +92,7 @@ namespace Nagi.Core
         {
             switch (screen)
             {
+                case NagiScreen.Hub: return "NagiCoreTextHub";
                 case NagiScreen.Home: return "NagiCoreTextHome";
                 case NagiScreen.Library: return "NagiCoreTextLibrary";
                 case NagiScreen.Friends: return "NagiCoreTextFriends";
@@ -155,6 +156,7 @@ namespace Nagi.Core
         {
             switch (screen)
             {
+                case NagiScreen.Hub: return settings.ShowHubSection;
                 case NagiScreen.Friends: return settings.ShowFriendsSection;
                 case NagiScreen.Trophies: return settings.ShowAchievementsSection;
                 case NagiScreen.Store: return settings.ShowStoreSection;

@@ -283,6 +283,7 @@ namespace Nagi.Core
                 runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen || profilesScreen.IsOpen || shell.IsCallOpen);
                 shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
                     library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current), squares), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, profilesScreen, themesScreen, wizardPreferences, glass.Follow);
+                shell.Preferences = Settings;
                 shell.Collections = new CollectionManager(api, profiles, Input, hints, shell.RefreshCollections);
                 shell.ConnectShelves(profiles);
                 if (profiles.Enabled)
@@ -403,6 +404,9 @@ namespace Nagi.Core
                 };
                 steam.Connection.LoggedOn += () => app.Dispatcher.BeginInvoke(refreshDlcOwnership);
                 shell.UseActivity(new ActivityScreen(api, live, motion, trophies, glass.Follow));
+                shell.Hub = new HubScreen(api, Settings, () => profiles.DisplayName, steam, discord, store, storeClient,
+                    storePictures, DataDir, trailer, motion, home.Friends, shell.OpenHubItem, topBar.IsVisible, battery);
+                profiles.SignedInChanged += shell.Hub.ProfileChanged;
                 shell.Running = running;
                 Input.Listen(shell.HandleGuide, shell.OwnsGuide);
                 var callClock = System.Diagnostics.Stopwatch.StartNew();
@@ -866,6 +870,7 @@ namespace Nagi.Core
                 profilesScreen.OpenAtStartup();
                 ProfileFromStream(DateTime.UtcNow);
             }
+            else shell?.StartSection();
 
             intro.Leaving = shell == null ? null : (Action<Duration>)shell.EnterFromIntro;
             intro.Finished = () =>

@@ -99,6 +99,11 @@ namespace Nagi.Core
         private Action returnOnBack;
         private SoundBoard sounds;
         private readonly SettingRow gameBlur;
+        private readonly SettingRow greeting;
+        private readonly SettingRow startup;
+        private readonly SettingOption[] startupChoices;
+        private NagiScreen[] missingSections = Array.Empty<NagiScreen>();
+        private readonly System.Collections.ObjectModel.ObservableCollection<SettingRow> homeRows;
         private bool previewing;
         private int previewRequest;
         internal Func<Task<ImageSource>> LoadGameArt { get; set; }
@@ -119,7 +124,14 @@ namespace Nagi.Core
                 groups.Insert(groups.Count - 1, streaming.Group);
                 streams.Changed += RefreshStreaming;
             }
+            var at = groups.FindIndex(g => g.LabelKey == "NagiCoreTextHome");
+            homeRows = new System.Collections.ObjectModel.ObservableCollection<SettingRow>(groups[at].Rows);
+            groups[at] = new SettingsGroup("NagiCoreTextHome", homeRows);
             model = nagi = new SettingsModel(groups);
+            greeting = Row("NagiCoreTextHubGreeting");
+            startup = Row("NagiCoreTextHubStartup");
+            startupChoices = startup.Options.ToArray();
+            startup.UnlistedLabel = _ => Words.Say("NagiCoreTextHome");
             gameBlur = Row("NagiCoreTextGameArtBlur");
             gameBlur.Explain = _ => previewing && nagi.GameArt == null ? "NagiCoreTextGameArtBlurUnavailable" : null;
             BindRows();
@@ -159,7 +171,8 @@ namespace Nagi.Core
 
         private bool opened;
         internal StorageScreen Storage { get; private set; }
-        public bool IsOpen => opened && Storage?.InDetails != true;
+        public bool IsOpen => (opened || Storage?.IsOpen == true) && Storage?.InDetails != true;
+        internal Action HubStorageClosed;
 
         internal void UseStorage(StorageScreen storage)
         {
@@ -167,15 +180,27 @@ namespace Nagi.Core
             Row("NagiCoreTextStorageTitle").Open = storage.Open;
             storage.Changed = () =>
             {
-                live.SettingsVisibility = storage.InDetails ? Visibility.Collapsed : Visibility.Visible;
-                if (!storage.IsOpen) RestoreFocus();
+                if (storage.FromHub)
+                {
+                    if (!storage.IsOpen) HubStorageClosed?.Invoke();
+                }
+                else
+                {
+                    live.SettingsVisibility = storage.InDetails ? Visibility.Collapsed : Visibility.Visible;
+                    if (!storage.IsOpen) RestoreFocus();
+                }
                 FocusMoved?.Invoke();
             };
         }
 
         public StreamingSettings Streaming => streaming;
 
-        internal void FollowAddons(IReadOnlyCollection<CompanionAddonCheck> checks) => SettingsCatalog.FollowAddons(nagi.Groups, checks);
+        internal void FollowAddons(IReadOnlyCollection<CompanionAddonCheck> checks)
+        {
+            SettingsCatalog.FollowAddons(nagi.Groups, checks);
+            missingSections = CompanionAddons.SectionsWithoutAddon(checks).ToArray();
+            Refresh();
+        }
 
         public SettingRow Row(string label) => nagi.Groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.LabelKey == label);
 
@@ -397,6 +422,7 @@ namespace Nagi.Core
 
         public void Close()
         {
+            if (Storage?.FromHub == true) Storage.Close();
             if (!opened) return;
             Storage?.Close();
             opened = false;
@@ -552,6 +578,13 @@ namespace Nagi.Core
 
         private void Refresh()
         {
+            if (model == nagi)
+            {
+                var enabled = store.Current.ShowHubSection;
+                if (!enabled) homeRows.Remove(greeting);
+                else if (!homeRows.Contains(greeting)) homeRows.Add(greeting);
+                startup.SetOptions(startupChoices.Where(o => HubLayout.CanStart((HubStart)o.Value, store.Current, missingSections)).ToArray());
+            }
             foreach (var row in groups.SelectMany(g => g.Rows)) row.Refresh(source.Values);
             if (IsOpen) FocusMoved?.Invoke();
         }

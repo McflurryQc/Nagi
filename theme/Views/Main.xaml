@@ -773,6 +773,9 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Visibility" Value="Collapsed" />
         <Style.Triggers>
+            <DataTrigger Binding="{Binding Kind}" Value="Hub">
+                <Setter Property="Data" Value="{DynamicResource NagiIconLayoutGrid}" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding Kind}" Value="Home">
                 <Setter Property="Data" Value="{DynamicResource NagiIconHouse}" />
             </DataTrigger>
@@ -1315,11 +1318,12 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
-                        <Border x:Name="Fill" Style="{DynamicResource NagiGlassStyle}" MinWidth="{TemplateBinding Height}" CornerRadius="{DynamicResource NagiIconButtonRadius}"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                              TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontSize="{DynamicResource NagiTextBody}"
-                                              TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource NagiInkBrush}" />
+                        <Border x:Name="Fill" Style="{DynamicResource NagiGlassStyle}" MinWidth="{TemplateBinding Height}" CornerRadius="{DynamicResource NagiIconButtonRadius}">
+                            <Border x:Name="Selection" Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource NagiIconButtonRadius}">
+                                <ContentPresenter x:Name="GlassLabel" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontSize="{DynamicResource NagiTextBody}"
+                                                  TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource NagiInkBrush}" />
+                            </Border>
                         </Border>
                         <Border x:Name="Ring" Margin="-6" CornerRadius="38" Visibility="Collapsed"
                                 BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
@@ -1327,9 +1331,20 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="Height" Value="{StaticResource NagiCompactActionHeight}">
                             <Setter TargetName="Fill" Property="CornerRadius" Value="28" />
+                            <Setter TargetName="Selection" Property="CornerRadius" Value="28" />
                             <Setter TargetName="Ring" Property="CornerRadius" Value="34" />
                         </Trigger>
                         <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="HubTab">
+                            <Setter TargetName="Selection" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
+                            <Setter TargetName="GlassLabel" Property="TextElement.Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="HubSelected">
+                            <Setter TargetName="Selection" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
+                            <Setter TargetName="GlassLabel" Property="TextElement.Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                            <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
                             <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -7213,6 +7228,16 @@
                                             Visibility="{Binding Tag.StoreVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                             ContentTemplate="{DynamicResource NagiStoreTemplate}" />
 
+                            <Grid x:Name="NagiHubHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="True"
+                                  Visibility="Collapsed" TextElement.FontFamily="{DynamicResource NagiFont}"
+                                  TextElement.Foreground="{DynamicResource NagiInkBrush}">
+                                <Viewbox x:Name="NagiHubSurface" Stretch="Uniform" />
+                                <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False"
+                                              Visibility="{DynamicResource NagiFooterHintsVisibility}" VerticalAlignment="Bottom"
+                                              HorizontalAlignment="Right" Margin="{DynamicResource NagiHintsMargin}"
+                                              ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
+                            </Grid>
+
                             <ContentControl Tag="{DynamicResource NagiLive}" x:Name="NagiActivityHost" Grid.RowSpan="3" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
                                             Visibility="{Binding Tag.ActivityVisibility, RelativeSource={RelativeSource Self}, FallbackValue=Collapsed}"
                                             ContentTemplate="{StaticResource NagiActivityTemplate}" />
@@ -7220,6 +7245,15 @@
                             <!-- Floats over the art with no bar behind it; each group sits on its own glass. Nagi Core fills
                                  the sections, clock and user initial, and moves focus here with Up. -->
                             <Grid x:Name="NagiTopBar" Grid.Row="0" Panel.ZIndex="2" Margin="{DynamicResource NagiTopBarMargin}" Height="64">
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Tag, ElementName=NagiHubHost}" Value="Editing">
+                                                <Setter Property="Visibility" Value="Hidden" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
                                 <StackPanel x:Name="SectionBar" Tag="{DynamicResource NagiLive}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                                     <Button x:Name="BackPillButton" Style="{StaticResource NagiSectionBackButtonStyle}"
                                             Visibility="Collapsed" IsHitTestVisible="False"

@@ -118,6 +118,7 @@
     </ControlTemplate>
 
     <SolidColorBrush x:Key="NagiSurfaceBrush" Color="{DynamicResource NagiSurfaceColor}" />
+    <SolidColorBrush x:Key="NagiHubArtInk" Color="White" />
     <SolidColorBrush x:Key="NagiInkBrush" Color="{DynamicResource NagiInkColor}" />
     <SolidColorBrush x:Key="NagiMutedInkBrush" Color="{DynamicResource NagiMutedInkColor}" />
     <SolidColorBrush x:Key="NagiGameArtInkBrush" Color="{DynamicResource NagiInkColor}" />

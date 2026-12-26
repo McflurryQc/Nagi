@@ -52,7 +52,12 @@ namespace Nagi.Core
             this.load = load ?? Read;
         }
 
-        public void Open()
+        private string initialDrive;
+        public bool FromHub { get; private set; }
+
+        public void Open() => Open(null);
+
+        internal void Open(string driveId)
         {
             if (IsOpen) return;
             owner = window();
@@ -60,6 +65,8 @@ namespace Nagi.Core
             host = VisualTree.Named<Grid>(owner, "NagiStorageHost");
             canvas = VisualTree.Named<Grid>(owner, "NagiStorageCanvas");
             if (host == null || canvas == null) return;
+            initialDrive = driveId;
+            FromHub = driveId != null;
             lifetime = new CancellationTokenSource();
             sort = StorageSort.Largest;
             driveIndex = gameIndex = driveStart = gameStart = 0;
@@ -94,6 +101,7 @@ namespace Nagi.Core
             active = null;
             art.Clear();
             Changed();
+            FromHub = false;
         }
 
         private void Updated(object sender, ItemUpdatedEventArgs<Game> e)
@@ -150,7 +158,7 @@ namespace Nagi.Core
             scan?.Cancel();
             var current = scan = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
             var token = current.Token;
-            var drive = Disk?.Id;
+            var drive = Disk?.Id ?? initialDrive;
             var selected = Game?.Id;
             loading = true;
             returning = false;
@@ -163,6 +171,8 @@ namespace Nagi.Core
                 drives = result ?? new List<StorageVolume>();
                 if (result == null) notice = Words.Say("NagiCoreTextStorageUnavailable");
                 driveIndex = Math.Max(0, drives.FindIndex(d => d.Id == drive));
+                if (initialDrive != null && Disk?.Id != initialDrive) notice = Words.Say("NagiCoreTextStorageChanged");
+                initialDrive = null;
                 gameIndex = Disk?.Sort(sort, selected, gameIndex) ?? 0;
                 if (Game == null || Disk.Id != drive) layer = Layer.Drives;
                 else if (Game.Id != selected && layer == Layer.Manage) layer = Layer.Games;
