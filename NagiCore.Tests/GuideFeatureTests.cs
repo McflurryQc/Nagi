@@ -51,6 +51,19 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void ReplacingCustomKeepsFocusOnTheMovedSection()
+        {
+            Press(Down, A, RB, Up, Up, Up, A, LB);
+            Press(Down, X, Down, A);
+            Assert.True(editor.Confirming);
+            Press(Right, A);
+            Assert.Equal(GuideSection.Audio, editor.Shown.Cards[2].Id);
+            Assert.True(editor.Shown.Cards[2].Enabled);
+            Press(A);
+            Assert.False(editor.Shown.Cards[2].Enabled);
+        }
+
+        [Fact]
         public void PreviewCancelAndSavePreserveTheDisabledSwitch()
         {
             Press(RB, Down, Down);

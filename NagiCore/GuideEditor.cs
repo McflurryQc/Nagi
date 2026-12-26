@@ -104,8 +104,13 @@ namespace Nagi.Core
 
         private void Apply(GuideLayout next)
         {
-            if (!draft.Edit(next))
-                Ask("NagiCoreTextGuideReplace", "NagiCoreTextSelect", () => draft.Edit(next, true));
+            if (draft.Edit(next)) return;
+            var destination = at;
+            Ask("NagiCoreTextGuideReplace", "NagiCoreTextSelect", () =>
+            {
+                draft.Edit(next, true);
+                at = destination;
+            });
         }
 
         internal void Press(PadButton button)
