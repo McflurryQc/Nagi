@@ -4664,9 +4664,16 @@
                     <Button x:Name="AlertBell" Style="{DynamicResource NagiFriendsButton}" Visibility="Collapsed"
                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Command="{Binding EditAlert}"
                             Focusable="False" AutomationProperties.Name="{DynamicResource NagiSayPriceAlert}">
-                        <Border Style="{DynamicResource NagiGlassStyle}" Width="38" Height="38" CornerRadius="{DynamicResource NagiPillRadius}">
-                            <Path x:Name="BellIcon" Stroke="{DynamicResource NagiInkBrush}" Data="{DynamicResource NagiIconBell}" Style="{DynamicResource NagiInlineIconStyle}" Width="21" Height="21" Stretch="Uniform" />
-                        </Border>
+                        <Grid Width="38" Height="38" Background="Transparent">
+                            <Border x:Name="BellGlass" Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiPillRadius}">
+                                <Path Data="{DynamicResource NagiIconBell}" Style="{DynamicResource NagiIconStyle}" Width="21" Height="21" Stretch="Uniform" />
+                            </Border>
+                            <Border x:Name="ReachedBadge" Width="28" Height="28" CornerRadius="14" Background="{DynamicResource NagiSuccessBrush}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">
+                                <Path Data="{DynamicResource NagiIconCheck}" Style="{DynamicResource NagiIconStyle}" Stroke="{DynamicResource NagiBackgroundBrush}"
+                                      Width="16" Height="16" Stretch="Uniform" StrokeThickness="2.5" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
                     </Button>
                 </Grid>
                 <TextBlock Text="{Binding Name}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" Margin="0,8,0,0" TextTrimming="CharacterEllipsis" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Name}" />
@@ -4677,7 +4684,8 @@
                 </StackPanel>
                 <StackPanel x:Name="AlertStatus" Visibility="Collapsed" Margin="0,6,0,0">
                     <DockPanel>
-                        <Path Data="{Binding Data, ElementName=BellIcon}" Style="{DynamicResource NagiInlineIconStyle}" Stroke="{Binding Stroke, ElementName=BellIcon}" Stretch="Uniform" Width="18" Height="18" Margin="0,0,8,0" />
+                        <Path x:Name="AlertStatusIcon" Data="{DynamicResource NagiIconBell}" Style="{DynamicResource NagiIconStyle}"
+                              Stretch="Uniform" Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center" />
                         <TextBlock x:Name="AlertCaption" Text="{Binding AlertText}" Style="{DynamicResource NagiCaptionText}" TextTrimming="CharacterEllipsis" />
                     </DockPanel>
                     <TextBlock x:Name="AlertSource" Text="{Binding AlertSource}" Style="{DynamicResource NagiCaptionText}" TextWrapping="Wrap" />
@@ -4707,8 +4715,10 @@
                 <Setter TargetName="AlertStatus" Property="Visibility" Value="Visible" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Reached}" Value="True">
-                <Setter TargetName="BellIcon" Property="Data" Value="{DynamicResource NagiIconCheck}" />
-                <Setter TargetName="BellIcon" Property="Stroke" Value="{DynamicResource NagiSuccessBrush}" />
+                <Setter TargetName="BellGlass" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="ReachedBadge" Property="Visibility" Value="Visible" />
+                <Setter TargetName="AlertStatusIcon" Property="Data" Value="{DynamicResource NagiIconCheck}" />
+                <Setter TargetName="AlertStatusIcon" Property="Stroke" Value="{DynamicResource NagiSuccessBrush}" />
                 <Setter TargetName="AlertCaption" Property="Foreground" Value="{DynamicResource NagiSuccessBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding HasDiscount}" Value="True">
