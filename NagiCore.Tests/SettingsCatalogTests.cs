@@ -11,6 +11,25 @@ namespace Nagi.Core.Tests
             SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows).Single(r => r.Label == label);
 
         [Fact]
+        public void GuideSwitchRequiresSupportAndResetsWithoutChangingPause()
+        {
+            Assert.DoesNotContain(SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows),
+                r => r.Key == "In-game Guide");
+            var controls = SettingsCatalog.Build(new Palette[0], guideSupported: true).Single(g => g.Key == "Controls");
+            var row = controls.Rows.Single(r => r.Key == "In-game Guide");
+            Assert.Equal(new[] { "Pause games on Guide", "In-game Guide", "Customize Guide" },
+                controls.Rows.SkipWhile(r => r.Key != "Pause games on Guide").Select(r => r.Key));
+            var settings = new NagiSettings { PauseOnGuide = false };
+            row.Refresh(settings);
+            Assert.False(row.IsOn);
+            row.Write(settings, row.Activated());
+            Assert.True(settings.InGameGuide);
+            row.Write(settings, row.DefaultValue);
+            Assert.False(settings.InGameGuide);
+            Assert.False(settings.PauseOnGuide);
+        }
+
+        [Fact]
         public void TheGroupsComeInTheSpecsOrder()
         {
             var names = SettingsCatalog.Build(new Palette[0]).Select(g => g.Name);

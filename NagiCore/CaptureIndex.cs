@@ -57,14 +57,14 @@ namespace Nagi.Core
         private static readonly HashSet<string> Logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // Reads what it needs from Playnite now, on its thread; the returned search runs anywhere.
-        public static Func<IReadOnlyList<Capture>> Reader(IPlayniteAPI api, Game game)
+        public static Func<IReadOnlyList<Capture>> Reader(IPlayniteAPI api, Game game, uint? accountId = null)
         {
             if (api == null || game == null) return () => new Capture[0];
             var who = CaptureGame.Of(game);
             var library = api.Database.Games.Select(CaptureGame.Of).ToList();
             var steam = BigPicture.SteamPath();
             var gameBar = GameBarFolder();
-            return () => Find(steam, gameBar, who, library);
+            return () => Find(steam, gameBar, who, library, accountId);
         }
 
         internal static Func<List<GalleryFile>> GalleryReader(IPlayniteAPI api, CancellationToken token)
@@ -135,11 +135,11 @@ namespace Nagi.Core
             return string.IsNullOrEmpty(videos) ? null : Path.Combine(videos, "Captures");
         }
 
-        public static List<Capture> Find(string steamPath, string gameBarFolder, CaptureGame game, IEnumerable<CaptureGame> library)
+        public static List<Capture> Find(string steamPath, string gameBarFolder, CaptureGame game, IEnumerable<CaptureGame> library, uint? accountId = null)
         {
             var found = new List<Capture>();
             if (game == null) return found;
-            found.AddRange(Steam(steamPath, game.SteamAppId));
+            if (accountId != 0) found.AddRange(Steam(steamPath, game.SteamAppId, accountId));
             found.AddRange(GameBar(gameBarFolder, game, library ?? new[] { game }));
             return found.OrderByDescending(capture => capture.Taken).ToList();
         }
@@ -174,12 +174,13 @@ namespace Nagi.Core
             return captures.OrderByDescending(c => c.Taken).Take(3).ToArray();
         }
 
-        private static IEnumerable<Capture> Steam(string steamPath, string appId)
+        private static IEnumerable<Capture> Steam(string steamPath, string appId, uint? accountId)
         {
             if (string.IsNullOrEmpty(steamPath) || string.IsNullOrEmpty(appId) || !appId.All(char.IsDigit)) yield break;
             var userdata = Path.Combine(steamPath, "userdata");
             foreach (var account in Folders(userdata))
             {
+                if (accountId.HasValue && Path.GetFileName(account) != accountId.Value.ToString(CultureInfo.InvariantCulture)) continue;
                 var shots = Path.Combine(account, "760", "remote", appId, "screenshots");
                 foreach (var file in Files(shots))
                 {

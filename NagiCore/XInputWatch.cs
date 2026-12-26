@@ -33,6 +33,17 @@ namespace Nagi.Core
         private readonly Action<PadButton, bool> changed;
         private readonly Thread thread;
         private volatile bool stopped;
+        private volatile int sample;
+
+        internal int Sample => sample;
+        internal const int SlotMask = 15;
+        internal const int Held = 16;
+
+        internal static bool HasInput(ushort buttons, byte leftTrigger, byte rightTrigger,
+            short leftX, short leftY, short rightX, short rightY) =>
+            buttons != 0 || leftTrigger > 30 || rightTrigger > 30 ||
+            (long)leftX * leftX + (long)leftY * leftY > 7849 * 7849 ||
+            (long)rightX * rightX + (long)rightY * rightY > 8689 * 8689;
 
         public XInputWatch(Action<PadButton, bool> changed)
         {
@@ -56,6 +67,7 @@ namespace Nagi.Core
                     var scan = (DateTime.UtcNow - lastScan).TotalSeconds >= 1;
                     if (scan) lastScan = DateTime.UtcNow;
                     var buttons = 0;
+                    var held = false;
                     for (var user = 0; user < 4; user++)
                     {
                         if (!scan && (slots & (1 << user)) == 0) continue;
@@ -66,9 +78,12 @@ namespace Nagi.Core
                         }
 
                         slots |= 1 << user;
+                        held |= HasInput(state.Buttons, state.LeftTrigger, state.RightTrigger,
+                            state.LeftX, state.LeftY, state.RightX, state.RightY);
                         buttons |= state.Buttons & (GuideBit | BBit);
                     }
 
+                    sample = slots | (held ? Held : 0);
                     if (((buttons ^ down) & GuideBit) != 0) changed(PadButton.Guide, (buttons & GuideBit) != 0);
                     if (((buttons ^ down) & BBit) != 0) changed(PadButton.B, (buttons & BBit) != 0);
                     down = buttons;
@@ -79,6 +94,7 @@ namespace Nagi.Core
             {
                 NagiLog.Info("Input: XInput unavailable (" + error.GetType().Name + "); Guide and B come from Playnite only");
             }
+            finally { sample = 0; }
         }
     }
 }

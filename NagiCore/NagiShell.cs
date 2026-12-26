@@ -507,7 +507,7 @@ namespace Nagi.Core
                     return;
                 }
 
-                if (!(GameBehind() is Guid game)) return;
+                if (Pauser?.GuideOwnsPause == true || !(GameBehind() is Guid game)) return;
                 if (DateTime.Now - broughtUp < ComingUp)
                 {
                     FocusContent();

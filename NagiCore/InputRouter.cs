@@ -94,14 +94,17 @@ namespace Nagi.Core
                 return;
             }
 
-            if (args.State != ControllerInputState.Pressed || args.Button == ControllerInput.None) return;
+            if (args.Button == ControllerInput.None || (args.Button != ControllerInput.Guide && args.State != ControllerInputState.Pressed)) return;
             if (!dispatcher.CheckAccess())
             {
                 dispatcher.BeginInvoke(new Action(() => ObservePlayniteController(sender, args)));
                 return;
             }
 
-            if (Keyboard.PrimaryDevice.ActiveSource == null) return;
+            // Playnite also delivers Guide for controllers that XInput cannot see.
+            if (args.Button == ControllerInput.Guide && pads.Sample == 0 && Keyboard.PrimaryDevice.ActiveSource == null)
+                FromWatch(PadButton.Guide, args.State == ControllerInputState.Pressed);
+            if (args.State != ControllerInputState.Pressed || Keyboard.PrimaryDevice.ActiveSource == null) return;
             mouseFeedback.Navigate(PointerOnScreen(), true);
             var controller = args.Controller;
             PromptInput?.Invoke(InputPrompts.ControllerStyle(controller?.Name, controller?.Path));
@@ -146,6 +149,7 @@ namespace Nagi.Core
 
         internal Window InputWindow { get; set; }
         internal Func<bool> CanSwitchShelves { set => tracker.CanSwitchShelves = value; }
+        internal int ControllerSample => pads.Sample;
         internal Func<bool> CanHoldView { get; set; }
         internal Func<bool> CanHoldLibraryFilters { get; set; }
         internal Func<bool> IdleActivity { get; set; }

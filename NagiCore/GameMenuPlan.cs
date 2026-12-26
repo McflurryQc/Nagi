@@ -7,7 +7,7 @@ namespace Nagi.Core
     public enum GameMenuRole
     {
         Other, Play, Install, Achievements, Completion, Favorite, Hidden, Hdr,
-        EditFields, EditImages, ScreenshotSource, ManageTrailer, Extensions, Remove, Uninstall, MusicInfoCard, Pin, ManageCollections
+        EditFields, EditImages, ScreenshotSource, ManageTrailer, Extensions, Remove, Uninstall, MusicInfoCard, Pin, ManageCollections, NeverPause
     }
 
     public static class GameMenuRoles
@@ -39,7 +39,8 @@ namespace Nagi.Core
             role == GameMenuRole.ScreenshotSource || role == GameMenuRole.ManageTrailer;
 
         public static bool IsToggle(GameMenuRole role) =>
-            role == GameMenuRole.Favorite || role == GameMenuRole.Hidden || role == GameMenuRole.Hdr;
+            role == GameMenuRole.Favorite || role == GameMenuRole.Hidden ||
+            role == GameMenuRole.Hdr || role == GameMenuRole.NeverPause;
     }
 
     // Game settings' groups, top to bottom. Each line is one row of focus: the tiles, toggles and the destructive pair
@@ -111,7 +112,7 @@ namespace Nagi.Core
             var hasAchievements = roles.Contains(GameMenuRole.Achievements);
             plan.Tiles = hasAchievements ? Pick(GameMenuRole.Achievements, GameMenuRole.Completion) : Array.Empty<T>();
             var completion = hasAchievements ? Array.Empty<T>() : Pick(GameMenuRole.Completion);
-            plan.Toggles = Pick(GameMenuRole.Favorite, GameMenuRole.Hidden, GameMenuRole.Hdr);
+            plan.Toggles = Pick(GameMenuRole.Favorite, GameMenuRole.Hidden, GameMenuRole.Hdr, GameMenuRole.NeverPause);
             plan.Danger = Pick(GameMenuRole.Remove, GameMenuRole.Uninstall);
             var managed = Pick(ListOrder);
 

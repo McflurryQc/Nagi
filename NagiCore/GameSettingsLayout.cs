@@ -104,6 +104,7 @@ namespace Nagi.Core
         public Action<bool> MenuHints;
         public Func<Guid, TrophyCount> Trophies;
         public Func<Guid, string> ScreenshotSource;
+        public SettingsStore Settings;
         public Func<Guid, bool?> IsPinned;
         public Action<Guid> TogglePin;
         public Action<Action> ManageCollections;
@@ -292,6 +293,8 @@ namespace Nagi.Core
                 if (dismiss != null) dismiss.Execute(null);
                 else if (items != null) menu.Close();
             }));
+            if (services.Settings?.Current.PauseOnGuide == true)
+                entries.Add(Toggle(GameMenuRole.NeverPause, "NagiCoreTextNeverPause", "NagiIconPause", null));
             var plan = GameMenuPlan.Arrange(entries, entry => entry.Role);
             lines = plan.Lines;
 
@@ -456,6 +459,7 @@ namespace Nagi.Core
             SetToggle(GameMenuRole.Favorite, game.Favorite);
             SetToggle(GameMenuRole.Hidden, game.Hidden);
             SetToggle(GameMenuRole.Hdr, game.EnableSystemHdr);
+            SetToggle(GameMenuRole.NeverPause, services.Settings?.NeverPause(game.Id) == true);
             var completion = Find(GameMenuRole.Completion);
             if (completion != null)
             {
@@ -501,6 +505,12 @@ namespace Nagi.Core
         {
             var game = services.Api.Database.Games.Get(gameId);
             if (game == null) return;
+            if (entry.Role == GameMenuRole.NeverPause)
+            {
+                services.Settings.TogglePauseException(gameId);
+                Refresh(game);
+                return;
+            }
             var was = entry.Role == GameMenuRole.Favorite ? game.Favorite
                 : entry.Role == GameMenuRole.Hidden ? game.Hidden : game.EnableSystemHdr;
             Assign(game, entry.Role, !was);

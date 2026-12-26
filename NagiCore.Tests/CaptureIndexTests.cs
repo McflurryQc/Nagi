@@ -78,6 +78,19 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void GuideRequiresCurrentSteamAccountGameAndExistingFile()
+        {
+            var shot = Write("Steam", "userdata", "1", "760", "remote", "10", "screenshots", "20260101000000_1.jpg");
+            Write("Steam", "userdata", "2", "760", "remote", "10", "screenshots", "20260102000000_1.png");
+            Write("Steam", "userdata", "1", "760", "remote", "11", "screenshots", "20260102000000_1.png");
+            var game = Game("A", "10");
+            Assert.Empty(CaptureIndex.Find(Steam, GameBar, game, new[] { game }, 0));
+            Assert.Equal(shot, Assert.Single(CaptureIndex.Find(Steam, GameBar, game, new[] { game }, 1)).Path);
+            File.Delete(shot);
+            Assert.Empty(CaptureIndex.Find(Steam, GameBar, game, new[] { game }, 1));
+        }
+
+        [Fact]
         public void ReadsEverySteamAccount()
         {
             Write("Steam", "userdata", "1", "760", "remote", "10", "screenshots", "20260101000000_1.jpg");

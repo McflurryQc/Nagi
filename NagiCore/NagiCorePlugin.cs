@@ -62,6 +62,7 @@ namespace Nagi.Core
         private MetadataProgress metadataProgress;
         private readonly RunningGames running = new RunningGames();
         private GamePauser pauser;
+        private GuideOverlay guide;
         private readonly HashSet<Guid> playing = new HashSet<Guid>();
 
         private readonly string themeFolder;
@@ -218,6 +219,11 @@ namespace Nagi.Core
                 wizardPreferences.BackRequested += ReturnToAppearanceSetup;
                 wizardPreferences.Finished += FinishProfileWizard;
                 settingsScreen.ThemesRequested += themesScreen.OpenFromSettings;
+                settingsScreen.Row("NagiCoreTextGuideCustomize").Open = () =>
+                {
+                    var host = VisualTree.Named<System.Windows.Controls.ContentControl>(app.MainWindow, "NagiGuideEditorHost");
+                    new GuideEditor(Settings, profiles.DisplayName, hints.Style).Open(host, Input, settingsScreen, motion);
+                };
                 themesScreen.LeftSettings += settingsScreen.Close;
                 var keyEntry = new SquareKeyEntry(api, Settings, steamGridDb, settingsScreen);
                 var keyRow = settingsScreen.Row("NagiCoreTextSteamGridDBKey");
@@ -322,6 +328,7 @@ namespace Nagi.Core
                     }, motion);
                 shell.GameMenuServices = new GameMenuServices
                 {
+                    Settings = Settings,
                     Api = api,
                     Input = Input,
                     Motion = motion,
@@ -345,6 +352,8 @@ namespace Nagi.Core
                 trailer.Closed += () => { wallpaper.Trailer = false; wallpaper.Refresh(); };
                 running.InstallFolder = id => api.Database.Games.Get(id)?.InstallDirectory;
                 pauser = new GamePauser(running, launch, () => Settings.Current.PauseOnGuide);
+                pauser.NeverPause = Settings.NeverPause;
+                pauser.GuideEnabled = () => Settings.Current.InGameGuide;
                 shell.Pauser = pauser;
                 quickMenu.Pauser = pauser;
                 runningView.Pauser = pauser;
@@ -408,7 +417,11 @@ namespace Nagi.Core
                     storePictures, DataDir, trailer, motion, home.Friends, shell.OpenHubItem, topBar.IsVisible, battery);
                 profiles.SignedInChanged += shell.Hub.ProfileChanged;
                 shell.Running = running;
-                Input.Listen(shell.HandleGuide, shell.OwnsGuide);
+                Input.Listen(value =>
+                {
+                    if (value.Button == PadButton.Guide && guide?.Shortcut(value) == true) return true;
+                    return shell.HandleGuide(value);
+                }, shell.OwnsGuide);
                 var callClock = System.Diagnostics.Stopwatch.StartNew();
                 var incomingCall = new IncomingCallDialog(live, motion, discord,
                     () => Settings.Current.DiscordMessagePopUps,
@@ -481,6 +494,7 @@ namespace Nagi.Core
                     discord.Configure(Settings.FilePath, Settings.Current.ShowDiscord);
                     if (!Settings.Current.DiscordMessagePopUps) popUps.DismissDiscord();
                     if (!Settings.Current.PauseOnGuide) pauser.Resume("Pause games on Guide was turned off");
+                    else if (running.Current is Guid runningId && Settings.NeverPause(runningId)) pauser.Resume("Never pause enabled");
                     publishDisplay(Settings.Current);
                     shell.ReconcileSectionVisibility();
                     var effective = streams.Effective(Settings.Current);
@@ -727,6 +741,35 @@ namespace Nagi.Core
             }), DispatcherPriority.Loaded);
         }
 
+        private GuideTarget CurrentGuideGame()
+        {
+            if (!active || !Settings.Current.InGameGuide || shell.IsCallOpen ||
+                (profiles.Enabled && profiles.SignedIn == null) || playing.Count != 1 ||
+                !(running.Current is Guid id) || !playing.Contains(id) || launch.Waiting(id)) return null;
+
+            // Do not enumerate processes or send messages to a suspended window on each input tick.
+            var existing = guide?.ActiveTarget;
+            if (existing != null)
+            {
+                if (existing.Game != id || existing.Profile != Settings.FilePath ||
+                    GameWindow.ProcessOf(existing.Window) != existing.ProcessId) return null;
+                existing.Elapsed = running.Elapsed(id);
+                return existing;
+            }
+
+            if (!GamePauser.CanPause(running.Elapsed(id), false)) return null;
+            var window = ForegroundWindow.Current;
+            if (window == IntPtr.Zero || running.WindowOf(id) != window) return null;
+            var pid = GameWindow.ProcessOf(window);
+            var path = GamePause.ExecutableOf(pid);
+            if (!running.IsGuideProcess(id, pid, path)) return null;
+            return new GuideTarget
+            {
+                Game = id, Profile = Settings.FilePath, Window = window, ProcessId = pid,
+                Elapsed = running.Elapsed(id), Borderless = GuideOverlay.CanCover(window)
+            };
+        }
+
         private void StartFullscreen(Application app)
         {
             metadataProgress = new MetadataProgress();
@@ -749,6 +792,11 @@ namespace Nagi.Core
             sounds.Apply(Settings.Current);
             var addons = AddonData.Find(PlayniteApi, trophies);
             shell.Start(Application.Current.MainWindow, addons);
+            guide = new GuideOverlay(app.MainWindow, Input, pauser, CurrentGuideGame, motion,
+                () => profiles.DisplayName, () => hints.Style, PlayniteApi, trophies, discord, steam);
+            Settings.ProfileChanging += guide.ClearGameData;
+            steam.Connection.LoginChanged += guide.ClearCaptures;
+            guide.Avatar = () => profiles.SignedIn == null ? null : profiles.ViewOf(profiles.SignedIn)?.Picture;
             sessionSummary?.Attach(addons);
             hoverMusic?.Apply(Settings.Current);
             hoverMusic?.Attach(app.MainWindow, Input, shell.MusicTargetAt);
@@ -952,6 +1000,8 @@ namespace Nagi.Core
                 page?.InterruptTrailerPreview();
                 sessionSummary?.Started(args.Game.Id);
                 profiles?.GameStarted(args.Game.Id);
+                if (playing.Count == 1 && playing.Contains(args.Game.Id)) guide?.GameStarted(args.Game.Id);
+                else guide?.ClearGameData();
                 home?.RefreshActions();
                 page?.RefreshAction();
                 runningView?.Refresh();
@@ -975,6 +1025,8 @@ namespace Nagi.Core
                     wallpaperSources.Playback.Refresh();
                 }
                 hoverMusic?.GameStopped(args.Game.Id);
+                guide?.ClearGameData();
+                if (guide != null && CurrentGuideGame() == null) guide.Dispose();
                 pauser?.Stopped(args.Game.Id);
                 page?.RefreshAction();
                 sessionSummary?.Stopped(args.Game.Id, args.ElapsedSeconds, cancelled);
@@ -995,6 +1047,13 @@ namespace Nagi.Core
                 page?.ReleaseTrailerPreview();
                 store?.StopAlerts();
                 idle?.Dispose();
+                if (guide != null)
+                {
+                    Settings.ProfileChanging -= guide.ClearGameData;
+                    steam.Connection.LoginChanged -= guide.ClearCaptures;
+                    guide.ClearGameData();
+                    guide.Dispose();
+                }
                 pauser?.Stop();
                 sounds?.Dispose();
             }));

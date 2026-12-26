@@ -2388,6 +2388,79 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void CustomizeGuideSamplesItsOwnWallpaperForGlass()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var theme = ThemeFolder();
+                var main = XDocument.Load(Path.Combine(theme, "Views", "Main.xaml")).Root;
+                var constants = XDocument.Load(Path.Combine(theme, "Constants.xaml")).Root;
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var keys = new[]
+                {
+                    "NagiWallpaperLayersTemplate", "NagiBackdropTemplate", "NagiGlassStyle", "NagiSectionBackButtonStyle",
+                    "NagiGuideEditorTemplate", "NagiGuideButton", "NagiGuideRowTemplate", "NagiSettingChevronStyle",
+                    "NagiGuideTemplate", "NagiGuideActionTemplate", "NagiQuickCardStyle"
+                };
+                var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
+                    new XAttribute(XNamespace.Xmlns + "sys", main.GetNamespaceOfPrefix("sys").NamespaceName),
+                    constants.Elements().Concat(main.Elements()).Where(e => keys.Contains((string)e.Attribute(x + "Key"))));
+                var resources = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
+                var host = new ContentControl
+                {
+                    ContentTemplate = (DataTemplate)resources["NagiGuideEditorTemplate"],
+                    Content = new GuideEditor(new SettingsStore("unused.json"), "Player", null).Model()
+                };
+                var window = new Window
+                {
+                    Content = host, Width = 960, Height = 540, WindowStyle = WindowStyle.None, ShowActivated = false,
+                    ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
+                };
+                window.Resources.MergedDictionaries.Add(resources);
+                window.Resources["NagiSurfaceBrush"] = Brushes.SlateGray;
+                var glass = new GlassSurfaces(window.Dispatcher, new MotionPublisher(window.Resources), null);
+                try
+                {
+                    window.Show();
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    var backdrop = VisualTree.Named<Grid>(host, "NagiGlassBackdrop");
+                    Assert.True(VisualTree.Named<Control>(backdrop, "WallpaperLayers").IsVisible);
+                    var surfaces = VisualTree.Descendants(host).OfType<Border>()
+                        .Where(b => b.Tag == backdrop || b.Name == "BackPill").ToArray();
+                    Assert.Equal(3, surfaces.Length);
+                    foreach (var border in surfaces)
+                    {
+                        var material = Assert.IsType<DrawingBrush>(border.Background);
+                        var layers = Assert.IsType<DrawingGroup>(material.Drawing);
+                        var behind = Assert.IsType<DrawingGroup>(layers.Children[0]);
+                        Assert.Same(PageGlass.Surface(backdrop), behind.Children[0]);
+                    }
+                    glass.Enabled = false;
+                    Assert.All(surfaces, border => Assert.Same(Brushes.SlateGray, border.Background));
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        [Fact]
+        public void GuideSharesQuickActionsAndTheSettingsPageHeader()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+            var editor = main.Elements().Single(e => (string)e.Attribute(x + "Key") == "NagiGuideEditorTemplate");
+            Assert.Contains(editor.Descendants(), e => (string)e.Attribute("Style") == "{StaticResource NagiSectionBackButtonStyle}" &&
+                (string)e.Attribute("Command") == "{Binding GoBack}");
+            Assert.Contains(editor.Descendants(), e => (string)e.Attribute("Style") == "{DynamicResource NagiTitleText}");
+            var guide = main.Elements().Single(e => (string)e.Attribute(x + "Key") == "NagiGuideTemplate");
+            var buttons = guide.Descendants(main.Name.Namespace + "Button")
+                .Where(e => (string)e.Attribute("ContentTemplate") == "{StaticResource NagiGuideActionTemplate}").ToArray();
+            Assert.Equal(new[] { "{Binding Resume}", "{Binding Home}" }, buttons.Select(e => (string)e.Attribute("DataContext")));
+            Assert.Same(buttons[0].Parent, buttons[1].Parent);
+            Assert.Equal("1", (string)buttons[1].Attribute("Grid.Column"));
+            Assert.All(buttons, e => Assert.Equal("{DynamicResource NagiPadDialogButtonStyle}", (string)e.Attribute("Style")));
+        }
+
+        [Fact]
         public void GameBlurIsLimitedToStillBackdropLayers()
         {
             var views = new[] { "Main.xaml", "GameDetails.xaml" }
