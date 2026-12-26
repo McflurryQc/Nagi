@@ -8,6 +8,7 @@ using Xunit;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
+using System.Windows.Media;
 using System.Xml.Linq;
 
 namespace Nagi.Core.Tests
@@ -29,8 +30,7 @@ namespace Nagi.Core.Tests
             var keys = new[] { "NagiQuickItemStyle", "NagiStorageRowStyle", "NagiSectionBackButtonStyle",
                 "NagiTitleText", "NagiBodyText", "NagiLabelText", "NagiHeadingText", "NagiDialogActionText",
                 "NagiDialogButtonTemplate", "NagiGameMenuItemStyle", "NagiGameMenuIconStyle", "NagiGameMenuPillStyle",
-                "NagiGameMenuRowStyle", "NagiGameMenuDangerStyle", "NagiStorageFolder", "NagiIconChevronRight",
-                "NagiIconInfo", "NagiIconPackageX" };
+                "NagiGameMenuDangerStyle", "NagiStorageFolder", "NagiIconInfo", "NagiIconPackageX" };
             var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
                 new XAttribute(XNamespace.Xmlns + "sys", "clr-namespace:System;assembly=mscorlib"),
                 constants.Elements().Concat(menu.Elements()).Concat(media.Elements()).Concat(main.Elements())
@@ -40,6 +40,10 @@ namespace Nagi.Core.Tests
             styles["NagiTextHeading"] = 38d;
             styles["NagiTextBody"] = 20d;
             styles["NagiTextLabel"] = 16d;
+            styles["NagiQuickSurfaceBrush"] = Brushes.SlateGray;
+            styles["NagiInkBrush"] = Brushes.White;
+            styles["NagiAccentBrush"] = Brushes.MediumPurple;
+            styles["NagiWarningBrush"] = Brushes.Orange;
             return styles;
         }
 
@@ -48,19 +52,29 @@ namespace Nagi.Core.Tests
             drawer.UpdateLayout();
             var buttons = VisualTree.Descendants(drawer).OfType<Button>().ToArray();
             Assert.Equal(3, buttons.Length);
-            void Check(string style, string label, string icon, double size)
+            void Check(int index, string label, string icon, bool warning = false)
             {
-                var button = Assert.Single(buttons, b => b.Style == drawer.FindResource(style));
+                var button = buttons[index];
+                Assert.Same(buttons[0].Parent, button.Parent);
+                Assert.Equal(buttons[0].RenderSize, button.RenderSize);
+                Assert.Equal(buttons[0].Margin, button.Margin);
+                Assert.Equal(HorizontalAlignment.Center, button.HorizontalContentAlignment);
+                Assert.Same(Brushes.White, button.Foreground);
                 var parts = VisualTree.Descendants(button);
-                Assert.Contains(parts.OfType<TextBlock>(), t => t.Text == label && t.FontSize == size);
-                Assert.Contains(parts.OfType<System.Windows.Shapes.Path>(), p => p.Data == drawer.FindResource(icon));
-                Assert.InRange(button.TranslatePoint(new Point(0, button.ActualHeight), drawer).Y, 0, 1080 - 96);
+                Assert.Contains(parts.OfType<TextBlock>(), t => t.Text == label && t.FontSize == 20);
+                Assert.Same(drawer.FindResource(icon), Assert.Single(parts.OfType<System.Windows.Shapes.Path>()).Data);
+                var fill = VisualTree.Named<Border>(button, "Fill");
+                var ring = VisualTree.Named<Border>(button, "Ring");
+                Assert.Same(Brushes.SlateGray, fill.Background);
+                Assert.Equal(new CornerRadius(26), fill.CornerRadius);
+                Assert.Same(warning ? Brushes.Orange : Brushes.MediumPurple, ring.BorderBrush);
+                Assert.Equal(new Thickness(-5), ring.Margin);
+                Assert.True(button.Margin.Left >= 5 && button.Margin.Right >= 5 && button.Margin.Top >= 5 && button.Margin.Bottom >= 5);
+                Assert.InRange(button.TranslatePoint(new Point(0, button.ActualHeight + 5), drawer).Y, 0, 1080 - 96);
             }
-            Check("NagiGameMenuPillStyle", "View game details", "NagiIconInfo", 20);
-            Check("NagiGameMenuRowStyle", "Open install folder", "NagiStorageFolder", 16);
-            Check("NagiGameMenuDangerStyle", "Uninstall game…", "NagiIconPackageX", 16);
-            Assert.Contains(VisualTree.Descendants(drawer).OfType<System.Windows.Shapes.Path>(),
-                p => p.Data == drawer.FindResource("NagiIconChevronRight"));
+            Check(0, "View game details", "NagiIconInfo");
+            Check(1, "Open install folder", "NagiStorageFolder");
+            Check(2, "Uninstall game…", "NagiIconPackageX", warning: true);
         }
 
         [Fact]
