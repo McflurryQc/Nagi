@@ -27,6 +27,7 @@ namespace Nagi.Core
         private readonly Action<GuidePanel> show;
         private readonly Func<bool> active;
         private readonly Action resume;
+        public bool GoingHome { get; private set; }
         private readonly Func<GuideTarget> current;
         private readonly string path;
         private readonly ulong account;
@@ -321,7 +322,12 @@ namespace Nagi.Core
             }
             else if (key == PadButton.A)
             {
-                if (focus == "resume") { resume(); return; }
+                if (focus == "resume" || focus == "home")
+                {
+                    GoingHome = focus == "home";
+                    resume();
+                    return;
+                }
                 if (focus == "media" && track != null) Control();
                 if (focus == "Achievements") choosing = true;
                 else if (choosing)

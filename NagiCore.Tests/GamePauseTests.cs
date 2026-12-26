@@ -219,6 +219,44 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void LiveGuideRequiresThePauseBeforeInputAndKeepsItOnHome()
+        {
+            var game = Settled();
+            game.InputIsolated = false;
+            var pauser = new GamePauser(new RunningGames(), null, () => true, new AppMute((_, visit) => { }));
+            Assert.True(game.CanPresent(game.Window));
+            Assert.Equal(GuideRoute.Home, game.Route(true, true, true, game.Window));
+            Assert.False(pauser.TryEnterGuide(game, Array.Empty<int>(), false, false, () => null));
+            Assert.False(game.InputIsolated);
+            pauser.NeverPause = id => id == game.Game;
+            Assert.False(pauser.TryEnterGuide(game, Array.Empty<int>(), false, false, () => throw new InvalidOperationException()));
+            pauser.NeverPause = null;
+            var lease = new PauseLease();
+            Assert.True(pauser.TryEnterGuide(game, Array.Empty<int>(), false, false, () => lease));
+            Assert.Equal(GuideRoute.Overlay, game.Route(true, true, true, game.Window));
+            pauser.TransferGuideToHome();
+            pauser.LeaveGuide(true);
+            Assert.False(pauser.GuideOwnsPause);
+            Assert.Equal(0, lease.Releases);
+            pauser.Resume("return from Home");
+            pauser.Stop();
+            Assert.Equal(1, lease.Releases);
+        }
+
+        [Fact]
+        public void GuideOnlyTargetsTheReportedGameOrItsInstallFolder()
+        {
+            var games = new RunningGames { InstallFolder = _ => @"D:\Games\Title" };
+            var id = Guid.NewGuid();
+            games.Started(id, 44555);
+            Assert.True(games.IsGuideProcess(id, 44555, @"D:\Other\Game.exe"));
+            Assert.True(games.IsGuideProcess(id, 44556, @"D:\Games\Title\bin\Game.exe"));
+            Assert.False(games.IsGuideProcess(id, 44555, @"D:\Games\Title\steam.exe"));
+            Assert.False(games.IsGuideProcess(id, 44556, @"D:\Games\Other\Game.exe"));
+            Assert.False(games.IsGuideProcess(id, 44555, null));
+        }
+
+        [Fact]
         public void PausingIsOnByDefault() => Assert.True(new NagiSettings().PauseOnGuide);
     }
 }

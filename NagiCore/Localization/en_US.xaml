@@ -621,9 +621,10 @@
     <sys:String x:Key="NagiCoreTextGuideOpacityHelp">Change the background while keeping text clear.</sys:String>
     <sys:String x:Key="NagiCoreTextGuidePositionHelp">Choose the side of the screen for the Guide.</sys:String>
     <sys:String x:Key="NagiCoreTextGuideDoneHelp">Save this layout for your profile.</sys:String>
-    <sys:String x:Key="NagiCoreTextGuideUnavailable">You can save your preference now. Guide opens Home until game input isolation is verified.</sys:String>
+    <sys:String x:Key="NagiCoreTextGuideGoHome">Go to Home</sys:String>
+    <sys:String x:Key="NagiCoreTextNeverPause">Never pause</sys:String>
     <sys:String x:Key="NagiCoreTextInGameGuide">In-game Guide</sys:String>
-    <sys:String x:Key="NagiCoreTextInGameGuideDescription">Keep the game visible when you press Guide. Unsupported games open Home.</sys:String>
+    <sys:String x:Key="NagiCoreTextInGameGuideDescription">Open Guide over compatible offline games when pausing is enabled. Otherwise, Guide opens Home.</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuide">Pause games on Guide</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuideDescription">Mute the game and freeze it while Nagi is in front. Online games are only muted.</sys:String>
     <sys:String x:Key="NagiCoreTextPC">PC</sys:String>

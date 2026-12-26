@@ -16,25 +16,28 @@ namespace Nagi.Core
         public bool Ambiguous;
         public TimeSpan? Elapsed;
         public bool Launching;
-        public Func<IDisposable> Pause { get; set; }
         public Func<double?> FrameMilliseconds { get; set; }
         public Func<int?> GpuPercent { get; set; }
 
         public GuideTarget Snapshot() => (GuideTarget)MemberwiseClone();
 
+        public bool CanPresent(IntPtr foreground) =>
+            !string.IsNullOrWhiteSpace(Profile) && Game != Guid.Empty && Window != IntPtr.Zero &&
+            Window == foreground && ProcessId > 0 && !Ambiguous && Borderless &&
+            GamePauser.CanPause(Elapsed, Launching);
+
         public GuideRoute Route(bool active, bool enabled, bool guidePressed, IntPtr foreground)
         {
             if (!active || !guidePressed || Launching) return GuideRoute.Ignore;
-            if (!enabled || string.IsNullOrWhiteSpace(Profile) || Game == Guid.Empty ||
-                Window == IntPtr.Zero || Window != foreground || ProcessId <= 0 || Ambiguous ||
-                !Borderless || !InputIsolated || !GamePauser.CanPause(Elapsed, Launching))
-                return GuideRoute.Home;
+            if (!enabled || !CanPresent(foreground) || !InputIsolated) return GuideRoute.Home;
             return GuideRoute.Overlay;
         }
 
-        public bool Matches(GuideTarget current) => current != null && current.Game == Game &&
+        public bool SameGame(GuideTarget current) => current != null && current.Game == Game &&
             current.Profile == Profile && current.Window == Window && current.ProcessId == ProcessId &&
-            current.Route(true, true, true, Window) == GuideRoute.Overlay;
+            current.CanPresent(Window);
+
+        public bool Matches(GuideTarget current) => SameGame(current) && current.InputIsolated;
     }
 
     internal sealed class GuideSession

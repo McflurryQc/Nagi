@@ -156,12 +156,49 @@ namespace Nagi.Core.Tests
             var visit = new GuideVisit(target, "Title", "Player", null, store, null, null, null, null,
                 p => panel = p, () => true, () => { }, () => target, 1080);
             visit.Tick();
-            Assert.Equal(new[] { "game", "resume", "Performance" }, panel.Rows.Select(r => r.Id));
+            Assert.Equal(new[] { "game", "resume", "home", "Performance" }, panel.Rows.Select(r => r.Id));
             Assert.Null(panel.Rows[0].Picture);
             Assert.Contains("50", panel.Rows.Last().Value);
             visit.Dispose();
             visit.Tick();
             Assert.Equal(1, reads);
+        }
+
+        [Fact]
+        public void HomeIsAnExplicitDestinationAndBackStillResumes()
+        {
+            Configure(GuideSection.Session);
+            var target = Target();
+            foreach (var key in new[] { B, Guide, A })
+            {
+                int returns = 0;
+                using (var visit = new GuideVisit(target, "Title", "Player", null, store, null, null, null, null,
+                    p => { }, () => true, () => returns++, () => target, 1080))
+                {
+                    visit.Tick();
+                    visit.Input(Down, false);
+                    visit.Input(key, false);
+                    Assert.Equal(1, returns);
+                    Assert.Equal(key == A, visit.GoingHome);
+                }
+            }
+        }
+
+        [Fact]
+        public void PauseExceptionsFollowTheProfileAndSurviveRestart()
+        {
+            var id = Guid.NewGuid();
+            var other = Guid.NewGuid();
+            var original = store.FilePath;
+            Assert.True(store.TogglePauseException(id));
+            Assert.True(store.TogglePauseException(other));
+            store.SwitchTo(Path.Combine(folder, "second.json"));
+            Assert.False(store.NeverPause(id));
+            store.SwitchTo(original);
+            Assert.True(store.NeverPause(id));
+            Assert.True(store.TogglePauseException(id));
+            Assert.False(store.NeverPause(id));
+            Assert.True(store.NeverPause(other));
         }
 
         [Fact]
@@ -181,6 +218,7 @@ namespace Nagi.Core.Tests
             {
                 visit.Tick();
                 Assert.Contains(panel.Rows, r => r.Id == "Discord");
+                visit.Input(Down, false);
                 visit.Input(Down, false);
                 visit.Input(Left, false);
                 visit.Input(A, false);

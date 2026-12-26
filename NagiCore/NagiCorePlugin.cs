@@ -63,7 +63,6 @@ namespace Nagi.Core
         private readonly RunningGames running = new RunningGames();
         private GamePauser pauser;
         private GuideOverlay guide;
-        internal Func<GuideTarget> VerifiedGame { get; set; }
         private readonly HashSet<Guid> playing = new HashSet<Guid>();
 
         private readonly string themeFolder;
@@ -184,8 +183,6 @@ namespace Nagi.Core
                     purpose => purpose == SecretPurpose.GgDeals ? prices.KeyRefused : purpose == SecretPurpose.IsThereAnyDeal && shops.KeyRefused,
                     streams, glass.Follow, () => updater.Status, () => CompanionAddons.Summary(companionChecks));
                 UseUpdates(settingsScreen);
-                settingsScreen.Row("NagiCoreTextInGameGuide").Explain = _ =>
-                    VerifiedGame == null ? "NagiCoreTextGuideUnavailable" : null;
                 settingsScreen.FollowAddons(companionChecks);
                 var bridge = DiscordAccess.Find(api.Addons);
                 bridge.Configure(settingsScreen.Row("NagiCoreTextDiscordSetting"));
@@ -317,6 +314,7 @@ namespace Nagi.Core
                     }, motion);
                 shell.GameMenuServices = new GameMenuServices
                 {
+                    Settings = Settings,
                     Api = api,
                     Input = Input,
                     Motion = motion,
@@ -330,6 +328,7 @@ namespace Nagi.Core
                 shell.Trailer = trailer;
                 running.InstallFolder = id => api.Database.Games.Get(id)?.InstallDirectory;
                 pauser = new GamePauser(running, launch, () => Settings.Current.PauseOnGuide);
+                pauser.NeverPause = Settings.NeverPause;
                 shell.Pauser = pauser;
                 quickMenu.Pauser = pauser;
                 runningView.Pauser = pauser;
@@ -391,9 +390,7 @@ namespace Nagi.Core
                 shell.Running = running;
                 Input.Listen(value =>
                 {
-                    if (value.Kind == InputKind.Press && value.Button == PadButton.Guide && guide != null &&
-                        CurrentGuideGame() is GuideTarget target && guide.TryOpen(true,
-                            api.Database.Games.Get(target.Game)?.Name ?? "", target.Pause)) return true;
+                    if (value.Button == PadButton.Guide && guide?.Shortcut(value) == true) return true;
                     return shell.HandleGuide(value);
                 }, shell.OwnsGuide);
                 var callClock = System.Diagnostics.Stopwatch.StartNew();
@@ -708,14 +705,31 @@ namespace Nagi.Core
 
         private GuideTarget CurrentGuideGame()
         {
-            if (!active || VerifiedGame == null || !Settings.Current.InGameGuide || shell.IsCallOpen ||
-                profiles.SignedIn == null || playing.Count != 1 || !running.Current.HasValue) return null;
-            var game = VerifiedGame()?.Snapshot();
-            if (game == null || game.Pause == null || game.Game != running.Current.Value || !playing.Contains(game.Game) ||
-                game.Profile != Settings.FilePath || running.WindowOf(game.Game) != game.Window) return null;
-            game.Elapsed = running.Elapsed(game.Game);
-            game.Launching = launch.Waiting(game.Game);
-            return game;
+            if (!active || !Settings.Current.InGameGuide || !Settings.Current.PauseOnGuide || shell.IsCallOpen ||
+                (profiles.Enabled && profiles.SignedIn == null) || playing.Count != 1 ||
+                !(running.Current is Guid id) || !playing.Contains(id) || launch.Waiting(id)) return null;
+
+            // Do not enumerate processes or send messages to a suspended window on each input tick.
+            var existing = guide?.ActiveTarget;
+            if (existing != null)
+            {
+                if (existing.Game != id || existing.Profile != Settings.FilePath ||
+                    GameWindow.ProcessOf(existing.Window) != existing.ProcessId) return null;
+                existing.Elapsed = running.Elapsed(id);
+                return existing;
+            }
+
+            if (Settings.NeverPause(id) || !GamePauser.CanPause(running.Elapsed(id), false)) return null;
+            var window = ForegroundWindow.Current;
+            if (window == IntPtr.Zero || running.WindowOf(id) != window) return null;
+            var pid = GameWindow.ProcessOf(window);
+            var path = GamePause.ExecutableOf(pid);
+            if (!running.IsGuideProcess(id, pid, path)) return null;
+            return new GuideTarget
+            {
+                Game = id, Profile = Settings.FilePath, Window = window, ProcessId = pid,
+                Elapsed = running.Elapsed(id), Borderless = GuideOverlay.CanCover(window)
+            };
         }
 
         private void StartFullscreen(Application app)
@@ -957,7 +971,7 @@ namespace Nagi.Core
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
                 hoverMusic?.GameStopped(args.Game.Id);
-                if (guide?.IsOpen == true && CurrentGuideGame() == null) guide.Dispose();
+                if (guide != null && CurrentGuideGame() == null) guide.Dispose();
                 pauser?.Stopped(args.Game.Id);
                 page?.RefreshAction();
                 sessionSummary?.Stopped(args.Game.Id, args.ElapsedSeconds, cancelled);

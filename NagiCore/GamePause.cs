@@ -19,11 +19,12 @@ namespace Nagi.Core
             "xigncode", "punkbuster", "mhyprot", "acebase", "ace-base", "equ8", "faceit"
         };
 
-        public static bool HasAntiCheat(string executable)
+        public static bool HasAntiCheat(string executable, bool unknown = false)
         {
             try
             {
                 var folder = new DirectoryInfo(Path.GetDirectoryName(executable) ?? "");
+                if (!folder.Exists) return unknown;
                 for (var up = 0; up <= 3 && folder != null && folder.Exists; up++, folder = folder.Parent)
                 {
                     if (folder.Parent == null) break;
@@ -36,6 +37,7 @@ namespace Nagi.Core
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is System.Security.SecurityException)
             {
+                return unknown;
             }
             return false;
         }
@@ -51,15 +53,15 @@ namespace Nagi.Core
             return true;
         }
 
-        public static bool IsOnline(ICollection<int> processes)
+        public static bool IsOnline(ICollection<int> processes, bool unknown = false)
         {
             var size = 0;
             GetExtendedTcpTable(IntPtr.Zero, ref size, false, AfInet, TcpTableOwnerPidAll, 0);
-            if (size <= 0) return false;
+            if (size <= 0) return unknown;
             var table = Marshal.AllocHGlobal(size);
             try
             {
-                if (GetExtendedTcpTable(table, ref size, false, AfInet, TcpTableOwnerPidAll, 0) != 0) return false;
+                if (GetExtendedTcpTable(table, ref size, false, AfInet, TcpTableOwnerPidAll, 0) != 0) return unknown;
                 var rows = Marshal.ReadInt32(table);
                 for (var i = 0; i < rows; i++)
                 {
@@ -118,6 +120,35 @@ namespace Nagi.Core
                 if (parents.TryGetValue(found[i], out var children))
                     found.AddRange(children.Where(child => child != found[i] && !found.Contains(child)));
             return found;
+        }
+
+        // Keep the original process handle for resume, even if its PID is reused while Guide is open.
+        internal static IDisposable PauseForGuide(GuideTarget target, IntPtr panel)
+        {
+            var handle = OpenProcess(SuspendResume | QueryLimited, false, target.ProcessId);
+            if (handle == IntPtr.Zero) return null;
+            var lease = new GuidePause(handle);
+            if (GameWindow.ProcessOf(target.Window) == target.ProcessId && ForegroundWindow.Current == panel &&
+                NtSuspendProcess(handle) == 0) return lease;
+            CloseHandle(handle);
+            return null;
+        }
+
+        private sealed class GuidePause : IDisposable
+        {
+            private IntPtr handle;
+            public GuidePause(IntPtr handle) => this.handle = handle;
+
+            public void Dispose()
+            {
+                var process = System.Threading.Interlocked.Exchange(ref handle, IntPtr.Zero);
+                if (process == IntPtr.Zero) return;
+                try
+                {
+                    if (NtResumeProcess(process) != 0) NagiLog.Info("Guide: could not resume game process");
+                }
+                finally { CloseHandle(process); }
+            }
         }
 
         public static bool Suspend(int processId) => Run(processId, NtSuspendProcess);

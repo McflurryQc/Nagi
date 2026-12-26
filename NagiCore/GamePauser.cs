@@ -36,20 +36,27 @@ namespace Nagi.Core
         private Guid pausedGame;
         private int frozen;
         private IDisposable guidePause;
+        private bool guideAtHome;
+        internal Func<Guid, bool> NeverPause { get; set; }
 
-        internal bool GuideOwnsPause => guidePause != null;
+        internal bool GuideOwnsPause => guidePause != null && !guideAtHome;
 
-        // A visible window must keep pumping messages. Only a verified cooperative pause can
-        // replace the normal minimize-then-freeze path while the Guide is above a game.
+        internal void TransferGuideToHome()
+        {
+            if (GuideOwnsPause) guideAtHome = true;
+        }
+
+        // The panel owns focus before the game stops. Resume it before closing the foreground panel.
         internal bool TryEnterGuide(GuideTarget target, ICollection<int> family, bool online, bool protectedGame,
             Func<IDisposable> acquire)
         {
             if (GuideOwnsPause || State != PauseState.None || !enabled() || online || protectedGame ||
-                target.Route(true, true, true, target.Window) != GuideRoute.Overlay) return false;
+                NeverPause?.Invoke(target.Game) == true || !target.CanPresent(target.Window)) return false;
             var lease = acquire();
             if (lease == null) return false;
             settle?.Stop();
             guidePause = lease;
+            target.InputIsolated = true;
             pausedGame = target.Game;
             State = PauseState.Paused;
             try
@@ -133,8 +140,10 @@ namespace Nagi.Core
 
             var family = GamePause.WithChildren(process);
             var executable = GamePause.ExecutableOf(process);
-            var why = executable != null && GamePause.HasAntiCheat(executable) ? "anti-cheat next to it"
-                : GamePause.IsOnline(family) ? "it is online" : null;
+            var why = NeverPause?.Invoke(game.Value) == true ? "excluded by the player"
+                : executable == null ? "unknown process"
+                : GamePause.HasAntiCheat(executable, unknown: true) ? "protected or inaccessible game"
+                : GamePause.IsOnline(family, unknown: true) ? "online or unknown connection" : null;
             mute.Mute(family);
             pausedGame = game.Value;
             State = PauseState.Muted;
@@ -192,10 +201,11 @@ namespace Nagi.Core
             frozen = 0;
             var lease = guidePause;
             guidePause = null;
+            guideAtHome = false;
             if (lease != null)
             {
                 try { lease.Dispose(); }
-                catch (Exception error) { NagiLog.Error("Guide: cooperative release failed", error); }
+                catch (Exception error) { NagiLog.Error("Guide: release failed", error); }
             }
             mute.Restore();
             pausedGame = Guid.Empty;

@@ -621,9 +621,10 @@
     <sys:String x:Key="NagiCoreTextGuideOpacityHelp">Modifiez le fond sans changer la lisibilité du texte.</sys:String>
     <sys:String x:Key="NagiCoreTextGuidePositionHelp">Choisissez le côté de l’écran où afficher le Guide.</sys:String>
     <sys:String x:Key="NagiCoreTextGuideDoneHelp">Enregistrez cette disposition pour votre profil.</sys:String>
-    <sys:String x:Key="NagiCoreTextGuideUnavailable">Vous pouvez enregistrer votre choix. Guide ouvre l’accueil en attendant la vérification des commandes en jeu.</sys:String>
+    <sys:String x:Key="NagiCoreTextGuideGoHome">Aller à l’accueil</sys:String>
+    <sys:String x:Key="NagiCoreTextNeverPause">Ne jamais figer</sys:String>
     <sys:String x:Key="NagiCoreTextInGameGuide">Guide en jeu</sys:String>
-    <sys:String x:Key="NagiCoreTextInGameGuideDescription">Gardez le jeu à l’écran quand vous appuyez sur Guide. Pour les jeux non pris en charge, l’accueil s’ouvre.</sys:String>
+    <sys:String x:Key="NagiCoreTextInGameGuideDescription">Ouvrez le Guide par-dessus les jeux hors ligne compatibles lorsque la pause est activée. Sinon, vous revenez à l’accueil.</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuide">Mettre les jeux en pause avec Guide</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuideDescription">Coupez le son du jeu et figez-le tant que Nagi est au premier plan. Les jeux en ligne sont seulement mis en sourdine.</sys:String>
     <sys:String x:Key="NagiCoreTextPC">PC</sys:String>

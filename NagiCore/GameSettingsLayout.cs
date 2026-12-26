@@ -95,6 +95,7 @@ namespace Nagi.Core
         public Action<bool> MenuHints;
         public Func<Guid, TrophyCount> Trophies;
         public Func<Guid, string> ScreenshotSource;
+        public SettingsStore Settings;
     }
 
     // The grouped panel is shared by the main window overlay and the native game menu window.
@@ -248,6 +249,8 @@ namespace Nagi.Core
                     entries.Add(new GameMenuEntry(GameMenuRole.MusicInfoCard, Words.Say("NagiCoreTextMusicInfoCard"),
                         Icon(GameMenuAddons.IconFor("UniPlaySong")), new ActionCommand(showCard), overlay: GameMenuMotion.For(menu)));
             }
+            if (services.Settings?.Current.PauseOnGuide == true)
+                entries.Add(Toggle(GameMenuRole.NeverPause, "NagiCoreTextNeverPause", "NagiIconPause", null));
             var plan = GameMenuPlan.Arrange(entries, entry => entry.Role);
             lines = plan.Lines;
 
@@ -412,6 +415,7 @@ namespace Nagi.Core
             SetToggle(GameMenuRole.Favorite, game.Favorite);
             SetToggle(GameMenuRole.Hidden, game.Hidden);
             SetToggle(GameMenuRole.Hdr, game.EnableSystemHdr);
+            SetToggle(GameMenuRole.NeverPause, services.Settings?.NeverPause(game.Id) == true);
             var completion = Find(GameMenuRole.Completion);
             if (completion != null)
             {
@@ -457,6 +461,12 @@ namespace Nagi.Core
         {
             var game = services.Api.Database.Games.Get(gameId);
             if (game == null) return;
+            if (entry.Role == GameMenuRole.NeverPause)
+            {
+                services.Settings.TogglePauseException(gameId);
+                Refresh(game);
+                return;
+            }
             var was = entry.Role == GameMenuRole.Favorite ? game.Favorite
                 : entry.Role == GameMenuRole.Hidden ? game.Hidden : game.EnableSystemHdr;
             Assign(game, entry.Role, !was);

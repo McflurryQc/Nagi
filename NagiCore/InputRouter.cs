@@ -85,14 +85,17 @@ namespace Nagi.Core
 
         private void ObservePlayniteController(object sender, OnControllerButtonStateChangedArgs args)
         {
-            if (args.State != ControllerInputState.Pressed || args.Button == ControllerInput.None) return;
+            if (args.Button == ControllerInput.None) return;
             if (!dispatcher.CheckAccess())
             {
                 dispatcher.BeginInvoke(new Action(() => ObservePlayniteController(sender, args)));
                 return;
             }
 
-            if (Keyboard.PrimaryDevice.ActiveSource == null) return;
+            // Playnite also delivers Guide for controllers that XInput cannot see.
+            if (args.Button == ControllerInput.Guide && pads.Sample == 0 && Keyboard.PrimaryDevice.ActiveSource == null)
+                FromWatch(PadButton.Guide, args.State == ControllerInputState.Pressed);
+            if (args.State != ControllerInputState.Pressed || Keyboard.PrimaryDevice.ActiveSource == null) return;
             mouseFeedback.Navigate(PointerOnScreen(), true);
             var controller = args.Controller;
             PromptInput?.Invoke(InputPrompts.ControllerStyle(controller?.Name, controller?.Path));

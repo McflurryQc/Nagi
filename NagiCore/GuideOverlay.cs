@@ -9,7 +9,6 @@ using System.Windows.Threading;
 
 namespace Nagi.Core
 {
-    // A single opt-in visit. The caller supplies a verified cooperative game, never a title match.
     internal sealed class GuideOverlay : IDisposable
     {
         private readonly Window main;
@@ -52,18 +51,105 @@ namespace Nagi.Core
                 Interval = TimeSpan.FromMilliseconds(40)
             };
             check.Tick += Check;
+            handoff = new DispatcherTimer(DispatcherPriority.Input, main.Dispatcher);
+            handoff.Tick += FinishPress;
         }
 
         public bool IsOpen => session != null;
         public Func<ImageSource> Avatar { get; set; }
 
-        public bool TryOpen(bool enabled, string title, Func<IDisposable> pause)
+        internal GuideTarget ActiveTarget => session == null ? null : target;
+        private GuideTarget pending;
+        private bool released;
+        private bool restoreFocusSetting;
+        private PlayniteSettingsSource playnite;
+        private readonly DispatcherTimer handoff;
+        private const string FocusSetting = "Fullscreen.GuideButtonFocusOnlyWhenNoGameRunning";
+
+        // Playnite restores its main window on Guide release, before the plugin callback.
+        // Scope the in-memory preference to this press. Never save a change to Playnite settings.
+        private void ClaimPress()
         {
-            if (IsOpen || pauser.GuideOwnsPause || !enabled || input.InputWindow != null || input.IsTyping || main.Dispatcher.HasShutdownStarted)
-                return false;
-            var game = current()?.Snapshot();
-            if (game == null || game.Route(true, enabled, true, GetForegroundWindow()) != GuideRoute.Overlay ||
-                !Visible(game) || !GetWindowRect(game.Window, out var bounds))
+            handoff.Stop();
+            released = false;
+            handoff.Interval = TimeSpan.FromSeconds(5);
+            handoff.Start();
+            try
+            {
+                if (playnite == null) playnite = PlayniteSettingsSource.Find();
+                if (playnite.TypeOf(FocusSetting) == typeof(bool) && !playnite.Read<bool>(FocusSetting))
+                {
+                    restoreFocusSetting = true;
+                    playnite.Write(FocusSetting, true);
+                }
+            }
+            catch (Exception error) { NagiLog.Error("Guide: could not claim shortcut", error); }
+        }
+
+        private void ReleasePress()
+        {
+            released = true;
+            handoff.Stop();
+            handoff.Interval = TimeSpan.FromMilliseconds(140);
+            handoff.Start();
+        }
+
+        private void ResetPress()
+        {
+            handoff.Stop();
+            pending = null;
+            released = false;
+            if (!restoreFocusSetting) return;
+            restoreFocusSetting = false;
+            try { playnite.Write(FocusSetting, false); }
+            catch (Exception error) { NagiLog.Error("Guide: could not restore shortcut", error); }
+        }
+
+        internal bool Shortcut(NagiInput value)
+        {
+            if (pending != null)
+            {
+                if (value.Kind == InputKind.Release && !released) ReleasePress();
+                return true;
+            }
+            if (value.Kind != InputKind.Press || IsOpen || input.InputWindow != null) return false;
+            var game = current();
+            if (game == null || !game.CanPresent(GetForegroundWindow())) return false;
+            pending = game;
+            ClaimPress();
+            return true;
+        }
+
+        private void FinishPress(object sender, EventArgs args)
+        {
+            var game = released ? pending : null;
+            ResetPress();
+            if (game == null || IsOpen || GetForegroundWindow() != game.Window) return;
+            try
+            {
+                if (!game.SameGame(current())) return;
+                if (TryOpen(game, api?.Database.Games.Get(game.Game)?.Name ?? "")) return;
+            }
+            catch (Exception error) { NagiLog.Error("Guide: handoff failed", error); }
+            if (GetForegroundWindow() == game.Window && GameWindow.ProcessOf(game.Window) == game.ProcessId)
+            {
+                NagiLog.Info("Guide: unsupported session, returning to Home");
+                ForegroundWindow.BringToFront(new WindowInteropHelper(main).Handle,
+                    () => GetForegroundWindow() == game.Window);
+            }
+        }
+
+        internal static bool CanCover(IntPtr window)
+        {
+            const int exclusiveFullscreen = 3;
+            return IsWindowVisible(window) && !IsIconic(window) && !IsHungAppWindow(window) &&
+                SHQueryUserNotificationState(out var state) == 0 && state != exclusiveFullscreen;
+        }
+
+        private bool TryOpen(GuideTarget game, string title)
+        {
+            if (IsOpen || pauser.State != PauseState.None || input.InputWindow != null || input.IsTyping ||
+                main.Dispatcher.HasShutdownStarted || !Visible(game) || !GetWindowRect(game.Window, out var bounds))
                 return false;
             var template = main.TryFindResource("NagiGuideTemplate") as DataTemplate;
             try
@@ -71,20 +157,13 @@ namespace Nagi.Core
                 var path = GamePause.ExecutableOf(game.ProcessId);
                 if (template == null || path == null) return false;
                 var family = GamePause.WithChildren(game.ProcessId);
+                var protectedGame = GamePause.HasAntiCheat(path, unknown: true);
+                var online = GamePause.IsOnline(family, unknown: true);
+                if (protectedGame || online || GetForegroundWindow() != game.Window) return false;
                 target = game;
                 previous = input.InputWindow;
                 session = new GuideSession(game, input.ControllerSample);
                 listener = input.Listen(Handle);
-                if (!pauser.TryEnterGuide(game, family, GamePause.IsOnline(family), GamePause.HasAntiCheat(path), pause))
-                {
-                    Dispose();
-                    return false;
-                }
-                if (!session.CanStay(current(), input.ControllerSample) || GetForegroundWindow() != game.Window)
-                {
-                    Dispose();
-                    return false;
-                }
                 var view = new ContentControl { ContentTemplate = template, Focusable = true, FocusVisualStyle = null };
                 int height = bounds.Bottom - bounds.Top;
                 int screen = bounds.Right - bounds.Left;
@@ -101,7 +180,6 @@ namespace Nagi.Core
                         last = selected;
                     }, () => opened && panel.IsActive && session.Interactive && pauser.GuideOwnsPause,
                     () => session.Input(PadButton.B, InputKind.Press), current, logicalHeight);
-                visit.Tick();
                 int width = screen * visit.Layout.Width / 100;
                 int x = visit.Layout.Left ? bounds.Left + screen / 35 : bounds.Right - width - screen / 35;
                 var surface = new Grid { Width = visit.Layout.Width * 19.2, Height = Math.Max(440, logicalHeight) };
@@ -124,18 +202,25 @@ namespace Nagi.Core
                 panel.Deactivated += Deactivated;
                 main.Closed += Closed;
                 input.InputWindow = panel;
+                if (GetForegroundWindow() != game.Window) { Dispose(); return false; }
                 panel.Show();
-                panel.Activate();
+                if (GetForegroundWindow() == game.Window)
+                    ForegroundWindow.BringToFront(handle, () => GetForegroundWindow() == game.Window && !IsHungAppWindow(game.Window));
                 view.Focus();
-                if (panel == null || GetForegroundWindow() != handle)
+                // Do not suspend a foreground window or attach input to a frozen UI thread.
+                if (panel == null || !panel.IsActive || GetForegroundWindow() != handle || !Visible(game) ||
+                    !pauser.TryEnterGuide(game, family, online, protectedGame, () => GamePause.PauseForGuide(game, handle)) ||
+                    !session.CanStay(current(), input.ControllerSample) || GetForegroundWindow() != handle)
                 {
                     Dispose();
                     return false;
                 }
+                session.Input(PadButton.Guide, InputKind.Release);
                 opened = true;
+                visit.Tick();
                 motion?.Reveal(view);
                 check.Start();
-                NagiLog.Info("Guide: entered verified session");
+                NagiLog.Info("Guide: paused game and opened overlay");
                 return true;
             }
             catch (Exception error)
@@ -151,6 +236,11 @@ namespace Nagi.Core
             if (!IsOpen) return false;
             try
             {
+                if (value.Button == PadButton.Guide && value.Source == InputSource.Controller)
+                {
+                    if (value.Kind == InputKind.Press) ClaimPress();
+                    if (value.Kind == InputKind.Release) ReleasePress();
+                }
                 if (!session.Interactive) session.Input(value.Button, value.Kind);
                 else if (value.Kind == InputKind.Press || value.Kind == InputKind.Repeat)
                     visit?.Input(value.Button, value.Kind == InputKind.Repeat);
@@ -176,12 +266,32 @@ namespace Nagi.Core
                     return;
                 }
                 visit.Tick();
-                if (!session.ReadyToReturn(input.HasHeldButtons || Mouse.LeftButton == MouseButtonState.Pressed,
+                if (handoff.IsEnabled || !session.ReadyToReturn(input.HasHeldButtons || Mouse.LeftButton == MouseButtonState.Pressed,
                     sample)) return;
+                if (visit.GoingHome)
+                {
+                    opened = false;
+                    pauser.TransferGuideToHome();
+                    try
+                    {
+                        if (main.WindowState == WindowState.Minimized) main.WindowState = WindowState.Normal;
+                        main.Activate();
+                    }
+                    finally
+                    {
+                        if (!main.IsActive) pauser.Resume("Home could not take focus");
+                        Dispose();
+                    }
+                    return;
+                }
                 var game = target.Window;
                 var process = target.ProcessId;
+                var overlay = new WindowInteropHelper(panel).Handle;
                 Dispose();
-                if (GameWindow.ProcessOf(game) == process) SetForegroundWindow(game);
+                var front = GetForegroundWindow();
+                if (GameWindow.ProcessOf(game) == process &&
+                    (front == overlay || front == IntPtr.Zero || front == new WindowInteropHelper(main).Handle))
+                    SetForegroundWindow(game);
             }
             catch (Exception error)
             {
@@ -207,35 +317,36 @@ namespace Nagi.Core
 
         public void Dispose()
         {
+            ResetPress();
             if (session == null || !session.Close()) return;
             check.Stop();
+            // Closing a topmost panel can synchronously activate the underlying game.
+            pauser.LeaveGuide(main.IsActive);
             visit?.Dispose();
             visit = null;
             main.Closed -= Closed;
             listener?.Dispose();
             listener = null;
             if (input.InputWindow == panel) input.InputWindow = previous;
-            if (opened) input.Forget();
+            input.Forget();
             var closing = panel;
             panel = null;
             session = null;
             opened = false;
-            try
+            if (closing != null)
             {
-                if (closing != null)
-                {
-                    closing.Closed -= Closed;
-                    closing.Deactivated -= Deactivated;
-                    closing.Topmost = false;
-                    closing.Close();
-                }
+                closing.Closed -= Closed;
+                closing.Deactivated -= Deactivated;
+                closing.Close();
             }
-            finally
-            {
-                pauser.LeaveGuide(main.IsActive);
-                NagiLog.Info("Guide: released session");
-            }
+            NagiLog.Info("Guide: released session");
         }
+
+        [DllImport("shell32.dll")]
+        private static extern int SHQueryUserNotificationState(out int state);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsHungAppWindow(IntPtr window);
 
         private static bool Visible(GuideTarget game) =>
             IsWindowVisible(game.Window) && !IsIconic(game.Window) && GameWindow.ProcessOf(game.Window) == game.ProcessId;

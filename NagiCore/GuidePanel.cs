@@ -79,6 +79,7 @@ namespace Nagi.Core
         {
             Rows.Add(new GuideRow { Id = "game", Label = title, Detail = status, Picture = art });
             Rows.Add(new GuideRow { Id = "resume", Primary = true, Label = Words.Say("NagiCoreTextGuideResume"), Icon = "\uE768" });
+            Rows.Add(new GuideRow { Id = "home", Label = Words.Say("NagiCoreTextGuideGoHome"), Icon = "\uE80F" });
         }
 
         public void Audio(QuickSound sound, MediaTrack track, int choice, bool small)

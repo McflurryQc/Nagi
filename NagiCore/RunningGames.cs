@@ -53,6 +53,20 @@ namespace Nagi.Core
             return GameWindow.Find(processId, InstallFolder?.Invoke(gameId), Self);
         }
 
+        internal bool IsGuideProcess(Guid id, int pid, string path)
+        {
+            if (pid <= 0 || pid == Self || string.IsNullOrEmpty(path)) return false;
+            switch (System.IO.Path.GetFileNameWithoutExtension(path).ToLowerInvariant())
+            {
+                case "steam": case "steamwebhelper": case "epicgameslauncher": case "galaxyclient":
+                case "ubisoftconnect": case "upc": case "eadesktop": case "battle.net": case "explorer":
+                case "applicationframehost": case "playnite.fullscreenapp": case "playnite.desktopapp":
+                    return false;
+            }
+            return (processes.TryGetValue(id, out var reported) && reported == pid) ||
+                GamePauser.IsInside(path, InstallFolder?.Invoke(id));
+        }
+
         public bool Resume(Guid gameId)
         {
             BeforeTouch?.Invoke(gameId);
