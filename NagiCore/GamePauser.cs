@@ -38,6 +38,11 @@ namespace Nagi.Core
         private IDisposable guidePause;
         private bool guideAtHome;
         internal Func<Guid, bool> NeverPause { get; set; }
+        internal Func<Guid, bool> LiveGuide { get; set; }
+
+        internal bool CanControlGuide(GuideTarget target) => target.Live
+            ? State == PauseState.None && LiveGuide?.Invoke(target.Game) == true
+            : GuideOwnsPause;
 
         internal bool GuideOwnsPause => guidePause != null && !guideAtHome;
 
@@ -46,12 +51,19 @@ namespace Nagi.Core
             if (GuideOwnsPause) guideAtHome = true;
         }
 
-        // The panel owns focus before the game stops. Resume it before closing the foreground panel.
+        // Only the paused mode takes a lease. Live Guide must leave the process and its audio alone.
         internal bool TryEnterGuide(GuideTarget target, ICollection<int> family, bool online, bool protectedGame,
             Func<IDisposable> acquire)
         {
-            if (GuideOwnsPause || State != PauseState.None || !enabled() || online || protectedGame ||
-                NeverPause?.Invoke(target.Game) == true || !target.CanPresent(target.Window)) return false;
+            if (GuideOwnsPause || State != PauseState.None || protectedGame || !target.CanPresent(target.Window)) return false;
+            var live = LiveGuide?.Invoke(target.Game) == true;
+            if (target.Live != live) return false;
+            if (live)
+            {
+                settle?.Stop();
+                return true;
+            }
+            if (!enabled() || online || NeverPause?.Invoke(target.Game) == true) return false;
             var lease = acquire();
             if (lease == null) return false;
             settle?.Stop();
@@ -136,7 +148,8 @@ namespace Nagi.Core
         {
             if (State != PauseState.None || !enabled()) return;
             var game = running.Current;
-            if (game == null || !CanPause(running.Elapsed(game.Value), launch.Waiting(game.Value))) return;
+            if (game == null || LiveGuide?.Invoke(game.Value) == true ||
+                !CanPause(running.Elapsed(game.Value), launch.Waiting(game.Value))) return;
             var window = running.WindowOf(game.Value);
             var process = GameWindow.ProcessOf(window);
             if (process == 0)
@@ -170,6 +183,11 @@ namespace Nagi.Core
         private void Freeze()
         {
             if (State != PauseState.Muted || parked == 0) return;
+            if (LiveGuide?.Invoke(pausedGame) == true)
+            {
+                Resume("Live Guide enabled");
+                return;
+            }
             var process = parked;
             parked = 0;
             var front = GetForegroundWindow();

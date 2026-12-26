@@ -104,17 +104,28 @@ namespace Nagi.Core
             settings.Wallpaper = wallpaper;
         });
 
-        internal bool NeverPause(Guid game) => (Current.GuidePauseExceptions ?? "").Split(',')
-            .Contains(game.ToString("N"), StringComparer.OrdinalIgnoreCase);
+        private static bool IncludesGame(string list, Guid game) => game != Guid.Empty && !string.IsNullOrEmpty(list) &&
+            list.Split(',').Contains(game.ToString("N"), StringComparer.OrdinalIgnoreCase);
 
-        internal bool TogglePauseException(Guid game)
+        internal bool NeverPause(Guid game) => IncludesGame(Current.GuidePauseExceptions, game);
+        internal bool LiveGuide(Guid game) => Current.InGameGuide && IncludesGame(Current.LiveGuideGames, game);
+        internal bool CanUseGuide(Guid game) => Current.InGameGuide &&
+            (LiveGuide(game) || Current.PauseOnGuide && !NeverPause(game));
+
+        internal bool TogglePauseException(Guid game) => ToggleGame(game, Current.GuidePauseExceptions,
+            (settings, value) => settings.GuidePauseExceptions = value);
+
+        internal bool ToggleLiveGuide(Guid game) => ToggleGame(game, Current.LiveGuideGames,
+            (settings, value) => settings.LiveGuideGames = value);
+
+        private bool ToggleGame(Guid game, string list, Action<NagiSettings, string> write)
         {
             if (game == Guid.Empty) return false;
-            var ids = new HashSet<string>((Current.GuidePauseExceptions ?? "").Split(new[] { ',' },
+            var ids = new HashSet<string>((list ?? "").Split(new[] { ',' },
                 StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
             var id = game.ToString("N");
             if (!ids.Remove(id)) ids.Add(id);
-            return SaveProfileSettings(s => s.GuidePauseExceptions = string.Join(",", ids));
+            return SaveProfileSettings(s => write(s, string.Join(",", ids)));
         }
 
         internal bool SaveGuide(GuidePreset preset, string custom) => SaveProfileSettings(settings =>

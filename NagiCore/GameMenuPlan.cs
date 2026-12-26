@@ -7,7 +7,7 @@ namespace Nagi.Core
     public enum GameMenuRole
     {
         Other, Play, Install, Achievements, Completion, Favorite, Hidden, Hdr,
-        EditFields, EditImages, ScreenshotSource, ManageTrailer, Extensions, Remove, Uninstall, MusicInfoCard, NeverPause
+        EditFields, EditImages, ScreenshotSource, ManageTrailer, Extensions, Remove, Uninstall, MusicInfoCard, NeverPause, LiveGuide
     }
 
     public static class GameMenuRoles
@@ -40,7 +40,7 @@ namespace Nagi.Core
 
         public static bool IsToggle(GameMenuRole role) =>
             role == GameMenuRole.Favorite || role == GameMenuRole.Hidden ||
-            role == GameMenuRole.Hdr || role == GameMenuRole.NeverPause;
+            role == GameMenuRole.Hdr || role == GameMenuRole.NeverPause || role == GameMenuRole.LiveGuide;
     }
 
     // Game settings' groups, top to bottom. Each line is one row of focus: the tiles, toggles and the destructive pair
@@ -73,7 +73,7 @@ namespace Nagi.Core
     {
         private static readonly GameMenuRole[] ListOrder =
         {
-            GameMenuRole.EditFields, GameMenuRole.EditImages, GameMenuRole.MusicInfoCard,
+            GameMenuRole.LiveGuide, GameMenuRole.EditFields, GameMenuRole.EditImages, GameMenuRole.MusicInfoCard,
             GameMenuRole.ScreenshotSource, GameMenuRole.ManageTrailer, GameMenuRole.Extensions
         };
 

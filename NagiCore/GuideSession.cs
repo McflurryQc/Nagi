@@ -13,6 +13,7 @@ namespace Nagi.Core
         public int ProcessId;
         public bool Borderless;
         public bool InputIsolated;
+        public bool Live;
         public bool Ambiguous;
         public TimeSpan? Elapsed;
         public bool Launching;
@@ -29,15 +30,19 @@ namespace Nagi.Core
         public GuideRoute Route(bool active, bool enabled, bool guidePressed, IntPtr foreground)
         {
             if (!active || !guidePressed || Launching) return GuideRoute.Ignore;
-            if (!enabled || !CanPresent(foreground) || !InputIsolated) return GuideRoute.Home;
+            if (!enabled || !CanPresent(foreground) || !(Live || InputIsolated)) return GuideRoute.Home;
             return GuideRoute.Overlay;
         }
 
         public bool SameGame(GuideTarget current) => current != null && current.Game == Game &&
-            current.Profile == Profile && current.Window == Window && current.ProcessId == ProcessId &&
+            current.Profile == Profile && current.Live == Live && current.Window == Window && current.ProcessId == ProcessId &&
             current.CanPresent(Window);
 
-        public bool Matches(GuideTarget current) => SameGame(current) && current.InputIsolated;
+        // Live is a player-selected compatibility trial, never a claim of exclusive controller access.
+        public bool Matches(GuideTarget current) => SameGame(current) && (Live || current.InputIsolated);
+
+        public bool AllowsSession(bool protectedGame, int? connectionOwner) =>
+            !protectedGame && connectionOwner.HasValue && (Live || connectionOwner == 0);
     }
 
     internal sealed class GuideSession

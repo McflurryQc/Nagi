@@ -160,7 +160,7 @@ namespace Nagi.Core
                 switch (card.Id)
                 {
                     case GuideSection.Session:
-                        panel.Session(title, QuickMenuText.RunningStatus(PauseState.Paused, current()?.Elapsed), art);
+                        panel.Session(title, QuickMenuText.RunningStatus(target.Live ? PauseState.None : PauseState.Paused, current()?.Elapsed), art);
                         break;
                     case GuideSection.Audio:
                         panel.Audio(sound, track, transport, card.Size == GuideSize.Small);

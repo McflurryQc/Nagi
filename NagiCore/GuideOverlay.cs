@@ -67,7 +67,7 @@ namespace Nagi.Core
         {
             ClearAchievements();
             var settings = NagiCorePlugin.Settings;
-            if (!settings.Current.InGameGuide || !settings.Current.PauseOnGuide || settings.NeverPause(game)) return;
+            if (!settings.CanUseGuide(game)) return;
             _ = AchievementsFor(game)?.Refresh();
         }
 
@@ -194,7 +194,7 @@ namespace Nagi.Core
                 var protectedGame = GamePause.HasAntiCheat(path, unknown: true);
                 var owner = GamePause.InternetOwner(family);
                 var online = owner != 0;
-                if (protectedGame || online)
+                if (!game.AllowsSession(protectedGame, owner))
                 {
                     reason = protectedGame ? "protected or inaccessible game" : GamePauser.ConnectionBlock(game.ProcessId, owner);
                     return false;
@@ -219,7 +219,7 @@ namespace Nagi.Core
                         var selected = model.Rows.Find(r => r.Selected)?.Id;
                         GuideView.RevealRow(view, selected == last ? null : motion);
                         last = selected;
-                    }, () => opened && panel.IsActive && session.Interactive && pauser.GuideOwnsPause,
+                    }, () => opened && panel.IsActive && session.Interactive && pauser.CanControlGuide(game),
                     () => session.Input(PadButton.B, InputKind.Press), current, logicalHeight);
                 int width = screen * visit.Layout.Width / 100;
                 int x = visit.Layout.Left ? bounds.Left + screen / 35 : bounds.Right - width - screen / 35;
@@ -248,7 +248,7 @@ namespace Nagi.Core
                 if (GetForegroundWindow() == game.Window)
                     ForegroundWindow.BringToFront(handle, () => GetForegroundWindow() == game.Window && !IsHungAppWindow(game.Window));
                 view.Focus();
-                reason = "overlay could not retain focus or safely pause the game";
+                reason = game.Live ? "Live Guide could not retain focus" : "overlay could not retain focus or safely pause the game";
                 // Do not suspend a foreground window or attach input to a frozen UI thread.
                 if (panel == null || !panel.IsActive || GetForegroundWindow() != handle || !Visible(game) ||
                     !pauser.TryEnterGuide(game, family, online, protectedGame, () => GamePause.PauseForGuide(game, handle)) ||
@@ -262,7 +262,7 @@ namespace Nagi.Core
                 visit.Tick();
                 motion?.Reveal(view);
                 check.Start();
-                NagiLog.Info("Guide: paused game and opened overlay");
+                NagiLog.Info(game.Live ? "Guide: Live Guide opened with game and audio running" : "Guide: paused game and opened overlay");
                 return true;
             }
             catch (Exception error)
@@ -302,7 +302,7 @@ namespace Nagi.Core
             try
             {
                 var sample = input.ControllerSample;
-                if (!panel.IsActive || !visit.Valid || !pauser.GuideOwnsPause || !session.CanStay(current(), sample) ||
+                if (!panel.IsActive || !visit.Valid || !pauser.CanControlGuide(target) || !session.CanStay(current(), sample) ||
                     !Visible(target))
                 {
                     Dispose();
