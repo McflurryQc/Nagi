@@ -251,8 +251,6 @@ namespace Nagi.Core
             }
             if (services.Settings?.Current.PauseOnGuide == true)
                 entries.Add(Toggle(GameMenuRole.NeverPause, "NagiCoreTextNeverPause", "NagiIconPause", null));
-            if (game.IsInstalled && services.Settings?.Current.InGameGuide == true)
-                entries.Add(Toggle(GameMenuRole.LiveGuide, "NagiCoreTextLiveGuide", "NagiIconGamepad2", null));
             var plan = GameMenuPlan.Arrange(entries, entry => entry.Role);
             lines = plan.Lines;
 
@@ -418,12 +416,6 @@ namespace Nagi.Core
             SetToggle(GameMenuRole.Hidden, game.Hidden);
             SetToggle(GameMenuRole.Hdr, game.EnableSystemHdr);
             SetToggle(GameMenuRole.NeverPause, services.Settings?.NeverPause(game.Id) == true);
-            var live = Find(GameMenuRole.LiveGuide);
-            if (live != null)
-            {
-                live.IsOn = services.Settings.LiveGuide(game.Id);
-                live.Value = Words.Say(live.IsOn ? "NagiCoreTextLiveGuideOn" : "NagiCoreTextLiveGuideOff");
-            }
             var completion = Find(GameMenuRole.Completion);
             if (completion != null)
             {
@@ -469,10 +461,9 @@ namespace Nagi.Core
         {
             var game = services.Api.Database.Games.Get(gameId);
             if (game == null) return;
-            if (entry.Role == GameMenuRole.NeverPause || entry.Role == GameMenuRole.LiveGuide)
+            if (entry.Role == GameMenuRole.NeverPause)
             {
-                if (entry.Role == GameMenuRole.LiveGuide) services.Settings.ToggleLiveGuide(gameId);
-                else services.Settings.TogglePauseException(gameId);
+                services.Settings.TogglePauseException(gameId);
                 Refresh(game);
                 return;
             }

@@ -30,7 +30,6 @@ namespace Nagi.Core.Tests
         [InlineData(GameMenuRole.Completion, true)]
         [InlineData(GameMenuRole.ManageTrailer, true)]
         [InlineData(GameMenuRole.ScreenshotSource, true)]
-        [InlineData(GameMenuRole.LiveGuide, true)]
         [InlineData(GameMenuRole.Favorite, true)]
         [InlineData(GameMenuRole.Hidden, true)]
         [InlineData(GameMenuRole.Hdr, true)]
@@ -43,14 +42,6 @@ namespace Nagi.Core.Tests
         [InlineData(GameMenuRole.Play, false)]
         public void OnlyInPlaceActionsKeepTheOverlayOpen(GameMenuRole role, bool stays)
             => Assert.Equal(stays, GameMenuRoles.StaysInPanel(role));
-
-        [Fact]
-        public void LiveGuideHasItsOwnRowWithRoomForTheInputWarning()
-        {
-            var plan = Arrange(R(GameMenuRole.EditFields), R(GameMenuRole.NeverPause), R(GameMenuRole.LiveGuide));
-            Assert.Equal(new[] { "NeverPause" }, Names(plan.Toggles));
-            Assert.Equal(new[] { "LiveGuide", "EditFields" }, Names(plan.List));
-        }
 
         [Fact]
         public void AnInstalledGameFallsIntoTheGroupsInOrder()

@@ -329,7 +329,7 @@ namespace Nagi.Core
                 running.InstallFolder = id => api.Database.Games.Get(id)?.InstallDirectory;
                 pauser = new GamePauser(running, launch, () => Settings.Current.PauseOnGuide);
                 pauser.NeverPause = Settings.NeverPause;
-                pauser.LiveGuide = Settings.LiveGuide;
+                pauser.GuideEnabled = () => Settings.Current.InGameGuide;
                 shell.Pauser = pauser;
                 quickMenu.Pauser = pauser;
                 runningView.Pauser = pauser;
@@ -465,7 +465,7 @@ namespace Nagi.Core
                     discord.Configure(Settings.FilePath, Settings.Current.ShowDiscord);
                     if (!Settings.Current.DiscordMessagePopUps) popUps.DismissDiscord();
                     if (!Settings.Current.PauseOnGuide) pauser.Resume("Pause games on Guide was turned off");
-                    else if (running.Current is Guid runningId && Settings.LiveGuide(runningId)) pauser.Resume("Live Guide enabled");
+                    else if (running.Current is Guid runningId && Settings.NeverPause(runningId)) pauser.Resume("Never pause enabled");
                     publishDisplay(Settings.Current);
                     shell.ReconcileSectionVisibility();
                     var effective = streams.Effective(Settings.Current);
@@ -721,7 +721,7 @@ namespace Nagi.Core
                 return existing;
             }
 
-            if (!Settings.CanUseGuide(id) || !GamePauser.CanPause(running.Elapsed(id), false)) return null;
+            if (!GamePauser.CanPause(running.Elapsed(id), false)) return null;
             var window = ForegroundWindow.Current;
             if (window == IntPtr.Zero || running.WindowOf(id) != window) return null;
             var pid = GameWindow.ProcessOf(window);
@@ -730,7 +730,7 @@ namespace Nagi.Core
             return new GuideTarget
             {
                 Game = id, Profile = Settings.FilePath, Window = window, ProcessId = pid,
-                Elapsed = running.Elapsed(id), Borderless = GuideOverlay.CanCover(window), Live = Settings.LiveGuide(id)
+                Elapsed = running.Elapsed(id), Borderless = GuideOverlay.CanCover(window)
             };
         }
 

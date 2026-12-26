@@ -67,7 +67,7 @@ namespace Nagi.Core
         {
             ClearAchievements();
             var settings = NagiCorePlugin.Settings;
-            if (!settings.CanUseGuide(game)) return;
+            if (!settings.Current.InGameGuide) return;
             _ = AchievementsFor(game)?.Refresh();
         }
 
@@ -193,8 +193,7 @@ namespace Nagi.Core
                 var family = GamePause.WithChildren(game.ProcessId);
                 var protectedGame = GamePause.HasAntiCheat(path, unknown: true);
                 var owner = GamePause.InternetOwner(family);
-                var online = owner != 0;
-                if (!game.AllowsSession(protectedGame, owner))
+                if (!pauser.PrepareGuide(game, protectedGame, owner))
                 {
                     reason = protectedGame ? "protected or inaccessible game" : GamePauser.ConnectionBlock(game.ProcessId, owner);
                     return false;
@@ -251,7 +250,8 @@ namespace Nagi.Core
                 reason = game.Live ? "Live Guide could not retain focus" : "overlay could not retain focus or safely pause the game";
                 // Do not suspend a foreground window or attach input to a frozen UI thread.
                 if (panel == null || !panel.IsActive || GetForegroundWindow() != handle || !Visible(game) ||
-                    !pauser.TryEnterGuide(game, family, online, protectedGame, () => GamePause.PauseForGuide(game, handle)) ||
+                    !pauser.TryEnterGuide(game, family, game.Live ? owner : GamePause.InternetOwner(family),
+                        protectedGame, () => GamePause.PauseForGuide(game, handle)) ||
                     !session.CanStay(current(), input.ControllerSample) || GetForegroundWindow() != handle)
                 {
                     Dispose();

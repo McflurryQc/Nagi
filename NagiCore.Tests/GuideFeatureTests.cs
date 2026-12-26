@@ -328,32 +328,6 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void LiveGuideIsPerGameAndProfileAndWorksWithPausingOff()
-        {
-            var id = Guid.NewGuid();
-            var original = store.FilePath;
-            store.Update(s => { s.InGameGuide = true; s.PauseOnGuide = false; });
-            Assert.False(store.CanUseGuide(id));
-            Assert.False(store.ToggleLiveGuide(Guid.Empty));
-            Assert.True(store.TogglePauseException(id));
-            Assert.True(store.ToggleLiveGuide(id));
-            Assert.True(store.CanUseGuide(id));
-            Assert.False(store.LiveGuide(Guid.NewGuid()));
-            store.SwitchTo(Path.Combine(folder, "second.json"));
-            store.Update(s => s.InGameGuide = true);
-            Assert.False(store.LiveGuide(id));
-            store.SwitchTo(original);
-            Assert.True(store.LiveGuide(id));
-            store.Update(s => s.InGameGuide = false);
-            Assert.False(store.CanUseGuide(id));
-            Assert.False(store.LiveGuide(id));
-            store.Update(s => { s.InGameGuide = true; s.PauseOnGuide = true; });
-            Assert.True(store.ToggleLiveGuide(id));
-            Assert.True(store.NeverPause(id));
-            Assert.False(store.CanUseGuide(id));
-        }
-
-        [Fact]
         public void LiveGuideShowsPlayingAndCanReturnWithoutAPause()
         {
             Configure(GuideSection.Session);

@@ -38,11 +38,8 @@ namespace Nagi.Core
             current.Profile == Profile && current.Live == Live && current.Window == Window && current.ProcessId == ProcessId &&
             current.CanPresent(Window);
 
-        // Live is a player-selected compatibility trial, never a claim of exclusive controller access.
+        // A live game can still poll the controller while the panel owns focus.
         public bool Matches(GuideTarget current) => SameGame(current) && (Live || current.InputIsolated);
-
-        public bool AllowsSession(bool protectedGame, int? connectionOwner) =>
-            !protectedGame && connectionOwner.HasValue && (Live || connectionOwner == 0);
     }
 
     internal sealed class GuideSession

@@ -623,13 +623,10 @@
     <sys:String x:Key="NagiCoreTextGuideDoneHelp">Save this layout for your profile.</sys:String>
     <sys:String x:Key="NagiCoreTextSettings">Settings</sys:String>
     <sys:String x:Key="NagiCoreTextNeverPause">Never pause</sys:String>
-    <sys:String x:Key="NagiCoreTextLiveGuide">Live Guide (experimental)</sys:String>
-    <sys:String x:Key="NagiCoreTextLiveGuideOn">On · The game keeps running and may respond to input.</sys:String>
-    <sys:String x:Key="NagiCoreTextLiveGuideOff">Off · If enabled, the game runs and may receive input.</sys:String>
     <sys:String x:Key="NagiCoreTextInGameGuide">In-game Guide</sys:String>
-    <sys:String x:Key="NagiCoreTextInGameGuideDescription">Show Guide over compatible games. Enable Live Guide in Game settings to keep a game running.</sys:String>
+    <sys:String x:Key="NagiCoreTextInGameGuideDescription">Open Guide over compatible games. Games that keep running may still respond to your controller.</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuide">Pause games on Guide</sys:String>
-    <sys:String x:Key="NagiCoreTextPauseGamesOnGuideDescription">Pause and mute offline games. Online games are only muted. Live Guide keeps the game and audio running.</sys:String>
+    <sys:String x:Key="NagiCoreTextPauseGamesOnGuideDescription">Pause and mute offline games. Once detected online, a game keeps running for the rest of the session.</sys:String>
     <sys:String x:Key="NagiCoreTextPC">PC</sys:String>
     <sys:String x:Key="NagiCoreTextPercent">{0}%</sys:String>
     <sys:String x:Key="NagiCoreTextPerformanceMode">Performance mode</sys:String>

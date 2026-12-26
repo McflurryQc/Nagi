@@ -623,13 +623,10 @@
     <sys:String x:Key="NagiCoreTextGuideDoneHelp">Enregistrez cette disposition pour votre profil.</sys:String>
     <sys:String x:Key="NagiCoreTextSettings">Paramètres</sys:String>
     <sys:String x:Key="NagiCoreTextNeverPause">Ne jamais figer</sys:String>
-    <sys:String x:Key="NagiCoreTextLiveGuide">Guide en direct (expérimental)</sys:String>
-    <sys:String x:Key="NagiCoreTextLiveGuideOn">Activé · Le jeu continue et peut réagir à vos commandes.</sys:String>
-    <sys:String x:Key="NagiCoreTextLiveGuideOff">Désactivé · Si activé, le jeu peut recevoir vos commandes.</sys:String>
     <sys:String x:Key="NagiCoreTextInGameGuide">Guide en jeu</sys:String>
-    <sys:String x:Key="NagiCoreTextInGameGuideDescription">Affichez le Guide dans les jeux compatibles. Activez le Guide en direct dans les paramètres du jeu pour continuer sans pause.</sys:String>
+    <sys:String x:Key="NagiCoreTextInGameGuideDescription">Ouvrez le Guide dans les jeux compatibles. Un jeu qui reste actif peut encore réagir à la manette.</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuide">Mettre les jeux en pause avec Guide</sys:String>
-    <sys:String x:Key="NagiCoreTextPauseGamesOnGuideDescription">Mettez les jeux hors ligne en pause et coupez le son. Seul le son est coupé en ligne. Le Guide en direct garde le jeu et le son actifs.</sys:String>
+    <sys:String x:Key="NagiCoreTextPauseGamesOnGuideDescription">Mettez les jeux hors ligne en pause et coupez le son. Les jeux détectés en ligne restent actifs pour la session.</sys:String>
     <sys:String x:Key="NagiCoreTextPC">PC</sys:String>
     <sys:String x:Key="NagiCoreTextPercent">{0} %</sys:String>
     <sys:String x:Key="NagiCoreTextPerformanceMode">Mode performance</sys:String>

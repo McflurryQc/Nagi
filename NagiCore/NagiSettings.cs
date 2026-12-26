@@ -83,7 +83,6 @@ namespace Nagi.Core
         public bool PauseOnGuide { get; set; } = true;
         public bool InGameGuide { get; set; }
         public string GuidePauseExceptions { get; set; } = "";
-        public string LiveGuideGames { get; set; } = "";
         public GuidePreset GuidePreset { get; set; }
         public string CustomGuide { get; set; } = "";
         public bool UseSteamProfile { get; set; }

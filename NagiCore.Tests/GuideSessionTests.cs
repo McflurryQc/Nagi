@@ -26,23 +26,6 @@ namespace Nagi.Core.Tests
             Assert.Equal(GuideRoute.Ignore, target.Route(true, true, true, GameWindow));
         }
 
-        [Theory]
-        [InlineData(false, false, 0, true)]
-        [InlineData(false, false, 42, false)]
-        [InlineData(true, false, 42, true)]
-        [InlineData(true, false, 43, true)]
-        [InlineData(true, false, 0, true)]
-        [InlineData(true, true, 0, false)]
-        [InlineData(true, true, 42, false)]
-        [InlineData(true, false, null, false)]
-        [InlineData(false, false, null, false)]
-        public void OnlyLiveModeAdmitsConnectedGamesAndProtectionStillWins(bool live, bool protectedGame, int? owner, bool expected)
-        {
-            var target = Target();
-            target.Live = live;
-            Assert.Equal(expected, target.AllowsSession(protectedGame, owner));
-        }
-
         [Fact]
         public void ARunningSessionStillRequiresTheSameGameModeWindowAndController()
         {

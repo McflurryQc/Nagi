@@ -145,7 +145,7 @@ namespace Nagi.Core.Tests
                 Assert.True(muted.Muted);
                 if (interrupted) throw new InvalidOperationException();
             };
-            Func<bool> enter = () => pauser.TryEnterGuide(Settled(), new[] { 4 }, false, false, () => lease);
+            Func<bool> enter = () => pauser.TryEnterGuide(Settled(), new[] { 4 }, 0, false, () => lease);
             if (interrupted) Assert.Throws<InvalidOperationException>(() => enter());
             else Assert.True(enter());
             pauser.LeaveGuide(false);
@@ -172,21 +172,36 @@ namespace Nagi.Core.Tests
         };
 
         [Theory]
-        [InlineData(true, false, false, true)]
-        [InlineData(true, true, false, false)]
-        [InlineData(true, false, true, false)]
-        [InlineData(false, false, false, false)]
-        public void VisibleGuideNeverSuspendsOrMutesAnUnverifiedGame(bool enabled, bool online, bool protectedGame, bool expected)
+        [InlineData(true, false, false, 0, true, false)]
+        [InlineData(true, false, false, 4, true, true)]
+        [InlineData(true, false, false, 5, true, true)]
+        [InlineData(true, true, false, 0, true, true)]
+        [InlineData(false, false, false, 0, true, true)]
+        [InlineData(false, false, false, 4, true, true)]
+        [InlineData(true, false, true, 0, false, false)]
+        [InlineData(true, false, true, 4, false, false)]
+        [InlineData(false, true, true, 4, false, false)]
+        [InlineData(true, false, false, null, false, false)]
+        [InlineData(false, false, false, null, false, false)]
+        public void GuideChoosesPauseLiveOrHome(bool enabled, bool neverPause, bool protectedGame, int? owner,
+            bool allowed, bool live)
         {
+            var game = Settled();
+            game.InputIsolated = false;
             var pauser = new GamePauser(new RunningGames(), null, () => enabled, new AppMute((_, visit) => { }));
+            pauser.NeverPause = id => neverPause && id == game.Game;
+            Assert.Equal(allowed, pauser.PrepareGuide(game, protectedGame, owner));
+            Assert.Equal(live, game.Live);
             int calls = 0;
-            Assert.Equal(expected, pauser.TryEnterGuide(Settled(), Array.Empty<int>(), online, protectedGame, () =>
+            Assert.Equal(allowed, pauser.TryEnterGuide(game, Array.Empty<int>(), owner, protectedGame, () =>
             {
                 calls++;
                 return new PauseLease();
             }));
-            Assert.Equal(expected ? 1 : 0, calls);
-            Assert.Equal(expected ? PauseState.Paused : PauseState.None, pauser.State);
+            var paused = allowed && !live;
+            Assert.Equal(paused ? 1 : 0, calls);
+            Assert.Equal(paused, game.InputIsolated);
+            Assert.Equal(paused ? PauseState.Paused : PauseState.None, pauser.State);
             pauser.Stop();
         }
 
@@ -196,8 +211,8 @@ namespace Nagi.Core.Tests
             var pauser = new GamePauser(new RunningGames(), null, () => true, new AppMute((_, visit) => { }));
             var target = Settled();
             target.Launching = true;
-            Assert.False(pauser.TryEnterGuide(target, Array.Empty<int>(), false, false, () => throw new InvalidOperationException()));
-            Assert.False(pauser.TryEnterGuide(Settled(), Array.Empty<int>(), false, false, () => null));
+            Assert.False(pauser.TryEnterGuide(target, Array.Empty<int>(), 0, false, () => throw new InvalidOperationException()));
+            Assert.False(pauser.TryEnterGuide(Settled(), Array.Empty<int>(), 0, false, () => null));
             Assert.False(pauser.GuideOwnsPause);
         }
 
@@ -211,8 +226,8 @@ namespace Nagi.Core.Tests
             var pauser = new GamePauser(new RunningGames(), null, () => true, new AppMute((_, visit) => { }));
             var lease = new PauseLease();
             var target = Settled();
-            Assert.True(pauser.TryEnterGuide(target, Array.Empty<int>(), false, false, () => lease));
-            Assert.False(pauser.TryEnterGuide(target, Array.Empty<int>(), false, false, () => lease));
+            Assert.True(pauser.TryEnterGuide(target, Array.Empty<int>(), 0, false, () => lease));
+            Assert.False(pauser.TryEnterGuide(target, Array.Empty<int>(), 0, false, () => lease));
             pauser.Stopped(Guid.NewGuid());
             Assert.True(pauser.GuideOwnsPause);
             if (reason == "stop") pauser.Stopped(target.Game);
@@ -234,13 +249,13 @@ namespace Nagi.Core.Tests
             var pauser = new GamePauser(new RunningGames(), null, () => true, new AppMute((_, visit) => { }));
             Assert.True(game.CanPresent(game.Window));
             Assert.Equal(GuideRoute.Home, game.Route(true, true, true, game.Window));
-            Assert.False(pauser.TryEnterGuide(game, Array.Empty<int>(), false, false, () => null));
+            Assert.False(pauser.TryEnterGuide(game, Array.Empty<int>(), 0, false, () => null));
             Assert.False(game.InputIsolated);
             pauser.NeverPause = id => id == game.Game;
-            Assert.False(pauser.TryEnterGuide(game, Array.Empty<int>(), false, false, () => throw new InvalidOperationException()));
+            Assert.False(pauser.TryEnterGuide(game, Array.Empty<int>(), 0, false, () => throw new InvalidOperationException()));
             pauser.NeverPause = null;
             var lease = new PauseLease();
-            Assert.True(pauser.TryEnterGuide(game, Array.Empty<int>(), false, false, () => lease));
+            Assert.True(pauser.TryEnterGuide(game, Array.Empty<int>(), 0, false, () => lease));
             Assert.Equal(GuideRoute.Overlay, game.Route(true, true, true, game.Window));
             pauser.TransferGuideToHome();
             pauser.LeaveGuide(true);
@@ -252,25 +267,23 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(true, true)]
-        [InlineData(true, false)]
-        [InlineData(false, true)]
-        [InlineData(false, false)]
-        public void LiveGuideAndHomeLeaveAudioAndTheProcessAlone(bool online, bool pauseEnabled)
+        [InlineData(4, true, false)]
+        [InlineData(5, true, false)]
+        [InlineData(0, false, false)]
+        [InlineData(0, true, true)]
+        public void LiveGuideAndHomeLeaveAudioAndTheProcessAlone(int owner, bool pauseEnabled, bool neverPause)
         {
             var game = Settled();
-            game.Live = true;
             game.InputIsolated = false;
             var running = new RunningGames();
             running.Started(game.Game, game.ProcessId);
             var mute = new AppMute((_, visit) => throw new InvalidOperationException("Unexpected mute"));
             var pauser = new GamePauser(running, null, () => pauseEnabled, mute);
-            bool Open(bool protectedGame = false) => pauser.TryEnterGuide(game, new[] { game.ProcessId }, online,
-                protectedGame, () => throw new InvalidOperationException("Unexpected suspension"));
-            Assert.False(Open());
-            pauser.LiveGuide = id => id == game.Game;
-            Assert.False(Open(true));
-            Assert.True(Open());
+            pauser.NeverPause = id => neverPause && id == game.Game;
+            pauser.GuideEnabled = () => true;
+            Assert.True(pauser.PrepareGuide(game, false, owner));
+            Assert.True(pauser.TryEnterGuide(game, new[] { game.ProcessId }, owner, false,
+                () => throw new InvalidOperationException("Unexpected suspension")));
             Assert.False(game.InputIsolated);
             Assert.True(pauser.CanControlGuide(game));
             Assert.False(pauser.GuideOwnsPause);
@@ -278,9 +291,43 @@ namespace Nagi.Core.Tests
             pauser.LeaveGuide(true);
             pauser.Pause();
             Assert.Equal(PauseState.None, pauser.State);
-            pauser.LiveGuide = id => false;
-            Assert.False(pauser.CanControlGuide(game));
             pauser.Stop();
+        }
+
+        [Fact]
+        public void OnlineHistorySurvivesReconnectsButDoesNotFollowAnotherGameOrRelaunch()
+        {
+            var game = Settled();
+            var other = Settled();
+            var pauser = new GamePauser(new RunningGames(), null, () => true);
+            Assert.True(pauser.PrepareGuide(game, false, 5));
+            Assert.True(game.Live);
+            Assert.True(pauser.PrepareGuide(other, false, 0));
+            Assert.False(other.Live);
+            pauser.Stopped(other.Game);
+            Assert.False(pauser.PrepareGuide(game, true, 0));
+            Assert.False(pauser.PrepareGuide(game, false, null));
+            var reopened = Settled();
+            reopened.Game = game.Game;
+            Assert.True(pauser.PrepareGuide(reopened, false, 0));
+            Assert.True(reopened.Live);
+            pauser.Stopped(game.Game);
+            Assert.True(pauser.PrepareGuide(reopened, false, 0));
+            Assert.False(reopened.Live);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData(4)]
+        public void AConnectionChangeDuringFocusHandoffCannotFreezeTheGame(int? owner)
+        {
+            var game = Settled();
+            var pauser = new GamePauser(new RunningGames(), null, () => true);
+            Assert.True(pauser.PrepareGuide(game, false, 0));
+            Assert.False(pauser.TryEnterGuide(game, Array.Empty<int>(), owner, false,
+                () => throw new InvalidOperationException("Unexpected suspension")));
+            Assert.True(pauser.PrepareGuide(game, false, 0));
+            Assert.Equal(owner.HasValue, game.Live);
         }
 
         [Fact]

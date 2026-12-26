@@ -9,8 +9,6 @@ using System.Windows.Threading;
 
 namespace Nagi.Core
 {
-    // A running game paused while Nagi is in front of it: muted, and frozen unless it plays online. Every way back to the
-    // game, its end and Playnite's exit give it back.
     public sealed class GamePauser
     {
         // A game's first seconds: launchers and splash windows come and go, and Playnite may come back in front.
@@ -38,10 +36,29 @@ namespace Nagi.Core
         private IDisposable guidePause;
         private bool guideAtHome;
         internal Func<Guid, bool> NeverPause { get; set; }
-        internal Func<Guid, bool> LiveGuide { get; set; }
+        internal Func<bool> GuideEnabled { get; set; }
+
+        // A connection can disappear during loading or a reconnect. Keep the decision until the game exits.
+        private readonly HashSet<Guid> onlineGames = new HashSet<Guid>();
+
+        private bool KeepRunning(Guid game) =>
+            !enabled() || onlineGames.Contains(game) || NeverPause?.Invoke(game) == true;
+
+        private void RememberConnection(Guid game, int? owner)
+        {
+            if (owner > 0) onlineGames.Add(game);
+        }
+
+        internal bool PrepareGuide(GuideTarget target, bool protectedGame, int? owner)
+        {
+            RememberConnection(target.Game, owner);
+            if (protectedGame || !owner.HasValue) return false;
+            target.Live = KeepRunning(target.Game);
+            return true;
+        }
 
         internal bool CanControlGuide(GuideTarget target) => target.Live
-            ? State == PauseState.None && LiveGuide?.Invoke(target.Game) == true
+            ? State == PauseState.None && KeepRunning(target.Game)
             : GuideOwnsPause;
 
         internal bool GuideOwnsPause => guidePause != null && !guideAtHome;
@@ -52,18 +69,17 @@ namespace Nagi.Core
         }
 
         // Only the paused mode takes a lease. Live Guide must leave the process and its audio alone.
-        internal bool TryEnterGuide(GuideTarget target, ICollection<int> family, bool online, bool protectedGame,
+        internal bool TryEnterGuide(GuideTarget target, ICollection<int> family, int? owner, bool protectedGame,
             Func<IDisposable> acquire)
         {
-            if (GuideOwnsPause || State != PauseState.None || protectedGame || !target.CanPresent(target.Window)) return false;
-            var live = LiveGuide?.Invoke(target.Game) == true;
-            if (target.Live != live) return false;
-            if (live)
+            if (GuideOwnsPause || State != PauseState.None || !target.CanPresent(target.Window)) return false;
+            RememberConnection(target.Game, owner);
+            if (protectedGame || !owner.HasValue || target.Live != KeepRunning(target.Game)) return false;
+            if (target.Live)
             {
                 settle?.Stop();
                 return true;
             }
-            if (!enabled() || online || NeverPause?.Invoke(target.Game) == true) return false;
             var lease = acquire();
             if (lease == null) return false;
             settle?.Stop();
@@ -148,7 +164,7 @@ namespace Nagi.Core
         {
             if (State != PauseState.None || !enabled()) return;
             var game = running.Current;
-            if (game == null || LiveGuide?.Invoke(game.Value) == true ||
+            if (game == null || (GuideEnabled?.Invoke() == true && KeepRunning(game.Value)) ||
                 !CanPause(running.Elapsed(game.Value), launch.Waiting(game.Value))) return;
             var window = running.WindowOf(game.Value);
             var process = GameWindow.ProcessOf(window);
@@ -160,10 +176,13 @@ namespace Nagi.Core
 
             var family = GamePause.WithChildren(process);
             var executable = GamePause.ExecutableOf(process);
+            var owner = GamePause.InternetOwner(family);
+            RememberConnection(game.Value, owner);
+            if (GuideEnabled?.Invoke() == true && KeepRunning(game.Value)) return;
             var why = NeverPause?.Invoke(game.Value) == true ? "excluded by the player"
                 : executable == null ? "unknown process"
                 : GamePause.HasAntiCheat(executable, unknown: true) ? "protected or inaccessible game"
-                : ConnectionBlock(process, GamePause.InternetOwner(family));
+                : ConnectionBlock(process, owner) ?? (onlineGames.Contains(game.Value) ? "online earlier this session" : null);
             mute.Mute(family);
             pausedGame = game.Value;
             State = PauseState.Muted;
@@ -183,17 +202,22 @@ namespace Nagi.Core
         private void Freeze()
         {
             if (State != PauseState.Muted || parked == 0) return;
-            if (LiveGuide?.Invoke(pausedGame) == true)
-            {
-                Resume("Live Guide enabled");
-                return;
-            }
             var process = parked;
             parked = 0;
             var front = GetForegroundWindow();
             if (!IsIconic(parkedWindow) || front != playniteWindow)
             {
                 NagiLog.Info("Pause: not frozen, " + (IsIconic(parkedWindow) ? "Playnite is not in front: " + Describe(front) : "the game did not stay minimized"));
+                return;
+            }
+
+            // The game may have connected while its window was being minimized.
+            var owner = GamePause.InternetOwner(GamePause.WithChildren(process));
+            RememberConnection(pausedGame, owner);
+            var live = KeepRunning(pausedGame);
+            if (live || !owner.HasValue)
+            {
+                if (live && GuideEnabled?.Invoke() == true) Resume("game stays live");
                 return;
             }
 
@@ -241,11 +265,13 @@ namespace Nagi.Core
 
         public void Stopped(Guid gameId)
         {
+            onlineGames.Remove(gameId);
             if (gameId == pausedGame) Resume("the game ended");
         }
 
         public void Stop()
         {
+            onlineGames.Clear();
             Resume("Playnite is closing");
         }
 
