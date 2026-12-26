@@ -593,7 +593,8 @@
                                             <TextBlock Text="{DynamicResource NagiSaySimilarLibrary}" Style="{DynamicResource NagiCaptionText}"
                                                        VerticalAlignment="Center" Margin="16,0,0,0" Foreground="{DynamicResource NagiMutedInkBrush}" />
                                         </StackPanel>
-                                        <ItemsControl x:Name="NagiGamePageSimilar" Focusable="False" ItemsSource="{Binding Screenshots.Similar}">
+                                        <!-- Share the gaps between tiles so a full row leaves room for the focus lift and ring. -->
+                                        <ItemsControl x:Name="NagiGamePageSimilar" Margin="-16,-16,-24,0" Focusable="False" ItemsSource="{Binding Screenshots.Similar}">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
                                                     <StackPanel Orientation="Horizontal" />
@@ -601,7 +602,7 @@
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <StackPanel Width="320" Margin="0,0,32,0">
+                                                    <StackPanel Width="320" Margin="16,16,16,0">
                                                         <Button Height="180" FocusVisualStyle="{x:Null}" AutomationProperties.Name="{Binding Name}"
                                                                 ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Name}">
                                                             <Button.Template>
