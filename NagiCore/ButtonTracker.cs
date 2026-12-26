@@ -79,6 +79,14 @@ namespace Nagi.Core
             return state.Taken;
         }
 
+        internal void ReleaseShelfButton(double releasedAt)
+        {
+            // Ignore a late copy of the release if the routed event already finished this gesture.
+            if (held.TryGetValue(PadButton.Y, out var state) && state.Source == InputSource.Controller &&
+                state.CanHold != null && state.Since <= releasedAt)
+                Up(PadButton.Y, InputSource.Controller, releasedAt);
+        }
+
         public bool Up(PadButton button, InputSource source, double nowMs)
         {
             if (!held.TryGetValue(button, out var state)) return false;

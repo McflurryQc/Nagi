@@ -366,7 +366,7 @@ namespace Nagi.Core
             library.Selector.Connect(keeper, () => SwitchShelves(NagiScreen.Library));
             input.CanSwitchShelves = () => keeper.SignedIn != null && window != null && !InTopBar() &&
                 GameMediaInFront() && ScreenInFront() &&
-                (Current == NagiScreen.Home && homeReady && !home.OnActions ||
+                (Current == NagiScreen.Home && homeReady ||
                  Current == NagiScreen.Library && library.CanHoldView);
             input.HoldProgressChanged += (button, fraction) =>
             {

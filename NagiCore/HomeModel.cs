@@ -403,9 +403,10 @@ namespace Nagi.Core
 
         internal static string MainLabelKey(bool running, bool installed) => running ? "NagiCoreTextResume" : installed ? "NagiCoreTextPlay" : "NagiCoreTextInstall";
 
-        public static HomeAction? ForShelfInput(NagiInput input)
+        public static HomeAction? ForShelfInput(NagiInput input, bool onActions = false)
         {
             if (input.Kind != InputKind.Press) return null;
+            if (onActions && input.Action != NagiAction.Search) return null;
             switch (input.Action)
             {
                 case NagiAction.Confirm: return HomeAction.Main;

@@ -3649,6 +3649,7 @@
         </Border>
     </DataTemplate>
 
+    <Geometry x:Key="NagiIconFilter">M3,4 H21 L14,12 V18 L10,21 V12 Z</Geometry>
     <Geometry x:Key="NagiIconCollections">M3,7 L12,2 L21,7 L12,12 Z M3,12 L12,17 L21,12 M3,17 L12,22 L21,17</Geometry>
 
     <DataTemplate x:Key="NagiShelfSelector">
@@ -3660,7 +3661,7 @@
                     <ControlTemplate TargetType="Button">
                         <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiPillRadius}" Padding="11,0">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path x:Name="ModeIcon" Data="{DynamicResource NagiIconSlidersHorizontal}" Width="20" Height="20"
+                                <Path x:Name="ModeIcon" Data="{DynamicResource NagiIconFilter}" Width="20" Height="20"
                                       Stretch="Uniform" Stroke="{DynamicResource NagiInkBrush}" StrokeThickness="2"
                                       StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                                 <Grid Margin="10,0,0,0" Visibility="{DynamicResource NagiFooterHintsVisibility}">

@@ -47,7 +47,7 @@ namespace Nagi.Core.Tests
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
             XElement Load(string path) => XDocument.Load(Path.Combine(ThemeFolder(), path)).Root;
             var main = Load("Views/Main.xaml");
-            var keys = new[] { "NagiPinBadge", "NagiIconStyle", "NagiShelfSelector", "NagiIconSlidersHorizontal", "NagiIconCollections", "NagiHoldRingTemplate",
+            var keys = new[] { "NagiPinBadge", "NagiIconStyle", "NagiShelfSelector", "NagiIconFilter", "NagiIconCollections", "NagiHoldRingTemplate",
                 "NagiHintTemplate", "NagiKeyCapStyle", "NagiGlassStyle", "NagiCardGlassStyle", "NagiPillHeight",
                 "NagiPillRadius", "NagiWallpaperLayersTemplate", "NagiBackdropTemplate" };
             var root = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
@@ -81,7 +81,7 @@ namespace Nagi.Core.Tests
                 Layout();
                 var width = toggle.DesiredSize.Width;
                 Assert.InRange(width, 80, 125);
-                Assert.Same(resources["NagiIconSlidersHorizontal"], VisualTree.Named<System.Windows.Shapes.Path>(toggle, "ModeIcon").Data);
+                Assert.Same(resources["NagiIconFilter"], VisualTree.Named<System.Windows.Shapes.Path>(toggle, "ModeIcon").Data);
                 Assert.Contains(VisualTree.Descendants(toggle).OfType<Border>(), b => b.Width == 1 && b.Height > 0);
                 Assert.NotNull(VisualTree.Named<Grid>(hint, "HoldRing"));
                 var ring = VisualTree.Named<Grid>(toggle, "HoldRing");

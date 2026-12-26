@@ -85,6 +85,14 @@ namespace Nagi.Core
 
         private void ObservePlayniteController(object sender, OnControllerButtonStateChangedArgs args)
         {
+            if (args.Button == ControllerInput.Y && args.State == ControllerInputState.Released)
+            {
+                // A busy window can process the routed release after the hold timer.
+                var releasedAt = clock.Elapsed.TotalMilliseconds;
+                dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => tracker.ReleaseShelfButton(releasedAt)));
+                return;
+            }
+
             if (args.State != ControllerInputState.Pressed || args.Button == ControllerInput.None) return;
             if (!dispatcher.CheckAccess())
             {

@@ -291,13 +291,13 @@ namespace Nagi.Core
                 return true;
             }
 
-            if (onActions) return HandleActions(input);
-            if (HomeActions.ForShelfInput(input) is HomeAction action)
+            if (HomeActions.ForShelfInput(input, onActions) is HomeAction action)
             {
                 Activate(action);
                 return true;
             }
 
+            if (onActions) return HandleActions(input);
             if (Layout.EnterActions(index, model.Games.Count, input.Action, input.Kind))
             {
                 FocusAction(HomeAction.Main);
