@@ -80,7 +80,7 @@ namespace Nagi.Core
         public bool StartAudible { get; set; }
         public Action SilenceMusic { get; set; }
 
-        private bool HasPlayer => video != null || stream != null;
+        internal bool HasPlayer => video != null || stream != null;
         private bool CanToggleAudio => (video?.HasAudio == true || stream?.HasAudio == true) && host.Opacity == 1;
         public bool IsAudible => video != null && !video.IsMuted || stream != null && !streamMuted;
         public string AudioHint => CanToggleAudio && inFront()

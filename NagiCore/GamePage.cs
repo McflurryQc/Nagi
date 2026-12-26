@@ -271,6 +271,8 @@ namespace Nagi.Core
         private Func<string> backLabel;
         private Action<bool> coverScreen;
         private FrameworkElement details;
+        private FrameworkElement wallpaperBase;
+        internal bool ShowsWallpaper => !MediaOpen && wallpaperBase?.Tag == null;
         private FrameworkElement page;
         private FrameworkElement tabBody;
         private DispatcherOperation opening;
@@ -373,6 +375,7 @@ namespace Nagi.Core
         internal bool MediaOpen => IsOpen && (captureViewer.IsOpen || model.Screenshots.ViewerOpen);
         internal string TrailerBrowserFolder { get; set; }
         internal bool HasActiveGame => hasActiveGame || running.Current.HasValue;
+        internal bool TrailerPreviewActive => trailerPreview?.HasPlayer == true;
         internal bool TrailerPreviewAudible => trailerPreview?.IsAudible == true;
         internal string TrailerAudioHint => trailerPreview?.AudioHint;
 
@@ -403,6 +406,7 @@ namespace Nagi.Core
             backLabel = back;
             coverScreen = cover;
             details = VisualTree.Named<FrameworkElement>(window, DetailsName);
+            wallpaperBase = details == null ? null : VisualTree.Named<FrameworkElement>(details, "GamePageBase");
             if (details == null || playnite == null)
             {
                 NagiLog.Info("Game page: the theme has no " + DetailsName + "; details stay Playnite's");
