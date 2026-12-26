@@ -195,7 +195,7 @@ namespace Nagi.Core
                 if (!quickMenu.ResumeFrom(QuickAction.EditProfile)) FocusContent();
                 ShowHints();
             };
-            input.CanHoldView = () => LibraryInFront() && (gallery?.Open == true ? !gallery.Modal && !gallery.Choosing && !InTopBar() : library.CanHoldView)
+            input.CanHoldView = () => LibraryInFront() && (gallery?.Open == true ? !gallery.Modal && !InTopBar() : library.CanHoldView)
                 || SectionInFront(NagiScreen.Trophies) && !InTopBar() && trophies?.CanHoldView == true;
             input.CanHoldLibraryFilters = () => LibraryInFront() && library.CanOpenFilters;
             library.NativeFiltersChanged += () =>
@@ -636,7 +636,7 @@ namespace Nagi.Core
 
         private void ConnectGallery(GalleryScreen captures)
         {
-            captures.TopBar = FocusTopBar;
+            captures.FocusTopBar = FocusTopBar;
             captures.Changed = ShowHints;
             captures.RestoreGames = () => { FocusLibrary(); ShowHints(); };
             quickMenu.CanBrowseCaptures = () => !captures.Active && topBar.IsVisible(NagiScreen.Library) && ScreenInFront()
@@ -646,7 +646,7 @@ namespace Nagi.Core
             {
                 var origin = Current;
                 Switch(NagiScreen.Library);
-                captures.Enter(() =>
+                captures.Enter(origin, () =>
                 {
                     if (origin == NagiScreen.Library) FocusLibrary();
                     else Switch(origin);
@@ -1052,9 +1052,9 @@ namespace Nagi.Core
 
             if (InTopBar()) return HandleTopBar(input, acts);
             if (Current == NagiScreen.Library && gallery?.Active == true) return gallery.Handle(input);
-            if (Current == NagiScreen.Library && gallery?.Available == true && input.Action == NagiAction.MoveUp && acts && library.AtTop)
+            if (Current == NagiScreen.Library && gallery?.ShortcutVisible == true && input.Action == NagiAction.MoveUp && acts && library.AtTop)
             {
-                if (input.Kind == InputKind.Press) gallery.PickView();
+                if (input.Kind == InputKind.Press) gallery.FocusShortcut();
                 return true;
             }
             if (input.Action == NagiAction.MoveUp && acts && AtTopOfContent())

@@ -465,6 +465,28 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void CapturesShortcutIsOptInAndSavedPerProfile()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"HideLibraryGameHeader\":true}");
+            var store = NewStore();
+            var library = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Library");
+            var row = library.Rows.Single(setting => setting.Label == "Show Captures button");
+            row.Refresh(store.Current);
+            Assert.False(row.IsOn);
+            Assert.Equal(false, row.DefaultValue);
+            ((ISettingsSource)store).Update(row, row.Activated());
+            Assert.True(store.Current.ShowLibraryCaptures);
+            Assert.True(store.Current.HideLibraryGameHeader);
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.False(store.Current.ShowLibraryCaptures);
+            store.SwitchTo(FilePath);
+            Assert.True(store.Current.ShowLibraryCaptures);
+            ((ISettingsSource)store).Update(row, row.DefaultValue);
+            Assert.False(NewStore().Current.ShowLibraryCaptures);
+        }
+
+        [Fact]
         public void HideLibraryGameHeaderDefaultsToOffAndIsSavedPerProfile()
         {
             Directory.CreateDirectory(folder);
@@ -565,7 +587,7 @@ namespace Nagi.Core.Tests
             var groups = SettingsCatalog.Build(new Palette[0]);
             var library = groups.Single(group => group.Name == "Library");
             var row = library.Rows.Single(item => item.Label == "Square tiles");
-            Assert.Equal(new[] { "Cover size", "Square tiles", "Hide game header", "Default sort", "Manage games" }, library.Rows.Select(item => item.Label));
+            Assert.Equal(new[] { "Cover size", "Square tiles", "Hide game header", "Show Captures button", "Default sort", "Manage games" }, library.Rows.Select(item => item.Label));
             row.Refresh(store.Current);
             Assert.False(row.IsOn);
             Assert.True(store.Current.SquareTiles);

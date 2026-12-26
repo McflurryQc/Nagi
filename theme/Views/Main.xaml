@@ -4227,7 +4227,7 @@
                         </ControlTemplate>
                     </Button.Template>
                 </Button>
-                <ContentPresenter DockPanel.Dock="Left" Content="{Binding ViewSwitch}" />
+                <ContentPresenter DockPanel.Dock="Right" Content="{Binding CapturesButton}" />
                 <ContentControl Content="{Binding Selector}" Visibility="{Binding Selector.Visible}" ContentTemplate="{DynamicResource NagiShelfSelector}" Focusable="False" />
                 <Border x:Name="NagiPresetPosition" DockPanel.Dock="Right" Style="{DynamicResource NagiGlassStyle}"
                         CornerRadius="22" Padding="14,0" Margin="10,0,0,0" Visibility="Collapsed">
@@ -7268,16 +7268,16 @@
                                 </Grid>
                                 <ContentControl x:Name="NagiLibraryHost" Grid.RowSpan="2" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
                                                 ContentTemplate="{DynamicResource NagiLibraryTemplate}" />
-                                <Grid x:Name="NagiGalleryHost" Grid.RowSpan="3" Panel.ZIndex="3" Visibility="Collapsed"
-                                      Background="{DynamicResource NagiBackgroundBrush}" Focusable="True" FocusVisualStyle="{x:Null}">
-                                    <Image Source="{DynamicResource NagiWallpaper}" Stretch="UniformToFill" Opacity="0.15" />
-                                    <Border Background="{DynamicResource NagiFooterFade}" VerticalAlignment="Bottom" Height="180" />
-                                    <Grid x:Name="NagiGalleryCanvas" TextElement.FontFamily="{DynamicResource NagiFont}"
-                                          TextElement.Foreground="{DynamicResource NagiInkBrush}">
-                                        <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}"
-                                                      VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,96,36"
-                                                      ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
-                                    </Grid>
+                            </Grid>
+                            <Grid x:Name="NagiGalleryHost" Grid.RowSpan="3" Panel.ZIndex="3" Visibility="Collapsed"
+                                  Background="{DynamicResource NagiBackgroundBrush}" Focusable="True" FocusVisualStyle="{x:Null}">
+                                <Control Template="{DynamicResource NagiBackdropTemplate}" Focusable="False" IsHitTestVisible="False" />
+                                <Border Background="{DynamicResource NagiFooterFade}" VerticalAlignment="Bottom" Height="180" />
+                                <Grid x:Name="NagiGalleryCanvas" TextElement.FontFamily="{DynamicResource NagiFont}"
+                                      TextElement.Foreground="{DynamicResource NagiInkBrush}">
+                                    <ItemsControl ItemsSource="{DynamicResource NagiHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}"
+                                                  VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,96,36"
+                                                  ItemsPanel="{StaticResource NagiHintsPanel}" ItemTemplate="{StaticResource NagiHintTemplate}" />
                                 </Grid>
                             </Grid>
                         </Grid>

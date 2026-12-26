@@ -26,7 +26,7 @@ namespace Nagi.Core
         public LibraryModel(Action openSort) => OpenSort = new ActionCommand(openSort);
 
         public ICommand OpenSort { get; }
-        public FrameworkElement ViewSwitch { get; internal set; }
+        public Button CapturesButton { get; internal set; }
 
         public ShelfSelector Selector { get; } = new ShelfSelector();
         public ObservableCollection<FilterChip> Chips { get; } = new ObservableCollection<FilterChip>();
@@ -269,8 +269,9 @@ namespace Nagi.Core
             }
 
             ObserveSquareTiles();
-            Gallery = new GalleryScreen(api, motion);
-            model.ViewSwitch = Gallery.Attach(window, player);
+            Gallery = new GalleryScreen(motion, token => Task.Run(CaptureIndex.GalleryReader(api, token), token));
+            model.CapturesButton = Gallery.Attach(window, player);
+            Gallery.ShowShortcut(settings().ShowLibraryCaptures);
             host.Content = model;
             host.Loaded += (s, e) => ShowChip();
             host.SizeChanged += (s, e) => ShowChip();
@@ -548,6 +549,7 @@ namespace Nagi.Core
         public void Apply(NagiSettings current)
         {
             if (list == null || chips == null) return;
+            if (Gallery?.ShowShortcut(current.ShowLibraryCaptures) == true) ShowChip();
             presetLabels = current.ShownPresetLabels;
             foreach (var chip in chips) chip.Labels = Selector.Personal ? SectionLabels.TextAndIcon : presetLabels;
             if (!Selector.Personal && current.TabSource != tabSource)

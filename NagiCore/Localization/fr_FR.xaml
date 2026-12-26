@@ -169,6 +169,8 @@
     <sys:String x:Key="NagiCoreTextDefaultOrder">Ordre par défaut</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultShelf">Étagère par défaut</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultShelfDescription">Choisissez l’étagère sur laquelle l’accueil s’ouvre.</sys:String>
+    <sys:String x:Key="NagiCoreTextShowLibraryCaptures">Afficher le bouton Captures</sys:String>
+    <sys:String x:Key="NagiCoreTextShowLibraryCapturesDescription">Ajoutez un raccourci à côté du tri pour voir vos captures d’écran et vos clips. Les captures restent accessibles dans le menu rapide.</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeader">Masquer l’en-tête du jeu</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Masquez les détails du jeu sélectionné, remontez les filtres et les jaquettes et affichez son illustration en plein écran.</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSort">Tri par défaut</sys:String>

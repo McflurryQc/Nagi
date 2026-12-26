@@ -108,10 +108,11 @@ namespace Nagi.Core.Tests
                 "NagiCompactActionHeight", "NagiMainActionStyle", "NagiBodyText", "NagiLabelText", "NagiSectionHeadingText",
                 "NagiTextBody", "NagiTextLabel", "NagiActionBadgeVisibility", "NagiCornerRadius",
                 "NagiSectionBackButtonStyle", "NagiTitleText", "NagiTextTitle", "NagiHeadingText", "NagiTextHeading",
-                "NagiFilterChipStyle", "NagiBadgePillStyle", "NagiCompactBadgePillStyle", "NagiSortPillStyle" };
+                "NagiFilterChipStyle", "NagiBadgePillStyle", "NagiCompactBadgePillStyle", "NagiSortPillStyle",
+                "NagiGlassButtonStyle", "NagiCompactGlassButtonStyle", "NagiIconImage", "NagiGalleryPill", "NagiGalleryMediaTemplate" };
             var root = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
                 new XAttribute(XNamespace.Xmlns + "sys", "clr-namespace:System;assembly=mscorlib"),
-                Load("Constants.xaml").Elements().Concat(Load("Media.xaml").Elements()).Concat(main.Elements())
+                Load("Constants.xaml").Elements().Concat(Load("Media.xaml").Elements()).Concat(Load("Views/GameMenu.xaml").Elements()).Concat(main.Elements())
                     .Where(e => keys.Contains((string)e.Attribute(x + "Key"))));
             var heading = main.Descendants().Single(e => (string)e.Attribute(x + "Name") == "NagiLibraryHeading");
             root.Add(new XElement(main.Name.Namespace + "DataTemplate", new XAttribute(x + "Key", "LibraryRow"), heading));
@@ -125,12 +126,12 @@ namespace Nagi.Core.Tests
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public void LibraryKeepsBothSwitchesAndSortFixedWhileTheChipsScroll(bool personal)
+        public void LibraryKeepsTheSelectorCapturesAndSortFixedWhileTheChipsScroll(bool personal)
         {
             WallpaperTests.OnDispatcher(async () =>
             {
                 var resources = CollectionResources();
-                var views = new Border { Width = 400 };
+                var shortcut = GalleryScreen.CreateShortcut();
                 var chips = Enumerable.Range(0, 16).Select(i =>
                 {
                     var chip = new FilterChip(i.ToString(), new string('W', 40), null, null, null) { Count = i };
@@ -140,7 +141,7 @@ namespace Nagi.Core.Tests
                 var row = new ContentControl
                 {
                     Resources = resources, ContentTemplate = (DataTemplate)resources["LibraryRow"],
-                    Content = new { ViewSwitch = views, Chips = chips, SortOrder = "Last played",
+                    Content = new { CapturesButton = shortcut, Chips = chips, SortOrder = "Last played",
                         Selector = new { Visible = Visibility.Visible, Personal = personal, HoldDash = (DoubleCollection)null } }
                 };
                 var size = new Size(1280, 480);
@@ -163,18 +164,98 @@ namespace Nagi.Core.Tests
                 counter.Visibility = Visibility.Visible;
                 Layout();
                 double X(FrameworkElement element) => element.TranslatePoint(new Point(), row).X;
-                var fixedParts = new FrameworkElement[] { views, mode, counter, sort };
+                Assert.Equal(Visibility.Collapsed, shortcut.Visibility);
+                var available = viewport.ViewportWidth;
+                shortcut.Visibility = Visibility.Visible;
+                Layout();
+                Assert.Same(resources["NagiCompactGlassButtonStyle"], shortcut.Style);
+                Assert.Same(resources["NagiIconImage"], Assert.IsType<System.Windows.Shapes.Path>(shortcut.Content).Data);
+                Assert.Equal("Captures", Assert.IsType<ToolTip>(shortcut.ToolTip).Content);
+                Assert.Equal(44, shortcut.ActualWidth);
+                Assert.Equal(shortcut.ActualWidth, shortcut.ActualHeight);
+                Assert.Equal(60, available - viewport.ViewportWidth);
+                var fixedParts = new FrameworkElement[] { shortcut, mode, counter, sort };
                 var before = fixedParts.Select(X).ToArray();
-                Assert.True(X(views) + views.ActualWidth <= X(mode));
+                Assert.True(X(shortcut) + shortcut.ActualWidth < X(sort));
                 Assert.True(X(mode) + mode.ActualWidth < X(viewport));
                 Assert.True(viewport.ViewportWidth >= 320);
                 Assert.True(X(viewport) + viewport.ActualWidth <= X(counter));
-                Assert.True(X(counter) + counter.ActualWidth <= X(sort));
+                Assert.True(X(counter) + counter.ActualWidth < X(shortcut));
                 viewport.ScrollToRightEnd();
                 await Dispatcher.Yield(DispatcherPriority.Loaded);
                 Layout();
                 Assert.True(viewport.HorizontalOffset > 0);
                 Assert.Equal(before, fixedParts.Select(X).ToArray());
+            });
+        }
+
+        [Fact]
+        public void CapturesUsesTheSectionHeaderAndReturnsToItsOriginWithOrWithoutTheShortcut()
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var canvas = new Grid { Name = "NagiGalleryCanvas", Width = 1920, Height = 1080 };
+                var host = new Grid { Name = "NagiGalleryHost", Children = { canvas }, Visibility = Visibility.Collapsed };
+                var root = new Grid { Children = { host, new ContentControl { Name = "NagiGalleryViewer" } } };
+                var window = new Window { Content = root, Resources = CollectionResources(), ShowActivated = false,
+                    ShowInTaskbar = false, Left = -10000, Top = -10000 };
+                var motion = new MotionPublisher(window.Resources);
+                motion.Apply(new NagiSettings());
+                var gallery = new GalleryScreen(motion, token => Task.FromResult(new List<GalleryFile>()));
+                int games = 0, top = 0, home = 0;
+                gallery.Changed = () => { };
+                gallery.RestoreGames = () => games++;
+                gallery.FocusTopBar = () => top++;
+                void Press(PadButton button) => gallery.Handle(new NagiInput(button, ButtonGrammar.ActionFor(button),
+                    InputKind.Press, InputSource.Controller));
+                try
+                {
+                    window.Show();
+                    var shortcut = gallery.Attach(window, null);
+                    Assert.NotNull(shortcut);
+                    root.Children.Add(shortcut);
+                    gallery.FocusShortcut();
+                    Assert.False(gallery.Active);
+                    gallery.Enter(NagiScreen.Home, () => home++);
+                    canvas.UpdateLayout();
+                    var back = VisualTree.Descendants(canvas).OfType<Button>()
+                        .Single(b => b.Style == window.Resources["NagiSectionBackButtonStyle"]);
+                    Assert.False(back.Focusable);
+                    Assert.Equal("Home", back.Content);
+                    Assert.Equal(new Point(96, 28), back.TranslatePoint(new Point(), canvas));
+                    var title = VisualTree.Descendants(canvas).OfType<TextBlock>().Single(t => t.Text == "Captures");
+                    Assert.Equal(64, title.FontSize);
+                    Assert.Equal(new Point(96, 100), title.TranslatePoint(new Point(), canvas));
+                    back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert.Equal(1, home);
+                    Assert.False(gallery.Active);
+
+                    Assert.True(gallery.ShowShortcut(true));
+                    gallery.FocusShortcut();
+                    Press(PadButton.Up);
+                    Assert.Equal(1, top);
+                    gallery.FocusShortcut();
+                    Press(PadButton.Down);
+                    Assert.Equal(1, games);
+                    gallery.FocusShortcut();
+                    Press(PadButton.A);
+                    Assert.True(gallery.Open);
+                    Assert.Equal("Library", back.Content);
+                    Press(PadButton.Up);
+                    Assert.Equal(1, top);
+                    Press(PadButton.Y);
+                    Press(PadButton.B);
+                    Assert.True(gallery.Open);
+                    Press(PadButton.B);
+                    Assert.False(gallery.Active);
+                    Assert.Equal(2, games);
+                    gallery.FocusShortcut();
+                    Assert.True(gallery.ShowShortcut(false));
+                    Assert.False(gallery.Active);
+                    Assert.Equal(Visibility.Collapsed, shortcut.Visibility);
+                }
+                finally { window.Close(); }
+                return Task.CompletedTask;
             });
         }
 

@@ -22,13 +22,13 @@ namespace Nagi.Core
         private readonly MediaTab[] types = new MediaTab[3];
         private readonly ContentControl mediaRow = new ContentControl { Focusable = false, HorizontalAlignment = HorizontalAlignment.Left };
         private readonly LinearGradientBrush fade = new LinearGradientBrush();
-        private readonly Grid grid = new Grid { Margin = new Thickness(96, 168, 96, 108) };
+        private readonly Grid grid = new Grid { Margin = new Thickness(0, 16, 0, 0) };
         private readonly Dictionary<int, Button> tiles = new Dictionary<int, Button>();
         private readonly SemaphoreSlim workers = new SemaphoreSlim(3);
         private readonly StackPanel footer = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom,
             HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(96, 0, 0, 22), MaxWidth = 750 };
         private readonly List<Button> panelItems = new List<Button>();
-        private Button games, order, clear;
+        private Button back, games, order, clear;
         private readonly TextBlock gameLabel = Label("");
         private readonly TextBlock orderLabel = Label("");
         private Grid panel;
@@ -63,10 +63,22 @@ namespace Nagi.Core
 
         private void Build()
         {
-            var bar = new DockPanel { Margin = new Thickness(96, 104, 88, 0), VerticalAlignment = VerticalAlignment.Top,
-                LastChildFill = false };
-            bar.Children.Add(Switch(true));
+            var page = new DockPanel { Margin = new Thickness(96, 28, 96, 108) };
+            var header = new StackPanel();
+            back = new Button { HorizontalAlignment = HorizontalAlignment.Left };
+            back.SetResourceReference(FrameworkElement.StyleProperty, "NagiSectionBackButtonStyle");
+            back.Click += (s, e) => { e.Handled = true; Back(); };
+            header.Children.Add(back);
+            var title = new TextBlock { Text = Words.Say("NagiCoreTextCaptures"), Margin = new Thickness(0, 12, 0, 24) };
+            title.SetResourceReference(FrameworkElement.StyleProperty, "NagiTitleText");
+            header.Children.Add(title);
+            DockPanel.SetDock(header, Dock.Top);
+            page.Children.Add(header);
+
+            var bar = new DockPanel { LastChildFill = false };
+            DockPanel.SetDock(bar, Dock.Top);
             order = Pill("", () => Menu(false, true));
+            order.Margin = new Thickness(0);
             games = Pill("", () => Menu(true));
             games.Content = ToolbarLabel(gameLabel, false);
             order.Content = ToolbarLabel(orderLabel, true);
@@ -84,11 +96,12 @@ namespace Nagi.Core
             mediaRow.SetResourceReference(ContentControl.ContentTemplateProperty, "NagiGalleryMediaTemplate");
             mediaRow.SizeChanged += (s, e) => SlidingPill.In(mediaRow, SlidingPill.ChipPillName, motion)?.Follow();
             bar.Children.Add(mediaRow);
-            canvas.Children.Add(bar);
+            page.Children.Add(bar);
             fade.EndPoint = new Point(0, 1);
             fade.GradientStops.Add(new GradientStop(Colors.Black, 0.88));
             fade.GradientStops.Add(new GradientStop(Colors.Transparent, 1));
-            canvas.Children.Add(grid);
+            page.Children.Add(grid);
+            canvas.Children.Add(page);
             grid.SizeChanged += (s, e) =>
             {
                 if (Open && !reading && model.Current != null) Draw();
@@ -209,7 +222,7 @@ namespace Nagi.Core
                     CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 5, 14, 5), Margin = new Thickness(14),
                     VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Right, Child = badge });
             button.Content = content;
-            button.Click += (s, e) => { Choosing = false; model.Select(at); View(); };
+            button.Click += (s, e) => { model.Select(at); View(); };
             grid.Children.Add(button);
             Load(at, button, capture, image, placeholder, badge);
             return button;
@@ -241,7 +254,6 @@ namespace Nagi.Core
         private void Menu(bool byGame, bool sortOnly = false)
         {
             if (reading || panel != null) return;
-            Choosing = false;
             var labels = new List<string>();
             if (byGame)
             {
