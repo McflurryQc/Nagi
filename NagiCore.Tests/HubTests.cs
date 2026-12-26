@@ -9,6 +9,35 @@ namespace Nagi.Core.Tests
     public class HubTests
     {
         [Fact]
+        public void CachedDashboardIsScopedToTheProfileAccountRegionAndDay()
+        {
+            var now = new DateTime(2026, 12, 26, 12, 0, 0);
+            bool Reuse(DateTime loaded, string profile = "player", string region = "CA", ulong account = 1) =>
+                HubData.CanResume(loaded, now, "player", profile, "CA", region, 1, account);
+            Assert.True(Reuse(now.AddSeconds(-5)));
+            Assert.False(Reuse(now, "guest"));
+            Assert.False(Reuse(now, region: "US"));
+            Assert.False(Reuse(now, account: 2));
+            Assert.False(Reuse(now.AddMinutes(-1)));
+            now = now.Date;
+            Assert.False(Reuse(now.AddSeconds(-5)));
+        }
+
+        [Fact]
+        public void ReturningToHubReusesOnlyUnchangedCardContent()
+        {
+            var battery = new HubCard(Widget.Battery, "Xbox", "Bluetooth") { Progress = .5 };
+            Assert.True(new HubCard(Widget.Battery, "Xbox", "Bluetooth") { Progress = .5 }.SameDisplay(battery));
+            Assert.False(new HubCard(Widget.Battery, "Xbox", "Bluetooth") { Progress = 1 }.SameDisplay(battery));
+            var dm = new HubCard(Widget.Messages, "Sam") { DiscordId = "222", DiscordSession = 3 };
+            Assert.False(new HubCard(Widget.Messages, "Sam") { DiscordId = "222", DiscordSession = 4 }.SameDisplay(dm));
+            Assert.False(new HubCard(Widget.Messages, "Sam") { DiscordId = "333", DiscordSession = 3 }.SameDisplay(dm));
+            var music = new HubCard(Widget.Music, "Title");
+            Assert.True(music.SameDisplay(music));
+            Assert.False(new HubCard(Widget.Music, "Title").SameDisplay(music));
+        }
+
+        [Fact]
         public void FooterRemembersWidgetAndAction()
         {
             var editor = new HubEditor(new NagiSettings(), Widget.Week, (p, w) => true, id => null);

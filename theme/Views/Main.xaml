@@ -1318,11 +1318,12 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
-                        <Border x:Name="Fill" Style="{DynamicResource NagiGlassStyle}" MinWidth="{TemplateBinding Height}" CornerRadius="{DynamicResource NagiIconButtonRadius}"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter x:Name="GlassLabel" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                              TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontSize="{DynamicResource NagiTextBody}"
-                                              TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource NagiInkBrush}" />
+                        <Border x:Name="Fill" Style="{DynamicResource NagiGlassStyle}" MinWidth="{TemplateBinding Height}" CornerRadius="{DynamicResource NagiIconButtonRadius}">
+                            <Border x:Name="Selection" Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource NagiIconButtonRadius}">
+                                <ContentPresenter x:Name="GlassLabel" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.FontSize="{DynamicResource NagiTextBody}"
+                                                  TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource NagiInkBrush}" />
+                            </Border>
                         </Border>
                         <Border x:Name="Ring" Margin="-6" CornerRadius="38" Visibility="Collapsed"
                                 BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
@@ -1330,13 +1331,18 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="Height" Value="{StaticResource NagiCompactActionHeight}">
                             <Setter TargetName="Fill" Property="CornerRadius" Value="28" />
+                            <Setter TargetName="Selection" Property="CornerRadius" Value="28" />
                             <Setter TargetName="Ring" Property="CornerRadius" Value="34" />
                         </Trigger>
                         <Trigger Property="IsFocused" Value="True">
                             <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
                         </Trigger>
+                        <Trigger Property="Tag" Value="HubTab">
+                            <Setter TargetName="Selection" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
+                            <Setter TargetName="GlassLabel" Property="TextElement.Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
+                        </Trigger>
                         <Trigger Property="Tag" Value="HubSelected">
-                            <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
+                            <Setter TargetName="Selection" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
                             <Setter TargetName="GlassLabel" Property="TextElement.Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
                             <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
                             <Setter TargetName="Ring" Property="Visibility" Value="Visible" />

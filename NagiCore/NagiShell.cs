@@ -622,7 +622,7 @@ namespace Nagi.Core
                 prewarm?.Stop();
                 CancelRefresh();
                 sectionMotion.Stop();
-                Hub.Show(false);
+                Hub.Detach();
             };
             Streams?.Start();
         }
@@ -634,7 +634,7 @@ namespace Nagi.Core
             window.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (homeReady) home.Reload();
-                if (Current == NagiScreen.Hub) Hub.Refresh();
+                Hub.Refresh();
                 if (Current == NagiScreen.Activity && !refreshTimer.IsEnabled) activity?.Refresh();
                 if (window.IsActive) FocusContent();
                 else restoreOnActivate = true;
@@ -1231,7 +1231,12 @@ namespace Nagi.Core
             var parts = SectionParts(Current).Where(part => part.IsVisible).ToList();
             var art = SectionArtwork(Current);
             if (art != null && art.IsVisible && !parts.Any(part => art.IsDescendantOf(part))) parts.Add(art);
-            foreach (var part in parts) motion.Reveal(part, opacity: 0, duration: duration);
+            foreach (var part in parts)
+            {
+                if (Current == NagiScreen.Hub)
+                    motion.Reveal(part, y: 10, opacity: .6, duration: duration);
+                else motion.Reveal(part, opacity: 0, duration: duration);
+            }
             if (topBarElement?.IsVisible == true) motion.Reveal(topBarElement, y: -16, opacity: 0, duration: duration);
         }
 

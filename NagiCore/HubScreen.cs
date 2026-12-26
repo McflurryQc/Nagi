@@ -47,6 +47,8 @@ namespace Nagi.Core
         private string owner;
         private ulong account;
         private string country;
+        private DateTime loadedAt;
+        private WindowsMediaSession player;
         private List<StorageVolume> drives = new List<StorageVolume>();
         private string currentDrive;
         private HubEditor editor;
@@ -93,6 +95,8 @@ namespace Nagi.Core
             changed = hints;
             if (host == null) return;
             surface = host.Children.OfType<Viewbox>().First();
+            settings.Changed += SettingsChanged;
+            steam.Connection.LoginChanged += ProfileChanged;
             host.IsKeyboardFocusWithinChanged += (sender, args) =>
             {
                 if (!active || Editing) return;
@@ -122,23 +126,21 @@ namespace Nagi.Core
         {
             if (host == null || active == show) return;
             active = show;
-            host.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             if (show)
             {
                 showSelection = true;
-                settings.Changed += SettingsChanged;
-                steam.Connection.LoginChanged += ProfileChanged;
                 steam.Connection.Changed += PresenceChanged;
                 steam.Chat.Changed += PresenceChanged;
                 discord.VoiceChanged += PresenceChanged;
                 discord.InboxChanged += PresenceChanged;
                 battery.Changed += BatteryChanged;
-                Refresh();
+                if (CanResume()) ResumeBoard();
+                else Refresh();
+                host.Visibility = Visibility.Visible;
             }
             else
             {
-                settings.Changed -= SettingsChanged;
-                steam.Connection.LoginChanged -= ProfileChanged;
+                host.Visibility = Visibility.Hidden;
                 steam.Connection.Changed -= PresenceChanged;
                 steam.Chat.Changed -= PresenceChanged;
                 discord.VoiceChanged -= PresenceChanged;
@@ -147,18 +149,68 @@ namespace Nagi.Core
                 inbox.Clear();
                 Stop();
                 CancelEditor();
-                surface.Child = null;
-                host.Tag = null;
-                artwork.Clear();
-                shots.Clear();
-                library = null;
-                resume = null;
-                tiles.Clear();
-                canvas = null;
-                cards.Clear();
-                suggestions.Clear();
-                layout.Clear();
+                if (host.Tag != null || !Options.ShowHubSection) ClearBoard();
             }
+        }
+
+        internal void Detach()
+        {
+            Show(false);
+            settings.Changed -= SettingsChanged;
+            steam.Connection.LoginChanged -= ProfileChanged;
+            ClearBoard();
+        }
+
+        private void ClearBoard()
+        {
+            if (surface != null) surface.Child = null;
+            if (host != null) host.Tag = null;
+            artwork.Clear();
+            shots.Clear();
+            player = null;
+            library = null;
+            resume = null;
+            tiles.Clear();
+            drawn.Clear();
+            dashboard = null;
+            canvas = null;
+            cards.Clear();
+            suggestions.Clear();
+            layout.Clear();
+            inbox.Clear();
+            drives.Clear();
+        }
+
+        private bool CanResume()
+        {
+            if (library == null || !HubData.CanResume(loadedAt, DateTime.Now, owner, settings.FilePath, country,
+                store.Currency.Country, account, steam.Connection.SteamId)) return false;
+            return cards.Values.All(c => c.GameId == Guid.Empty || api.Database.Games.Get(c.GameId)?.Hidden == false);
+        }
+
+        private void ResumeBoard()
+        {
+            visit = new CancellationTokenSource();
+            var token = visit.Token;
+            navigated = focusChanged = false;
+            // Retry unfinished reads. Live sources resume only while the Hub is on screen.
+            requested.IntersectWith(cards.Keys);
+            requested.Remove(Widget.Music);
+            requested.Remove(Widget.Storage);
+            foreach (var id in new[] { Widget.Deals, Widget.Upcoming })
+            {
+                if (cards.TryGetValue(id, out var item) && (!steam.Connection.IsOnline ||
+                    store.Wishlist.Has(item.Offer.AppId) != true || id == Widget.Deals && !HubData.Deal(item.Offer, DateTime.Now)))
+                {
+                    cards.Remove(id);
+                    requested.Remove(id);
+                }
+            }
+            Social(library);
+            cards.Remove(Widget.Battery);
+            Add(HubData.Battery(battery.Shown));
+            UpdateLayout();
+            QueuePreview(token);
         }
 
         private void Stop()
@@ -170,17 +222,22 @@ namespace Nagi.Core
 
         private void SettingsChanged(object sender, EventArgs args)
         {
-            if (active && Options.ShowHubSection && editor == null) Refresh();
+            if (editor != null) return;
+            if (active && !Options.ShowHubSection) Show(false);
+            else if (!active) ClearBoard();
+            else Refresh();
         }
 
         public void ProfileChanged()
         {
+            if (host != null && !host.Dispatcher.CheckAccess())
+            {
+                host.Dispatcher.BeginInvoke(new Action(ProfileChanged));
+                return;
+            }
             remembered = Widget.Continue;
             at = 0;
-            artwork.Clear();
-            shots.Clear();
-            if (!active) return;
-            CancelEditor();
+            if (active) CancelEditor();
             Refresh();
         }
 
@@ -196,8 +253,10 @@ namespace Nagi.Core
 
         public void Refresh()
         {
-            if (!active) return;
             Stop();
+            ClearBoard();
+            if (!active || !Options.ShowHubSection) return;
+            loadedAt = DateTime.Now;
             visit = new CancellationTokenSource();
             var token = visit.Token;
             owner = settings.FilePath;
@@ -205,10 +264,7 @@ namespace Nagi.Core
             account = steam.Connection.SteamId;
             navigated = focusChanged = false;
             requested.Clear();
-            cards.Clear();
-            drives = new List<StorageVolume>();
             currentDrive = Options.HubDrive;
-            suggestions.Clear();
             var games = library = api.Database.Games.Where(g => !g.Hidden).ToArray();
             var recent = resume = HubData.Resume(games);
             if (recent != null)
@@ -216,6 +272,11 @@ namespace Nagi.Core
             Social(games);
             Add(HubData.Battery(battery.Shown));
             UpdateLayout();
+            QueuePreview(token);
+        }
+
+        private void QueuePreview(CancellationToken token)
+        {
             host.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (!Valid(token)) return;
@@ -261,6 +322,7 @@ namespace Nagi.Core
                 host.Dispatcher.BeginInvoke(new Action(PresenceChanged));
                 return;
             }
+            if (!active || library == null) return;
             if (account != steam.Connection.SteamId) { ProfileChanged(); return; }
             var focused = Current;
             Social(library);
@@ -286,7 +348,7 @@ namespace Nagi.Core
             if (HubData.VoiceAllowed(friendsVisible, Options.ShowDiscord, discord.LocalVoice))
             {
                 var voice = discord.VoiceCard;
-                Add(new HubCard(Widget.Voice, voice?.Label ?? discord.VoiceName, voice?.Detail) { Voice = voice });
+                Add(new HubCard(Widget.Voice, voice?.Label ?? discord.VoiceName, voice?.Detail) { Voice = voice, VoiceState = discord.VoiceStatus });
             }
             if (friendsVisible && Options.ShowDiscord) inbox.AddRange(discord.UnreadConversations());
             if (HubData.SocialAllowed(friendsVisible, steam.SignedIn, steam.Connection.IsOnline))
@@ -445,7 +507,10 @@ namespace Nagi.Core
             {
                 var all = await StorageReader.Load(new List<StorageGame>(), token);
                 if (!Valid(token)) return;
-                drives = all?.Where(d => d.Known && !d.Disconnected).ToList() ?? new List<StorageVolume>();
+                var volumes = all?.Where(d => d.Known && !d.Disconnected).ToList() ?? new List<StorageVolume>();
+                if (drives.Select(d => new { d.Id, d.Label, d.Root, d.Total, d.Available })
+                    .SequenceEqual(volumes.Select(d => new { d.Id, d.Label, d.Root, d.Total, d.Available }))) return;
+                drives = volumes;
                 if (editor != null) editor.Drives = drives;
                 SelectDrive(currentDrive);
                 UpdateLayout();
@@ -463,8 +528,8 @@ namespace Nagi.Core
 
         private async void ReadMusic(CancellationToken token)
         {
-            var session = new WindowsMediaSession();
-            MediaTrack previous = null;
+            var session = player ?? (player = new WindowsMediaSession());
+            var previous = cards.TryGetValue(Widget.Music, out var music) ? music.Track : null;
             try
             {
                 while (Valid(token))

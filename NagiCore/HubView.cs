@@ -15,7 +15,8 @@ namespace Nagi.Core
         private Viewbox surface;
         private bool showSelection;
         private Widget? previewSelection;
-        private Canvas canvas;
+        private Canvas canvas, dashboard;
+        private readonly Dictionary<Widget, HubCard> drawn = new Dictionary<Widget, HubCard>();
         private readonly Dictionary<string, Task<ImageSource>> artwork = new Dictionary<string, Task<ImageSource>>();
         private readonly Dictionary<Widget, Border> tiles = new Dictionary<Widget, Border>();
         private static readonly string[] Names = { "NagiCoreTextHubContinue", "NagiCoreTextHubFriends", "NagiCoreTextHubWeek", "NagiCoreTextHubLatest", "NagiCoreTextHubSuggestion", "NagiCoreTextHubDeals", "NagiCoreTextHubCaptures", "NagiCoreTextHubNews", "NagiCoreTextHubShort", "NagiCoreTextHubTogether", "NagiCoreTextHubAlmost", "NagiCoreTextHubUpcoming", "NagiCoreTextHubMessages", "NagiCoreTextHubVoice", "NagiCoreTextHubMusic", "NagiCoreTextHubStorage", "NagiCoreTextControllerBattery" };
@@ -252,12 +253,12 @@ namespace Nagi.Core
         // Keep the ring outside the layout so focus never shifts the contents of a glass card.
         private void Highlight(Border card, bool focus, bool animate, bool accent = false, bool row = false)
         {
-            if (card.Tag is Button play) play.Tag = focus ? "HubSelected" : null;
+            if (card.Tag is Button play) play.Tag = focus;
             var content = (Canvas)card.Child;
             var ring = content.Tag as Border;
             if (ring == null)
             {
-                var inset = row ? 1 : -3;
+                const int inset = -6;
                 ring = Put(content, new Border { IsHitTestVisible = false, Opacity = 0 },
                     inset - 1, inset - 1, card.Width - 2 * inset, card.Height - 2 * inset);
                 ring.SetResourceReference(Border.BorderThicknessProperty, "NagiFocusRingBorder");
@@ -271,7 +272,7 @@ namespace Nagi.Core
 
             var scale = (ScaleTransform)card.RenderTransform;
             var lift = card.TryFindResource("NagiFocusScale") is double factor ? factor : 1.05;
-            var target = focus && motion.Profile.Lift && !row ? Math.Min(lift, 1 + 22 / card.Width) : 1;
+            var target = focus && motion.Profile.Lift && !row ? Math.Min(lift, 1 + 18 / card.Width) : 1;
             var start = scale.ScaleX;
             var opacity = ring.Opacity;
             Panel.SetZIndex(card, focus ? 1 : 0);
@@ -291,15 +292,15 @@ namespace Nagi.Core
         }
 
         private Button ButtonAt(Canvas parent, string text, double x, double y, double width, double height,
-            bool selected, Action click, double font = 20)
+            bool selected, Action click, double font = 20, bool tab = false)
         {
             var button = Put(parent, new Button
             {
                 Content = text, Focusable = false, IsTabStop = false, Padding = new Thickness(8, 0, 8, 0),
-                Tag = selected ? "HubSelected" : null, FontSize = font
+                Tag = selected ? (tab ? "HubTab" : "HubSelected") : null, FontSize = font
             }, x, y, width, height);
             button.SetResourceReference(FrameworkElement.StyleProperty, "NagiCompactGlassButtonStyle");
-            if (click == null) button.Opacity = .48;
+            if (click == null) button.Opacity = tab && selected ? 1 : .48;
             else
             {
                 button.Cursor = Cursors.Hand;
@@ -308,15 +309,28 @@ namespace Nagi.Core
             return button;
         }
 
-        private async void Paint(Border layer, string source, Func<Task<ImageSource>> load)
+        internal static Button PlayButton(Canvas parent, string title, double height, bool selected, Action click)
+        {
+            var play = Put(parent, new Button
+            {
+                Content = title, Focusable = false, IsTabStop = false, Tag = selected, Cursor = Cursors.Hand
+            }, 25, height - 92, double.NaN, 64);
+            play.SetResourceReference(FrameworkElement.StyleProperty, "NagiMainActionStyle");
+            play.Click += (s, e) => { e.Handled = true; click(); };
+            return play;
+        }
+
+        private async void Paint(Border layer, string source, Func<Task<ImageSource>> load, Stretch stretch = Stretch.UniformToFill)
         {
             if (string.IsNullOrWhiteSpace(source) || visit == null) return;
-            var token = visit.Token;
             try
             {
                 if (!artwork.TryGetValue(source, out var task)) artwork[source] = task = load();
+                bool waiting = !task.IsCompleted;
                 var picture = await task;
-                if (picture != null && Valid(token)) layer.Background = new ImageBrush(picture) { Stretch = Stretch.UniformToFill };
+                if (picture == null || !artwork.TryGetValue(source, out var current) || current != task) return;
+                layer.Background = new ImageBrush(picture) { Stretch = stretch };
+                if (waiting && layer.IsVisible) motion.Reveal(layer, opacity: 0);
             }
             catch (Exception error) { NagiLog.Error("Hub image", error); }
         }
@@ -324,17 +338,18 @@ namespace Nagi.Core
         private async void ShowLogo(Canvas content, TextBlock heading, string path)
         {
             if (string.IsNullOrWhiteSpace(path) || visit == null) return;
-            var token = visit.Token;
             try
             {
                 if (!artwork.TryGetValue(path, out var task))
                     artwork[path] = task = Task.Run<ImageSource>(() => ArtLoader.DecodeLogo(path));
+                bool waiting = !task.IsCompleted;
                 var logo = await task;
-                if (!Valid(token) || logo == null) return;
+                if (logo == null || !artwork.TryGetValue(path, out var current) || current != task) return;
                 heading.Visibility = Visibility.Hidden;
                 var picture = Put(content, new Border { Background = new ImageBrush(logo)
                     { Stretch = Stretch.Uniform, AlignmentX = AlignmentX.Left } }, 25, 60, 480, 92);
                 picture.SetResourceReference(UIElement.EffectProperty, "NagiGameLogoShadow");
+                if (waiting && content.IsVisible) motion.Reveal(picture, opacity: 0);
             }
             catch (Exception error) { NagiLog.Error("Hub logo", error); }
         }
@@ -374,7 +389,15 @@ namespace Nagi.Core
                 shade.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadius");
             }
             var ink = hasArt ? "NagiHubArtInk" : "NagiInkBrush";
-            Label(content, name, 25, 15, w - 55, 25, true, ink);
+            if (id == Widget.Battery)
+            {
+                var pad = Put(content, new System.Windows.Shapes.Path { Stretch = Stretch.Uniform, StrokeThickness = 2.5 },
+                    25, 16, 36, 32);
+                pad.SetResourceReference(System.Windows.Shapes.Path.DataProperty, "NagiIconGamepad2");
+                pad.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "NagiInkBrush");
+                Label(content, name, 73, 15, w - 103, 25, true, ink);
+            }
+            else Label(content, name, 25, 15, w - 55, 25, true, ink);
             if (data?.Track != null || data?.Voice != null)
                 DrawMedia(content, data, w, h);
             else if (data?.Drive != null)
@@ -411,8 +434,8 @@ namespace Nagi.Core
                 if (trophy)
                 {
                     var side = Math.Min(108, h - 110);
-                    var icon = Put(content, new Border { CornerRadius = new CornerRadius(side / 2) }, 25, 64, side, side);
-                    Paint(icon, data.Art, async () => await Task.Run(() => ArtLoader.Decode(data.Art, 160)));
+                    var icon = Put(content, new Border(), 25, 64, side, side);
+                    Paint(icon, data.Art, async () => await Task.Run(() => ArtLoader.Decode(data.Art, 160)), Stretch.Uniform);
                     textX += side + 20;
                 }
                 var heading = Label(content, title, textX, hero ? 70 : 59, w - textX - 32, hero ? 43 : data == null ? 22 : 30, true, ink);
@@ -444,8 +467,10 @@ namespace Nagi.Core
                         fill.SetResourceReference(Border.BackgroundProperty, "NagiAccentBrush");
                     }
                     if (hero && editor == null && click != null)
-                        tile.Tag = ButtonAt(content, Words.Say(api.Database.Games.Get(data.GameId)?.IsRunning == true ? "NagiCoreTextHubReturn" : "NagiCoreTextPlay"),
-                            25, h - 88, 245, 56, selected, click);
+                    {
+                        var action = Words.Say(api.Database.Games.Get(data.GameId)?.IsRunning == true ? "NagiCoreTextHubReturn" : "NagiCoreTextPlay");
+                        tile.Tag = PlayButton(content, action, h, selected, click);
+                    }
                 }
             }
             if (!moving) return;
@@ -479,7 +504,7 @@ namespace Nagi.Core
             Label(content, card.Detail, x, top + 40, remaining, 20);
             if (track == null)
             {
-                Label(content, discord.VoiceStatus, x, top + 75, remaining, 18, false, "NagiAccentBrush");
+                Label(content, card.VoiceState, x, top + 75, remaining, 18, false, "NagiAccentBrush");
             }
             else
             {
@@ -544,7 +569,15 @@ namespace Nagi.Core
         private void Render()
         {
             if (!active) return;
+            if (!Editing && dashboard != null && layout.Count > 0)
+            {
+                UpdateDashboard();
+                changed();
+                return;
+            }
             host.Tag = Editing ? "Editing" : null;
+            dashboard = null;
+            drawn.Clear();
             tiles.Clear();
             canvas = new Canvas { Width = 1920, Height = 1080 };
             surface.Child = canvas;
@@ -581,6 +614,50 @@ namespace Nagi.Core
             changed();
         }
 
+        private void UpdateDashboard()
+        {
+            var cells = HubGrid.Pack(layout);
+            dashboard.Height = cells.Last().Bottom + 34;
+            foreach (var id in drawn.Keys.Where(id => !layout.Any(slot => slot.Id == id)).ToList())
+            {
+                dashboard.Children.Remove(tiles[id]);
+                tiles.Remove(id);
+                drawn.Remove(id);
+            }
+
+            for (int index = 0; index < layout.Count; index++)
+            {
+                var slot = layout[index];
+                var id = slot.Id;
+                var rect = cells[index];
+                rect.Offset(16, 16);
+                bool selected = index == at && showSelection;
+                var data = cards[id];
+                if (tiles.TryGetValue(id, out var existing))
+                {
+                    if (existing.Width == rect.Width && existing.Height == rect.Height && data.SameDisplay(drawn[id]))
+                    {
+                        Canvas.SetLeft(existing, rect.Left);
+                        Canvas.SetTop(existing, rect.Top);
+                        Highlight(existing, selected, false);
+                        continue;
+                    }
+                    dashboard.Children.Remove(existing);
+                }
+
+                Card(dashboard, slot, rect, selected, false, () =>
+                {
+                    var pos = layout.FindIndex(item => item.Id == id);
+                    if (pos < 0 || Editing) return;
+                    SelectTile(pos);
+                    Press(PadButton.A);
+                });
+                drawn[id] = data;
+            }
+            if (showSelection)
+                tiles[layout[at].Id].BringIntoView(new Rect(-16, -16, cells[at].Width + 32, cells[at].Height + 32));
+        }
+
         private void Board(List<HubSlot> slots, double x, double y, double w, double h, int focus)
         {
             var cells = HubGrid.Pack(slots);
@@ -589,6 +666,12 @@ namespace Nagi.Core
             area.LayoutTransform = new ScaleTransform(zoom, zoom);
             var scroll = Put(canvas, new ScrollViewer { Content = area, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false }, x, y, w, h);
+            if (editor == null)
+            {
+                dashboard = area;
+                UpdateDashboard();
+                return;
+            }
             for (int i = 0; i < slots.Count; i++)
             {
                 var pos = i;
@@ -596,8 +679,7 @@ namespace Nagi.Core
                 rect.Offset(16, 16);
                 Card(area, slots[i], rect, i == focus && (editor != null || showSelection), i == focus && editor?.Mode == EditMode.Move, () =>
                 {
-                    if (editor == null) { SelectTile(pos); Press(PadButton.A); }
-                    else if (editor.Mode == EditMode.Widgets) { editor.Select(pos); Press(PadButton.A); }
+                    if (editor?.Mode == EditMode.Widgets) { editor.Select(pos); Press(PadButton.A); }
                 });
             }
             if (editor != null) previewSelection = focus >= 0 ? slots[focus].Id : (Widget?)null;

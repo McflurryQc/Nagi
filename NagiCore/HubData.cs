@@ -26,6 +26,22 @@ namespace Nagi.Core
         public Capture[] Captures;
         public SteamFriend[] Playing;
 
+        internal bool SameDisplay(HubCard previous)
+        {
+            if (ReferenceEquals(this, previous)) return true;
+            if (previous == null || Id != previous.Id || Title != previous.Title || Detail != previous.Detail ||
+                Art != previous.Art || GameId != previous.GameId || Progress != previous.Progress ||
+                !SameConversation(previous) || Voice?.Avatar != previous.Voice?.Avatar) return false;
+            // These cards are built from a fresh live snapshot on each visit.
+            return Id == Widget.Battery || Id == Widget.Messages || Id == Widget.Together ||
+                Id == Widget.Voice && VoiceState == previous.VoiceState ||
+                Id == Widget.Friends && Playing != null && previous.Playing != null &&
+                Playing.Select(f => new { f.SteamId, f.Name, f.AppId, f.AvatarUrl })
+                    .SequenceEqual(previous.Playing.Select(f => new { f.SteamId, f.Name, f.AppId, f.AvatarUrl }));
+        }
+
+        public string VoiceState;
+
         public HubCard(Widget id, string title, string detail = null)
         {
             Id = id;
@@ -64,6 +80,11 @@ namespace Nagi.Core
                 default: throw new ArgumentOutOfRangeException(nameof(id));
             }
         }
+
+        internal static bool CanResume(DateTime loaded, DateTime now, string profile, string current,
+            string country, string region, ulong account, ulong signedIn) =>
+            now >= loaded && now - loaded < TimeSpan.FromMinutes(1) && loaded.Date == now.Date &&
+            profile == current && country == region && account == signedIn;
 
         public static bool Accept(bool active, System.Threading.CancellationToken token,
             string profile, string current, string country, string region, ulong account, ulong signedIn) =>

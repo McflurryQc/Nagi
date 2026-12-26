@@ -60,8 +60,8 @@ namespace Nagi.Core
                 return;
             }
             var canTab = mode == EditMode.Widgets || presets;
-            ButtonAt(side, Words.Say("NagiCoreTextHubWidgets"), 26, 24, 232, 56, !presets, canTab ? (Action)(() => { editor.Tab(false); Render(); }) : null);
-            ButtonAt(side, Words.Say("NagiCoreTextHubLayouts"), 274, 24, 246, 56, presets, canTab ? (Action)(() => { editor.Tab(true); Render(); }) : null);
+            ButtonAt(side, Words.Say("NagiCoreTextHubWidgets"), 26, 24, 232, 56, !presets, canTab ? (Action)(() => { editor.Tab(false); Render(); }) : null, tab: true);
+            ButtonAt(side, Words.Say("NagiCoreTextHubLayouts"), 274, 24, 246, 56, presets, canTab ? (Action)(() => { editor.Tab(true); Render(); }) : null, tab: true);
             if (presets)
             {
                 DrawPresets(side);
@@ -133,19 +133,21 @@ namespace Nagi.Core
 
         private void DrawList(Canvas side, Widget[] rows, int selected, bool picker)
         {
-            var height = picker ? 610 : 532;
+            const int pitch = 66;
+            int visibleRows = picker ? 9 : 8;
+            var height = visibleRows * pitch + 4;
             var list = picker ? "Picker" + editor.Category : "Widgets";
-            var area = new Canvas { Width = 500, Height = rows.Length * 70 + 6, VerticalAlignment = VerticalAlignment.Top };
+            var area = new Canvas { Width = 512, Height = rows.Length * pitch + 4, VerticalAlignment = VerticalAlignment.Top };
             var scroll = Put(side, new ScrollViewer { Content = area, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false }, 24, 146, 500, height);
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false }, 18, 146, 512, height);
             for (int i = 0; i < rows.Length; i++)
             {
                 int pos = i;
                 var id = rows[pos];
-                var row = PanelAt(area, 2, 2 + pos * 70, 494, 62);
+                var row = PanelAt(area, 8, 8 + pos * pitch, 494, 54);
                 HighlightRow(row, list, pos, selected);
                 var line = (Canvas)row.Child;
-                var icon = Put(line, new Path { Stretch = Stretch.Uniform, StrokeThickness = 2 }, 20, 14, 29, 29);
+                var icon = Put(line, new Path { Stretch = Stretch.Uniform, StrokeThickness = 2 }, 20, 11, 29, 29);
                 icon.SetResourceReference(Path.DataProperty, "NagiIcon" + Icons[(int)id]);
                 icon.SetResourceReference(Shape.StrokeProperty, "NagiInkBrush");
                 Label(line, Name(id), 72, 11, 361, 20, true);
@@ -160,7 +162,8 @@ namespace Nagi.Core
             }
             lastList = list;
             lastRow = selected;
-            scroll.ScrollToVerticalOffset(Math.Max(0, (selected + 1) * 70 + 6 - height));
+            var end = Math.Min(selected + 1, rows.Length);
+            scroll.ScrollToVerticalOffset(Math.Max(0, end - visibleRows) * pitch);
         }
 
         private void DrawPresets(Canvas side)
