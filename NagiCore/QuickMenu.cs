@@ -191,8 +191,7 @@ namespace Nagi.Core
         }
 
         // In Nagi's language; Windows only sets the clock's format.
-        public static string DateText(DateTime now) =>
-            now.ToString("ddd", Words.Culture) + " " + now.ToString(Words.Culture.DateTimeFormat.MonthDayPattern, Words.Culture);
+        public static string DateText(DateTime now) => Dates.WeekdayAndDate(now, true);
 
         public static string PlayerName(string displayName, string userName)
         {

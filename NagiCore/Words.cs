@@ -32,6 +32,8 @@ namespace Nagi.Core
             ["es"] = new Locale("es_ES", "es-ES"),
             ["pt"] = new Locale("pt_BR", "pt-BR"),
             ["de"] = new Locale("de_DE", "de-DE"),
+            ["zh"] = new Locale("zh_CN", "zh-CN"),
+            ["ru"] = new Locale("ru_RU", "ru-RU"),
         };
         private static Func<string, string> lookup;
 
@@ -56,25 +58,39 @@ namespace Nagi.Core
 
         internal static string English(string key) => IsKey(key) ? Locales["en"].Find(key) ?? key : key;
 
-        public static string Say(string key)
+        public static string Say(string key) => Translate(key, key);
+
+        private static string Translate(string key, string fallbackKey)
         {
             if (!IsKey(key)) return key;
             string value;
             try { value = lookup?.Invoke(key); }
             catch (Exception error) when (error is InvalidOperationException || error is ArgumentException)
             {
-                return English(key);
+                return English(fallbackKey);
             }
 
-            return string.IsNullOrWhiteSpace(value) || value == key || value == "<!" + key + "!>" ? English(key) : value;
+            return string.IsNullOrWhiteSpace(value) || value == key || value == "<!" + key + "!>" ? English(fallbackKey) : value;
         }
 
         public static string Say(string key, params object[] args) => string.Format(Culture, Say(key), args);
 
         public static string Count(long count, string one, string many)
         {
-            var singular = (Language == "fr" || Language == "pt") ? count >= -1 && count <= 1 : count == 1 || count == -1;
-            return Say(singular ? one : many, count.ToString("N0", Culture));
+            var english = count == 1 || count == -1 ? one : many;
+            var key = english;
+            if (Language == "ru") key = RussianCountKey(count, one, many);
+            else if (count == 0 && (Language == "fr" || Language == "pt")) key = one;
+            return string.Format(Culture, Translate(key, english), count.ToString("N0", Culture));
+        }
+
+        internal static string RussianCountKey(long count, string one, string many)
+        {
+            var lastTwo = Math.Abs(count % 100);
+            if (lastTwo >= 11 && lastTwo <= 14) return many;
+            var last = lastTwo % 10;
+            if (last == 1) return one;
+            return last >= 2 && last <= 4 ? many + "Few" : many;
         }
 
         public static string Number(double value, string format) => value.ToString(format, Culture);
