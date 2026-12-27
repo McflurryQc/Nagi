@@ -56,8 +56,6 @@ namespace Nagi.Core
         }
 
         public Game Game { get; }
-        public bool Pinned { get; internal set; }
-        public Geometry PinIcon => CollectionIcons.At(-1);
 
         public string Name { get; }
 

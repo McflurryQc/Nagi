@@ -54,16 +54,19 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void MatchingPinsLeadAndUnpinRestoresOriginalSort()
+        public void FavoritesResolveInProfileOrderWithoutHiddenOrMissingGames()
         {
-            var games = new List<Game> { new Game("B"), new Game("A"), new Game("D") };
+            var games = new[] { new Game("B"), new Game("A"), new Game("Hidden") { Hidden = true } }.ToDictionary(g => g.Id);
+            var ids = games.Keys.ToList();
             var data = new PersonalGames();
-            data.Toggle(Guid.NewGuid());
-            data.Toggle(games[1].Id);
-            Assert.Equal("ABD", string.Concat(data.Promote(games).Select(g => g.Name)));
-            Assert.False(games[1].Favorite);
-            data.Toggle(games[1].Id);
-            Assert.Equal("BAD", string.Concat(data.Promote(games).Select(g => g.Name)));
+            Assert.False(data.ToggleFavorite(Guid.Empty));
+            foreach (var id in new[] { ids[1], Guid.NewGuid(), ids[2], ids[0] }) Assert.True(data.ToggleFavorite(id));
+            var get = new Func<Guid, Game>(id => games.TryGetValue(id, out var game) ? game : null);
+            Assert.Equal("AB", string.Concat(data.Resolve(Guid.Empty, get).Select(g => g.Name)));
+            Assert.False(data.ToggleFavorite(ids[1]));
+            Assert.True(data.ToggleFavorite(ids[1]));
+            Assert.Equal("BA", string.Concat(data.Resolve(Guid.Empty, get).Select(g => g.Name)));
+            Assert.All(games.Values, g => Assert.False(g.Favorite));
         }
     }
 }

@@ -135,7 +135,7 @@ namespace Nagi.Core
             Put(layout, 0, tab);
 
             var members = draft.Id == Guid.Empty ? new List<Playnite.SDK.Models.Game>() :
-                Data.Promote(Data.Resolve(draft.Id, id => api.Database.Games.Get(id)));
+                Data.Resolve(draft.Id, id => api.Database.Games.Get(id));
             if (members.Count > 0) Put(layout, 1, Label(members[0].Name, "NagiHeadingText"));
             var strip = new StackPanel { Orientation = Orientation.Horizontal };
             var selector = new ContentControl { Content = ShelfSelector.CollectionPreview(), Focusable = false,

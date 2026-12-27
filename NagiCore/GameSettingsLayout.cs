@@ -21,7 +21,6 @@ namespace Nagi.Core
     public sealed class GameMenuEntry : Observable
     {
         private string value;
-        private string label;
         private bool isOn;
 
         internal GameMenuEntry(GameMenuRole role, string label, Geometry icon, ICommand command, object parameter = null,
@@ -37,15 +36,7 @@ namespace Nagi.Core
         }
 
         public GameMenuRole Role { get; }
-        public string Label
-        {
-            get => label;
-            internal set
-            {
-                Set(ref label, value);
-                Notify(nameof(Speech));
-            }
-        }
+        public string Label { get; }
         public Geometry Icon { get; }
         internal ICommand RowCommand { get; }
         public ICommand Command { get; }
@@ -105,35 +96,6 @@ namespace Nagi.Core
         public Func<Guid, TrophyCount> Trophies;
         public Func<Guid, string> ScreenshotSource;
         public SettingsStore Settings;
-        public Func<Guid, bool?> IsPinned;
-        public Action<Guid> TogglePin;
-        public Action<Action> ManageCollections;
-        public Action RequestCollections;
-
-        internal IEnumerable<GameMenuEntry> PersonalEntries(Guid id, Action dismiss)
-        {
-            if (id == Guid.Empty || !(IsPinned?.Invoke(id) is bool pinned)) yield break;
-            string PinLabel(bool on) => Words.Say(on ? "NagiCoreTextUnpinGame" : "NagiCoreTextPinGame");
-            if (TogglePin != null)
-            {
-                GameMenuEntry pin = null;
-                pin = new GameMenuEntry(GameMenuRole.Pin, PinLabel(pinned), CollectionIcons.At(-1), new ActionCommand(() =>
-                {
-                    TogglePin(id);
-                    if (IsPinned(id) is bool saved) pin.Label = PinLabel(saved);
-                }));
-                yield return pin;
-            }
-
-            var request = RequestCollections;
-            if (request != null)
-                yield return new GameMenuEntry(GameMenuRole.ManageCollections, Words.Say("NagiCoreTextManageCollections"),
-                    CollectionIcons.At(14), new ActionCommand(() =>
-                    {
-                        request();
-                        dismiss();
-                    }));
-        }
     }
 
     // The grouped panel is shared by the main window overlay and the native game menu window.
@@ -287,12 +249,6 @@ namespace Nagi.Core
                     entries.Add(new GameMenuEntry(GameMenuRole.MusicInfoCard, Words.Say("NagiCoreTextMusicInfoCard"),
                         Icon(GameMenuAddons.IconFor("UniPlaySong")), new ActionCommand(showCard), overlay: GameMenuMotion.For(menu)));
             }
-            entries.AddRange(services.PersonalEntries(game.Id, () =>
-            {
-                var dismiss = GameMenuMotion.For(menu)?.Dismiss;
-                if (dismiss != null) dismiss.Execute(null);
-                else if (items != null) menu.Close();
-            }));
             if (services.Settings?.Current.PauseOnGuide == true)
                 entries.Add(Toggle(GameMenuRole.NeverPause, "NagiCoreTextNeverPause", "NagiIconPause", null));
             var plan = GameMenuPlan.Arrange(entries, entry => entry.Role);

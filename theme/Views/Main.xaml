@@ -1084,19 +1084,6 @@
         </Style.Triggers>
     </Style>
 
-    <DataTemplate x:Key="NagiPinBadge">
-        <Border x:Name="Badge" Visibility="Collapsed" Background="#D0000000" CornerRadius="18">
-            <Viewbox Margin="4">
-                <Path Data="{Binding PinIcon}" Style="{DynamicResource NagiIconStyle}" Stroke="White" />
-            </Viewbox>
-        </Border>
-        <DataTemplate.Triggers>
-            <DataTrigger Binding="{Binding Pinned}" Value="True">
-                <Setter TargetName="Badge" Property="Visibility" Value="Visible" />
-            </DataTrigger>
-        </DataTemplate.Triggers>
-    </DataTemplate>
-
     <ControlTemplate x:Key="NagiSpotlightTemplate" TargetType="Button">
         <Grid x:Name="SpotlightRow" Height="80">
             <Border Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" />
@@ -1128,8 +1115,6 @@
                             <ImageBrush ImageSource="{Binding Square}" Stretch="UniformToFill" />
                         </Border.Background>
                     </Border>
-                    <ContentControl Focusable="False" Content="{Binding}" ContentTemplate="{DynamicResource NagiPinBadge}"
-                                    Width="28" Height="28" Margin="2" VerticalAlignment="Top" HorizontalAlignment="Left" />
                 </Grid>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="SpotlightName" Style="{DynamicResource NagiBodyText}" Text="{Binding Name}"
@@ -1236,8 +1221,6 @@
                                 </Border.Background>
                             </Border>
                             <Border x:Name="NagiFocusSheen" Style="{StaticResource NagiFocusSheenStyle}" />
-                            <ContentControl Focusable="False" Content="{Binding}" ContentTemplate="{DynamicResource NagiPinBadge}"
-                                            Width="36" Height="36" Margin="10" VerticalAlignment="Top" HorizontalAlignment="Left" />
                         </Grid>
                         <Border x:Name="NagiFocusRing" Margin="-6" CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="Collapsed"
                                 BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />

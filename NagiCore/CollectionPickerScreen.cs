@@ -376,6 +376,7 @@ namespace Nagi.Core
             var ids = picker.Available(Data.Members(listId), id => api.Database.Games.Get(id));
             var skipped = ids.Count < picker.Pending.Count;
             if (ids.Count > 0 && !Save(d => PersonalGames.Append(d.Members(listId), ids))) return;
+            if (listId == Guid.Empty) MarkFavorite(ids, true);
             if (skipped)
             {
                 dialog = true;

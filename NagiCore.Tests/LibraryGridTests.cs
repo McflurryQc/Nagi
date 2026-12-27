@@ -9,7 +9,7 @@ namespace Nagi.Core.Tests
         [Fact]
         public void EmptyCollectionsAreReachableEvenWithoutMatches()
         {
-            var chips = new[] { "Pinned", "Empty", "Games" };
+            var chips = new[] { "Favorites", "Empty", "Games" };
             var visible = new System.Collections.ObjectModel.ObservableCollection<string>();
             LibraryFilters.UpdateVisible(chips, visible, chips[0], item => null);
             Assert.Equal(chips, visible);

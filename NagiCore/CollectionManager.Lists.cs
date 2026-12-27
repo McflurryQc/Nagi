@@ -86,7 +86,7 @@ namespace Nagi.Core
             var stack = new StackPanel();
             Put(left, 1, new ScrollViewer { Content = stack, Focusable = false, CanContentScroll = true,
                 Margin = new Thickness(0, 16, 0, 16), VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
-            AddList(stack, Guid.Empty, Words.Say("NagiCoreTextPinnedGames"), -1);
+            AddList(stack, Guid.Empty, Words.Say("NagiCoreTextFavorites"), -1);
             foreach (var item in Data.Lists) AddList(stack, item.Id, item.Name, item.Icon);
             var done = ActionButton(Words.Say("NagiCoreTextDone"), Close);
             listButtons.Add(done);
@@ -197,12 +197,12 @@ namespace Nagi.Core
                 var image = new Image { Stretch = Stretch.UniformToFill };
                 face.Children.Add(image);
                 LoadArt(image, game);
-                if (Data.Pins.Contains(game.Id))
+                if (listId != Guid.Empty && Data.IsFavorite(game.Id))
                 {
-                    var pin = Icon(-1, 24);
-                    pin.Stroke = Brushes.White;
+                    var heart = Icon(-1, 24);
+                    heart.Stroke = Brushes.White;
                     face.Children.Add(new Border { Background = Brushes.Black, CornerRadius = new CornerRadius(22),
-                        Height = 44, Width = 44, Margin = new Thickness(13), Child = pin, HorizontalAlignment = HorizontalAlignment.Left,
+                        Height = 44, Width = 44, Margin = new Thickness(13), Child = heart, HorizontalAlignment = HorizontalAlignment.Left,
                         VerticalAlignment = VerticalAlignment.Top });
                 }
                 if (order.Moving && order.At == i) face.Opacity = 0.74;
@@ -218,10 +218,10 @@ namespace Nagi.Core
             details.Children.Clear();
             gameActions.Clear();
             var game = games[order.Source(order.At)];
-            bool pinned = Data.Pins.Contains(game.Id);
+            bool favorite = Data.IsFavorite(game.Id);
             if (!order.Moving)
             {
-                gameActions.Add(ActionButton(Words.Say(pinned ? "NagiCoreTextUnpinGame" : "NagiCoreTextPinGame"), ToggleGame));
+                gameActions.Add(ActionButton(Words.Say(FavoriteActionKey(favorite)), ToggleGame));
                 if (games.Count > 1) gameActions.Add(ActionButton(Words.Say("NagiCoreTextCollectionMove"), BeginMove));
                 if (listId != Guid.Empty) gameActions.Add(ActionButton(Words.Say("NagiCoreTextRemove"), RemoveGame));
                 var options = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -232,9 +232,8 @@ namespace Nagi.Core
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             text.Children.Add(Label(game.Name, "NagiDialogActionText"));
             var position = Words.Say("NagiCoreTextCollectionPosition", order.At + 1, games.Count);
-            if (pinned) position = Words.Say("NagiCoreTextPinnedGames") + " · " + position;
+            if (favorite && listId != Guid.Empty) position = Words.Say("NagiCoreTextFavorite") + " · " + position;
             if (order.Moving) position += " · " + Words.Say("NagiCoreTextCollectionMoving");
-            else if (pinned && listId != Guid.Empty) position += " · " + Words.Say("NagiCoreTextCollectionPinOrder");
             text.Children.Add(Caption(position));
             details.Children.Add(text);
         }
@@ -256,7 +255,7 @@ namespace Nagi.Core
             if (pane == Pane.Games && !order.Moving)
             {
                 if (games.Count > 1) keys.Add(Key(PadButton.X, "NagiCoreTextCollectionMove"));
-                keys.Add(Key(PadButton.Y, Data.Pins.Contains(games[order.At].Id) ? "NagiCoreTextUnpinGame" : "NagiCoreTextPinGame"));
+                keys.Add(Key(PadButton.Y, FavoriteActionKey(Data.IsFavorite(games[order.At].Id))));
             }
             keys.Add(Key(PadButton.B, order.Moving ? "NagiCoreTextCancel" : "NagiCoreTextBack"));
             ShowHints(keys.ToArray());
@@ -276,9 +275,15 @@ namespace Nagi.Core
                 ShowLists(order.At, true);
         }
 
+        private static string FavoriteActionKey(bool favorite) => favorite ? "NagiCoreTextRemoveFavorite" : "NagiCoreTextAddFavorite";
+
         private void ToggleGame()
         {
-            if (Save(d => d.Toggle(games[order.At].Id))) ShowLists(order.At, true);
+            var id = games[order.At].Id;
+            bool favorite = false;
+            if (!Save(d => favorite = d.ToggleFavorite(id))) return;
+            MarkFavorite(new[] { id }, favorite);
+            ShowLists(order.At, true);
         }
 
         private void RemoveGame()

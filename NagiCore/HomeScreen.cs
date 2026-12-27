@@ -229,11 +229,11 @@ namespace Nagi.Core
             }
 
             var initial = tabs.FirstOrDefault(t => t.Key == settings().DefaultShelf) ?? tabs[0];
-            var games = OrderedShelf(initial);
+            var games = initial.Games(api.Database.Games);
             if (games.Count == 0 && initial != tabs[0])
             {
                 initial = tabs[0];
-                games = OrderedShelf(initial);
+                games = initial.Games(api.Database.Games);
             }
 
             SelectTab(initial);
@@ -508,7 +508,7 @@ namespace Nagi.Core
                 return;
             }
             CountTabs();
-            var games = OrderedShelf(currentTab);
+            var games = currentTab.Games(api.Database.Games);
             var changed = games.Any(g => updatedGames.Contains(g.Id)) ||
                 !games.Select(g => g.Id).SequenceEqual(model.Games.Select(g => g.Game.Id));
             updatedGames.Clear();
@@ -578,11 +578,9 @@ namespace Nagi.Core
         private void Load(Guid? keep = null, int fallback = 0, List<Game> games = null)
         {
             var tab = currentTab;
-            games = games ?? OrderedShelf(tab);
-            var pins = new HashSet<Guid>(Selector.Data?.Pins ?? new List<Guid>());
+            games = games ?? tab.Games(api.Database.Games);
             var shelf = games.Select(game => new HomeGame(game, key => host.TryFindResource(key) as Geometry)
             {
-                Pinned = !game.Hidden && pins.Contains(game.Id),
                 LogoPath = HomeGame.LogoPathFor(api, game)
             }).ToList();
             var target = HomeShelves.IndexToKeep(games.Select(game => game.Id).ToList(), keep, fallback);

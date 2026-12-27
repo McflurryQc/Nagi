@@ -5,10 +5,10 @@ namespace Nagi.Core
 {
     internal static class CollectionIcons
     {
-        // The persisted index follows the icon picker. The fixed Pinned shelf uses -1.
+        // The persisted index follows the icon picker. The fixed Favorites shelf uses -1, the same heart as NagiIconHeart.
         private static readonly Geometry[] Icons = new[]
         {
-            "M7,3 H17 Q18,3 18,4 V5 Q18,6 17,6 H16 V10 Q16,11 17,11.5 Q20,13 20,16 H4 Q4,13 7,11.5 Q8,11 8,10 V6 H7 Q6,6 6,5 V4 Q6,3 7,3 Z M12,16 V22",
+            "M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5",
             "M12,2 L15,9 22,10 17,15 18,22 12,18 6,22 7,15 2,10 9,9 Z",
             "M7,6 H17 Q21,6 22,18 Q22,22 16,16 H8 Q2,22 2,18 Q3,6 7,6 Z M6,11 H10 M8,9 V13 M16,12 H17 M18,10 H19",
             "M2,21 Q2,14 9,14 Q16,14 16,21 M5,8 A4,4 0 1 1 13,8 A4,4 0 1 1 5,8 M16,4 Q22,8 16,12 M17,15 Q22,16 22,21",
