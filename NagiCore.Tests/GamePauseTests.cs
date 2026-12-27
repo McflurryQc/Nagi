@@ -172,24 +172,22 @@ namespace Nagi.Core.Tests
         };
 
         [Theory]
-        [InlineData(true, false, false, 0, true, false)]
-        [InlineData(true, false, false, 4, true, true)]
-        [InlineData(true, false, false, 5, true, true)]
-        [InlineData(true, true, false, 0, true, true)]
-        [InlineData(false, false, false, 0, true, true)]
-        [InlineData(false, false, false, 4, true, true)]
-        [InlineData(true, false, true, 0, false, false)]
-        [InlineData(true, false, true, 4, false, false)]
-        [InlineData(false, true, true, 4, false, false)]
-        [InlineData(true, false, false, null, false, false)]
-        [InlineData(false, false, false, null, false, false)]
-        public void GuideChoosesPauseLiveOrHome(bool enabled, bool neverPause, bool protectedGame, int? owner,
+        [InlineData(true, false, 0, true, false)]
+        [InlineData(true, false, 4, true, true)]
+        [InlineData(true, false, 5, true, true)]
+        [InlineData(false, false, 0, true, true)]
+        [InlineData(false, false, 4, true, true)]
+        [InlineData(true, true, 0, false, false)]
+        [InlineData(true, true, 4, false, false)]
+        [InlineData(false, true, 4, false, false)]
+        [InlineData(true, false, null, false, false)]
+        [InlineData(false, false, null, false, false)]
+        public void GuideChoosesPauseLiveOrHome(bool enabled, bool protectedGame, int? owner,
             bool allowed, bool live)
         {
             var game = Settled();
             game.InputIsolated = false;
             var pauser = new GamePauser(new RunningGames(), null, () => enabled, new AppMute((_, visit) => { }));
-            pauser.NeverPause = id => neverPause && id == game.Game;
             Assert.Equal(allowed, pauser.PrepareGuide(game, protectedGame, owner));
             Assert.Equal(live, game.Live);
             int calls = 0;
@@ -251,9 +249,6 @@ namespace Nagi.Core.Tests
             Assert.Equal(GuideRoute.Home, game.Route(true, true, true, game.Window));
             Assert.False(pauser.TryEnterGuide(game, Array.Empty<int>(), 0, false, () => null));
             Assert.False(game.InputIsolated);
-            pauser.NeverPause = id => id == game.Game;
-            Assert.False(pauser.TryEnterGuide(game, Array.Empty<int>(), 0, false, () => throw new InvalidOperationException()));
-            pauser.NeverPause = null;
             var lease = new PauseLease();
             Assert.True(pauser.TryEnterGuide(game, Array.Empty<int>(), 0, false, () => lease));
             Assert.Equal(GuideRoute.Overlay, game.Route(true, true, true, game.Window));
@@ -267,11 +262,10 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(4, true, false)]
-        [InlineData(5, true, false)]
-        [InlineData(0, false, false)]
-        [InlineData(0, true, true)]
-        public void LiveGuideAndHomeLeaveAudioAndTheProcessAlone(int owner, bool pauseEnabled, bool neverPause)
+        [InlineData(4, true)]
+        [InlineData(5, true)]
+        [InlineData(0, false)]
+        public void LiveGuideAndHomeLeaveAudioAndTheProcessAlone(int owner, bool pauseEnabled)
         {
             var game = Settled();
             game.InputIsolated = false;
@@ -279,7 +273,6 @@ namespace Nagi.Core.Tests
             running.Started(game.Game, game.ProcessId);
             var mute = new AppMute((_, visit) => throw new InvalidOperationException("Unexpected mute"));
             var pauser = new GamePauser(running, null, () => pauseEnabled, mute);
-            pauser.NeverPause = id => neverPause && id == game.Game;
             pauser.GuideEnabled = () => true;
             Assert.True(pauser.PrepareGuide(game, false, owner));
             Assert.True(pauser.TryEnterGuide(game, new[] { game.ProcessId }, owner, false,

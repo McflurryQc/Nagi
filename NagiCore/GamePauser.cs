@@ -35,14 +35,13 @@ namespace Nagi.Core
         private int frozen;
         private IDisposable guidePause;
         private bool guideAtHome;
-        internal Func<Guid, bool> NeverPause { get; set; }
         internal Func<bool> GuideEnabled { get; set; }
 
         // A connection can disappear during loading or a reconnect. Keep the decision until the game exits.
         private readonly HashSet<Guid> onlineGames = new HashSet<Guid>();
 
         private bool KeepRunning(Guid game) =>
-            !enabled() || onlineGames.Contains(game) || NeverPause?.Invoke(game) == true;
+            !enabled() || onlineGames.Contains(game);
 
         private void RememberConnection(Guid game, int? owner)
         {
@@ -179,8 +178,7 @@ namespace Nagi.Core
             var owner = GamePause.InternetOwner(family);
             RememberConnection(game.Value, owner);
             if (GuideEnabled?.Invoke() == true && KeepRunning(game.Value)) return;
-            var why = NeverPause?.Invoke(game.Value) == true ? "excluded by the player"
-                : executable == null ? "unknown process"
+            var why = executable == null ? "unknown process"
                 : GamePause.HasAntiCheat(executable, unknown: true) ? "protected or inaccessible game"
                 : ConnectionBlock(process, owner) ?? (onlineGames.Contains(game.Value) ? "online earlier this session" : null);
             mute.Mute(family);

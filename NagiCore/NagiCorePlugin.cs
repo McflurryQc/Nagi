@@ -328,7 +328,6 @@ namespace Nagi.Core
                     }, motion);
                 shell.GameMenuServices = new GameMenuServices
                 {
-                    Settings = Settings,
                     Api = api,
                     Input = Input,
                     Motion = motion,
@@ -344,7 +343,6 @@ namespace Nagi.Core
                 trailer.Closed += () => { wallpaper.Trailer = false; wallpaper.Refresh(); };
                 running.InstallFolder = id => api.Database.Games.Get(id)?.InstallDirectory;
                 pauser = new GamePauser(running, launch, () => Settings.Current.PauseOnGuide);
-                pauser.NeverPause = Settings.NeverPause;
                 pauser.GuideEnabled = () => Settings.Current.InGameGuide;
                 shell.Pauser = pauser;
                 quickMenu.Pauser = pauser;
@@ -486,7 +484,6 @@ namespace Nagi.Core
                     discord.Configure(Settings.FilePath, Settings.Current.ShowDiscord);
                     if (!Settings.Current.DiscordMessagePopUps) popUps.DismissDiscord();
                     if (!Settings.Current.PauseOnGuide) pauser.Resume("Pause games on Guide was turned off");
-                    else if (running.Current is Guid runningId && Settings.NeverPause(runningId)) pauser.Resume("Never pause enabled");
                     publishDisplay(Settings.Current);
                     shell.ReconcileSectionVisibility();
                     var effective = streams.Effective(Settings.Current);
