@@ -36,6 +36,11 @@ namespace Nagi.Core
         [ScriptIgnore]
         internal List<Guid> LegacyPins { get; private set; } = new List<Guid>();
 
+        public Dictionary<string, long> RecapDismissals { get; private set; } = new Dictionary<string, long>();
+
+        internal bool Dismissed(Guid game, DateTime endUtc) =>
+            RecapDismissals.TryGetValue(game.ToString(), out var ticks) && ticks >= endUtc.Ticks;
+
         public bool Valid(string name, Guid except)
         {
             var value = name?.Trim();
@@ -92,6 +97,11 @@ namespace Nagi.Core
         {
             var data = new PersonalGames();
             if (!(profile.TryGetValue("Personal", out var raw) && raw is Dictionary<string, object> values)) return data;
+            if (values.TryGetValue("RecapDismissals", out var saved) && saved is Dictionary<string, object> markers)
+                foreach (var pair in markers)
+                    if (Guid.TryParse(pair.Key, out var game) && game != Guid.Empty &&
+                        pair.Value is long ticks && ticks > 0 && ticks <= DateTime.UtcNow.Ticks)
+                        data.RecapDismissals[game.ToString()] = ticks;
             Append(data.LegacyPins, Ids(values, "Pins"));
             if (values.TryGetValue("Lists", out var items) && items is System.Collections.ArrayList lists)
             {
@@ -124,7 +134,8 @@ namespace Nagi.Core
             var old = owner.Personal;
             var draft = new PersonalGames
             {
-                Favorites = old.Favorites.ToList(), Lists = old.Lists.Select(c => c.Copy()).ToList(), LegacyPins = old.LegacyPins
+                Favorites = old.Favorites.ToList(), Lists = old.Lists.Select(c => c.Copy()).ToList(), LegacyPins = old.LegacyPins,
+                RecapDismissals = new Dictionary<string, long>(old.RecapDismissals)
             };
             edit(draft);
             owner.Personal = draft;

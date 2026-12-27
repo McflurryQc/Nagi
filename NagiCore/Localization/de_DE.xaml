@@ -1519,4 +1519,9 @@
     <sys:String x:Key="NagiCoreTextSmartNeedsAchievements">Benötigt Erfolgsdaten aus dem Add-on Playnite Achievements.</sys:String>
     <sys:String x:Key="NagiCoreTextSmartSetupStatuses">Wähle, welche Status „abgeschlossen“ bedeuten.</sys:String>
     <sys:String x:Key="NagiCoreTextSmartSetupFeature">Wähle das passende Playnite-Merkmal.</sys:String>
+    <sys:String x:Key="NagiCoreTextWelcomeBack">Willkommen zurück</sys:String>
+    <sys:String x:Key="NagiCoreTextViewRecap">Rückblick ansehen</sys:String>
+    <sys:String x:Key="NagiCoreTextDismissRecap">Rückblick ausblenden</sys:String>
+    <sys:String x:Key="NagiCoreTextRecapSession">Letzte Spielsitzung</sys:String>
+    <sys:String x:Key="NagiCoreTextSinceYouLastPlayed">Seit deinem letzten Spiel</sys:String>
 </ResourceDictionary>

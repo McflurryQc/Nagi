@@ -32,6 +32,23 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void RecapUsesSharedControlsAndCollapsesWithoutCore()
+        {
+            var view = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "GameDetails.xaml"));
+            XName name = XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml") + "Name";
+            XElement Find(string key) => view.Descendants().Single(e => (string)e.Attribute(name) == key);
+            foreach (var key in new[] { "NagiGamePageRecap", "NagiRecapCard", "NagiRecapDialog" })
+                Assert.Contains("FallbackValue=Collapsed", (string)Find(key).Attribute("Visibility"));
+            var button = Find("NagiGamePageRecap");
+            Assert.Equal("NagiGamePageGameMenu", (string)button.ElementsBeforeSelf().Last().Attribute(name));
+            Assert.Equal("{DynamicResource NagiOverviewCardStyle}", (string)Find("NagiRecapCard").Attribute("Style"));
+            Assert.Contains("NagiDialogGlassStyle", Find("NagiRecapDialog").ToString());
+            foreach (var key in new[] { GamePageModel.RecapMain, GamePageModel.RecapTimeline, GamePageModel.RecapCaptures,
+                GamePageModel.RecapDismiss, GamePageModel.RecapBack })
+                Assert.Equal("{DynamicResource NagiDialogButtonStyle}", (string)Find(key).Attribute("Style"));
+        }
+
+        [Fact]
         public void SimilarGamesFollowDlcAndCollapseWithoutCore()
         {
             var view = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "GameDetails.xaml"));

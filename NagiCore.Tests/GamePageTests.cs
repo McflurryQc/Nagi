@@ -647,6 +647,13 @@ namespace Nagi.Core.Tests
     public class GamePageHintTests
     {
         [Fact]
+        public void ViewRecapUsesTheActionHintAndKeepsGameSettings()
+        {
+            var hints = HintSets.For(HintPlace.GamePage, ButtonStyle.Xbox, action: "NagiCoreTextViewRecap");
+            Assert.Equal(new[] { "View recap", "Game settings", "Tabs", "Back" }, hints.Select(h => h.Label));
+        }
+
+        [Fact]
         public void GameSettingsFocusedIsNotNamedTwice()
         {
             var hints = HintSets.For(HintPlace.GamePageAbout, ButtonStyle.Xbox, false, HintSets.GameSettings)

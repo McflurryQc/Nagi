@@ -1519,4 +1519,9 @@
     <sys:String x:Key="NagiCoreTextSmartNeedsAchievements">Needs achievement data from the Playnite Achievements add-on.</sys:String>
     <sys:String x:Key="NagiCoreTextSmartSetupStatuses">Choose which statuses mean completed.</sys:String>
     <sys:String x:Key="NagiCoreTextSmartSetupFeature">Choose which Playnite feature to match.</sys:String>
+    <sys:String x:Key="NagiCoreTextWelcomeBack">Welcome back</sys:String>
+    <sys:String x:Key="NagiCoreTextViewRecap">View recap</sys:String>
+    <sys:String x:Key="NagiCoreTextDismissRecap">Dismiss recap</sys:String>
+    <sys:String x:Key="NagiCoreTextRecapSession">Last session</sys:String>
+    <sys:String x:Key="NagiCoreTextSinceYouLastPlayed">Since you last played</sys:String>
 </ResourceDictionary>
