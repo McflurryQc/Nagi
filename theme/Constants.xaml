@@ -383,7 +383,7 @@
         <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
 
-    <FontFamily x:Key="NagiFont">./Fonts/#Manrope</FontFamily>
+    <FontFamily x:Key="NagiFont">./Fonts/#Manrope, Microsoft YaHei UI</FontFamily>
 
     <Style x:Key="NagiIconStyle" TargetType="Path">
         <Setter Property="Width" Value="{DynamicResource NagiIconSize}" />

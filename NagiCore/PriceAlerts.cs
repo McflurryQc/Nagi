@@ -79,6 +79,8 @@ namespace Nagi.Core
         internal static string Format(decimal value, string code)
         {
             var number = value.ToString("F" + Digits(code), Words.Culture);
+            if (Words.Language == "zh" && code == "CNY") return "¥" + number;
+            if (Words.Language == "ru") return number + "\u00a0" + (code == "RUB" ? "₽" : code);
             if (Words.Language == "fr") return number + " " + (code == "CAD" ? "$ CA" : code);
             if (Words.Language == "es" || Words.Language == "de") return number + "\u00a0" + (code == "EUR" ? "\u20ac" : code);
             if (Words.Language == "pt") return (code == "BRL" ? "R$" : code) + "\u00a0" + number;

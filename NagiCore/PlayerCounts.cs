@@ -14,10 +14,19 @@ namespace Nagi.Core
 
         public static string Compact(long count)
         {
+            if (Words.Language == "zh") return ChineseCompact(count);
             if (count < 1000) return Words.Number(count, "0");
             if (count < 100000) return Words.Say("NagiCoreText0K", Words.Number(Math.Floor(count / 100.0) / 10, "0.#"));
             if (count < 1000000) return Words.Say("NagiCoreText0K", Words.Number(Math.Floor(count / 1000.0), "0"));
             return Words.Say("NagiCoreText0M", Words.Number(Math.Floor(count / 100000.0) / 10, "0.#"));
+        }
+
+        // Chinese groups large numbers by ten thousand (万), so 48 700 reads 4.8万 and 1 234 567 reads 123万.
+        private static string ChineseCompact(long count)
+        {
+            if (count < 10000) return Words.Number(count, "0");
+            if (count < 1000000) return Words.Number(Math.Floor(count / 1000.0) / 10, "0.#") + "万";
+            return Words.Number(Math.Floor(count / 10000.0), "0") + "万";
         }
 
         // The widest text a count between a and b can show while it counts, with 8 standing for every digit.

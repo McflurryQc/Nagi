@@ -20,6 +20,46 @@ namespace Nagi.Core.Tests
     {
         private static readonly Regex FormatIndex = new Regex(@"(?<!\{)(?:\{\{)*\{(\d+)(?:,[^}:]+)?(?::[^}]+)?\}");
 
+        private static readonly string[] RussianCountFamilies =
+        {
+            "NagiCoreText0Badges",
+            "NagiCoreText0Captures",
+            "NagiCoreText0Games",
+            "NagiCoreText0SessionsToday",
+            "NagiCoreText0WeeksLater",
+            "NagiCoreText0MonthsLater",
+            "NagiCoreText0YearsLater",
+            "NagiCoreTextUnlocked0Achievements",
+            "NagiCoreText0AchievementsUnlocked",
+            "NagiCoreText0SoundPacksInstalled",
+            "NagiCoreTextPickerAddGames",
+            "NagiCoreTextDiscordFriendMany",
+            "NagiCoreTextDiscordChatMany",
+            "NagiCoreTextDiscordServerMany",
+            "NagiCoreTextDiscordChannelMany",
+            "NagiCoreTextHubMany",
+            "NagiCoreTextAlertActiveMany",
+            "NagiCoreTextAlertReachedMany",
+        };
+
+        [Fact]
+        public void RussianCountsHandleTeensAndLastDigits()
+        {
+            foreach (var count in new[] { 1, 21, 101, -21 })
+                Assert.Equal("one", Words.RussianCountKey(count, "one", "many"));
+            foreach (var count in new[] { 2, 3, 4, 22, 23, 24, -22 })
+                Assert.Equal("manyFew", Words.RussianCountKey(count, "one", "many"));
+            foreach (var count in new long[] { 0, 5, 11, 12, 13, 14, 25, 111, 112, long.MinValue })
+                Assert.Equal("many", Words.RussianCountKey(count, "one", "many"));
+        }
+
+        [Fact]
+        public void MissingCountUsesEnglishGrammar()
+        {
+            Words.Use("fr", _ => null);
+            Assert.Equal("0 games", Words.Count(0, "NagiCoreText0Game", "NagiCoreText0Games"));
+        }
+
         public void Dispose() => Words.Use("en");
 
         [Theory]
@@ -43,11 +83,23 @@ namespace Nagi.Core.Tests
             AssertSameKeys(english.Keys, references);
 
             var files = Directory.GetFiles(Path.Combine(root, "Localization"), "*.xaml");
-            AssertSameKeys(new[] { "en_US", "fr_FR", "es_ES", "pt_BR", "de_DE" }, files.Select(Path.GetFileNameWithoutExtension));
+            AssertSameKeys(new[] { "en_US", "fr_FR", "es_ES", "pt_BR", "de_DE", "zh_CN", "ru_RU" }, files.Select(Path.GetFileNameWithoutExtension));
             foreach (var file in files)
             {
                 var locale = Path.GetFileNameWithoutExtension(file);
                 var translations = Catalog(root, locale, prefix);
+                if (area == "NagiCore" && locale == "ru_RU")
+                {
+                    foreach (var family in RussianCountFamilies)
+                    {
+                        var key = family + "Few";
+                        Assert.True(translations.TryGetValue(key, out var variant), "Missing " + key);
+                        var arguments = FormatArguments(english[family]);
+                        Assert.Equal(arguments, FormatArguments(variant));
+                        Assert.True(CanFormat(variant, arguments), "Invalid format for " + key);
+                        translations.Remove(key);
+                    }
+                }
                 AssertSameKeys(english.Keys, translations.Keys);
                 foreach (var entry in english)
                 {
@@ -67,6 +119,7 @@ namespace Nagi.Core.Tests
         [InlineData("english", "en")]
         [InlineData("it_IT", "en")]
         [InlineData("pt_PT", "en")]
+        [InlineData("zh_TW", "en")]
         [InlineData(null, "en")]
         public void FormattingFollowsTheLocalePlayniteLoads(string playniteLanguage, string expected) =>
             Assert.Equal(expected, Words.LanguageFor(playniteLanguage));
@@ -88,6 +141,53 @@ namespace Nagi.Core.Tests
             Assert.Equal(price, AlertMoney.Format(8.75m, "EUR"));
             Words.Use(Words.LanguageFor(locale), _ => null);
             Assert.Equal("Back", Words.Say("NagiCoreTextBack"));
+        }
+
+        [Fact]
+        public void SimplifiedChineseCountsAndDates()
+        {
+            Words.Use(Words.LanguageFor("zh_CN"));
+            Assert.Equal("zh-CN", Words.Culture.Name);
+            Assert.Equal("1 个游戏", Words.Count(1, "NagiCoreText0Game", "NagiCoreText0Games"));
+            Assert.Equal("2 个游戏", Words.Count(2, "NagiCoreText0Game", "NagiCoreText0Games"));
+            var day = new DateTime(2025, 12, 3);
+            Assert.Equal("2025年12月3日", Dates.Day(day, day.AddYears(1)));
+            Assert.StartsWith("12月3日 ", QuickMenuText.DateText(day));
+            Assert.StartsWith("12月3日 ", Dates.WeekdayAndDate(day, false));
+            Assert.Equal("¥8.75", AlertMoney.Format(8.75m, "CNY"));
+            Assert.Equal("9800", PlayerCountText.Compact(9800));
+            Assert.Equal("4.8万", PlayerCountText.Compact(48700));
+            Assert.Equal("99.9万", PlayerCountText.Compact(999999));
+            Assert.Equal("123万", PlayerCountText.Compact(1234567));
+            Assert.Equal("88万", PlayerCountText.Sizing(120000, 300000));
+        }
+
+        [Fact]
+        public void RussianCatalogCoversCountsDatesAndPrices()
+        {
+            Words.Use(Words.LanguageFor("ru_RU"));
+            Assert.Equal("ru-RU", Words.Culture.Name);
+            Assert.Equal("21 игра", Words.Count(21, "NagiCoreText0Game", "NagiCoreText0Games"));
+            Assert.Equal("22 игры", Words.Count(22, "NagiCoreText0Game", "NagiCoreText0Games"));
+            Assert.Equal("25 игр", Words.Count(25, "NagiCoreText0Game", "NagiCoreText0Games"));
+            Assert.Equal("Добавить 21 игру", Words.Count(21, "NagiCoreTextPickerAddGame", "NagiCoreTextPickerAddGames"));
+            Assert.Equal("Получено 22 достижения", Words.Count(22, "NagiCoreTextUnlocked0Achievement", "NagiCoreTextUnlocked0Achievements"));
+            Assert.Equal("Игр со скидкой в желаемом: 21", StoreText.WishlistSummary(21));
+            var day = new DateTime(2025, 12, 3);
+            Assert.Equal("3 декабря 2025 г.", Dates.Day(day, day.AddYears(1)));
+            Assert.Equal("3 дн. назад", MetaText.DaysAgo(day, day.AddDays(3)));
+            Assert.Equal("48,7 тыс.", PlayerCountText.Compact(48700));
+            Assert.Equal("8,75\u00a0₽", AlertMoney.Format(8.75m, "RUB"));
+            Assert.Equal("8,75\u00a0USD", AlertMoney.Format(8.75m, "USD"));
+        }
+
+        [Fact]
+        public void MissingRussianFormsUseEnglishForTheActualCount()
+        {
+            Words.Use("ru", key => "<!" + key + "!>");
+            Assert.Equal("1 game", Words.Count(1, "NagiCoreText0Game", "NagiCoreText0Games"));
+            Assert.Equal("21 games", Words.Count(21, "NagiCoreText0Game", "NagiCoreText0Games"));
+            Assert.Equal("22 games", Words.Count(22, "NagiCoreText0Game", "NagiCoreText0Games"));
         }
 
         [Fact]

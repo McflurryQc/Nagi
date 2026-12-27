@@ -180,7 +180,7 @@ namespace Nagi.Core
                 var first = new DateTime(known.Year, month, 1);
                 if (known.Day is int day && day >= 1 && day <= DateTime.DaysInMonth(known.Year, month))
                     return Dates.Day(new DateTime(known.Year, month, day), DateTime.Now);
-                return first.ToString("MMMM yyyy", Words.Culture);
+                return first.ToString(Words.Language == "zh" ? Words.Culture.DateTimeFormat.YearMonthPattern : "MMMM yyyy", Words.Culture);
             }
 
             return known.Year.ToString(CultureInfo.InvariantCulture);

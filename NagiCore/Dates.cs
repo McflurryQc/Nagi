@@ -16,6 +16,14 @@ namespace Nagi.Core
         public static string Day(DateTime date, DateTime now) =>
             date.ToString(Words.Say(date.Year == now.Year ? "NagiCoreTextMonthAndDay" : "NagiCoreTextFullDate"), Words.Culture);
 
+        internal static string WeekdayAndDate(DateTime date, bool abbreviated)
+        {
+            var weekday = date.ToString(abbreviated ? "ddd" : "dddd", Words.Culture);
+            if (Words.Language == "zh") return Day(date, date) + " " + weekday;
+            if (abbreviated) return weekday + " " + date.ToString(Words.Culture.DateTimeFormat.MonthDayPattern, Words.Culture);
+            return weekday + (Words.Language == "fr" ? " " : ", ") + Day(date, date);
+        }
+
         // Nagi Core sets this to Windows' own culture so every time follows the player's 12 or 24-hour choice; without
         // it (tests, Nagi Core inactive) times follow Playnite's language.
         internal static Func<CultureInfo> TimeCulture;

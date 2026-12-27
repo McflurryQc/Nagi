@@ -1616,6 +1616,8 @@ namespace Nagi.Core.Tests
         [Theory]
         [InlineData("en_US", "en-US")]
         [InlineData("fr_FR", "fr-CA")]
+        [InlineData("zh_CN", "zh-CN")]
+        [InlineData("ru_RU", "ru-RU")]
         public void QuickMenuLabelsFitOnOneLineWithAllSixPowerButtons(string language, string cultureName)
         {
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -1623,7 +1625,9 @@ namespace Nagi.Core.Tests
             var path = Path.Combine(Path.GetDirectoryName(theme), "NagiCore", "Localization", language + ".xaml");
             var labels = XDocument.Load(path).Root.Elements().ToDictionary(element => (string)element.Attribute(x + "Key"), element => element.Value);
             var culture = System.Globalization.CultureInfo.GetCultureInfo(cultureName);
-            var font = new FontFamily(new Uri(theme + Path.DirectorySeparatorChar), "./Fonts/#Manrope");
+            var family = XDocument.Load(Path.Combine(theme, "Constants.xaml")).Descendants()
+                .Single(element => (string)element.Attribute(x + "Key") == "NagiFont").Value;
+            var font = new FontFamily(new Uri(theme + Path.DirectorySeparatorChar), family);
 
             void Fits(double available, double size, FontWeight weight, params string[] keys)
             {
