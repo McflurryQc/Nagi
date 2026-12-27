@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Web.Script.Serialization;
 using Playnite.SDK.Models;
 
 namespace Nagi.Core
@@ -20,21 +21,39 @@ namespace Nagi.Core
 
     public sealed class PersonalGames
     {
-        public List<Guid> Pins { get; set; } = new List<Guid>();
+        // The profile's favorites in its own order, saved by ProfileStore as the profile's Favorites. The list ID
+        // Guid.Empty stands for it.
+        [ScriptIgnore]
+        public List<Guid> Favorites { get; set; } = new List<Guid>();
         public List<GameCollection> Lists { get; set; } = new List<GameCollection>();
+        // Pins from the first collections build, read once and folded into Favorites.
+        [ScriptIgnore]
+        internal List<Guid> LegacyPins { get; private set; } = new List<Guid>();
 
         public bool Valid(string name, Guid except)
         {
             var value = name?.Trim();
             return !string.IsNullOrEmpty(value) && !Lists.Where(c => c.Id != except).Select(c => c.Name)
-                .Concat(new[] { "Pinned", "Épinglés" }).Contains(value, StringComparer.OrdinalIgnoreCase);
+                .Concat(new[] { "Favorites", "Favoris" }).Contains(value, StringComparer.OrdinalIgnoreCase);
         }
 
-        public List<Guid> Members(Guid list) => list == Guid.Empty ? Pins : Lists.Find(c => c.Id == list)?.Members;
+        public List<Guid> Members(Guid list) => list == Guid.Empty ? Favorites : Lists.Find(c => c.Id == list)?.Members;
 
-        public void Toggle(Guid id)
+        public bool IsFavorite(Guid id) => Favorites.Contains(id);
+
+        // True when the game is now a favorite.
+        public bool ToggleFavorite(Guid id)
         {
-            if (!Pins.Remove(id) && id != Guid.Empty) Pins.Add(id);
+            if (Favorites.Remove(id) || id == Guid.Empty) return false;
+            Favorites.Add(id);
+            return true;
+        }
+
+        internal List<Guid> TakeLegacyPins()
+        {
+            var pins = LegacyPins;
+            LegacyPins = new List<Guid>();
+            return pins;
         }
 
         public static void Append(List<Guid> target, IEnumerable<Guid> ids)
@@ -61,23 +80,11 @@ namespace Nagi.Core
         internal static Predicate<object> Restrict(HashSet<Guid> members, Predicate<object> original) =>
             item => LibraryFocus.IdOf(item) is Guid id && members.Contains(id) && (original == null || original(item));
 
-        public List<Game> Promote(List<Game> games)
-        {
-            if (Pins.Count == 0) return games;
-            var byId = new Dictionary<Guid, Game>();
-            foreach (var game in games)
-                if (!game.Hidden) byId[game.Id] = game;
-            var pinned = Pins.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
-            var ids = new HashSet<Guid>(pinned.Select(g => g.Id));
-            pinned.AddRange(games.Where(g => !ids.Contains(g.Id)));
-            return pinned;
-        }
-
         internal static PersonalGames Read(Dictionary<string, object> profile)
         {
             var data = new PersonalGames();
             if (!(profile.TryGetValue("Personal", out var raw) && raw is Dictionary<string, object> values)) return data;
-            Append(data.Pins, Ids(values, "Pins"));
+            Append(data.LegacyPins, Ids(values, "Pins"));
             if (values.TryGetValue("Lists", out var items) && items is System.Collections.ArrayList lists)
             {
                 foreach (var record in lists.OfType<Dictionary<string, object>>())
@@ -105,7 +112,10 @@ namespace Nagi.Core
         {
             if (owner == null || store.SignedIn != owner) return false;
             var old = owner.Personal;
-            var draft = new PersonalGames { Pins = old.Pins.ToList(), Lists = old.Lists.Select(c => c.Copy()).ToList() };
+            var draft = new PersonalGames
+            {
+                Favorites = old.Favorites.ToList(), Lists = old.Lists.Select(c => c.Copy()).ToList(), LegacyPins = old.LegacyPins
+            };
             edit(draft);
             owner.Personal = draft;
             if (store.Save()) return true;

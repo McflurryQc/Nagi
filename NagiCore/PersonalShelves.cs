@@ -47,7 +47,7 @@ namespace Nagi.Core
             internal set => Set(ref emptyCollection, value);
         }
 
-        internal static string EmptyTitleKey(Guid id) => id == Guid.Empty ? "NagiCoreTextPinnedEmpty" : "NagiCoreTextEmptyList";
+        internal static string EmptyTitleKey(Guid id) => id == Guid.Empty ? "NagiCoreTextNoFavoritesYet" : "NagiCoreTextEmptyList";
         public string ManageLabel => Words.Say("NagiCoreTextManageCollections");
         public ICommand Manage { get; private set; }
         public ICommand Switch { get; private set; }
@@ -80,7 +80,7 @@ namespace Nagi.Core
 
         internal IEnumerable<GameCollection> Choices()
         {
-            yield return new GameCollection { Name = Words.Say("NagiCoreTextPinnedGames"), Icon = -1 };
+            yield return new GameCollection { Name = Words.Say("NagiCoreTextFavorites"), Icon = -1 };
             foreach (var c in Data.Lists) yield return c;
         }
 
@@ -127,12 +127,6 @@ namespace Nagi.Core
         private readonly Dictionary<string, ShelfTab> remembered = new Dictionary<string, ShelfTab>();
         private string filterKey, collectionKey;
         internal Guid CollectionId => Selector.Personal && Guid.TryParse(currentTab?.Key, out var id) ? id : Guid.Empty;
-
-        private List<Game> OrderedShelf(ShelfTab tab)
-        {
-            var games = tab.Games(api.Database.Games);
-            return Selector.Data?.Promote(games) ?? games;
-        }
 
         private ShelfTab PersonalTab(GameCollection item)
         {

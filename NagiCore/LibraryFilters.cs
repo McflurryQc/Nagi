@@ -45,7 +45,7 @@ namespace Nagi.Core
         internal void UseCollectionIcon(int index)
         {
             IsCollection = true;
-            EmptyDescription = Words.Say(index == -1 ? "NagiCoreTextPinnedEmptyDescription" : "NagiCoreTextCollectionEmpty");
+            EmptyDescription = Words.Say(index == -1 ? "NagiCoreTextFavoritesEmptyDescription" : "NagiCoreTextCollectionEmpty");
             Icon = CollectionIcons.At(index);
             IconIsOutline = true;
             Labels = SectionLabels.TextAndIcon;

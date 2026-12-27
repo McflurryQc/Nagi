@@ -38,22 +38,54 @@ namespace Nagi.Core.Tests
             var list = Guid.NewGuid();
             Assert.True(PersonalGames.Edit(store, one, data =>
             {
-                data.Toggle(game);
+                Assert.True(data.ToggleFavorite(game));
                 data.Lists.Add(new GameCollection { Id = list, Name = "Weekend", Icon = 123, Members = new List<Guid> { game, game } });
             }));
+            Assert.Equal(game, Assert.Single(one.Favorites));
             var loaded = NewStore();
             loaded.Load(Now);
             var saved = loaded.Find(one.Id).Personal;
-            Assert.Equal(game, Assert.Single(saved.Pins));
+            Assert.Equal(game, Assert.Single(saved.Members(Guid.Empty)));
             Assert.Equal(game, Assert.Single(saved.Members(list)));
             Assert.Equal(14, saved.Lists[0].Icon);
             Assert.Empty(loaded.Find(two.Id).Personal.Lists);
-            foreach (var name in new[] { "  ", " weekEND ", "Pinned", "Épinglés" })
+            foreach (var name in new[] { "  ", " weekEND ", "Favorites", " favoris " })
                 Assert.False(saved.Valid(name, Guid.Empty));
+            Assert.True(saved.Valid("Pinned", Guid.Empty));
             Assert.True(saved.Valid("Weekend", list));
+            Assert.DoesNotContain("Pins", File.ReadAllText(store.FilePath));
             store.SignedInId = two.Id;
-            Assert.False(PersonalGames.Edit(store, one, d => d.Toggle(game)));
-            Assert.Empty(two.Personal.Pins);
+            Assert.False(PersonalGames.Edit(store, one, d => d.ToggleFavorite(game)));
+            Assert.Empty(two.Favorites);
+        }
+
+        [Fact]
+        public void EarlierPinsJoinTheEndOfFavoritesOnce()
+        {
+            var store = NewStore();
+            Directory.CreateDirectory(folder);
+            Guid b = Guid.NewGuid(), c = Guid.NewGuid(), a = Guid.NewGuid();
+            File.WriteAllText(store.FilePath, "{\"Profiles\":[{\"Id\":\"" + Guid.NewGuid() + "\",\"Name\":\"Player\",\"Favorites\":[\"" + b +
+                "\"],\"Personal\":{\"Pins\":[\"" + c + "\",\"" + b + "\",\"" + a + "\"],\"Lists\":[]}}]}");
+            store.Load(Now);
+            var owner = Assert.Single(store.Profiles);
+            Assert.Equal(new[] { b, c, a }, owner.Favorites);
+            Assert.Equal(new[] { c, b, a }, owner.Personal.TakeLegacyPins());
+            Assert.Empty(owner.Personal.TakeLegacyPins());
+            Assert.True(store.Save());
+            var again = NewStore();
+            again.Load(Now);
+            Assert.Equal(new[] { b, c, a }, Assert.Single(again.Profiles).Favorites);
+            Assert.Empty(again.Profiles[0].Personal.TakeLegacyPins());
+        }
+
+        [Fact]
+        public void FavoritesOrderFollowsPlayniteFlags()
+        {
+            Guid a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid(), d = Guid.NewGuid();
+            Assert.Equal(new[] { c, a, d }, ProfileFavorites.Reconcile(new[] { c, b, a }, new[] { a, d, c, d }));
+            Assert.Equal(new[] { b, a }, ProfileFavorites.Reconcile(new Guid[0], new[] { b, a }));
+            Assert.Empty(ProfileFavorites.Reconcile(new[] { a }, new Guid[0]));
         }
 
         [Fact]
@@ -65,11 +97,11 @@ namespace Nagi.Core.Tests
             store.Load(Now);
             var owner = Assert.Single(store.Profiles);
             store.SignedInId = owner.Id;
-            Assert.Empty(owner.Personal.Pins);
+            Assert.Empty(owner.Favorites);
             File.Delete(store.FilePath);
             Directory.CreateDirectory(store.FilePath);
-            Assert.False(PersonalGames.Edit(store, owner, d => d.Toggle(Guid.NewGuid())));
-            Assert.Empty(owner.Personal.Pins);
+            Assert.False(PersonalGames.Edit(store, owner, d => d.ToggleFavorite(Guid.NewGuid())));
+            Assert.Empty(owner.Favorites);
         }
 
         private ProfileStore NewStore() => new ProfileStore(folder, (message, error) => errors.Add(message));

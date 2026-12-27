@@ -1,7 +1,9 @@
 using Playnite.SDK;
 using Playnite.SDK.Models;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -42,7 +44,7 @@ namespace Nagi.Core
         private int panelVersion;
         private PersonalGames Data => owner.Personal;
         private GameCollection CurrentList => Data.Lists.Find(item => item.Id == listId);
-        private string ListName => CurrentList?.Name ?? Words.Say("NagiCoreTextPinnedGames");
+        private string ListName => CurrentList?.Name ?? Words.Say("NagiCoreTextFavorites");
         internal bool IsOpen => listener != null;
 
         internal CollectionManager(IPlayniteAPI api, ProfileKeeper profiles, InputRouter input, HintBar hints, Action changed)
@@ -175,6 +177,22 @@ namespace Nagi.Core
             try { api.Dialogs.ShowMessage(Words.Say("NagiCoreTextCollectionSaveError"), Words.Say("NagiCoreTextManageCollections")); }
             finally { input.Forget(); dialog = false; }
             return false;
+        }
+
+        // Favorites follow Playnite's flag. The profile's order is saved first, so ProfileKeeper has nothing to follow
+        // when Playnite reports these updates.
+        private void MarkFavorite(IEnumerable<Guid> ids, bool favorite)
+        {
+            var games = ids.Select(id => api.Database.Games.Get(id)).Where(g => g != null && g.Favorite != favorite).ToList();
+            if (games.Count == 0) return;
+            using (api.Database.BufferedUpdate())
+            {
+                foreach (var game in games)
+                {
+                    game.Favorite = favorite;
+                    api.Database.Games.Update(game);
+                }
+            }
         }
 
         private string ReadText(string caption, string start)

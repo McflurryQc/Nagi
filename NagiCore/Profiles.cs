@@ -16,7 +16,12 @@ namespace Nagi.Core
         public string Avatar { get; set; }
         public DateTime Created { get; set; }
         public PersonalGames Personal { get; set; } = new PersonalGames();
-        public List<Guid> Favorites { get; set; } = new List<Guid>();
+        // Ordered, and shown as the Favorites collection.
+        public List<Guid> Favorites
+        {
+            get => Personal.Favorites;
+            set => Personal.Favorites = value;
+        }
         public Guid LastGameId { get; set; }
         public DateTime? LastPlayedAt { get; set; }
         internal bool NeedsSetup { get; set; }
@@ -103,6 +108,16 @@ namespace Nagi.Core
     {
         public static List<Guid> ToFlip(IEnumerable<KeyValuePair<Guid, bool>> flags, ICollection<Guid> favorites) =>
             flags.Where(f => f.Value != favorites.Contains(f.Key)).Select(f => f.Key).ToList();
+
+        // Playnite's flags decide which games are favorites; the profile's order decides where they sit. Flagged games
+        // the order does not know yet join the end in the order given.
+        public static List<Guid> Reconcile(IEnumerable<Guid> order, IEnumerable<Guid> flagged)
+        {
+            var marked = new HashSet<Guid>(flagged);
+            var result = order.Where(marked.Remove).ToList();
+            result.AddRange(flagged.Where(marked.Remove));
+            return result;
+        }
 
         // A flag changed in Playnite, by Nagi's own write or by the player: true when the profile has to follow it.
         public static bool Follow(ICollection<Guid> favorites, Guid gameId, bool favorite) => favorites.Contains(gameId) != favorite;
@@ -370,16 +385,18 @@ namespace Nagi.Core
                     var id = GuidOf(item, "Id");
                     var name = ProfileRules.Clean(item.TryGetValue("Name", out var n) ? n as string : null);
                     if (id == Guid.Empty || name.Length == 0 || profiles.Any(p => p.Id == id)) continue;
+                    var personal = PersonalGames.Read(item);
+                    personal.Favorites = item.TryGetValue("Favorites", out var f) && f is System.Collections.ArrayList favorites
+                        ? favorites.OfType<string>().Select(ParseGuid).Where(g => g != Guid.Empty).Distinct().ToList()
+                        : new List<Guid>();
+                    PersonalGames.Append(personal.Favorites, personal.LegacyPins);
                     profiles.Add(new ProfileRecord
                     {
                         Id = id,
                         Name = name,
                         Avatar = AvatarChoice.Parse(item.TryGetValue("Avatar", out var a) ? a as string : null).ToString(),
                         Created = DateOf(item, "Created") ?? DateTime.MinValue,
-                        Favorites = item.TryGetValue("Favorites", out var f) && f is System.Collections.ArrayList favorites
-                            ? favorites.OfType<string>().Select(ParseGuid).Where(g => g != Guid.Empty).Distinct().ToList()
-                            : new List<Guid>(),
-                        Personal = PersonalGames.Read(item),
+                        Personal = personal,
                         LastGameId = GuidOf(item, "LastGameId"),
                         LastPlayedAt = DateOf(item, "LastPlayedAt"),
                         SteamAvatarAccount = item.TryGetValue("SteamAvatarAccount", out var account) &&

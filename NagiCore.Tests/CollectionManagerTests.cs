@@ -95,7 +95,7 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void UnpinAndDeleteDoNotRemoveOtherMemberships()
+        public void UnfavoriteAndDeleteDoNotRemoveOtherMemberships()
         {
             var data = new PersonalGames();
             var game = Guid.NewGuid();
@@ -105,12 +105,12 @@ namespace Nagi.Core.Tests
             var second = shared.Copy();
             second.Id = Guid.NewGuid();
             data.Lists.Add(second);
-            data.Toggle(game);
+            Assert.True(data.ToggleFavorite(game));
             data.Members(second.Id).Remove(game);
-            Assert.Equal(game, Assert.Single(data.Pins));
+            Assert.Equal(game, Assert.Single(data.Members(Guid.Empty)));
             data.Lists.RemoveAll(c => c.Id == second.Id);
-            data.Toggle(game);
-            Assert.Empty(data.Pins);
+            Assert.False(data.ToggleFavorite(game));
+            Assert.Empty(data.Favorites);
             Assert.Equal(game, Assert.Single(data.Members(shared.Id)));
         }
     }

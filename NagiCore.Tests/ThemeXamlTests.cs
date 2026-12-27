@@ -167,7 +167,7 @@ namespace Nagi.Core.Tests
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
             XElement Load(string path) => XDocument.Load(Path.Combine(ThemeFolder(), path)).Root;
             var main = Load("Views/Main.xaml");
-            var keys = new[] { "NagiPinBadge", "NagiIconStyle", "NagiShelfSelector", "NagiIconFilter", "NagiIconCollections", "NagiHoldRingTemplate",
+            var keys = new[] { "NagiIconStyle", "NagiShelfSelector", "NagiIconFilter", "NagiIconCollections", "NagiHoldRingTemplate",
                 "NagiHintTemplate", "NagiKeyCapStyle", "NagiGlassStyle", "NagiCardGlassStyle", "NagiPillHeight",
                 "NagiPillRadius", "NagiWallpaperLayersTemplate", "NagiBackdropTemplate", "NagiEmptyCollectionTemplate",
                 "NagiCompactActionHeight", "NagiMainActionStyle", "NagiBodyText", "NagiLabelText", "NagiSectionHeadingText",
@@ -444,8 +444,8 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData("en", -1, "No pinned games yet", "A")]
-        [InlineData("fr", -1, "Aucun jeu épinglé", "Enter")]
+        [InlineData("en", -1, "No favorites yet", "A")]
+        [InlineData("fr", -1, "Pas encore de favoris", "Enter")]
         [InlineData("en", 4, "This collection is empty", "Enter")]
         [InlineData("fr", 4, "Cette collection est vide", "A")]
         public void EmptyCollectionCardFitsTheTopShelfAndUsesTheSelectedIcon(string language, int icon, string title, string prompt)
@@ -491,29 +491,6 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void HomeBadgeUsesTheSameOutlinedPinAsThePinnedShelf()
-        {
-            WallpaperTests.OnDispatcher(() =>
-            {
-                var resources = CollectionResources();
-                var badge = new ContentControl
-                {
-                    Resources = resources,
-                    Content = new HomeGame(new Playnite.SDK.Models.Game("Pinned"), _ => null) { Pinned = true },
-                    ContentTemplate = (DataTemplate)resources["NagiPinBadge"]
-                };
-                badge.Measure(new Size(28, 28));
-                badge.Arrange(new Rect(0, 0, 28, 28));
-                var icon = Assert.Single(VisualTree.Descendants(badge).OfType<System.Windows.Shapes.Path>());
-                Assert.Same(CollectionIcons.At(-1), icon.Data);
-                Assert.Same(Brushes.White, icon.Stroke);
-                Assert.Null(icon.Fill);
-                Assert.Equal(PenLineCap.Round, icon.StrokeEndLineCap);
-                return Task.CompletedTask;
-            });
-        }
-
-        [Fact]
         public void CollectionManagerPlacesBothGlassPanelsOverTheSettingsBackdrop()
         {
             WallpaperTests.OnDispatcher(() =>
@@ -546,7 +523,7 @@ namespace Nagi.Core.Tests
                 manager.Attach(host);
                 var returned = false;
                 manager.PageHeader(backKey, "Page title", () => returned = true);
-                manager.BuildListPanel("Pinned", count);
+                manager.BuildListPanel("Favorites", count);
                 var size = new Size(1920, 1080);
                 void Layout()
                 {
@@ -962,7 +939,7 @@ namespace Nagi.Core.Tests
                 model.Selected = model.Info = null;
                 var empty = VisualTree.Named<ContentControl>(host, HomeScreen.EmptyName);
                 host.Resources.MergedDictionaries.Add(resources);
-                var tab = new ShelfTab("Pinned", "Pinned", ShelfSelector.EmptyTitleKey(Guid.Empty), null, null, null);
+                var tab = new ShelfTab("Favorites", "Favorites", ShelfSelector.EmptyTitleKey(Guid.Empty), null, null, null);
                 tab.UseCollectionIcon(-1);
                 model.Selector.EmptyCollection = tab;
                 model.EmptyMessage = tab.EmptyMessage;
