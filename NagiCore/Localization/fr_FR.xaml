@@ -651,6 +651,7 @@
     <sys:String x:Key="NagiCoreTextPlatforms">Plateformes</sys:String>
     <sys:String x:Key="NagiCoreTextPlatinum">Platine</sys:String>
     <sys:String x:Key="NagiCoreTextPlay">Jouer</sys:String>
+    <sys:String x:Key="NagiCoreTextMediaPlay">Lire</sys:String>
     <sys:String x:Key="NagiCoreTextPlayed0">Joué {0}</sys:String>
     <sys:String x:Key="NagiCoreTextPlayedLately">Joué récemment</sys:String>
     <sys:String x:Key="NagiCoreTextPlayedLately0Total">Joué récemment · {0} au total</sys:String>

@@ -80,6 +80,8 @@ namespace Nagi.Core
         {
             var number = value.ToString("F" + Digits(code), Words.Culture);
             if (Words.Language == "fr") return number + " " + (code == "CAD" ? "$ CA" : code);
+            if (Words.Language == "es" || Words.Language == "de") return number + "\u00a0" + (code == "EUR" ? "\u20ac" : code);
+            if (Words.Language == "pt") return (code == "BRL" ? "R$" : code) + "\u00a0" + number;
             switch (code)
             {
                 case "CAD": return "C$" + number;

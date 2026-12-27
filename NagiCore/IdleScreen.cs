@@ -252,7 +252,7 @@ namespace Nagi.Core
         {
             var now = DateTime.Now;
             time.Text = Dates.Time(now);
-            date.Text = now.ToString(Words.Language == "fr" ? "dddd d MMMM" : "dddd, MMMM d", Words.Culture);
+            date.Text = now.ToString((Words.Language == "fr" ? "dddd " : "dddd, ") + Words.Say("NagiCoreTextMonthAndDay"), Words.Culture);
             clockTimer.Interval = TimeSpan.FromMilliseconds(60000 - (now.Second * 1000 + now.Millisecond));
         }
 
