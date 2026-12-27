@@ -74,13 +74,14 @@ namespace Nagi.Core
 
         private void ShowLists(int at, bool enter)
         {
+            EndSmart();
             draft = null;
             ClearPanels();
             games = Data.Resolve(listId, id => api.Database.Games.Get(id));
             order = new CollectionOrder(games.Count, at);
             PageHeader(returnLabelKey, Words.Say("NagiCoreTextManageCollections"), Close);
             Rows(left, 68, 0);
-            var create = ActionButton("+  " + Words.Say("NagiCoreTextCreateCollection"), () => EditCollection(true));
+            var create = ActionButton("+  " + Words.Say("NagiCoreTextCreateCollection"), ChooseType);
             listButtons.Add(create);
             Put(left, 0, create);
             var stack = new StackPanel();
@@ -113,7 +114,15 @@ namespace Nagi.Core
             title.Children.Add(new Viewbox { Child = heading, StretchDirection = StretchDirection.DownOnly,
                 HorizontalAlignment = HorizontalAlignment.Left });
             Put(right, 0, title);
-            listActions.Add(ActionButton("+  " + Words.Say("NagiCoreTextAddCollectionGames"), StartPicker));
+            if (IsSmart)
+            {
+                if (CurrentList.Definition != null)
+                {
+                    listActions.Add(ActionButton(Words.Say("NagiCoreTextSmartEdit"), () => StartSmart(CurrentList.Copy())));
+                    if (gameCount > 0) listActions.Add(ActionButton(Words.Say("NagiCoreTextSmartPreview"), PreviewSaved));
+                }
+            }
+            else listActions.Add(ActionButton("+  " + Words.Say("NagiCoreTextAddCollectionGames"), StartPicker));
             if (listId != Guid.Empty)
             {
                 listActions.Add(ActionButton(Words.Say("NagiCoreTextCollectionRename"), () => EditCollection(false)));
@@ -125,7 +134,7 @@ namespace Nagi.Core
             Put(right, 1, actions);
             if (gameCount == 0)
             {
-                var message = Caption(Words.Say("NagiCoreTextCollectionNoGames"));
+                var message = Caption(IsSmart ? SmartEmpty() : Words.Say("NagiCoreTextCollectionNoGames"));
                 message.HorizontalAlignment = HorizontalAlignment.Center;
                 Put(right, 2, message);
                 return;
@@ -158,6 +167,12 @@ namespace Nagi.Core
             count.Margin = new Thickness(14, 0, 4, 0);
             DockPanel.SetDock(count, Dock.Right);
             content.Children.Add(count);
+            if (Data.Lists.Any(c => c.Id == id && c.Smart != null))
+            {
+                var tag = Label(Words.Say("NagiCoreTextSmartTag"), "NagiLabelText");
+                DockPanel.SetDock(tag, Dock.Right);
+                content.Children.Add(tag);
+            }
             content.Children.Add(Label(name, "NagiDialogActionText"));
             button.Content = content;
             button.ToolTip = name;
@@ -219,8 +234,8 @@ namespace Nagi.Core
             if (!order.Moving)
             {
                 gameActions.Add(ActionButton(Words.Say(FavoriteActionKey(favorite)), ToggleGame));
-                if (games.Count > 1) gameActions.Add(ActionButton(Words.Say("NagiCoreTextCollectionMove"), BeginMove));
-                if (listId != Guid.Empty) gameActions.Add(ActionButton(Words.Say("NagiCoreTextRemove"), RemoveGame));
+                if (!IsSmart && games.Count > 1) gameActions.Add(ActionButton(Words.Say("NagiCoreTextCollectionMove"), BeginMove));
+                if (!IsSmart && listId != Guid.Empty) gameActions.Add(ActionButton(Words.Say("NagiCoreTextRemove"), RemoveGame));
                 var options = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 foreach (var b in gameActions) options.Children.Add(b);
                 DockPanel.SetDock(options, Dock.Right);
@@ -251,7 +266,7 @@ namespace Nagi.Core
             var keys = new List<Hint> { Key(PadButton.A, order.Moving ? "NagiCoreTextCollectionSave" : "NagiCoreTextSelect") };
             if (pane == Pane.Games && !order.Moving)
             {
-                if (games.Count > 1) keys.Add(Key(PadButton.X, "NagiCoreTextCollectionMove"));
+                if (!IsSmart && games.Count > 1) keys.Add(Key(PadButton.X, "NagiCoreTextCollectionMove"));
                 keys.Add(Key(PadButton.Y, FavoriteActionKey(Data.IsFavorite(games[order.At].Id))));
             }
             keys.Add(Key(PadButton.B, order.Moving ? "NagiCoreTextCancel" : "NagiCoreTextBack"));
@@ -260,6 +275,7 @@ namespace Nagi.Core
 
         private void BeginMove()
         {
+            if (IsSmart) return;
             order.Begin();
             DrawTiles();
             SetPane(Pane.Games);
@@ -267,6 +283,7 @@ namespace Nagi.Core
 
         private void CommitMove()
         {
+            if (IsSmart) return;
             var ids = games.Select(g => g.Id).ToList();
             if (Save(d => PersonalGames.Move(d.Members(listId), ids, order.Start, order.At)))
                 ShowLists(order.At, true);
@@ -285,6 +302,7 @@ namespace Nagi.Core
 
         private void RemoveGame()
         {
+            if (IsSmart) return;
             if (Save(d => d.Members(listId).Remove(games[order.At].Id))) ShowLists(order.At, true);
         }
 
@@ -347,7 +365,7 @@ namespace Nagi.Core
                         if (order.Moving) CommitMove();
                         else SetPane(Pane.Actions);
                     }
-                    else if (key == PadButton.X && !order.Moving) BeginMove();
+                    else if (key == PadButton.X && !IsSmart && !order.Moving) BeginMove();
                     else if (key == PadButton.Y && !order.Moving) ToggleGame();
                     else if (dy < 0 && order.At < 3 && !order.Moving) SetPane(Pane.Header);
                     else if (dy > 0 && order.At / 3 == (games.Count - 1) / 3 && !order.Moving) SetPane(Pane.Actions);

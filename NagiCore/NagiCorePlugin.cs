@@ -53,6 +53,7 @@ namespace Nagi.Core
         private readonly Random wallpaperRandom = new Random();
         private SteamAccount steam;
         private TrophyStore trophies;
+        private SmartLibrary smartLibrary;
         private TrophySetup trophySetup;
         private StoreScreen store;
         private StorePrices prices;
@@ -291,6 +292,8 @@ namespace Nagi.Core
                     library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current), squares), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, profilesScreen, themesScreen, wizardPreferences, glass.Follow);
                 shell.Preferences = Settings;
                 shell.Collections = new CollectionManager(api, profiles, Input, hints, shell.RefreshCollections);
+                smartLibrary = new SmartLibrary(api, profiles, trophies, Input, app.Dispatcher, shell.Collections.SmartUpdated);
+                shell.Collections.Library = smartLibrary;
                 shell.ConnectShelves(profiles);
                 if (profiles.Enabled)
                     settingsScreen.UseCollections(() => shell.Collections.Open(Guid.Empty, "NagiCoreTextSettings", settingsScreen.RestoreFocus));
@@ -1002,6 +1005,7 @@ namespace Nagi.Core
         {
             if (!active) return;
             running.Stopped(args.Game.Id);
+            smartLibrary?.Request(true);
             if (playing.Remove(args.Game.Id) && playing.Count == 0) steam?.Connection.GameStopped();
             trophies?.Refresh();
             var cancelled = launch != null && launch.WasCancelled(args.Game.Id);
@@ -1026,6 +1030,7 @@ namespace Nagi.Core
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
         {
             if (!active) return;
+            smartLibrary?.Dispose();
             metadataProgress?.Dispose();
             Application.Current?.Dispatcher.Invoke(new Action(() =>
             {

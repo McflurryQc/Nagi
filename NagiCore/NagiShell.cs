@@ -457,8 +457,8 @@ namespace Nagi.Core
 
         internal void RefreshCollections()
         {
-            if (homeReady) home.ChangeShelves(false);
-            library.ChangeShelves(false);
+            if (homeReady && home.Selector.Personal) home.ChangeShelves(false);
+            if (library.Selector.Personal) library.ChangeShelves(false);
         }
 
         private void ManageEmptyCollection(NagiScreen screen)

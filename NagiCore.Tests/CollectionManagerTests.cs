@@ -7,6 +7,19 @@ namespace Nagi.Core.Tests
 {
     public sealed class CollectionManagerTests
     {
+        [Theory]
+        [InlineData(0, 7, PadButton.RB, 6)]
+        [InlineData(5, 8, PadButton.RB, 7)]
+        [InlineData(7, 8, PadButton.LB, 1)]
+        [InlineData(0, 8, PadButton.LB, 0)]
+        [InlineData(6, 7, PadButton.RB, 6)]
+        [InlineData(1, 8, PadButton.Down, 4)]
+        [InlineData(2, 8, PadButton.Right, 2)]
+        public void PreviewPagesRespectTheGrid(int at, int count, PadButton button, int expected)
+        {
+            Assert.Equal(expected, CollectionManager.PreviewPosition(at, count, button));
+        }
+
         [Fact]
         public void ControllerKeepsLastPartialRowInTheVisibleWindow()
         {
