@@ -15,24 +15,35 @@ namespace Nagi.Core
         private static readonly string[] Categories = { "NagiCoreTextHubAll", "NagiCoreTextHubDiscovery", "NagiCoreTextHubSocial", "NagiCoreTextHubProgress", "NagiCoreTextStore", "NagiCoreTextHubSystem" };
         private static readonly string[] Questions = { "NagiCoreTextHubConfirmRemove", "NagiCoreTextHubConfirmReset", "NagiCoreTextHubConfirmDiscard", "NagiCoreTextHubConfirmOverwrite" };
 
-        private string lastList;
-        private int lastRow = -1;
+        private enum RowState { Normal, Current, Focused }
 
-        private void HighlightRow(Border row, string list, int index, int selected)
+        // Rows inside the side panel match Nagi's other panel rows (Settings, Quick menu): a flat surface on the panel's
+        // glass, the row being edited lightly filled, and the focused row filled with the focus colour inside its ring.
+        private static Border RowAt(Canvas parent, double x, double y, double width, double height, RowState state)
         {
-            var wasSelected = lastList == list && lastRow == index;
-            var focused = index == selected;
-            if (!wasSelected && !focused) return;
-            Highlight(row, wasSelected, false, row: true);
-            if (wasSelected != focused) Highlight(row, focused, true, row: true);
-            if (focused)
+            var row = Put(parent, new Border { Child = new Canvas(), BorderThickness = new Thickness(1) }, x, y, width, height);
+            row.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadiusInner");
+            row.SetResourceReference(Border.BorderBrushProperty, "NagiQuickEdgeBrush");
+            row.SetResourceReference(Border.BackgroundProperty, state == RowState.Focused ? "NagiFocusBrush" : "NagiQuickSurfaceBrush");
+            var content = (Canvas)row.Child;
+            if (state == RowState.Current)
             {
-                var tint = Put((Canvas)row.Child, new Border { Opacity = .16, IsHitTestVisible = false },
-                    1, 1, row.Width - 4, row.Height - 4);
-                tint.SetResourceReference(Border.BackgroundProperty, "NagiFocusBrush");
-                tint.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadius");
+                row.Background = null;
+                var tint = Put(content, new Border { Opacity = .12, IsHitTestVisible = false }, -1, -1, width, height);
+                tint.SetResourceReference(Border.BackgroundProperty, "NagiInkBrush");
+                tint.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadiusInner");
             }
+            else if (state == RowState.Focused)
+            {
+                var ring = Put(content, new Border { BorderThickness = new Thickness(3), IsHitTestVisible = false }, -5, -5, width + 8, height + 8);
+                ring.SetResourceReference(Border.BorderBrushProperty, "NagiFocusBrush");
+                ring.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadiusInner");
+                Panel.SetZIndex(ring, 3);
+            }
+            return row;
         }
+
+        private static string RowInk(RowState state) => state == RowState.Focused ? "NagiOnFocusBrush" : "NagiInkBrush";
 
         private void DrawEditor()
         {
@@ -71,7 +82,8 @@ namespace Nagi.Core
             Label(side, Words.Say("NagiCoreTextHubOn"), 30, 103, 395, 20, true);
             Label(side, editor.Slots.Count.ToString(Words.Culture), 468, 103, 60, 20);
             var rows = editor.Slots.Select(s => s.Id).ToArray();
-            DrawList(side, rows, editor.ShowActions ? editor.Selected : editor.Index, false);
+            var focusedRow = mode == EditMode.Widgets && editor.OnCard ? editor.Index : -1;
+            DrawList(side, rows, focusedRow, editor.ShowActions && focusedRow != editor.Selected ? editor.Selected : -1, false);
             var add = editor.Slots.Count;
             bool full = add == HubLayout.Catalog.Length;
             ButtonAt(side, full ? Words.Say("NagiCoreTextHubFull") : "+  " + Words.Say("NagiCoreTextHubAdd"), 26, 698, 494, 56,
@@ -131,12 +143,11 @@ namespace Nagi.Core
             Press(PadButton.A);
         }
 
-        private void DrawList(Canvas side, Widget[] rows, int selected, bool picker)
+        private void DrawList(Canvas side, Widget[] rows, int focused, int current, bool picker)
         {
             const int pitch = 66;
             int visibleRows = picker ? 9 : 8;
             var height = visibleRows * pitch + 4;
-            var list = picker ? "Picker" + editor.Category : "Widgets";
             var area = new Canvas { Width = 512, Height = rows.Length * pitch + 4, VerticalAlignment = VerticalAlignment.Top };
             var scroll = Put(side, new ScrollViewer { Content = area, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false }, 18, 146, 512, height);
@@ -144,15 +155,16 @@ namespace Nagi.Core
             {
                 int pos = i;
                 var id = rows[pos];
-                var row = PanelAt(area, 8, 8 + pos * pitch, 494, 54);
-                HighlightRow(row, list, pos, selected);
+                var state = pos == focused ? RowState.Focused : pos == current ? RowState.Current : RowState.Normal;
+                var ink = RowInk(state);
+                var row = RowAt(area, 8, 8 + pos * pitch, 494, 54, state);
                 var line = (Canvas)row.Child;
                 var icon = Put(line, new Path { Stretch = Stretch.Uniform, StrokeThickness = 2 }, 20, 11, 29, 29);
                 icon.SetResourceReference(Path.DataProperty, "NagiIcon" + Icons[(int)id]);
-                icon.SetResourceReference(Shape.StrokeProperty, "NagiInkBrush");
-                Label(line, Name(id), 72, 11, 361, 20, true);
-                if (Unavailable(id) != null) Label(line, "!", 440, 11, 34, 22, true);
-                else if (!picker) Label(line, "⠿", 440, 11, 34, 22);
+                icon.SetResourceReference(Shape.StrokeProperty, ink);
+                Label(line, Name(id), 72, 11, 361, 20, true, ink);
+                if (Unavailable(id) != null) Label(line, "!", 440, 11, 34, 22, true, ink);
+                else if (!picker) Label(line, "⠿", 440, 11, 34, 22, false, ink);
                 if (editor.Mode == EditMode.Widgets || picker) Click(row, Name(id), () =>
                 {
                     editor.Select(pos);
@@ -160,9 +172,9 @@ namespace Nagi.Core
                     Render();
                 });
             }
-            lastList = list;
-            lastRow = selected;
-            var end = Math.Min(selected + 1, rows.Length);
+            // With focus on Add widget below the list, the list stays scrolled to its end.
+            var anchor = focused >= 0 ? focused : current >= 0 ? current : picker ? -1 : editor.Index;
+            var end = Math.Min(anchor + 1, rows.Length);
             scroll.ScrollToVerticalOffset(Math.Max(0, end - visibleRows) * pitch);
         }
 
@@ -173,8 +185,9 @@ namespace Nagi.Core
             {
                 var preset = (HubPreset)i;
                 var list = editor.Preview(preset);
-                var box = PanelAt(side, 24, 146 + i * 124, 500, 112);
-                HighlightRow(box, "Layouts", i, (int)editor.Highlighted);
+                var state = preset == editor.Highlighted ? RowState.Focused : RowState.Normal;
+                var ink = RowInk(state);
+                var box = RowAt(side, 24, 146 + i * 124, 500, 112, state);
                 var line = (Canvas)box.Child;
                 var tiny = HubGrid.Pack(list, 163, 55);
                 var scale = 80 / tiny.Last().Bottom;
@@ -185,13 +198,12 @@ namespace Nagi.Core
                     chip.SetResourceReference(Border.BackgroundProperty, "NagiAccentBrush");
                 }
                 var title = Words.Say(PresetNames[i]);
-                Label(line, title, 196, 20, 248, 23, true);
-                Label(line, Words.Count(list.Count, "NagiCoreTextHubOne", "NagiCoreTextHubMany"), 196, 61, 245, 21);
-                if (editor.Applied == preset) Label(line, "✓", 445, 33, 43, 30, true);
+                Label(line, title, 196, 20, 248, 23, true, ink);
+                Label(line, Words.Count(list.Count, "NagiCoreTextHubOne", "NagiCoreTextHubMany"), 196, 61, 245, 21, false, ink);
+                if (editor.Applied == preset) Label(line, "✓", 445, 33, 43, 30, true, ink);
                 Click(box, title, () => { editor.Select((int)preset); LoadPreview(); Render(); });
             }
-            lastList = "Layouts";
-            var target = lastRow = (int)editor.Highlighted;
+            var target = (int)editor.Highlighted;
             Board(editor.Preview(editor.Highlighted), 668, 242, 1166, 559, -1);
             MessageStrip(Words.Say(PresetNames[target]), Words.Say(PresetInfo[target]), Words.Say("NagiCoreTextHubApply"), () => Press(PadButton.A));
         }
@@ -212,7 +224,7 @@ namespace Nagi.Core
             ButtonAt(side, Words.Say(Categories[editor.Category]), 96, 24, 354, 56, false, () => Press(PadButton.RB), 22);
             ButtonAt(side, "›", 460, 24, 60, 56, false, () => Press(PadButton.RB));
             Label(side, Words.Say("NagiCoreTextHubAvailable"), 28, 103, 495, 20, true);
-            DrawList(side, editor.Choices, editor.PickIndex, true);
+            DrawList(side, editor.Choices, editor.PickIndex, -1, true);
             if (!editor.Pick.HasValue)
             {
                 Label(canvas, Words.Say("NagiCoreTextHubNone"), 705, 425, 1100, 30);

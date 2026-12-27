@@ -251,7 +251,7 @@ namespace Nagi.Core
         }
 
         // Keep the ring outside the layout so focus never shifts the contents of a glass card.
-        private void Highlight(Border card, bool focus, bool animate, bool accent = false, bool row = false)
+        private void Highlight(Border card, bool focus, bool animate, bool accent = false)
         {
             if (card.Tag is Button play) play.Tag = focus;
             var content = (Canvas)card.Child;
@@ -272,7 +272,7 @@ namespace Nagi.Core
 
             var scale = (ScaleTransform)card.RenderTransform;
             var lift = card.TryFindResource("NagiFocusScale") is double factor ? factor : 1.05;
-            var target = focus && motion.Profile.Lift && !row ? Math.Min(lift, 1 + 18 / card.Width) : 1;
+            var target = focus && motion.Profile.Lift ? Math.Min(lift, 1 + 18 / card.Width) : 1;
             var start = scale.ScaleX;
             var opacity = ring.Opacity;
             Panel.SetZIndex(card, focus ? 1 : 0);
@@ -596,7 +596,6 @@ namespace Nagi.Core
             else if (editor != null) DrawEditor();
             else
             {
-                lastList = null;
                 previewSelection = null;
                 var hour = DateTime.Now.Hour;
                 var greeting = Words.Say(hour < 12 ? "NagiCoreTextHubMorning" : hour < 18 ? "NagiCoreTextHubAfternoon" : "NagiCoreTextHubEvening", profile());

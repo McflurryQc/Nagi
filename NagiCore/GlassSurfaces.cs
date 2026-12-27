@@ -805,11 +805,7 @@ namespace Nagi.Core
 
             var transform = new MatrixTransform(placement.Value);
             var behind = new DrawingGroup { Transform = transform };
-            if (page == null) behind.Children.Add(sharedScene);
-            else if ((modal || host?.Name == QuickMenu.HostName) &&
-                page.TemplatedParent is FrameworkElement owner && owner.Name == GamePage.DetailsName)
-                behind.Children.Add(PageGlass.GameDialogSurface(page));
-            else behind.Children.Add(PageGlass.Surface(page));
+            behind.Children.Add(page == null ? sharedScene : PageGlass.Surface(page));
             if (modal && border.TryFindResource(DialogBackdrop.ShadeResource) is Brush scrim)
                 behind.Children.Add(new GeometryDrawing(scrim, null, new RectangleGeometry(new Rect(source.RenderSize))));
             else if (host != null) AddOverlayFills(border, host, source, behind);

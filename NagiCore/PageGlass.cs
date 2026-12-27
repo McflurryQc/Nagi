@@ -13,9 +13,6 @@ namespace Nagi.Core
             new ConditionalWeakTable<FrameworkElement, VisualBrush>();
         private static readonly ConditionalWeakTable<FrameworkElement, Drawing> surfaces =
             new ConditionalWeakTable<FrameworkElement, Drawing>();
-
-        private static readonly ConditionalWeakTable<FrameworkElement, Drawing> gameDialogs =
-            new ConditionalWeakTable<FrameworkElement, Drawing>();
         private static readonly ConditionalWeakTable<FrameworkElement, Border> filters =
             new ConditionalWeakTable<FrameworkElement, Border>();
 
@@ -28,9 +25,6 @@ namespace Nagi.Core
         internal static VisualBrush Brush(FrameworkElement backdrop) => samples.GetValue(backdrop, Create);
 
         internal static Drawing Surface(FrameworkElement backdrop) => surfaces.GetValue(backdrop, page => CreateSurface(page, Brush(page)));
-
-        internal static Drawing GameDialogSurface(FrameworkElement backdrop) =>
-            gameDialogs.GetValue(backdrop, page => CreateSurface(page, CreateGameDialogBrush(page)));
 
         internal static void UseLocalTone(FrameworkElement backdrop, GlassTone localTone)
         {
@@ -76,9 +70,9 @@ namespace Nagi.Core
             return new GeometryDrawing(sample, null, bounds);
         }
 
-        // Game Information can show a different game from Home. Apply Home's box blur to the
-        // page artwork at the same resolution, independently of the lighter blur used by cards.
-        private static VisualBrush CreateGameDialogBrush(FrameworkElement backdrop)
+        // Every page frosts its own art and wallpaper with the box blur GlassPicture gives Home's art and the frosted
+        // wallpaper, at the same resolution, so page glass reads like the Quick menu's.
+        private static VisualBrush Create(FrameworkElement backdrop)
         {
             FrameworkElement layer = new Rectangle { Fill = new VisualBrush(backdrop) { Stretch = Stretch.Fill } };
             for (var pass = 0; pass < BoxBlur.DefaultPasses; pass++)
@@ -86,28 +80,13 @@ namespace Nagi.Core
                 if (pass > 0) layer = new Border { Child = layer };
                 layer.Effect = new BlurEffect { KernelType = KernelType.Box, Radius = GlassPicture.BlurRadius };
             }
-            return Filter(backdrop, layer, true);
-        }
 
-        private static VisualBrush Create(FrameworkElement backdrop)
-        {
-            // The source contains only the page's art, masks and wallpaper. All lists and chips share its small blur.
-            var small = new Rectangle
-            {
-                Fill = new VisualBrush(backdrop) { Stretch = Stretch.Fill },
-                Effect = new BlurEffect { Radius = 5, RenderingBias = RenderingBias.Performance }
-            };
-            return Filter(backdrop, small, false);
-        }
-
-        private static VisualBrush Filter(FrameworkElement backdrop, FrameworkElement small, bool gameDialog)
-        {
-            var toned = new Border { Child = small, Effect = Tone, CacheMode = new BitmapCache() };
-            if (!gameDialog) filters.Add(backdrop, toned);
+            var toned = new Border { Child = layer, Effect = Tone, CacheMode = new BitmapCache() };
+            filters.Add(backdrop, toned);
             var brush = new VisualBrush(toned) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute };
             void Resize()
             {
-                var scale = gameDialog && backdrop.ActualWidth > 0 ? GlassPicture.DecodeWidth / backdrop.ActualWidth : 0.25;
+                var scale = backdrop.ActualWidth > 0 ? GlassPicture.DecodeWidth / backdrop.ActualWidth : 0;
                 var bounds = new Rect(0, 0, backdrop.ActualWidth * scale, backdrop.ActualHeight * scale);
                 toned.Width = bounds.Width;
                 toned.Height = bounds.Height;

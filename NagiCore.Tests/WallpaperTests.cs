@@ -1133,10 +1133,9 @@ namespace Nagi.Core.Tests
             await Until(() => panel.Background is DrawingBrush && Source(quick) != home);
             var page = (Grid)details.Template.FindName("NagiCardBackdrop", details);
             var dialogs = Source(panel);
-            Assert.Same(PageGlass.GameDialogSurface(page), dialogs);
+            Assert.Same(PageGlass.Surface(page), dialogs);
             Assert.Same(dialogs, Source(quick));
-            Assert.NotSame(dialogs, Source(card));
-            Assert.Same(PageGlass.Surface(page), Source(card));
+            Assert.Same(dialogs, Source(card));
             glass.Enabled = false;
             Assert.Same(Brushes.SlateGray, panel.Background);
             glass.Enabled = true;
