@@ -241,6 +241,7 @@ namespace Nagi.Core
                         name => steamSearch.Find(name, playerCountClient.Search), PlayerCounts.Online,
                         cachePath: Path.Combine(dlcCacheFolder, "catalog.json"),
                         remembered: name => steamSearch.TryGet(name, out var appId) ? appId : null), dlcOwnership);
+                page.Profiles = profiles;
                 var defaultPalette = palettes.FirstOrDefault(p => p.Id == Palette.DefaultId);
                 profilesScreen = new ProfilesScreen(api, live, motion, profiles)
                 {

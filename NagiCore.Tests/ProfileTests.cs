@@ -100,8 +100,33 @@ namespace Nagi.Core.Tests
             Assert.Empty(owner.Favorites);
             File.Delete(store.FilePath);
             Directory.CreateDirectory(store.FilePath);
+            Assert.Empty(owner.Personal.RecapDismissals);
+            Assert.False(PersonalGames.Edit(store, owner, d => d.RecapDismissals[Guid.NewGuid().ToString()] = Now.Ticks));
+            Assert.Empty(owner.Personal.RecapDismissals);
             Assert.False(PersonalGames.Edit(store, owner, d => d.ToggleFavorite(Guid.NewGuid())));
             Assert.Empty(owner.Favorites);
+        }
+
+        [Fact]
+        public void RecapDismissalSurvivesCollectionEditsAndRestartForOneProfileOnly()
+        {
+            var store = NewStore();
+            var game = Guid.NewGuid();
+            var at = DateTime.UtcNow.AddDays(-45);
+            var one = new ProfileRecord { Id = Guid.NewGuid(), Name = "One" };
+            var two = new ProfileRecord { Id = Guid.NewGuid(), Name = "Two" };
+            store.Profiles.AddRange(new[] { one, two });
+            store.SignedInId = one.Id;
+            Assert.True(PersonalGames.Edit(store, one, d => d.RecapDismissals[game.ToString()] = at.Ticks));
+            Assert.True(PersonalGames.Edit(store, one, d => d.ToggleFavorite(game)));
+            var loaded = NewStore();
+            Assert.Equal(ProfilesLoad.Loaded, loaded.Load(Now));
+            var data = loaded.SignedIn.Personal;
+            Assert.True(data.Dismissed(game, at));
+            Assert.True(data.Dismissed(game, at.AddDays(-1)));
+            Assert.False(data.Dismissed(game, at.AddDays(1)));
+            Assert.False(data.Dismissed(Guid.NewGuid(), at));
+            Assert.False(loaded.Find(two.Id).Personal.Dismissed(game, at));
         }
 
         private ProfileStore NewStore() => new ProfileStore(folder, (message, error) => errors.Add(message));

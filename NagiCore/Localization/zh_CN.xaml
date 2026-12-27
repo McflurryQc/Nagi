@@ -1519,4 +1519,9 @@
     <sys:String x:Key="NagiCoreTextSmartNeedsAchievements">需要 Playnite Achievements 扩展提供的成就数据。</sys:String>
     <sys:String x:Key="NagiCoreTextSmartSetupStatuses">选择哪些状态表示已完成。</sys:String>
     <sys:String x:Key="NagiCoreTextSmartSetupFeature">选择要匹配的 Playnite 功能。</sys:String>
+    <sys:String x:Key="NagiCoreTextWelcomeBack">欢迎回来</sys:String>
+    <sys:String x:Key="NagiCoreTextViewRecap">查看回顾</sys:String>
+    <sys:String x:Key="NagiCoreTextDismissRecap">隐藏回顾</sys:String>
+    <sys:String x:Key="NagiCoreTextRecapSession">上次游玩</sys:String>
+    <sys:String x:Key="NagiCoreTextSinceYouLastPlayed">自你上次游玩以来</sys:String>
 </ResourceDictionary>
