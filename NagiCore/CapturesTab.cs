@@ -20,7 +20,7 @@ namespace Nagi.Core
         {
             Capture = capture;
             DateText = CaptureText.Date(capture.Taken, today);
-            TimeText = capture.Taken.ToString("t", Words.Culture);
+            TimeText = Dates.Time(capture.Taken);
         }
 
         public Capture Capture { get; }

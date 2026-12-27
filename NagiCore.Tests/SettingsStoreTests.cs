@@ -499,7 +499,7 @@ namespace Nagi.Core.Tests
             var store = new SettingsStore(FilePath, sharedPath: sharedPath);
             store.Load();
             var row = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Games")
-                .Rows.Single(setting => setting.Label == "Show age rating");
+                .Rows.Single(setting => setting.Label == "Age rating");
             row.Refresh(store.Current);
 
             Assert.False(store.Current.ShowAgeRating);
@@ -526,7 +526,7 @@ namespace Nagi.Core.Tests
             File.WriteAllText(FilePath, "{\"HideLibraryGameHeader\":true}");
             var store = NewStore();
             var library = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Library");
-            var row = library.Rows.Single(setting => setting.Label == "Show Captures button");
+            var row = library.Rows.Single(setting => setting.Label == "Captures button");
             row.Refresh(store.Current);
             Assert.False(row.IsOn);
             Assert.Equal(false, row.DefaultValue);
@@ -571,7 +571,7 @@ namespace Nagi.Core.Tests
             var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
             store.Load();
             var controls = SettingsCatalog.Build(new Palette[0]).Single(group => group.Key == "Controls");
-            var row = controls.Rows.Single(setting => setting.Key == "Show button hints");
+            var row = controls.Rows.Single(setting => setting.Key == "Button hints");
             row.Refresh(store.Current);
 
             Assert.True(row.IsOn);
@@ -642,7 +642,7 @@ namespace Nagi.Core.Tests
             var groups = SettingsCatalog.Build(new Palette[0]);
             var library = groups.Single(group => group.Name == "Library");
             var row = library.Rows.Single(item => item.Label == "Square tiles");
-            Assert.Equal(new[] { "Cover size", "Square tiles", "Hide game header", "Show Captures button", "Default sort", "Manage games" }, library.Rows.Select(item => item.Label));
+            Assert.Equal(new[] { "Cover size", "Square tiles", "Hide game header", "Captures button", "Default sort", "Manage games" }, library.Rows.Select(item => item.Label));
             row.Refresh(store.Current);
             Assert.False(row.IsOn);
             Assert.True(store.Current.SquareTiles);
@@ -733,7 +733,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(TabSource.Nagi, current.TabSource);
             Assert.Equal(SectionLabels.Text, current.PresetLabels);
             Assert.Equal("NeverPlayed", current.DefaultShelf);
-            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles", "Layout", "Show Hub greeting", "Manage collections" }, home.Rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles", "Layout", "Hub greeting", "Manage collections" }, home.Rows.Select(r => r.Label));
             home.Rows[0].Refresh(current);
             home.Rows[2].Refresh(current);
             Assert.Equal("Nagi’s", home.Rows[0].ValueText);

@@ -72,19 +72,24 @@ namespace Nagi.Core
             header.Margin = new Thickness(96, 28, 96, 0);
             Put(canvas, 0, header);
             var panels = new Grid { Margin = new Thickness(96, 0, 96, 0) };
-            panels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(424) });
-            panels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
+            panels.ColumnDefinitions.Add(new ColumnDefinition { Width = TwoColumn(host, "NagiTwoColumnListWidth", 552) });
+            panels.ColumnDefinitions.Add(new ColumnDefinition { Width = TwoColumn(host, "NagiTwoColumnGutter", 36) });
             panels.ColumnDefinitions.Add(new ColumnDefinition());
             panels.Children.Add(GlassPanel(left));
             var content = GlassPanel(right);
             Grid.SetColumn(content, 2);
             panels.Children.Add(content);
             Put(canvas, 1, panels);
-            footer.Margin = new Thickness(96, 8, 96, 16);
+            // The hints sit on the same line as on every other page: 32 above the bottom edge.
+            footer.Margin = new Thickness(96, 0, 96, 32);
+            footer.VerticalAlignment = VerticalAlignment.Bottom;
             footer.SetResourceReference(UIElement.VisibilityProperty, "NagiFooterHintsVisibility");
             Put(canvas, 2, footer);
             host.Children.Add(new Viewbox { Child = canvas });
         }
+
+        internal static GridLength TwoColumn(FrameworkElement owner, string key, double fallback) =>
+            owner.TryFindResource(key) is GridLength length ? length : new GridLength(fallback);
 
         private static Border GlassPanel(Grid content)
         {

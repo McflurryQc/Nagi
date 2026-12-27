@@ -1239,7 +1239,7 @@ namespace Nagi.Core.Tests
                 var model = (ThemesModel)host.Content;
                 void Press(NagiAction action) => screen.Handle(new NagiInput(PadButton.A, action, InputKind.Press, InputSource.Controller));
                 screen.Open();
-                Assert.Equal("Choose your theme", model.Title);
+                Assert.Equal("Themes", model.Title);
                 Press(NagiAction.MoveRight);
                 Assert.True(model.Palettes[1].IsFocused);
                 Assert.NotEqual("night", shownPalette);
@@ -1495,6 +1495,7 @@ namespace Nagi.Core.Tests
                 var model = (ThemesModel)host.Content;
                 var closed = 0;
                 screen.Closed += () => closed++;
+                screen.PlaceName = () => "Library";
 
                 screen.OpenFromSettings();
                 Assert.Equal(Words.Say("NagiCoreTextSettings"), model.BackLabel);
@@ -1502,7 +1503,7 @@ namespace Nagi.Core.Tests
                 Assert.False(screen.IsOpen);
 
                 screen.Open();
-                Assert.Equal(Words.Say("NagiCoreTextQuickMenu"), model.BackLabel);
+                Assert.Equal("Library", model.BackLabel);
                 model.GoBack.Execute(null);
                 Assert.False(screen.IsOpen);
                 Assert.Equal(2, closed);

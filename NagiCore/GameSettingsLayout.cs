@@ -113,6 +113,7 @@ namespace Nagi.Core
         private readonly Guid gameId;
         private readonly GameMenuModel model;
         private readonly IReadOnlyList<IReadOnlyList<GameMenuEntry>> lines;
+        private readonly bool startsWithPrimary;
         private readonly ContentControl root;
         private readonly Dictionary<GameMenuEntry, ButtonBase> buttons = new Dictionary<GameMenuEntry, ButtonBase>();
         private ScrollViewer scroll;
@@ -250,6 +251,7 @@ namespace Nagi.Core
             }
             var plan = GameMenuPlan.Arrange(entries, entry => entry.Role);
             lines = plan.Lines;
+            startsWithPrimary = plan.HasPrimary;
 
             var cover = Picture(game.CoverImage);
             var icon = cover == null ? Picture(game.Icon) : null;
@@ -521,7 +523,10 @@ namespace Nagi.Core
         {
             var entries = lines.SelectMany(line => line).ToList();
             var wanted = start == null ? null : ButtonFor(entries.FirstOrDefault(entry => start.Matches(entry.Role, entry.Label)));
-            Focus(wanted ?? entries.Select(ButtonFor).FirstOrDefault(button => button != null));
+            // Play or Install is the costliest press by accident, so a fresh menu starts on the row after it.
+            var fresh = startsWithPrimary && lines.Count > 1 ? lines.Skip(1).SelectMany(line => line) : entries;
+            Focus(wanted ?? fresh.Select(ButtonFor).FirstOrDefault(button => button != null)
+                ?? entries.Select(ButtonFor).FirstOrDefault(button => button != null));
         }
 
         // The row a focused button stands for, for coming back to it.

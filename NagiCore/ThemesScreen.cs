@@ -252,7 +252,7 @@ namespace Nagi.Core
         public IReadOnlyList<bool> WizardSteps =>
             Core.WizardSteps.At(!FirstSetup ? 0 : IsThemeStep ? Core.WizardSteps.Theme : Core.WizardSteps.Wallpaper);
         public bool IsThemeStep => !IsCustomizeStep;
-        public string Title => IsThemeStep ? Words.Say("NagiCoreTextChooseYourTheme") :
+        public string Title => IsThemeStep ? Words.Say(FirstSetup ? "NagiCoreTextChooseYourTheme" : "NagiCoreTextThemes") :
             FirstSetup ? Words.Say("NagiCoreTextChooseYourWallpaper") : Words.Say("NagiCoreTextCustomize") + " · " + FocusedPalette.Name;
         private bool firstSetup;
         public bool FirstSetup
@@ -418,6 +418,8 @@ namespace Nagi.Core
         }
 
         public event Action Closed;
+        // The screen under the Quick menu, which B returns to.
+        internal Func<string> PlaceName { get; set; }
 
         public event Action LeftSettings;
 
@@ -506,7 +508,7 @@ namespace Nagi.Core
             setupBack = back;
             setupStart = seed;
             model.FirstSetup = finish != null;
-            model.BackLabel = model.FirstSetup ? null : Words.Say("NagiCoreTextQuickMenu");
+            model.BackLabel = model.FirstSetup ? null : PlaceName?.Invoke();
             model.SetupProblem = null;
             IsOpen = true;
             trial = (seed ?? store.Current).Clone();

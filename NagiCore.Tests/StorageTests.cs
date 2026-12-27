@@ -67,7 +67,7 @@ namespace Nagi.Core.Tests
                 var ring = VisualTree.Named<Border>(button, "Ring");
                 Assert.Same(Brushes.SlateGray, fill.Background);
                 Assert.Equal(new CornerRadius(26), fill.CornerRadius);
-                Assert.Same(warning ? Brushes.Orange : Brushes.MediumPurple, ring.BorderBrush);
+                if (warning) Assert.Same(Brushes.Orange, ring.BorderBrush);
                 Assert.Equal(new Thickness(-5), ring.Margin);
                 Assert.True(button.Margin.Left >= 5 && button.Margin.Right >= 5 && button.Margin.Top >= 5 && button.Margin.Bottom >= 5);
                 Assert.InRange(button.TranslatePoint(new Point(0, button.ActualHeight + 5), drawer).Y, 0, 1080 - 96);
@@ -92,6 +92,8 @@ namespace Nagi.Core.Tests
                 window.Resources["NagiCardGlassStyle"] = panelStyle;
                 window.Resources["NagiCompactGlassButtonStyle"] = actionStyle;
                 window.Resources["NagiDialogButtonStyle"] = dialogStyle;
+                var sortStyle = new Style(typeof(Button));
+                window.Resources["NagiGalleryToolbarButton"] = sortStyle;
                 var motion = new MotionPublisher(window.Resources);
                 motion.Apply(new NagiSettings());
                 int probes = 0, details = 0;
@@ -114,7 +116,8 @@ namespace Nagi.Core.Tests
                     screen.Open();
                     Assert.Equal(HintPlace.StorageDrives, screen.Hints);
                     Assert.Equal(2, VisualTree.Descendants(canvas).OfType<Border>().Count(b => b.Style == panelStyle));
-                    Assert.Equal(2, VisualTree.Descendants(canvas).OfType<Button>().Count(b => b.Style == actionStyle));
+                    Assert.Equal(1, VisualTree.Descendants(canvas).OfType<Button>().Count(b => b.Style == actionStyle));
+                    Assert.Single(VisualTree.Descendants(canvas).OfType<Button>(), b => b.Style == sortStyle);
                     canvas.UpdateLayout();
                     Assert.Equal("‹ Settings", VisualTree.Named<Border>(canvas, "BackPill").Child is TextBlock pill ? pill.Text : null);
                     Assert.Contains(VisualTree.Descendants(canvas).OfType<TextBlock>(), t => t.Text == "Manage games" && t.FontSize == 64);
@@ -126,15 +129,12 @@ namespace Nagi.Core.Tests
                     Assert.Equal(StorageScreen.Page, rows.Count);
                     foreach (var row in rows)
                     {
-                        var ring = VisualTree.Named<Border>(row, "Ring");
-                        Assert.True(row.Margin.Left >= -ring.Margin.Left && row.Margin.Right >= -ring.Margin.Right);
-                        Assert.True(row.Margin.Top >= -ring.Margin.Top && row.Margin.Bottom >= -ring.Margin.Bottom);
-                        Assert.True(row.TranslatePoint(new Point(0, row.ActualHeight), canvas).Y - ring.Margin.Bottom <= 1080 - 96);
+                        Assert.True(row.TranslatePoint(new Point(0, row.ActualHeight), canvas).Y <= 1080 - 96);
                         var labels = VisualTree.Descendants(row).OfType<TextBlock>().ToList();
                         Assert.Contains(labels, t => t.Text.StartsWith("Item ") && t.FontSize == 20);
                         Assert.Contains(labels, t => t.FontSize == 16);
                     }
-                    Press(PadButton.X);
+                    Press(PadButton.View);
                     Assert.Equal(3, VisualTree.Descendants(canvas).OfType<Button>().Count(b => b.Style == dialogStyle));
                     Press(PadButton.Down);
                     Press(PadButton.A);

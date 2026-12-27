@@ -240,6 +240,15 @@ namespace Nagi.Core
             return Put(parent, label, x, y, width, font * 1.45 * lines);
         }
 
+        // A widget's name over its content: the eyebrow role, as on Activity and Game info.
+        private static TextBlock Eyebrow(Canvas parent, string text, double x, double y, double width, bool overArt)
+        {
+            var label = Label(parent, text, x, y, width, 16, false, overArt ? "NagiHubArtInk" : "NagiMutedInkBrush");
+            label.FontWeight = FontWeights.SemiBold;
+            label.SetResourceReference(TextBlock.FontSizeProperty, "NagiTextLabel");
+            return label;
+        }
+
         private static Border PanelAt(Canvas parent, double x, double y, double width, double height)
         {
             var border = Put(parent, new Border { Child = new Canvas() }, x, y, width, height);
@@ -253,7 +262,6 @@ namespace Nagi.Core
         // Keep the ring outside the layout so focus never shifts the contents of a glass card.
         private void Highlight(Border card, bool focus, bool animate, bool accent = false)
         {
-            if (card.Tag is Button play) play.Tag = focus;
             var content = (Canvas)card.Child;
             var ring = content.Tag as Border;
             if (ring == null)
@@ -309,11 +317,11 @@ namespace Nagi.Core
             return button;
         }
 
-        internal static Button PlayButton(Canvas parent, string title, double height, bool selected, Action click)
+        internal static Button PlayButton(Canvas parent, string title, double height, Action click)
         {
             var play = Put(parent, new Button
             {
-                Content = title, Focusable = false, IsTabStop = false, Tag = selected, Cursor = Cursors.Hand
+                Content = title, Focusable = false, IsTabStop = false, Cursor = Cursors.Hand
             }, 25, height - 92, double.NaN, 64);
             play.SetResourceReference(FrameworkElement.StyleProperty, "NagiMainActionStyle");
             play.Click += (s, e) => { e.Handled = true; click(); };
@@ -395,9 +403,9 @@ namespace Nagi.Core
                     25, 16, 36, 32);
                 pad.SetResourceReference(System.Windows.Shapes.Path.DataProperty, "NagiIconGamepad2");
                 pad.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "NagiInkBrush");
-                Label(content, name, 73, 15, w - 103, 25, true, ink);
+                Eyebrow(content, name, 73, 21, w - 103, hasArt);
             }
-            else Label(content, name, 25, 15, w - 55, 25, true, ink);
+            else Eyebrow(content, name, 25, 21, w - 55, hasArt);
             if (data?.Track != null || data?.Voice != null)
                 DrawMedia(content, data, w, h);
             else if (data?.Drive != null)
@@ -469,7 +477,7 @@ namespace Nagi.Core
                     if (hero && editor == null && click != null)
                     {
                         var action = Words.Say(api.Database.Games.Get(data.GameId)?.IsRunning == true ? "NagiCoreTextHubReturn" : "NagiCoreTextPlay");
-                        tile.Tag = PlayButton(content, action, h, selected, click);
+                        PlayButton(content, action, h, click);
                     }
                 }
             }
@@ -599,7 +607,8 @@ namespace Nagi.Core
                 previewSelection = null;
                 var hour = DateTime.Now.Hour;
                 var greeting = Words.Say(hour < 12 ? "NagiCoreTextHubMorning" : hour < 18 ? "NagiCoreTextHubAfternoon" : "NagiCoreTextHubEvening", profile());
-                Label(canvas, Options.HubGreeting ? greeting : Words.Say("NagiCoreTextHub"), 96, 120, 1430, 42, true);
+                // The greeting's letters start at the same height as the other sections' titles.
+                Label(canvas, Options.HubGreeting ? greeting : Words.Say("NagiCoreTextHub"), 96, 135, 1430, 42, true);
                 if (layout.Count == 0)
                 {
                     Label(canvas, Words.Say("NagiCoreTextHubEmpty"), 410, 408, 1200, 34, true);
@@ -607,7 +616,7 @@ namespace Nagi.Core
                 }
                 else
                 {
-                    Board(layout, 80, 182, 1760, 826, at);
+                    Board(layout, 80, 197, 1760, 811, at);
                 }
             }
             changed();

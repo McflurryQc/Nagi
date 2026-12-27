@@ -120,7 +120,6 @@
     <sys:String x:Key="NagiCoreTextChileanPeso">Peso chilien</sys:String>
     <sys:String x:Key="NagiCoreTextChina">Chine</sys:String>
     <sys:String x:Key="NagiCoreTextChineseYuan">Yuan chinois</sys:String>
-    <sys:String x:Key="NagiCoreTextChoose">Choisir</sys:String>
     <sys:String x:Key="NagiCoreTextChooseAGame">Choisir un jeu</sys:String>
     <sys:String x:Key="NagiCoreTextChooseYourTheme">Choisissez votre thème</sys:String>
     <sys:String x:Key="NagiCoreTextCityBuilder">Construction de villes</sys:String>
@@ -169,7 +168,7 @@
     <sys:String x:Key="NagiCoreTextDefaultOrder">Ordre par défaut</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultShelf">Étagère par défaut</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultShelfDescription">Choisissez l’étagère sur laquelle l’accueil s’ouvre.</sys:String>
-    <sys:String x:Key="NagiCoreTextShowLibraryCaptures">Afficher le bouton Captures</sys:String>
+    <sys:String x:Key="NagiCoreTextShowLibraryCaptures">Bouton Captures</sys:String>
     <sys:String x:Key="NagiCoreTextShowLibraryCapturesDescription">Ajoutez un raccourci à côté du tri pour voir vos captures d’écran et vos clips. Les captures restent accessibles dans le menu rapide.</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeader">Masquer l’en-tête du jeu</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Masquez les détails du jeu sélectionné, remontez les filtres et les jaquettes et affichez son illustration en plein écran.</sys:String>
@@ -220,7 +219,6 @@
     <sys:String x:Key="NagiCoreTextFighting">Combat</sys:String>
     <sys:String x:Key="NagiCoreTextFilters">Filtres</sys:String>
     <sys:String x:Key="NagiCoreTextFiltersHoldForQuick">Filtres / maintenir pour les filtres rapides</sys:String>
-    <sys:String x:Key="NagiCoreTextQuickFilters">Filtres rapides</sys:String>
     <sys:String x:Key="NagiCoreTextFindNewAndRemovedGames">Jeux ajoutés ou retirés</sys:String>
     <sys:String x:Key="NagiCoreTextFinishExtras">finir les extras</sys:String>
     <sys:String x:Key="NagiCoreTextFinishTheMainStory">finir l’histoire principale</sys:String>
@@ -245,7 +243,7 @@
     <sys:String x:Key="NagiCoreTextFriendsStatusesAreHiddenWhileYouAre0">Les statuts de vos amis sont masqués tant que vous êtes {0}</sys:String>
     <sys:String x:Key="NagiCoreTextFriendStartsAGame">Un ami lance un jeu</sys:String>
     <sys:String x:Key="NagiCoreTextFriendStartsAGameDescription">Affichez une notification quand un ami Steam commence à jouer.</sys:String>
-    <sys:String x:Key="NagiCoreTextFRIENDSWHOPLAYIT0">AMIS QUI Y JOUENT · {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextFRIENDSWHOPLAYIT0">Amis qui y jouent · {0}</sys:String>
     <sys:String x:Key="NagiCoreTextFromPalette">Du thème</sys:String>
     <sys:String x:Key="NagiCoreTextFullDate">d MMMM yyyy</sys:String>
     <sys:String x:Key="NagiCoreTextGamePage">Page du jeu</sys:String>
@@ -352,7 +350,7 @@
     <sys:String x:Key="NagiCoreTextLastUnlocked">Dernier succès</sys:String>
     <sys:String x:Key="NagiCoreTextLastWeek">la semaine dernière</sys:String>
     <sys:String x:Key="NagiCoreTextLastYear">l’an dernier</sys:String>
-    <sys:String x:Key="NagiCoreTextLATESTHIGHLIGHT">DERNIER FAIT SAILLANT</sys:String>
+    <sys:String x:Key="NagiCoreTextLATESTHIGHLIGHT">Dernier fait saillant</sys:String>
     <sys:String x:Key="NagiCoreTextLatestUnlocks">Derniers succès</sys:String>
     <sys:String x:Key="NagiCoreTextLeastComplete">Moins avancés</sys:String>
     <sys:String x:Key="NagiCoreTextLevel0">Niveau {0}</sys:String>
@@ -509,7 +507,7 @@
     <sys:String x:Key="NagiCoreTextPause">Pause</sys:String>
     <sys:String x:Key="NagiCoreTextPaused">En pause</sys:String>
     <sys:String x:Key="NagiCoreTextPaused0">En pause · {0}</sys:String>
-    <sys:String x:Key="NagiCoreTextShowAgeRating">Afficher la cote d’âge</sys:String>
+    <sys:String x:Key="NagiCoreTextShowAgeRating">Cote d’âge</sys:String>
     <sys:String x:Key="NagiCoreTextShowAgeRatingDescription">Affichez la cote d’âge du jeu enregistrée dans Playnite à l’accueil et sur la page du jeu.</sys:String>
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviews">Aperçu automatique des bandes-annonces</sys:String>
     <sys:String x:Key="NagiCoreTextTrailers">Bandes-annonces</sys:String>
@@ -565,7 +563,7 @@
     <sys:String x:Key="NagiCoreTextGuideCustomize">Personnaliser le Guide</sys:String>
     <sys:String x:Key="NagiCoreTextGuideDescription">Organisez les sections et prévisualisez le Guide en jeu.</sys:String>
     <sys:String x:Key="NagiCoreTextGuideSections">Sections</sys:String>
-    <sys:String x:Key="NagiCoreTextGuideLayout">Disposition</sys:String>
+    <sys:String x:Key="NagiCoreTextGuideLayout">Dispositions</sys:String>
     <sys:String x:Key="NagiCoreTextGuidePreview">Aperçu en direct · Données fictives</sys:String>
     <sys:String x:Key="NagiCoreTextGuideSession">Session de jeu</sys:String>
     <sys:String x:Key="NagiCoreTextGuideSessionHelp">Reprendre le jeu reste toujours en premier.</sys:String>
@@ -593,7 +591,7 @@
     <sys:String x:Key="NagiCoreTextGuidePlace">Placer</sys:String>
     <sys:String x:Key="NagiCoreTextGuideToggle">Activer ou désactiver</sys:String>
     <sys:String x:Key="NagiCoreTextGuideAdjust">Ajuster</sys:String>
-    <sys:String x:Key="NagiCoreTextGuideReset">Rétablir les valeurs par défaut</sys:String>
+    <sys:String x:Key="NagiCoreTextGuideReset">Réinitialiser la disposition</sys:String>
     <sys:String x:Key="NagiCoreTextGuideReplace">Remplacer votre disposition personnalisée?</sys:String>
     <sys:String x:Key="NagiCoreTextGuideDiscard">Abandonner les modifications?</sys:String>
     <sys:String x:Key="NagiCoreTextGuideDrop">Abandonner</sys:String>
@@ -732,7 +730,7 @@
     <sys:String x:Key="NagiCoreTextQatariRiyal">Riyal qatari</sys:String>
     <sys:String x:Key="NagiCoreTextQuietInTheBackground">Silence en arrière-plan</sys:String>
     <sys:String x:Key="NagiCoreTextRacing">Course</sys:String>
-    <sys:String x:Key="NagiCoreTextRank0AllTime1Played">Nº {0} depuis toujours · {1} de jeu</sys:String>
+    <sys:String x:Key="NagiCoreTextRank0AllTime">Nº {0} depuis toujours</sys:String>
     <sys:String x:Key="NagiCoreTextRare">Rare</sys:String>
     <sys:String x:Key="NagiCoreTextRarestFirst">Plus rares d’abord</sys:String>
     <sys:String x:Key="NagiCoreTextReadingAchievements">Lecture des succès…</sys:String>
@@ -797,19 +795,19 @@
     <sys:String x:Key="NagiCoreTextShopsFromCheapShark">Boutiques selon CheapShark</sys:String>
     <sys:String x:Key="NagiCoreTextShopsFromIsThereAnyDeal">Boutiques selon IsThereAnyDeal</sys:String>
     <sys:String x:Key="NagiCoreTextShow">Afficher</sys:String>
-    <sys:String x:Key="NagiCoreTextShowAchievementsSection">Afficher les succès</sys:String>
+    <sys:String x:Key="NagiCoreTextShowAchievementsSection">Succès</sys:String>
     <sys:String x:Key="NagiCoreTextShowAchievementsSectionDescription">Affichez la section Succès dans la barre du haut.</sys:String>
-    <sys:String x:Key="NagiCoreTextShowActivitySection">Afficher l’activité</sys:String>
+    <sys:String x:Key="NagiCoreTextShowActivitySection">Activité</sys:String>
     <sys:String x:Key="NagiCoreTextShowActivitySectionDescription">Affichez la section Activité dans la barre du haut.</sys:String>
-    <sys:String x:Key="NagiCoreTextShowButtonHint">Afficher les indications de boutons</sys:String>
+    <sys:String x:Key="NagiCoreTextShowButtonHint">Indications de boutons</sys:String>
     <sys:String x:Key="NagiCoreTextShowButtonHintDescription">Affichez les raccourcis de la manette et du clavier au bas des écrans.</sys:String>
     <sys:String x:Key="NagiCoreTextShowForGamesLaunchedHere">Afficher pour les jeux lancés ici</sys:String>
-    <sys:String x:Key="NagiCoreTextShowFriendsSection">Afficher les amis</sys:String>
+    <sys:String x:Key="NagiCoreTextShowFriendsSection">Amis</sys:String>
     <sys:String x:Key="NagiCoreTextShowFriendsSectionDescription">Affichez la section Amis dans la barre du haut.</sys:String>
     <sys:String x:Key="NagiCoreTextShowPlaynite">Afficher Playnite</sys:String>
-    <sys:String x:Key="NagiCoreTextShowSteamStatusRing">Afficher l’anneau de statut Steam</sys:String>
+    <sys:String x:Key="NagiCoreTextShowSteamStatusRing">Anneau de statut Steam</sys:String>
     <sys:String x:Key="NagiCoreTextShowSteamStatusRingDescription">Affichez votre statut Steam autour de votre icône de profil dans la barre du haut et le menu rapide.</sys:String>
-    <sys:String x:Key="NagiCoreTextShowStoreSection">Afficher la boutique</sys:String>
+    <sys:String x:Key="NagiCoreTextShowStoreSection">Boutique</sys:String>
     <sys:String x:Key="NagiCoreTextShowStoreSectionDescription">Affichez la section Boutique dans la barre du haut.</sys:String>
     <sys:String x:Key="NagiCoreTextShuffleMyWallpapers">Alterner mes fonds d’écran</sys:String>
     <sys:String x:Key="NagiCoreTextShutDown">Éteindre</sys:String>
@@ -945,7 +943,6 @@
     <sys:String x:Key="NagiCoreTextTheCodeWasDeniedOrExpired">Le code a été refusé ou a expiré</sys:String>
     <sys:String x:Key="NagiCoreTextTheImagesCouldNotBeAppliedTryAgain">Impossible d’appliquer les images. Réessayez.</sys:String>
     <sys:String x:Key="NagiCoreTextThemes">Thèmes</sys:String>
-    <sys:String x:Key="NagiCoreTextQuickMenu">Menu rapide</sys:String>
     <sys:String x:Key="NagiCoreTextTheShopListCantBeReachedRightNow">La liste des boutiques est injoignable pour le moment</sys:String>
     <sys:String x:Key="NagiCoreTextLoadingShopPrices">Chargement des prix en boutique…</sys:String>
     <sys:String x:Key="NagiCoreTextNoShopPricesFound">Aucun prix en boutique trouvé pour ce jeu</sys:String>
@@ -1042,7 +1039,7 @@
     <sys:String x:Key="NagiCoreTextYourLatestScreenshot">Votre dernière capture d’écran</sys:String>
     <sys:String x:Key="NagiCoreTextYourLibraryIsEmpty">Votre bibliothèque est vide</sys:String>
     <sys:String x:Key="NagiCoreTextYourMusicPlayer">Votre lecteur de musique</sys:String>
-    <sys:String x:Key="NagiCoreTextYourTopGame0Played">Votre jeu le plus joué · {0} de jeu</sys:String>
+    <sys:String x:Key="NagiCoreTextYourTopGame">Votre jeu le plus joué</sys:String>
     <sys:String x:Key="NagiCoreTextYourWallpapers">Vos fonds d’écran</sys:String>
     <sys:String x:Key="NagiCoreTextYourWishlist">Votre liste de souhaits</sys:String>
     <sys:String x:Key="NagiCoreTextYourWishlistOnSale">Votre liste de souhaits en promotion</sys:String>
@@ -1110,7 +1107,7 @@
     <sys:String x:Key="NagiCoreTextNagi0IsAvailableSelectToUpdate">Nagi {0} est disponible. Sélectionnez cet avis pour voir les nouveautés et mettre à jour.</sys:String>
     <sys:String x:Key="NagiCoreTextDismissAll">Tout effacer</sys:String>
     <sys:String x:Key="NagiCoreTextNews">Actualités</sys:String>
-    <sys:String x:Key="NagiCoreTextLATESTNEWS">DERNIÈRE ACTUALITÉ</sys:String>
+    <sys:String x:Key="NagiCoreTextLATESTNEWS">Dernière actualité</sys:String>
     <sys:String x:Key="NagiCoreTextPatchNotes">Notes de mise à jour</sys:String>
     <sys:String x:Key="NagiCoreTextVideo">Vidéo</sys:String>
     <sys:String x:Key="NagiCoreTextLookingForNews">Recherche des actualités…</sys:String>
@@ -1246,7 +1243,7 @@
     <sys:String x:Key="NagiCoreTextHubStartup">Section de départ</sys:String>
     <sys:String x:Key="NagiCoreTextHubStartupHelp">Choisissez la section à ouvrir après la connexion.</sys:String>
     <sys:String x:Key="NagiCoreTextHubLast">Dernière section visitée</sys:String>
-    <sys:String x:Key="NagiCoreTextHubGreeting">Afficher la salutation du Hub</sys:String>
+    <sys:String x:Key="NagiCoreTextHubGreeting">Salutation du Hub</sys:String>
     <sys:String x:Key="NagiCoreTextHubGreetingHelp">Saluez la personne connectée par son nom.</sys:String>
     <sys:String x:Key="NagiCoreTextHubPlace">Placer ici</sys:String>
     <sys:String x:Key="NagiCoreTextHubMove">Déplacer</sys:String>

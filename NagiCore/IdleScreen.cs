@@ -251,7 +251,7 @@ namespace Nagi.Core
         private void UpdateClock()
         {
             var now = DateTime.Now;
-            time.Text = TopBar.ClockText(now, TopBar.WindowsCulture());
+            time.Text = Dates.Time(now);
             date.Text = now.ToString(Words.Language == "fr" ? "dddd d MMMM" : "dddd, MMMM d", Words.Culture);
             clockTimer.Interval = TimeSpan.FromMilliseconds(60000 - (now.Second * 1000 + now.Millisecond));
         }

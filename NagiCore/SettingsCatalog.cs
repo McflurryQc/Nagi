@@ -131,6 +131,14 @@ namespace Nagi.Core
         public static SettingRow Command(string label, string description, Func<string> status) =>
             new SettingRow(label, description, RowKind.Action, s => status(), (s, v) => { });
 
+        // A row whose A opens a page or a pop-up; it shows › after its value.
+        public static SettingRow Page(string label, string description, Func<string> status = null)
+        {
+            var row = Command(label, description, status ?? (() => ""));
+            row.OpensPage = true;
+            return row;
+        }
+
         public SettingRow UseDeviceValue(object defaultValue, Action<object> save)
         {
             deviceDefault = defaultValue;
@@ -214,6 +222,10 @@ namespace Nagi.Core
         // A opens the Themes screen instead of moving to the next palette.
         public bool OpensThemes { get; private set; }
 
+        public bool OpensPage { get; private set; }
+
+        public bool ShowsChevron => OpensPage || OpensThemes;
+
         public object Value => value;
 
         public bool IsOn => IsOnValue(value);
@@ -271,7 +283,7 @@ namespace Nagi.Core
         // their ends.
         public object Stepped(int by)
         {
-            if (!IsEnabled) return value;
+            if (!IsEnabled || OpensThemes) return value;
             switch (Kind)
             {
                 case RowKind.Switch:
@@ -612,7 +624,7 @@ namespace Nagi.Core
                         s => s.ShowLibraryCaptures, (s, v) => s.ShowLibraryCaptures = v),
                     SettingRow.Choice(DefaultSortRow, "NagiCoreTextDefaultSortDescription", s => s.DefaultSort, (s, v) => s.DefaultSort = v,
                         Options<LibrarySort>("NagiCoreTextLastPlayed", "NagiCoreTextNameAZ", "NagiCoreTextNameZA", "NagiCoreTextRecentlyAdded", "NagiCoreTextMostPlayed", "NagiCoreTextHowLongToBeat")),
-                    SettingRow.Command("NagiCoreTextStorageTitle", "NagiCoreTextStorageDescription", () => "")),
+                    SettingRow.Page("NagiCoreTextStorageTitle", "NagiCoreTextStorageDescription")),
                 new SettingsGroup("NagiCoreTextGames",
                     new SettingsSection("NagiCoreTextDetails",
                         SettingRow.Choice(HowLongToBeatTimesRow, "NagiCoreTextHowLongToBeatTimesDescription", s => s.HltbTimes, (s, v) => s.HltbTimes = v,
@@ -683,7 +695,7 @@ namespace Nagi.Core
                         s => s.PauseOnGuide, (s, v) => s.PauseOnGuide = v),
                     guideSupported ? SettingRow.Switch("NagiCoreTextInGameGuide", "NagiCoreTextInGameGuideDescription",
                         s => s.InGameGuide, (s, v) => s.InGameGuide = v) : null,
-                    SettingRow.Command("NagiCoreTextGuideCustomize", "NagiCoreTextGuideDescription", () => "")
+                    SettingRow.Page("NagiCoreTextGuideCustomize", "NagiCoreTextGuideDescription")
                 }.Where(row => row != null).ToArray()),
                 new SettingsGroup("NagiCoreTextSound",
                     new SettingsSection("NagiCoreTextInterface",
@@ -706,7 +718,7 @@ namespace Nagi.Core
                         SettingRow.Switch("NagiCoreTextCheckForUpdatesAutomatically", "NagiCoreTextCheckForUpdatesAutomaticallyDescription",
                             s => s.CheckForUpdates, (s, v) => s.CheckForUpdates = v),
                         SettingRow.Command("NagiCoreTextCheckForUpdates", "NagiCoreTextCheckForUpdatesDescription", updateStatus ?? (() => "")),
-                        SettingRow.Command(CompanionAddonsRow, "NagiCoreTextCompanionAddonsDescription", companionStatus ?? (() => ""))),
+                        SettingRow.Page(CompanionAddonsRow, "NagiCoreTextCompanionAddonsDescription", companionStatus)),
                     new SettingsSection("NagiCoreTextSupport",
                         SettingRow.Link("NagiCoreTextSupportMe", "NagiCoreTextSupportMeDescription", SupportUrl).WithIcon("NagiIconCoffee")))
                 {
@@ -742,14 +754,14 @@ namespace Nagi.Core
 
         private static SettingRow ManageCollections()
         {
-            var row = SettingRow.Command("NagiCoreTextManageCollections", "NagiCoreTextManageCollectionsDescription", () => "");
+            var row = SettingRow.Page("NagiCoreTextManageCollections", "NagiCoreTextManageCollectionsDescription");
             row.AvailableWhen = () => row.Open != null;
             return row;
         }
 
         private static SettingRow BrowseSoundPacks()
         {
-            var row = SettingRow.Command("NagiCoreTextBrowseSoundPacks", "NagiCoreTextBrowseSoundPacksDescription", () => "");
+            var row = SettingRow.Page("NagiCoreTextBrowseSoundPacks", "NagiCoreTextBrowseSoundPacksDescription");
             row.EnabledWhen = s => s.InterfaceSounds;
             return row.AsChild();
         }

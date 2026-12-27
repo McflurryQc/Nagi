@@ -35,9 +35,10 @@
         </Setter>
     </Style>
 
+    <!-- The eyebrow role: label size, muted, sentence case. -->
     <Style x:Key="NagiGamePageCardTitleStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="{DynamicResource NagiTextCaption}" />
-        <Setter Property="FontWeight" Value="ExtraBold" />
+        <Setter Property="FontSize" Value="{DynamicResource NagiTextLabel}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource NagiMutedInkBrush}" />
     </Style>
 
@@ -157,13 +158,13 @@
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="124" />
-                                <RowDefinition Height="366" />
+                                <RowDefinition Height="Auto" MinHeight="366" />
                                 <RowDefinition Height="*" />
                                 <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
                             </Grid.RowDefinitions>
 
                             <Grid Grid.ColumnSpan="3" Height="64" VerticalAlignment="Top" Margin="{DynamicResource NagiTopBarMargin}">
-                                <Button x:Name="NagiGamePageBack" Height="60" Padding="24,0" HorizontalAlignment="Left" Focusable="False"
+                                <Button x:Name="NagiGamePageBack" Height="60" Padding="24,0" HorizontalAlignment="Left" Focusable="False" Margin="{DynamicResource NagiBackPillInset}"
                                         AutomationProperties.Name="{DynamicResource LOCBackLabel}">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
@@ -293,7 +294,8 @@
                                         </Button>
                                     </StackPanel>
                                 </StackPanel>
-                                <Grid HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{DynamicResource NagiHeroActionsSpacing}">
+                                <!-- The bottom gap is what a one-line name leaves in the header row's minimum height. -->
+                                <Grid HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,32,0,24">
                                     <ItemsControl x:Name="NagiGamePageTabs" ItemsSource="{Binding Tabs}" Focusable="False">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
@@ -878,7 +880,7 @@
                                                                                     <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" VerticalAlignment="Center" />
                                                                                     <Border x:Name="Milestone" CornerRadius="{DynamicResource NagiPillRadius}" Padding="12,4,12,4" Margin="16,0,0,0" VerticalAlignment="Center"
                                                                                             BorderBrush="{DynamicResource NagiAccentBrush}" BorderThickness="2">
-                                                                                        <TextBlock Text="{Binding Milestone, Converter={StaticResource StringToUpperCaseConverter}}" Style="{DynamicResource NagiCaptionText}"
+                                                                                        <TextBlock Text="{Binding Milestone}" Style="{DynamicResource NagiCaptionText}"
                                                                                                    Foreground="{DynamicResource NagiAccentBrush}" />
                                                                                     </Border>
                                                                                 </StackPanel>
@@ -1281,13 +1283,6 @@
                         <DataTrigger Binding="{Binding DataContext.Info.HasLogo, ElementName=NagiGamePage}" Value="True">
                             <Setter TargetName="Name" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="Logo" Property="Visibility" Value="Visible" />
-                        </DataTrigger>
-                        <!-- A name on two lines (MaxHeight) leaves no room in the fixed header row for Home's gaps, so it uses tighter ones. -->
-                        <DataTrigger Binding="{Binding ActualHeight, ElementName=Name}" Value="152">
-                            <Setter TargetName="MetaLine" Property="Margin" Value="{DynamicResource NagiMetadataSpacing}" />
-                            <Setter TargetName="Chips" Property="Margin" Value="{DynamicResource NagiMetadataSpacing}" />
-                            <Setter TargetName="Actions" Property="Margin" Value="0,16,0,0" />
-                            <Setter TargetName="NagiGamePageTabs" Property="Margin" Value="0,16,0,0" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.Beat, ElementName=NagiGamePage}" Value="{x:Null}">
                             <Setter TargetName="BeatCard" Property="Visibility" Value="Collapsed" />

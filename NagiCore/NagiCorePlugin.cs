@@ -717,6 +717,7 @@ namespace Nagi.Core
         {
             var app = Application.Current;
             if (!active || app == null) return;
+            Dates.TimeCulture = TopBar.CachedWindowsCulture;
             app.Dispatcher.BeginInvoke(new Action(() =>
             {
                 try { StartFullscreen(app); }

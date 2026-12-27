@@ -739,6 +739,14 @@ namespace Nagi.Core
             UpdateDetail();
         }
 
+        // A page opened from the menu closed: B returns to the screen under the menu, so the menu stays closed.
+        internal bool ForgetReturn(QuickAction action)
+        {
+            if (returnTo != action) return false;
+            returnTo = null;
+            return true;
+        }
+
         internal bool ResumeFrom(QuickAction action)
         {
             if (returnTo != action) return false;
@@ -779,7 +787,7 @@ namespace Nagi.Core
             var now = DateTime.Now;
             var elapsed = running.Elapsed(runningId);
             model.RunningStatus = QuickMenuText.RunningStatus(Pauser?.State ?? PauseState.None, elapsed);
-            model.Time = TopBar.ClockText(now, TopBar.WindowsCulture());
+            model.Time = Dates.Time(now);
             model.Date = QuickMenuText.DateText(now);
         }
 
@@ -860,18 +868,21 @@ namespace Nagi.Core
 
         internal bool ReturnFromSettings(bool restart)
         {
-            if (!ResumeFrom(QuickAction.PlayniteSettings)) return false;
-            if (restart)
+            // Without a restart to confirm, B returns to the screen under the menu, as from Nagi settings.
+            if (!restart)
             {
-                var tile = model.Tiles.First(t => t.Action == QuickAction.PlayniteSettings);
-                model.Confirm = new QuickConfirm(tile, Words.Say("NagiCoreTextRestartPlayniteNow"), null, new[]
-                {
-                    new QuickItem(QuickAction.Cancel, "NagiCoreTextCancel", null, Activate),
-                    new QuickItem(QuickAction.Confirm, "NagiCoreTextRestartNow", null, Activate)
-                });
-                confirmIndex = 0;
-                ShowFocus();
+                ForgetReturn(QuickAction.PlayniteSettings);
+                return false;
             }
+            if (!ResumeFrom(QuickAction.PlayniteSettings)) return false;
+            var tile = model.Tiles.First(t => t.Action == QuickAction.PlayniteSettings);
+            model.Confirm = new QuickConfirm(tile, Words.Say("NagiCoreTextRestartPlayniteNow"), null, new[]
+            {
+                new QuickItem(QuickAction.Cancel, "NagiCoreTextCancel", null, Activate),
+                new QuickItem(QuickAction.Confirm, "NagiCoreTextRestartNow", null, Activate)
+            });
+            confirmIndex = 0;
+            ShowFocus();
             return true;
         }
 

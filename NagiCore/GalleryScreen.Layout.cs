@@ -49,7 +49,8 @@ namespace Nagi.Core
             return button;
         }
 
-        private static Button ToolbarButton(TextBlock text, string iconKey, Dock side = Dock.Left)
+        // The compact sort pill shared with Manage games.
+        internal static Button ToolbarButton(TextBlock text, string iconKey, Dock side = Dock.Left)
         {
             var icon = new System.Windows.Shapes.Path { Margin = side == Dock.Left ? new Thickness(0, 0, 8, 0) : new Thickness(8, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center };
@@ -158,10 +159,16 @@ namespace Nagi.Core
                 if (drawnRow == -1) grid.Children.Clear();
                 if (drawnRow != model.FirstRow) Draw();
                 var file = model.Current;
-                footer.Children.Add(Label(file.Game.Name, 28));
-                footer.Children.Add(Label(Words.Say(file.Steam ? "NagiCoreTextGallerySteam" : "NagiCoreTextGalleryGameBar",
+                // The focus line of the other grids: the name in full ink, then its facts muted.
+                var name = new TextBlock { Text = file.Game.Name, TextTrimming = TextTrimming.CharacterEllipsis };
+                name.SetResourceReference(FrameworkElement.StyleProperty, "NagiBodyText");
+                name.FontWeight = FontWeights.ExtraBold;
+                footer.Children.Add(name);
+                var facts = Label(Words.Say(file.Steam ? "NagiCoreTextGallerySteam" : "NagiCoreTextGalleryGameBar",
                     Words.Say(file.Media.IsClip ? "NagiCoreTextClip" : "NagiCoreTextScreenshot"),
-                    file.Media.Taken.ToString("t", Words.Culture))));
+                    Dates.Time(file.Media.Taken)));
+                facts.SetResourceReference(TextBlock.ForegroundProperty, "NagiMutedInkBrush");
+                footer.Children.Add(facts);
             }
             if (focus) Focus();
             else Changed();
@@ -192,7 +199,9 @@ namespace Nagi.Core
                 bool visible = row < drawnRow + GalleryModel.PageRows;
                 if (visible && (row == drawnRow || model.Heading(row)))
                 {
-                    var title = Label(GameTimeline.Title(model.Files[model.Start(row)].Media.Taken.Date, DateTime.Today), 28);
+                    var title = new TextBlock { Text = GameTimeline.Title(model.Files[model.Start(row)].Media.Taken.Date, DateTime.Today),
+                        TextTrimming = TextTrimming.CharacterEllipsis };
+                    title.SetResourceReference(FrameworkElement.StyleProperty, "NagiSectionHeadingText");
                     title.Margin = new Thickness(0, y, 0, 0);
                     title.VerticalAlignment = VerticalAlignment.Top;
                     grid.Children.Add(title);

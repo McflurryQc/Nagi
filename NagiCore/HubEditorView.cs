@@ -26,19 +26,13 @@ namespace Nagi.Core
             row.SetResourceReference(Border.BorderBrushProperty, "NagiQuickEdgeBrush");
             row.SetResourceReference(Border.BackgroundProperty, state == RowState.Focused ? "NagiFocusBrush" : "NagiQuickSurfaceBrush");
             var content = (Canvas)row.Child;
+            // Focus is the filled row alone; the selected row without focus takes the accent tint.
             if (state == RowState.Current)
             {
                 row.Background = null;
-                var tint = Put(content, new Border { Opacity = .12, IsHitTestVisible = false }, -1, -1, width, height);
-                tint.SetResourceReference(Border.BackgroundProperty, "NagiInkBrush");
+                var tint = Put(content, new Border { Opacity = .34, IsHitTestVisible = false }, -1, -1, width, height);
+                tint.SetResourceReference(Border.BackgroundProperty, "NagiAccentBrush");
                 tint.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadiusInner");
-            }
-            else if (state == RowState.Focused)
-            {
-                var ring = Put(content, new Border { BorderThickness = new Thickness(3), IsHitTestVisible = false }, -5, -5, width + 8, height + 8);
-                ring.SetResourceReference(Border.BorderBrushProperty, "NagiFocusBrush");
-                ring.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadiusInner");
-                Panel.SetZIndex(ring, 3);
             }
             return row;
         }
@@ -88,7 +82,8 @@ namespace Nagi.Core
             bool full = add == HubLayout.Catalog.Length;
             ButtonAt(side, full ? Words.Say("NagiCoreTextHubFull") : "+  " + Words.Say("NagiCoreTextHubAdd"), 26, 698, 494, 56,
                 editor.Index == add, mode == EditMode.Widgets && !full ? (Action)(() => Choose(add)) : null, full ? 18 : 24);
-            Board(editor.Slots, 668, 242, 1166, 559, editor.ShowActions ? editor.Selected : -1);
+            PreviewPanel();
+            Board(editor.Slots, 700, 258, 1118, 527, editor.ShowActions ? editor.Selected : -1);
             if (moving)
             {
                 var prompt = Words.Say("NagiCoreTextHubMoving", Name(editor.Slots[editor.Selected].Id));
@@ -136,6 +131,9 @@ namespace Nagi.Core
             ButtonAt(canvas, Words.Say("NagiCoreTextHubReset"), 1260, 912, 562, 56, editor.Index == add + 2,
                 () => { editor.Tab(false); Choose(add + 2); });
         }
+
+        // The live preview sits in a glass panel, as Customize Guide's does.
+        private void PreviewPanel() => PanelAt(canvas, 684, 242, 1150, 559);
 
         private void Choose(int index)
         {
@@ -199,12 +197,14 @@ namespace Nagi.Core
                 }
                 var title = Words.Say(PresetNames[i]);
                 Label(line, title, 196, 20, 248, 23, true, ink);
-                Label(line, Words.Count(list.Count, "NagiCoreTextHubOne", "NagiCoreTextHubMany"), 196, 61, 245, 21, false, ink);
+                Label(line, Words.Count(list.Count, "NagiCoreTextHubOne", "NagiCoreTextHubMany"), 196, 61, 245, 21, false,
+                    state == RowState.Focused ? ink : "NagiMutedInkBrush");
                 if (editor.Applied == preset) Label(line, "✓", 445, 33, 43, 30, true, ink);
                 Click(box, title, () => { editor.Select((int)preset); LoadPreview(); Render(); });
             }
             var target = (int)editor.Highlighted;
-            Board(editor.Preview(editor.Highlighted), 668, 242, 1166, 559, -1);
+            PreviewPanel();
+            Board(editor.Preview(editor.Highlighted), 700, 258, 1118, 527, -1);
             MessageStrip(Words.Say(PresetNames[target]), Words.Say(PresetInfo[target]), Words.Say("NagiCoreTextHubApply"), () => Press(PadButton.A));
         }
 
@@ -213,7 +213,7 @@ namespace Nagi.Core
             var panel = (Canvas)PanelAt(canvas, 680, 812, 1144, 155).Child;
             var w = cancel ? 605 : 785;
             Label(panel, title, 30, 20, w, 30, true);
-            Label(panel, detail, 30, 67, w, 22, false, "NagiInkBrush", 2);
+            Label(panel, detail, 30, 67, w, 22, false, "NagiMutedInkBrush", 2);
             ButtonAt(panel, action, w + 38, 48, 294, 56, true, run, 23);
             if (cancel) ButtonAt(panel, Words.Say("NagiCoreTextCancel"), 955, 48, 164, 56, false, () => Press(PadButton.B));
         }

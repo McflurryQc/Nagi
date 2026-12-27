@@ -428,7 +428,8 @@
                     TextElement.FontWeight="ExtraBold" TextElement.Foreground="{DynamicResource NagiInkBrush}">
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
             </Border>
-            <Border x:Name="Ring" Margin="-5" CornerRadius="31" BorderThickness="3" BorderBrush="{DynamicResource NagiAccentBrush}"
+            <!-- Ring carries the focused state for the triggers below; focus shows as the filled pill, with no colored ring. -->
+            <Border x:Name="Ring" Margin="-5" CornerRadius="31" BorderThickness="3" BorderBrush="Transparent"
                     Visibility="Collapsed" IsHitTestVisible="False" />
         </Grid>
         <ControlTemplate.Triggers>
@@ -718,11 +719,16 @@
     <sys:Double x:Key="NagiScreenEdge">96</sys:Double>
     <Thickness x:Key="NagiHintsMargin">0,0,96,32</Thickness>
     <GridLength x:Key="NagiFooterRowHeight">80</GridLength>
+    <!-- Two-column pages (settings, Themes, Manage collections, Customize Hub and Guide) share one list width and gutter. -->
+    <GridLength x:Key="NagiTwoColumnListWidth">552</GridLength>
+    <GridLength x:Key="NagiTwoColumnGutter">36</GridLength>
     <GridLength x:Key="NagiLibraryFooterRowHeight">80</GridLength>
     <Thickness x:Key="NagiScrollFocusPadding">8</Thickness>
     <sys:Double x:Key="NagiOverviewTop">140</sys:Double>
     <Thickness x:Key="NagiOverviewMargin">96,140,96,0</Thickness>
     <Thickness x:Key="NagiTopBarMargin">56,28,56,0</Thickness>
+    <!-- A page's back pill in the top bar starts at the screen edge, over the title, not at the top bar's edge. -->
+    <Thickness x:Key="NagiBackPillInset">40,0,0,0</Thickness>
     <Thickness x:Key="NagiHeaderSpacing">0,0,0,24</Thickness>
     <Thickness x:Key="NagiHeadingToContentSpacing">0,0,0,16</Thickness>
     <Thickness x:Key="NagiSectionSpacing">0,0,0,32</Thickness>

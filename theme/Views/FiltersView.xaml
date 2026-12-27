@@ -46,7 +46,6 @@
                         </Trigger>
                         <Trigger Property="IsFocused" Value="True">
                             <Setter TargetName="Row" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
-                            <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
                             <Setter Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -81,6 +80,8 @@
         <Setter Property="MinHeight" Value="44" />
         <Setter Property="Margin" Value="16,8,16,8" />
         <Setter Property="BorderThickness" Value="1" />
+        <!-- The base Button border would read as a focus ring left behind. -->
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
         <Style.Triggers>
             <MultiTrigger>
@@ -127,7 +128,7 @@
                             <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}"
                                     Background="{DynamicResource NagiSurfaceBrush}" BorderBrush="{DynamicResource NagiGlassBorderBrush}"
                                     BorderThickness="1" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="4">
-                                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
                                     <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
                                 </ScrollViewer>
                             </Border>
@@ -136,7 +137,6 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
-                            <Setter TargetName="Fill" Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
                             <Setter Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -181,14 +181,10 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Filters}">
                     <DockPanel Background="Transparent" MinWidth="{DynamicResource FilterPanelWidth}">
+                        <!-- Like Nagi's other panels: a title and no close button, since B closes it; no visible scrollbar. -->
                         <Grid DockPanel.Dock="Top" Margin="16,8,12,8">
                             <TextBlock Text="{DynamicResource LOCFilters}" Style="{DynamicResource NagiHeadingText}"
                                        Foreground="{DynamicResource NagiInkBrush}" VerticalAlignment="Center" />
-                            <Button Command="{Binding DataContext.ToggleFiltersCommand, RelativeSource={RelativeSource AncestorType=Main}}"
-                                    HorizontalAlignment="Right" Focusable="True"
-                                    AutomationProperties.Name="{DynamicResource LOCBackLabel}" Style="{DynamicResource NagiNativeButton}">
-                                <Path Data="{DynamicResource NagiIconCircleX}" Style="{DynamicResource NagiInlineIconStyle}" />
-                            </Button>
                         </Grid>
                         <ItemsControlEx x:Name="PART_ItemsHost" Focusable="False"
                                         KeyboardNavigation.DirectionalNavigation="Once">
@@ -201,7 +197,7 @@
                                 <ControlTemplate>
                                     <ScrollViewer Focusable="False"
                                                   HorizontalScrollBarVisibility="Disabled"
-                                                  VerticalScrollBarVisibility="Auto"
+                                                  VerticalScrollBarVisibility="Hidden"
                                                   CanContentScroll="True">
                                         <ItemsPresenter />
                                     </ScrollViewer>

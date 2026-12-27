@@ -120,7 +120,6 @@
     <sys:String x:Key="NagiCoreTextChileanPeso">Chilean peso</sys:String>
     <sys:String x:Key="NagiCoreTextChina">China</sys:String>
     <sys:String x:Key="NagiCoreTextChineseYuan">Chinese yuan</sys:String>
-    <sys:String x:Key="NagiCoreTextChoose">Choose</sys:String>
     <sys:String x:Key="NagiCoreTextChooseAGame">Choose a game</sys:String>
     <sys:String x:Key="NagiCoreTextChooseYourTheme">Choose your theme</sys:String>
     <sys:String x:Key="NagiCoreTextCityBuilder">City builder</sys:String>
@@ -169,7 +168,7 @@
     <sys:String x:Key="NagiCoreTextDefaultOrder">Default order</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultShelf">Default shelf</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultShelfDescription">Choose the shelf Home opens on.</sys:String>
-    <sys:String x:Key="NagiCoreTextShowLibraryCaptures">Show Captures button</sys:String>
+    <sys:String x:Key="NagiCoreTextShowLibraryCaptures">Captures button</sys:String>
     <sys:String x:Key="NagiCoreTextShowLibraryCapturesDescription">Show a shortcut beside Sort to browse screenshots and clips. Captures is also available from the Quick menu.</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeader">Hide game header</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Hide the selected game’s details, move the filters and covers up, and show its background art full screen.</sys:String>
@@ -220,7 +219,6 @@
     <sys:String x:Key="NagiCoreTextFighting">Fighting</sys:String>
     <sys:String x:Key="NagiCoreTextFilters">Filters</sys:String>
     <sys:String x:Key="NagiCoreTextFiltersHoldForQuick">Filters / hold for quick filters</sys:String>
-    <sys:String x:Key="NagiCoreTextQuickFilters">Quick filters</sys:String>
     <sys:String x:Key="NagiCoreTextFindNewAndRemovedGames">Scan for changes</sys:String>
     <sys:String x:Key="NagiCoreTextFinishExtras">finish Extras</sys:String>
     <sys:String x:Key="NagiCoreTextFinishTheMainStory">finish the main story</sys:String>
@@ -245,7 +243,7 @@
     <sys:String x:Key="NagiCoreTextFriendsStatusesAreHiddenWhileYouAre0">Friends’ statuses are hidden while you are {0}</sys:String>
     <sys:String x:Key="NagiCoreTextFriendStartsAGame">Friend starts a game</sys:String>
     <sys:String x:Key="NagiCoreTextFriendStartsAGameDescription">Show a pop-up when a Steam friend starts playing.</sys:String>
-    <sys:String x:Key="NagiCoreTextFRIENDSWHOPLAYIT0">FRIENDS WHO PLAY IT · {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextFRIENDSWHOPLAYIT0">Friends who play it · {0}</sys:String>
     <sys:String x:Key="NagiCoreTextFromPalette">From theme</sys:String>
     <sys:String x:Key="NagiCoreTextFullDate">MMMM d, yyyy</sys:String>
     <sys:String x:Key="NagiCoreTextGamePage">Game page</sys:String>
@@ -352,7 +350,7 @@
     <sys:String x:Key="NagiCoreTextLastUnlocked">Last unlocked</sys:String>
     <sys:String x:Key="NagiCoreTextLastWeek">last week</sys:String>
     <sys:String x:Key="NagiCoreTextLastYear">last year</sys:String>
-    <sys:String x:Key="NagiCoreTextLATESTHIGHLIGHT">LATEST HIGHLIGHT</sys:String>
+    <sys:String x:Key="NagiCoreTextLATESTHIGHLIGHT">Latest highlight</sys:String>
     <sys:String x:Key="NagiCoreTextLatestUnlocks">Latest unlocks</sys:String>
     <sys:String x:Key="NagiCoreTextLeastComplete">Least complete</sys:String>
     <sys:String x:Key="NagiCoreTextLevel0">Level {0}</sys:String>
@@ -509,7 +507,7 @@
     <sys:String x:Key="NagiCoreTextPause">Pause</sys:String>
     <sys:String x:Key="NagiCoreTextPaused">Paused</sys:String>
     <sys:String x:Key="NagiCoreTextPaused0">Paused · {0}</sys:String>
-    <sys:String x:Key="NagiCoreTextShowAgeRating">Show age rating</sys:String>
+    <sys:String x:Key="NagiCoreTextShowAgeRating">Age rating</sys:String>
     <sys:String x:Key="NagiCoreTextShowAgeRatingDescription">Show the game's age rating from Playnite on Home and in Game Information.</sys:String>
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviews">Autoplay trailer previews</sys:String>
     <sys:String x:Key="NagiCoreTextTrailers">Trailers</sys:String>
@@ -565,7 +563,7 @@
     <sys:String x:Key="NagiCoreTextGuideCustomize">Customize Guide</sys:String>
     <sys:String x:Key="NagiCoreTextGuideDescription">Arrange sections and preview the Guide while you play.</sys:String>
     <sys:String x:Key="NagiCoreTextGuideSections">Sections</sys:String>
-    <sys:String x:Key="NagiCoreTextGuideLayout">Layout</sys:String>
+    <sys:String x:Key="NagiCoreTextGuideLayout">Layouts</sys:String>
     <sys:String x:Key="NagiCoreTextGuidePreview">Live preview · Sample data</sys:String>
     <sys:String x:Key="NagiCoreTextGuideSession">Game session</sys:String>
     <sys:String x:Key="NagiCoreTextGuideSessionHelp">Resume game always stays first.</sys:String>
@@ -593,7 +591,7 @@
     <sys:String x:Key="NagiCoreTextGuidePlace">Place</sys:String>
     <sys:String x:Key="NagiCoreTextGuideToggle">Toggle</sys:String>
     <sys:String x:Key="NagiCoreTextGuideAdjust">Adjust</sys:String>
-    <sys:String x:Key="NagiCoreTextGuideReset">Reset to default</sys:String>
+    <sys:String x:Key="NagiCoreTextGuideReset">Reset layout</sys:String>
     <sys:String x:Key="NagiCoreTextGuideReplace">Replace your custom layout?</sys:String>
     <sys:String x:Key="NagiCoreTextGuideDiscard">Discard changes?</sys:String>
     <sys:String x:Key="NagiCoreTextGuideDrop">Discard</sys:String>
@@ -732,7 +730,7 @@
     <sys:String x:Key="NagiCoreTextQatariRiyal">Qatari riyal</sys:String>
     <sys:String x:Key="NagiCoreTextQuietInTheBackground">Quiet in the background</sys:String>
     <sys:String x:Key="NagiCoreTextRacing">Racing</sys:String>
-    <sys:String x:Key="NagiCoreTextRank0AllTime1Played">Rank {0} all time · {1} played</sys:String>
+    <sys:String x:Key="NagiCoreTextRank0AllTime">Rank {0} all time</sys:String>
     <sys:String x:Key="NagiCoreTextRare">Rare</sys:String>
     <sys:String x:Key="NagiCoreTextRarestFirst">Rarest first</sys:String>
     <sys:String x:Key="NagiCoreTextReadingAchievements">Reading achievements…</sys:String>
@@ -797,19 +795,19 @@
     <sys:String x:Key="NagiCoreTextShopsFromCheapShark">Shops from CheapShark</sys:String>
     <sys:String x:Key="NagiCoreTextShopsFromIsThereAnyDeal">Shops from IsThereAnyDeal</sys:String>
     <sys:String x:Key="NagiCoreTextShow">Show</sys:String>
-    <sys:String x:Key="NagiCoreTextShowAchievementsSection">Show Achievements</sys:String>
+    <sys:String x:Key="NagiCoreTextShowAchievementsSection">Achievements</sys:String>
     <sys:String x:Key="NagiCoreTextShowAchievementsSectionDescription">Show Achievements in the top bar.</sys:String>
-    <sys:String x:Key="NagiCoreTextShowActivitySection">Show Activity</sys:String>
+    <sys:String x:Key="NagiCoreTextShowActivitySection">Activity</sys:String>
     <sys:String x:Key="NagiCoreTextShowActivitySectionDescription">Show Activity in the top bar.</sys:String>
-    <sys:String x:Key="NagiCoreTextShowButtonHint">Show button hints</sys:String>
+    <sys:String x:Key="NagiCoreTextShowButtonHint">Button hints</sys:String>
     <sys:String x:Key="NagiCoreTextShowButtonHintDescription">Show controller and keyboard shortcuts in footers.</sys:String>
     <sys:String x:Key="NagiCoreTextShowForGamesLaunchedHere">Show for games launched here</sys:String>
-    <sys:String x:Key="NagiCoreTextShowFriendsSection">Show Friends</sys:String>
+    <sys:String x:Key="NagiCoreTextShowFriendsSection">Friends</sys:String>
     <sys:String x:Key="NagiCoreTextShowFriendsSectionDescription">Show Friends in the top bar.</sys:String>
     <sys:String x:Key="NagiCoreTextShowPlaynite">Show Playnite</sys:String>
-    <sys:String x:Key="NagiCoreTextShowSteamStatusRing">Show Steam status ring</sys:String>
+    <sys:String x:Key="NagiCoreTextShowSteamStatusRing">Steam status ring</sys:String>
     <sys:String x:Key="NagiCoreTextShowSteamStatusRingDescription">Show your Steam status around your profile icon in the top bar and Quick menu.</sys:String>
-    <sys:String x:Key="NagiCoreTextShowStoreSection">Show Store</sys:String>
+    <sys:String x:Key="NagiCoreTextShowStoreSection">Store</sys:String>
     <sys:String x:Key="NagiCoreTextShowStoreSectionDescription">Show Store in the top bar.</sys:String>
     <sys:String x:Key="NagiCoreTextShuffleMyWallpapers">Shuffle my wallpapers</sys:String>
     <sys:String x:Key="NagiCoreTextShutDown">Shut down</sys:String>
@@ -945,7 +943,6 @@
     <sys:String x:Key="NagiCoreTextTheCodeWasDeniedOrExpired">The code was denied or expired</sys:String>
     <sys:String x:Key="NagiCoreTextTheImagesCouldNotBeAppliedTryAgain">The images could not be applied. Try again.</sys:String>
     <sys:String x:Key="NagiCoreTextThemes">Themes</sys:String>
-    <sys:String x:Key="NagiCoreTextQuickMenu">Quick menu</sys:String>
     <sys:String x:Key="NagiCoreTextTheShopListCantBeReachedRightNow">The shop list can’t be reached right now</sys:String>
     <sys:String x:Key="NagiCoreTextLoadingShopPrices">Loading shop prices…</sys:String>
     <sys:String x:Key="NagiCoreTextNoShopPricesFound">No shop prices found for this game</sys:String>
@@ -1042,7 +1039,7 @@
     <sys:String x:Key="NagiCoreTextYourLatestScreenshot">Your latest screenshot</sys:String>
     <sys:String x:Key="NagiCoreTextYourLibraryIsEmpty">Your library is empty</sys:String>
     <sys:String x:Key="NagiCoreTextYourMusicPlayer">Your music player</sys:String>
-    <sys:String x:Key="NagiCoreTextYourTopGame0Played">Your top game · {0} played</sys:String>
+    <sys:String x:Key="NagiCoreTextYourTopGame">Your top game</sys:String>
     <sys:String x:Key="NagiCoreTextYourWallpapers">Your wallpapers</sys:String>
     <sys:String x:Key="NagiCoreTextYourWishlist">Your wishlist</sys:String>
     <sys:String x:Key="NagiCoreTextYourWishlistOnSale">Your wishlist on sale</sys:String>
@@ -1110,7 +1107,7 @@
     <sys:String x:Key="NagiCoreTextNagi0IsAvailableSelectToUpdate">Nagi {0} is available. Select this to see what’s new and update.</sys:String>
     <sys:String x:Key="NagiCoreTextDismissAll">Dismiss all</sys:String>
     <sys:String x:Key="NagiCoreTextNews">News</sys:String>
-    <sys:String x:Key="NagiCoreTextLATESTNEWS">LATEST NEWS</sys:String>
+    <sys:String x:Key="NagiCoreTextLATESTNEWS">Latest news</sys:String>
     <sys:String x:Key="NagiCoreTextPatchNotes">Patch notes</sys:String>
     <sys:String x:Key="NagiCoreTextVideo">Video</sys:String>
     <sys:String x:Key="NagiCoreTextLookingForNews">Looking for news…</sys:String>
@@ -1246,7 +1243,7 @@
     <sys:String x:Key="NagiCoreTextHubStartup">Where to start</sys:String>
     <sys:String x:Key="NagiCoreTextHubStartupHelp">Choose where Nagi opens after sign-in.</sys:String>
     <sys:String x:Key="NagiCoreTextHubLast">Last visited</sys:String>
-    <sys:String x:Key="NagiCoreTextHubGreeting">Show Hub greeting</sys:String>
+    <sys:String x:Key="NagiCoreTextHubGreeting">Hub greeting</sys:String>
     <sys:String x:Key="NagiCoreTextHubGreetingHelp">Greet the active player by name.</sys:String>
     <sys:String x:Key="NagiCoreTextHubPlace">Place here</sys:String>
     <sys:String x:Key="NagiCoreTextHubMove">Move</sys:String>

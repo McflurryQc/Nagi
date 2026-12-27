@@ -50,6 +50,17 @@ namespace Nagi.Core
 
         public string Title { get; }
 
+        private string backLabel;
+
+        // Where B returns, named on the page header's pill.
+        public string BackLabel
+        {
+            get => backLabel;
+            internal set => Set(ref backLabel, value);
+        }
+
+        public ICommand GoBack { get; internal set; }
+
         public IReadOnlyList<SettingsGroup> Groups { get; }
 
         public SettingsGroup Group
@@ -107,6 +118,8 @@ namespace Nagi.Core
         private bool previewing;
         private int previewRequest;
         internal Func<Task<ImageSource>> LoadGameArt { get; set; }
+        // The screen under the Quick menu, which B returns to.
+        internal Func<string> PlaceName { get; set; }
 
         public SettingsScreen(LiveState live, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version,
             Func<NagiSettings, KeySource> keys = null, Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null,
@@ -334,7 +347,14 @@ namespace Nagi.Core
                 case NagiAction.MoveLeft:
                 case NagiAction.MoveRight:
                     var by = input.Action == NagiAction.MoveRight ? 1 : -1;
-                    if (inRows) Change(CurrentRow.Stepped(by));
+                    // A row with no value to step returns to the categories on Left, like B.
+                    if (inRows && by < 0 && devicePage == null && press && !CurrentRow.IsSwitch && !CurrentRow.IsSlider
+                        && (!CurrentRow.IsChoice || CurrentRow.OpensThemes))
+                    {
+                        inRows = false;
+                        SteppedWithin?.Invoke();
+                    }
+                    else if (inRows) Change(CurrentRow.Stepped(by));
                     else if (by > 0) EnterRows();
                     break;
                 case NagiAction.Confirm:
@@ -393,6 +413,8 @@ namespace Nagi.Core
             ResetCategoryMotion();
             model = catalog;
             source = settings;
+            model.BackLabel = PlaceName?.Invoke();
+            if (model.GoBack == null) model.GoBack = new ActionCommand(Leave);
             if (model != nagi) BindRows();
             host.Content = model;
             opened = true;
@@ -419,6 +441,15 @@ namespace Nagi.Core
             transition.Show(panel, y: Travel, shade: backdrop, duration: profile.Settings, shadeOpacity: profile.Slide ? 0.66 : 0.32);
             if (panel != null && profile.Slide) follow?.Invoke(profile.Settings.TimeSpan);
             NagiLog.Info("Settings: opened");
+        }
+
+        // The header pill leaves at once, from the rows as from the categories.
+        private void Leave()
+        {
+            if (!opened || Storage?.IsOpen == true) return;
+            var back = returnOnBack;
+            Close();
+            back?.Invoke();
         }
 
         public void Close()

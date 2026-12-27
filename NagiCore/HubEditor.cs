@@ -91,6 +91,13 @@ namespace Nagi.Core
             Highlighted = Preset;
         }
 
+        // B leaves from either tab, asking first when something changed.
+        private void Leave()
+        {
+            if (Preset != applied || Personal != original || Drive != originalDrive) Ask(HubPrompt.Discard);
+            else Closed = true;
+        }
+
         private void Ask(HubPrompt prompt)
         {
             returnMode = Mode;
@@ -183,7 +190,8 @@ namespace Nagi.Core
                     if (a) Confirm();
                     break;
                 case EditMode.Layouts:
-                    if (tab != 0 || b) { Tab(false); break; }
+                    if (b) { Tab(false); Leave(); break; }
+                    if (tab != 0) { Tab(false); break; }
                     Highlighted = (HubPreset)Math.Max(0, Math.Min(4, (int)Highlighted + dy));
                     if (a)
                     {
@@ -236,12 +244,7 @@ namespace Nagi.Core
                         footerOrigin = null;
                         break;
                     }
-                    if (b)
-                    {
-                        if (Preset != applied || Personal != original || Drive != originalDrive) Ask(HubPrompt.Discard);
-                        else Closed = true;
-                        break;
-                    }
+                    if (b) { Leave(); break; }
                     if (tab != 0) { Tab(true); break; }
                     Index = Index > Slots.Count
                         ? Math.Max(Slots.Count + 1, Math.Min(Slots.Count + 2, Index + dx))
