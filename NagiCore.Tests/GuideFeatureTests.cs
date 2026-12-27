@@ -468,20 +468,14 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void PauseExceptionsFollowTheProfileAndSurviveRestart()
+        public void OldPauseExceptionsAreDroppedOnTheNextSave()
         {
-            var id = Guid.NewGuid();
-            var other = Guid.NewGuid();
-            var original = store.FilePath;
-            Assert.True(store.TogglePauseException(id));
-            Assert.True(store.TogglePauseException(other));
-            store.SwitchTo(Path.Combine(folder, "second.json"));
-            Assert.False(store.NeverPause(id));
-            store.SwitchTo(original);
-            Assert.True(store.NeverPause(id));
-            Assert.True(store.TogglePauseException(id));
-            Assert.False(store.NeverPause(id));
-            Assert.True(store.NeverPause(other));
+            var path = Path.Combine(folder, "old.json");
+            File.WriteAllText(path, "{\"PauseOnGuide\":true,\"GuidePauseExceptions\":\"" + Guid.NewGuid().ToString("N") + "\"}");
+            var old = new SettingsStore(path);
+            Assert.True(old.Current.PauseOnGuide);
+            old.Update(s => s.Corners = 12);
+            Assert.DoesNotContain("GuidePauseExceptions", File.ReadAllText(path));
         }
 
         [Fact]

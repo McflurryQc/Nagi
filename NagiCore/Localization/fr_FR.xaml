@@ -623,7 +623,6 @@
     <sys:String x:Key="NagiCoreTextGuideOpacityHelp">Modifiez le fond sans changer la lisibilité du texte.</sys:String>
     <sys:String x:Key="NagiCoreTextGuidePositionHelp">Choisissez le côté de l’écran où afficher le Guide.</sys:String>
     <sys:String x:Key="NagiCoreTextGuideDoneHelp">Enregistrez cette disposition pour votre profil.</sys:String>
-    <sys:String x:Key="NagiCoreTextNeverPause">Ne jamais figer</sys:String>
     <sys:String x:Key="NagiCoreTextInGameGuide">Guide en jeu</sys:String>
     <sys:String x:Key="NagiCoreTextInGameGuideDescription">Ouvrez le Guide dans les jeux compatibles. Un jeu qui reste actif peut encore réagir à la manette.</sys:String>
     <sys:String x:Key="NagiCoreTextPauseGamesOnGuide">Mettre les jeux en pause avec Guide</sys:String>

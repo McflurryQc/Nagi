@@ -111,19 +111,6 @@ namespace Nagi.Core
             settings.HubDrive = drive ?? "";
         });
 
-        internal bool NeverPause(Guid game) => (Current.GuidePauseExceptions ?? "").Split(',')
-            .Contains(game.ToString("N"), StringComparer.OrdinalIgnoreCase);
-
-        internal bool TogglePauseException(Guid game)
-        {
-            if (game == Guid.Empty) return false;
-            var ids = new HashSet<string>((Current.GuidePauseExceptions ?? "").Split(new[] { ',' },
-                StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
-            var id = game.ToString("N");
-            if (!ids.Remove(id)) ids.Add(id);
-            return SaveProfileSettings(s => s.GuidePauseExceptions = string.Join(",", ids));
-        }
-
         internal bool SaveGuide(GuidePreset preset, string custom) => SaveProfileSettings(settings =>
         {
             settings.GuidePreset = preset;
