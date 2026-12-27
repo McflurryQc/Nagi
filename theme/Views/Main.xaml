@@ -2135,122 +2135,125 @@
             </Grid>
             <Grid x:Name="NagiThemesContent" Tag="{Binding ElementName=NagiGlassBackdrop}" TextElement.FontFamily="{DynamicResource NagiFont}"
                   TextElement.Foreground="{DynamicResource NagiInkBrush}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="0" MinWidth="{DynamicResource NagiScreenEdge}" />
-                    <ColumnDefinition Width="648" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="0" MinWidth="{DynamicResource NagiScreenEdge}" />
-                </Grid.ColumnDefinitions>
+                <Viewbox Stretch="Uniform">
+                    <Grid x:Name="ThemesPage" Width="1920" Height="1080">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="96" />
+                            <ColumnDefinition Width="664" />
+                            <ColumnDefinition Width="36" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="96" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="96" />
+                        </Grid.RowDefinitions>
 
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="{DynamicResource NagiFooterRowHeight}" />
-                </Grid.RowDefinitions>
-
-                <Border x:Name="ThemeChoicesPanel" Grid.Column="1" Margin="-16,48,0,8"
-                        Style="{DynamicResource NagiDialogGlassStyle}" IsHitTestVisible="False" />
-
-                <Grid Grid.Column="1" Margin="0,64,16,8">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
-                    <DockPanel Margin="0,0,8,0">
-                        <ItemsControl DockPanel.Dock="Right" VerticalAlignment="Center" IsHitTestVisible="False" Focusable="False"
-                                      ItemsSource="{Binding WizardSteps}" ItemsPanel="{StaticResource NagiWizardStepsPanel}"
-                                      ItemTemplate="{StaticResource NagiWizardStepTemplate}" />
-                        <StackPanel x:Name="ThemesStepDots" Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" IsHitTestVisible="False">
-                            <Border x:Name="ThemeStepDot" Width="22" Height="6" CornerRadius="3" Background="{DynamicResource NagiAccentBrush}" />
-                            <Border x:Name="CustomizeStepDot" Width="6" Height="6" CornerRadius="3" Margin="8,0,0,0"
-                                    Background="{DynamicResource NagiMutedInkBrush}" />
+                        <!-- The settings page header shared with Manage games and Manage collections. First-time setup keeps its
+                             wizard header instead. -->
+                        <StackPanel x:Name="ThemesPageHeader" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,28,0,0">
+                            <Button x:Name="ThemesBackPill" Style="{DynamicResource NagiSectionBackButtonStyle}" Content="{Binding BackLabel}"
+                                    Command="{Binding GoBack}" HorizontalAlignment="Left" />
+                            <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiTitleText}" TextTrimming="CharacterEllipsis" Margin="0,12,0,24" />
                         </StackPanel>
-                        <TextBlock Text="{Binding Heading}" Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold"
-                                   Foreground="{DynamicResource NagiAccentBrush}" Margin="0,0,12,0" TextTrimming="CharacterEllipsis" />
-                    </DockPanel>
-                    <StackPanel Grid.Row="1" Margin="0,12,8,24">
-                        <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" TextWrapping="Wrap" />
-                        <TextBlock x:Name="WizardPaletteHelp" Visibility="Collapsed" Margin="0,8,0,0"
-                                   Text="{DynamicResource NagiSayWizardPaletteHelp}" Style="{DynamicResource NagiBodyText}"
-                                   Foreground="{DynamicResource NagiMutedInkBrush}" TextWrapping="Wrap" />
-                        <TextBlock x:Name="WizardWallpaperHelp" Visibility="Collapsed" Margin="0,8,0,0"
-                                   Text="{DynamicResource NagiSayWizardWallpaperHelp}" Style="{DynamicResource NagiBodyText}"
-                                   Foreground="{DynamicResource NagiMutedInkBrush}" TextWrapping="Wrap" />
-                    </StackPanel>
+                        <StackPanel x:Name="ThemesWizardHeader" Grid.Column="1" Margin="0,48,0,24" Visibility="Collapsed">
+                            <DockPanel Margin="0,0,8,0">
+                                <ItemsControl DockPanel.Dock="Right" VerticalAlignment="Center" IsHitTestVisible="False" Focusable="False"
+                                              ItemsSource="{Binding WizardSteps}" ItemsPanel="{StaticResource NagiWizardStepsPanel}"
+                                              ItemTemplate="{StaticResource NagiWizardStepTemplate}" />
+                                <TextBlock Text="{Binding Heading}" Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold"
+                                           Foreground="{DynamicResource NagiAccentBrush}" Margin="0,0,12,0" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                            <StackPanel Margin="0,12,8,0">
+                                <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" TextWrapping="Wrap" />
+                                <TextBlock x:Name="WizardPaletteHelp" Visibility="Collapsed" Margin="0,8,0,0"
+                                           Text="{DynamicResource NagiSayWizardPaletteHelp}" Style="{DynamicResource NagiBodyText}"
+                                           Foreground="{DynamicResource NagiMutedInkBrush}" TextWrapping="Wrap" />
+                                <TextBlock x:Name="WizardWallpaperHelp" Visibility="Collapsed" Margin="0,8,0,0"
+                                           Text="{DynamicResource NagiSayWizardWallpaperHelp}" Style="{DynamicResource NagiBodyText}"
+                                           Foreground="{DynamicResource NagiMutedInkBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
 
-                    <Border x:Name="SetupChoices" Grid.Row="2" Margin="-8,-8,-8,0" Visibility="Collapsed"
-                            Style="{DynamicResource NagiQuickCardStyle}" IsHitTestVisible="False" />
-                    <Grid x:Name="NagiThemesChoices" Grid.Row="2" Background="Transparent">
-                        <Grid.OpacityMask>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Color="Black" Offset="0.975" />
-                                <GradientStop Color="Transparent" Offset="1" />
-                            </LinearGradientBrush>
-                        </Grid.OpacityMask>
-                        <ScrollViewer x:Name="NagiThemeScroll" CanContentScroll="False" VerticalScrollBarVisibility="Hidden"
-                                      HorizontalScrollBarVisibility="Disabled" Focusable="False" Visibility="Collapsed">
-                            <ItemsControl ItemsSource="{Binding Palettes}" ItemsPanel="{StaticResource NagiThemeGridPanel}"
-                                          Margin="0,8,0,16" Focusable="False">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Button Style="{StaticResource NagiThemePaletteStyle}" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                        <ScrollViewer x:Name="NagiWallpaperScroll" DataContext="{Binding Picker}" CanContentScroll="False"
-                                      VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False" Visibility="Collapsed">
-                            <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource NagiWallpaperGroupTemplate}"
-                                          Margin="0,8,0,16" Focusable="False" />
-                        </ScrollViewer>
+                        <Border x:Name="ThemeChoicesPanel" Grid.Row="1" Grid.Column="1"
+                                Style="{DynamicResource NagiDialogGlassStyle}" IsHitTestVisible="False" />
+                        <Grid Grid.Row="1" Grid.Column="1" Margin="16,8,16,8">
+                            <Border x:Name="SetupChoices" Margin="-8,-8,-8,0" Visibility="Collapsed"
+                                    Style="{DynamicResource NagiQuickCardStyle}" IsHitTestVisible="False" />
+                            <Grid x:Name="NagiThemesChoices" Background="Transparent">
+                                <Grid.OpacityMask>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="Black" Offset="0.975" />
+                                        <GradientStop Color="Transparent" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Grid.OpacityMask>
+                                <ScrollViewer x:Name="NagiThemeScroll" CanContentScroll="False" VerticalScrollBarVisibility="Hidden"
+                                              HorizontalScrollBarVisibility="Disabled" Focusable="False" Visibility="Collapsed">
+                                    <ItemsControl ItemsSource="{Binding Palettes}" ItemsPanel="{StaticResource NagiThemeGridPanel}"
+                                                  Margin="0,8,0,16" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource NagiThemePaletteStyle}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                                <ScrollViewer x:Name="NagiWallpaperScroll" DataContext="{Binding Picker}" CanContentScroll="False"
+                                              VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False" Visibility="Collapsed">
+                                    <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource NagiWallpaperGroupTemplate}"
+                                                  Margin="0,8,0,16" Focusable="False" />
+                                </ScrollViewer>
+                            </Grid>
+                        </Grid>
+
+                        <StackPanel x:Name="ThemePreview" Tag="{Binding ElementName=NagiGlassBackdrop}" Grid.Row="1" Grid.Column="3" Visibility="Collapsed">
+                            <Viewbox Stretch="Uniform" IsHitTestVisible="False" KeyboardNavigation.TabNavigation="None"
+                                     KeyboardNavigation.DirectionalNavigation="None" KeyboardNavigation.ControlTabNavigation="None">
+                                <ContentPresenter Content="{Binding Preview}" ContentTemplate="{StaticResource NagiThemeHomePreviewTemplate}" />
+                            </Viewbox>
+
+                            <Border x:Name="ThemeCaptionPanel" Style="{DynamicResource NagiDialogGlassStyle}" Margin="0,24,0,0" Padding="20,16">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                        <Border Width="30" Height="30" CornerRadius="{DynamicResource NagiCornerRadiusInner}" BorderThickness="1" BorderBrush="{DynamicResource NagiGlassBorderBrush}"
+                                                Background="{Binding FocusedPalette.Background}" />
+                                        <Border Width="30" Height="30" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Margin="8,0,0,0" Background="{Binding FocusedPalette.Accent}" />
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding FocusedPalette.Name}" Style="{DynamicResource NagiHeadingText}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{DynamicResource NagiSayThemePreviewNote}" Style="{DynamicResource NagiLabelText}" FontWeight="Regular"
+                                                   Margin="{DynamicResource NagiMetadataSpacing}" Foreground="{DynamicResource NagiMutedInkBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel x:Name="CustomizePreview" Grid.Row="1" Grid.Column="3" Visibility="Collapsed">
+                            <ContentControl x:Name="SectionPreview" Height="400" Content="{Binding Preview}" Focusable="False"
+                                            ContentTemplate="{StaticResource NagiThemeSectionPreviewTemplate}" Visibility="Collapsed" />
+
+                            <ItemsControl x:Name="FirstThemeTileRow" ItemsSource="{Binding FirstTileRow}" Focusable="False" Margin="0,24,-16,0"
+                                          Tag="{Binding ElementName=NagiGlassBackdrop}" ItemsPanel="{StaticResource NagiThemeGridPanel}"
+                                          ItemTemplate="{StaticResource NagiThemeTileTemplate}" />
+                            <ItemsControl x:Name="SecondThemeTileRow" ItemsSource="{Binding SecondTileRow}" Focusable="False" Margin="0,16,-16,0"
+                                          Tag="{Binding ElementName=NagiGlassBackdrop}" ItemsPanel="{StaticResource NagiThemeGridPanel}"
+                                          ItemTemplate="{StaticResource NagiThemeTileTemplate}" />
+                            <Button x:Name="NagiThemeDone" Style="{StaticResource NagiMainActionStyle}" DataContext="{Binding DoneTile}"
+                                    Content="{Binding Row.Label}" Command="{Binding Pick}" Tag="{Binding IsFocused}"
+                                    Focusable="False" IsTabStop="False" HorizontalAlignment="Center" Margin="0,24,0,0" Padding="28,0">
+                                <Button.Resources>
+                                    <Visibility x:Key="NagiActionBadgeVisibility">Collapsed</Visibility>
+                                </Button.Resources>
+                            </Button>
+                            <TextBlock x:Name="WizardLookProblem" Text="{Binding SetupProblem}" Margin="0,16,0,0" TextWrapping="Wrap"
+                                       Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiWarningBrush}" />
+                        </StackPanel>
+
                     </Grid>
-                </Grid>
+                </Viewbox>
 
-                <StackPanel x:Name="ThemePreview" Tag="{Binding ElementName=NagiGlassBackdrop}" Grid.Column="2" Margin="32,64,0,0" Visibility="Collapsed">
-                    <Viewbox Stretch="Uniform" IsHitTestVisible="False" KeyboardNavigation.TabNavigation="None"
-                             KeyboardNavigation.DirectionalNavigation="None" KeyboardNavigation.ControlTabNavigation="None">
-                        <ContentPresenter Content="{Binding Preview}" ContentTemplate="{StaticResource NagiThemeHomePreviewTemplate}" />
-                    </Viewbox>
-
-                    <Border x:Name="ThemeCaptionPanel" Style="{DynamicResource NagiDialogGlassStyle}" Margin="0,24,0,0" Padding="20,16">
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                                <Border Width="30" Height="30" CornerRadius="{DynamicResource NagiCornerRadiusInner}" BorderThickness="1" BorderBrush="{DynamicResource NagiGlassBorderBrush}"
-                                        Background="{Binding FocusedPalette.Background}" />
-                                <Border Width="30" Height="30" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Margin="8,0,0,0" Background="{Binding FocusedPalette.Accent}" />
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Text="{Binding FocusedPalette.Name}" Style="{DynamicResource NagiHeadingText}" TextWrapping="Wrap" />
-                                <TextBlock Text="{DynamicResource NagiSayThemePreviewNote}" Style="{DynamicResource NagiLabelText}" FontWeight="Regular"
-                                           Margin="{DynamicResource NagiMetadataSpacing}" Foreground="{DynamicResource NagiMutedInkBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                </StackPanel>
-
-                <StackPanel x:Name="CustomizePreview" Grid.Column="2" Margin="32,64,0,0" Visibility="Collapsed">
-                    <ContentControl x:Name="SectionPreview" Height="500" Content="{Binding Preview}" Focusable="False"
-                                    ContentTemplate="{StaticResource NagiThemeSectionPreviewTemplate}" Visibility="Collapsed" />
-
-                    <ItemsControl x:Name="FirstThemeTileRow" ItemsSource="{Binding FirstTileRow}" Focusable="False" Margin="0,24,-16,0"
-                                  Tag="{Binding ElementName=NagiGlassBackdrop}" ItemsPanel="{StaticResource NagiThemeGridPanel}"
-                                  ItemTemplate="{StaticResource NagiThemeTileTemplate}" />
-                    <ItemsControl x:Name="SecondThemeTileRow" ItemsSource="{Binding SecondTileRow}" Focusable="False" Margin="0,16,-16,0"
-                                  Tag="{Binding ElementName=NagiGlassBackdrop}" ItemsPanel="{StaticResource NagiThemeGridPanel}"
-                                  ItemTemplate="{StaticResource NagiThemeTileTemplate}" />
-                    <Button x:Name="NagiThemeDone" Style="{StaticResource NagiMainActionStyle}" DataContext="{Binding DoneTile}"
-                            Content="{Binding Row.Label}" Command="{Binding Pick}" Tag="{Binding IsFocused}"
-                            Focusable="False" IsTabStop="False" HorizontalAlignment="Center" Margin="0,24,0,0" Padding="28,0">
-                        <Button.Resources>
-                            <Visibility x:Key="NagiActionBadgeVisibility">Collapsed</Visibility>
-                        </Button.Resources>
-                    </Button>
-                    <TextBlock x:Name="WizardLookProblem" Text="{Binding SetupProblem}" Margin="0,16,0,0" TextWrapping="Wrap"
-                               Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiWarningBrush}" />
-                </StackPanel>
-
-                <Grid x:Name="WallpaperDialogShade" Grid.ColumnSpan="4" Grid.RowSpan="2" Background="{DynamicResource NagiScrimSoftBrush}">
+                <Grid x:Name="WallpaperDialogShade" Background="{DynamicResource NagiScrimSoftBrush}">
                     <Border x:Name="WallpaperBrowserCard" Style="{DynamicResource NagiProfileCardStyle}" Width="840"
                             Tag="{Binding ElementName=NagiGlassBackdrop}" DataContext="{Binding WallpaperDialog.Browser}">
                         <StackPanel>
@@ -2348,7 +2351,7 @@
                     </Border>
                 </Grid>
 
-                <ItemsControl Grid.Row="1" Grid.ColumnSpan="4" ItemsSource="{DynamicResource NagiThemesHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" HorizontalAlignment="Right"
+                <ItemsControl ItemsSource="{DynamicResource NagiThemesHints}" Focusable="False" Visibility="{DynamicResource NagiFooterHintsVisibility}" HorizontalAlignment="Right"
                               VerticalAlignment="Bottom" Margin="{DynamicResource NagiHintsMargin}" ItemsPanel="{StaticResource NagiHintsPanel}"
                               ItemTemplate="{StaticResource NagiHintTemplate}" />
             </Grid>
@@ -2361,10 +2364,6 @@
             <DataTrigger Binding="{Binding IsCustomizeStep}" Value="True">
                 <Setter TargetName="NagiWallpaperScroll" Property="Visibility" Value="Visible" />
                 <Setter TargetName="CustomizePreview" Property="Visibility" Value="Visible" />
-                <Setter TargetName="ThemeStepDot" Property="Width" Value="6" />
-                <Setter TargetName="ThemeStepDot" Property="Background" Value="{DynamicResource NagiMutedInkBrush}" />
-                <Setter TargetName="CustomizeStepDot" Property="Width" Value="22" />
-                <Setter TargetName="CustomizeStepDot" Property="Background" Value="{DynamicResource NagiAccentBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Preview.ShowsSection}" Value="True">
                 <Setter TargetName="SectionPreview" Property="Visibility" Value="Visible" />
@@ -2376,7 +2375,8 @@
             <DataTrigger Binding="{Binding FirstSetup}" Value="True">
                 <Setter TargetName="NagiThemesContent" Property="Background" Value="{DynamicResource NagiScrimSoftBrush}" />
                 <Setter TargetName="SetupChoices" Property="Visibility" Value="Visible" />
-                <Setter TargetName="ThemesStepDots" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="ThemesPageHeader" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="ThemesWizardHeader" Property="Visibility" Value="Visible" />
                 <Setter TargetName="FirstThemeTileRow" Property="Visibility" Value="Collapsed" />
                 <Setter TargetName="SecondThemeTileRow" Property="Visibility" Value="Collapsed" />
                 <Setter TargetName="NagiThemeDone" Property="Visibility" Value="Collapsed" />

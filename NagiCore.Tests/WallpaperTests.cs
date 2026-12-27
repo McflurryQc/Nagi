@@ -1479,6 +1479,40 @@ namespace Nagi.Core.Tests
             });
         }
 
+        [Fact]
+        public void BackPillNamesWhereThemesReturnsAndLeavesLikeB()
+        {
+            OnDispatcher(() =>
+            {
+                var store = new SettingsStore(Path.Combine(folder, "player.json"));
+                store.Update(settings => settings.Palette = "nagi");
+                var root = new Grid();
+                var host = new ContentControl { Name = ThemesScreen.HostName };
+                root.Children.Add(host);
+                var screen = new ThemesScreen(new LiveState(), store, new MotionPublisher(root.Resources),
+                    new[] { PaletteFor("nagi") }, _ => { }, () => "Player", () => ThemePreview.Empty);
+                Assert.True(screen.Attach(root));
+                var model = (ThemesModel)host.Content;
+                var closed = 0;
+                screen.Closed += () => closed++;
+
+                screen.OpenFromSettings();
+                Assert.Equal(Words.Say("NagiCoreTextSettings"), model.BackLabel);
+                model.GoBack.Execute(null);
+                Assert.False(screen.IsOpen);
+
+                screen.Open();
+                Assert.Equal(Words.Say("NagiCoreTextQuickMenu"), model.BackLabel);
+                model.GoBack.Execute(null);
+                Assert.False(screen.IsOpen);
+                Assert.Equal(2, closed);
+
+                Assert.True(screen.OpenSetup(store.Current, "Mia", (palette, wallpaper) => true, null, () => { }));
+                Assert.Null(model.BackLabel);
+                return Task.CompletedTask;
+            });
+        }
+
         [Theory]
         [InlineData(true, false)]
         [InlineData(false, true)]
