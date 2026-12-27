@@ -372,7 +372,7 @@ namespace Nagi.Core
 
         private void ConfirmPicker()
         {
-            if (picker.Pending.Count == 0 || profiles.SignedIn != owner || Data.Members(listId) == null) return;
+            if (IsSmart || picker.Pending.Count == 0 || profiles.SignedIn != owner || Data.Members(listId) == null) return;
             var ids = picker.Available(Data.Members(listId), id => api.Database.Games.Get(id));
             var skipped = ids.Count < picker.Pending.Count;
             if (ids.Count > 0 && !Save(d => PersonalGames.Append(d.Members(listId), ids))) return;

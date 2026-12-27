@@ -33,7 +33,7 @@ namespace Nagi.Core
             if (currentChip != null) rememberedGames[currentChip.Key] = LibraryFocus.IdOf(list.SelectedItem) as Guid? ?? shownId;
         }
 
-        private void RestoreResult(bool focus)
+        private void RestoreResult(bool focus, int fallback = -1)
         {
             var version = ++restoreVersion;
             var key = currentChip?.Key;
@@ -42,7 +42,11 @@ namespace Nagi.Core
                 if (version != restoreVersion || key != currentChip?.Key) return;
                 var id = Guid.Empty;
                 if (key != null) rememberedGames.TryGetValue(key, out id);
-                if (id != Guid.Empty && list.Items.Count > 0) Want(LibraryFocus.Pick(list.Items, id), true);
+                if (id != Guid.Empty && list.Items.Count > 0)
+                {
+                    var at = LibraryFocus.FindIndex(list.Items, id, fallback);
+                    Want(list.Items[at >= 0 ? at : Math.Max(0, Math.Min(fallback, list.Items.Count - 1))], true);
+                }
                 else RefreshResults(true);
                 if (focus && list.IsVisible && !FiltersOpen && !model.SortOpen && System.Windows.Window.GetWindow(list)?.IsActive == true) FocusGrid();
                 ShowChip();
@@ -53,6 +57,7 @@ namespace Nagi.Core
         internal void ChangeShelves(bool toggle, bool reset = false)
         {
             if (list == null || chips == null || playnite?.Games == null) return;
+            var fallback = !toggle && !reset && Selector.Personal ? list.SelectedIndex : -1;
             var personal = Selector.Personal;
             if (personal) savedList = CollectionId;
             Selector.SetView(!reset && (toggle != personal));
@@ -77,9 +82,9 @@ namespace Nagi.Core
                 if (!personal && currentChip != null && currentChip != chips[0]) ApplyFilter(chips[0]);
                 chips = Selector.Choices().Select(item =>
                 {
-                    var chip = new FilterChip(item.Id.ToString(), item.Name, ShelfSelector.EmptyTitleKey(item.Id),
+                    var chip = new FilterChip(item.Id.ToString(), item.Name, item.Smart != null ? "NagiCoreTextSmartEmpty" : ShelfSelector.EmptyTitleKey(item.Id),
                         LibraryFilters.Transient(item.Name, new FilterPresetSettings()), Pick);
-                    chip.UseCollectionIcon(item.Icon);
+                    chip.UseCollectionIcon(item.Icon, item.Smart != null);
                     return chip;
                 }).ToList();
                 model.Chips.Clear();
@@ -97,7 +102,7 @@ namespace Nagi.Core
                 if (savedFilter != null || reset) ApplyFilter(currentChip);
                 CountChips();
             }
-            RestoreResult(toggle);
+            RestoreResult(toggle, fallback);
         }
 
         private void FilterMembers(bool recountAll = true)

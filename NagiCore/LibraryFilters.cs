@@ -42,10 +42,10 @@ namespace Nagi.Core
             set => Set(ref labels, Icon == null ? SectionLabels.Text : value);
         }
 
-        internal void UseCollectionIcon(int index)
+        internal void UseCollectionIcon(int index, bool smart = false)
         {
             IsCollection = true;
-            EmptyDescription = Words.Say(index == -1 ? "NagiCoreTextFavoritesEmptyDescription" : "NagiCoreTextCollectionEmpty");
+            EmptyDescription = Words.Say(smart ? "NagiCoreTextSmartAuto" : index == -1 ? "NagiCoreTextFavoritesEmptyDescription" : "NagiCoreTextCollectionEmpty");
             Icon = CollectionIcons.At(index);
             IconIsOutline = true;
             Labels = SectionLabels.TextAndIcon;

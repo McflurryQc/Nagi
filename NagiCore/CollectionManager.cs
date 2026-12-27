@@ -85,6 +85,9 @@ namespace Nagi.Core
             footer.VerticalAlignment = VerticalAlignment.Bottom;
             footer.SetResourceReference(UIElement.VisibilityProperty, "NagiFooterHintsVisibility");
             Put(canvas, 2, footer);
+            Grid.SetRowSpan(overlay, 3);
+            Panel.SetZIndex(footer, 1);
+            canvas.Children.Add(overlay);
             host.Children.Add(new Viewbox { Child = canvas });
         }
 
@@ -135,6 +138,7 @@ namespace Nagi.Core
             listener = null;
             if (picking) LeavePicker();
             picking = false;
+            EndSmart();
             draft = null;
             host.Visibility = Visibility.Collapsed;
             ClearPanels();
@@ -175,6 +179,7 @@ namespace Nagi.Core
             if (!IsOpen || owner != profiles.SignedIn || Data.Members(listId) == null) return false;
             if (PersonalGames.Edit(profiles.Store, owner, edit))
             {
+                Library?.Request(false);
                 changed();
                 return true;
             }
@@ -217,13 +222,15 @@ namespace Nagi.Core
             if (profiles.SignedIn != owner) { Close(); return true; }
             if (value.Kind == InputKind.Release) return true;
             if (picking) return HandlePicker(value);
-            if (draft != null) HandleEditor(value.Button);
+            if (smartInput != null) smartInput(value.Button);
+            else if (draft != null) HandleEditor(value.Button);
             else HandleManager(value.Button);
             return true;
         }
 
         private void StartPicker()
         {
+            if (IsSmart) return;
             draft = null;
             ClearPanels();
             picking = true;
@@ -327,7 +334,8 @@ namespace Nagi.Core
 
         private void RefreshHints()
         {
-            if (picking) PickerHints();
+            if (smartInput != null) SmartHints();
+            else if (picking) PickerHints();
             else if (draft != null) EditorHints();
             else ManagerHints();
         }

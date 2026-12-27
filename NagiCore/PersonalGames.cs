@@ -13,9 +13,15 @@ namespace Nagi.Core
         public int Icon { get; set; }
         public List<Guid> Members { get; set; } = new List<Guid>();
 
+        // Preserve the raw record when a newer build wrote a definition this version cannot interpret.
+        public object Smart { get; set; }
+        internal SmartDefinition Definition => Smart as SmartDefinition;
+        internal List<Guid> Matches = new List<Guid>();
+
         internal GameCollection Copy() => new GameCollection
         {
-            Id = Id, Name = Name, Icon = Icon, Members = Members.ToList()
+            Id = Id, Name = Name, Icon = Icon, Members = Members.ToList(),
+            Smart = Definition?.Copy() ?? Smart, Matches = Matches.ToList()
         };
     }
 
@@ -37,7 +43,9 @@ namespace Nagi.Core
                 .Concat(new[] { "Favorites", "Favoris" }).Contains(value, StringComparer.OrdinalIgnoreCase);
         }
 
-        public List<Guid> Members(Guid list) => list == Guid.Empty ? Favorites : Lists.Find(c => c.Id == list)?.Members;
+        public List<Guid> Members(Guid list) => list == Guid.Empty ? Favorites : ResolvedIds(Lists.Find(c => c.Id == list));
+
+        private static List<Guid> ResolvedIds(GameCollection item) => item?.Smart == null ? item?.Members : item.Matches;
 
         public bool IsFavorite(Guid id) => Favorites.Contains(id);
 
@@ -96,7 +104,9 @@ namespace Nagi.Core
                         Id = id, Name = ((string)title).Trim(),
                         Icon = record.TryGetValue("Icon", out var n) && n is int i && i >= 0 && i < 15 ? i : 14
                     };
-                    Append(item.Members, Ids(record, "Members"));
+                    if (record.TryGetValue("Smart", out var smart) && smart != null)
+                        item.Smart = SmartDefinition.Read(smart) ?? smart;
+                    else Append(item.Members, Ids(record, "Members"));
                     data.Lists.Add(item);
                 }
             }

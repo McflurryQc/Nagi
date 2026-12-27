@@ -130,9 +130,9 @@ namespace Nagi.Core
 
         private ShelfTab PersonalTab(GameCollection item)
         {
-            var tab = new ShelfTab(item.Id.ToString(), item.Name, ShelfSelector.EmptyTitleKey(item.Id),
+            var tab = new ShelfTab(item.Id.ToString(), item.Name, item.Smart != null ? "NagiCoreTextSmartEmpty" : ShelfSelector.EmptyTitleKey(item.Id),
                 games => Selector.Data.Resolve(item.Id, id => api.Database.Games.Get(id)), () => 1, PickTab);
-            tab.UseCollectionIcon(item.Icon);
+            tab.UseCollectionIcon(item.Icon, item.Smart != null);
             return tab;
         }
 
