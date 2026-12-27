@@ -945,6 +945,7 @@
     <sys:String x:Key="NagiCoreTextTheCodeWasDeniedOrExpired">Le code a été refusé ou a expiré</sys:String>
     <sys:String x:Key="NagiCoreTextTheImagesCouldNotBeAppliedTryAgain">Impossible d’appliquer les images. Réessayez.</sys:String>
     <sys:String x:Key="NagiCoreTextThemes">Thèmes</sys:String>
+    <sys:String x:Key="NagiCoreTextQuickMenu">Menu rapide</sys:String>
     <sys:String x:Key="NagiCoreTextTheShopListCantBeReachedRightNow">La liste des boutiques est injoignable pour le moment</sys:String>
     <sys:String x:Key="NagiCoreTextLoadingShopPrices">Chargement des prix en boutique…</sys:String>
     <sys:String x:Key="NagiCoreTextNoShopPricesFound">Aucun prix en boutique trouvé pour ce jeu</sys:String>

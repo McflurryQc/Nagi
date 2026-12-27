@@ -275,7 +275,17 @@ namespace Nagi.Core
         public ThemeTile DoneTile => Tiles.LastOrDefault(tile => tile.Row.IsAction);
 
         private string heading;
+        private string backLabel;
         private ThemePreview preview = ThemePreview.Empty;
+
+        // Where B returns, for the page header's pill. None during first-time setup, which keeps its wizard header.
+        public string BackLabel
+        {
+            get => backLabel;
+            internal set => Set(ref backLabel, value);
+        }
+
+        public ICommand GoBack { get; internal set; }
 
         public ThemesModel(IReadOnlyList<PaletteItem> palettes, IReadOnlyList<ThemeTile> tiles)
         {
@@ -396,7 +406,10 @@ namespace Nagi.Core
                 tiles[i].Next = new ActionCommand(() => ClickStep(at, 1));
             }
 
-            model = new ThemesModel(this.palettes, tiles);
+            model = new ThemesModel(this.palettes, tiles)
+            {
+                GoBack = new ActionCommand(() => Handle(new NagiInput(PadButton.B, NagiAction.Back, InputKind.Press, InputSource.Keyboard)))
+            };
             store.Changed += (s, e) =>
             {
                 if (IsOpen && focus.Mode != ThemesMode.Editing) Refresh();
@@ -473,7 +486,9 @@ namespace Nagi.Core
         // Done then returns to Look in Nagi settings instead of closing them.
         public void OpenFromSettings()
         {
-            if (Open(null, null, null, null, null, false)) fromSettings = true;
+            if (!Open(null, null, null, null, null, false)) return;
+            fromSettings = true;
+            model.BackLabel = Words.Say("NagiCoreTextSettings");
         }
 
         internal bool OpenSetup(NagiSettings seed, string name, Func<string, string, bool> finish, Action completed, Action back,
@@ -491,6 +506,7 @@ namespace Nagi.Core
             setupBack = back;
             setupStart = seed;
             model.FirstSetup = finish != null;
+            model.BackLabel = model.FirstSetup ? null : Words.Say("NagiCoreTextQuickMenu");
             model.SetupProblem = null;
             IsOpen = true;
             trial = (seed ?? store.Current).Clone();

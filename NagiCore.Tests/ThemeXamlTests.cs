@@ -2021,7 +2021,7 @@ namespace Nagi.Core.Tests
                     "NagiWallpaperItemStyle", "NagiWallpaperGroupTemplate", "NagiThemeSectionPreviewTemplate",
                     "NagiHomeArtPlacement", "NagiHomeGridFadeStyle", "NagiHomeCoverContainerStyle", "NagiThemeHomePreviewTemplate", "NagiWizardStepsPanel", "NagiWizardStepTemplate", "NagiThemesTemplate", "NagiGlassStyle", "NagiDialogGlassStyle", "NagiCardGlassStyle",
                     "NagiFocusRingBorder", "NagiThemeFocusRingRadius", "NagiFooterRowHeight", "NagiCompactActionHeight", "NagiMainActionStyle",
-                    "NagiThemeTileTemplate"
+                    "NagiThemeTileTemplate", "NagiSectionBackButtonStyle", "NagiTitleText", "NagiTextTitle"
                 };
                 var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
                     new XAttribute(XNamespace.Xmlns + "sys", main.GetNamespaceOfPrefix("sys").NamespaceName),
@@ -2031,7 +2031,8 @@ namespace Nagi.Core.Tests
                 var applied = new PaletteItem(palette) { IsApplied = true };
                 var focused = new PaletteItem(Palette.Parse("night", "{}", null)) { IsFocused = true };
                 var settings = ThemesScreen.TileRows.Concat(new[] { "NagiCoreTextVeil", "NagiCoreTextShuffleMyWallpapers" })
-                    .Select(key => new ThemeTile(SettingRow.Info(key, "", () => ""))).ToList();
+                    .Select(key => new ThemeTile(SettingRow.Info(key, "", () => "Normal"))).ToList();
+                foreach (var tile in settings) tile.Row.Refresh(new NagiSettings());
                 var blur = new ThemeTile(SettingRow.Slider("NagiCoreTextWallpaperBlur", "", s => s.WallpaperBlur,
                     (s, v) => s.WallpaperBlur = v, 0, 100, 5, v => v + "%"));
                 blur.Row.Refresh(new NagiSettings { WallpaperBlur = 25 });
@@ -2042,7 +2043,7 @@ namespace Nagi.Core.Tests
                     Pick = new ActionCommand(() => finished = true)
                 };
                 settings.Add(done);
-                var model = new ThemesModel(new[] { applied, focused }, settings) { FocusedPalette = focused };
+                var model = new ThemesModel(new[] { applied, focused }, settings) { FocusedPalette = focused, BackLabel = "Settings" };
                 var host = new ContentControl { Content = model, ContentTemplate = (DataTemplate)resources["NagiThemesTemplate"] };
                 var window = new Window
                 {
@@ -2072,6 +2073,24 @@ namespace Nagi.Core.Tests
                     var homePreview = VisualTree.Named<StackPanel>(host, "ThemePreview");
                     var homeBackdrop = VisualTree.Named<Grid>(homePreview, "NagiGlassBackdrop");
                     Assert.Same(Brushes.SlateGray, Assert.Single(GlassFor(homeBackdrop)).Background);
+
+                    var page = VisualTree.Named<Grid>(host, "ThemesPage");
+                    var pill = VisualTree.Named<Button>(host, "ThemesBackPill");
+                    Point At(FrameworkElement element) => element.TranslatePoint(new Point(), page);
+                    Assert.True(pill.IsVisible);
+                    Assert.False(pill.Focusable);
+                    Assert.Equal("Settings", pill.Content);
+                    Assert.Equal(96, At(pill).X, 1);
+                    Assert.Equal(28, At(pill).Y, 1);
+                    var title = VisualTree.Descendants(VisualTree.Named<StackPanel>(host, "ThemesPageHeader")).OfType<TextBlock>()
+                        .Single(text => text.Style == resources["NagiTitleText"]);
+                    Assert.Equal(28 + pill.ActualHeight + 12, At(title).Y, 1);
+                    var choices = VisualTree.Named<Border>(host, "ThemeChoicesPanel");
+                    Assert.Equal(96, At(choices).X, 1);
+                    Assert.Equal(At(title).Y + title.ActualHeight + 24, At(choices).Y, 1);
+                    Assert.Equal(1080 - 96, At(choices).Y + choices.ActualHeight, 1);
+                    Assert.Equal(96 + choices.ActualWidth + 36, At(homePreview).X, 1);
+                    Assert.True(At(homePreview).Y + homePreview.ActualHeight <= 1080 - 96);
 
                     var paletteButton = ButtonFor(applied);
                     Assert.True(((Control)paletteButton.Template.FindName("Applied", paletteButton)).IsVisible);
@@ -2123,6 +2142,7 @@ namespace Nagi.Core.Tests
                     var doneOrigin = doneButton.TranslatePoint(new Point(), customize);
                     Assert.Equal(customize.ActualWidth / 2, doneOrigin.X + doneButton.ActualWidth / 2, 3);
                     Assert.True(doneOrigin.Y > secondRow.TranslatePoint(new Point(0, secondRow.ActualHeight), customize).Y);
+                    Assert.True(At(customize).Y + customize.ActualHeight <= 1080 - 96, "Customize runs into the hints");
                     Assert.False(doneButton.Focusable);
                     var doneRing = Assert.IsType<Border>(doneButton.Template.FindName("Ring", doneButton));
                     var doneBadge = Assert.IsType<Border>(doneButton.Template.FindName("ActionBadge", doneButton));
@@ -2147,6 +2167,8 @@ namespace Nagi.Core.Tests
                     Assert.Same(Brushes.DarkSlateGray, content.Background);
                     Assert.Same(pickerBackdrop, content.Tag);
                     Assert.Equal(GlassSurfaces.ModalTag, panel.Tag);
+                    Assert.False(pill.IsVisible);
+                    Assert.True(VisualTree.Named<StackPanel>(host, "ThemesWizardHeader").IsVisible);
                     model.IsCustomizeStep = false;
                     Assert.Same(pickerBackdrop, homePreview.Tag);
                     Assert.Equal(GlassSurfaces.ModalTag, VisualTree.Named<Border>(host, "ThemeCaptionPanel").Tag);
