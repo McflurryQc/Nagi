@@ -30,8 +30,8 @@ namespace Nagi.Core
 
         private static string Unknown => Words.Say("NagiCoreTextStorageUnknown");
         private static string SizeOf(StorageGame item) => InstallText.Size(item.Size) ?? Unknown;
-        private static string Played(StorageGame item) => item.Played?.ToLocalTime().ToString("d", Words.Culture)
-            ?? Words.Say("NagiCoreTextStorageNever");
+        internal static string Played(StorageGame item, DateTime now) => item.Played is DateTime played ? Dates.Day(played.ToLocalTime(), now)
+            : Words.Say("NagiCoreTextStorageNever");
         internal static string Space(StorageVolume volume) =>
             Words.Say("NagiCoreTextStorageOf", Size(volume.Available), Size(volume.Total));
 
@@ -269,7 +269,7 @@ namespace Nagi.Core
             var heading = Row(-1, 0);
             panel.Children.Add(heading);
             heading.Margin = new Thickness(RowInset, 4, RowInset, 0);
-            Put(heading, 0, Primary(Disk == null ? Words.Say("NagiCoreTextStorageUnavailable") : Title(Disk)));
+            Put(heading, 0, Text(Disk == null ? Words.Say("NagiCoreTextStorageUnavailable") : Title(Disk), "NagiSectionHeadingText"));
             if (Disk == null) return panel;
             Put(heading, 1, Label(Words.Count(Disk.Games.Count, "NagiCoreText0Game", "NagiCoreText0Games"), muted: true));
             var summary = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -305,8 +305,10 @@ namespace Nagi.Core
             panel.Children.Add(summary);
             var tools = Row(-1, 0);
             tools.Margin = new Thickness(RowInset, 0, RowInset, 0);
-            Put(tools, 0, Primary(Words.Say("NagiCoreTextStorageInstalled")));
-            Put(tools, 1, ActionButton(SortName(sort), OpenSort, "NagiIconArrowUpDown"));
+            Put(tools, 0, Text(Words.Say("NagiCoreTextStorageInstalled"), "NagiSectionHeadingText"));
+            var sortPill = GalleryScreen.ToolbarButton(new TextBlock { Text = SortName(sort), VerticalAlignment = VerticalAlignment.Center }, "NagiIconArrowUpDown");
+            sortPill.Click += (s, e) => OpenSort();
+            Put(tools, 1, sortPill);
             panel.Children.Add(tools);
             if (Game == null)
             {
@@ -346,7 +348,7 @@ namespace Nagi.Core
                 var content = Row(108, -1, dateWidth, sizeWidth);
                 Put(content, 0, Picture(game.Cover, 88, 64));
                 Put(content, 1, Primary(game.Name)).Margin = new Thickness(0, 0, 24, 0);
-                Put(content, 2, Label(Played(game)));
+                Put(content, 2, Label(Played(game, DateTime.Now)));
                 Put(content, 3, Text(SizeOf(game))).HorizontalAlignment = HorizontalAlignment.Right;
                 var button = Button(content, () => { gameIndex = index; layer = Layer.Games; Accept(); }, RowHeight,
                     index == gameIndex && (layer == Layer.Manage || layer == Layer.Confirm) ? "SelectedGame" : "Game");
@@ -490,7 +492,7 @@ namespace Nagi.Core
             var stats = Row(-1, 185, 202);
             var names = new[] { Words.Say("NagiCoreTextStorageOn"), Words.Say("NagiCoreTextStorageSize"), Words.Say("NagiCoreTextLastPlayed") };
             var location = Title(Disk);
-            var values = new[] { location.Length > 19 ? Disk.Root ?? Unknown : location, SizeOf(Game), Played(Game) };
+            var values = new[] { location.Length > 19 ? Disk.Root ?? Unknown : location, SizeOf(Game), Played(Game, DateTime.Now) };
             for (int i = 0; i < 3; i++)
             {
                 var group = Put(stats, i, new StackPanel { Margin = new Thickness(6) });

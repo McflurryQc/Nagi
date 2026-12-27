@@ -177,7 +177,7 @@ namespace Nagi.Core.Tests
         {
             string Read(HintPlace place) => string.Join(" · ", HintSets.For(place, style).Select(h => h.Key + " " + h.Label));
 
-            Assert.Equal(a + " Choose · " + b + " Back", Read(HintPlace.ThemesList));
+            Assert.Equal(a + " Select · " + b + " Back", Read(HintPlace.ThemesList));
             Assert.Equal(a + " Use · " + b + " Back", Read(HintPlace.WallpaperPicker));
             Assert.Equal(a + " Change · " + x + " Done · " + b + " Wallpapers", Read(HintPlace.ThemesTile));
             var finish = HintSets.For(HintPlace.ThemesTile, style, action: "NagiCoreTextDone");

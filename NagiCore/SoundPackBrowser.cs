@@ -117,9 +117,9 @@ namespace Nagi.Core
             get
             {
                 if (!CanBrowse) return Array.Empty<Shortcut>();
-                if (page > 1 && results?.HasMore == true) return new[] { Key(PadButton.LB, "NagiCoreTextSoundPackPages", PadButton.RB) };
-                if (page > 1) return new[] { Key(PadButton.LB, "NagiCoreTextPreviousPage") };
-                if (results?.HasMore == true) return new[] { Key(PadButton.RB, "NagiCoreTextNextPage") };
+                if (page > 1 && results?.HasMore == true) return new[] { Key(PadButton.LT, "NagiCoreTextSoundPackPages", PadButton.RT) };
+                if (page > 1) return new[] { Key(PadButton.LT, "NagiCoreTextPreviousPage") };
+                if (results?.HasMore == true) return new[] { Key(PadButton.RT, "NagiCoreTextNextPage") };
                 return Array.Empty<Shortcut>();
             }
         }
@@ -132,12 +132,16 @@ namespace Nagi.Core
                 yield return Key(PadButton.A, "NagiCoreTextSelect");
             else if (CanUse)
                 yield return Key(PadButton.A, UseKey);
-            if (CanPreview)
-                yield return Key(PadButton.X, packRequest != null ? "NagiCoreTextSoundPackStopPreview" : "NagiCoreTextSoundPackPreview");
+            // X searches, as in Library and the Store; Installed has no search, so X removes there.
             if (CanBrowse)
-                yield return Key(PadButton.Y, "NagiCoreTextSearch");
+                yield return Key(PadButton.X, "NagiCoreTextSearch");
             else if (CanRemove)
-                yield return Key(PadButton.Y, "NagiCoreTextSoundPackRemove");
+                yield return Key(PadButton.X, "NagiCoreTextSoundPackRemove");
+            if (CanPreview)
+                yield return Key(PadButton.Y, packRequest != null ? "NagiCoreTextSoundPackStopPreview" : "NagiCoreTextSoundPackPreview");
+            // The 820 px footer fits the Tabs hint only when no paging hint shares it; LB and RB switch tabs either way.
+            if (CanShowInstalled && Paging.Length == 0)
+                yield return Key(PadButton.LB, "NagiCoreTextTabs", PadButton.RB);
             yield return Key(PadButton.B, Working ? "NagiCoreTextCancel" : "NagiCoreTextClose");
         }
 
@@ -290,13 +294,16 @@ namespace Nagi.Core
                     else if (Keyboard.FocusedElement is ListBoxItem) _ = InstallOrUse();
                     return true;
                 case PadButton.B: Back(); return true;
-                case PadButton.X: _ = Audition(); return true;
-                case PadButton.Y:
+                case PadButton.X:
                     if (installedOnly) AskRemove();
                     else EditSearch();
                     return true;
-                case PadButton.LB: StepPage(-1); return true;
-                case PadButton.RB: StepPage(1); return true;
+                case PadButton.Y: _ = Audition(); return true;
+                // LB and RB change tabs, so pages turn with LT and RT.
+                case PadButton.LB: if (installedOnly) ShowInstalled(false); return true;
+                case PadButton.RB: if (!installedOnly) ShowInstalled(true); return true;
+                case PadButton.LT: StepPage(-1); return true;
+                case PadButton.RT: StepPage(1); return true;
                 default: return false;
             }
         }

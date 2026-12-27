@@ -79,7 +79,7 @@ namespace Nagi.Core
             games = Data.Resolve(listId, id => api.Database.Games.Get(id));
             order = new CollectionOrder(games.Count, at);
             PageHeader(returnLabelKey, Words.Say("NagiCoreTextManageCollections"), Close);
-            Rows(left, 68, 0, 68);
+            Rows(left, 68, 0);
             var create = ActionButton("+  " + Words.Say("NagiCoreTextCreateCollection"), () => EditCollection(true));
             listButtons.Add(create);
             Put(left, 0, create);
@@ -88,9 +88,6 @@ namespace Nagi.Core
                 Margin = new Thickness(0, 16, 0, 16), VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
             AddList(stack, Guid.Empty, Words.Say("NagiCoreTextFavorites"), -1);
             foreach (var item in Data.Lists) AddList(stack, item.Id, item.Name, item.Icon);
-            var done = ActionButton(Words.Say("NagiCoreTextDone"), Close);
-            listButtons.Add(done);
-            Put(left, 2, done);
 
             BuildListPanel(ListName, games.Count);
             if (games.Count > 0) DrawTiles();
@@ -111,7 +108,7 @@ namespace Nagi.Core
             count.Margin = new Thickness(18, 0, 0, 0);
             DockPanel.SetDock(count, Dock.Right);
             title.Children.Add(count);
-            var heading = Label(name, "NagiHeadingText");
+            var heading = Label(name, "NagiSectionHeadingText");
             heading.MaxWidth = 1400;
             title.Children.Add(new Viewbox { Child = heading, StretchDirection = StretchDirection.DownOnly,
                 HorizontalAlignment = HorizontalAlignment.Left });

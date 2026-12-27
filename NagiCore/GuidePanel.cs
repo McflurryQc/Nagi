@@ -13,7 +13,7 @@ namespace Nagi.Core
         public string Label { get; set; }
         public string Detail { get; set; }
         public string Value { get; set; }
-        public string Icon { get; set; }
+        public Geometry Icon { get; set; }
         public ImageSource Picture { get; set; }
         public ImageSource Badge { get; set; }
         public bool Selected { get; set; }
@@ -46,7 +46,7 @@ namespace Nagi.Core
         public ICommand GoBack { get; set; }
         public string Back => Words.Say("NagiCoreTextBack");
         public Visibility BackVisibility => GoBack == null ? Visibility.Collapsed : Visibility.Visible;
-        public string Time => DateTime.Now.ToString("t", Words.Culture);
+        public string Time => Dates.Time(DateTime.Now);
         public double Shade { get; }
         public HorizontalAlignment Side { get; }
         public double Width { get; }
@@ -78,7 +78,12 @@ namespace Nagi.Core
 
         public static readonly string[] Labels = { "NagiCoreTextGuideSession", "NagiCoreTextAudio", "NagiCoreTextAchievements", "NagiCoreTextGuideDiscord",
             "NagiCoreTextGuidePerformance", "NagiCoreTextCaptures", "NagiCoreTextGuideMessages" };
-        public static readonly string[] Icons = { "\uE7FC", "\uE767", "\uE735", "\uE720", "\uE9D9", "\uEB9F", "\uE8BD" };
+        // The same Lucide icons as the Hub's widgets, never an icon font.
+        private static readonly string[] Icons = { "Gamepad2", "Volume2", "Trophy", "Headphones", "ChartColumns", "Film", "MessageCircle" };
+
+        internal static Geometry SectionIcon(GuideSection id) => Glyph(Icons[(int)id]);
+
+        private static Geometry Glyph(string name) => Application.Current?.TryFindResource("NagiIcon" + name) as Geometry;
 
         public void Session(string title, string status, ImageSource art)
         {
@@ -94,13 +99,13 @@ namespace Nagi.Core
         {
             if (sound.Available)
             {
-                Rows.Add(new GuideRow { Id = "volume", Icon = Icons[1], Label = Words.Say("NagiCoreTextVolume"),
+                Rows.Add(new GuideRow { Id = "volume", Icon = SectionIcon(GuideSection.Audio), Label = Words.Say("NagiCoreTextVolume"),
                     Level = sound.Volume, Value = sound.VolumeValue });
                 if (sound.Outputs.Count > 0)
-                    Rows.Add(new GuideRow { Id = "output", Icon = "\uE7F6", Label = sound.OutputName,
+                    Rows.Add(new GuideRow { Id = "output", Icon = Glyph("Headphones"), Label = sound.OutputName,
                         Detail = small ? null : sound.OutputDetail });
             }
-            Rows.Add(new GuideRow { Id = "media", StackValue = Width < 600, Icon = "\uE8D6",
+            Rows.Add(new GuideRow { Id = "media", StackValue = Width < 600, Icon = Glyph("Music"),
                 Label = string.IsNullOrWhiteSpace(track?.Title) ? Words.Say("NagiCoreTextNothingPlaying") : track.Title, Detail = small ? null : track?.Artist,
                 Value = track == null ? "◀   ▷   ▶" : Words.Say(choice == 0 ? "NagiCoreTextGuidePrevious" :
                     choice == 2 ? "NagiCoreTextNext" : track.Playing ? "NagiCoreTextPause" : "NagiCoreTextPlay") });
@@ -109,7 +114,7 @@ namespace Nagi.Core
         public GuideRow Section(GuideCard card, string detail, string value = null)
         {
             var row = new GuideRow { Id = card.Id.ToString(), Label = Words.Say(Labels[(int)card.Id]),
-                Icon = Icons[(int)card.Id], StackValue = Width < 600 && value != null, Detail = card.Size == GuideSize.Small && value != null ? null : detail, Value = value };
+                Icon = SectionIcon(card.Id), StackValue = Width < 600 && value != null, Detail = card.Size == GuideSize.Small && value != null ? null : detail, Value = value };
             Rows.Add(row);
             return row;
         }

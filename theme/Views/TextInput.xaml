@@ -56,7 +56,7 @@
                     </StackPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource NagiFocusBrush}" />
                         </Trigger>
                         <Trigger SourceName="Caption" Property="Text" Value="">
                             <Setter TargetName="Caption" Property="Visibility" Value="Collapsed" />

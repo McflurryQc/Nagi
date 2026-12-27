@@ -83,7 +83,7 @@ namespace Nagi.Core.Tests
         {
             var settings = new NagiSettings();
             var home = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Home");
-            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles", "Layout", "Show Hub greeting", "Manage collections" }, home.Rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles", "Layout", "Hub greeting", "Manage collections" }, home.Rows.Select(r => r.Label));
             var row = home.Rows[1];
             Assert.True(row.IsChild);
             row.Refresh(settings);
@@ -117,7 +117,7 @@ namespace Nagi.Core.Tests
         public void TopBarSwitchesAreIndependentAndResetToOn()
         {
             var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows.Skip(3).ToList();
-            Assert.Equal(new[] { "Show Friends", "Show Achievements", "Show Store", "Show Activity", "Clock", "Controller battery" }, rows.Select(row => row.Label));
+            Assert.Equal(new[] { "Friends", "Achievements", "Store", "Activity", "Clock", "Controller battery" }, rows.Select(row => row.Label));
             var settings = new NagiSettings();
 
             foreach (var row in rows)
@@ -302,7 +302,7 @@ namespace Nagi.Core.Tests
         {
             var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Friends").Rows;
             var identity = rows.Single(r => r.Key == "Use Steam avatar and name");
-            var ring = rows.Single(r => r.Key == "Show Steam status ring");
+            var ring = rows.Single(r => r.Key == "Steam status ring");
             var settings = new NagiSettings();
             Assert.Equal(false, identity.ValueIn(settings));
             Assert.Equal(false, ring.ValueIn(settings));
@@ -321,7 +321,7 @@ namespace Nagi.Core.Tests
             var games = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Games");
 
             Assert.Equal(new[] { "Details", "Tabs" }, games.Sections.Select(s => s.Name));
-            Assert.Equal(new[] { "HowLongToBeat times", "Players online", "Show age rating", "Session summary", "Timeline", "Steam news", "Steam DLC",
+            Assert.Equal(new[] { "HowLongToBeat times", "Players online", "Age rating", "Session summary", "Timeline", "Steam news", "Steam DLC",
                 "Achievements order" }, games.Rows.Select(r => r.Label));
         }
 
@@ -567,7 +567,7 @@ namespace Nagi.Core.Tests
             var settings = new NagiSettings { DefaultSort = LibrarySort.HowLongToBeat };
             foreach (var row in rows) row.Refresh(settings);
 
-            var greyed = new[] { "HowLongToBeat times", "Show Achievements", "Show Activity" }.Select(label => rows.Single(r => r.Label == label)).ToList();
+            var greyed = new[] { "HowLongToBeat times", "Achievements", "Activity" }.Select(label => rows.Single(r => r.Label == label)).ToList();
             Assert.All(greyed, row => Assert.False(row.IsEnabled));
             Assert.Equal(new[]
             {
@@ -595,7 +595,7 @@ namespace Nagi.Core.Tests
             var rows = groups.SelectMany(g => g.Rows).ToList();
             foreach (var row in rows) row.Refresh(new NagiSettings());
 
-            Assert.All(new[] { "HowLongToBeat times", "Show Achievements", "Show Activity" },
+            Assert.All(new[] { "HowLongToBeat times", "Achievements", "Activity" },
                 label => Assert.True(rows.Single(r => r.Label == label).IsEnabled));
             Assert.Contains(rows.Single(r => r.Label == "Default sort").Options, o => Equals(o.Value, LibrarySort.HowLongToBeat));
         }

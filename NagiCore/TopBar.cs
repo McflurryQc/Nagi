@@ -236,14 +236,30 @@ namespace Nagi.Core
             return CultureInfo.CurrentCulture;
         }
 
-        public static string ClockText(DateTime now, CultureInfo culture) => now.ToString(culture.DateTimeFormat.ShortTimePattern, culture);
+        private static CultureInfo windowsCulture;
+        private static DateTime windowsCultureRead;
+
+        // Lists format many times at once, so the registry is read at most once a minute.
+        public static CultureInfo CachedWindowsCulture()
+        {
+            var now = DateTime.UtcNow;
+            if (windowsCulture == null || now - windowsCultureRead > TimeSpan.FromMinutes(1))
+            {
+                windowsCulture = WindowsCulture();
+                windowsCultureRead = now;
+            }
+
+            return windowsCulture;
+        }
+
+        public static string ClockText(DateTime now, CultureInfo culture) => Dates.Clock(now, culture);
 
         private void Tick()
         {
             clock.Stop();
             if (!clockOn) return;
             var now = DateTime.Now;
-            live.ClockText = ClockText(now, WindowsCulture());
+            live.ClockText = Dates.Time(now);
             clock.Interval = TimeSpan.FromSeconds(60 - now.Second) - TimeSpan.FromMilliseconds(now.Millisecond) + TimeSpan.FromMilliseconds(50);
             clock.Start();
         }

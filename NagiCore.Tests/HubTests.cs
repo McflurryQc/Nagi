@@ -342,6 +342,17 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void BLeavesTheEditorFromTheLayoutsTab()
+        {
+            var s = new NagiSettings { HubWidgets = "Week:Small" };
+            var editor = new HubEditor(s, Widget.Week, (p, w) => false, id => null);
+            editor.Press(PadButton.RB);
+            Assert.Equal(EditMode.Layouts, editor.Mode);
+            editor.Press(PadButton.B);
+            Assert.True(editor.Closed);
+        }
+
+        [Fact]
         public void KeyboardEditingKeepsFocusAndProtectsTheLastSlot()
         {
             var s = new NagiSettings { HubWidgets = "Week:Small" };

@@ -202,11 +202,9 @@ namespace Nagi.Core
                     hints.Add(Tabs("NagiCoreTextTabs"));
                     if (style.HasValue)
                         hints.Add(new Hint(ButtonLabels.For(PadButton.L3, style), "NagiCoreTextFiltersHoldForQuick", holdButton: PadButton.L3));
-                    else
-                    {
-                        hints.Add(On(PadButton.L3, "NagiCoreTextFilters"));
-                        hints.Add(new Hint("P", "NagiCoreTextQuickFilters"));
-                    }
+                    // The keyboard has no hold for Home, so P opens the quick filters; both keys share one hint to stay within
+                    // five hints plus View.
+                    else hints.Add(new Hint(ButtonLabels.For(PadButton.L3, style), "NagiCoreTextFilters", "P"));
                     hints.Add(HoldView());
                     return hints;
                 case HintPlace.LibraryFilters:
@@ -215,7 +213,7 @@ namespace Nagi.Core
                 case HintPlace.StorageGames:
                     return new List<Hint> {
                         On(PadButton.A, place == HintPlace.StorageGames ? "NagiCoreTextStorageManage" : "NagiCoreTextSelect"),
-                        On(PadButton.X, "NagiCoreTextSort"), On(PadButton.Y, "NagiCoreTextStorageRefresh"),
+                        On(PadButton.Y, "NagiCoreTextStorageRefresh"), On(PadButton.View, "NagiCoreTextSort"),
                         On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.LibraryFiltersList:
                     return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
@@ -289,7 +287,7 @@ namespace Nagi.Core
                 case HintPlace.SettingsLink: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpenInBrowser"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.SettingsInfo: return new List<Hint> { On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.SettingsOpen: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextOpen"), On(PadButton.B, "NagiCoreTextBack") };
-                case HintPlace.WizardTheme: return new List<Hint> { On(PadButton.A, "NagiCoreTextChoose") };
+                case HintPlace.WizardTheme: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect") };
                 case HintPlace.IncomingCall: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect") };
                 case HintPlace.IncomingCallFailed: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextNotNow") };
                 case HintPlace.CompanionAddons:
@@ -303,12 +301,12 @@ namespace Nagi.Core
                     setup.Add(On(PadButton.A, action ?? "NagiCoreTextNext"));
                     setup.Add(On(PadButton.B, "NagiCoreTextBack"));
                     return setup;
-                case HintPlace.ThemesList: return new List<Hint> { On(PadButton.A, "NagiCoreTextChoose"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.ThemesList: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.ThemesTile:
                     if (action == "NagiCoreTextDone") return new List<Hint> { On(PadButton.A, action), On(PadButton.B, "NagiCoreTextWallpapers") };
                     return new List<Hint> { On(PadButton.A, "NagiCoreTextChange"), On(PadButton.X, "NagiCoreTextDone"), On(PadButton.B, "NagiCoreTextWallpapers") };
                 case HintPlace.WallpaperBrowserPages:
-                    return new List<Hint> { On(PadButton.A, "NagiCoreTextChoose"), new Hint(LeftRight, "NagiCoreTextSwitchPage"), On(PadButton.B, "NagiCoreTextBack") };
+                    return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), new Hint(LeftRight, "NagiCoreTextSwitchPage"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.CustomWallpaper:
                 case HintPlace.WallpaperPicker:
                     var wallpaper = new List<Hint> { On(PadButton.A, "NagiCoreTextUse") };

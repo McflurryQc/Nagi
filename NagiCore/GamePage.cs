@@ -370,6 +370,7 @@ namespace Nagi.Core
         internal event Action<StoreOrigin, StoreTile> DlcStorePageRequested;
 
         public bool IsOpen => !closing && details != null && details.IsVisible && model != null;
+        internal string GameName => model?.Info.Name;
         internal Guid? DisplayedGameId => IsOpen ? model.Info.Game.Id : (Guid?)null;
         internal Guid? OpeningGameId { get; private set; }
         internal bool MediaOpen => IsOpen && (captureViewer.IsOpen || model.Screenshots.ViewerOpen);

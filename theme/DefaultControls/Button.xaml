@@ -84,7 +84,6 @@
             </MultiTrigger>
             <Trigger Property="IsFocused" Value="True">
                 <Setter TargetName="Row" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
-                <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
                 <Setter Property="Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">

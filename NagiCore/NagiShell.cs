@@ -161,12 +161,19 @@ namespace Nagi.Core
             };
             topBar.Picked += Switch;
             settings.LoadGameArt = SelectedArtwork;
+            settings.PlaceName = PlaceName;
+            themes.PlaceName = PlaceName;
             settings.FocusMoved += ShowHints;
             wizardPreferences.FocusMoved += ShowHints;
             themes.FocusMoved += ShowHints;
             themes.Closed += () =>
             {
-                quickMenu.ResumeFrom(QuickAction.Themes);
+                // From the Quick menu B goes back to the screen under it; from Nagi settings, back to them.
+                if (quickMenu.ForgetReturn(QuickAction.Themes))
+                {
+                    restoreFocusAfterMenus = false;
+                    FocusContent();
+                }
                 ShowHints();
             };
             quickMenu.FocusMoved += ShowHints;
@@ -1176,6 +1183,9 @@ namespace Nagi.Core
             if (!Battery.Shown.Visible && Keyboard.FocusedElement is FrameworkElement focused && focused.Name == ControllerBattery.PillName) FocusTopBar();
             ShowHints();
         }
+
+        // The screen a page opened from the Quick menu returns to, for its back pill.
+        private string PlaceName() => page.IsOpen ? page.GameName : TopBar.Name(Current);
 
         private Task<ImageSource> SelectedArtwork()
         {

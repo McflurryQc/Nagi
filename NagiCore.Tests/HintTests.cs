@@ -193,11 +193,12 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void KeyboardHintsListTheSeparateLibraryFilterKeys()
+        public void KeyboardHintsShareOneFilterHintAndStayWithinFivePlusView()
         {
             var hints = HintSets.For(HintPlace.Library, null);
-            Assert.Contains(hints, hint => hint.Key == "Home" && hint.Label == "Filters");
-            Assert.Contains(hints, hint => hint.Key == "P" && hint.Label == "Quick filters");
+            Assert.Contains(hints, hint => hint.Key == "Home" && hint.SecondKey == "P" && hint.Label == "Filters");
+            Assert.True(hints.Count <= 6);
+            Assert.True(HintSets.For(HintPlace.Library, ButtonStyle.Xbox).Count <= 6);
         }
 
         [Theory]

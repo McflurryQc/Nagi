@@ -96,7 +96,7 @@ namespace Nagi.Core
 
         public CaptureItem FocusedCapture => at >= Icons.Count && at - Icons.Count < Captures.Count ? Captures[at - Icons.Count] : null;
 
-        public string FocusedTime => Focused?.Trophy.UnlockedAt?.ToLocalTime().ToString("t", Words.Culture);
+        public string FocusedTime => Focused?.Trophy.UnlockedAt is DateTime unlocked ? Dates.Time(unlocked.ToLocalTime()) : null;
 
         public double RowWidth
         {

@@ -18,12 +18,14 @@ namespace Nagi.Core
             Id = game.Id;
             Name = game.Name;
             Playtime = game.Playtime;
+            LastPlayed = game.LastActivity;
             CoverPath = string.IsNullOrEmpty(game.CoverImage) ? null : resolve?.Invoke(game.CoverImage);
         }
 
         public Guid Id { get; }
         public string Name { get; }
         internal ulong Playtime { get; }
+        internal DateTime? LastPlayed { get; }
         internal string CoverPath { get; }
 
         internal bool SameDisplay(ActivityGame other) =>
@@ -152,10 +154,11 @@ namespace Nagi.Core
             {
                 switch (Kind)
                 {
-                    case ActivityShelfKind.AllTime: return rank == 1 ? Words.Say("NagiCoreTextYourTopGame0Played", Duration)
-                        : Words.Say("NagiCoreTextRank0AllTime1Played", rank, Duration);
-                    case ActivityShelfKind.ThisWeek: return Words.Say("NagiCoreText0ThisWeek", Duration);
-                    default: return Words.Say("NagiCoreText0PlayedInTheLast30Days", Duration);
+                    // The cover's caption already gives the playtime, so the focus line adds what it does not say.
+                    case ActivityShelfKind.AllTime: return rank == 1 ? Words.Say("NagiCoreTextYourTopGame")
+                        : Words.Say("NagiCoreTextRank0AllTime", rank);
+                    case ActivityShelfKind.ThisWeek: return MetaText.LastPlayed(game.LastPlayed, DateTime.Now) ?? Words.Say("NagiCoreText0ThisWeek", Duration);
+                    default: return MetaText.LastPlayed(game.LastPlayed, DateTime.Now) ?? Words.Say("NagiCoreText0PlayedInTheLast30Days", Duration);
                 }
             }
         }

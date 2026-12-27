@@ -245,7 +245,7 @@ namespace Nagi.Core
             }
             else if (!loading)
             {
-                if (press && key == PadButton.X && (layer == Layer.Drives || layer == Layer.Games)) OpenSort();
+                if (press && key == PadButton.View && (layer == Layer.Drives || layer == Layer.Games)) OpenSort();
                 else if (press && key == PadButton.A) Accept();
                 else if (layer == Layer.Confirm)
                 {

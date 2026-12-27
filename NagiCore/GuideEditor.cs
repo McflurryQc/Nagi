@@ -239,7 +239,7 @@ namespace Nagi.Core
                 {
                     var card = shown.Cards[i];
                     row.Label = Words.Say(GuidePanel.Labels[(int)card.Id]);
-                    row.Icon = GuidePanel.Icons[(int)card.Id];
+                    row.Icon = GuidePanel.SectionIcon(card.Id);
                     if (i > 0) row.Toggle = card.Enabled;
                     row.Value = i == 0 ? "🔒" : moving != null && at == i ? "↕" : "⠿";
                 }

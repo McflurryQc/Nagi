@@ -103,6 +103,22 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SectionPillsShareTheAccentTintTheirInkLabelsNeed()
+        {
+            // NagiSectionStyle's current label is ink, so every pill behind it must be the tint, never the ink fill.
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var view = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml"));
+            foreach (var name in new[] { "NagiSectionPill", "NagiServicePill" })
+            {
+                var pill = view.Descendants().Single(e => (string)e.Attribute(x + "Name") == name);
+                Assert.Null(pill.Attribute("Fill"));
+                var tint = pill.Descendants().Single(e => e.Name.LocalName == "SolidColorBrush");
+                Assert.Equal("{DynamicResource NagiAccentColor}", (string)tint.Attribute("Color"));
+                Assert.Equal("0.34", (string)tint.Attribute("Opacity"));
+            }
+        }
+
+        [Fact]
         public void SharedDialogTintsAreResolvedWhenThePaletteChanges()
         {
             foreach (var file in Directory.EnumerateFiles(ThemeFolder(), "*.xaml", SearchOption.AllDirectories))
@@ -120,6 +136,7 @@ namespace Nagi.Core.Tests
             {
                 var resources = CollectionResources();
                 resources["NagiFocusBrush"] = Brushes.White;
+                resources["NagiAccentColor"] = Colors.Red;
                 resources["NagiOnFocusBrush"] = Brushes.Black;
                 resources["NagiKeyA"] = "A";
                 var actions = new Canvas { Resources = resources };
@@ -136,27 +153,28 @@ namespace Nagi.Core.Tests
                 action.Tag = "HubSelected";
                 // GlassSurfaces applies a local background after the template has been selected.
                 glass.Background = Brushes.DarkSlateGray;
-                Assert.Equal(Visibility.Visible, ring.Visibility);
+                Assert.Equal(Visibility.Collapsed, ring.Visibility);
                 Assert.True(ring.Margin.Left < 0);
                 Assert.Same(Brushes.White, selection.Background);
                 Assert.Equal(new CornerRadius(28), selection.CornerRadius);
                 Assert.Same(Brushes.Black, label.GetValue(System.Windows.Documents.TextElement.ForegroundProperty));
                 action.Tag = "HubTab";
-                Assert.Same(Brushes.White, selection.Background);
+                var tint = Assert.IsType<SolidColorBrush>(selection.Background);
+                Assert.Equal(Colors.Red, tint.Color);
+                Assert.Equal(0.34, tint.Opacity, 2);
                 Assert.Equal(Visibility.Collapsed, ring.Visibility);
                 action.Tag = null;
                 Assert.Null(selection.Background);
                 Assert.Same(Brushes.DarkSlateGray, glass.Background);
 
-                var play = HubScreen.PlayButton(actions, "Play", 310, true, () => { });
+                var play = HubScreen.PlayButton(actions, "Play", 310, () => { });
                 play.ApplyTemplate();
                 Assert.Same(resources["NagiMainActionStyle"], play.Style);
                 var badge = (Border)play.Template.FindName("ActionBadge", play);
                 Assert.Equal("A", ((TextBlock)badge.Child).Text);
                 Assert.Equal(Visibility.Visible, badge.Visibility);
+                // The card around the pill shows focus; the pill never adds a second ring.
                 var playRing = (Border)play.Template.FindName("Ring", play);
-                Assert.Equal(Visibility.Visible, playRing.Visibility);
-                play.Tag = false;
                 Assert.Equal(Visibility.Collapsed, playRing.Visibility);
                 return Task.CompletedTask;
             });
@@ -545,8 +563,8 @@ namespace Nagi.Core.Tests
                 Assert.True(returned);
 
                 var panels = parts.OfType<Border>().Where(b => Equals(b.Tag, "NagiCardGlass")).ToList();
-                Assert.Equal(424, panels[0].ActualWidth);
-                Assert.Equal(600, panels[1].TranslatePoint(new Point(), host).X);
+                Assert.Equal(552, panels[0].ActualWidth);
+                Assert.Equal(96 + 552 + 36, panels[1].TranslatePoint(new Point(), host).X);
                 Assert.Equal(100 + title.ActualHeight + 24, panels[1].TranslatePoint(new Point(), host).Y, 2);
                 var panel = (Grid)panels[1].Child;
                 Assert.Equal(count == 0 ? 3 : 4, panel.RowDefinitions.Count);
@@ -2021,7 +2039,8 @@ namespace Nagi.Core.Tests
                     "NagiWallpaperItemStyle", "NagiWallpaperGroupTemplate", "NagiThemeSectionPreviewTemplate",
                     "NagiHomeArtPlacement", "NagiHomeGridFadeStyle", "NagiHomeCoverContainerStyle", "NagiThemeHomePreviewTemplate", "NagiWizardStepsPanel", "NagiWizardStepTemplate", "NagiThemesTemplate", "NagiGlassStyle", "NagiDialogGlassStyle", "NagiCardGlassStyle",
                     "NagiFocusRingBorder", "NagiThemeFocusRingRadius", "NagiFooterRowHeight", "NagiCompactActionHeight", "NagiMainActionStyle",
-                    "NagiThemeTileTemplate", "NagiSectionBackButtonStyle", "NagiTitleText", "NagiTextTitle"
+                    "NagiGlassButtonStyle", "NagiCompactGlassButtonStyle", "NagiThemeTileTemplate", "NagiSectionBackButtonStyle", "NagiTitleText", "NagiTextTitle",
+                    "NagiTwoColumnListWidth", "NagiTwoColumnGutter"
                 };
                 var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
                     new XAttribute(XNamespace.Xmlns + "sys", main.GetNamespaceOfPrefix("sys").NamespaceName),
@@ -2054,6 +2073,8 @@ namespace Nagi.Core.Tests
                 window.Resources["NagiSurfaceBrush"] = Brushes.SlateGray;
                 window.Resources["NagiInkBrush"] = Brushes.White;
                 window.Resources["NagiBackgroundBrush"] = Brushes.Black;
+                window.Resources["NagiFocusBrush"] = Brushes.White;
+                window.Resources["NagiOnFocusBrush"] = Brushes.Black;
                 window.Resources["NagiFooterHintsVisibility"] = Visibility.Visible;
 
                 Button ButtonFor(object item) => VisualTree.Descendants(host).OfType<Button>()
@@ -2093,7 +2114,13 @@ namespace Nagi.Core.Tests
                     Assert.True(At(homePreview).Y + homePreview.ActualHeight <= 1080 - 96);
 
                     var paletteButton = ButtonFor(applied);
-                    Assert.True(((Control)paletteButton.Template.FindName("Applied", paletteButton)).IsVisible);
+                    // Three fixed-width thumbnails a row: neighbours keep a gap instead of covering each other's names.
+                    var firstThumb = (FrameworkElement)VisualTreeHelper.GetChild(paletteButton, 0);
+                    var secondThumb = (FrameworkElement)VisualTreeHelper.GetChild(ButtonFor(focused), 0);
+                    Assert.True(At(secondThumb).X - (At(firstThumb).X + firstThumb.ActualWidth) >= 8, "Theme thumbnails overlap");
+                    Assert.True(At(firstThumb).X >= At(choices).X, "Theme thumbnails run out of their panel");
+                    Assert.True(
+((Control)paletteButton.Template.FindName("Applied", paletteButton)).IsVisible);
                     Assert.False(((Border)paletteButton.Template.FindName("Ring", paletteButton)).IsVisible);
                     var focusedButton = ButtonFor(focused);
                     var ring = Assert.IsType<Border>(focusedButton.Template.FindName("Ring", focusedButton));
@@ -2122,13 +2149,14 @@ namespace Nagi.Core.Tests
                     Assert.Same(Brushes.White, settingFill.Background);
                     Assert.Same(Brushes.Black, ((TextBlock)settingButton.Template.FindName("Label", settingButton)).Foreground);
                     Assert.Same(Brushes.Black, ((TextBlock)settingButton.Template.FindName("Value", settingButton)).Foreground);
-                    Assert.True(((Border)settingButton.Template.FindName("Ring", settingButton)).IsVisible);
+                    // A setting tile focuses like a settings row: the filled pill alone, no ring.
+                    Assert.Null(settingButton.Template.FindName("Ring", settingButton));
                     settings[0].IsFocused = false;
                     Assert.True(card.IsVisible);
                     Assert.Equal(Colors.Transparent, ((SolidColorBrush)settingFill.Background).Color);
 
                     var doneButton = ButtonFor(done);
-                    Assert.Same(resources["NagiMainActionStyle"], doneButton.Style);
+                    Assert.Same(resources["NagiCompactGlassButtonStyle"], doneButton.Style.BasedOn);
                     Assert.Equal("Terminer", doneButton.Content);
                     var customize = VisualTree.Named<StackPanel>(host, "CustomizePreview");
                     var secondRow = VisualTree.Named<ItemsControl>(host, "SecondThemeTileRow");
@@ -2145,12 +2173,12 @@ namespace Nagi.Core.Tests
                     Assert.True(At(customize).Y + customize.ActualHeight <= 1080 - 96, "Customize runs into the hints");
                     Assert.False(doneButton.Focusable);
                     var doneRing = Assert.IsType<Border>(doneButton.Template.FindName("Ring", doneButton));
-                    var doneBadge = Assert.IsType<Border>(doneButton.Template.FindName("ActionBadge", doneButton));
-                    Assert.False(doneRing.IsVisible);
-                    Assert.Equal(Visibility.Collapsed, doneBadge.Visibility);
+                    var doneSelection = Assert.IsType<Border>(doneButton.Template.FindName("Selection", doneButton));
+                    Assert.Null(doneSelection.Background);
                     done.IsFocused = true;
-                    Assert.True(doneRing.IsVisible);
-                    Assert.Equal(Visibility.Collapsed, doneBadge.Visibility);
+                    // Focus fills Done like the Hub editor's buttons, with no ring.
+                    Assert.Same(Brushes.White, doneSelection.Background);
+                    Assert.False(doneRing.IsVisible);
                     doneButton.Command.Execute(null);
                     Assert.True(finished);
 
