@@ -108,7 +108,7 @@ namespace Nagi.Core
             Rows.Add(new GuideRow { Id = "media", StackValue = Width < 600, Icon = Glyph("Music"),
                 Label = string.IsNullOrWhiteSpace(track?.Title) ? Words.Say("NagiCoreTextNothingPlaying") : track.Title, Detail = small ? null : track?.Artist,
                 Value = track == null ? "◀   ▷   ▶" : Words.Say(choice == 0 ? "NagiCoreTextGuidePrevious" :
-                    choice == 2 ? "NagiCoreTextNext" : track.Playing ? "NagiCoreTextPause" : "NagiCoreTextPlay") });
+                    choice == 2 ? "NagiCoreTextNext" : track.Playing ? "NagiCoreTextPause" : "NagiCoreTextMediaPlay") });
         }
 
         public GuideRow Section(GuideCard card, string detail, string value = null)

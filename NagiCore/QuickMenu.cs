@@ -402,7 +402,7 @@ namespace Nagi.Core
             model.VolumeItem.IsFocused ? HintPlace.QuickVolume :
             model.OutputItem.IsFocused ? HintPlace.QuickOutput : HintPlace.QuickMenu;
 
-        public string HintAction => model.MusicItem.IsFocused ? (model.Music.Playing ? "NagiCoreTextPause" : "NagiCoreTextPlay") : model.VolumeItem.IsFocused ? (model.Sound.Muted ? "NagiCoreTextUnmute" : "NagiCoreTextMute") : null;
+        public string HintAction => model.MusicItem.IsFocused ? (model.Music.Playing ? "NagiCoreTextPause" : "NagiCoreTextMediaPlay") : model.VolumeItem.IsFocused ? (model.Sound.Muted ? "NagiCoreTextUnmute" : "NagiCoreTextMute") : null;
 
         public bool Attach(Window window, PlayniteMain playniteMain)
         {

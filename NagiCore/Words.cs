@@ -9,29 +9,52 @@ namespace Nagi.Core
 {
     public static class Words
     {
-        private static readonly CultureInfo EnglishCulture = CultureInfo.GetCultureInfo("en-US");
-        private static readonly CultureInfo FrenchCulture = CultureInfo.GetCultureInfo("fr-CA");
-        private static readonly Lazy<IReadOnlyDictionary<string, string>> EnglishCatalog =
-            new Lazy<IReadOnlyDictionary<string, string>>(() => ReadCatalog("en_US"));
-        private static readonly Lazy<IReadOnlyDictionary<string, string>> FrenchCatalog =
-            new Lazy<IReadOnlyDictionary<string, string>>(() => ReadCatalog("fr_FR"));
+        private sealed class Locale
+        {
+            public readonly string FileName;
+            public readonly CultureInfo Culture;
+            public readonly Lazy<IReadOnlyDictionary<string, string>> Catalog;
+
+            public Locale(string fileName, string culture)
+            {
+                FileName = fileName;
+                Culture = CultureInfo.GetCultureInfo(culture);
+                Catalog = new Lazy<IReadOnlyDictionary<string, string>>(() => ReadCatalog(fileName));
+            }
+
+            public string Find(string key) => Catalog.Value.TryGetValue(key, out var value) ? value : null;
+        }
+
+        private static readonly Dictionary<string, Locale> Locales = new Dictionary<string, Locale>
+        {
+            ["en"] = new Locale("en_US", "en-US"),
+            ["fr"] = new Locale("fr_FR", "fr-CA"),
+            ["es"] = new Locale("es_ES", "es-ES"),
+            ["pt"] = new Locale("pt_BR", "pt-BR"),
+            ["de"] = new Locale("de_DE", "de-DE"),
+        };
         private static Func<string, string> lookup;
 
         public static string Language { get; private set; } = "en";
-        public static CultureInfo Culture => Language == "fr" ? FrenchCulture : EnglishCulture;
+        public static CultureInfo Culture { get; private set; } = Locales["en"].Culture;
 
-        public static string LanguageFor(string playniteLanguage) =>
-            string.Equals(playniteLanguage, "fr_FR", StringComparison.OrdinalIgnoreCase) ? "fr" : "en";
+        public static string LanguageFor(string playniteLanguage)
+        {
+            foreach (var pair in Locales)
+                if (string.Equals(pair.Value.FileName, playniteLanguage, StringComparison.OrdinalIgnoreCase))
+                    return pair.Key;
+            return "en";
+        }
 
         internal static void Use(string language, Func<string, string> resourceLookup = null)
         {
-            Language = language == "fr" ? "fr" : "en";
-            lookup = resourceLookup ?? (Language == "fr" ? (Func<string, string>)(key =>
-                FrenchCatalog.Value.TryGetValue(key, out var value) ? value : null) : null);
+            Language = language != null && Locales.ContainsKey(language) ? language : "en";
+            var locale = Locales[Language];
+            Culture = locale.Culture;
+            lookup = resourceLookup ?? locale.Find;
         }
 
-        internal static string English(string key) =>
-            IsKey(key) && EnglishCatalog.Value.TryGetValue(key, out var value) ? value : key;
+        internal static string English(string key) => IsKey(key) ? Locales["en"].Find(key) ?? key : key;
 
         public static string Say(string key)
         {
@@ -50,7 +73,7 @@ namespace Nagi.Core
 
         public static string Count(long count, string one, string many)
         {
-            var singular = Language == "fr" ? count >= -1 && count <= 1 : count == 1 || count == -1;
+            var singular = (Language == "fr" || Language == "pt") ? count >= -1 && count <= 1 : count == 1 || count == -1;
             return Say(singular ? one : many, count.ToString("N0", Culture));
         }
 
@@ -62,8 +85,11 @@ namespace Nagi.Core
 
         internal static IEnumerable<string> InEveryLanguage(string key)
         {
-            yield return English(key);
-            if (FrenchCatalog.Value.TryGetValue(key, out var value)) yield return value;
+            foreach (var locale in Locales.Values)
+            {
+                var value = locale.Find(key);
+                if (value != null) yield return value;
+            }
         }
 
         private static bool IsKey(string value) => value?.StartsWith("NagiCoreText", StringComparison.Ordinal) == true;

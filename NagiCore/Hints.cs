@@ -277,7 +277,7 @@ namespace Nagi.Core
                 case HintPlace.SettingsGroups: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.QuickMenu: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.QuickVolume: return new List<Hint> { new Hint(LeftRight, "NagiCoreTextVolume"), On(PadButton.A, action ?? "NagiCoreTextMute"), On(PadButton.B, "NagiCoreTextClose") };
-                case HintPlace.QuickMusic: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextPlay"), new Hint(LeftRight, "NagiCoreTextTrack"), On(PadButton.B, "NagiCoreTextClose") };
+                case HintPlace.QuickMusic: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextMediaPlay"), new Hint(LeftRight, "NagiCoreTextTrack"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.QuickOutput: return new List<Hint> { new Hint(LeftRight, "NagiCoreTextOutput"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.QuickConfirm:
                 case HintPlace.Confirmation:
@@ -375,7 +375,7 @@ namespace Nagi.Core
                 case HintPlace.NewsReader:
                     return new List<Hint> { new Hint(UpDown, "NagiCoreTextScroll"), On(PadButton.Y, "NagiCoreTextPhone"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.CaptureViewer: return new List<Hint> { new Hint(LeftRight, "NagiCoreTextBrowse"), On(PadButton.B, "NagiCoreTextBack") };
-                case HintPlace.CaptureViewerClip: return new List<Hint> { On(PadButton.A, "NagiCoreTextPlay"), new Hint(LeftRight, "NagiCoreTextBrowse"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.CaptureViewerClip: return new List<Hint> { On(PadButton.A, "NagiCoreTextMediaPlay"), new Hint(LeftRight, "NagiCoreTextBrowse"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.Trailer: return new List<Hint> { On(PadButton.A, "NagiCoreTextPause"), new Hint(LeftRight, "NagiCoreText10S"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.TrailerPaused: return new List<Hint> { On(PadButton.A, "NagiCoreTextResume"), new Hint(LeftRight, "NagiCoreText10S"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.TrailerFailed: return new List<Hint> { On(PadButton.B, "NagiCoreTextBack") };
