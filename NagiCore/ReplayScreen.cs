@@ -15,13 +15,15 @@ namespace Nagi.Core
         private readonly Grid host;
         private readonly Func<ActivityGame[]> captureGames;
         private readonly Func<CancellationToken, Func<List<GalleryFile>>> captureFiles;
-        private readonly Func<Guid, string> backdropPath;
+        private readonly Func<Guid, string> backdropPath, logoPath;
+        private readonly MotionPublisher motion;
         private readonly PlaySessions source;
         private readonly TrophyStore trophies;
         private readonly HintBar hints;
-        private readonly ActivityModel activity;
         private readonly Action restore;
+        private readonly Func<ReplayPeriod?> requested;
         private readonly Func<bool> canFocus;
+        private readonly Action<TimeSpan> follow;
         private readonly ActivityRefresh<ReplayHistory> reader;
         private readonly ActivityRefresh<ReplayStats> calculator;
         private readonly ActivityRefresh<List<GalleryFile>> gallery;
@@ -36,23 +38,30 @@ namespace Nagi.Core
         private List<GalleryFile> files;
         private ImageSource[] images;
         private UIElement origin;
+        private ReplayPeriod? wanted;
+        private Action leave;
+        private string leaveName;
         private bool failed, stale;
         internal bool Open => visit != null;
 
-        internal ReplayScreen(Grid host, PlaySessions source, TrophyStore trophies, HintBar hints,
-            ActivityModel activity, Action restore, Func<ActivityGame[]> captureGames,
-            Func<CancellationToken, Func<List<GalleryFile>>> captureFiles, Func<Guid, string> backdropPath, Func<bool> canFocus)
+        internal ReplayScreen(Grid host, PlaySessions source, TrophyStore trophies, HintBar hints, MotionPublisher motion,
+            Action restore, Func<ReplayPeriod?> requested, Func<ActivityGame[]> captureGames,
+            Func<CancellationToken, Func<List<GalleryFile>>> captureFiles, Func<Guid, string> backdropPath,
+            Func<Guid, string> logoPath, Func<bool> canFocus, Action<TimeSpan> follow = null)
         {
             this.host = host;
+            this.motion = motion;
+            this.logoPath = logoPath;
             this.captureGames = captureGames;
             this.captureFiles = captureFiles;
             this.backdropPath = backdropPath;
             this.source = source;
             this.trophies = trophies;
             this.hints = hints;
-            this.activity = activity;
             this.restore = restore;
+            this.requested = requested;
             this.canFocus = canFocus;
+            this.follow = follow;
             var dispatcher = host.Dispatcher;
             reader = new ActivityRefresh<ReplayHistory>(dispatcher, Loaded, null);
             calculator = new ActivityRefresh<ReplayStats>(dispatcher, Calculated, null);
@@ -72,21 +81,24 @@ namespace Nagi.Core
                 Render();
             }, null);
             artwork = new ActivityRefresh<ImageSource[]>(dispatcher, value => { images = value; ShowImages(); }, null);
-            activity.OpenReplay = new ActionCommand(Start);
             hints.StyleChanged += HintsChanged;
-            HintsChanged();
         }
 
         private void HintsChanged()
         {
-            activity.ReplayHint = new Hint(ButtonLabels.For(PadButton.X, hints.Style), "NagiCoreTextReplay");
             if (Open) ShowHints();
         }
 
-        private void Start()
+        // Opens on the requested period, or the current year to date when it has no record.
+        // leave replaces the return to Activity when Replay was opened from elsewhere, such as the Hub; leaveName labels
+        // the back pill for it.
+        internal void Start(ReplayPeriod? period = null, Action leave = null, string leaveName = null)
         {
             if (Open || !canFocus()) return;
             origin = Keyboard.FocusedElement as UIElement;
+            wanted = period;
+            this.leave = leave;
+            this.leaveName = leave == null ? null : leaveName;
             stale = false;
             nav = new ReplayNavigation();
             host.Visibility = Visibility.Visible;
@@ -130,7 +142,7 @@ namespace Nagi.Core
                 Render();
                 return;
             }
-            nav.Load(history, nav.Periods.Length == 0 ? (ReplayPeriod?)null : nav.Period);
+            nav.Load(history, nav.Periods.Length == 0 ? wanted : nav.Period);
             Calculate();
             gallery.Request(captureFiles(visit.Token));
         }
@@ -138,6 +150,8 @@ namespace Nagi.Core
         private void Calculate()
         {
             ClearPeriod();
+            backdrops.Clear();
+            logos.Clear();
             period = new CancellationTokenSource();
             var snapshot = history;
             var selected = nav.Period;
@@ -150,18 +164,18 @@ namespace Nagi.Core
         {
             stats = value;
             failed = stats == null;
+            if (nav.View != ReplayView.Story) entrance = Next(Entrance.Page);
             if (stats?.Top.Length > 0)
             {
                 var games = stats.Top.Select(g => g.Game).ToArray();
-                var path = backdropPath(games[0].Id);
                 var token = period.Token;
+                Backdrop(games[0].Id);
+                Logo(games[0].Id);
                 artwork.Request(() =>
                 {
-                    var result = new ImageSource[games.Length + 1];
+                    var result = new ImageSource[games.Length];
                     for (int i = 0; i < games.Length && !token.IsCancellationRequested; i++)
                         result[i] = ActivityTile.ReadCover(games[i], 360);
-                    if (!token.IsCancellationRequested && ArtLoader.IsLocalFile(path))
-                        result[games.Length] = ArtLoader.Decode(path, 1920);
                     return result;
                 });
                 ReadUnlocks();
@@ -237,9 +251,15 @@ namespace Nagi.Core
             StopReads();
             host.Visibility = Visibility.Collapsed;
             host.Children.Clear();
+            ClearArt();
+            content = null;
             ClearControls();
             nav = null;
-            if (returnFocus && canFocus())
+            var back = leave;
+            leave = null;
+            leaveName = null;
+            if (returnFocus && back != null) back();
+            else if (returnFocus && canFocus())
             {
                 if (origin is ListBoxItem || origin?.IsVisible != true || !origin.Focus()) restore();
             }
@@ -262,7 +282,7 @@ namespace Nagi.Core
         {
             if (!Open)
             {
-                if (input.Kind == InputKind.Press) Start();
+                if (input.Kind == InputKind.Press) Start(requested());
                 return true;
             }
             var action = input.Action;
@@ -278,6 +298,7 @@ namespace Nagi.Core
             if (!Open) return;
             var before = nav.View;
             var old = nav.Selected;
+            var chapter = nav.Chapter;
             if (action == NagiAction.Back)
             {
                 if (before == ReplayView.Landing) { Close(true); return; }
@@ -315,6 +336,13 @@ namespace Nagi.Core
                 return;
             }
             if (before == ReplayView.Story && nav.View != before) { UpdateAvailability(); ReadUnlocks(); }
+            var after = nav.View;
+            if (after == ReplayView.Story && (before != after || nav.Chapter != chapter))
+            {
+                direction = before != after || nav.Chapter > chapter ? 1 : -1;
+                entrance = Next(Entrance.Chapter);
+            }
+            else if (before != after && before != ReplayView.Picker && after != ReplayView.Picker) entrance = Next(Entrance.Page);
             if (nav.Selected != old) Calculate();
             else Render();
         }

@@ -450,6 +450,36 @@
         </Setter>
     </Style>
 
+    <!-- Replay cards keep the cover shelf's lift, ring and 225-unit height, widened for a period's art and figures. -->
+    <Style x:Key="NagiActivityReplayStyle" TargetType="ListBox" BasedOn="{StaticResource NagiActivityShelfStyle}">
+        <Setter Property="ItemTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <StackPanel Width="400" AutomationProperties.Name="{Binding Replay.Title}">
+                        <Border Background="{DynamicResource NagiGlassBrush}" CornerRadius="{DynamicResource NagiCornerRadius}" Height="225">
+                            <Grid>
+                                <Border CornerRadius="{DynamicResource NagiCornerRadius}">
+                                    <Border.Background>
+                                        <ImageBrush ImageSource="{Binding Replay.Art}" Stretch="UniformToFill" />
+                                    </Border.Background>
+                                </Border>
+                                <Border CornerRadius="{DynamicResource NagiCornerRadius}" Background="{DynamicResource NagiArtCardShadeBrush}" />
+                                <StackPanel VerticalAlignment="Bottom" Margin="22,0,22,18">
+                                    <TextBlock Text="{Binding Replay.Label}" Style="{DynamicResource NagiLabelText}" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource NagiHubArtInk}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Replay.Title}" Style="{DynamicResource NagiHeadingText}"
+                                               Foreground="{DynamicResource NagiHubArtInk}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <TextBlock Height="28" Text="{Binding Caption}" Style="{DynamicResource NagiLabelText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis"
+                                   Padding="0,4,0,0" />
+                    </StackPanel>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="NagiActivityListStyle" TargetType="ListBox">
         <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
         <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
@@ -521,12 +551,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel x:Name="NagiActivityHeading">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" />
-                            <Button Command="{Binding OpenReplay}" Content="{Binding ReplayHint}" Margin="12,0,0,0"
-                                    ContentTemplate="{DynamicResource NagiHintTemplate}" Style="{DynamicResource NagiPadDialogButtonStyle}"
-                                    Visibility="{Binding ReplayVisibility, FallbackValue=Collapsed}" />
-                        </StackPanel>
+                        <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" />
                         <TextBlock Text="{Binding Summary}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}" Margin="{DynamicResource NagiMetadataSpacing}" Visibility="{Binding SummaryVisibility}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding TotalsVisibility}">
@@ -569,6 +594,9 @@
                                                 <Setter TargetName="NagiActivityShelf" Property="Margin" Value="-8,0,0,0" />
                                                 <Setter TargetName="NagiActivityShelf" Property="Style" Value="{StaticResource NagiActivityMilestonesStyle}" />
                                                 <Setter TargetName="FocusLine" Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsReplay}" Value="True">
+                                                <Setter TargetName="NagiActivityShelf" Property="Style" Value="{StaticResource NagiActivityReplayStyle}" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>
@@ -1348,6 +1376,36 @@
 
     <Style x:Key="NagiCompactGlassButtonStyle" TargetType="Button" BasedOn="{StaticResource NagiGlassButtonStyle}">
         <Setter Property="Height" Value="{StaticResource NagiCompactActionHeight}" />
+    </Style>
+
+    <!-- A focusable card over art: the Hub widgets' card glass with the shared focus ring outside it. -->
+    <Style x:Key="NagiGlassCardButtonStyle" TargetType="Button">
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Padding" Value="32,0" />
+        <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border Style="{DynamicResource NagiCardGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                              TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <Border x:Name="Ring" Margin="-6" CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="Collapsed" IsHitTestVisible="False"
+                                BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- Text over art sits where the scrims are at full strength (4.5:1 over any art); past the text they fade out. -->

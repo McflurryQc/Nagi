@@ -204,15 +204,15 @@ namespace Nagi.Core.Tests
                     var stamp = date.ToUniversalTime().ToString("o", System.Globalization.CultureInfo.InvariantCulture);
                     File.WriteAllText(Path.Combine(folder, game.Id + ".json"),
                         "{\"Items\":[{\"DateSession\":\"" + stamp + "\",\"ElapsedSeconds\":7200}]}");
-                    var activity = new ActivityModel();
                     var store = new TrophyStore(() => null, action => action());
                     var hints = new HintBar(window.Resources, new LiveState());
                     var reads = 0;
                     var restored = 0;
+                    ReplayPeriod? requested = null;
                     window.Show();
-                    using (var screen = new ReplayScreen(host, new PlaySessions(folder), store, hints, activity,
-                        () => restored++, () => { reads++; return ActivityGame.Capture(new[] { game }); },
-                        token => () => new List<GalleryFile>(), id => null, () => true))
+                    using (var screen = new ReplayScreen(host, new PlaySessions(folder), store, hints, new MotionPublisher(window.Resources),
+                        () => restored++, () => requested, () => { reads++; return ActivityGame.Capture(new[] { game }); },
+                        token => () => new List<GalleryFile>(), id => null, id => null, () => true))
                     {
                         void Press(PadButton key) => screen.Handle(new NagiInput(key, ButtonGrammar.ActionFor(key), InputKind.Press, InputSource.Controller));
                         bool Shows(string text)
@@ -229,7 +229,7 @@ namespace Nagi.Core.Tests
                         Press(PadButton.X);
                         Press(PadButton.B);
                         Assert.False(screen.Open);
-                        activity.OpenReplay.Execute(null);
+                        screen.Start();
                         await WaitFor(Words.Say("NagiCoreTextReplayEmpty"));
                         Press(PadButton.LB);
                         await WaitFor(game.Name);
@@ -258,6 +258,25 @@ namespace Nagi.Core.Tests
                         Assert.False(screen.Open);
                         Assert.Empty(host.Children);
                         Assert.Equal(2, restored);
+                        requested = new ReplayPeriod(date.Year, 12);
+                        Press(PadButton.X);
+                        await WaitFor(game.Name);
+                        Assert.True(Shows(new ReplayPeriod(date.Year, 12).ToString()));
+                        Press(PadButton.B);
+                        Assert.False(screen.Open);
+                        // Opened from the Hub, B goes back there instead of to Activity.
+                        var restoredBefore = restored;
+                        var left = 0;
+                        screen.Start(new ReplayPeriod(date.Year, 12), () => left++, "Hub");
+                        await WaitFor(game.Name);
+                        Assert.Contains(VisualTree.Descendants(host).OfType<Button>(), b => Equals(b.Content, "Hub"));
+                        Press(PadButton.B);
+                        Assert.False(screen.Open);
+                        Assert.Equal(1, left);
+                        Assert.Equal(restoredBefore, restored);
+                        screen.Start();
+                        Press(PadButton.B);
+                        Assert.Equal(1, left);
                     }
                 }
                 finally { window.Close(); Directory.Delete(folder, true); }

@@ -1334,6 +1334,7 @@
     <sys:String x:Key="NagiCoreTextHubContinueInfo">Reanuda tu último juego instalado.</sys:String>
     <sys:String x:Key="NagiCoreTextHubFriendsInfo">Mira a qué juegos de Steam juegan tus amigos.</sys:String>
     <sys:String x:Key="NagiCoreTextHubWeekInfo">Consulta tu tiempo de juego por día.</sys:String>
+    <sys:String x:Key="NagiCoreTextHubReplayInfo">Repasa un mes o un año de juego.</sys:String>
     <sys:String x:Key="NagiCoreTextHubLatestInfo">Vuelve a ver tu último logro.</sys:String>
     <sys:String x:Key="NagiCoreTextHubSuggestionInfo">Descubre otro juego de tu biblioteca.</sys:String>
     <sys:String x:Key="NagiCoreTextHubDealsInfo">Consulta descuentos en tus deseados de Steam.</sys:String>
@@ -1554,4 +1555,10 @@
     <sys:String x:Key="NagiCoreTextReplayTime">Horas de mayor actividad</sys:String>
     <sys:String x:Key="NagiCoreTextReplayUnlockDays">Días con logros</sys:String>
     <sys:String x:Key="NagiCoreTextReplayYear">Todo el año {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayThisMonth">Este mes</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayLastMonth">El mes pasado</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayThisYear">Este año</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayLastYear">El año pasado</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayYourYear">Tu año en juegos</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayYourMonth">Tu mes en juegos</sys:String>
 </ResourceDictionary>

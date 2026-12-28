@@ -1334,6 +1334,7 @@
     <sys:String x:Key="NagiCoreTextHubContinueInfo">继续玩最近玩过的已安装游戏。</sys:String>
     <sys:String x:Key="NagiCoreTextHubFriendsInfo">看看好友正在玩哪些 Steam 游戏。</sys:String>
     <sys:String x:Key="NagiCoreTextHubWeekInfo">按天查看游戏时长。</sys:String>
+    <sys:String x:Key="NagiCoreTextHubReplayInfo">回顾一个月或一年的游戏时光。</sys:String>
     <sys:String x:Key="NagiCoreTextHubLatestInfo">回顾最近解锁的成就。</sys:String>
     <sys:String x:Key="NagiCoreTextHubSuggestionInfo">发现游戏库中的另一款游戏。</sys:String>
     <sys:String x:Key="NagiCoreTextHubDealsInfo">查看 Steam 愿望单中的折扣。</sys:String>
@@ -1554,4 +1555,10 @@
     <sys:String x:Key="NagiCoreTextReplayTime">最活跃时段</sys:String>
     <sys:String x:Key="NagiCoreTextReplayUnlockDays">解锁成就的天数</sys:String>
     <sys:String x:Key="NagiCoreTextReplayYear">{0} 年全年</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayThisMonth">本月</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayLastMonth">上个月</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayThisYear">今年</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayLastYear">去年</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayYourYear">你的年度游戏回顾</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayYourMonth">你的月度游戏回顾</sys:String>
 </ResourceDictionary>

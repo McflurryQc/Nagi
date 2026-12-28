@@ -9,7 +9,7 @@ namespace Nagi.Core
     internal enum Widget
     {
         Continue, Friends, Week, Latest, Suggestion, Deals, Captures, News,
-        Short, Together, Almost, Upcoming, Messages, Voice, Music, Storage, Battery
+        Short, Together, Almost, Upcoming, Messages, Voice, Music, Storage, Battery, Replay
     }
 
     internal struct HubSlot

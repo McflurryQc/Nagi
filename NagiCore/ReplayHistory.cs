@@ -88,6 +88,7 @@ namespace Nagi.Core
         internal readonly ulong Longest;
         internal readonly int Streak, Block, Games;
         internal readonly DateTime Peak;
+        internal readonly ActivityGame PeakGame;
         internal readonly ulong[] Bars;
         internal readonly int PeakBar;
         internal readonly int[] Levels;
@@ -134,6 +135,9 @@ namespace Nagi.Core
                 Bars[index] = ActivityHistory.AddSeconds(Bars[index], day.Seconds);
             }
             PeakBar = Array.IndexOf(Bars, Bars.Max());
+            var peakDay = Peak;
+            PeakGame = items.Where(s => s.Start.Date == peakDay).GroupBy(s => s.GameId).Select(group => new ReplayTotal(group))
+                .OrderByDescending(g => g.Seconds).ThenBy(g => g.Game.Id).FirstOrDefault()?.Game;
         }
     }
 
@@ -141,6 +145,7 @@ namespace Nagi.Core
     {
         internal int? Unlocks;
         internal int Games, Highest, Days;
+        internal Guid HighestGame, Newest;
         internal readonly List<KeyValuePair<string, ImageSource>> Pictures = new List<KeyValuePair<string, ImageSource>>();
 
         internal void Count(ReplayHistory history, ReplayPeriod period, IEnumerable<TrophySet> sets)
@@ -161,6 +166,7 @@ namespace Nagi.Core
                     count++;
                 }
                 if (count > 0) Games++;
+                if (count > Highest) HighestGame = set.GameId;
                 Highest = Math.Max(Highest, count);
                 Unlocks += count;
             }
@@ -176,7 +182,9 @@ namespace Nagi.Core
             {
                 if (token.IsCancellationRequested) return;
                 var image = decode(file.Media);
-                if (image != null) Pictures.Add(new KeyValuePair<string, ImageSource>(file.Game.Name, image));
+                if (image == null) continue;
+                if (Pictures.Count == 0) Newest = file.Game.Id;
+                Pictures.Add(new KeyValuePair<string, ImageSource>(file.Game.Name, image));
                 if (Pictures.Count == 3) break;
             }
         }

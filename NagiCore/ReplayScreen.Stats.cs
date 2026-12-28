@@ -1,18 +1,30 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 using static Nagi.Core.SectionControls;
 
 namespace Nagi.Core
 {
     internal sealed partial class ReplayScreen
     {
-        private static StackPanel Metric(string name, string value)
+        private static StackPanel Metric(string name, string value, string icon = null)
         {
             var panel = new StackPanel { Margin = new Thickness(0, 6, 56, 6) };
-            panel.Children.Add(Caption(name));
+            var caption = Caption(name);
+            if (icon == null) panel.Children.Add(caption);
+            else
+            {
+                var glyph = Glyph(icon);
+                glyph.Width = glyph.Height = 18;
+                glyph.Stretch = Stretch.Uniform;
+                caption.Margin = new Thickness(8, 0, 0, 0);
+                panel.Children.Add(Row(glyph, caption));
+            }
             panel.Children.Add(Label(value, "NagiHeadingText"));
             return panel;
         }
@@ -20,11 +32,12 @@ namespace Nagi.Core
         private UniformGrid Totals(bool extended)
         {
             var row = new UniformGrid { Rows = 1 };
-            row.Children.Add(Metric(Words.Say("NagiCoreTextSmartPlaytime"), Duration(stats.Total.Seconds)));
-            row.Children.Add(Metric(GamesLabel, Number(stats.Games)));
-            row.Children.Add(Metric(SessionsLabel, Number(stats.Total.Sessions)));
-            if (extended && unlocks?.Unlocks != null) row.Children.Add(Metric(AchievementsLabel, Number(unlocks.Unlocks.Value)));
-            row.Children.Add(extended ? Metric(LongestLabel, Duration(stats.Longest)) : Metric(ActiveLabel, Number(stats.Total.Days)));
+            row.Children.Add(Metric(Words.Say("NagiCoreTextSmartPlaytime"), Duration(stats.Total.Seconds), "NagiIconClock"));
+            row.Children.Add(Metric(GamesLabel, Number(stats.Games), "NagiIconLibrary"));
+            row.Children.Add(Metric(SessionsLabel, Number(stats.Total.Sessions), "NagiIconGamepad2"));
+            if (extended && unlocks?.Unlocks != null) row.Children.Add(Metric(AchievementsLabel, Number(unlocks.Unlocks.Value), "NagiIconTrophy"));
+            row.Children.Add(extended ? Metric(LongestLabel, Duration(stats.Longest), "NagiIconHourglass")
+                : Metric(ActiveLabel, Number(stats.Total.Days), "NagiIconSun"));
             return row;
         }
 
@@ -48,6 +61,7 @@ namespace Nagi.Core
             var calendar = Calendar();
             Grid.SetRow(calendar, 2);
             grid.Children.Add(calendar);
+            sequence.AddRange(grid.Children.OfType<FrameworkElement>());
             return grid;
         }
 
@@ -83,6 +97,7 @@ namespace Nagi.Core
                 bar.Margin = new Thickness(year ? 5 : 2, 0, year ? 5 : 2, 0);
                 Grid.SetRow(bar, 1);
                 plot.Children.Add(bar);
+                this.bars.Add(bar);
                 column.Children.Add(plot);
                 bars.Children.Add(column);
             }
@@ -181,9 +196,12 @@ namespace Nagi.Core
 
         private void StoryControls(DockPanel footerPanel)
         {
-            var previous = IconButton("NagiIconChevronLeft", Words.Say("NagiCoreTextBack"), () => Act(NagiAction.MoveLeft), false);
+            var previous = Styled(IconButton("NagiIconChevronLeft", Words.Say("NagiCoreTextBack"), () => Act(NagiAction.MoveLeft), false), GlassStyle);
+            previous.Padding = new Thickness(0);
             previous.IsEnabled = nav.Chapter > 0;
-            next = ActionButton(nav.Last ? Words.Say("NagiCoreTextReplayFinish") : Words.Say("NagiCoreTextNext"), () => Act(NagiAction.Confirm));
+            var nextText = nav.Last ? Words.Say("NagiCoreTextReplayFinish") : Words.Say("NagiCoreTextNext");
+            next = Styled(ActionButton(nextText, () => Act(NagiAction.Confirm)), MainStyle);
+            next.Content = nextText;
             var buttons = Row(previous, next);
             DockPanel.SetDock(buttons, Dock.Right);
             footerPanel.Children.Add(buttons);
@@ -212,9 +230,16 @@ namespace Nagi.Core
             var track = new UniformGrid { Rows = 1, Height = 6 };
             for (int i = 0; i < nav.Chapters.Length; i++)
             {
-                var segment = Fill(i == nav.Chapter ? "NagiAccentBrush" : i < nav.Chapter ? "NagiInkBrush" : "NagiGlassBorderBrush");
+                var segment = Fill(i <= nav.Chapter ? (i == nav.Chapter ? "NagiAccentBrush" : "NagiInkBrush") : "NagiGlassBorderBrush");
                 segment.Margin = new Thickness(0, 0, 10, 0);
-                track.Children.Add(segment);
+                if (i == nav.Chapter)
+                {
+                    var under = Fill("NagiGlassBorderBrush");
+                    under.Margin = segment.Margin;
+                    track.Children.Add(new Grid { Children = { under, segment } });
+                    progress = segment;
+                }
+                else track.Children.Add(segment);
             }
             DockPanel.SetDock(track, Dock.Bottom);
             panel.Children.Add(track);
@@ -223,33 +248,39 @@ namespace Nagi.Core
             caption.SetResourceReference(TextBlock.ForegroundProperty, "NagiAccentBrush");
             caption.Margin = new Thickness(0, 0, 0, 14);
             body.Children.Add(caption);
-            void Hero(string title)
+            TextBlock Hero(string title)
             {
                 var text = Label(title, title.Length > 30 ? "NagiTitleText" : "NagiDisplayText");
                 text.TextWrapping = TextWrapping.Wrap;
                 text.MaxHeight = 250;
                 text.Margin = new Thickness(0, 0, 0, 34);
                 body.Children.Add(text);
+                return text;
             }
             var top = stats.Top[0];
+            UIElement group = null;
             switch (nav.Chapters[nav.Chapter])
             {
                 case ReplayPart.Opening:
-                    Hero(nav.Period.ToString());
-                    body.Children.Add(Label(GameCount, "NagiHeadingText"));
+                    Hero(Words.Say(nav.Period.Month == 0 ? "NagiCoreTextReplayYourYear" : "NagiCoreTextReplayYourMonth"));
+                    body.Children.Add(Label(nav.Period + "   ·   " + GameCount, "NagiHeadingText"));
                     break;
                 case ReplayPart.Totals:
-                    Hero(Words.Say("NagiCoreTextSessionPlayed0", Duration(stats.Total.Seconds)));
+                    var played = Hero(Words.Say("NagiCoreTextSessionPlayed0", Duration(stats.Total.Seconds)));
+                    CountUp(played, stats.Total.Seconds, value => Words.Say("NagiCoreTextSessionPlayed0", Duration(value)));
                     body.Children.Add(Card(Totals(false)));
                     break;
                 case ReplayPart.Favorite:
-                    Hero(top.Game.Name);
+                    var logo = Logo(top.Game.Id);
+                    if (logo.IsCompleted && logo.Result != null) body.Children.Add(LogoImage(logo.Result, top.Game.Name));
+                    else ShowLogoLater(logo, Hero(top.Game.Name), body, top.Game.Name);
                     body.Children.Add(Row(Metric(Words.Say("NagiCoreTextSmartPlaytime"), Duration(top.Seconds)),
                         Metric(SessionsLabel, Number(top.Sessions)), Metric(ActiveLabel, Number(top.Days)),
                         Metric(Words.Say("NagiCoreTextReplayShare"), (stats.Share / 100d).ToString("P0", Words.Culture))));
                     break;
                 case ReplayPart.Rankings:
-                    body.Children.Add(Rankings(292, heading: false));
+                    group = Rankings(292, heading: false);
+                    body.Children.Add(group);
                     break;
                 case ReplayPart.Calendar:
                     Hero(Date(stats.Peak));
@@ -266,7 +297,9 @@ namespace Nagi.Core
                         Metric(LongestLabel, Duration(stats.Longest)), Metric(Words.Say("NagiCoreTextReplayAverage"), Duration(stats.Average)) } }));
                     break;
                 case ReplayPart.Achievements:
-                    Hero(Earned);
+                    var earned = Hero(Earned);
+                    CountUp(earned, (ulong)unlocks.Unlocks.Value,
+                        value => Words.Count((long)value, "NagiCoreText0AchievementUnlocked", "NagiCoreText0AchievementsUnlocked"));
                     body.Children.Add(Card(new UniformGrid { Rows = 1, Children = { Metric(GamesLabel, Number(unlocks.Games)),
                         Metric(Words.Say("NagiCoreTextReplayHighest"), Number(unlocks.Highest)),
                         Metric(Words.Say("NagiCoreTextReplayUnlockDays"), Number(unlocks.Days)) } }));
@@ -279,7 +312,9 @@ namespace Nagi.Core
                         photo.Children.Add(new Image { Source = picture.Value, Height = 320 });
                         photo.Children.Add(Label(picture.Key));
                         photos.Children.Add(photo);
+                        rising.Add(photo);
                     }
+                    group = photos;
                     body.Children.Add(photos);
                     break;
                 case ReplayPart.Summary:
@@ -296,7 +331,29 @@ namespace Nagi.Core
                     break;
             }
             panel.Children.Add(body);
+            // Covers and pictures rise on their own, so their row is left out of the text sequence.
+            sequence.AddRange(body.Children.OfType<FrameworkElement>().Where(child => child != group));
             return panel;
+        }
+
+        private static Image LogoImage(ImageSource logo, string name)
+        {
+            var image = new Image { Source = logo, Stretch = Stretch.Uniform, MaxHeight = 220, MaxWidth = 820,
+                HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 34) };
+            image.SetResourceReference(UIElement.EffectProperty, "NagiGameLogoShadow");
+            AutomationProperties.SetName(image, name);
+            return image;
+        }
+
+        // The name holds the place until the logo is decoded, then the logo takes over in the same spot.
+        private async void ShowLogoLater(Task<ImageSource> logo, TextBlock name, Panel body, string title)
+        {
+            var picture = await logo;
+            if (picture == null || !Open || name.Parent != body) return;
+            var image = LogoImage(picture, title);
+            body.Children.Insert(body.Children.IndexOf(name), image);
+            body.Children.Remove(name);
+            motion.Reveal(image, opacity: 0);
         }
     }
 }

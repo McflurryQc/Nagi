@@ -353,7 +353,7 @@ namespace Nagi.Core.Tests
             Assert.Same(model.Rows[0], model.FocusedRow);
             Assert.True(model.Move(NagiAction.MoveDown));
             Assert.True(model.Move(NagiAction.MoveDown));
-            Assert.Same(model.Rows[2], model.FocusedRow);
+            Assert.Same(model.Shelves[2], model.FocusedRow);
             Assert.True(model.Move(NagiAction.MoveDown));
             Assert.Same(model.Lists[0], model.FocusedList);
             Assert.Equal(0, model.FocusedIndex);
@@ -373,7 +373,7 @@ namespace Nagi.Core.Tests
             Assert.True(model.Move(NagiAction.MoveRight));
             Assert.True(model.Move(NagiAction.MoveUp));
             Assert.True(model.Move(NagiAction.MoveUp));
-            Assert.Same(model.Rows[2], model.FocusedRow);
+            Assert.Same(model.Shelves[2], model.FocusedRow);
             Assert.Equal(0, model.FocusedIndex);
 
             Assert.True(model.Move(NagiAction.MoveDown));

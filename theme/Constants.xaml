@@ -119,6 +119,12 @@
 
     <SolidColorBrush x:Key="NagiSurfaceBrush" Color="{DynamicResource NagiSurfaceColor}" />
     <SolidColorBrush x:Key="NagiHubArtInk" Color="White" />
+    <!-- Keeps white text legible at a card's lower left over any game art, in the Hub cards' shade colour. -->
+    <LinearGradientBrush x:Key="NagiArtCardShadeBrush" StartPoint="0,1" EndPoint="0.75,0">
+        <GradientStop Color="#E8080C16" Offset="0" />
+        <GradientStop Color="#A0080C16" Offset="0.45" />
+        <GradientStop Color="#30080C16" Offset="1" />
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="NagiInkBrush" Color="{DynamicResource NagiInkColor}" />
     <SolidColorBrush x:Key="NagiMutedInkBrush" Color="{DynamicResource NagiMutedInkColor}" />
     <SolidColorBrush x:Key="NagiGameArtInkBrush" Color="{DynamicResource NagiInkColor}" />

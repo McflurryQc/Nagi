@@ -277,7 +277,7 @@ namespace Nagi.Core.Tests
             var e = Edit();
             e.Select(e.Slots.Count);
             e.Press(PadButton.A);
-            Assert.Equal(9, e.Choices.Length);
+            Assert.Equal(10, e.Choices.Length);
             Assert.Contains(Widget.Battery, e.Choices);
             e.Press(PadButton.LB);
             Assert.All(e.Choices, id => Assert.Equal(5, HubEditor.Group(id)));
@@ -303,7 +303,7 @@ namespace Nagi.Core.Tests
             var targets = new[] { HubTarget.Play, HubTarget.Friends, HubTarget.Activity, HubTarget.Achievements,
                 HubTarget.Details, HubTarget.Store, HubTarget.Viewer, HubTarget.News, HubTarget.Details,
                 HubTarget.Details, HubTarget.Achievements, HubTarget.Store, HubTarget.Chat, HubTarget.Voice,
-                HubTarget.Music, HubTarget.Storage, HubTarget.Battery };
+                HubTarget.Music, HubTarget.Storage, HubTarget.Battery, HubTarget.Replay };
             Assert.Equal(targets, HubLayout.Catalog.Select(id => HubData.Target(id)));
             Assert.Equal(HubTarget.Details, HubData.Target(Widget.Continue, true));
         }
@@ -458,7 +458,7 @@ namespace Nagi.Core.Tests
             editor.Select(editor.Slots.Count);
             editor.Press(PadButton.A);
             Assert.Equal(EditMode.Widgets, editor.Mode);
-            Assert.Equal(17, editor.Slots.Count);
+            Assert.Equal(18, editor.Slots.Count);
         }
 
         [Fact]

@@ -382,6 +382,20 @@ namespace Nagi.Core
             {
                 case HubTarget.Friends: Switch(NagiScreen.Friends); return;
                 case HubTarget.Activity: Switch(NagiScreen.Activity); return;
+                case HubTarget.Replay:
+                    var period = card.Replay.Period;
+                    Switch(NagiScreen.Activity);
+                    window.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        // B goes back to the Hub widget, as it does from a Hub widget's achievements.
+                        if (Current == NagiScreen.Activity) activity?.OpenReplay(period, () =>
+                        {
+                            if (Current != NagiScreen.Activity) return;
+                            Switch(NagiScreen.Hub);
+                            if (Current == NagiScreen.Hub) Hub.Focus();
+                        }, TopBar.Name(NagiScreen.Hub));
+                    }), DispatcherPriority.Loaded);
+                    return;
                 case HubTarget.Achievements: OpenAchievements(card.GameId, Hub.Focus); return;
                 case HubTarget.Store:
                     store.OpenFrom(new StoreOrigin(TopBar.Name(NagiScreen.Hub), FocusAfterStorePage), new StoreTile(card.Offer, false));
@@ -854,7 +868,7 @@ namespace Nagi.Core
             else if (Current == NagiScreen.Trophies && trophies != null) hints.Show(trophies.HintPlace);
             else if (Current == NagiScreen.Store && store != null) hints.Show(store.HintPlace, false, store.HintAction);
             else if (Current == NagiScreen.Activity) hints.Show(playnite?.CanOpenDetails == true && activity?.CanOpenFocusedGame == true
-                ? HintPlace.Activity : HintPlace.ActivityEmpty);
+                ? HintPlace.Activity : HintPlace.ActivityEmpty, nextAction: activity?.ReplayAvailable == true ? "NagiCoreTextReplay" : null);
             else
             {
                 var place = library.HintPlace;

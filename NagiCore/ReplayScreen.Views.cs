@@ -20,7 +20,7 @@ namespace Nagi.Core
         private readonly Dictionary<int, Button> choices = new Dictionary<int, Button>();
         private readonly List<Border> covers = new List<Border>();
         private Button next;
-        private Image background;
+        private UIElement content;
         private ItemsControl footer;
 
         private static string Number(int n) => n.ToString("N0", Words.Culture);
@@ -65,6 +65,19 @@ namespace Nagi.Core
             return button;
         }
 
+        // Over the art, actions follow the game page: one main action, then glass buttons and glass cards.
+        private const string MainStyle = "NagiCompactMainActionStyle";
+        private const string GlassStyle = "NagiCompactGlassButtonStyle";
+
+        private static Button Styled(Button button, string style)
+        {
+            button.ClearValue(FrameworkElement.HeightProperty);
+            button.SetResourceReference(FrameworkElement.StyleProperty, style);
+            // Labels and icons take the button's colour, which the glass styles leave to the system default.
+            if (style != MainStyle) button.SetResourceReference(Control.ForegroundProperty, "NagiInkBrush");
+            return button;
+        }
+
         private static Border Card(UIElement child, bool dialog = false)
         {
             var box = new Border { Child = child, Padding = dialog ? new Thickness(36, 32, 36, 32) : new Thickness(26, 20, 26, 20) };
@@ -86,7 +99,6 @@ namespace Nagi.Core
             choices.Clear();
             covers.Clear();
             next = null;
-            background = null;
             footer = null;
         }
 
@@ -109,29 +121,19 @@ namespace Nagi.Core
         {
             if (!Open) return;
             ClearControls();
-            host.Children.Clear();
-            var backdrop = new Grid { Name = "NagiCardBackdrop", IsHitTestVisible = false };
-            var wallpaper = new Control { Focusable = false };
-            wallpaper.SetResourceReference(Control.TemplateProperty, "NagiBackdropTemplate");
-            backdrop.Children.Add(wallpaper);
-            host.Children.Add(backdrop);
+            StopCounter();
+            if (art == null) BuildArt();
+            var leaving = content;
+            foreach (var stray in host.Children.OfType<UIElement>().Where(child => child != art && child != leaving).ToList())
+                host.Children.Remove(stray);
             var view = nav.View == ReplayView.Picker ? nav.PickerOwner : nav.View;
             bool story = view == ReplayView.Story;
-            if (view != ReplayView.Stats && stats?.Top.Length > 0)
-            {
-                background = new Image { Stretch = Stretch.UniformToFill };
-                background.SetResourceReference(UIElement.OpacityMaskProperty, "NagiArtMask");
-                backdrop.Children.Add(background);
-                var fade = new Border();
-                fade.SetResourceReference(FrameworkElement.StyleProperty, "NagiArtFadeStyle");
-                backdrop.Children.Add(fade);
-                backdrop.Children.Add(Fill("NagiLeftGameArtFade"));
-                backdrop.Children.Add(Fill("NagiFooterFade"));
-            }
+            ShowArt(ArtFor(view, nav.Chapter));
             var canvas = new Grid { Width = 1920, Height = 1080 };
             canvas.SetResourceReference(TextBlock.FontFamilyProperty, "NagiFont");
             canvas.SetResourceReference(TextBlock.ForegroundProperty, "NagiInkBrush");
-            host.Children.Add(new Viewbox { Child = canvas });
+            content = new Viewbox { Child = canvas };
+            host.Children.Add(content);
             var page = new DockPanel { Margin = new Thickness(96, 28, 96, 32) };
             canvas.Children.Add(page);
             var header = new Grid { Margin = new Thickness(0, 0, 0, 24) };
@@ -139,7 +141,7 @@ namespace Nagi.Core
             page.Children.Add(header);
             var bar = new StackPanel();
             header.Children.Add(bar);
-            var back = new Button { Content = view == ReplayView.Landing ? Words.Say("NagiCoreTextActivity") : Title,
+            var back = new Button { Content = view == ReplayView.Landing ? leaveName ?? Words.Say("NagiCoreTextActivity") : Title,
                 HorizontalAlignment = HorizontalAlignment.Left };
             back.SetResourceReference(FrameworkElement.StyleProperty, "NagiSectionBackButtonStyle");
             back.Click += (s, e) => Act(NagiAction.Back);
@@ -153,7 +155,22 @@ namespace Nagi.Core
             }
             if (history != null && nav.Periods.Length > 0)
             {
-                var controls = story ? Row(Label(nav.Period.ToString())) : PeriodControls();
+                // The period sits over the art's brightest corner, so it is glass, as the mockup gives it.
+                FrameworkElement controls;
+                if (story)
+                {
+                    var label = Row(Label(nav.Period.ToString()));
+                    label.Margin = new Thickness(22, 12, 22, 12);
+                    var pill = new Border { Child = label };
+                    pill.SetResourceReference(FrameworkElement.StyleProperty, "NagiGlassStyle");
+                    pill.SetResourceReference(Border.CornerRadiusProperty, "NagiPillRadius");
+                    controls = pill;
+                }
+                else
+                {
+                    controls = PeriodControls();
+                    controls.Margin = new Thickness(0, 0, -8, 0);
+                }
                 controls.HorizontalAlignment = HorizontalAlignment.Right;
                 controls.VerticalAlignment = VerticalAlignment.Bottom;
                 header.Children.Add(controls);
@@ -171,7 +188,9 @@ namespace Nagi.Core
             ShowHints();
             if (story) StoryControls(bottom);
             var notes = new List<string>();
-            if (stats?.First > stats?.Period.Start) notes.Add(Words.Say("NagiCoreTextReplayFirst", Date(stats.First.Value)));
+            // Coverage is told where the period is introduced, not again on every chapter.
+            bool opening = !story || nav.Chapters[nav.Chapter] == ReplayPart.Opening;
+            if (opening && stats?.First > stats?.Period.Start) notes.Add(Words.Say("NagiCoreTextReplayFirst", Date(stats.First.Value)));
             if (stats?.Incomplete == true) notes.Add(Words.Say("NagiCoreTextSomeSessionHistoryCouldNotBeRead"));
             if (notes.Count > 0)
             {
@@ -194,6 +213,8 @@ namespace Nagi.Core
             }
             ShowImages();
             Focus();
+            Animate(leaving);
+            PreloadArt();
         }
 
         private void ShowHints()
@@ -225,9 +246,10 @@ namespace Nagi.Core
         {
             var left = IconButton("NagiIconChevronLeft", Words.Say("NagiCoreTextReplayPeriod"), () => Act(NagiAction.PreviousTab), false);
             var right = IconButton("NagiIconChevronRight", Words.Say("NagiCoreTextReplayPeriod"), () => Act(NagiAction.NextTab), false);
+            foreach (var arrow in new[] { left, right }) Styled(arrow, GlassStyle).Padding = new Thickness(0);
             left.IsEnabled = nav.Selected > 0;
             right.IsEnabled = nav.Selected + 1 < nav.Periods.Length;
-            var period = ActionFor(ReplayFocus.Period, nav.Period.ToString());
+            var period = Styled(ActionFor(ReplayFocus.Period, nav.Period.ToString()), GlassStyle);
             var name = Label(nav.Period.ToString(), "NagiDialogActionText");
             name.Margin = new Thickness(0, 0, 10, 0);
             period.Content = Row(name, Glyph("NagiIconChevronDown"));
@@ -284,14 +306,12 @@ namespace Nagi.Core
             var summary = Words.Say("NagiCoreTextSessionPlayed0", Duration(stats.Total.Seconds)) + "   ·   " + GameCount;
             if (unlocks?.Unlocks != null) summary += "   ·   " + Earned;
             var intro = new StackPanel { Children = { Label(summary, "NagiHeadingText") } };
-            var play = ActionFor(ReplayFocus.Play, Words.Say("NagiCoreTextReplayPlay"));
-            var full = ActionFor(ReplayFocus.Stats, Words.Say("NagiCoreTextReplayStats"));
-            foreach (var pair in new[] { Tuple.Create(play, "NagiIconPlay"), Tuple.Create(full, "NagiIconChartColumns") })
-            {
-                var name = Label(AutomationProperties.GetName(pair.Item1), "NagiDialogActionText");
-                name.Margin = new Thickness(10, 0, 0, 0);
-                pair.Item1.Content = Row(Glyph(pair.Item2), name);
-            }
+            var play = Styled(ActionFor(ReplayFocus.Play, Words.Say("NagiCoreTextReplayPlay")), MainStyle);
+            play.Content = Words.Say("NagiCoreTextReplayPlay");
+            var full = Styled(ActionFor(ReplayFocus.Stats, Words.Say("NagiCoreTextReplayStats")), GlassStyle);
+            var name = Label(Words.Say("NagiCoreTextReplayStats"), "NagiDialogActionText");
+            name.Margin = new Thickness(10, 0, 0, 0);
+            full.Content = Row(Glyph("NagiIconChartColumns"), name);
             var buttons = Row(play, full);
             buttons.Margin = new Thickness(-8, 22, 0, 0);
             intro.Children.Add(buttons);
@@ -304,24 +324,31 @@ namespace Nagi.Core
             Grid.SetColumn(list, 1);
             lower.Children.Add(list);
             list.Children.Add(Label(Words.Say("NagiCoreTextReplayHighlights"), "NagiSectionHeadingText"));
-            void Highlight(ReplayFocus focus, string title, string detail)
+            void Highlight(ReplayFocus focus, string icon, string title, string detail)
             {
-                var button = ActionFor(focus, title + "   ·   " + detail);
+                var button = Styled(ActionFor(focus, title + "   ·   " + detail), "NagiGlassCardButtonStyle");
                 button.Height = 100;
                 button.Margin = new Thickness(0, 18, 0, 0);
-                var lines = new StackPanel { Children = { Label(title, "NagiLabelText"), Label(detail, "NagiDialogActionText") } };
-                var content = new DockPanel { Width = 590 };
-                var arrow = Label("›", "NagiHeadingText");
+                var lines = new StackPanel { VerticalAlignment = VerticalAlignment.Center,
+                    Children = { Label(title, "NagiLabelText"), Label(detail, "NagiDialogActionText") } };
+                var row = new DockPanel { Width = 590 };
+                var symbol = Glyph(icon);
+                symbol.Margin = new Thickness(0, 0, 22, 0);
+                DockPanel.SetDock(symbol, Dock.Left);
+                row.Children.Add(symbol);
+                var arrow = Glyph("NagiIconChevronRight");
                 DockPanel.SetDock(arrow, Dock.Right);
-                content.Children.Add(arrow);
-                content.Children.Add(lines);
-                button.Content = content;
+                row.Children.Add(arrow);
+                row.Children.Add(lines);
+                button.Content = row;
                 list.Children.Add(button);
             }
-            Highlight(ReplayFocus.Peak, PeakLabel, Date(stats.Peak) + " · " + Duration(stats.Dates[stats.Peak].Seconds));
-            Highlight(ReplayFocus.Streak, StreakLabel, Streak);
-            if (nav.HasUnlocks) Highlight(ReplayFocus.Unlocks, AchievementsLabel, Earned);
+            Highlight(ReplayFocus.Peak, "NagiIconClock", PeakLabel, Date(stats.Peak) + " · " + Duration(stats.Dates[stats.Peak].Seconds));
+            Highlight(ReplayFocus.Streak, "NagiIconMoonStar", StreakLabel, Streak);
+            if (nav.HasUnlocks) Highlight(ReplayFocus.Unlocks, "NagiIconTrophy", AchievementsLabel, Earned);
             panel.Children.Add(lower);
+            sequence.Add(intro);
+            sequence.Add(list);
             return panel;
         }
 
@@ -352,6 +379,7 @@ namespace Nagi.Core
                 badge.Child = Label(Number(covers.Count + 1), "NagiLabelText");
                 column.Children.Add(new Grid { Children = { tile, badge } });
                 covers.Add(tile);
+                rising.Add(column);
                 if (!compact)
                 {
                     var time = Label(Duration(game.Seconds));
@@ -374,7 +402,6 @@ namespace Nagi.Core
         private void ShowImages()
         {
             if (images == null) return;
-            if (background != null) background.Source = images.Last();
             for (int i = 0; i < covers.Count; i++)
             {
                 if (images[i] == null) continue;

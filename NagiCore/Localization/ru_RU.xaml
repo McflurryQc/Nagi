@@ -1349,6 +1349,7 @@
     <sys:String x:Key="NagiCoreTextHubContinueInfo">Продолжите последнюю игру из установленных.</sys:String>
     <sys:String x:Key="NagiCoreTextHubFriendsInfo">Узнайте, во что играют друзья в Steam.</sys:String>
     <sys:String x:Key="NagiCoreTextHubWeekInfo">Смотрите время в игре по дням.</sys:String>
+    <sys:String x:Key="NagiCoreTextHubReplayInfo">Вспомните месяц или год в играх.</sys:String>
     <sys:String x:Key="NagiCoreTextHubLatestInfo">Вспомните последнее достижение.</sys:String>
     <sys:String x:Key="NagiCoreTextHubSuggestionInfo">Откройте для себя ещё одну игру из библиотеки.</sys:String>
     <sys:String x:Key="NagiCoreTextHubDealsInfo">Проверьте скидки в списке желаемого Steam.</sys:String>
@@ -1573,4 +1574,10 @@
     <sys:String x:Key="NagiCoreTextReplayTime">Самые активные часы</sys:String>
     <sys:String x:Key="NagiCoreTextReplayUnlockDays">Дней с достижениями</sys:String>
     <sys:String x:Key="NagiCoreTextReplayYear">Весь {0} год</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayThisMonth">Этот месяц</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayLastMonth">Прошлый месяц</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayThisYear">Этот год</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayLastYear">Прошлый год</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayYourYear">Ваш год в играх</sys:String>
+    <sys:String x:Key="NagiCoreTextReplayYourMonth">Ваш месяц в играх</sys:String>
 </ResourceDictionary>
