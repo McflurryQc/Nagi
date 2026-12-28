@@ -166,6 +166,7 @@ namespace Nagi.Core
 
     public sealed class ActivityHistory
     {
+        internal const ulong MinimumSeconds = 60;
         internal const ulong ListedMinimumSeconds = 15 * 60;
         internal const int ListedCount = 10;
 
@@ -240,7 +241,7 @@ namespace Nagi.Core
                 var state = source.Read(game.Id, out var sessions);
                 errors |= state == PlaySessionFileState.Unreadable;
                 readable |= state == PlaySessionFileState.Readable;
-                var recent = sessions.Where(s => s.Seconds >= 60 && s.Start >= monthStart && s.Start < tomorrow);
+                var recent = sessions.Where(s => s.Seconds >= MinimumSeconds && s.Start >= monthStart && s.Start < tomorrow);
                 foreach (var group in recent.GroupBy(s => new { StartUtc = s.Start.ToUniversalTime(), s.Seconds }))
                 {
                     var occurrence = 0;

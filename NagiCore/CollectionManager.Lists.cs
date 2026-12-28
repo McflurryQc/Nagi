@@ -8,6 +8,8 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 
+using static Nagi.Core.SectionControls;
+
 namespace Nagi.Core
 {
     internal sealed class CollectionOrder

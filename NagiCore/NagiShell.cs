@@ -359,6 +359,7 @@ namespace Nagi.Core
         public void UseActivity(ActivityScreen activityScreen)
         {
             activity = activityScreen;
+            activity.Hints = hints;
             refresh[NagiScreen.Activity] = activity.RefreshAfterEntry;
             activity.FocusMoved += ShowHints;
             activity.FocusEmpty += FocusTopBar;
@@ -449,6 +450,7 @@ namespace Nagi.Core
             };
             keeper.SignedInChanged += () =>
             {
+                activity?.Replay?.Close(false);
                 input.Forget();
                 if (homeReady) home.ChangeShelves(false, reset: true);
                 library.ChangeShelves(false, reset: true);
@@ -1024,6 +1026,7 @@ namespace Nagi.Core
 
         private void CloseEverything()
         {
+            activity?.Replay?.Close(false);
             Hub?.CancelEditor();
             gallery?.Leave();
             library.CloseNativeFilters();
@@ -1042,6 +1045,8 @@ namespace Nagi.Core
         private bool Handle(NagiInput input)
         {
             if (!ScreenInFront()) return false;
+            if (ReplayNavigation.Routes(SectionInFront(NagiScreen.Activity), activity?.Replay?.Open == true, input.Action)
+                && activity?.Replay != null) return activity.Replay.Handle(input);
             if (Current == NagiScreen.Hub && Hub.Editing) return Hub.Handle(input);
             // A native Game settings window can close before the returning overlay takes input.
             if (Current == NagiScreen.Home && GameMenuPending) return true;
@@ -1199,7 +1204,7 @@ namespace Nagi.Core
 
         private bool OnAchievementsPage => Current == NagiScreen.Trophies && trophies?.Page != null;
 
-        private bool HasSectionDetail => OnAchievementsPage || store?.IsFromElsewhere == true
+        private bool HasSectionDetail => activity?.Replay?.Open == true || OnAchievementsPage || store?.IsFromElsewhere == true
             || Current == NagiScreen.Store && store?.Page.IsOpen == true;
 
         private bool InTopBar() =>

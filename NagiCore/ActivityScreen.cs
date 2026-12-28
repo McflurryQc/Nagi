@@ -149,6 +149,10 @@ namespace Nagi.Core
         private string openError;
 
         public string Title => Words.Say("NagiCoreTextActivity");
+        public ActionCommand OpenReplay { get; internal set; }
+        public Visibility ReplayVisibility => OpenReplay == null ? Visibility.Collapsed : Visibility.Visible;
+        private Hint replayHint;
+        public Hint ReplayHint { get => replayHint; internal set => Set(ref replayHint, value); }
         public string Summary
         {
             get
@@ -402,6 +406,8 @@ namespace Nagi.Core
         public event Action FocusMoved;
         public event Action FocusEmpty;
 
+        internal HintBar Hints { get; set; }
+        internal ReplayScreen Replay { get; private set; }
         public bool AtTop => model.AtTop;
         public bool HasGames => model.HasGames;
 
@@ -416,6 +422,20 @@ namespace Nagi.Core
             host = VisualTree.Named<ContentControl>(window, HostName);
             if (host == null) return;
             model.Show(null);
+            var replayHost = VisualTree.Named<Grid>(window, "NagiReplayHost");
+            var source = PlaySessions.Find(api);
+            if (replayHost != null && source != null && Hints != null)
+            {
+                Replay = new ReplayScreen(replayHost, source, trophies, Hints, model, Focus,
+                    () => ActivityGame.Capture(api.Database.Games, path => api.Database.GetFullFilePath(path)),
+                    token => CaptureIndex.GalleryReader(api, token),
+                    id =>
+                    {
+                        var art = api.Database.Games.Get(id)?.BackgroundImage;
+                        return string.IsNullOrEmpty(art) ? null : api.Database.GetFullFilePath(art);
+                    },
+                    () => shown && CanFocus?.Invoke() != false);
+            }
             host.Content = model;
             refresh = new ActivityRefresh<ActivityHistory>(window.Dispatcher, Publish, ActivityHistory.Unavailable(ActivityHistoryState.Unreadable));
             milestoneRefresh = new ActivityRefresh<IReadOnlyList<ActivityTile>>(window.Dispatcher, PublishMilestones, null);
@@ -428,6 +448,7 @@ namespace Nagi.Core
         public void Show(bool visible)
         {
             if (visible == shown) return;
+            if (!visible) Replay?.Close(false);
             if (!visible) model.FocusedRow?.SaveScroll();
             shown = visible;
             live.ActivityVisibility = shown ? Visibility.Visible : Visibility.Hidden;
@@ -477,6 +498,7 @@ namespace Nagi.Core
         private void LibraryChanged(object sender, EventArgs args)
         {
             Interlocked.Increment(ref libraryRevision);
+            host.Dispatcher.BeginInvoke(new Action(() => Replay?.Refresh()), DispatcherPriority.Normal);
             host.Dispatcher.BeginInvoke(new Action(ReadMilestones), DispatcherPriority.Background);
         }
 
@@ -513,6 +535,7 @@ namespace Nagi.Core
         public void Focus()
         {
             if (!shown) return;
+            if (Replay?.Open == true) { Replay.Focus(); return; }
             if (!HasGames || model.FocusedView != null)
             {
                 Focus(null, false);
@@ -593,6 +616,8 @@ namespace Nagi.Core
 
         public void Dispose()
         {
+            Replay?.Dispose();
+            Replay = null;
             trophies.Changed -= ReadMilestones;
             api.Database.Games.ItemCollectionChanged -= LibraryChanged;
             api.Database.Games.ItemUpdated -= GamesUpdated;

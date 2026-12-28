@@ -26,6 +26,7 @@ namespace Nagi.Core.Tests
             "NagiCoreText0Captures",
             "NagiCoreText0Games",
             "NagiCoreText0SessionsToday",
+            "NagiCoreTextReplayDays",
             "NagiCoreText0WeeksLater",
             "NagiCoreText0MonthsLater",
             "NagiCoreText0YearsLater",

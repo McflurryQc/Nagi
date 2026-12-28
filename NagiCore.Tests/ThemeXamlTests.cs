@@ -197,7 +197,7 @@ namespace Nagi.Core.Tests
             });
         }
 
-        private static ResourceDictionary CollectionResources()
+        internal static ResourceDictionary CollectionResources()
         {
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
             XElement Load(string path) => XDocument.Load(Path.Combine(ThemeFolder(), path)).Root;
@@ -210,7 +210,9 @@ namespace Nagi.Core.Tests
                 "NagiSectionBackButtonStyle", "NagiTitleText", "NagiTextTitle", "NagiHeadingText", "NagiTextHeading",
                 "NagiFilterChipStyle", "NagiBadgePillStyle", "NagiCompactBadgePillStyle", "NagiSortPillStyle",
                 "NagiGlassButtonStyle", "NagiCompactGlassButtonStyle", "NagiIconImage", "NagiGalleryPill", "NagiGalleryMediaTemplate",
-                "NagiGalleryToolbarButton", "NagiThemeFocusRingStyle", "NagiGalleryTile", "NagiFocusScale" };
+                "NagiGalleryToolbarButton", "NagiThemeFocusRingStyle", "NagiGalleryTile", "NagiFocusScale",
+                "NagiDialogButtonTemplate", "NagiDialogButtonStyle", "NagiDialogActionText", "NagiDialogGlassStyle",
+                "NagiCaptionText", "NagiTextCaption", "NagiDisplayText", "NagiTextDisplay", "NagiHintsPanel" };
             var root = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
                 new XAttribute(XNamespace.Xmlns + "sys", "clr-namespace:System;assembly=mscorlib"),
                 Load("Constants.xaml").Elements().Concat(Load("Media.xaml").Elements()).Concat(Load("Views/GameMenu.xaml").Elements()).Concat(main.Elements())

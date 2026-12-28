@@ -521,7 +521,12 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel x:Name="NagiActivityHeading">
-                        <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" />
+                            <Button Command="{Binding OpenReplay}" Content="{Binding ReplayHint}" Margin="12,0,0,0"
+                                    ContentTemplate="{DynamicResource NagiHintTemplate}" Style="{DynamicResource NagiPadDialogButtonStyle}"
+                                    Visibility="{Binding ReplayVisibility, FallbackValue=Collapsed}" />
+                        </StackPanel>
                         <TextBlock Text="{Binding Summary}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}" Margin="{DynamicResource NagiMetadataSpacing}" Visibility="{Binding SummaryVisibility}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding TotalsVisibility}">
@@ -7853,6 +7858,8 @@
                                 <ContentControl x:Name="NagiLibraryHost" Grid.RowSpan="2" Panel.ZIndex="1" Focusable="False" IsTabStop="False"
                                                 ContentTemplate="{DynamicResource NagiLibraryTemplate}" />
                             </Grid>
+                            <Grid x:Name="NagiReplayHost" Grid.RowSpan="3" Panel.ZIndex="3" Visibility="Collapsed"
+                                  Background="{DynamicResource NagiBackgroundBrush}" Focusable="True" FocusVisualStyle="{x:Null}" />
                             <Grid x:Name="NagiGalleryHost" Grid.RowSpan="3" Panel.ZIndex="3" Visibility="Collapsed"
                                   Background="{DynamicResource NagiBackgroundBrush}" Focusable="True" FocusVisualStyle="{x:Null}">
                                 <Border Background="{DynamicResource NagiFooterFade}" VerticalAlignment="Bottom" Height="180" />
