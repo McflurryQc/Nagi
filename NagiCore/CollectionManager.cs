@@ -17,6 +17,8 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using Path = System.Windows.Shapes.Path;
 
+using static Nagi.Core.SectionControls;
+
 namespace Nagi.Core
 {
     internal sealed partial class CollectionManager
@@ -261,39 +263,6 @@ namespace Nagi.Core
             card.SetResourceReference(Border.BackgroundProperty, "NagiQuickSurfaceBrush");
             card.SetResourceReference(Border.BorderBrushProperty, "NagiQuickEdgeBrush");
             return card;
-        }
-
-        private static TextBlock Label(string text, string style = "NagiBodyText")
-        {
-            var label = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center,
-                TextTrimming = TextTrimming.CharacterEllipsis };
-            label.SetResourceReference(FrameworkElement.StyleProperty, style);
-            return label;
-        }
-
-        private static TextBlock Caption(string text)
-        {
-            var label = Label(text, "NagiLabelText");
-            label.SetResourceReference(TextBlock.ForegroundProperty, "NagiMutedInkBrush");
-            return label;
-        }
-
-        private static Button ActionButton(string text, Action run)
-        {
-            var button = CollectionButton(text, run, "NagiDialogButtonStyle");
-            button.Height = 52;
-            button.Margin = new Thickness(8);
-            button.Content = Label(text, "NagiDialogActionText");
-            return button;
-        }
-
-        private static Button CollectionButton(string text, Action run, string style = "NagiCollectionButton")
-        {
-            var button = new Button { Margin = new Thickness(6) };
-            button.SetResourceReference(FrameworkElement.StyleProperty, style);
-            AutomationProperties.SetName(button, text);
-            button.Click += (sender, args) => run();
-            return button;
         }
 
         private static Path Icon(int index, double size)

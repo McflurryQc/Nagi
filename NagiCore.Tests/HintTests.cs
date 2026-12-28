@@ -165,6 +165,15 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
+        [InlineData(HintPlace.Activity, "A Open", "X Nagi Replay", "⧉ Home")]
+        [InlineData(HintPlace.ActivityEmpty, "X Nagi Replay", "⧉ Home")]
+        public void ActivityOffersReplayWhenAvailable(HintPlace place, params string[] expected)
+        {
+            Assert.Equal(expected, HintSets.For(place, ButtonStyle.Xbox, action: "NagiCoreTextReplay")
+                .Select(h => (h.Key + " " + h.SecondKey).Trim() + " " + h.Label));
+        }
+
+        [Theory]
         [InlineData(true, false, "A Play", "X Details", "Y Game settings", "LB RB Shelves", "⧉ Library")]
         [InlineData(true, true, "A Resume", "X Details", "Y Game settings", "LB RB Shelves", "⧉ Library")]
         [InlineData(false, false, "A Install", "X Details", "Y Game settings", "LB RB Shelves", "⧉ Library")]

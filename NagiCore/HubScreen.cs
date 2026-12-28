@@ -390,6 +390,8 @@ namespace Nagi.Core
             try
             {
                 var readWeek = visible(NagiScreen.Activity) && wanted.Contains(Widget.Week);
+                var readReplay = visible(NagiScreen.Activity) && wanted.Contains(Widget.Replay) && addons.Sessions != null;
+                var replayGames = readReplay ? ActivityGame.Capture(games, path => api.Database.GetFullFilePath(path)) : null;
                 var hltb = Options.HltbTimes != HltbTimes.Off ? addons.Hltb : null;
                 var achievements = wanted.Contains(Widget.Latest) || wanted.Contains(Widget.Almost) ? addons.Achievements?.All : null;
                 var news = Options.SteamNews && wanted.Contains(Widget.News);
@@ -408,6 +410,13 @@ namespace Nagi.Core
                         var bars = HubData.Week(games.Where(g => g.LastActivity >= today.AddDays(-7))
                             .SelectMany(g => { token.ThrowIfCancellationRequested(); return addons.Sessions.For(g.Id); }), today);
                         if (bars.Sum() > 0) result.Add(new HubCard(Widget.Week, MetaText.Duration((ulong)bars.Sum())) { Bars = bars });
+                    }
+                    if (readReplay)
+                    {
+                        var now = DateTime.Now;
+                        var preview = ReplayPreview.Read(addons.Sessions.Read, replayGames, new[] { ReplayPreview.Widget(now) }, now, token, 0, addons.Sessions.Written)?.FirstOrDefault();
+                        if (preview != null) result.Add(new HubCard(Widget.Replay, preview.Title, preview.Caption)
+                            { GameId = preview.Top.Id, Art = preview.Top.BackdropPath, Replay = preview });
                     }
                     if (hltb != null && wanted.Contains(Widget.Short))
                     {

@@ -10,6 +10,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
+using static Nagi.Core.SectionControls;
+
 namespace Nagi.Core
 {
     internal sealed partial class CollectionManager

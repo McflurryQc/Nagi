@@ -20,6 +20,7 @@ namespace Nagi.Core
             Playtime = game.Playtime;
             LastPlayed = game.LastActivity;
             CoverPath = string.IsNullOrEmpty(game.CoverImage) ? null : resolve?.Invoke(game.CoverImage);
+            BackdropPath = string.IsNullOrEmpty(game.BackgroundImage) ? null : resolve?.Invoke(game.BackgroundImage);
         }
 
         public Guid Id { get; }
@@ -27,6 +28,7 @@ namespace Nagi.Core
         internal ulong Playtime { get; }
         internal DateTime? LastPlayed { get; }
         internal string CoverPath { get; }
+        internal string BackdropPath { get; }
 
         internal bool SameDisplay(ActivityGame other) =>
             Id == other.Id && Name == other.Name && CoverPath == other.CoverPath;
@@ -112,7 +114,15 @@ namespace Nagi.Core
             Milestone = milestone;
         }
 
+        internal ActivityTile(ReplayPreview replay)
+        {
+            game = replay.Top;
+            Replay = replay;
+            Seconds = replay.Seconds;
+        }
+
         public ActivityMilestone Milestone { get; }
+        public ReplayPreview Replay { get; }
         public Guid GameId => game.Id;
         public string Name => game.Name;
         public BitmapSource Cover => ReadCover(game, 240);
@@ -141,17 +151,19 @@ namespace Nagi.Core
         public ulong Seconds { get; }
         public ActivityShelfKind Kind { get; }
         public string Duration => MetaText.Duration(Seconds);
-        public string Caption => Duration;
+        public string Caption => Replay?.Caption ?? Duration;
 
-        internal bool SameDisplay(ActivityTile other) => Seconds == other.Seconds && game.SameDisplay(other.game);
+        internal bool SameDisplay(ActivityTile other) => Replay != null ? Replay.SameDisplay(other.Replay)
+            : Seconds == other.Seconds && game.SameDisplay(other.game);
 
-        internal bool SameSelection(ActivityTile other) => Milestone == null
+        internal bool SameSelection(ActivityTile other) => Replay != null ? Replay.When == other.Replay?.When : Milestone == null
             ? GameId == other.GameId : Milestone.SameEvent(other.Milestone);
 
         public string Detail
         {
             get
             {
+                if (Replay != null) return Words.Say("NagiCoreTextReplayFavorite");
                 switch (Kind)
                 {
                     // The cover's caption already gives the playtime, so the focus line adds what it does not say.
@@ -166,6 +178,7 @@ namespace Nagi.Core
 
     public sealed class ActivityHistory
     {
+        internal const ulong MinimumSeconds = 60;
         internal const ulong ListedMinimumSeconds = 15 * 60;
         internal const int ListedCount = 10;
 
@@ -240,7 +253,7 @@ namespace Nagi.Core
                 var state = source.Read(game.Id, out var sessions);
                 errors |= state == PlaySessionFileState.Unreadable;
                 readable |= state == PlaySessionFileState.Readable;
-                var recent = sessions.Where(s => s.Seconds >= 60 && s.Start >= monthStart && s.Start < tomorrow);
+                var recent = sessions.Where(s => s.Seconds >= MinimumSeconds && s.Start >= monthStart && s.Start < tomorrow);
                 foreach (var group in recent.GroupBy(s => new { StartUtc = s.Start.ToUniversalTime(), s.Seconds }))
                 {
                     var occurrence = 0;

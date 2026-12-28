@@ -19,10 +19,10 @@ namespace Nagi.Core
         private readonly Dictionary<Widget, HubCard> drawn = new Dictionary<Widget, HubCard>();
         private readonly Dictionary<string, Task<ImageSource>> artwork = new Dictionary<string, Task<ImageSource>>();
         private readonly Dictionary<Widget, Border> tiles = new Dictionary<Widget, Border>();
-        private static readonly string[] Names = { "NagiCoreTextHubContinue", "NagiCoreTextHubFriends", "NagiCoreTextHubWeek", "NagiCoreTextHubLatest", "NagiCoreTextHubSuggestion", "NagiCoreTextHubDeals", "NagiCoreTextHubCaptures", "NagiCoreTextHubNews", "NagiCoreTextHubShort", "NagiCoreTextHubTogether", "NagiCoreTextHubAlmost", "NagiCoreTextHubUpcoming", "NagiCoreTextHubMessages", "NagiCoreTextHubVoice", "NagiCoreTextHubMusic", "NagiCoreTextHubStorage", "NagiCoreTextControllerBattery" };
-        private static readonly string[] Descriptions = { "NagiCoreTextHubContinueInfo", "NagiCoreTextHubFriendsInfo", "NagiCoreTextHubWeekInfo", "NagiCoreTextHubLatestInfo", "NagiCoreTextHubSuggestionInfo", "NagiCoreTextHubDealsInfo", "NagiCoreTextHubCapturesInfo", "NagiCoreTextHubNewsInfo", "NagiCoreTextHubShortInfo", "NagiCoreTextHubTogetherInfo", "NagiCoreTextHubAlmostInfo", "NagiCoreTextHubUpcomingInfo", "NagiCoreTextHubMessagesInfo", "NagiCoreTextHubVoiceInfo", "NagiCoreTextHubMusicInfo", "NagiCoreTextHubStorageInfo", "NagiCoreTextHubBatteryInfo" };
+        private static readonly string[] Names = { "NagiCoreTextHubContinue", "NagiCoreTextHubFriends", "NagiCoreTextHubWeek", "NagiCoreTextHubLatest", "NagiCoreTextHubSuggestion", "NagiCoreTextHubDeals", "NagiCoreTextHubCaptures", "NagiCoreTextHubNews", "NagiCoreTextHubShort", "NagiCoreTextHubTogether", "NagiCoreTextHubAlmost", "NagiCoreTextHubUpcoming", "NagiCoreTextHubMessages", "NagiCoreTextHubVoice", "NagiCoreTextHubMusic", "NagiCoreTextHubStorage", "NagiCoreTextControllerBattery", "NagiCoreTextReplay" };
+        private static readonly string[] Descriptions = { "NagiCoreTextHubContinueInfo", "NagiCoreTextHubFriendsInfo", "NagiCoreTextHubWeekInfo", "NagiCoreTextHubLatestInfo", "NagiCoreTextHubSuggestionInfo", "NagiCoreTextHubDealsInfo", "NagiCoreTextHubCapturesInfo", "NagiCoreTextHubNewsInfo", "NagiCoreTextHubShortInfo", "NagiCoreTextHubTogetherInfo", "NagiCoreTextHubAlmostInfo", "NagiCoreTextHubUpcomingInfo", "NagiCoreTextHubMessagesInfo", "NagiCoreTextHubVoiceInfo", "NagiCoreTextHubMusicInfo", "NagiCoreTextHubStorageInfo", "NagiCoreTextHubBatteryInfo", "NagiCoreTextHubReplayInfo" };
         private static readonly string[] Icons = { "Play", "Users", "ChartColumns", "Trophy", "Gamepad2", "Store", "Film", "Bell",
-            "Library", "Users", "Trophy", "Store", "MessageCircle", "Headphones", "Music", "Monitor", "Gamepad2" };
+            "Library", "Users", "Trophy", "Store", "MessageCircle", "Headphones", "Music", "Monitor", "Gamepad2", "RotateCcw" };
         private static readonly PadButton[] Directions = { PadButton.Left, PadButton.Up, PadButton.Right, PadButton.Down };
         private static string Name(Widget id) => Words.Say(Names[(int)id]);
         private static string SizeName(CoverSize size) => Words.Say(size == CoverSize.Large ? "NagiCoreTextLarge" :
@@ -32,7 +32,7 @@ namespace Nagi.Core
         {
             switch (id)
             {
-                case Widget.Week: return addons.Sessions == null || !visible(NagiScreen.Activity) ? Words.Say("NagiCoreTextHubNeedActivity") : null;
+                case Widget.Week: case Widget.Replay: return addons.Sessions == null || !visible(NagiScreen.Activity) ? Words.Say("NagiCoreTextHubNeedActivity") : null;
                 case Widget.Latest: case Widget.Almost:
                     return addons.Achievements == null ? Words.Say("NagiCoreTextHubNeedTrophies") : null;
                 case Widget.Short: return addons.Hltb == null || Options.HltbTimes == HltbTimes.Off ? Words.Say("NagiCoreTextHubNeedHltb") : null;

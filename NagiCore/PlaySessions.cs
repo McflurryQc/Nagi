@@ -76,6 +76,17 @@ namespace Nagi.Core
             return sessions;
         }
 
+        // GameActivity rewrites a game's file when a session ends, so its date bounds that game's latest session.
+        public DateTime? Written(Guid gameId)
+        {
+            try
+            {
+                var file = new FileInfo(Path.Combine(folder, gameId + ".json"));
+                return file.Exists ? file.LastWriteTime : (DateTime?)null;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException) { return null; }
+        }
+
         public PlaySessionFileState Read(Guid gameId, out IReadOnlyList<PlaySession> sessions)
         {
             var name = gameId + ".json";

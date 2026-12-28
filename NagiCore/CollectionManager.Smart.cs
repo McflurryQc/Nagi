@@ -6,6 +6,8 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Web.Script.Serialization;
 
+using static Nagi.Core.SectionControls;
+
 namespace Nagi.Core
 {
     internal sealed partial class CollectionManager

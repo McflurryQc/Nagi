@@ -64,7 +64,7 @@ namespace Nagi.Core
             switch (id)
             {
                 case Widget.Friends: case Widget.Together: case Widget.Messages: case Widget.Voice: return 2;
-                case Widget.Latest: case Widget.Week: case Widget.Almost: return 3;
+                case Widget.Latest: case Widget.Week: case Widget.Almost: case Widget.Replay: return 3;
                 case Widget.Deals: case Widget.Upcoming: return 4;
                 case Widget.Music: case Widget.Storage: case Widget.Battery: return 5;
                 default: return 1;

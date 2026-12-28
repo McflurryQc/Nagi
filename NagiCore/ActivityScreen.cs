@@ -26,14 +26,16 @@ namespace Nagi.Core
         public string FocusName { get => focusName; internal set => Set(ref focusName, value); }
         public string FocusDetail { get => focusDetail; internal set => Set(ref focusDetail, value); }
 
-        internal ActivityShelf(string title, bool isMilestones = false)
+        internal ActivityShelf(string title, bool isMilestones = false, bool isReplay = false)
         {
             Title = title;
             IsMilestones = isMilestones;
+            IsReplay = isReplay;
         }
 
         public string Title { get; }
         public bool IsMilestones { get; }
+        public bool IsReplay { get; }
         public IReadOnlyList<ActivityTile> Tiles { get => tiles; internal set => Set(ref tiles, value); }
         public Visibility Visibility { get => visibility; internal set => Set(ref visibility, value); }
 
@@ -170,6 +172,7 @@ namespace Nagi.Core
             new ActivityShelf(Words.Say("NagiCoreTextMostPlayedAllTime"))
         };
         internal ActivityShelf Milestones { get; } = new ActivityShelf(Words.Say("NagiCoreTextAchievementMilestones"), true);
+        internal ActivityShelf Replays { get; } = new ActivityShelf(Words.Say("NagiCoreTextReplay"), isReplay: true);
         public IReadOnlyList<ActivityShelf> Rows { get; }
         public IReadOnlyList<ActivityList> Lists { get; } = new[]
         {
@@ -177,7 +180,7 @@ namespace Nagi.Core
             new ActivityList(Words.Say("NagiCoreTextLongestSessions"))
         };
 
-        public ActivityModel() => Rows = Shelves.Concat(new[] { Milestones }).ToArray();
+        public ActivityModel() => Rows = new[] { Shelves[0], Shelves[1], Replays, Shelves[2], Milestones };
 
         internal ActivityShelf[] AvailableRows { get; private set; } = Array.Empty<ActivityShelf>();
         internal ActivityList[] AvailableLists { get; private set; } = Array.Empty<ActivityList>();
@@ -189,6 +192,7 @@ namespace Nagi.Core
             || (AvailableRows.Length == 0 && FocusedIndex == 0);
         internal ListBox FocusedView => FocusedRow?.List ?? FocusedList?.View;
         internal ActivityMilestone FocusedMilestone => FocusedRow?.Selected?.Milestone;
+        internal ReplayPreview FocusedReplay => FocusedRow?.Selected?.Replay;
         internal Guid? FocusedGame => FocusedRow?.Selected?.GameId ?? FocusedList?.Selected?.Session.GameId;
         public string Week => Duration(history?.Week ?? 0);
         public string Month => Duration(history?.Month ?? 0);
@@ -202,7 +206,7 @@ namespace Nagi.Core
 
         public void ShowFocus(ActivityShelf active)
         {
-            foreach (var shelf in Shelves)
+            foreach (var shelf in Rows)
             {
                 var tile = shelf == active ? shelf.Selected : null;
                 shelf.FocusName = tile?.Name;
@@ -220,9 +224,9 @@ namespace Nagi.Core
             var previous = FocusPosition;
             history = snapshot;
             historyDay = now.Date;
-            Rows[0].Update(snapshot?.ThisWeek);
-            Rows[1].Update(snapshot?.MostPlayed);
-            Rows[2].Update(snapshot?.AllTime);
+            Shelves[0].Update(snapshot?.ThisWeek);
+            Shelves[1].Update(snapshot?.MostPlayed);
+            Shelves[2].Update(snapshot?.AllTime);
             Lists[0].Update(snapshot?.Recent, now);
             Lists[1].Update(snapshot?.Longest, now);
             AvailableLists = Lists.Where(list => list.Lines.Count > 0).ToArray();
@@ -240,11 +244,15 @@ namespace Nagi.Core
             Notify(null);
         }
 
-        internal void ShowMilestones(IReadOnlyList<ActivityTile> milestones)
+        internal void ShowMilestones(IReadOnlyList<ActivityTile> milestones) => ShowExtra(Milestones, milestones);
+
+        internal void ShowReplays(IReadOnlyList<ActivityTile> cards) => ShowExtra(Replays, cards);
+
+        private void ShowExtra(ActivityShelf row, IReadOnlyList<ActivityTile> tiles)
         {
-            if (Milestones.Tiles.Count == 0 && milestones.Count == 0) return;
+            if (row.Tiles.Count == 0 && tiles.Count == 0) return;
             var previous = FocusPosition;
-            Milestones.Update(milestones);
+            row.Update(tiles);
             RefreshRows(previous);
             Notify(null);
         }
@@ -262,6 +270,12 @@ namespace Nagi.Core
             var at = Math.Max(0, Math.Min(previous, AvailableRows.Length + AvailableLists.Length - 1));
             FocusedRow = AvailableRows.ElementAtOrDefault(at);
             FocusedList = AvailableLists.ElementAtOrDefault(at - AvailableRows.Length);
+            // Replay cards are a detour, so first focus goes to a game whenever there is one.
+            if (previous < 0 && FocusedRow == Replays && AvailableRows.Length + AvailableLists.Length > 1)
+            {
+                FocusedRow = AvailableRows.FirstOrDefault(row => row != Replays);
+                FocusedList = FocusedRow == null ? AvailableLists.FirstOrDefault() : null;
+            }
         }
 
         internal void Select(ActivityShelf row, int index)
@@ -378,6 +392,9 @@ namespace Nagi.Core
         private FrameworkElement content;
         private ActivityRefresh<ActivityHistory> refresh;
         private ActivityRefresh<IReadOnlyList<ActivityTile>> milestoneRefresh;
+        private ActivityRefresh<IReadOnlyList<ActivityTile>> replayRefresh;
+        private CancellationTokenSource replayRead;
+        private ReplayPeriod? pendingReplay;
         private IReadOnlyList<TrophySet> queuedTrophies;
         private TrophyAvailability queuedAvailability;
         private int libraryRevision;
@@ -402,6 +419,8 @@ namespace Nagi.Core
         public event Action FocusMoved;
         public event Action FocusEmpty;
 
+        internal HintBar Hints { get; set; }
+        internal ReplayScreen Replay { get; private set; }
         public bool AtTop => model.AtTop;
         public bool HasGames => model.HasGames;
 
@@ -416,9 +435,30 @@ namespace Nagi.Core
             host = VisualTree.Named<ContentControl>(window, HostName);
             if (host == null) return;
             model.Show(null);
+            var replayHost = VisualTree.Named<Grid>(window, "NagiReplayHost");
+            var source = PlaySessions.Find(api);
+            if (replayHost != null && source != null && Hints != null)
+            {
+                Replay = new ReplayScreen(replayHost, source, trophies, Hints, motion, Focus,
+                    () => FocusedElement?.IsKeyboardFocused == true ? model.FocusedReplay?.Period : null,
+                    () => ActivityGame.Capture(api.Database.Games, path => api.Database.GetFullFilePath(path)),
+                    token => CaptureIndex.GalleryReader(api, token),
+                    id =>
+                    {
+                        var art = api.Database.Games.Get(id)?.BackgroundImage;
+                        return string.IsNullOrEmpty(art) ? null : api.Database.GetFullFilePath(art);
+                    },
+                    id =>
+                    {
+                        var game = api.Database.Games.Get(id);
+                        return game == null ? null : HomeGame.LogoPathFor(api, game);
+                    },
+                    () => shown && CanFocus?.Invoke() != false, follow);
+            }
             host.Content = model;
             refresh = new ActivityRefresh<ActivityHistory>(window.Dispatcher, Publish, ActivityHistory.Unavailable(ActivityHistoryState.Unreadable));
             milestoneRefresh = new ActivityRefresh<IReadOnlyList<ActivityTile>>(window.Dispatcher, PublishMilestones, null);
+            replayRefresh = new ActivityRefresh<IReadOnlyList<ActivityTile>>(window.Dispatcher, PublishReplays, null);
             trophies.Changed += ReadMilestones;
             api.Database.Games.ItemCollectionChanged += LibraryChanged;
             api.Database.Games.ItemUpdated += GamesUpdated;
@@ -428,6 +468,7 @@ namespace Nagi.Core
         public void Show(bool visible)
         {
             if (visible == shown) return;
+            if (!visible) Replay?.Close(false);
             if (!visible) model.FocusedRow?.SaveScroll();
             shown = visible;
             live.ActivityVisibility = shown ? Visibility.Visible : Visibility.Hidden;
@@ -435,6 +476,8 @@ namespace Nagi.Core
             {
                 preloaded = false;
                 refresh?.Hide();
+                StopReplays();
+                pendingReplay = null;
                 model.ShowFocus(null);
             }
         }
@@ -450,7 +493,11 @@ namespace Nagi.Core
         {
             // Idle preloading already started this visit's initial read.
             if (!preloaded) Refresh();
-            else RefreshMilestones();
+            else
+            {
+                RefreshMilestones();
+                host.Dispatcher.BeginInvoke(new Action(ReadReplays), DispatcherPriority.Background);
+            }
             preloaded = false;
         }
 
@@ -477,7 +524,53 @@ namespace Nagi.Core
         private void LibraryChanged(object sender, EventArgs args)
         {
             Interlocked.Increment(ref libraryRevision);
+            host.Dispatcher.BeginInvoke(new Action(() => Replay?.Refresh()), DispatcherPriority.Normal);
             host.Dispatcher.BeginInvoke(new Action(ReadMilestones), DispatcherPriority.Background);
+            host.Dispatcher.BeginInvoke(new Action(ReadReplays), DispatcherPriority.Background);
+        }
+
+        internal bool ReplayAvailable => Replay != null;
+
+        // Opens Replay on a period from elsewhere, such as the Hub. B runs leave when given, and otherwise returns to the
+        // matching card when it is shown; cards still being read take the selection when they arrive.
+        internal void OpenReplay(ReplayPeriod period, Action leave = null, string leaveName = null)
+        {
+            if (Replay == null || !shown) return;
+            pendingReplay = null;
+            var index = ReplayIndex(period);
+            if (index >= 0)
+            {
+                model.Select(model.Replays, index);
+                Focus(null, false);
+            }
+            else pendingReplay = period;
+            Replay.Start(period, leave, leaveName);
+        }
+
+        private int ReplayIndex(ReplayPeriod period) =>
+            model.Replays.Tiles.ToList().FindIndex(tile => tile.Replay.Period.Equals(period));
+
+        // Cards wait for the shelves and milestones, then read only the games played since the earliest card's period.
+        private void ReadReplays()
+        {
+            if (!shown || replayRefresh == null || Replay == null) return;
+            var source = PlaySessions.Find(api);
+            if (source == null) return;
+            StopReplays();
+            replayRead = new CancellationTokenSource();
+            var token = replayRead.Token;
+            var games = ActivityGame.Capture(api.Database.Games, path => api.Database.GetFullFilePath(path));
+            var now = DateTime.Now;
+            replayRefresh.Request(() => ReplayPreview.Read(source.Read, games, ReplayPreview.Shelf(now), now, token, 640, source.Written)?
+                .Select(preview => new ActivityTile(preview)).ToArray());
+        }
+
+        private void StopReplays()
+        {
+            replayRead?.Cancel();
+            replayRead?.Dispose();
+            replayRead = null;
+            replayRefresh?.Hide();
         }
 
         private void ReadMilestones()
@@ -513,6 +606,7 @@ namespace Nagi.Core
         public void Focus()
         {
             if (!shown) return;
+            if (Replay?.Open == true) { Replay.Focus(); return; }
             if (!HasGames || model.FocusedView != null)
             {
                 Focus(null, false);
@@ -593,11 +687,16 @@ namespace Nagi.Core
 
         public void Dispose()
         {
+            Replay?.Dispose();
+            Replay = null;
             trophies.Changed -= ReadMilestones;
             api.Database.Games.ItemCollectionChanged -= LibraryChanged;
             api.Database.Games.ItemUpdated -= GamesUpdated;
             milestoneRefresh?.Dispose();
             milestoneRefresh = null;
+            StopReplays();
+            replayRefresh?.Dispose();
+            replayRefresh = null;
             refresh?.Dispose();
             refresh = null;
             shown = false;
@@ -605,6 +704,8 @@ namespace Nagi.Core
 
         private void Publish(ActivityHistory history)
         {
+            // Rendering outranks Background, so the cards are read once the shelves are on screen.
+            host.Dispatcher.BeginInvoke(new Action(ReadReplays), DispatcherPriority.Background);
             var now = DateTime.Now;
             if (model.AlreadyShowing(history, now.Date)) return;
             var focusContent = !HasGames || host.IsKeyboardFocusWithin;
@@ -615,12 +716,27 @@ namespace Nagi.Core
             if (shown && focusContent && CanFocus?.Invoke() == true) Focus();
         }
 
-        private void PublishMilestones(IReadOnlyList<ActivityTile> milestones)
+        private void PublishMilestones(IReadOnlyList<ActivityTile> milestones) => PublishExtra(milestones, model.Milestones, model.ShowMilestones);
+
+        private void PublishReplays(IReadOnlyList<ActivityTile> cards)
         {
-            if (milestones == null || (milestones.Count == 0 && model.Milestones.Tiles.Count == 0)) return;
+            if (cards != null && cards.Count == model.Replays.Tiles.Count &&
+                cards.Zip(model.Replays.Tiles, (a, b) => a.SameDisplay(b)).All(same => same)) return;
+            PublishExtra(cards, model.Replays, model.ShowReplays);
+            if (!(pendingReplay is ReplayPeriod period) || cards == null) return;
+            pendingReplay = null;
+            var index = ReplayIndex(period);
+            if (index < 0) return;
+            model.Select(model.Replays, index);
+            UpdateFocus();
+        }
+
+        private void PublishExtra(IReadOnlyList<ActivityTile> tiles, ActivityShelf row, Action<IReadOnlyList<ActivityTile>> show)
+        {
+            if (tiles == null || (tiles.Count == 0 && row.Tiles.Count == 0)) return;
             var focusContent = !HasGames || host.IsKeyboardFocusWithin;
             model.FocusedRow?.SaveScroll();
-            model.ShowMilestones(milestones);
+            show(tiles);
             PositionPanel();
             UpdateFocus();
             if (shown && focusContent && CanFocus?.Invoke() == true) Focus();
@@ -781,6 +897,12 @@ namespace Nagi.Core
 
         private void Open()
         {
+            if (FocusedElement?.IsKeyboardFocused == true && model.FocusedReplay is ReplayPreview card)
+            {
+                model.FocusedRow.SaveScroll();
+                Replay?.Start(card.Period);
+                return;
+            }
             if (FocusedElement?.IsKeyboardFocused != true || !(model.FocusedGame is Guid game)) return;
             if (!ActivityGame.IsVisible(api.Database.Games.Get(game)))
             {

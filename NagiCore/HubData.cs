@@ -25,6 +25,7 @@ namespace Nagi.Core
         public StoreGame Offer;
         public Capture[] Captures;
         public SteamFriend[] Playing;
+        public ReplayPreview Replay;
 
         internal bool SameDisplay(HubCard previous)
         {
@@ -56,7 +57,7 @@ namespace Nagi.Core
         }
     }
 
-    internal enum HubTarget { Play, Friends, Activity, Achievements, Details, Store, Viewer, News, Chat, Voice, Music, Storage, Battery }
+    internal enum HubTarget { Play, Friends, Activity, Achievements, Details, Store, Viewer, News, Chat, Voice, Music, Storage, Battery, Replay }
 
     internal static class HubData
     {
@@ -76,6 +77,7 @@ namespace Nagi.Core
                 case Widget.Music: return HubTarget.Music;
                 case Widget.Storage: return HubTarget.Storage;
                 case Widget.Battery: return HubTarget.Battery;
+                case Widget.Replay: return HubTarget.Replay;
                 case Widget.Short: case Widget.Together: case Widget.Suggestion: return HubTarget.Details;
                 default: throw new ArgumentOutOfRangeException(nameof(id));
             }

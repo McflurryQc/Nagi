@@ -338,8 +338,13 @@ namespace Nagi.Core
                 case HintPlace.HubEdit: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.X, "NagiCoreTextHubMove"), On(PadButton.Y, "NagiCoreTextHubResize"), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.HubPick: return new List<Hint> { Tabs("NagiCoreTextHubCategory"), On(PadButton.Y, "NagiCoreTextHubResize"), On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.HubLayouts: return new List<Hint> { Tabs("NagiCoreTextTabs"), On(PadButton.A, "NagiCoreTextHubApply"), On(PadButton.B, "NagiCoreTextBack") };
-                case HintPlace.Activity: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.View, "NagiCoreTextHome") };
-                case HintPlace.ActivityEmpty: return new List<Hint> { On(PadButton.View, "NagiCoreTextHome") };
+                case HintPlace.Activity:
+                case HintPlace.ActivityEmpty:
+                    hints = new List<Hint>();
+                    if (place == HintPlace.Activity) hints.Add(On(PadButton.A, "NagiCoreTextOpen"));
+                    if (action != null) hints.Add(On(PadButton.X, action));
+                    hints.Add(On(PadButton.View, "NagiCoreTextHome"));
+                    return hints;
                 case HintPlace.TrophiesOrder: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.AchievementsPage:
                 case HintPlace.AchievementsPageHidden:
