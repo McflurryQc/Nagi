@@ -326,14 +326,14 @@ namespace Nagi.Core.Tests
                     var backdrop = new WallpaperBackdrop(resources, sources.Pictures, new MotionPublisher(resources),
                         key => Task.FromResult<string>(null), sources);
                     var look = new NagiSettings { Wallpaper = "live:missing.mp4" };
-                    await backdrop.Apply(look, false);
+                    await backdrop.Apply(look, null);
                     Assert.Null(resources["NagiWallpaper"]);
                     var saved = new WallpaperClip { Poster = AddFile("still.png") };
-                    await backdrop.Apply(look, false, reload: true, clip: saved);
+                    await backdrop.Apply(look, null, reload: true, clip: saved);
                     Assert.NotNull(resources["NagiWallpaper"]);
                     Assert.False(playback.Playing);
                     look.Wallpaper = "";
-                    await backdrop.Apply(look, false);
+                    await backdrop.Apply(look, null);
                     Assert.Null(resources["NagiWallpaper"]);
                 }
             });
@@ -639,7 +639,7 @@ namespace Nagi.Core.Tests
             double Measure(Func<int, int, bool> white)
             {
                 var bytes = Enumerable.Range(0, 192 * 108).Select(i => white(i % 192, i / 192) ? (byte)255 : (byte)0).ToArray();
-                return WallpaperPictures.Measure(BitmapSource.Create(192, 108, 96, 96, PixelFormats.Gray8, null, bytes, 192));
+                return WallpaperPictures.Measure(BitmapSource.Create(192, 108, 96, 96, PixelFormats.Gray8, null, bytes, 192)).Average;
             }
             Assert.Equal(0, Measure((x, y) => false));
             Assert.Equal(1, Measure((x, y) => true), 8);
@@ -665,13 +665,13 @@ namespace Nagi.Core.Tests
                 var backdrop = new WallpaperBackdrop(host.Resources, sources.Pictures, new MotionPublisher(host.Resources),
                     key => ++attempts == 1 ? slow.Task : Task.FromResult(source), sources, picker: true);
                 var look = new NagiSettings { Wallpaper = "file:new.png", WallpaperBlur = 35 };
-                var interrupted = backdrop.Apply(look, false);
+                var interrupted = backdrop.Apply(look, null);
                 Assert.Same(inherited, host.FindResource("NagiWallpaperLayerA"));
                 backdrop.CancelPending();
-                await backdrop.Apply(look, false);
+                await backdrop.Apply(look, null);
                 var frame = host.Resources["NagiWallpaper"];
                 Assert.NotNull(frame);
-                await backdrop.Apply(look, false, source);
+                await backdrop.Apply(look, null, source);
                 Assert.Same(frame, host.Resources["NagiWallpaper"]);
                 slow.SetResult(null);
                 await interrupted;
@@ -691,24 +691,24 @@ namespace Nagi.Core.Tests
                 var backdrop = new WallpaperBackdrop(resources, new WallpaperPictures(), new MotionPublisher(resources),
                     _ => Task.FromResult(path));
                 var settings = new NagiSettings { Wallpaper = "file:wallpaper.png", PerformanceMode = true };
-                await backdrop.Apply(settings, true);
+                await backdrop.Apply(settings, Light);
                 var original = resources["NagiWallpaper"];
                 var veil = resources["NagiWallpaperVeil"];
                 settings.WallpaperBlur = 50;
-                await backdrop.Apply(settings, true);
+                await backdrop.Apply(settings, Light);
                 Assert.NotSame(original, resources["NagiWallpaper"]);
                 Assert.Same(resources["NagiWallpaper"], ((ImageBrush)resources["NagiWallpaperLayerB"]).ImageSource);
                 Assert.Null(((ImageBrush)resources["NagiWallpaperFrostB"]).ImageSource);
                 Assert.Equal(veil, resources["NagiWallpaperVeil"]);
                 settings.WallpaperBlur = 75;
-                var older = backdrop.Apply(settings, true);
+                var older = backdrop.Apply(settings, Light);
                 settings.WallpaperBlur = 0;
-                await backdrop.Apply(settings, true);
+                await backdrop.Apply(settings, Light);
                 await older;
                 Assert.Same(original, resources["NagiWallpaper"]);
                 settings.Wallpaper = "";
                 settings.WallpaperBlur = 100;
-                await backdrop.Apply(settings, true);
+                await backdrop.Apply(settings, Light);
                 Assert.Null(resources["NagiWallpaper"]);
             });
         }
@@ -728,10 +728,10 @@ namespace Nagi.Core.Tests
                 var slow = new TaskCompletionSource<string>();
                 var backdrop = new WallpaperBackdrop(screen.Resources, pictures, motion,
                     key => key == "file:slow.png" ? slow.Task : Task.FromResult(path));
-                var pending = backdrop.Apply(settings, false);
+                var pending = backdrop.Apply(settings, null);
                 Assert.Equal("Black", screen.Resources["NagiIntroBackdrop"]);
                 settings.Wallpaper = "file:trial.png";
-                await backdrop.Apply(settings, false);
+                await backdrop.Apply(settings, null);
                 var image = Assert.IsAssignableFrom<BitmapSource>(screen.Resources["NagiWallpaper"]);
                 Assert.True(image.IsFrozen);
                 Assert.Equal("Picture", screen.Resources["NagiIntroBackdrop"]);
@@ -749,13 +749,13 @@ namespace Nagi.Core.Tests
                 Assert.Same(image, screen.Resources["NagiWallpaper"]);
 
                 var trial = new WallpaperBackdrop(host.Resources, pictures, motion, key => Task.FromResult(path));
-                await trial.Apply(new NagiSettings(), false);
+                await trial.Apply(new NagiSettings(), null);
                 Assert.Null(host.Resources["NagiWallpaper"]);
                 Assert.Equal(0d, host.Resources["NagiWallpaperVeil"]);
                 trial.Detach();
                 Assert.Same(image, host.FindResource("NagiWallpaper"));
                 settings.WallpaperBehindLogo = false;
-                await backdrop.Apply(settings, false);
+                await backdrop.Apply(settings, null);
                 Assert.Equal("Black", screen.Resources["NagiIntroBackdrop"]);
                 Assert.Same(image, screen.Resources["NagiWallpaper"]);
                 File.Delete(path);
@@ -1355,6 +1355,15 @@ namespace Nagi.Core.Tests
                 Press(NagiAction.MoveRight);
                 Press(NagiAction.Confirm);
                 Assert.Equal(WallpaperVeil.High, store.Current.WallpaperVeil);
+                // Off comes first, before Low.
+                Press(NagiAction.Confirm);
+                for (var i = 0; i < 3; i++) Press(NagiAction.MoveLeft);
+                Press(NagiAction.Confirm);
+                Assert.Equal(WallpaperVeil.Off, store.Current.WallpaperVeil);
+                Press(NagiAction.Confirm);
+                for (var i = 0; i < 3; i++) Press(NagiAction.MoveRight);
+                Press(NagiAction.Confirm);
+                Assert.Equal(WallpaperVeil.High, store.Current.WallpaperVeil);
                 Press(NagiAction.Back);
                 Assert.Equal("lake", model.Picker.Focused.Label);
                 Assert.True(model.Picker.Focused.IsFocused && model.Picker.Focused.IsApplied);
@@ -1563,11 +1572,205 @@ namespace Nagi.Core.Tests
         [Theory]
         [InlineData(0, false, WallpaperVeil.Normal, .3)]
         [InlineData(1, false, WallpaperVeil.Normal, .8)]
-        [InlineData(0, true, WallpaperVeil.High, .9)]
-        [InlineData(1, true, WallpaperVeil.Low, .21)]
+        [InlineData(0, true, WallpaperVeil.High, .55)]
+        [InlineData(1, true, WallpaperVeil.Low, .08)]
+        [InlineData(.29, true, WallpaperVeil.Normal, .307)]
         [InlineData(.5, false, WallpaperVeil.High, .6825)]
+        [InlineData(1, false, WallpaperVeil.Off, 0)]
+        [InlineData(0, true, WallpaperVeil.Off, 0)]
         public void VeilScalesAndReversesForLightPalettes(double brightness, bool light, WallpaperVeil level, double expected)
             => Assert.Equal(expected, WallpaperPictures.Veil(brightness, light, level), 8);
+
+        [Fact]
+        public void LightVeilStaysBelowTheDarkOneAndStillLightensDarkerPictures()
+        {
+            foreach (WallpaperVeil level in Enum.GetValues(typeof(WallpaperVeil)))
+            {
+                var previous = 0d;
+                for (var step = 100; step >= 0; step--)
+                {
+                    var brightness = step / 100d;
+                    var light = WallpaperPictures.Veil(brightness, true, level);
+                    Assert.True(light <= WallpaperPictures.Veil(1 - brightness, false, level), $"{level} at {brightness}");
+                    Assert.True(light >= previous, $"{level} at {brightness}");
+                    previous = light;
+                }
+            }
+            Assert.True(WallpaperPictures.Veil(.29, true, WallpaperVeil.Low) < WallpaperPictures.Veil(.29, true, WallpaperVeil.Normal));
+            Assert.True(WallpaperPictures.Veil(.29, true, WallpaperVeil.Normal) < WallpaperPictures.Veil(.29, true, WallpaperVeil.High));
+        }
+
+        private static Palette Bundled(string id) =>
+            Palette.Parse(id, File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Palettes", id + ".json")), null);
+
+        private static Palette Light => Bundled("white");
+
+        public static IEnumerable<object[]> LightPalettes() =>
+            new[] { "white", "rose-pine-dawn", "catppuccin-latte", "flexoki-light", "lupine" }.Select(id => new object[] { id });
+
+        [Fact]
+        public void DarkPalettesKeepOneVeilAlsoDrawnOnTheLeft()
+        {
+            foreach (WallpaperVeil level in Enum.GetValues(typeof(WallpaperVeil)))
+            foreach (var palette in new[] { null, Bundled("nagi"), Bundled("tokyo-night") })
+            {
+                var veils = WallpaperVeils.For(palette, new WallpaperShade(.29, .02, .01), level);
+                Assert.Equal(WallpaperPictures.Veil(.29, false, level), veils.Flat, 8);
+                Assert.Equal(veils.Flat, veils.Left, 8);
+                Assert.Equal(0, veils.Hints);
+                Assert.Null(veils.Ink);
+                Assert.Null(veils.MutedInk);
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(LightPalettes))]
+        public void LightPalettesProtectTheTextAreasAndDarkenInkOnlyAsNeeded(string id)
+        {
+            var palette = Bundled(id);
+            var background = palette.Colors["Background"];
+            foreach (WallpaperVeil level in Enum.GetValues(typeof(WallpaperVeil)))
+            foreach (var shade in new[] { 0, .05, .2, .45, .7, 1 })
+            {
+                var veils = WallpaperVeils.For(palette, new WallpaperShade(shade, shade, shade), level);
+                var where = $"{id} {level} over {shade}";
+                Assert.Equal(WallpaperPictures.Veil(shade, true, level), veils.Flat, 8);
+                Assert.True(veils.Left >= veils.Flat, where);
+                Assert.InRange(veils.Left, 0, 1);
+                Assert.InRange(veils.Hints, 0, 1);
+
+                var hintGround = WallpaperVeils.Ground(background, shade, WallpaperVeils.Combined(veils.Flat, veils.Hints));
+                var leftGround = WallpaperVeils.Ground(background, shade,
+                    WallpaperVeils.Combined(veils.Flat, veils.Left * WallpaperVeils.LeftFadeAtText));
+                Assert.True(Contrast.Ratio(Colors.Black, hintGround) >= WallpaperVeils.BlackTarget - .05, where);
+                if (veils.Left < 1) Assert.True(Contrast.Ratio(Colors.Black, leftGround) >= WallpaperVeils.BlackTarget - .05, where);
+
+                foreach (var role in new[] { "Ink", "MutedInk" })
+                {
+                    var own = Contrast.Over(palette.Colors[role], background);
+                    var shown = (role == "Ink" ? veils.Ink : veils.MutedInk) ?? own;
+                    foreach (var ground in new[] { hintGround, leftGround })
+                        Assert.True(Contrast.Ratio(shown, ground) >= Contrast.Text || shown == Colors.Black, $"{where}: {role}");
+                    if (shown != own) Assert.True(Contrast.Luminance(shown) < Contrast.Luminance(own), $"{where}: {role}");
+                }
+            }
+        }
+
+        [Fact]
+        public void DarkerInkKeepsTheHueAndBrightPicturesKeepThePalette()
+        {
+            var palette = Bundled("rose-pine-dawn");
+            var veils = WallpaperVeils.For(palette, new WallpaperShade(.05, .05, .05), WallpaperVeil.Low);
+            var ink = veils.Ink.Value;
+            var own = palette.Colors["Ink"];
+            // A shade toward black keeps the channels' proportions.
+            Assert.Equal(own.B / (double)own.R, ink.B / (double)Math.Max((byte)1, ink.R), 1);
+            var bright = WallpaperVeils.For(palette, new WallpaperShade(.95, .95, .95), WallpaperVeil.Low);
+            Assert.Null(bright.Ink);
+            Assert.Null(bright.MutedInk);
+            Assert.Equal(0, bright.Hints);
+        }
+
+        [Fact]
+        public void TheGlassToneFollowsTheInkTheWallpaperNeeds()
+        {
+            var path = AddFile("dark.png");
+            OnDispatcher(async () =>
+            {
+                var resources = new Grid().Resources;
+                var white = Light;
+                var nagi = Bundled("nagi");
+                var publisher = new AppearancePublisher(resources, new[] { white, nagi });
+                var backdrop = new WallpaperBackdrop(resources, new WallpaperPictures(), new MotionPublisher(resources),
+                    _ => Task.FromResult(path));
+                publisher.Wallpaper = backdrop;
+                var changes = 0;
+                publisher.ToneChanged += () => changes++;
+                var settings = new NagiSettings { Palette = "white", Wallpaper = "file:dark.png" };
+                publisher.Apply(settings);
+                await backdrop.Apply(settings, white, reload: true);
+                Assert.True(changes > 0, "no tone change");
+                Assert.NotNull(backdrop.MutedInk);
+                Assert.Equal(publisher.ToneFor(white, backdrop.Ink, backdrop.MutedInk), publisher.Tone);
+                // The accent keeps a floor under the lift, so the darker ink lowers it at most down to that.
+                Assert.True(publisher.Tone.Lift(0) <= publisher.ToneFor(white).Lift(0), $"lift {publisher.Tone.Lift(0)} against {publisher.ToneFor(white).Lift(0)}");
+
+                settings.Palette = "nagi";
+                publisher.Apply(settings);
+                await backdrop.Apply(settings, nagi, reload: true);
+                Assert.Null(backdrop.MutedInk);
+                Assert.Equal(publisher.ToneFor(nagi), publisher.Tone);
+            });
+        }
+
+        [Fact]
+        public void LightPaletteOverADarkPicturePublishesItsVeilsAndInkUntilThePlainBackdrop()
+        {
+            var path = AddFile("dark.png");
+            OnDispatcher(async () =>
+            {
+                var resources = new Grid().Resources;
+                var backdrop = new WallpaperBackdrop(resources, new WallpaperPictures(), new MotionPublisher(resources),
+                    _ => Task.FromResult(path));
+                var settings = new NagiSettings { Wallpaper = "file:dark.png", WallpaperVeil = WallpaperVeil.Low };
+                await backdrop.Apply(settings, Light);
+                Assert.True((double)resources["NagiWallpaperHintVeil"] > 0);
+                Assert.True((double)resources["NagiWallpaperTextVeil"] > (double)resources["NagiWallpaperVeil"]);
+                var muted = Assert.IsType<SolidColorBrush>(resources["NagiMutedInkBrush"]);
+                Assert.True(muted.IsFrozen);
+                Assert.True(Contrast.Luminance(muted.Color) < Contrast.Luminance(Light.Colors["MutedInk"]));
+
+                await backdrop.Apply(settings, Bundled("nagi"));
+                Assert.Equal(0d, resources["NagiWallpaperHintVeil"]);
+                Assert.Equal(resources["NagiWallpaperVeil"], resources["NagiWallpaperTextVeil"]);
+                Assert.False(resources.Contains("NagiMutedInkBrush"));
+                Assert.False(resources.Contains("NagiInkBrush"));
+
+                await backdrop.Apply(settings, Light);
+                Assert.True(resources.Contains("NagiMutedInkBrush"));
+                settings.Wallpaper = "";
+                await backdrop.Apply(settings, Light);
+                Assert.Equal(0d, resources["NagiWallpaperVeil"]);
+                Assert.Equal(0d, resources["NagiWallpaperTextVeil"]);
+                Assert.False(resources.Contains("NagiMutedInkBrush"));
+
+                settings.Wallpaper = "file:dark.png";
+                await backdrop.Apply(settings, Light);
+                Assert.True(resources.Contains("NagiMutedInkBrush"));
+                backdrop.Detach();
+                Assert.False(resources.Contains("NagiMutedInkBrush"));
+                Assert.False(resources.Contains("NagiWallpaperHintVeil"));
+            });
+        }
+
+        [Fact]
+        public void VeilOffClearsThePictureButLightPalettesKeepTheTextFades()
+        {
+            foreach (var palette in new[] { null, Bundled("nagi") })
+            {
+                var dark = WallpaperVeils.For(palette, new WallpaperShade(.9, .9, .9), WallpaperVeil.Off);
+                Assert.Equal(0, dark.Flat);
+                Assert.Equal(0, dark.Left);
+                Assert.Equal(0, dark.Hints);
+            }
+
+            var path = AddFile("dark.png");
+            OnDispatcher(async () =>
+            {
+                var resources = new Grid().Resources;
+                var backdrop = new WallpaperBackdrop(resources, new WallpaperPictures(), new MotionPublisher(resources),
+                    _ => Task.FromResult(path));
+                var settings = new NagiSettings { Wallpaper = "file:dark.png", WallpaperVeil = WallpaperVeil.Off };
+                await backdrop.Apply(settings, Light);
+                Assert.Equal(0d, resources["NagiWallpaperVeil"]);
+                Assert.True((double)resources["NagiWallpaperTextVeil"] > 0);
+                Assert.True((double)resources["NagiWallpaperHintVeil"] > 0);
+                await backdrop.Apply(settings, Bundled("nagi"));
+                Assert.Equal(0d, resources["NagiWallpaperVeil"]);
+                Assert.Equal(0d, resources["NagiWallpaperTextVeil"]);
+                Assert.Equal(0d, resources["NagiWallpaperHintVeil"]);
+            });
+        }
 
         [Fact]
         public void LogoUsesBlackWhileWaitingAndItsRowFollowsTheStartupSwitch()

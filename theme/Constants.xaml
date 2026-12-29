@@ -81,12 +81,21 @@
     <SolidColorBrush x:Key="NagiBackgroundBrush" Color="{DynamicResource NagiBackgroundColor}" />
 
     <sys:Double x:Key="NagiWallpaperVeil">0</sys:Double>
+    <!-- Nagi Core sizes the left fade and the fade behind the hints on their own: light palettes protect the text there
+         and keep the rest of the picture lightly veiled. -->
+    <sys:Double x:Key="NagiWallpaperTextVeil">0</sys:Double>
+    <sys:Double x:Key="NagiWallpaperHintVeil">0</sys:Double>
 
     <!-- Fades in a palette colour: each Nagi*FadeShape gives the fade as black stops, and Nagi Core publishes Nagi*Fade, the
          same gradient in the palette's colour. It looks like the colour under an opacity mask without the mask's extra layer. -->
     <LinearGradientBrush x:Key="NagiWallpaperVeilFadeShape" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#FF000000" Offset="0" />
         <GradientStop Color="#00000000" Offset="0.75" />
+    </LinearGradientBrush>
+    <!-- Full behind the hint bar, in proportion so the Themes previews match the screen. -->
+    <LinearGradientBrush x:Key="NagiWallpaperHintFadeShape" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00000000" Offset="0.85" />
+        <GradientStop Color="#FF000000" Offset="0.94" />
     </LinearGradientBrush>
 
     <ControlTemplate x:Key="NagiWallpaperLayersTemplate" TargetType="Control">
@@ -95,7 +104,8 @@
             <Rectangle x:Name="LayerB" Fill="{DynamicResource NagiWallpaperLayerB}" />
             <Rectangle x:Name="Video" Fill="{DynamicResource NagiWallpaperVideo}" Effect="{DynamicResource NagiVideoBlur}" />
             <Border Background="{DynamicResource NagiBackgroundBrush}" Opacity="{DynamicResource NagiWallpaperVeil}" />
-            <Border Background="{DynamicResource NagiWallpaperVeilFade}" Opacity="{DynamicResource NagiWallpaperVeil}" />
+            <Border Background="{DynamicResource NagiWallpaperVeilFade}" Opacity="{DynamicResource NagiWallpaperTextVeil}" />
+            <Border Background="{DynamicResource NagiWallpaperHintFade}" Opacity="{DynamicResource NagiWallpaperHintVeil}" />
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="Tag" Value="Frost">

@@ -11,7 +11,7 @@ namespace Nagi.Core
         private readonly ResourceDictionary resources;
         private readonly IReadOnlyList<Palette> palettes;
         private readonly string themeFolder;
-        private readonly Dictionary<Palette, GlassTone> tones = new Dictionary<Palette, GlassTone>();
+        private readonly Dictionary<Tuple<Palette, Color?, Color?, Color>, GlassTone> tones = new Dictionary<Tuple<Palette, Color?, Color?, Color>, GlassTone>();
         private readonly Dictionary<FontChoice, FontFamily> fonts = new Dictionary<FontChoice, FontFamily>();
         private readonly Dictionary<FontChoice, FontFamily> displayFonts = new Dictionary<FontChoice, FontFamily>();
         private ResourceDictionary layer;
@@ -24,15 +24,38 @@ namespace Nagi.Core
             resources["NagiGameArtBlurStyle"] = GameArtLayer.CreateStyle();
         }
 
-        internal WallpaperBackdrop Wallpaper { get; set; }
+        private WallpaperBackdrop wallpaper;
+        private Palette applied;
+        private Color? appliedAccent;
 
-        internal GlassTone ToneFor(Palette palette)
+        internal WallpaperBackdrop Wallpaper
+        {
+            get => wallpaper;
+            set
+            {
+                if (wallpaper != null) wallpaper.InksChanged -= OnInksChanged;
+                wallpaper = value;
+                if (wallpaper != null) wallpaper.InksChanged += OnInksChanged;
+            }
+        }
+
+        // The glass tone changes with the ink the wallpaper needs, after the picture has loaded.
+        internal event Action ToneChanged;
+
+        internal GlassTone Tone => ToneFor(applied, wallpaper?.Ink, wallpaper?.MutedInk, appliedAccent);
+
+        private void OnInksChanged() => ToneChanged?.Invoke();
+
+        internal GlassTone ToneFor(Palette palette, Color? ink = null, Color? mutedInk = null, Color? accent = null)
         {
             if (palette == null) return GlassTone.None;
-            if (!tones.TryGetValue(palette, out var tone))
+            var shownAccent = accent ?? AccentShades.Shown(palette);
+            var key = Tuple.Create(palette, ink, mutedInk, shownAccent);
+            if (!tones.TryGetValue(key, out var tone))
             {
-                tone = GlassTone.For(palette, LightGlass(palette), CardGlass(palette));
-                tones.Add(palette, tone);
+                tone = GlassTone.ForText(palette, ink ?? palette.Colors["Ink"], mutedInk ?? palette.Colors["MutedInk"], shownAccent,
+                    LightGlass(palette), CardGlass(palette));
+                tones.Add(key, tone);
             }
             return tone;
         }
@@ -55,6 +78,9 @@ namespace Nagi.Core
                 next["NagiGameLogoShadowRadius"] = palette.IsLight ? 12d : 32d;
                 next["NagiGameLogoShadowOpacity"] = palette.IsLight ? 1d : 0.7d;
                 next["NagiRunningStatusFadeOpacity"] = palette.IsLight ? 0.9d : 0.55d;
+                // The theme's pale silver vanishes on light cards once the wallpaper shows through them.
+                if (palette.IsLight) next["NagiGradeSilverBrush"] = LightSilver;
+                else next.Remove("NagiGradeSilverBrush");
                 var artVeil = GameArtVeil(palette);
                 SetColor(next, "GameArtVeil", artVeil);
                 SetColor(next, "GameArtInk", GameArtForeground(palette, artVeil, settings.FullScreenGameArt, muted: false));
@@ -62,12 +88,17 @@ namespace Nagi.Core
                 PaletteFades.Add(next, resources);
             }
 
-            if (!SettingsCatalog.HidesAccent(settings.Accent, palette?.IsLight == true) && Palette.TryParseColor(settings.Accent, out var accent))
+            if (palette != null) SetColor(next, "Accent", AccentShades.Shown(palette, settings.Accent));
+            else if (!SettingsCatalog.HidesAccent(settings.Accent, false) && Palette.TryParseColor(settings.Accent, out var accent))
                 SetColor(next, "Accent", accent);
+            appliedAccent = null;
             if (next.Contains(Palette.ResourceKey("Accent")) && next[Palette.ResourceKey("Accent")] is Color shownAccent)
             {
+                if (palette != null) appliedAccent = shownAccent;
                 SetColor(next, "OnAccent", OnAccent(shownAccent));
-                SetColor(next, "AccentInk", palette == null ? shownAccent : AccentInk(shownAccent, palette.Colors["Surface"], palette.Colors["Ink"]));
+                SetColor(next, "AccentInk", palette == null ? shownAccent
+                    : palette.IsLight ? AccentShades.Ink(palette, shownAccent)
+                    : AccentInk(shownAccent, palette.Colors["Surface"], palette.Colors["Ink"]));
             }
             if (palette != null)
             {
@@ -93,7 +124,8 @@ namespace Nagi.Core
             next["NagiLibraryFullScreenGameArt"] = settings.FullScreenGameArt || settings.HideLibraryGameHeader;
             next["NagiLibraryListTopSpace"] = settings.HideLibraryGameHeader ? 16d : 232d;
             Publish(next);
-            _ = Wallpaper?.Apply(settings, palette?.IsLight == true);
+            applied = palette;
+            _ = Wallpaper?.Apply(settings, palette);
             return palette;
         }
 
@@ -146,7 +178,25 @@ namespace Nagi.Core
             return Color.FromArgb((byte)alpha, glass.R, glass.G, glass.B);
         }
 
-        internal static Color CardGlass(Palette palette) => palette.Colors["Glass"];
+        // Light palettes' glass is a strong white that hides the picture; cards take the dark palettes' strength and the
+        // tone lightens what shows through only where the text needs it.
+        internal static Color CardGlass(Palette palette)
+        {
+            var glass = palette.Colors["Glass"];
+            if (palette.IsLight) glass.A = Math.Min(glass.A, DarkGlassAlpha);
+            return glass;
+        }
+
+        internal const byte DarkGlassAlpha = 0x85;
+
+        internal static readonly SolidColorBrush LightSilver = Frozen(Color.FromRgb(0x5C, 0x61, 0x67));
+
+        private static SolidColorBrush Frozen(Color color)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
+        }
 
         internal static Color GameArtVeil(Palette palette)
         {

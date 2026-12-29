@@ -396,7 +396,8 @@ namespace Nagi.Core
             tiles.Add(new ThemeTile(SettingRow.Slider("NagiCoreTextWallpaperBlur", "",
                 s => s.WallpaperBlur, (s, v) => s.WallpaperBlur = v, 0, 100, 5, v => Words.Say("NagiCoreTextPercent", v))));
             tiles.Add(new ThemeTile(SettingRow.Choice("NagiCoreTextVeil", "", s => s.WallpaperVeil, (s, v) => s.WallpaperVeil = v,
-                new SettingOption(WallpaperVeil.Low, "NagiCoreTextLow"), new SettingOption(WallpaperVeil.Normal, "NagiCoreTextNormal"),
+                new SettingOption(WallpaperVeil.Off, "NagiCoreTextOff"), new SettingOption(WallpaperVeil.Low, "NagiCoreTextLow"),
+                new SettingOption(WallpaperVeil.Normal, "NagiCoreTextNormal"),
                 new SettingOption(WallpaperVeil.High, "NagiCoreTextHigh"))));
             tiles.Add(new ThemeTile(SettingRow.Info("NagiCoreTextShuffleMyWallpapers", "", () => own.Count == 0 ? Words.Say("NagiCoreTextNoPicturesYet") :
                 store.Current.ShuffleWallpapers ? Words.Say("NagiCoreTextOn") : Words.Say("NagiCoreTextOff"))));
@@ -888,7 +889,7 @@ namespace Nagi.Core
                 var copy = trial.Clone();
                 copy.Wallpaper = item.IsUnavailable ? "" : item.Key ?? trial.Wallpaper;
                 var path = item.Key?.StartsWith("file:", StringComparison.Ordinal) == true ? item.Path : item.PreviewPath;
-                _ = pickerBackdrop.Apply(copy, paletteList[focus.Palette].IsLight, path, clip: item.Clip);
+                _ = pickerBackdrop.Apply(copy, paletteList[focus.Palette], path, clip: item.Clip);
             }
             if (Playback != null) PlaybackChanged();
             else FocusMoved?.Invoke();

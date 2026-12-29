@@ -168,6 +168,12 @@ namespace Nagi.Core.Tests
             store.SwitchTo(FilePath);
             Assert.Equal("file:lake.png", store.Current.Wallpaper);
             Assert.Equal(WallpaperVeil.High, store.Current.WallpaperVeil);
+            store.Update(s => s.WallpaperVeil = WallpaperVeil.Off);
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            store.SwitchTo(FilePath);
+            Assert.Equal(WallpaperVeil.Off, store.Current.WallpaperVeil);
+            Assert.Contains("\"Off\"", File.ReadAllText(FilePath));
+            store.Update(s => s.WallpaperVeil = WallpaperVeil.High);
             Assert.Equal(40, store.Current.WallpaperBlur);
             Assert.Equal(100, store.Current.GameArtBlur);
             Assert.True(store.Current.ShuffleWallpapers);
