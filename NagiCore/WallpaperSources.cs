@@ -112,7 +112,8 @@ namespace Nagi.Core
                         continue;
                     }
                     if (!Types.Contains(file.Extension) || WallpaperPictures.Width(file.FullName) == 0) continue;
-                    result.Add(new WallpaperSource("file:" + file.FullName.Substring(Folder.Length + 1), file.Name, file.FullName));
+                    result.Add(new WallpaperSource("file:" + file.FullName.Substring(Folder.Length + 1),
+                        Path.GetFileNameWithoutExtension(file.Name), file.FullName));
                 }
                 foreach (var sub in directory.GetDirectories())
                     if ((sub.Attributes & FileAttributes.ReparsePoint) == 0) Scan(sub, result, video);
@@ -162,7 +163,7 @@ namespace Nagi.Core
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return null; }
             }
             return Types.Contains(Path.GetExtension(path)) && File.Exists(path)
-                ? new WallpaperSource(key, Path.GetFileName(path), path) : null;
+                ? new WallpaperSource(key, Path.GetFileNameWithoutExtension(path), path) : null;
         }
 
         private bool DirectFile(string relative)

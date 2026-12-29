@@ -16,7 +16,7 @@ namespace Nagi.Core
     {
         internal const int Page = 5;
         private const double Edge = 96, SidebarWidth = 424, PanelGap = 80;
-        private const double RowHeight = 88, RowGap = 10, RowInset = 8, ScrollWidth = 12;
+        private const double RowHeight = 88, RowGap = 10, RowInset = 8, ScrollWidth = 12, TrackOpacity = 0.22;
         private Action updateDrawer, dismissDrawer;
         private readonly List<Button> choices = new List<Button>();
         private readonly Dictionary<string, ImageSource> art = new Dictionary<string, ImageSource>();
@@ -137,7 +137,7 @@ namespace Nagi.Core
         private static Border Meter(StorageVolume disk, long first, long second, bool preview = false, double height = 16, bool inheritInk = false)
         {
             var bar = new Grid { Height = height };
-            var track = new Border { CornerRadius = new CornerRadius(height / 2), Opacity = 0.22 };
+            var track = new Border { CornerRadius = new CornerRadius(height / 2), Opacity = TrackOpacity };
             if (inheritInk) track.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding { Path = new PropertyPath(TextElement.ForegroundProperty), Source = track });
             else track.SetResourceReference(Border.BackgroundProperty, "NagiInkBrush");
             bar.Children.Add(track);
@@ -146,7 +146,7 @@ namespace Nagi.Core
                 var fill = new Border { CornerRadius = new CornerRadius(height / 2) };
                 if (inheritInk) fill.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding { Path = new PropertyPath(TextElement.ForegroundProperty), Source = fill });
                 else fill.SetResourceReference(Border.BackgroundProperty, i == 1 ? "NagiAccentBrush" :
-                    preview ? "NagiSuccessBrush" : "NagiFocusBrush");
+                    preview ? "NagiSuccessBrush" : "NagiMutedInkBrush");
                 var parts = Row(-(double)Math.Max(1, i == 0 ? first + second : first),
                     -(double)Math.Max(1, disk.Total - (i == 0 ? first + second : first)));
                 if ((i == 0 ? first + second : first) > 0) Put(parts, 0, fill);
@@ -285,9 +285,9 @@ namespace Nagi.Core
                 bar.Margin = new Thickness(0, 10, 0, 10);
                 summary.Children.Add(bar);
                 var legend = new StackPanel { Orientation = Orientation.Horizontal };
-                void Key(string label, long bytes, string color)
+                void Key(string label, long bytes, string color, double opacity = 1)
                 {
-                    var dot = new Ellipse { Width = 12, Height = 12, Margin = new Thickness(0, 0, 8, 0) };
+                    var dot = new Ellipse { Width = 12, Height = 12, Margin = new Thickness(0, 0, 8, 0), Opacity = opacity };
                     dot.SetResourceReference(Shape.FillProperty, color);
                     legend.Children.Add(dot);
                     var entry = Label(label + "   " + Size(bytes));
@@ -295,8 +295,8 @@ namespace Nagi.Core
                     legend.Children.Add(entry);
                 }
                 Key(games.HasValue ? Words.Say("NagiCoreTextGames") : Words.Say("NagiCoreTextStorageUsed"), games ?? used, "NagiAccentBrush");
-                if (games.HasValue) Key(Words.Say("NagiCoreTextOther"), used - games.Value, "NagiFocusBrush");
-                Key(Words.Say("NagiCoreTextStorageAvailable"), Disk.Available, "NagiMutedInkBrush");
+                if (games.HasValue) Key(Words.Say("NagiCoreTextOther"), used - games.Value, "NagiMutedInkBrush");
+                Key(Words.Say("NagiCoreTextStorageAvailable"), Disk.Available, "NagiInkBrush", TrackOpacity);
                 if (!games.HasValue) legend.Children.Add(Label(Words.Say("NagiCoreTextStoragePartial"), muted: true));
                 summary.Children.Add(legend);
             }
