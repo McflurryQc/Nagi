@@ -137,7 +137,7 @@ namespace Nagi.Core.Tests
                 Assert.Null(pill.Attribute("Opacity"));
             }
             var style = view.Descendants().Single(e => (string)e.Attribute(x + "Key") == "NagiSectionStyle");
-            foreach (var name in new[] { "SectionIconOn", "SectionTextOn" })
+            foreach (var name in new[] { "SectionIconOn", "NagiSectionTextOn" })
             {
                 var label = style.Descendants().Single(e => (string)e.Attribute(x + "Name") == name);
                 Assert.Equal("{DynamicResource NagiOnAccentBrush}", (string)(label.Attribute("Foreground") ?? label.Attribute("Stroke")));
@@ -2741,8 +2741,19 @@ namespace Nagi.Core.Tests
             var labels = style.Descendants(main.Name.Namespace + "DataTrigger")
                 .Where(t => (string)t.Attribute("Binding") == "{Binding Labels}").Select(t => (string)t.Attribute("Value"));
 
-            Assert.Equal(new[] { nameof(SectionLabels.TextAndIcon), nameof(SectionLabels.Icon) }, labels);
+            Assert.Equal(new[] { nameof(SectionLabels.TextAndIcon), nameof(SectionLabels.Icon), nameof(SectionLabels.Compact) }, labels);
             Assert.Equal(2, style.Descendants().Count(e => (string)e.Attribute("Style") == "{StaticResource NagiSectionIconStyle}"));
+            var names = style.Descendants().Select(e => (string)e.Attribute(x + "Name")).Where(n => n != null).ToList();
+            Assert.Contains(SlidingPill.SectionTextName, names);
+            Assert.Contains(SlidingPill.SectionTextOnName, names);
+            // Compact closes the names through MaxWidth, never Visibility, so they can open with the slide.
+            var compact = style.Descendants().Where(e => e.Name.LocalName == "Setter"
+                && ((string)e.Attribute("TargetName") ?? "").StartsWith(SlidingPill.SectionTextName)
+                && (e.Parent.Attribute("Value")?.Value == nameof(SectionLabels.Compact)
+                    || e.Parent.Descendants().Any(c => c.Name.LocalName == "Condition" && (string)c.Attribute("Value") == nameof(SectionLabels.Compact)))).ToList();
+            Assert.NotEmpty(compact);
+            Assert.DoesNotContain(compact, e => (string)e.Attribute("Property") == "Visibility");
+            Assert.Contains(main.Descendants(), e => (string)e.Attribute(x + "Name") == TopBar.SectionGroupName);
         }
 
         [Theory]

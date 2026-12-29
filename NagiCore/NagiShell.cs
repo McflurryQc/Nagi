@@ -630,6 +630,7 @@ namespace Nagi.Core
             store?.Attach(window, motion);
             activity?.Attach(window);
             sectionPill = SlidingPill.In(window, SlidingPill.SectionPillName, motion);
+            topBar.Attach(window);
             // The settle lives as long as Library's art frame, which holds it through its events.
             ArtSettle.Attach(motion, VisualTree.Named<FrameworkElement>(window, "NagiLibraryArtFrame"),
                 VisualTree.Named<FrameworkElement>(window, "NagiLibraryArtZoom"));

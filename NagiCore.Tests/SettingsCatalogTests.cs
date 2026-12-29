@@ -156,6 +156,31 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SectionLabelsOffersCompactButPresetLabelsDoesNot()
+        {
+            var groups = SettingsCatalog.Build(new Palette[0]);
+            var section = groups.Single(g => g.Name == "Top bar").Rows[0];
+            var preset = groups.Single(g => g.Name == "Home").Rows[2];
+
+            Assert.Equal(new[] { SectionLabels.Text, SectionLabels.TextAndIcon, SectionLabels.Icon, SectionLabels.Compact },
+                section.Options.Select(o => (SectionLabels)o.Value));
+            Assert.Equal("Compact", section.Options[3].Label);
+            Assert.Equal(new[] { SectionLabels.Text, SectionLabels.TextAndIcon, SectionLabels.Icon },
+                preset.Options.Select(o => (SectionLabels)o.Value));
+
+            var settings = new NagiSettings();
+            section.Refresh(settings);
+            for (var i = 0; i < 3; i++)
+            {
+                section.Write(settings, section.Stepped(1));
+                section.Refresh(settings);
+            }
+            Assert.Equal(SectionLabels.Compact, settings.SectionLabels);
+            section.Write(settings, section.DefaultValue);
+            Assert.Equal(SectionLabels.Text, settings.SectionLabels);
+        }
+
+        [Fact]
         public void TopBarSwitchesAreIndependentAndResetToOn()
         {
             var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows.Skip(3).ToList();

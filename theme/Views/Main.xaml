@@ -839,12 +839,12 @@
                         <Grid VerticalAlignment="Center">
                             <StackPanel x:Name="NagiSectionLabel" Orientation="Horizontal" Opacity="0.72">
                                 <Path x:Name="SectionIcon" Style="{StaticResource NagiSectionIconStyle}" Stroke="{DynamicResource NagiInkBrush}" />
-                                <TextBlock x:Name="SectionText" Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiInkBrush}"
+                                <TextBlock x:Name="NagiSectionText" Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiInkBrush}"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                             <StackPanel x:Name="NagiSectionLabelOn" Orientation="Horizontal" Opacity="0">
                                 <Path x:Name="SectionIconOn" Style="{StaticResource NagiSectionIconStyle}" Stroke="{DynamicResource NagiOnAccentBrush}" />
-                                <TextBlock x:Name="SectionTextOn" Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiOnAccentBrush}" FontWeight="ExtraBold"
+                                <TextBlock x:Name="NagiSectionTextOn" Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiOnAccentBrush}" FontWeight="ExtraBold"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                         </Grid>
@@ -854,7 +854,7 @@
                             <Setter TargetName="NagiSectionLabel" Property="Opacity" Value="0" />
                             <Setter TargetName="NagiSectionLabelOn" Property="Opacity" Value="1" />
                         </DataTrigger>
-                        <!-- Section labels (Nagi Core setting): text only by default, text and icon, or icon only. -->
+                        <!-- Section labels (Nagi Core setting): text only by default, text and icon, icon only, or compact. -->
                         <DataTrigger Binding="{Binding Labels}" Value="TextAndIcon">
                             <Setter TargetName="SectionIcon" Property="Visibility" Value="Visible" />
                             <Setter TargetName="SectionIconOn" Property="Visibility" Value="Visible" />
@@ -864,10 +864,34 @@
                         <DataTrigger Binding="{Binding Labels}" Value="Icon">
                             <Setter TargetName="SectionIcon" Property="Visibility" Value="Visible" />
                             <Setter TargetName="SectionIconOn" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="SectionText" Property="Visibility" Value="Collapsed" />
-                            <Setter TargetName="SectionTextOn" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="NagiSectionText" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="NagiSectionTextOn" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="SectionBox" Property="Padding" Value="14,0" />
                         </DataTrigger>
+                        <!-- Compact: icons, and the current section's name after its icon. The names close through MaxWidth
+                             rather than Visibility so Nagi Core can open and close them with the pill's slide; the padding
+                             keeps the icon's gap inside the width that closes. -->
+                        <DataTrigger Binding="{Binding Labels}" Value="Compact">
+                            <Setter TargetName="SectionIcon" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="SectionIconOn" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="NagiSectionText" Property="Padding" Value="10,0,0,0" />
+                            <Setter TargetName="NagiSectionTextOn" Property="Padding" Value="10,0,0,0" />
+                            <Setter TargetName="NagiSectionText" Property="MaxWidth" Value="0" />
+                            <Setter TargetName="NagiSectionTextOn" Property="MaxWidth" Value="0" />
+                            <Setter TargetName="NagiSectionText" Property="Opacity" Value="0" />
+                            <Setter TargetName="NagiSectionTextOn" Property="Opacity" Value="0" />
+                            <Setter TargetName="SectionBox" Property="Padding" Value="14,0" />
+                        </DataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Labels}" Value="Compact" />
+                                <Condition Binding="{Binding IsCurrent}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="NagiSectionText" Property="MaxWidth" Value="Infinity" />
+                            <Setter TargetName="NagiSectionTextOn" Property="MaxWidth" Value="Infinity" />
+                            <Setter TargetName="NagiSectionText" Property="Opacity" Value="1" />
+                            <Setter TargetName="NagiSectionTextOn" Property="Opacity" Value="1" />
+                        </MultiDataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -7854,7 +7878,8 @@
                                             Visibility="Collapsed" IsHitTestVisible="False"
                                             Content="{Binding Tag.BackLabel, ElementName=SectionBar}"
                                             Command="{Binding Content.Back, ElementName=NagiStoreHost}" />
-                                    <Border Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="4"
+                                    <!-- Nagi Core measures this group to show Compact labels when the chosen ones don't fit. -->
+                                    <Border x:Name="NagiSectionGroup" Style="{DynamicResource NagiGlassStyle}" Height="60" CornerRadius="30" Padding="4"
                                             Visibility="{Binding Tag.SectionsVisibility, RelativeSource={RelativeSource AncestorType=StackPanel}, FallbackValue=Visible}">
                                         <Grid>
                                             <!-- Nagi Core draws the current section's pill here and slides it between names. The canvas keeps

@@ -8,7 +8,8 @@ namespace Nagi.Core
     public enum IdleDelay { Off = 0, FiveMinutes = 5, TenMinutes = 10, TwentyMinutes = 20 }
 
     public enum IdleStyle { GameArtwork, ThemeWallpaper }
-    public enum SectionLabels { Text, TextAndIcon, Icon }
+    // Setting rows list these in order and can leave out the last ones: Compact is for the top bar only.
+    public enum SectionLabels { Text, TextAndIcon, Icon, Compact }
 
     public enum CoverSize { Small, Medium, Large }
 

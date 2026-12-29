@@ -968,10 +968,11 @@
     <sys:String x:Key="NagiCoreTextTokenAdded0">已添加令牌（{0}）</sys:String>
     <sys:String x:Key="NagiCoreTextTopBar">顶栏</sys:String>
     <sys:String x:Key="NagiCoreTextSectionLabels">区域标签</sys:String>
-    <sys:String x:Key="NagiCoreTextSectionLabelsDescription">选择顶栏各区域的显示方式：文字、文字和图标或仅图标。</sys:String>
+    <sys:String x:Key="NagiCoreTextSectionLabelsDescription">选择顶栏各区域的显示方式：文字、文字和图标、仅图标或紧凑（图标加当前区域名称）。放不下时自动改为紧凑。</sys:String>
     <sys:String x:Key="NagiCoreTextTextOnly">仅文字</sys:String>
     <sys:String x:Key="NagiCoreTextTextAndIcon">文字和图标</sys:String>
     <sys:String x:Key="NagiCoreTextIconOnly">仅图标</sys:String>
+    <sys:String x:Key="NagiCoreTextCompact">紧凑</sys:String>
     <sys:String x:Key="NagiCoreTextTopNew">热门与新品</sys:String>
     <sys:String x:Key="NagiCoreTextTopRated">好评榜</sys:String>
     <sys:String x:Key="NagiCoreTextTopSellers">热销榜</sys:String>
