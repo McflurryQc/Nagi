@@ -148,6 +148,7 @@
     <sys:String x:Key="NagiCoreTextController">Геймпад</sys:String>
     <sys:String x:Key="NagiCoreTextControllerBattery">Заряд геймпада</sys:String>
     <sys:String x:Key="NagiCoreTextControllerBatteryDescription">Показывать заряд геймпада на верхней панели.</sys:String>
+    <sys:String x:Key="NagiCoreTextInGame">В игре</sys:String>
     <sys:String x:Key="NagiCoreTextControls">Управление</sys:String>
     <sys:String x:Key="NagiCoreTextCoOp">Кооператив</sys:String>
     <sys:String x:Key="NagiCoreTextCoral">Коралловый</sys:String>
@@ -245,7 +246,6 @@
     <sys:String x:Key="NagiCoreTextFriendSendsAMessageDescription">Показывать сообщение друга из Steam с возможностью ответить.</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordMessagePopUps">Сообщения и звонки Discord</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordMessagePopUpsDescription">Показывать уведомления о личных сообщениях Discord и окно входящего звонка. Отметки непрочитанных сообщений видны всегда.</sys:String>
-    <sys:String x:Key="NagiCoreTextDiscordMessagePopUpsNeeds">Сначала включите «Показывать Discord» в разделе «Учётные записи».</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsSince0">В друзьях с {0}</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsStatusesAreHiddenWhileYouAre0">При статусе «{0}» статусы друзей скрыты</sys:String>
     <sys:String x:Key="NagiCoreTextFriendStartsAGame">Друг запускает игру</sys:String>
@@ -1081,7 +1081,7 @@
     <sys:String x:Key="NagiCoreTextCompanionAddonStatusMissing">Не установлено</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonStatusDisabled">Отключено</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonStatusNotLoaded">Нужен перезапуск</sys:String>
-    <sys:String x:Key="NagiCoreTextDiscordBridgePurpose">Добавляет чаты, серверы и звонки в раздел «Друзья». Включите «Показывать Discord» в разделе «Учётные записи».</sys:String>
+    <sys:String x:Key="NagiCoreTextDiscordBridgePurpose">Добавляет чаты, серверы и звонки в раздел «Друзья». Включите «Показывать Discord» в разделе «Настройки Nagi» &gt; «Друзья».</sys:String>
     <sys:String x:Key="NagiCoreTextPlayniteAchievementsPurpose">Показывает достижения в разделе «Достижения» и на страницах игр Nagi.</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddons">Дополнения для Nagi</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonsDescription">Узнайте, что добавляют расширения в Nagi, и установите нужные.</sys:String>

@@ -130,7 +130,8 @@ namespace Nagi.Core.Tests
                 var row = settings.Row("NagiCoreTextDiscordSetting");
                 var alerts = settings.Row("NagiCoreTextDiscordMessagePopUps");
                 Assert.False(alerts.IsEnabled);
-                Assert.Equal(Words.Say("NagiCoreTextDiscordMessagePopUpsNeeds"), alerts.Description);
+                Assert.True(alerts.IsChild);
+                Assert.Equal(Words.Say("NagiCoreTextDiscordMessagePopUpsDescription"), alerts.Description);
                 alerts.Pick.Execute(null);
                 Assert.True(store.Current.DiscordMessagePopUps);
                 settings.ConfirmDiscord = () => false;

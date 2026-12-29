@@ -15,10 +15,10 @@ namespace Nagi.Core.Tests
         {
             Assert.DoesNotContain(SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows),
                 r => r.Key == "In-game Guide");
-            var controls = SettingsCatalog.Build(new Palette[0], guideSupported: true).Single(g => g.Key == "Controls");
-            var row = controls.Rows.Single(r => r.Key == "In-game Guide");
-            Assert.Equal(new[] { "Pause games on Guide", "In-game Guide", "Customize Guide" },
-                controls.Rows.SkipWhile(r => r.Key != "Pause games on Guide").Select(r => r.Key));
+            var inGame = SettingsCatalog.Build(new Palette[0], guideSupported: true).Single(g => g.Key == "In game");
+            var row = inGame.Rows.Single(r => r.Key == "In-game Guide");
+            Assert.Equal(new[] { "Pause games on Guide", "In-game Guide", "Customize Guide", "Session summary" },
+                inGame.Rows.Select(r => r.Key));
             var settings = new NagiSettings { PauseOnGuide = false };
             row.Refresh(settings);
             Assert.False(row.IsOn);
@@ -34,7 +34,48 @@ namespace Nagi.Core.Tests
         {
             var names = SettingsCatalog.Build(new Palette[0]).Select(g => g.Name);
 
-            Assert.Equal(new[] { "Look", "Top bar", "Home", "Library", "Games", "Trailers", "Friends", "Store", "Accounts", "Controls", "Sound", "About" }, names);
+            Assert.Equal(new[] { "Look", "Top bar", "Home", "Library", "Games", "In game", "Trailers", "Friends", "Store", "Accounts", "Controls", "Sound", "About" }, names);
+        }
+
+        [Theory]
+        [InlineData("Look", "Style: Theme, Accent, Corners, Display game art full screen, Game art blur | Motion: Motion, Performance mode | Startup and idle: Where to start, Startup logo, >Wallpaper behind the logo, Idle screen after, Idle screen style")]
+        [InlineData("Top bar", "Sections: Section labels, Show Hub, >Hub greeting, Friends, Achievements, Store, Activity | Status: Clock, Controller battery")]
+        [InlineData("Home", "Layout, Tabs, >Preset labels, Default shelf, Square tiles, Manage collections")]
+        [InlineData("Games", "Details: HowLongToBeat times, Players online, Age rating | Tabs: Timeline, Steam news, Steam DLC, Achievements order")]
+        [InlineData("In game", "Pause games on Guide, In-game Guide, Customize Guide, Session summary")]
+        [InlineData("Friends", "Profile: Use Steam avatar and name, Steam status ring | Pop-ups: Friend comes online, Friend starts a game, Friend sends a message | Discord: Show Discord, >Discord messages and calls")]
+        [InlineData("Accounts", "Steam account, SteamGridDB key, GG.deals key, IsThereAnyDeal key")]
+        [InlineData("Controls", "Button hints, Button style")]
+        public void EachGroupHoldsItsRowsInPlace(string group, string expected)
+        {
+            var found = SettingsCatalog.Build(new Palette[0], guideSupported: true).Single(g => g.Key == group);
+            string Rows(SettingsSection section) => string.Join(", ", section.Rows.Select(r => (r.IsChild ? ">" : "") + r.Key));
+            var layout = string.Join(" | ", found.Sections.Select(s => s.LabelKey == null ? Rows(s) : Words.English(s.LabelKey) + ": " + Rows(s)));
+
+            Assert.Equal(expected, layout);
+        }
+
+        [Fact]
+        public void EveryRowAppearsInExactlyOneGroup()
+        {
+            var keys = SettingsCatalog.Build(new Palette[0], guideSupported: true).SelectMany(g => g.Rows).Select(r => r.LabelKey).ToList();
+
+            Assert.Empty(keys.GroupBy(k => k).Where(g => g.Count() > 1 && g.Key != "NagiCoreTextSquareTiles").Select(g => g.Key));
+        }
+
+        [Fact]
+        public void HubGreetingDimsWhileHubIsHiddenAndKeepsItsValue()
+        {
+            var row = SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows).Single(r => r.LabelKey == "NagiCoreTextHubGreeting");
+            var settings = new NagiSettings { ShowHubSection = false, HubGreeting = false };
+
+            row.Refresh(settings);
+            Assert.False(row.IsEnabled);
+            Assert.False(row.IsOn);
+            settings.ShowHubSection = true;
+            row.Refresh(settings);
+            Assert.True(row.IsEnabled);
+            Assert.False(row.IsOn);
         }
 
         [Fact]
@@ -83,8 +124,8 @@ namespace Nagi.Core.Tests
         {
             var settings = new NagiSettings();
             var home = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Home");
-            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles", "Layout", "Hub greeting", "Manage collections" }, home.Rows.Select(r => r.Label));
-            var row = home.Rows[1];
+            Assert.Equal(new[] { "Layout", "Tabs", "Preset labels", "Default shelf", "Square tiles", "Manage collections" }, home.Rows.Select(r => r.Label));
+            var row = home.Rows[2];
             Assert.True(row.IsChild);
             row.Refresh(settings);
             Assert.False(row.IsEnabled);
@@ -104,7 +145,7 @@ namespace Nagi.Core.Tests
             settings.TabSource = TabSource.Nagi;
             row.Refresh(settings);
             Assert.False(row.IsEnabled);
-            Assert.Equal(row, home.Rows[1]);
+            Assert.Equal(row, home.Rows[2]);
             row.Write(settings, row.DefaultValue);
             Assert.Equal(SectionLabels.Icon, settings.PresetLabels);
 
@@ -321,7 +362,7 @@ namespace Nagi.Core.Tests
             var games = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Games");
 
             Assert.Equal(new[] { "Details", "Tabs" }, games.Sections.Select(s => s.Name));
-            Assert.Equal(new[] { "HowLongToBeat times", "Players online", "Age rating", "Session summary", "Timeline", "Steam news", "Steam DLC",
+            Assert.Equal(new[] { "HowLongToBeat times", "Players online", "Age rating", "Timeline", "Steam news", "Steam DLC",
                 "Achievements order" }, games.Rows.Select(r => r.Label));
         }
 
@@ -373,7 +414,7 @@ namespace Nagi.Core.Tests
         {
             var children = SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows).Where(r => r.IsChild).Select(r => r.Key);
 
-            Assert.Equal(new[] { "Wallpaper behind the logo", "Preset labels", "Start with sound", "Fade the interface", "Sound pack",
+            Assert.Equal(new[] { "Wallpaper behind the logo", "Hub greeting", "Preset labels", "Start with sound", "Fade the interface", "Discord messages and calls", "Sound pack",
                 "Browse sound packs", "Play on Home", "Play in Library", "Play on the game page", "Game music volume" }, children);
         }
 
@@ -386,7 +427,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(new[] { "Style", "Motion", "Startup and idle" }, Sections("Look"));
             Assert.Equal(new[] { "Sections", "Status" }, Sections("Top bar"));
             Assert.Equal(new[] { "Details", "Tabs" }, Sections("Games"));
-            Assert.Equal(new[] { "Profile", "Pop-ups" }, Sections("Friends"));
+            Assert.Equal(new[] { "Profile", "Pop-ups", "Discord" }, Sections("Friends"));
             Assert.Equal(new[] { "Interface", "Music" }, Sections("Sound"));
             Assert.Equal(new[] { null, "Support" }, Sections("About"));
             Assert.All(groups.Where(g => g.Sections.Count > 1).SelectMany(g => g.Sections).Where(s => s.Name != "Support"),
@@ -432,8 +473,8 @@ namespace Nagi.Core.Tests
             var settings = new NagiSettings();
             foreach (var row in accounts.Rows) row.Refresh(settings);
 
-            Assert.Equal(new[] { "Steam account", "Show Discord", "SteamGridDB key", "GG.deals key", "IsThereAnyDeal key" }, accounts.Rows.Select(r => r.Label));
-            Assert.Equal(new[] { "Not signed in", "Off", "No key", "No key", "No key" }, accounts.Rows.Select(r => r.ValueText));
+            Assert.Equal(new[] { "Steam account", "SteamGridDB key", "GG.deals key", "IsThereAnyDeal key" }, accounts.Rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Not signed in", "No key", "No key", "No key" }, accounts.Rows.Select(r => r.ValueText));
             Assert.Null(Assert.Single(accounts.Sections).Name);
         }
 

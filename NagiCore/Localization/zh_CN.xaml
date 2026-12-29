@@ -141,6 +141,7 @@
     <sys:String x:Key="NagiCoreTextController">手柄</sys:String>
     <sys:String x:Key="NagiCoreTextControllerBattery">手柄电量</sys:String>
     <sys:String x:Key="NagiCoreTextControllerBatteryDescription">在顶栏显示手柄电量。</sys:String>
+    <sys:String x:Key="NagiCoreTextInGame">游戏中</sys:String>
     <sys:String x:Key="NagiCoreTextControls">控制</sys:String>
     <sys:String x:Key="NagiCoreTextCoOp">合作</sys:String>
     <sys:String x:Key="NagiCoreTextCoral">珊瑚色</sys:String>
@@ -238,7 +239,6 @@
     <sys:String x:Key="NagiCoreTextFriendSendsAMessageDescription">在弹窗中预览 Steam 好友的消息并快速回复。</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordMessagePopUps">Discord 消息和通话</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordMessagePopUpsDescription">收到 Discord 私信时显示通知，来电时显示对话框。关闭后仍显示未读标记。</sys:String>
-    <sys:String x:Key="NagiCoreTextDiscordMessagePopUpsNeeds">请先在“账户”中开启“显示 Discord”。</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsSince0">自 {0} 起成为好友</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsStatusesAreHiddenWhileYouAre0">你的状态为“{0}”时，好友状态不可见</sys:String>
     <sys:String x:Key="NagiCoreTextFriendStartsAGame">好友启动游戏</sys:String>
@@ -1072,7 +1072,7 @@
     <sys:String x:Key="NagiCoreTextCompanionAddonStatusMissing">未安装</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonStatusDisabled">已禁用</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonStatusNotLoaded">需要重启</sys:String>
-    <sys:String x:Key="NagiCoreTextDiscordBridgePurpose">为好友页面添加聊天、服务器和通话功能。请在“账户”中开启“显示 Discord”。</sys:String>
+    <sys:String x:Key="NagiCoreTextDiscordBridgePurpose">为好友页面添加聊天、服务器和通话功能。请在“Nagi 设置 &gt; 好友”中开启“显示 Discord”。</sys:String>
     <sys:String x:Key="NagiCoreTextPlayniteAchievementsPurpose">在 Nagi 成就区域和游戏页面显示你的成就。</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddons">配套附加组件</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonsDescription">查看哪些附加组件可增强 Nagi 的功能，并按需安装。</sys:String>

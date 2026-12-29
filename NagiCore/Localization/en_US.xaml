@@ -141,6 +141,7 @@
     <sys:String x:Key="NagiCoreTextController">Controller</sys:String>
     <sys:String x:Key="NagiCoreTextControllerBattery">Controller battery</sys:String>
     <sys:String x:Key="NagiCoreTextControllerBatteryDescription">Show the controller’s charge in the top bar.</sys:String>
+    <sys:String x:Key="NagiCoreTextInGame">In game</sys:String>
     <sys:String x:Key="NagiCoreTextControls">Controls</sys:String>
     <sys:String x:Key="NagiCoreTextCoOp">Co-op</sys:String>
     <sys:String x:Key="NagiCoreTextCoral">Coral</sys:String>
@@ -238,7 +239,6 @@
     <sys:String x:Key="NagiCoreTextFriendSendsAMessageDescription">Preview a Steam friend’s message in a pop-up with an option to reply.</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordMessagePopUps">Discord messages and calls</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordMessagePopUpsDescription">Show pop-ups for Discord direct messages and a dialog for incoming calls. Unread badges stay visible when this is off.</sys:String>
-    <sys:String x:Key="NagiCoreTextDiscordMessagePopUpsNeeds">Turn on Show Discord under Accounts to change this setting.</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsSince0">Friends since {0}</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsStatusesAreHiddenWhileYouAre0">Friends’ statuses are hidden while you are {0}</sys:String>
     <sys:String x:Key="NagiCoreTextFriendStartsAGame">Friend starts a game</sys:String>
@@ -1072,7 +1072,7 @@
     <sys:String x:Key="NagiCoreTextCompanionAddonStatusMissing">Not installed</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonStatusDisabled">Disabled</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonStatusNotLoaded">Restart needed</sys:String>
-    <sys:String x:Key="NagiCoreTextDiscordBridgePurpose">Adds chat, servers and calls to Friends. Turn on Show Discord in Accounts.</sys:String>
+    <sys:String x:Key="NagiCoreTextDiscordBridgePurpose">Adds chat, servers and calls to Friends. Turn on Show Discord in Nagi settings &gt; Friends.</sys:String>
     <sys:String x:Key="NagiCoreTextPlayniteAchievementsPurpose">Brings your achievements to Nagi’s Achievements section and game pages.</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddons">Companion add-ons</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonsDescription">See which add-ons bring more to Nagi and install the ones you want.</sys:String>

@@ -141,6 +141,7 @@
     <sys:String x:Key="NagiCoreTextController">Manette</sys:String>
     <sys:String x:Key="NagiCoreTextControllerBattery">Batterie de la manette</sys:String>
     <sys:String x:Key="NagiCoreTextControllerBatteryDescription">Affichez la charge de la manette dans la barre du haut.</sys:String>
+    <sys:String x:Key="NagiCoreTextInGame">En jeu</sys:String>
     <sys:String x:Key="NagiCoreTextControls">Commandes</sys:String>
     <sys:String x:Key="NagiCoreTextCoOp">Coop</sys:String>
     <sys:String x:Key="NagiCoreTextCoral">Corail</sys:String>
@@ -238,7 +239,6 @@
     <sys:String x:Key="NagiCoreTextFriendSendsAMessageDescription">Affichez un aperçu du message d’un ami Steam et répondez-y.</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordMessagePopUps">Messages et appels Discord</sys:String>
     <sys:String x:Key="NagiCoreTextDiscordMessagePopUpsDescription">Affichez un aperçu des messages privés Discord et une fenêtre pour les appels entrants. Les badges de messages non lus restent visibles si vous désactivez cette option.</sys:String>
-    <sys:String x:Key="NagiCoreTextDiscordMessagePopUpsNeeds">Activez Afficher Discord dans Comptes pour modifier ce paramètre.</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsSince0">Amis depuis le {0}</sys:String>
     <sys:String x:Key="NagiCoreTextFriendsStatusesAreHiddenWhileYouAre0">Les statuts de vos amis sont masqués tant que vous êtes {0}</sys:String>
     <sys:String x:Key="NagiCoreTextFriendStartsAGame">Un ami lance un jeu</sys:String>
@@ -1072,7 +1072,7 @@
     <sys:String x:Key="NagiCoreTextCompanionAddonStatusMissing">Non installée</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonStatusDisabled">Désactivée</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonStatusNotLoaded">Redémarrage requis</sys:String>
-    <sys:String x:Key="NagiCoreTextDiscordBridgePurpose">Ajoute les messages, les serveurs et les appels vocaux Discord à la section Amis. Activez Afficher Discord dans Comptes.</sys:String>
+    <sys:String x:Key="NagiCoreTextDiscordBridgePurpose">Ajoute les messages, les serveurs et les appels vocaux Discord à la section Amis. Activez Afficher Discord dans Paramètres Nagi &gt; Amis.</sys:String>
     <sys:String x:Key="NagiCoreTextPlayniteAchievementsPurpose">Affiche vos succès dans la section Succès et sur les pages des jeux de Nagi.</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddons">Extensions complémentaires</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonsDescription">Voyez quelles extensions enrichissent Nagi et installez celles que vous voulez.</sys:String>
