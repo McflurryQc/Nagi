@@ -11,11 +11,13 @@ namespace Nagi.Core
         public bool IsFocused { get => focused; internal set => Set(ref focused, value); }
         public bool Enabled { get => enabled; internal set => Set(ref enabled, value); }
         public string Label { get; }
+        public bool Warning { get; }
         public ActionCommand Pick { get; }
 
-        internal WallpaperMenuChoice(string key, Action choose)
+        internal WallpaperMenuChoice(string key, Action choose, bool warning = false)
         {
             Label = Words.Say(key);
+            Warning = warning;
             Pick = new ActionCommand(() => { if (Enabled) choose(); });
         }
     }
@@ -23,6 +25,8 @@ namespace Nagi.Core
     public sealed class WallpaperMenu : Observable
     {
         private int index;
+        private readonly int cancel = 3;
+        public bool IsConfirmation { get; }
         internal bool Importing { get; private set; }
         internal bool UseAfterImport { get; private set; }
         private WallpaperBrowser browser;
@@ -57,31 +61,45 @@ namespace Nagi.Core
         {
             Title = Words.Say("NagiCoreTextDeleteWallpaperTitle");
             Message = Words.Say("NagiCoreTextDeleteWallpaperConfirm", relative);
+            IsConfirmation = true;
+            this.cancel = 0;
             Choices = new[]
             {
-                new WallpaperMenuChoice("NagiCoreTextDeleteWallpaperAction", delete),
-                new WallpaperMenuChoice("NagiCoreTextCancel", cancel)
+                new WallpaperMenuChoice("NagiCoreTextCancel", cancel),
+                new WallpaperMenuChoice("NagiCoreTextDeleteWallpaperAction", delete, warning: true)
             };
-            index = 1;
-            Choices[index].IsFocused = true;
+            Choices[0].IsFocused = true;
+        }
+
+        internal void Refuse(string message)
+        {
+            Message = message;
+            for (var i = 0; i < Choices.Length; i++)
+            {
+                Choices[i].Enabled = i == cancel;
+                Choices[i].IsFocused = i == cancel;
+            }
+            index = cancel;
         }
 
         internal void Handle(NagiAction action, bool press)
         {
             if (Browser != null) { Browser.Handle(action, press); return; }
-            if (press && action == NagiAction.Back) { Choices[Choices.Length - 1].Pick.Execute(null); return; }
+            if (press && action == NagiAction.Back) { Choices[cancel].Pick.Execute(null); return; }
             if (Importing)
             {
                 if (press && action == NagiAction.Confirm) UseAfterImport = true;
                 return;
             }
-            if (!Choices[0].Enabled)
+            if (Array.Exists(Choices, choice => choice != Choices[cancel] && !choice.Enabled))
             {
-                if (press && action == NagiAction.Confirm) Choices[Choices.Length - 1].Pick.Execute(null);
+                if (press && action == NagiAction.Confirm) Choices[cancel].Pick.Execute(null);
                 return;
             }
             if (press && action == NagiAction.Confirm) { Choices[index].Pick.Execute(null); return; }
-            var next = index + (action == NagiAction.MoveDown ? 1 : action == NagiAction.MoveUp ? -1 : 0);
+            var forward = IsConfirmation ? NagiAction.MoveRight : NagiAction.MoveDown;
+            var backward = IsConfirmation ? NagiAction.MoveLeft : NagiAction.MoveUp;
+            var next = index + (action == forward ? 1 : action == backward ? -1 : 0);
             if (next == index || next < 0 || next >= Choices.Length) return;
             Choices[index].IsFocused = false;
             index = next;
@@ -108,10 +126,7 @@ namespace Nagi.Core
                 }
                 if (!sources.Delete(item.Key, version))
                 {
-                    menu.Message = Words.Say("NagiCoreTextDeleteWallpaperFailed");
-                    menu.Choices[0].Enabled = false;
-                    menu.Choices[0].IsFocused = false;
-                    menu.Choices[1].IsFocused = true;
+                    menu.Refuse(Words.Say("NagiCoreTextDeleteWallpaperFailed"));
                     if (item.Clip?.Available == true) Playback?.Select(item.Clip, true);
                     return;
                 }

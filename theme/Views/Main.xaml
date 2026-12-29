@@ -2354,17 +2354,8 @@
                             </DockPanel>
                             <TextBlock Text="{Binding Location}" Style="{DynamicResource NagiBodyText}" Margin="0,8,0,20"
                                        Foreground="{DynamicResource NagiMutedInkBrush}" TextTrimming="CharacterEllipsis" />
-                            <Grid>
-                                <Grid.Style>
-                                    <Style TargetType="Grid">
-                                        <Setter Property="MinHeight" Value="96" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding HasPages}" Value="True">
-                                                <Setter Property="MinHeight" Value="408" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Grid.Style>
+                            <!-- Six rows tall in every folder so the card keeps its size and position while browsing. -->
+                            <Grid MinHeight="408">
                                 <TextBlock Text="{Binding Status}" Style="{DynamicResource NagiBodyText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
                                     <ItemsControl.ItemTemplate>
@@ -2423,17 +2414,34 @@
                             </DockPanel>
                         </StackPanel>
                     </Border>
-                    <Border x:Name="NagiWallpaperDialogCard" Visibility="Collapsed" Style="{DynamicResource NagiProfileCardStyle}" Width="600"
+                    <Border x:Name="NagiWallpaperDialogCard" Visibility="Collapsed" Style="{DynamicResource NagiProfileCardStyle}"
                             Tag="{Binding ElementName=NagiGlassBackdrop}" DataContext="{Binding WallpaperDialog}">
                         <StackPanel>
-                            <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" TextWrapping="Wrap" />
+                            <DockPanel>
+                                <Path x:Name="WallpaperDialogWarning" DockPanel.Dock="Left" Visibility="Collapsed" Width="40" Height="40"
+                                      Margin="0,0,16,0" Stretch="Uniform" Style="{DynamicResource NagiInlineIconStyle}" Stroke="{DynamicResource NagiWarningBrush}"
+                                      Data="{DynamicResource NagiIconTrash2}" />
+                                <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiHeadingText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </DockPanel>
                             <TextBlock Text="{Binding Message}" Style="{DynamicResource NagiBodyText}" TextWrapping="Wrap"
                                        Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,8,0,20" />
-                            <ItemsControl ItemsSource="{Binding Choices}" Focusable="False">
+                            <ItemsControl x:Name="WallpaperDialogChoices" ItemsSource="{Binding Choices}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Button Style="{DynamicResource NagiPadDialogButtonStyle}" Margin="8"
-                                                Content="{Binding Label}" IsEnabled="{Binding Enabled}" Command="{Binding Pick}" Tag="{Binding IsFocused}" />
+                                                IsEnabled="{Binding Enabled}" Command="{Binding Pick}" Tag="{Binding IsFocused}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Path x:Name="ChoiceWarning" Visibility="Collapsed" Width="20" Height="20" Margin="0,0,10,0"
+                                                      Style="{DynamicResource NagiInlineIconStyle}" Stroke="{DynamicResource NagiWarningBrush}"
+                                                      Data="{DynamicResource NagiIconTrash2}" />
+                                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Warning}" Value="True">
+                                                <Setter TargetName="ChoiceWarning" Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -2477,6 +2485,20 @@
             </DataTrigger>
             <DataTrigger Binding="{Binding WallpaperDialog}" Value="{x:Null}">
                 <Setter TargetName="WallpaperDialogShade" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding WallpaperDialog.IsConfirmation}" Value="False">
+                <Setter TargetName="NagiWallpaperDialogCard" Property="Width" Value="600" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding WallpaperDialog.IsConfirmation}" Value="True">
+                <Setter TargetName="NagiWallpaperDialogCard" Property="Width" Value="760" />
+                <Setter TargetName="WallpaperDialogWarning" Property="Visibility" Value="Visible" />
+                <Setter TargetName="WallpaperDialogChoices" Property="ItemsPanel">
+                    <Setter.Value>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" />
+                        </ItemsPanelTemplate>
+                    </Setter.Value>
+                </Setter>
             </DataTrigger>
             <DataTrigger Binding="{Binding SetupProblem}" Value="{x:Null}">
                 <Setter TargetName="WizardLookProblem" Property="Visibility" Value="Collapsed" />
