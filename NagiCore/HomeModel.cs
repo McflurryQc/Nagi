@@ -260,6 +260,9 @@ namespace Nagi.Core
 
         public Visibility TrailerVisibility => trailerPath == null ? Visibility.Collapsed : Visibility.Visible;
 
+        // What the autoplay preview plays: the trailer or Extra Metadata Loader's short clip, per Preview video.
+        internal string PreviewPath { get; set; }
+
         public void RefreshMeta(DateTime now) =>
             Meta = MetaText.For(Game.Playtime, Local(Game.LastActivity), Local(Game.Added), now);
 

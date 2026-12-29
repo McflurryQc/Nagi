@@ -516,6 +516,10 @@
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviewsDescription">Mostre prévias de trailers locais ou selecionados no Steam nos locais escolhidos.</sys:String>
     <sys:String x:Key="NagiCoreTextStartWithSound">Iniciar com som</sys:String>
     <sys:String x:Key="NagiCoreTextStartWithSoundDescription">As prévias têm som e pausam a música do jogo. R3 silencia o vídeo.</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewVideo">Vídeo da prévia</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewVideoDescription">O que toca atrás da arte. Clipe curto repete o clipe curto do Extra Metadata Loader quando o jogo tem um. O botão Trailer continua tocando o trailer.</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewFullTrailer">Trailer completo</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewShortClip">Clipe curto</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterface">Ocultar interface</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterfaceDescription">No Início, a interface some após alguns segundos de trailer em tela cheia. Pressione qualquer botão para voltar a vê-la.</sys:String>
     <sys:String x:Key="NagiCoreTextTrailerNever">Nunca</sys:String>

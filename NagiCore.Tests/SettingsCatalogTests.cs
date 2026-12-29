@@ -389,6 +389,25 @@ namespace Nagi.Core.Tests
             Assert.True(settings.TrailerPreviewSound);
         }
 
+        [Fact]
+        public void PreviewVideoWaitsForAutoplayAndDefaultsToTheFullTrailer()
+        {
+            var settings = new NagiSettings();
+            var video = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Trailers")
+                .Rows.Single(r => r.Label == "Preview video");
+            Assert.Equal(TrailerPreviewVideo.FullTrailer, video.DefaultValue);
+            Assert.Equal(new[] { "Full trailer", "Short clip" }, video.Options.Select(o => o.Label));
+            video.Refresh(settings);
+            Assert.False(video.IsEnabled);
+            Assert.Equal("Full trailer", video.ValueText);
+
+            settings.TrailerPreviewLocation = TrailerAutoplay.Home;
+            video.Refresh(settings);
+            Assert.True(video.IsEnabled);
+            video.Write(settings, TrailerPreviewVideo.ShortClip);
+            Assert.Equal(TrailerPreviewVideo.ShortClip, settings.TrailerPreviewVideo);
+        }
+
         [Theory]
         [InlineData(TrailerAutoplay.Never, true, false)]
         [InlineData(TrailerAutoplay.GameInfo, true, false)]
@@ -402,7 +421,7 @@ namespace Nagi.Core.Tests
             var fade = trailers.Rows.Single(r => r.Label == "Fade the interface");
             fade.Refresh(settings);
 
-            Assert.Equal(new[] { "Autoplay trailer previews", "Start with sound", "Fade the interface" }, trailers.Rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Autoplay trailer previews", "Preview video", "Start with sound", "Fade the interface" }, trailers.Rows.Select(r => r.Label));
             Assert.Equal(applies, fade.IsEnabled);
             Assert.Equal(applies, !fade.Description.StartsWith("Needs"));
             Assert.True(settings.TrailerPreviewFade);
@@ -414,7 +433,7 @@ namespace Nagi.Core.Tests
         {
             var children = SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows).Where(r => r.IsChild).Select(r => r.Key);
 
-            Assert.Equal(new[] { "Wallpaper behind the logo", "Hub greeting", "Preset labels", "Start with sound", "Fade the interface", "Discord messages and calls", "Sound pack",
+            Assert.Equal(new[] { "Wallpaper behind the logo", "Hub greeting", "Preset labels", "Preview video", "Start with sound", "Fade the interface", "Discord messages and calls", "Sound pack",
                 "Browse sound packs", "Play on Home", "Play in Library", "Play on the game page", "Game music volume" }, children);
         }
 

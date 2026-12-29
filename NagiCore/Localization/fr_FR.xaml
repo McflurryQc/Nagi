@@ -516,6 +516,10 @@
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviewsDescription">Lancez un aperçu des bandes-annonces locales ou choisies sur Steam aux endroits choisis.</sys:String>
     <sys:String x:Key="NagiCoreTextStartWithSound">Démarrer avec le son</sys:String>
     <sys:String x:Key="NagiCoreTextStartWithSoundDescription">Les aperçus jouent avec le son et mettent la musique du jeu en pause. R3 les met toujours en sourdine.</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewVideo">Vidéo d’aperçu</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewVideoDescription">Ce qui joue derrière l’illustration. Extrait court fait jouer en boucle l’extrait court d’Extra Metadata Loader quand un jeu en a un. Le bouton Bande-annonce joue toujours la bande-annonce.</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewFullTrailer">Bande-annonce</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewShortClip">Extrait court</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterface">Estomper l’interface</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterfaceDescription">À l’accueil, l’interface s’estompe quelques secondes après le début d’une bande-annonce plein écran. N’importe quel bouton la fait revenir.</sys:String>
     <sys:String x:Key="NagiCoreTextTrailerNever">Jamais</sys:String>

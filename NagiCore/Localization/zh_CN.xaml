@@ -516,6 +516,10 @@
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviewsDescription">在所选位置预览本地或选定的 Steam 预告片。</sys:String>
     <sys:String x:Key="NagiCoreTextStartWithSound">开启声音播放</sys:String>
     <sys:String x:Key="NagiCoreTextStartWithSoundDescription">预览时播放声音并暂停游戏音乐。仍可按 R3 静音。</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewVideo">预览视频</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewVideoDescription">在封面图后方播放的内容。选择“短片”时，如果游戏有 Extra Metadata Loader 的短片，会循环播放短片。“预告片”按钮仍播放完整预告片。</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewFullTrailer">完整预告片</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewShortClip">短片</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterface">淡出界面</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterfaceDescription">在主页全屏播放预告片几秒后淡出界面。按任意键恢复。</sys:String>
     <sys:String x:Key="NagiCoreTextTrailerNever">从不</sys:String>

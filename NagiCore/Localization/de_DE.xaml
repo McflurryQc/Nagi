@@ -516,6 +516,10 @@
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviewsDescription">Zeige Vorschauen lokaler oder gewählter Steam-Trailer in den ausgewählten Bereichen.</sys:String>
     <sys:String x:Key="NagiCoreTextStartWithSound">Mit Ton starten</sys:String>
     <sys:String x:Key="NagiCoreTextStartWithSoundDescription">Vorschauen laufen mit Ton und pausieren die Spielmusik. R3 schaltet sie stumm.</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewVideo">Vorschauvideo</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewVideoDescription">Was hinter dem Artwork läuft. Kurzer Clip wiederholt den kurzen Clip von Extra Metadata Loader, wenn ein Spiel einen hat. Die Trailer-Schaltfläche spielt weiterhin den Trailer.</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewFullTrailer">Ganzer Trailer</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewShortClip">Kurzer Clip</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterface">Oberfläche ausblenden</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterfaceDescription">Auf der Startseite wird die Oberfläche bei Vollbildtrailern nach wenigen Sekunden ausgeblendet. Jede Taste blendet sie wieder ein.</sys:String>
     <sys:String x:Key="NagiCoreTextTrailerNever">Nie</sys:String>

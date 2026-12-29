@@ -837,8 +837,13 @@ namespace Nagi.Core
             trailerPreviewsEnabled = TrailerPreviewVisit.Enabled(effective, TrailerAutoplay.Home);
             if (trailerPreview != null) trailerPreview.StartAudible = effective.TrailerPreviewSound;
             trailerFocus?.UseSettings(FadesForTrailers(effective));
+            var selected = model.Selected;
+            if (selected != null && selected == settledTrailerGame) selected.PreviewPath = PreviewPathFor(selected.Game.Id);
             RefreshTrailerPreview();
         }
+
+        private string PreviewPathFor(Guid gameId) =>
+            GameTrailer.PreviewPath(api.Paths.ConfigurationPath, gameId, settings().TrailerPreviewVideo);
 
         private static bool FadesForTrailers(NagiSettings settings) =>
             settings.TrailerPreviewFade && SettingsCatalog.TrailerFadeApplies(settings);
@@ -849,7 +854,7 @@ namespace Nagi.Core
         internal void RefreshTrailerPreview()
         {
             if (trailerPreview == null) return;
-            var path = trailerPreviewsEnabled && settledTrailerGame == model.Selected ? settledTrailerGame?.TrailerPath : null;
+            var path = trailerPreviewsEnabled && settledTrailerGame == model.Selected ? settledTrailerGame?.PreviewPath : null;
             if (path == null || !previewInFront() || !PreviewGameHasFocus())
             {
                 trailerPreview.Interrupt();
@@ -886,6 +891,7 @@ namespace Nagi.Core
             if (info?.Game.Id == gameId) info.TrailerPath = path;
             if (selected?.Game.Id != gameId) return;
             selected.TrailerPath = path;
+            selected.PreviewPath = PreviewPathFor(gameId);
             quietStartupGame = false;
             EndTrailerPreviewVisit();
             RefreshTrailerPreview();
@@ -1104,7 +1110,11 @@ namespace Nagi.Core
         private void ShowText(HomeGame game)
         {
             var version = ++textVersion;
-            if (game != null) game.TrailerPath = GameTrailer.ActivePath(api.Paths.ConfigurationPath, game.Game.Id);
+            if (game != null)
+            {
+                game.TrailerPath = GameTrailer.ActivePath(api.Paths.ConfigurationPath, game.Game.Id);
+                game.PreviewPath = PreviewPathFor(game.Game.Id);
+            }
             PrepareText(game);
             Friends?.Apply(game);
             Counts?.Show(PlayerCounts.Home, game, model.Games.Select(g => g.Game).ToList(), game == null ? -1 : model.Games.IndexOf(game));

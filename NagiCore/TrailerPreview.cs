@@ -177,6 +177,7 @@ namespace Nagi.Core
                 Stretch = Stretch.UniformToFill
             };
             var file = path;
+            var loops = GameTrailer.IsShortClip(file);
             opened = (s, e) =>
             {
                 if (!visit.IsCurrent(attempt)) return;
@@ -185,7 +186,16 @@ namespace Nagi.Core
             };
             ended = (s, e) =>
             {
-                if (visit.IsCurrent(attempt)) Interrupt();
+                if (!visit.IsCurrent(attempt)) return;
+                if (!loops)
+                {
+                    Interrupt();
+                    return;
+                }
+
+                // A short clip lasts seconds, so it starts over in place instead of handing back to the artwork.
+                video.Position = TimeSpan.Zero;
+                video.Play();
             };
             failed = (s, e) => Failed(attempt, file, e.ErrorException);
             video.MediaOpened += opened;

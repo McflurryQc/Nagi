@@ -516,6 +516,10 @@
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviewsDescription">Reproduce avances locales o de Steam en las secciones elegidas.</sys:String>
     <sys:String x:Key="NagiCoreTextStartWithSound">Iniciar con sonido</sys:String>
     <sys:String x:Key="NagiCoreTextStartWithSoundDescription">Los avances suenan y pausan la música del juego. R3 los silencia.</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewVideo">Vídeo de vista previa</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewVideoDescription">Lo que se reproduce detrás de la imagen. Clip corto repite el clip corto de Extra Metadata Loader cuando un juego lo tiene. El botón Tráiler sigue reproduciendo el tráiler.</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewFullTrailer">Tráiler completo</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewShortClip">Clip corto</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterface">Ocultar la interfaz</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterfaceDescription">En Inicio, la interfaz se oculta tras unos segundos de tráiler a pantalla completa. Pulsa cualquier botón para verla.</sys:String>
     <sys:String x:Key="NagiCoreTextTrailerNever">Nunca</sys:String>

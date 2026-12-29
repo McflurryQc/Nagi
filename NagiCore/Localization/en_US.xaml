@@ -516,6 +516,10 @@
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviewsDescription">Play previews of local or selected Steam trailers in the chosen places.</sys:String>
     <sys:String x:Key="NagiCoreTextStartWithSound">Start with sound</sys:String>
     <sys:String x:Key="NagiCoreTextStartWithSoundDescription">Previews play with sound and pause game music. R3 still mutes them.</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewVideo">Preview video</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewVideoDescription">What plays behind the artwork. Short clip loops Extra Metadata Loader’s short clip when a game has one. The Trailer button still plays the trailer.</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewFullTrailer">Full trailer</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewShortClip">Short clip</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterface">Fade the interface</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterfaceDescription">On Home, the interface fades a few seconds into a full-screen trailer. Any button brings it back.</sys:String>
     <sys:String x:Key="NagiCoreTextTrailerNever">Never</sys:String>

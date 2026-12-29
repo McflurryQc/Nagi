@@ -107,6 +107,8 @@ namespace Nagi.Core
         internal int ShotIndex => shotIndex;
         internal int DlcIndex => dlcIndex;
         internal string TrailerPath { get; private set; }
+        // The autoplay preview's video, which can be a short clip that never shows as the trailer tile.
+        internal string PreviewPath { get; set; }
         internal int TrailerRevision { get; private set; }
         internal StoreShot FocusedShot => (Zone == GamePageZone.Shots || Zone == GamePageZone.Viewer) && shotIndex >= 0 ? Shots[shotIndex] : null;
         internal StoreTile FocusedDlc => Zone == GamePageZone.Dlc && dlcIndex < Dlc.Tiles.Count ? Dlc.Tiles[dlcIndex] : null;

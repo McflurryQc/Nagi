@@ -21,6 +21,7 @@ namespace Nagi.Core
     public enum TabSource { Nagi, Playnite }
 
     public enum TrailerAutoplay { Never, Home, GameInfo, Both }
+    public enum TrailerPreviewVideo { FullTrailer, ShortClip }
 
     public class NagiSettings
     {
@@ -85,6 +86,7 @@ namespace Nagi.Core
         public bool SteamNews { get; set; } = true;
         public bool SteamDlc { get; set; } = true;
         public TrailerAutoplay TrailerPreviewLocation { get; set; }
+        public TrailerPreviewVideo TrailerPreviewVideo { get; set; }
         public bool TrailerPreviewSound { get; set; }
         public bool TrailerPreviewFade { get; set; } = true;
         public TrophyListOrder AchievementsOrder { get; set; } = TrophyListOrder.Default;
