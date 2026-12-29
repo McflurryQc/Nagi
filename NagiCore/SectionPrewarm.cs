@@ -5,16 +5,26 @@ namespace Nagi.Core
 {
     public sealed class SectionPrewarm
     {
-        private readonly Queue<NagiScreen> remaining;
+        private readonly List<NagiScreen> remaining;
 
-        public SectionPrewarm(IEnumerable<NagiScreen> visibleSections)
+        // Hub refreshes whenever it opens, and Home and Library stay laid out while hidden.
+        public SectionPrewarm(IEnumerable<NagiScreen> visibleSections, NagiScreen? current = null)
         {
-            remaining = new Queue<NagiScreen>(visibleSections.Where(screen => screen != NagiScreen.Hub && screen != NagiScreen.Home && screen != NagiScreen.Library));
+            remaining = visibleSections.Where(screen => screen != NagiScreen.Hub && screen != NagiScreen.Home
+                && screen != NagiScreen.Library && screen != current).ToList();
         }
 
         public bool HasNext => remaining.Count > 0;
 
-        public NagiScreen? TakeNext() => HasNext ? remaining.Dequeue() : (NagiScreen?)null;
+        public NagiScreen? TakeNext()
+        {
+            if (!HasNext) return null;
+            var next = remaining[0];
+            remaining.RemoveAt(0);
+            return next;
+        }
+
+        public void Skip(NagiScreen screen) => remaining.Remove(screen);
 
         public void Stop() => remaining.Clear();
     }

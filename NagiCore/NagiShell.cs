@@ -69,6 +69,8 @@ namespace Nagi.Core
         private LibraryFocus libraryFocus;
         private readonly Dictionary<NagiScreen, Action> refresh = new Dictionary<NagiScreen, Action>();
         private readonly DispatcherTimer refreshTimer = new DispatcherTimer(DispatcherPriority.Background);
+        private readonly DispatcherTimer prewarmHold = new DispatcherTimer(DispatcherPriority.Background);
+        private bool prewarmStepQueued;
         private readonly Dictionary<NagiScreen, FrameworkElement[]> sectionParts = new Dictionary<NagiScreen, FrameworkElement[]>();
         private SectionPrewarm prewarm;
         private bool homeReady;
@@ -138,6 +140,11 @@ namespace Nagi.Core
             ThemesScreen themes, WizardPreferences wizardPreferences, Action<TimeSpan> followMotion = null)
         {
             refreshTimer.Tick += (s, e) => RefreshCurrent();
+            prewarmHold.Tick += (s, e) =>
+            {
+                prewarmHold.Stop();
+                QueuePrewarm();
+            };
             this.live = live;
             this.home = home;
             this.library = library;
@@ -635,14 +642,15 @@ namespace Nagi.Core
             }
 
             Show(homeReady ? NagiScreen.Home : NagiScreen.Library, 0, animate: false);
-            if (Current == NagiScreen.Home)
+            if (homeReady)
             {
-                prewarm = new SectionPrewarm(topBar.VisibleSections);
+                prewarm = new SectionPrewarm(topBar.VisibleSections, Current);
                 QueuePrewarm();
             }
             window.Closed += (s, e) =>
             {
                 prewarm?.Stop();
+                prewarmHold.Stop();
                 CancelRefresh();
                 sectionMotion.Stop();
                 Hub.Detach();
@@ -754,7 +762,7 @@ namespace Nagi.Core
             }
             if (Current == NagiScreen.Home && screen != Current) home.EndTrailerPreviewVisit();
             returnFromAchievements = null;
-            prewarm?.Stop();
+            prewarm?.Skip(screen);
             CancelRefresh();
             store?.CloseElsewherePage();
             var previousArt = SectionArtwork(Current);
@@ -764,6 +772,7 @@ namespace Nagi.Core
                 Current = screen;
                 Publish();
             }, animate, previousArt, nextArt, cacheEntrance: nextArt != null);
+            HoldPrewarm(delay > QuietRefresh ? delay : QuietRefresh);
             var resumedStore = screen == NagiScreen.Store && store?.ResumeDisplayedTab() == true;
             if (!resumedStore && refresh.ContainsKey(screen))
             {
@@ -798,37 +807,72 @@ namespace Nagi.Core
             refreshTimer.Stop();
             NagiLog.Info($"Shell: refresh {Current}" + (afterSlide ? " after transition" : " without transition"));
             refresh[Current]();
+            QueuePrewarm();
+        }
+
+        // A switch holds the remaining sections until its slide and refresh are done.
+        private void HoldPrewarm(TimeSpan delay)
+        {
+            if (prewarm?.HasNext != true) return;
+            prewarmHold.Stop();
+            prewarmHold.Interval = delay;
+            prewarmHold.Start();
         }
 
         internal void QueuePrewarm()
         {
-            if (live.IntroVisibility != Visibility.Collapsed) return;
+            if (live.IntroVisibility != Visibility.Collapsed || prewarmStepQueued || prewarmHold.IsEnabled) return;
             // Game settings' layout comes after the screens.
             if (prewarm?.HasNext != true)
             {
                 if (prewarm != null) GameSettingsLayout.QueuePrewarm(window.Dispatcher);
                 return;
             }
+            prewarmStepQueued = true;
             window.Dispatcher.BeginInvoke(new Action(() =>
             {
+                // The refresh and the hold both queue the next step when they finish.
+                if (refreshTimer.IsEnabled || prewarmHold.IsEnabled)
+                {
+                    prewarmStepQueued = false;
+                    return;
+                }
                 var next = prewarm.TakeNext();
-                if (!next.HasValue) return;
+                if (!next.HasValue)
+                {
+                    prewarmStepQueued = false;
+                    QueuePrewarm();
+                    return;
+                }
                 var screen = next.Value;
                 if (!topBar.IsVisible(screen))
                 {
+                    prewarmStepQueued = false;
                     QueuePrewarm();
                     return;
                 }
 
                 SetPrewarmVisibility(screen, Visibility.Hidden);
-                if (screen == NagiScreen.Activity) activity?.Preload();
+                Preload(screen);
                 window.Dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (Current != screen) SetPrewarmVisibility(screen, Visibility.Collapsed);
                     NagiLog.Info($"Shell: prewarmed {screen}");
+                    prewarmStepQueued = false;
                     QueuePrewarm();
                 }), DispatcherPriority.Loaded);
             }), DispatcherPriority.ApplicationIdle);
+        }
+
+        private void Preload(NagiScreen screen)
+        {
+            switch (screen)
+            {
+                case NagiScreen.Friends: friends?.Preload(); break;
+                case NagiScreen.Trophies: trophies?.Preload(); break;
+                case NagiScreen.Store: store?.Preload(); break;
+                case NagiScreen.Activity: activity?.Preload(); break;
+            }
         }
 
         private void SetPrewarmVisibility(NagiScreen screen, Visibility visibility)
