@@ -18,6 +18,7 @@ namespace Nagi.Core
     internal sealed class IdleScreen : IDisposable
     {
         private static readonly TimeSpan SlideTime = TimeSpan.FromSeconds(30);
+        private const double DriftScale = 1.05;
         private readonly Stopwatch clock = Stopwatch.StartNew();
         private readonly IdleCountdown countdown = new IdleCountdown();
         private readonly Random random = new Random();
@@ -42,6 +43,7 @@ namespace Nagi.Core
         private bool animating;
         private bool slideDue;
         private int front = -1;
+        private int pan = 1;
         private CancellationTokenSource session;
         private Slide prepared;
 
@@ -96,7 +98,7 @@ namespace Nagi.Core
                 ApplyDelay();
             }
 
-            if (showing && front >= 0 && !motion.Profile.Zoom) layers[front].StopDrift();
+            if (showing && !motion.Profile.Zoom) foreach (var layer in layers) layer.StopDrift();
         }
 
         private TimeSpan ActiveDelay => TimeSpan.FromMinutes((int)delay);
@@ -231,21 +233,27 @@ namespace Nagi.Core
             var next = layers[front];
             next.Show(slide.Image, slide.Art.Title);
             Panel.SetZIndex(next.Frame, 1);
+            var profile = motion.Profile;
+            var change = profile.IdleCrossfade;
+            var arrival = previous == null ? profile.Scene : change;
             if (previous != null)
             {
                 Panel.SetZIndex(previous.Frame, 0);
-                Fade(previous.Title, 0, motion.Profile.Focus);
+                Fade(previous.Title, 0, profile.Focus, ease: motion.EvenEase);
             }
-            if (motion.Profile.Zoom) next.Drift(motion);
-            Fade(next.Title, 1, motion.Profile.Focus, wait: previous == null ? null : (TimeSpan?)motion.Profile.Focus.TimeSpan);
-            Fade(next.Frame, 1, motion.Profile.Scene, () =>
+            pan = -pan;
+            if (profile.Zoom) next.Drift(motion, arrival.TimeSpan + SlideTime + change.TimeSpan, pan);
+            var titleWait = previous == null ? TimeSpan.Zero : TimeSpan.FromTicks(change.TimeSpan.Ticks / 2);
+            Fade(next.Title, 1, profile.Move, wait: titleWait, ease: motion.EvenEase);
+            if (profile.Slide) next.Rise(motion, profile.Drift / 2, titleWait, profile.Move);
+            Fade(next.Frame, 1, arrival, () =>
             {
                 if (cancellation.IsCancellationRequested) return;
                 previous?.Clear();
                 animating = false;
                 _ = Prepare(slide.Rotation, slide.Art.Path, cancellation);
                 slideTimer.Start();
-            });
+            }, ease: previous == null ? motion.MoveEase : motion.EvenEase);
         }
 
         private void UpdateClock()
@@ -256,11 +264,12 @@ namespace Nagi.Core
             clockTimer.Interval = TimeSpan.FromMilliseconds(60000 - (now.Second * 1000 + now.Millisecond));
         }
 
-        private void Fade(UIElement element, double to, Duration duration, Action completed = null, TimeSpan? wait = null)
+        private void Fade(UIElement element, double to, Duration duration, Action completed = null, TimeSpan? wait = null,
+            IEasingFunction ease = null)
         {
             var fade = motion.Paced(new DoubleAnimation(element.Opacity, to, duration)
             {
-                EasingFunction = motion.MoveEase,
+                EasingFunction = ease ?? motion.MoveEase,
                 BeginTime = wait ?? TimeSpan.Zero
             });
             if (completed != null) fade.Completed += (s, e) => completed();
@@ -276,7 +285,7 @@ namespace Nagi.Core
             session?.Dispose();
             session = null;
             prepared = null;
-            if (front >= 0) layers[front].StopDrift();
+            foreach (var layer in layers) layer.StopDrift();
         }
 
         private void Clear()
@@ -350,25 +359,43 @@ namespace Nagi.Core
                 Title.Text = title;
             }
 
-            public void Drift(MotionPublisher motion)
+            // Runs until the slide is covered by the next one, so the outgoing picture never stops mid-dissolve.
+            // The pan grows in step with the zoom and stays within the margin the zoom adds, so no edge shows.
+            public void Drift(MotionPublisher motion, TimeSpan length, int direction)
             {
                 var scale = new ScaleTransform();
-                picture.RenderTransform = scale;
-                var grow = motion.Paced(new DoubleAnimation(1, 1.035, new Duration(SlideTime)));
+                var shift = new TranslateTransform();
+                picture.RenderTransform = new TransformGroup { Children = { scale, shift } };
+                var time = new Duration(length);
+                var grow = motion.Paced(new DoubleAnimation(1, DriftScale, time));
                 scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
                 scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+                var travel = direction * picture.ActualWidth * (DriftScale - 1) * 0.3;
+                shift.BeginAnimation(TranslateTransform.XProperty, motion.Paced(new DoubleAnimation(0, travel, time)));
+            }
+
+            public void Rise(MotionPublisher motion, double distance, TimeSpan wait, Duration duration)
+            {
+                var lift = new TranslateTransform(0, distance);
+                Title.RenderTransform = lift;
+                lift.BeginAnimation(TranslateTransform.YProperty, motion.Paced(new DoubleAnimation(distance, 0, duration)
+                {
+                    EasingFunction = motion.MoveEase,
+                    BeginTime = wait
+                }));
             }
 
             public void StopDrift()
             {
-                if (picture.RenderTransform is ScaleTransform scale)
-                    picture.RenderTransform = new ScaleTransform(scale.ScaleX, scale.ScaleY);
+                if (!picture.RenderTransform.IsFrozen)
+                    picture.RenderTransform = (Transform)picture.RenderTransform.GetCurrentValueAsFrozen();
             }
 
             public void Clear()
             {
                 Frame.BeginAnimation(UIElement.OpacityProperty, null);
                 Title.BeginAnimation(UIElement.OpacityProperty, null);
+                Title.RenderTransform = Transform.Identity;
                 picture.RenderTransform = Transform.Identity;
                 art.ImageSource = null;
                 Title.Text = null;
