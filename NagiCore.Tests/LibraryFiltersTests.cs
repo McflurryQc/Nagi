@@ -80,10 +80,9 @@ namespace Nagi.Core.Tests
         {
             var chips = BuiltInChips(c => { }).ToList();
 
-            Assert.Equal(new[] { "All", "Installed", "Favorites", "Unplayed" }, chips.Select(c => c.Label));
+            Assert.Equal(new[] { "All", "Installed", "Unplayed" }, chips.Select(c => c.Label));
             Assert.True(chips[1].Preset.Settings.IsInstalled);
-            Assert.True(chips[2].Preset.Settings.Favorite);
-            Assert.Contains((int)PlaytimeCategory.NotPlayed, chips[3].Preset.Settings.PlayTime.Values);
+            Assert.Contains((int)PlaytimeCategory.NotPlayed, chips[2].Preset.Settings.PlayTime.Values);
             Assert.Equal("Nothing installed", chips[1].EmptyMessage);
         }
 
@@ -171,12 +170,11 @@ namespace Nagi.Core.Tests
         {
             var words = new Dictionary<string, string[]>
             {
-                { "LOCQuickFilterFavorites", new[] { "Favorites", "Favoris" } },
-                { "LOCGameFavoriteTitle", new[] { "LOCGameFavoriteTitle" } }
+                { "LOCGameIsInstalledTitle", new[] { "Installed", "Installés", "LOCGameIsInstalledTitle" } }
             };
             IEnumerable<string> Lookup(string key) => words.TryGetValue(key, out var found) ? found : new[] { key };
 
-            Assert.Equal(new[] { "Favorites", "Favorites", "Favoris" }, LibraryFilters.NamesOf("Favorites", "Favorites", Lookup));
+            Assert.Equal(new[] { "Installed", "Installed", "Installés" }, LibraryFilters.NamesOf("Installed", "Installed", Lookup));
             Assert.Equal(new[] { "Recent" }, LibraryFilters.NamesOf("JumpBackIn", "Recent", Lookup));
             Assert.Equal(new[] { "All", "All games" }, LibraryFilters.NamesOf("All", "All", k => null));
         }
@@ -221,8 +219,8 @@ namespace Nagi.Core.Tests
         {
             var tabs = LibraryFilters.BuildTabs(TabSource.Nagi, home, new[] { Preset("Backlog") }, NoWords).ToList();
 
-            Assert.Equal(new[] { firstKey, "Installed", "Favorites", "NeverPlayed" }, tabs.Select(t => t.Key));
-            Assert.Equal(new[] { firstLabel, "Installed", "Favorites", "Unplayed" }, tabs.Select(t => t.Label));
+            Assert.Equal(new[] { firstKey, "Installed", "NeverPlayed" }, tabs.Select(t => t.Key));
+            Assert.Equal(new[] { firstLabel, "Installed", "Unplayed" }, tabs.Select(t => t.Label));
             Assert.All(tabs, t => Assert.Null(t.Preset));
         }
 
@@ -277,7 +275,7 @@ namespace Nagi.Core.Tests
             var unmarked = new[] { Preset("Backlog", false) };
             var clashes = new[] { Preset(first) };
 
-            Assert.Equal(new[] { first, "Installed", "Favorites", "Unplayed" },
+            Assert.Equal(new[] { first, "Installed", "Unplayed" },
                 LibraryFilters.BuildTabs(TabSource.Playnite, home, unmarked, NoWords).Select(t => t.Label));
             Assert.Equal(new[] { first },
                 LibraryFilters.BuildTabs(TabSource.Playnite, home, clashes, NoWords).Select(t => t.Label));
@@ -290,18 +288,17 @@ namespace Nagi.Core.Tests
             var visible = new ObservableCollection<FilterChip>(chips);
             chips[0].Count = 0;
             chips[1].Count = 0;
-            chips[2].Count = 0;
-            chips[3].Count = 228;
+            chips[2].Count = 228;
 
             LibraryFilters.UpdateVisible(chips, visible, chips[1], c => c.Count);
             Assert.Equal(new[] { "All · 0", "Installed · 0", "Unplayed · 228" }, visible.Select(c => c.Text));
 
-            LibraryFilters.UpdateVisible(chips, visible, chips[3], c => c.Count);
+            LibraryFilters.UpdateVisible(chips, visible, chips[2], c => c.Count);
             Assert.Equal(new[] { "All", "Unplayed" }, visible.Select(c => c.Label));
 
-            chips[2].Count = 1;
-            LibraryFilters.UpdateVisible(chips, visible, chips[3], c => c.Count);
-            Assert.Equal(new[] { "All", "Favorites", "Unplayed" }, visible.Select(c => c.Label));
+            chips[1].Count = 1;
+            LibraryFilters.UpdateVisible(chips, visible, chips[2], c => c.Count);
+            Assert.Equal(new[] { "All", "Installed", "Unplayed" }, visible.Select(c => c.Label));
         }
 
         [Fact]

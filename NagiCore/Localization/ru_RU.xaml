@@ -279,7 +279,6 @@
     <sys:String x:Key="NagiCoreTextHistoricalLow">Исторический минимум</sys:String>
     <sys:String x:Key="NagiCoreTextHome">Главная</sys:String>
     <sys:String x:Key="NagiCoreTextHomeAllGamesPlayed">Вы играли во все игры.</sys:String>
-    <sys:String x:Key="NagiCoreTextHomeFavoritesEmpty">В избранном пока пусто. Добавьте игру через её меню.</sys:String>
     <sys:String x:Key="NagiCoreTextHomeHoldToSort">Главная / удерживайте для сортировки</sys:String>
     <sys:String x:Key="NagiCoreTextHomeLibraryEmpty">Ваша библиотека пуста.</sys:String>
     <sys:String x:Key="NagiCoreTextHongKong">Гонконг</sys:String>

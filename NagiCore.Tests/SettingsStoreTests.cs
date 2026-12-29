@@ -255,7 +255,7 @@ namespace Nagi.Core.Tests
                 InterfaceSounds = false,
                 PerformanceMode = true,
                 IdleScreenAfter = IdleDelay.TwentyMinutes,
-                DefaultShelf = "Favorites",
+                DefaultShelf = "NeverPlayed",
                 SectionLabels = SectionLabels.Icon,
                 TrailerPreviewLocation = TrailerAutoplay.GameInfo,
                 ShowButtonHints = false,
@@ -279,7 +279,7 @@ namespace Nagi.Core.Tests
             Assert.False(reloaded.InterfaceSounds);
             Assert.True(reloaded.PerformanceMode);
             Assert.Equal(IdleDelay.TwentyMinutes, reloaded.IdleScreenAfter);
-            Assert.Equal("Favorites", reloaded.DefaultShelf);
+            Assert.Equal("NeverPlayed", reloaded.DefaultShelf);
             Assert.Equal(SectionLabels.Icon, reloaded.SectionLabels);
             Assert.Equal(TrailerAutoplay.GameInfo, reloaded.TrailerPreviewLocation);
             Assert.False(reloaded.ShowButtonHints);
@@ -744,6 +744,19 @@ namespace Nagi.Core.Tests
             Assert.Equal(HomeLayout.LeftShelf, NewStore().Current.HomeLayout);
             ((ISettingsSource)store).Update(row, row.DefaultValue);
             Assert.Equal(HomeLayout.BottomShelf, NewStore().Current.HomeLayout);
+        }
+
+        [Fact]
+        public void AFavoritesDefaultShelfStartsOnRecent()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+            File.WriteAllText(FilePath, "{\"DefaultShelf\":\" Favorites \"}");
+            var current = NewStore().Current;
+            var shelf = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Home").Rows[3];
+
+            Assert.Equal("JumpBackIn", current.DefaultShelf);
+            shelf.Refresh(current);
+            Assert.Equal("Recent", shelf.ValueText);
         }
 
         [Fact]

@@ -272,7 +272,6 @@
     <sys:String x:Key="NagiCoreTextHistoricalLow">历史最低价</sys:String>
     <sys:String x:Key="NagiCoreTextHome">主页</sys:String>
     <sys:String x:Key="NagiCoreTextHomeAllGamesPlayed">你已玩过所有游戏。</sys:String>
-    <sys:String x:Key="NagiCoreTextHomeFavoritesEmpty">暂无收藏。可在游戏菜单中将游戏加入收藏夹。</sys:String>
     <sys:String x:Key="NagiCoreTextHomeHoldToSort">主页 / 长按排序</sys:String>
     <sys:String x:Key="NagiCoreTextHomeLibraryEmpty">游戏库为空。</sys:String>
     <sys:String x:Key="NagiCoreTextHongKong">中国香港</sys:String>

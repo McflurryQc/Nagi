@@ -272,7 +272,6 @@
     <sys:String x:Key="NagiCoreTextHistoricalLow">Historical low</sys:String>
     <sys:String x:Key="NagiCoreTextHome">Home</sys:String>
     <sys:String x:Key="NagiCoreTextHomeAllGamesPlayed">You have played every game.</sys:String>
-    <sys:String x:Key="NagiCoreTextHomeFavoritesEmpty">No favorites yet. Mark a game as a favorite in its game menu.</sys:String>
     <sys:String x:Key="NagiCoreTextHomeHoldToSort">Home / hold to sort</sys:String>
     <sys:String x:Key="NagiCoreTextHomeLibraryEmpty">Your library is empty.</sys:String>
     <sys:String x:Key="NagiCoreTextHongKong">Hong Kong</sys:String>

@@ -460,9 +460,6 @@ namespace Nagi.Core
                     return BuiltInTab(tab.Key, tab.DisplayLabel, "NagiCoreTextHomeLibraryEmpty", HomeShelves.JumpBackIn, g => !g.Hidden);
                 case "Installed":
                     return BuiltInTab(tab.Key, tab.DisplayLabel, "NagiCoreTextNoGamesAreInstalled", HomeShelves.Installed, HomeShelves.IsInstalled);
-                case "Favorites":
-                    return BuiltInTab(tab.Key, tab.DisplayLabel, "NagiCoreTextHomeFavoritesEmpty",
-                        HomeShelves.Favorites, HomeShelves.IsFavorite);
                 case "NeverPlayed":
                     return BuiltInTab(tab.Key, tab.DisplayLabel, "NagiCoreTextHomeAllGamesPlayed", HomeShelves.NeverPlayed, HomeShelves.IsUnplayed);
                 default:

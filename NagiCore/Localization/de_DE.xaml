@@ -272,7 +272,6 @@
     <sys:String x:Key="NagiCoreTextHistoricalLow">Historischer Tiefstpreis</sys:String>
     <sys:String x:Key="NagiCoreTextHome">Start</sys:String>
     <sys:String x:Key="NagiCoreTextHomeAllGamesPlayed">Du hast alle Spiele gespielt.</sys:String>
-    <sys:String x:Key="NagiCoreTextHomeFavoritesEmpty">Noch keine Favoriten. Markiere ein Spiel im Spielmenü als Favoriten.</sys:String>
     <sys:String x:Key="NagiCoreTextHomeHoldToSort">Start / halten zum Sortieren</sys:String>
     <sys:String x:Key="NagiCoreTextHomeLibraryEmpty">Deine Bibliothek ist leer.</sys:String>
     <sys:String x:Key="NagiCoreTextHongKong">Hongkong</sys:String>

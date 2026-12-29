@@ -441,12 +441,9 @@ namespace Nagi.Core
         }
 
         public static bool IsInstalled(Game game) => !game.Hidden && game.IsInstalled;
-        public static bool IsFavorite(Game game) => !game.Hidden && game.Favorite;
         public static bool IsUnplayed(Game game) => !game.Hidden && game.LastActivity == null && game.Playtime == 0;
 
         public static List<Game> Installed(IEnumerable<Game> games) => RecentFirst(games.Where(IsInstalled));
-
-        public static List<Game> Favorites(IEnumerable<Game> games) => RecentFirst(games.Where(IsFavorite));
 
         public static List<Game> NeverPlayed(IEnumerable<Game> games) =>
             games.Where(IsUnplayed)

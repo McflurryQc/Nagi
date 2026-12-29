@@ -656,7 +656,7 @@ namespace Nagi.Core
                     presetLabels,
                     SettingRow.Choice("NagiCoreTextDefaultShelf", "NagiCoreTextDefaultShelfDescription", s => s.DefaultShelf, (s, v) => s.DefaultShelf = v,
                         new SettingOption("JumpBackIn", "NagiCoreTextRecent"), new SettingOption("Installed", "NagiCoreTextLibraryFilterInstalled"),
-                        new SettingOption("Favorites", "NagiCoreTextFavorites"), new SettingOption("NeverPlayed", "NagiCoreTextUnplayed")),
+                        new SettingOption("NeverPlayed", "NagiCoreTextUnplayed")),
                     squareTiles,
                     ManageCollections()),
                 new SettingsGroup("NagiCoreTextLibrary",

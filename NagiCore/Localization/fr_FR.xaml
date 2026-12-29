@@ -272,7 +272,6 @@
     <sys:String x:Key="NagiCoreTextHistoricalLow">Plus bas historique</sys:String>
     <sys:String x:Key="NagiCoreTextHome">Accueil</sys:String>
     <sys:String x:Key="NagiCoreTextHomeAllGamesPlayed">Vous avez joué à tous les jeux.</sys:String>
-    <sys:String x:Key="NagiCoreTextHomeFavoritesEmpty">Pas encore de favoris. Ajoutez un jeu aux favoris depuis son menu.</sys:String>
     <sys:String x:Key="NagiCoreTextHomeHoldToSort">Accueil / maintenir pour trier</sys:String>
     <sys:String x:Key="NagiCoreTextHomeLibraryEmpty">Votre bibliothèque est vide.</sys:String>
     <sys:String x:Key="NagiCoreTextHongKong">Hong Kong</sys:String>
