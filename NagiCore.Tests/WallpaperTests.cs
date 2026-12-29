@@ -580,6 +580,26 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void GameBackgroundRespectsSourceWidthAndDisplayLimit()
+        {
+            var file = AddFile("background.png");
+            var small = WallpaperPictures.DecodeAtMost(file, 16);
+            Assert.Equal(8, small.PixelWidth);
+            Assert.Equal(4, small.PixelHeight);
+            Assert.True(small.IsFrozen);
+            Assert.Equal(8, WallpaperPictures.DecodeAtMost(file, 8).PixelWidth);
+
+            File.WriteAllBytes(file, Bitmap(32));
+            var large = WallpaperPictures.DecodeAtMost(file, 16);
+            Assert.Equal(16, large.PixelWidth);
+            Assert.Equal(2, large.PixelHeight);
+            File.WriteAllText(file, "invalid image");
+            Assert.Null(WallpaperPictures.DecodeAtMost(file, 16));
+            File.Delete(file);
+            Assert.Null(WallpaperPictures.DecodeAtMost(file, 16));
+        }
+
+        [Fact]
         public async Task DecodeFreezesAndNeverUpscalesAndEvictsAfterSix()
         {
             var decoder = new WallpaperPictures();
