@@ -22,7 +22,7 @@ namespace Nagi.Core
                     var size = items[i].Size;
                     int span = size == CoverSize.Large ? 2 : 1;
                     if (columns + span > 3) break;
-                    height = Math.Max(height, size == CoverSize.Large ? 310 : size == CoverSize.Small ? 190 : 236);
+                    height = Math.Max(height, size == CoverSize.Large ? 290 : size == CoverSize.Small ? 180 : 222);
                     columns += span;
                     i++;
                 }
