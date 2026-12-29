@@ -1065,6 +1065,7 @@
     <sys:String x:Key="NagiCoreTextWizardLookSaveFailed">无法保存选择。请选择壁纸重试。</sys:String>
     <sys:String x:Key="NagiCoreTextSetupLook">外观与动画</sys:String>
     <sys:String x:Key="NagiCoreTextSetupHome">主页和游戏库</sys:String>
+    <sys:String x:Key="NagiCoreTextSetupHubGuide">中心和导航面板</sys:String>
     <sys:String x:Key="NagiCoreTextSetupControls">控制与声音</sys:String>
     <sys:String x:Key="NagiCoreTextWizardPreferencesSaveFailed">无法保存设置。请选择“完成设置”重试。</sys:String>
     <sys:String x:Key="NagiCoreTextFinishSetup">完成设置</sys:String>

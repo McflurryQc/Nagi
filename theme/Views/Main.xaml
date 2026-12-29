@@ -1501,7 +1501,94 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
+                                <!-- A small screen drawn in the row's text color, so it follows the palette and focus. -->
+                                <Grid x:Name="Diagram" Grid.Column="1" Width="88" Height="50" Margin="32,0,-12,0" VerticalAlignment="Center"
+                                      Visibility="Collapsed" IsHitTestVisible="False">
+                                    <Grid.Resources>
+                                        <Style TargetType="Rectangle">
+                                            <Setter Property="Fill" Value="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+                                            <Setter Property="RadiusX" Value="1.5" />
+                                            <Setter Property="RadiusY" Value="1.5" />
+                                            <Setter Property="Opacity" Value="0.45" />
+                                        </Style>
+                                        <Style x:Key="NagiDiagramCover" TargetType="Rectangle" BasedOn="{StaticResource {x:Type Rectangle}}">
+                                            <Setter Property="Width" Value="9" />
+                                            <Setter Property="Height" Value="13" />
+                                            <Setter Property="Margin" Value="0,0,3,0" />
+                                        </Style>
+                                        <Style x:Key="NagiDiagramListItem" TargetType="Rectangle" BasedOn="{StaticResource {x:Type Rectangle}}">
+                                            <Setter Property="Width" Value="28" />
+                                            <Setter Property="Height" Value="6" />
+                                            <Setter Property="Margin" Value="0,0,0,3" />
+                                        </Style>
+                                        <Style x:Key="NagiDiagramTitle" TargetType="StackPanel">
+                                            <Setter Property="Width" Value="24" />
+                                        </Style>
+                                    </Grid.Resources>
+                                    <Border BorderThickness="2" CornerRadius="6" Opacity="0.55"
+                                            BorderBrush="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+                                    <Grid Margin="7,6">
+                                        <!-- The first cover is the selected game; the two bars are its title and facts. -->
+                                        <Grid x:Name="BottomShelf" Visibility="Collapsed">
+                                            <StackPanel Style="{StaticResource NagiDiagramTitle}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,4,0,0">
+                                                <Rectangle Height="3" Opacity="0.85" />
+                                                <Rectangle Height="3" Width="15" HorizontalAlignment="Left" Margin="0,3,0,0" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" Opacity="1" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid x:Name="TopShelf" Visibility="Collapsed">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" Opacity="1" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" />
+                                            </StackPanel>
+                                            <StackPanel Style="{StaticResource NagiDiagramTitle}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,4">
+                                                <Rectangle Height="3" Opacity="0.85" />
+                                                <Rectangle Height="3" Width="15" HorizontalAlignment="Left" Margin="0,3,0,0" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid x:Name="VerticalGrid" Visibility="Collapsed">
+                                            <UniformGrid Columns="4" Rows="2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" Opacity="1" Margin="0,0,3,3" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" Margin="0,0,3,3" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" Margin="0,0,3,3" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" Margin="0,0,3,3" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" />
+                                                <Rectangle Style="{StaticResource NagiDiagramCover}" />
+                                            </UniformGrid>
+                                            <StackPanel Width="20" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Rectangle Height="3" Opacity="0.85" />
+                                                <Rectangle Height="3" Width="12" HorizontalAlignment="Left" Margin="0,3,0,0" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid x:Name="LeftShelf" Visibility="Collapsed">
+                                            <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <Rectangle Style="{StaticResource NagiDiagramListItem}" Opacity="1" />
+                                                <Rectangle Style="{StaticResource NagiDiagramListItem}" />
+                                                <Rectangle Style="{StaticResource NagiDiagramListItem}" />
+                                                <Rectangle Style="{StaticResource NagiDiagramListItem}" Margin="0" />
+                                            </StackPanel>
+                                            <StackPanel Style="{StaticResource NagiDiagramTitle}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0">
+                                                <Rectangle Height="3" Opacity="0.85" />
+                                                <Rectangle Height="3" Width="15" HorizontalAlignment="Left" Margin="0,3,0,0" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Grid>
+                                </Grid>
                                 <StackPanel VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal">
                                         <Path x:Name="RowIcon" Data="{Binding Icon}" Style="{DynamicResource NagiInlineIconStyle}" Margin="0,0,12,0" />
@@ -1516,13 +1603,13 @@
                                                Foreground="{DynamicResource NagiAccentBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
                                 </StackPanel>
 
-                                <Grid Grid.Column="1" Margin="32,0,0,0" VerticalAlignment="Center">
+                                <Grid x:Name="ValueArea" Grid.Column="2" Margin="32,0,0,0" VerticalAlignment="Center">
                                     <Border x:Name="Track" Width="56" Height="32" CornerRadius="16" Visibility="Collapsed"
                                             Background="{DynamicResource NagiBackgroundBrush}">
                                         <Ellipse x:Name="Knob" Width="24" Height="24" Margin="4" HorizontalAlignment="Left"
                                                  Fill="{DynamicResource NagiMutedInkBrush}" />
                                     </Border>
-                                    <StackPanel x:Name="Choice" Orientation="Horizontal" Visibility="Collapsed">
+                                    <StackPanel x:Name="Choice" Orientation="Horizontal" HorizontalAlignment="Right" Visibility="Collapsed">
                                         <Button Content="‹" Command="{Binding PreviousValue}" Style="{StaticResource NagiSettingChevronStyle}"
                                                 AutomationProperties.Name="{DynamicResource NagiSayPreviousValue}" />
                                         <TextBlock Text="{Binding ValueText}" Style="{DynamicResource NagiBodyText}" Margin="4,0"
@@ -1593,6 +1680,26 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsChanged}" Value="True">
                             <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Diagram}" Value="BottomShelf">
+                            <Setter TargetName="Diagram" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="BottomShelf" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="ValueArea" Property="MinWidth" Value="240" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Diagram}" Value="TopShelf">
+                            <Setter TargetName="Diagram" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="TopShelf" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="ValueArea" Property="MinWidth" Value="240" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Diagram}" Value="VerticalGrid">
+                            <Setter TargetName="Diagram" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="VerticalGrid" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="ValueArea" Property="MinWidth" Value="240" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Diagram}" Value="LeftShelf">
+                            <Setter TargetName="Diagram" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="LeftShelf" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="ValueArea" Property="MinWidth" Value="240" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsOn}" Value="True">
                             <Setter TargetName="Track" Property="Background" Value="{DynamicResource NagiAccentBrush}" />

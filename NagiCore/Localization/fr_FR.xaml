@@ -1065,6 +1065,7 @@
     <sys:String x:Key="NagiCoreTextWizardLookSaveFailed">Impossible d’enregistrer vos choix. Sélectionnez un fond d’écran pour réessayer.</sys:String>
     <sys:String x:Key="NagiCoreTextSetupLook">Apparence et mouvement</sys:String>
     <sys:String x:Key="NagiCoreTextSetupHome">Accueil et bibliothèque</sys:String>
+    <sys:String x:Key="NagiCoreTextSetupHubGuide">Hub et Guide</sys:String>
     <sys:String x:Key="NagiCoreTextSetupControls">Commandes et son</sys:String>
     <sys:String x:Key="NagiCoreTextWizardPreferencesSaveFailed">Impossible d’enregistrer vos réglages. Choisissez Terminer la configuration pour réessayer.</sys:String>
     <sys:String x:Key="NagiCoreTextFinishSetup">Terminer la configuration</sys:String>

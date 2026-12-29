@@ -133,6 +133,11 @@ namespace Nagi.Core
             settings.ShowButtonHints = draft.ShowButtonHints;
             settings.ButtonStyle = draft.ButtonStyle;
             settings.StartupSound = draft.StartupSound;
+            settings.HomeLayout = draft.HomeLayout;
+            settings.ShowHubSection = draft.ShowHubSection;
+            settings.StartupSection = draft.StartupSection;
+            settings.InGameGuide = draft.InGameGuide;
+            settings.GameMusic = draft.GameMusic;
         });
 
         internal bool RememberSection(NagiScreen screen) =>

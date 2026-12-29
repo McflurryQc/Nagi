@@ -1074,6 +1074,7 @@
     <sys:String x:Key="NagiCoreTextWizardLookSaveFailed">Не удалось сохранить выбор. Снова выберите обои.</sys:String>
     <sys:String x:Key="NagiCoreTextSetupLook">Оформление и анимация</sys:String>
     <sys:String x:Key="NagiCoreTextSetupHome">Главная и библиотека</sys:String>
+    <sys:String x:Key="NagiCoreTextSetupHubGuide">Центр и панель Guide</sys:String>
     <sys:String x:Key="NagiCoreTextSetupControls">Управление и звук</sys:String>
     <sys:String x:Key="NagiCoreTextWizardPreferencesSaveFailed">Не удалось сохранить настройки. Снова выберите «Завершить настройку».</sys:String>
     <sys:String x:Key="NagiCoreTextFinishSetup">Завершить настройку</sys:String>

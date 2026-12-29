@@ -187,6 +187,22 @@ namespace Nagi.Core
             return this;
         }
 
+        private Func<object, string> diagramOf;
+        private string diagram;
+
+        // Names the small picture the theme draws beside the value; most rows have none.
+        public string Diagram
+        {
+            get => diagram;
+            private set => Set(ref diagram, value);
+        }
+
+        internal SettingRow WithDiagram(Func<object, string> of)
+        {
+            diagramOf = of;
+            return this;
+        }
+
         public IReadOnlyList<SettingOption> Options { get; private set; } = new SettingOption[0];
 
         internal void SetOptions(IReadOnlyList<SettingOption> options) => Options = options;
@@ -270,6 +286,7 @@ namespace Nagi.Core
             IsChanged = !IsInfo && !IsAction && (isSet?.Invoke((NagiSettings)settings) ?? !Equals(now, DefaultValue));
             Notify(nameof(ShowRestartNote));
             ValueText = TextOf(now);
+            Diagram = diagramOf?.Invoke(now);
             Description = Explain?.Invoke((NagiSettings)settings) ?? baseDescription;
             Fill = Kind == RowKind.Slider && Max > Min ? (Convert.ToInt32(now, CultureInfo.InvariantCulture) - Min) / (double)(Max - Min) : 0;
             if (changedValue) Notify(nameof(IsOn));

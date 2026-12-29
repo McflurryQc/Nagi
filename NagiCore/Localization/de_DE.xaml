@@ -1065,6 +1065,7 @@
     <sys:String x:Key="NagiCoreTextWizardLookSaveFailed">Speichern fehlgeschlagen. Wähle erneut ein Hintergrundbild.</sys:String>
     <sys:String x:Key="NagiCoreTextSetupLook">Aussehen und Bewegung</sys:String>
     <sys:String x:Key="NagiCoreTextSetupHome">Start und Bibliothek</sys:String>
+    <sys:String x:Key="NagiCoreTextSetupHubGuide">Hub und Guide</sys:String>
     <sys:String x:Key="NagiCoreTextSetupControls">Steuerung und Ton</sys:String>
     <sys:String x:Key="NagiCoreTextWizardPreferencesSaveFailed">Speichern fehlgeschlagen. Wähle erneut Einrichtung abschließen.</sys:String>
     <sys:String x:Key="NagiCoreTextFinishSetup">Einrichtung abschließen</sys:String>
