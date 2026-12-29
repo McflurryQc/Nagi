@@ -215,7 +215,8 @@ namespace Nagi.Core
                 };
                 themesScreen = new ThemesScreen(live, Settings, motion, palettes, publishDisplay,
                     () => profiles.DisplayName, () => home?.ThemePreview(), wallpaperSources, wallhaven, glass.Follow);
-                wizardPreferences = new WizardPreferences(live, Settings, SaveWizardPreferences, LowEndPc.Detected);
+                wizardPreferences = new WizardPreferences(live, Settings, SaveWizardPreferences, LowEndPc.Detected,
+                    () => CompanionAddons.SectionsWithoutAddon(companionChecks));
                 wizardPreferences.Preview += publishDisplay;
                 wizardPreferences.BackRequested += ReturnToAppearanceSetup;
                 wizardPreferences.Finished += FinishProfileWizard;

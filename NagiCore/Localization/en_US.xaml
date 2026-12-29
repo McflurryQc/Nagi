@@ -1069,6 +1069,7 @@
     <sys:String x:Key="NagiCoreTextWizardLookSaveFailed">Your choices couldn’t be saved. Select a wallpaper to try again.</sys:String>
     <sys:String x:Key="NagiCoreTextSetupLook">Look and motion</sys:String>
     <sys:String x:Key="NagiCoreTextSetupHome">Home and Library</sys:String>
+    <sys:String x:Key="NagiCoreTextSetupHubGuide">Hub and Guide</sys:String>
     <sys:String x:Key="NagiCoreTextSetupControls">Controls and sound</sys:String>
     <sys:String x:Key="NagiCoreTextWizardPreferencesSaveFailed">Your settings couldn’t be saved. Choose Finish setup to try again.</sys:String>
     <sys:String x:Key="NagiCoreTextFinishSetup">Finish setup</sys:String>
