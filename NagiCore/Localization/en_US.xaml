@@ -147,6 +147,8 @@
     <sys:String x:Key="NagiCoreTextCoral">Coral</sys:String>
     <sys:String x:Key="NagiCoreTextCorners">Corners</sys:String>
     <sys:String x:Key="NagiCoreTextCornersDescription">Set how round covers, panels and buttons are.</sys:String>
+    <sys:String x:Key="NagiCoreTextFont">Font</sys:String>
+    <sys:String x:Key="NagiCoreTextFontDescription">Choose the typeface used on every screen.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotOpenThisGamesPage">Could not open this game’s page.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotReadYourSessionHistory">Could not read your session history.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotSaveTheScreenshotSource">Could not save the screenshot source.</sys:String>

@@ -154,6 +154,8 @@
     <sys:String x:Key="NagiCoreTextCoral">Коралловый</sys:String>
     <sys:String x:Key="NagiCoreTextCorners">Скругление</sys:String>
     <sys:String x:Key="NagiCoreTextCornersDescription">Задайте скругление обложек, панелей и кнопок.</sys:String>
+    <sys:String x:Key="NagiCoreTextFont">Шрифт</sys:String>
+    <sys:String x:Key="NagiCoreTextFontDescription">Выберите шрифт для всех экранов.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotOpenThisGamesPage">Не удалось открыть страницу игры.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotReadYourSessionHistory">Не удалось прочитать историю сеансов.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotSaveTheScreenshotSource">Не удалось сохранить источник снимков.</sys:String>

@@ -147,6 +147,8 @@
     <sys:String x:Key="NagiCoreTextCoral">Coral</sys:String>
     <sys:String x:Key="NagiCoreTextCorners">Cantos</sys:String>
     <sys:String x:Key="NagiCoreTextCornersDescription">Ajuste o arredondamento de capas, painéis e botões.</sys:String>
+    <sys:String x:Key="NagiCoreTextFont">Fonte</sys:String>
+    <sys:String x:Key="NagiCoreTextFontDescription">Escolha a fonte usada em todas as telas.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotOpenThisGamesPage">Não foi possível abrir a página do jogo.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotReadYourSessionHistory">Não foi possível ler seu histórico de sessões.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotSaveTheScreenshotSource">Não foi possível salvar a fonte das capturas.</sys:String>
@@ -209,7 +211,7 @@
     <sys:String x:Key="NagiCoreTextEuro">Euro</sys:String>
     <sys:String x:Key="NagiCoreTextEveryStartup">A cada inicialização</sys:String>
     <sys:String x:Key="NagiCoreTextExitPlaynite">Sair do Playnite</sys:String>
-    <sys:String x:Key="NagiCoreTextQuickEndStream">Encerrar transmissão</sys:String>
+    <sys:String x:Key="NagiCoreTextQuickEndStream">Encerrar</sys:String>
     <sys:String x:Key="NagiCoreTextQuickExit">Sair</sys:String>
     <sys:String x:Key="NagiCoreTextExitStream">Sair da transmissão</sys:String>
     <sys:String x:Key="NagiCoreTextExtras">+ Extras</sys:String>
@@ -413,7 +415,7 @@
     <sys:String x:Key="NagiCoreTextMuted0">Sem som · {0}</sys:String>
     <sys:String x:Key="NagiCoreTextNagiCouldNotSaveTheVibepolloConnection">O Nagi não conseguiu salvar a conexão com o Vibepollo.</sys:String>
     <sys:String x:Key="NagiCoreTextNagis">Do Nagi</sys:String>
-    <sys:String x:Key="NagiCoreTextNagiSettings">Configurações do Nagi</sys:String>
+    <sys:String x:Key="NagiCoreTextNagiSettings">Ajustes do Nagi</sys:String>
     <sys:String x:Key="NagiCoreTextNameAZ">Nome A–Z</sys:String>
     <sys:String x:Key="NagiCoreTextNameZA">Nome Z–A</sys:String>
     <sys:String x:Key="NagiCoreTextNegative">Negativas</sys:String>
@@ -680,7 +682,7 @@
     <sys:String x:Key="NagiCoreTextPlayniteOpenInFullscreenDescription">Inicie o Playnite em tela cheia.</sys:String>
     <sys:String x:Key="NagiCoreTextPlayniteQuietInTheBackgroundDescription">Silencie o Playnite quando outra janela estiver ativa.</sys:String>
     <sys:String x:Key="NagiCoreTextPlayniteScreenDescription">Escolha a tela para o modo de tela cheia.</sys:String>
-    <sys:String x:Key="NagiCoreTextPlayniteSettings">Configurações do Playnite</sys:String>
+    <sys:String x:Key="NagiCoreTextPlayniteSettings">Ajustes do Playnite</sys:String>
     <sys:String x:Key="NagiCoreTextPlaynitesPresets">Predefinições do Playnite</sys:String>
     <sys:String x:Key="NagiCoreTextPlayniteStartWithWindowsDescription">Inicie o Playnite ao entrar no Windows.</sys:String>
     <sys:String x:Key="NagiCoreTextPlayStation">PlayStation</sys:String>
@@ -695,7 +697,7 @@
     <sys:String x:Key="NagiCoreTextPreviousPage">Página anterior</sys:String>
     <sys:String x:Key="NagiCoreTextPricesFromCheapShark">Preços do CheapShark</sys:String>
     <sys:String x:Key="NagiCoreTextPricesFromGGDeals">Preços do GG.deals</sys:String>
-    <sys:String x:Key="NagiCoreTextPricesInUSDollarsAnIsThereAnyDealKeyNagiSettingsAccountsGivesEvery">Preços em dólares americanos. Uma chave do IsThereAnyDeal em Configurações do Nagi &gt; Contas mostra os preços de cada loja na sua moeda.</sys:String>
+    <sys:String x:Key="NagiCoreTextPricesInUSDollarsAnIsThereAnyDealKeyNagiSettingsAccountsGivesEvery">Preços em dólares americanos. Uma chave do IsThereAnyDeal em Ajustes do Nagi &gt; Contas mostra os preços de cada loja na sua moeda.</sys:String>
     <sys:String x:Key="NagiCoreTextProfile">Perfil</sys:String>
     <sys:String x:Key="NagiCoreTextProfileName">Nome do perfil</sys:String>
     <sys:String x:Key="NagiCoreTextProgressSinceTheGameLastSavedWillBeLost">O progresso desde o último salvamento será perdido.</sys:String>
@@ -947,7 +949,7 @@
     <sys:String x:Key="NagiCoreTextTheShopListCantBeReachedRightNow">Lista de lojas indisponível no momento</sys:String>
     <sys:String x:Key="NagiCoreTextLoadingShopPrices">Carregando preços…</sys:String>
     <sys:String x:Key="NagiCoreTextNoShopPricesFound">Nenhum preço encontrado para este jogo</sys:String>
-    <sys:String x:Key="NagiCoreTextTheVibepolloTokenIsNotAllowedToCloseAppsGiveAToken">O token do Vibepollo não permite fechar aplicativos. Conceda acesso POST a /api/apps/close no Vibepollo e insira o token em Configurações do Nagi &gt; Transmissão.</sys:String>
+    <sys:String x:Key="NagiCoreTextTheVibepolloTokenIsNotAllowedToCloseAppsGiveAToken">O token do Vibepollo não permite fechar aplicativos. Conceda acesso POST a /api/apps/close no Vibepollo e insira o token em Ajustes do Nagi &gt; Transmissão.</sys:String>
     <sys:String x:Key="NagiCoreTextThisCaptureCantBeShown">Não foi possível exibir esta captura</sys:String>
     <sys:String x:Key="NagiCoreTextThisTrailerCantBePlayed">Não foi possível reproduzir este trailer</sys:String>
     <sys:String x:Key="NagiCoreTextThisVersionOfPlayniteAchievementsIsntSupportedYet">Esta versão do Playnite Achievements ainda não é compatível</sys:String>
@@ -1009,8 +1011,8 @@
     <sys:String x:Key="NagiCoreTextVibepolloDidNotCloseTheApp">O Vibepollo não fechou o aplicativo.</sys:String>
     <sys:String x:Key="NagiCoreTextVibepolloIsUnavailable">Vibepollo indisponível</sys:String>
     <sys:String x:Key="NagiCoreTextVibepolloRejectedTheToken">O Vibepollo recusou o token</sys:String>
-    <sys:String x:Key="NagiCoreTextVibepolloRejectedTheTokenEnterANewOneInNagiSettingsStreaming">O Vibepollo recusou o token. Insira outro em Configurações do Nagi &gt; Transmissão.</sys:String>
-    <sys:String x:Key="NagiCoreTextVibepollosCertificateChangedCheckItInNagiSettingsStreaming">O certificado do Vibepollo mudou. Verifique em Configurações do Nagi &gt; Transmissão.</sys:String>
+    <sys:String x:Key="NagiCoreTextVibepolloRejectedTheTokenEnterANewOneInNagiSettingsStreaming">O Vibepollo recusou o token. Insira outro em Ajustes do Nagi &gt; Transmissão.</sys:String>
+    <sys:String x:Key="NagiCoreTextVibepollosCertificateChangedCheckItInNagiSettingsStreaming">O certificado do Vibepollo mudou. Verifique em Ajustes do Nagi &gt; Transmissão.</sys:String>
     <sys:String x:Key="NagiCoreTextVibepollosLocalHTTPSPort47990UnlessYouChangedItInVibepollo">Porta HTTPS local do Vibepollo, 47990 a menos que você a tenha alterado no Vibepollo.</sys:String>
     <sys:String x:Key="NagiCoreTextVibepolloToken">Token do Vibepollo</sys:String>
     <sys:String x:Key="NagiCoreTextVietnam">Vietnã</sys:String>
@@ -1072,7 +1074,7 @@
     <sys:String x:Key="NagiCoreTextCompanionAddonStatusMissing">Não instalado</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonStatusDisabled">Desativado</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonStatusNotLoaded">Reinicialização necessária</sys:String>
-    <sys:String x:Key="NagiCoreTextDiscordBridgePurpose">Adiciona chat, servidores e chamadas a Amigos. Ative Mostrar Discord em Configurações do Nagi &gt; Amigos.</sys:String>
+    <sys:String x:Key="NagiCoreTextDiscordBridgePurpose">Adiciona chat, servidores e chamadas a Amigos. Ative Mostrar Discord em Ajustes do Nagi &gt; Amigos.</sys:String>
     <sys:String x:Key="NagiCoreTextPlayniteAchievementsPurpose">Mostra suas conquistas em Conquistas e nas páginas dos jogos no Nagi.</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddons">Extensões recomendadas</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonsDescription">Veja o que as extensões oferecem ao Nagi e instale as que quiser.</sys:String>

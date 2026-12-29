@@ -554,6 +554,8 @@ namespace Nagi.Core
                         SettingRow.Choice("NagiCoreTextAccent", "NagiCoreTextAccentDescription", s => s.Accent, (s, v) => s.Accent = v, Accents),
                         SettingRow.Slider("NagiCoreTextCorners", "NagiCoreTextCornersDescription", s => s.Corners, (s, v) => s.Corners = v,
                             NagiSettings.MinCorners, NagiSettings.MaxCorners, 2, v => v.ToString(CultureInfo.InvariantCulture) + " px"),
+                        SettingRow.Choice("NagiCoreTextFont", "NagiCoreTextFontDescription", s => s.Font, (s, v) => s.Font = v,
+                            FontChoices.All.Select(font => new SettingOption(font, FontChoices.Name(font))).ToArray()),
                         SettingRow.Switch("NagiCoreTextDisplayGameArtFullScreen", "NagiCoreTextDisplayGameArtFullScreenDescription",
                             s => s.FullScreenGameArt, (s, v) => s.FullScreenGameArt = v),
                         SettingRow.Slider("NagiCoreTextGameArtBlur", "NagiCoreTextGameArtBlurDescription",

@@ -147,6 +147,8 @@
     <sys:String x:Key="NagiCoreTextCoral">Koralle</sys:String>
     <sys:String x:Key="NagiCoreTextCorners">Ecken</sys:String>
     <sys:String x:Key="NagiCoreTextCornersDescription">Lege die Rundung von Covern, Bereichen und Tasten fest.</sys:String>
+    <sys:String x:Key="NagiCoreTextFont">Schrift</sys:String>
+    <sys:String x:Key="NagiCoreTextFontDescription">Wähle die Schrift für alle Bildschirme.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotOpenThisGamesPage">Spielseite konnte nicht geöffnet werden.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotReadYourSessionHistory">Sitzungsverlauf konnte nicht gelesen werden.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotSaveTheScreenshotSource">Screenshot-Quelle konnte nicht gespeichert werden.</sys:String>
@@ -209,7 +211,7 @@
     <sys:String x:Key="NagiCoreTextEuro">Euro</sys:String>
     <sys:String x:Key="NagiCoreTextEveryStartup">Bei jedem Start</sys:String>
     <sys:String x:Key="NagiCoreTextExitPlaynite">Playnite beenden</sys:String>
-    <sys:String x:Key="NagiCoreTextQuickEndStream">Stream beenden</sys:String>
+    <sys:String x:Key="NagiCoreTextQuickEndStream">Stream aus</sys:String>
     <sys:String x:Key="NagiCoreTextQuickExit">Beenden</sys:String>
     <sys:String x:Key="NagiCoreTextExitStream">Stream verlassen</sys:String>
     <sys:String x:Key="NagiCoreTextExtras">+ Extras</sys:String>
@@ -680,7 +682,7 @@
     <sys:String x:Key="NagiCoreTextPlayniteOpenInFullscreenDescription">Starte Playnite im Vollbildmodus.</sys:String>
     <sys:String x:Key="NagiCoreTextPlayniteQuietInTheBackgroundDescription">Schalte Playnite stumm, wenn ein anderes Fenster aktiv ist.</sys:String>
     <sys:String x:Key="NagiCoreTextPlayniteScreenDescription">Wähle den Bildschirm für den Vollbildmodus.</sys:String>
-    <sys:String x:Key="NagiCoreTextPlayniteSettings">Playnite-Einstellungen</sys:String>
+    <sys:String x:Key="NagiCoreTextPlayniteSettings">Playnite-Optionen</sys:String>
     <sys:String x:Key="NagiCoreTextPlaynitesPresets">Playnite-Vorgaben</sys:String>
     <sys:String x:Key="NagiCoreTextPlayniteStartWithWindowsDescription">Starte Playnite bei der Windows-Anmeldung.</sys:String>
     <sys:String x:Key="NagiCoreTextPlayStation">PlayStation</sys:String>
@@ -811,7 +813,7 @@
     <sys:String x:Key="NagiCoreTextShowStoreSection">Shop</sys:String>
     <sys:String x:Key="NagiCoreTextShowStoreSectionDescription">Zeige den Shop in der oberen Leiste an.</sys:String>
     <sys:String x:Key="NagiCoreTextShuffleMyWallpapers">Hintergrundbilder mischen</sys:String>
-    <sys:String x:Key="NagiCoreTextShutDown">Herunterfahren</sys:String>
+    <sys:String x:Key="NagiCoreTextShutDown">Ausschalten</sys:String>
     <sys:String x:Key="NagiCoreTextShutDownThePC">PC herunterfahren?</sys:String>
     <sys:String x:Key="NagiCoreTextSignedInAs0">Angemeldet als {0}</sys:String>
     <sys:String x:Key="NagiCoreTextSignIn">Anmelden</sys:String>
@@ -822,7 +824,7 @@
     <sys:String x:Key="NagiCoreTextSingapore">Singapur</sys:String>
     <sys:String x:Key="NagiCoreTextSingaporeDollar">Singapur-Dollar</sys:String>
     <sys:String x:Key="NagiCoreTextSky">Himmel</sys:String>
-    <sys:String x:Key="NagiCoreTextSleep">Energie sparen</sys:String>
+    <sys:String x:Key="NagiCoreTextSleep">Standby</sys:String>
     <sys:String x:Key="NagiCoreTextSmall">Klein</sys:String>
     <sys:String x:Key="NagiCoreTextSnappy">Schnell</sys:String>
     <sys:String x:Key="NagiCoreTextSomeSessionHistoryCouldNotBeRead">Sitzungsverlauf teilweise unlesbar.</sys:String>
@@ -987,7 +989,7 @@
     <sys:String x:Key="NagiCoreTextUnmute">Ton einschalten</sys:String>
     <sys:String x:Key="NagiCoreTextUnnamedDevice">Unbenanntes Gerät</sys:String>
     <sys:String x:Key="NagiCoreTextUnplayed">Ungespielt</sys:String>
-    <sys:String x:Key="NagiCoreTextUpdateLibrary">Spiele aktualisieren</sys:String>
+    <sys:String x:Key="NagiCoreTextUpdateLibrary">Aktualisieren</sys:String>
     <sys:String x:Key="NagiCoreTextUpdating">Wird aktualisiert…</sys:String>
     <sys:String x:Key="NagiCoreTextUpTo0Characters">Bis zu {0} Zeichen</sys:String>
     <sys:String x:Key="NagiCoreTextUpTo0Characters2">Bis zu {0} Zeichen.</sys:String>

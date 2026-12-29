@@ -10,13 +10,17 @@ namespace Nagi.Core
     {
         private readonly ResourceDictionary resources;
         private readonly IReadOnlyList<Palette> palettes;
+        private readonly string themeFolder;
         private readonly Dictionary<Palette, GlassTone> tones = new Dictionary<Palette, GlassTone>();
+        private readonly Dictionary<FontChoice, FontFamily> fonts = new Dictionary<FontChoice, FontFamily>();
+        private readonly Dictionary<FontChoice, FontFamily> displayFonts = new Dictionary<FontChoice, FontFamily>();
         private ResourceDictionary layer;
 
-        public AppearancePublisher(ResourceDictionary resources, IReadOnlyList<Palette> palettes)
+        public AppearancePublisher(ResourceDictionary resources, IReadOnlyList<Palette> palettes, string themeFolder = null)
         {
             this.resources = resources;
             this.palettes = palettes;
+            this.themeFolder = themeFolder;
             resources["NagiGameArtBlurStyle"] = GameArtLayer.CreateStyle();
         }
 
@@ -64,8 +68,13 @@ namespace Nagi.Core
                 var ink = palette.Colors["Ink"];
                 var text = $"#{ink.R:X2}{ink.G:X2}{ink.B:X2}";
                 next["NagiReleaseNotesCss"] =
-                    $"body, p, div, li, blockquote, pre, table, h1, h2, h3, h4, h5, h6 {{ color: {text}; font-family: Manrope, 'Segoe UI'; }} "
+                    $"body, p, div, li, blockquote, pre, table, h1, h2, h3, h4, h5, h6 {{ color: {text}; font-family: '{FontChoices.Name(settings.Font)}', 'Segoe UI'; }} "
                     + $"p {{ font-size: 16px; }} li {{ font-size: 16px; }} a {{ color: {text}; text-decoration: underline; }}";
+            }
+            if (themeFolder != null)
+            {
+                next["NagiFont"] = Cached(fonts, settings.Font, FontChoices.Create);
+                next["NagiDisplayFont"] = Cached(displayFonts, settings.Font, FontChoices.CreateDisplay);
             }
             next["NagiCornerRadius"] = new CornerRadius(settings.Corners);
             next["NagiThemeFocusRingRadius"] = new CornerRadius(settings.Corners + 6);
@@ -79,6 +88,17 @@ namespace Nagi.Core
             Publish(next);
             _ = Wallpaper?.Apply(settings, palette?.IsLight == true);
             return palette;
+        }
+
+        // One instance per font, so republishing the same Look leaves the font resources untouched and text is not laid out again.
+        private FontFamily Cached(Dictionary<FontChoice, FontFamily> cache, FontChoice font, Func<string, FontChoice, FontFamily> create)
+        {
+            if (!cache.TryGetValue(font, out var family))
+            {
+                family = create(themeFolder, font);
+                cache.Add(font, family);
+            }
+            return family;
         }
 
         // Every value written into the application's resources makes WPF walk every window's tree again, and a palette is

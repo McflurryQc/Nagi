@@ -142,7 +142,7 @@ namespace Nagi.Core
             {
                 var live = new LiveState();
                 ResourceWriter.Set(app.Resources, "NagiLive", live);
-                appearance = new AppearancePublisher(app.Resources, palettes);
+                appearance = new AppearancePublisher(app.Resources, palettes, themeFolder);
                 var streams = new StreamDevices(new StreamDeviceStore(DataDir), app.Dispatcher);
                 motion = new MotionPublisher(app.Resources);
                 performanceEffects = new PerformanceEffects(app.Resources);

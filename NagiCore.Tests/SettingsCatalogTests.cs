@@ -38,7 +38,7 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData("Look", "Style: Theme, Accent, Corners, Display game art full screen, Game art blur | Motion: Motion, Performance mode | Startup and idle: Where to start, Startup logo, >Wallpaper behind the logo, Idle screen after, Idle screen style")]
+        [InlineData("Look", "Style: Theme, Accent, Corners, Font, Display game art full screen, Game art blur | Motion: Motion, Performance mode | Startup and idle: Where to start, Startup logo, >Wallpaper behind the logo, Idle screen after, Idle screen style")]
         [InlineData("Top bar", "Sections: Section labels, Show Hub, >Hub greeting, Friends, Achievements, Store, Activity | Status: Clock, Controller battery")]
         [InlineData("Home", "Layout, Tabs, >Preset labels, Default shelf, Square tiles, Manage collections")]
         [InlineData("Games", "Details: HowLongToBeat times, Players online, Age rating | Tabs: Timeline, Steam news, Steam DLC, Achievements order")]

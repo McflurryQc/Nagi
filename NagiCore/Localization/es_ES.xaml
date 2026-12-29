@@ -147,6 +147,8 @@
     <sys:String x:Key="NagiCoreTextCoral">Coral</sys:String>
     <sys:String x:Key="NagiCoreTextCorners">Esquinas</sys:String>
     <sys:String x:Key="NagiCoreTextCornersDescription">Ajusta el redondeo de carátulas, paneles y botones.</sys:String>
+    <sys:String x:Key="NagiCoreTextFont">Fuente</sys:String>
+    <sys:String x:Key="NagiCoreTextFontDescription">Elige la tipografía de todas las pantallas.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotOpenThisGamesPage">No se pudo abrir la página del juego.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotReadYourSessionHistory">No se pudo leer tu historial de sesiones.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotSaveTheScreenshotSource">No se pudo guardar la fuente de capturas.</sys:String>
@@ -209,7 +211,7 @@
     <sys:String x:Key="NagiCoreTextEuro">Euro</sys:String>
     <sys:String x:Key="NagiCoreTextEveryStartup">En cada inicio</sys:String>
     <sys:String x:Key="NagiCoreTextExitPlaynite">Salir de Playnite</sys:String>
-    <sys:String x:Key="NagiCoreTextQuickEndStream">Finalizar transmisión</sys:String>
+    <sys:String x:Key="NagiCoreTextQuickEndStream">Finalizar</sys:String>
     <sys:String x:Key="NagiCoreTextQuickExit">Salir</sys:String>
     <sys:String x:Key="NagiCoreTextExitStream">Salir de la transmisión</sys:String>
     <sys:String x:Key="NagiCoreTextExtras">+ Extras</sys:String>

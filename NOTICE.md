@@ -70,8 +70,16 @@ SOFTWARE.
 
 ## Fonts
 
+- `theme/Fonts/Inter-*.ttf`, `theme/Fonts/InterDisplay-*.ttf` · [Inter](https://github.com/rsms/inter) 4.1 ·
+  Copyright 2016 The Inter Project Authors · SIL Open Font License 1.1 (`Inter-OFL.txt`).
 - `theme/Fonts/Manrope-*.ttf` · [Manrope](https://github.com/googlefonts/manrope) · Copyright 2018 The
   Manrope Project Authors · SIL Open Font License 1.1 (`Manrope-OFL.txt`).
+- `theme/Fonts/JetBrainsMono-*.ttf` · [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) 2.304 · Copyright
+  2020 The JetBrains Mono Project Authors · SIL Open Font License 1.1 (`JetBrainsMono-OFL.txt`).
+- `theme/Fonts/Nunito-*.ttf` · [Nunito](https://github.com/googlefonts/nunito), static instances served by Google
+  Fonts · Copyright 2014 The Nunito Project Authors · SIL Open Font License 1.1 (`Nunito-OFL.txt`).
+- `theme/Fonts/IBMPlexSans-*.ttf` · [IBM Plex Sans](https://github.com/IBM/plex) 1.1.0 · Copyright 2017 IBM Corp.
+  with Reserved Font Name "Plex" · SIL Open Font License 1.1 (`IBMPlexSans-OFL.txt`).
 
 ## Icons
 

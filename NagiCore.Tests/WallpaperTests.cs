@@ -784,7 +784,7 @@ namespace Nagi.Core.Tests
                 void Press(PadButton button, NagiAction action) =>
                     Assert.True(screen.Handle(new NagiInput(button, action, InputKind.Press, InputSource.Controller)));
                 Press(PadButton.A, NagiAction.Confirm);
-                for (var i = 0; i < 4; i++) Press(PadButton.Down, NagiAction.MoveDown);
+                for (var i = 0; i < 5; i++) Press(PadButton.Down, NagiAction.MoveDown);
                 Press(PadButton.Up, NagiAction.MoveUp);
                 late.SetResult(picture);
                 await Dispatcher.Yield(DispatcherPriority.Background);
