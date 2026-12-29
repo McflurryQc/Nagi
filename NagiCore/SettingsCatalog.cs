@@ -70,6 +70,9 @@ namespace Nagi.Core
         private object openingValue;
         internal Func<NagiSettings, bool> EnabledWhen { get; set; }
 
+        // For a choice whose options depend on other settings, such as accents that would vanish on a light palette.
+        internal Func<NagiSettings, IReadOnlyList<SettingOption>> OptionsWhen { get; set; }
+
         // For rows whose values are not NagiSettings, such as Playnite settings that depend on another one.
         internal Func<bool> AvailableWhen { get; set; }
 
@@ -279,6 +282,7 @@ namespace Nagi.Core
 
         public void Refresh(object settings)
         {
+            if (OptionsWhen != null && settings is NagiSettings nagi) Options = OptionsWhen(nagi);
             var now = get(settings);
             var changedValue = !Equals(now, value);
             value = now;
@@ -501,8 +505,18 @@ namespace Nagi.Core
             new SettingOption("#7FD1AE", "NagiCoreTextJade"),
             new SettingOption("#F2B66D", "NagiCoreTextAmber"),
             new SettingOption("#F28C7A", "NagiCoreTextCoral"),
-            new SettingOption("#B9A3F5", "NagiCoreTextLilac")
+            new SettingOption("#F0605D", "NagiCoreTextRed"),
+            new SettingOption("#F2A0C4", "NagiCoreTextRose"),
+            new SettingOption("#B9A3F5", "NagiCoreTextLilac"),
+            new SettingOption(WhiteAccent, "NagiCoreTextWhite")
         };
+
+        internal const string WhiteAccent = "#E8EAF0";
+
+        // White would vanish on a light palette's surfaces: there it is not offered, and the palette's own accent shows
+        // instead. The saved choice stays, so it comes back with a dark palette.
+        internal static bool HidesAccent(string accent, bool lightPalette) =>
+            lightPalette && string.Equals(accent, WhiteAccent, StringComparison.OrdinalIgnoreCase);
 
         public const string RepositoryUrl = "https://github.com/McflurryQc/Nagi";
         public const string SupportUrl = "https://ko-fi.com/mcflurryqc";
@@ -547,6 +561,14 @@ namespace Nagi.Core
             var behindLogo = SettingRow.Switch("NagiCoreTextWallpaperBehindTheLogo", "NagiCoreTextWallpaperBehindTheLogoDescription",
                 s => s.WallpaperBehindLogo, (s, v) => s.WallpaperBehindLogo = v, enabledWhen: s => s.StartupLogo).AsChild();
             var keySource = keys ?? (s => SquareKeys.OwnKey(s) != null ? KeySource.Own : KeySource.None);
+            var paletteList = palettes.ToList();
+            bool LightPalette(NagiSettings s) =>
+                (paletteList.FirstOrDefault(p => p.Id == s.Palette) ?? paletteList.FirstOrDefault(p => p.Id == Palette.DefaultId))?.IsLight == true;
+            var darkAccents = Accents;
+            var lightAccents = Accents.Where(o => !HidesAccent((string)o.Value, true)).ToArray();
+            var accent = SettingRow.Choice("NagiCoreTextAccent", "NagiCoreTextAccentDescription",
+                s => HidesAccent(s.Accent, LightPalette(s)) ? "" : s.Accent, (s, v) => s.Accent = v, Accents);
+            accent.OptionsWhen = s => LightPalette(s) ? lightAccents : darkAccents;
             var squareTiles = SettingRow.Switch("NagiCoreTextSquareTiles", "NagiCoreTextSquareTilesDescription",
                 s => s.SquareTiles, (s, v) => s.SquareTiles = v);
             squareTiles.Explain = s => s.SquareTiles && keySource(s) == KeySource.None ? SquareTilesNeedAKeyKey : null;
@@ -573,7 +595,7 @@ namespace Nagi.Core
                 new SettingsGroup("NagiCoreTextLook",
                     new SettingsSection("NagiCoreTextStyle",
                         SettingRow.PaletteChoice(palettes),
-                        SettingRow.Choice("NagiCoreTextAccent", "NagiCoreTextAccentDescription", s => s.Accent, (s, v) => s.Accent = v, Accents),
+                        accent,
                         SettingRow.Slider("NagiCoreTextCorners", "NagiCoreTextCornersDescription", s => s.Corners, (s, v) => s.Corners = v,
                             NagiSettings.MinCorners, NagiSettings.MaxCorners, 2, v => v.ToString(CultureInfo.InvariantCulture) + " px"),
                         SettingRow.Choice("NagiCoreTextFont", "NagiCoreTextFontDescription", s => s.Font, (s, v) => s.Font = v,

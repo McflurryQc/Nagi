@@ -125,19 +125,72 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void SectionPillsShareTheAccentTintTheirInkLabelsNeed()
+        public void SectionPillsAreSolidAccentUnderOnAccentLabels()
         {
-            // NagiSectionStyle's current label is ink, so every pill behind it must be the tint, never the ink fill.
+            // NagiSectionStyle's current label is drawn in NagiOnAccentBrush, so every pill behind it is the solid accent.
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
             var view = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml"));
             foreach (var name in new[] { "NagiSectionPill", "NagiServicePill" })
             {
                 var pill = view.Descendants().Single(e => (string)e.Attribute(x + "Name") == name);
-                Assert.Null(pill.Attribute("Fill"));
-                var tint = pill.Descendants().Single(e => e.Name.LocalName == "SolidColorBrush");
-                Assert.Equal("{DynamicResource NagiAccentColor}", (string)tint.Attribute("Color"));
-                Assert.Equal("0.34", (string)tint.Attribute("Opacity"));
+                Assert.Equal("{DynamicResource NagiAccentBrush}", (string)pill.Attribute("Fill"));
+                Assert.Null(pill.Attribute("Opacity"));
             }
+            var style = view.Descendants().Single(e => (string)e.Attribute(x + "Key") == "NagiSectionStyle");
+            foreach (var name in new[] { "SectionIconOn", "SectionTextOn" })
+            {
+                var label = style.Descendants().Single(e => (string)e.Attribute(x + "Name") == name);
+                Assert.Equal("{DynamicResource NagiOnAccentBrush}", (string)(label.Attribute("Foreground") ?? label.Attribute("Stroke")));
+            }
+        }
+
+        [Fact]
+        public void EveryChipRowMarksItsCurrentFilterWithTheSameSoftOutline()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var pills = new[] { "Main.xaml", "GameDetails.xaml" }
+                .SelectMany(file => XDocument.Load(Path.Combine(ThemeFolder(), "Views", file)).Descendants())
+                .Where(e => (string)e.Attribute(x + "Name") == "NagiChipPill").ToList();
+            // Home, Library, Gallery, Store and the game page.
+            Assert.Equal(5, pills.Count);
+            foreach (var pill in pills)
+            {
+                Assert.Equal("{DynamicResource NagiChipOutlineStyle}", (string)pill.Attribute("Style"));
+                Assert.Null(pill.Attribute("Fill"));
+                Assert.Null(pill.Attribute("Opacity"));
+            }
+            var constants = XDocument.Load(Path.Combine(ThemeFolder(), "Constants.xaml")).Root;
+            string Value(string key) => constants.Elements().Single(e => (string)e.Attribute(x + "Key") == key).Value;
+            var outline = constants.Elements().Single(e => (string)e.Attribute(x + "Key") == "NagiChipOutlineStyle");
+            string Setter(string property) => (string)outline.Elements().Single(e => (string)e.Attribute("Property") == property).Attribute("Value");
+            Assert.Equal("Transparent", Setter("Fill"));
+            Assert.Equal("{DynamicResource NagiAccentInkBrush}", Setter("Stroke"));
+            Assert.Equal("{DynamicResource NagiSelectedOutlineThickness}", Setter("StrokeThickness"));
+            Assert.Equal("{DynamicResource NagiSelectedOutlineOpacity}", Setter("Opacity"));
+            Assert.True(double.Parse(Value("NagiSelectedOutlineThickness"), System.Globalization.CultureInfo.InvariantCulture) < 2);
+            Assert.Equal(Value("NagiSelectedOutlineThickness"), Value("NagiSelectedOutlineBorder"));
+            Assert.True(double.Parse(Value("NagiSelectedOutlineOpacity"), System.Globalization.CultureInfo.InvariantCulture) < 1);
+        }
+
+        [Fact]
+        public void NoSelectionUsesTheOldAccentTint()
+        {
+            // Section pills are the solid accent; every other current tab or filter is the soft outline.
+            foreach (var file in Directory.EnumerateFiles(ThemeFolder(), "*.xaml", SearchOption.AllDirectories))
+                Assert.DoesNotContain("NagiSelectedTintOpacity", File.ReadAllText(file));
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var view = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml"));
+            var guide = view.Descendants().Single(e => (string)e.Attribute(x + "Key") == "NagiGuideEditorTemplate");
+            foreach (var tab in new[] { "Sections", "Layout" })
+            {
+                var setters = guide.Descendants().Where(e => e.Name.LocalName == "Setter" && (string)e.Attribute("TargetName") == tab).ToList();
+                Assert.Contains(setters, s => (string)s.Attribute("Property") == "BorderBrush");
+                Assert.Contains(setters, s => (string)s.Attribute("Property") == "Foreground" && (string)s.Attribute("Value") == "{DynamicResource NagiAccentInkBrush}");
+                Assert.DoesNotContain(setters, s => (string)s.Attribute("Property") == "Background");
+            }
+            var preview = view.Descendants().Single(e => (string)e.Attribute(x + "Key") == "NagiThemeHomePreviewTemplate");
+            Assert.Contains(preview.Descendants(), e => (string)e.Attribute("Background") == "{DynamicResource NagiAccentBrush}");
+            Assert.Contains(preview.Descendants(), e => (string)e.Attribute("Foreground") == "{DynamicResource NagiOnAccentBrush}");
         }
 
         [Fact]
@@ -159,6 +212,7 @@ namespace Nagi.Core.Tests
                 var resources = CollectionResources();
                 resources["NagiFocusBrush"] = Brushes.White;
                 resources["NagiAccentColor"] = Colors.Red;
+                resources["NagiAccentInkColor"] = Colors.Red;
                 resources["NagiOnFocusBrush"] = Brushes.Black;
                 resources["NagiKeyA"] = "A";
                 var actions = new Canvas { Resources = resources };
@@ -181,9 +235,13 @@ namespace Nagi.Core.Tests
                 Assert.Equal(new CornerRadius(28), selection.CornerRadius);
                 Assert.Same(Brushes.Black, label.GetValue(System.Windows.Documents.TextElement.ForegroundProperty));
                 action.Tag = "HubTab";
-                var tint = Assert.IsType<SolidColorBrush>(selection.Background);
-                Assert.Equal(Colors.Red, tint.Color);
-                Assert.Equal(0.34, tint.Opacity, 2);
+                // The current tab: the chip rows' soft accent outline on the glass edge, its name in the accent.
+                Assert.Null(selection.Background);
+                var outline = Assert.IsType<SolidColorBrush>(glass.BorderBrush);
+                Assert.Equal(Colors.Red, outline.Color);
+                Assert.Equal(0.7, outline.Opacity, 2);
+                Assert.Equal(new Thickness(1.5), glass.BorderThickness);
+                Assert.Same(resources["NagiAccentInkBrush"], label.GetValue(System.Windows.Documents.TextElement.ForegroundProperty));
                 Assert.Equal(Visibility.Collapsed, ring.Visibility);
                 action.Tag = null;
                 Assert.Null(selection.Background);
@@ -217,7 +275,8 @@ namespace Nagi.Core.Tests
                 "NagiGlassButtonStyle", "NagiCompactGlassButtonStyle", "NagiIconImage", "NagiGalleryPill", "NagiGalleryMediaTemplate",
                 "NagiGalleryToolbarButton", "NagiThemeFocusRingStyle", "NagiGalleryTile", "NagiFocusScale",
                 "NagiDialogButtonTemplate", "NagiDialogButtonStyle", "NagiDialogActionText", "NagiDialogGlassStyle",
-                "NagiCaptionText", "NagiTextCaption", "NagiDisplayText", "NagiTextDisplay", "NagiHintsPanel" };
+                "NagiCaptionText", "NagiTextCaption", "NagiDisplayText", "NagiTextDisplay", "NagiHintsPanel",
+                "NagiChipOutlineStyle", "NagiSelectedOutlineThickness", "NagiSelectedOutlineOpacity", "NagiSelectedOutlineBorder" };
             var root = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
                 new XAttribute(XNamespace.Xmlns + "sys", "clr-namespace:System;assembly=mscorlib"),
                 Load("Constants.xaml").Elements().Concat(Load("Media.xaml").Elements()).Concat(Load("Views/GameMenu.xaml").Elements()).Concat(main.Elements())
@@ -228,6 +287,7 @@ namespace Nagi.Core.Tests
             resources["NagiKeyY"] = "F";
             resources["NagiInkBrush"] = Brushes.White;
             resources["NagiAccentBrush"] = Brushes.CornflowerBlue;
+            resources["NagiAccentInkBrush"] = Brushes.RoyalBlue;
             resources["NagiIconSize"] = 24d;
             resources["NagiFooterHintsVisibility"] = Visibility.Visible;
             return resources;
@@ -301,7 +361,7 @@ namespace Nagi.Core.Tests
                     Assert.Same(ink, arrow.Stroke);
                     Assert.Same(ink, mode.Stroke);
                     Assert.Same(ink, VisualTree.Named<TextBlock>(row, "ChipText").Foreground);
-                    Assert.Same(resources["NagiAccentBrush"], VisualTree.Named<TextBlock>(row, "ChipTextOn").Foreground);
+                    Assert.Same(resources["NagiAccentInkBrush"], VisualTree.Named<TextBlock>(row, "ChipTextOn").Foreground);
                 }
                 Assert.Equal(36, shortcut.ActualHeight);
                 Assert.Equal(8, X(label) - X(image) - image.ActualWidth, 3);
@@ -864,7 +924,7 @@ namespace Nagi.Core.Tests
                     "NagiHomeCoverContainerStyle", "NagiHomeGridFadeStyle", "NagiHomeTemplate",
                     "NagiEmptyCollectionTemplate", "NagiHomeEmptyMessage",
                     "NagiInfoTemplate", "NagiCompactActionHeight", "NagiMainActionStyle", "NagiGlassButtonStyle",
-                    "NagiCompactGlassButtonStyle" };
+                    "NagiCompactGlassButtonStyle", "NagiChipOutlineStyle" };
                 var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
                     new XAttribute(XNamespace.Xmlns + "sys", main.GetNamespaceOfPrefix("sys").NamespaceName),
                     main.Elements().Where(e => keys.Contains((string)e.Attribute(x + "Key"))));
@@ -1521,22 +1581,27 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(null, 0.34, true)]
-        [InlineData("NagiSlidingPill", 0.34, false)]
-        public void TheCurrentChipSwapsToItsAccentNameAndTintsUnlessARowPillDoes(string tag, double tintOpacity, bool tintShown)
+        [InlineData(null, 0.7, true)]
+        [InlineData("NagiSlidingPill", 0.7, false)]
+        public void TheCurrentChipSwapsToItsAccentNameAndOutlinesUnlessARowPillDoes(string tag, double tintOpacity, bool tintShown)
         {
             WallpaperTests.OnDispatcher(() =>
             {
                 const string styleKey = "NagiFilterChipStyle";
                 var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
                 XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                var constants = XDocument.Load(Path.Combine(ThemeFolder(), "Constants.xaml")).Root;
                 var dictionary = new XElement(main.Name, new XAttribute(XNamespace.Xmlns + "x", x),
+                    new XAttribute(XNamespace.Xmlns + "sys", "clr-namespace:System;assembly=mscorlib"),
+                    constants.Elements().Where(e => (string)e.Attribute(x + "Key") == "NagiSelectedOutlineOpacity" || (string)e.Attribute(x + "Key") == "NagiSelectedOutlineBorder"),
                     main.Elements().Single(e => (string)e.Attribute(x + "Key") == styleKey));
                 var resources = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
                 var model = new PageTabItem(GamePageTab.Overview, _ => { });
                 var button = new Button { DataContext = model, Style = (Style)resources[styleKey], Tag = tag };
                 var window = new Window
                 {
+                    // The outline's opacity is a DynamicResource, found through the window as the app's resources would be.
+                    Resources = resources,
                     Content = button, Width = 200, Height = 100, ShowActivated = false, ShowInTaskbar = false,
                     WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000
                 };
@@ -1554,6 +1619,8 @@ namespace Nagi.Core.Tests
                     Assert.Equal(0, name.Opacity);
                     Assert.Equal(1, accent.Opacity);
                     Assert.Equal(tintOpacity, tint.Opacity, 3);
+                    Assert.Null(tint.Background);
+                    Assert.Equal(new Thickness(1.5), tint.BorderThickness);
                     Assert.Equal(tintShown, tint.IsVisible);
                 }
                 finally { window.Close(); }

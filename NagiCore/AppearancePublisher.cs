@@ -62,7 +62,13 @@ namespace Nagi.Core
                 PaletteFades.Add(next, resources);
             }
 
-            if (Palette.TryParseColor(settings.Accent, out var accent)) SetColor(next, "Accent", accent);
+            if (!SettingsCatalog.HidesAccent(settings.Accent, palette?.IsLight == true) && Palette.TryParseColor(settings.Accent, out var accent))
+                SetColor(next, "Accent", accent);
+            if (next.Contains(Palette.ResourceKey("Accent")) && next[Palette.ResourceKey("Accent")] is Color shownAccent)
+            {
+                SetColor(next, "OnAccent", OnAccent(shownAccent));
+                SetColor(next, "AccentInk", palette == null ? shownAccent : AccentInk(shownAccent, palette.Colors["Surface"], palette.Colors["Ink"]));
+            }
             if (palette != null)
             {
                 var ink = palette.Colors["Ink"];
@@ -192,6 +198,32 @@ namespace Nagi.Core
             }
 
             return Colors.Black;
+        }
+
+        internal static readonly Color DarkOnAccent = Color.FromRgb(0x0B, 0x0D, 0x12);
+        internal static readonly Color LightOnAccent = Color.FromRgb(0xF7, 0xF8, 0xFA);
+
+        // Text on the solid accent: black on a light accent, white on a dark one, whichever contrasts more.
+        internal static Color OnAccent(Color accent)
+        {
+            var ground = Color.FromRgb(accent.R, accent.G, accent.B);
+            return Contrast.Ratio(DarkOnAccent, ground) >= Contrast.Ratio(LightOnAccent, ground) ? DarkOnAccent : LightOnAccent;
+        }
+
+        // The accent as text and outline on a chip: the accent itself where it reads on the palette's surface, else blended
+        // toward the palette's ink just far enough to, so a pale accent on a light palette stays readable and keeps its hue.
+        internal static Color AccentInk(Color accent, Color surface, Color ink)
+        {
+            var ground = Color.FromRgb(surface.R, surface.G, surface.B);
+            const int steps = 20;
+            for (var step = 0; step <= steps; step++)
+            {
+                var amount = (double)step / steps;
+                byte Mix(byte from, byte to) => (byte)Math.Round(from + (to - from) * amount);
+                var color = Color.FromRgb(Mix(accent.R, ink.R), Mix(accent.G, ink.G), Mix(accent.B, ink.B));
+                if (Contrast.Ratio(color, ground) >= Contrast.Text) return color;
+            }
+            return Color.FromRgb(ink.R, ink.G, ink.B);
         }
 
         private static void SetColor(ResourceDictionary into, string role, Color color, double opacity = 1)

@@ -359,6 +359,9 @@
     <sys:String x:Key="NagiCoreTextLibrary">游戏库</sys:String>
     <sys:String x:Key="NagiCoreTextLibraryFilterInstalled">已安装</sys:String>
     <sys:String x:Key="NagiCoreTextLilac">丁香紫</sys:String>
+    <sys:String x:Key="NagiCoreTextRed">红色</sys:String>
+    <sys:String x:Key="NagiCoreTextRose">玫瑰粉</sys:String>
+    <sys:String x:Key="NagiCoreTextWhite">白色</sys:String>
     <sys:String x:Key="NagiCoreTextLoading">正在加载…</sys:String>
     <sys:String x:Key="NagiCoreTextLoadingFriends">正在加载好友…</sys:String>
     <sys:String x:Key="NagiCoreTextLoadingImages">正在加载图片…</sys:String>

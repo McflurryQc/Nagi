@@ -130,6 +130,26 @@
     <SolidColorBrush x:Key="NagiGameArtInkBrush" Color="{DynamicResource NagiInkColor}" />
     <SolidColorBrush x:Key="NagiGameArtMutedInkBrush" Color="{DynamicResource NagiMutedInkColor}" />
     <SolidColorBrush x:Key="NagiAccentBrush" Color="{DynamicResource NagiAccentColor}" />
+    <!-- Text on a solid accent fill (the current section's pill): Nagi Core picks black or white, whichever reads better on
+         the accent in use. -->
+    <Color x:Key="NagiOnAccentColor">#FF0B0D12</Color>
+    <SolidColorBrush x:Key="NagiOnAccentBrush" Color="{DynamicResource NagiOnAccentColor}" />
+    <!-- The accent as the current filter's text and outline: Nagi Core blends it toward the ink when it would be too faint
+         on the palette's surface (a pale accent on a light palette). -->
+    <Color x:Key="NagiAccentInkColor">#FF9CCBFF</Color>
+    <SolidColorBrush x:Key="NagiAccentInkBrush" Color="{DynamicResource NagiAccentInkColor}" />
+    <!-- Selected without focus, everywhere but the section pills: the current filter or tab shows its name in the accent
+         inside a thin, soft accent outline that traces its edge. In a chip row Nagi Core slides it between chips
+         (NagiChipPill) and draws it inside the chip. Thin and soft so it reads as selected, never as the focus ring. -->
+    <sys:Double x:Key="NagiSelectedOutlineOpacity">0.7</sys:Double>
+    <sys:Double x:Key="NagiSelectedOutlineThickness">1.5</sys:Double>
+    <Thickness x:Key="NagiSelectedOutlineBorder">1.5</Thickness>
+    <Style x:Key="NagiChipOutlineStyle" TargetType="Path">
+        <Setter Property="Fill" Value="Transparent" />
+        <Setter Property="Stroke" Value="{DynamicResource NagiAccentInkBrush}" />
+        <Setter Property="StrokeThickness" Value="{DynamicResource NagiSelectedOutlineThickness}" />
+        <Setter Property="Opacity" Value="{DynamicResource NagiSelectedOutlineOpacity}" />
+    </Style>
     <SolidColorBrush x:Key="NagiFocusBrush" Color="{DynamicResource NagiFocusColor}" />
     <SolidColorBrush x:Key="NagiOnFocusBrush" Color="{DynamicResource NagiOnFocusColor}" />
     <SolidColorBrush x:Key="NagiScrimBrush" Color="{DynamicResource NagiScrimColor}" />

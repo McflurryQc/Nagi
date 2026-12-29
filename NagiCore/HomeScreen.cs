@@ -171,6 +171,14 @@ namespace Nagi.Core
                 ArtShown();
             };
             host.Content = model;
+            // Home's template is only built once Home first shows, after its tabs were picked: the outline is placed
+            // once that layout has run, or the first tab would show none until the tab changes.
+            host.IsVisibleChanged += (s, e) =>
+            {
+                if (host.IsVisible)
+                    host.Dispatcher.BeginInvoke(new Action(() => SlidingPill.In(host, SlidingPill.ChipPillName, motion)?.Place()),
+                        DispatcherPriority.Loaded);
+            };
             categoryResults = new GameResultsMotion(motion);
             artHost.Content = model;
             if (trailerInFront != null)

@@ -108,6 +108,72 @@ namespace Nagi.Core.Tests
             Assert.Equal(ColorOf("#FF2E3440"), (Color)resources["NagiBackgroundColor"]);
         }
 
+        [Fact]
+        public void TheWhiteAccentGivesWayToALightPalettesOwn()
+        {
+            var (resources, publisher) = NewPublisher();
+
+            var light = publisher.Apply(new NagiSettings { Palette = "white", Accent = SettingsCatalog.WhiteAccent });
+            Assert.True(light.IsLight);
+            Assert.Equal(light.Colors["Accent"], (Color)resources["NagiAccentColor"]);
+            Assert.Equal(AppearancePublisher.OnAccent(light.Colors["Accent"]), (Color)resources["NagiOnAccentColor"]);
+
+            publisher.Apply(new NagiSettings { Palette = "tokyo-night", Accent = SettingsCatalog.WhiteAccent });
+            Assert.Equal(ColorOf(SettingsCatalog.WhiteAccent), (Color)resources["NagiAccentColor"]);
+
+            // The profile picker previews a profile's look the same way.
+            var preview = new ProfileBackdropScene(light, null, WallpaperVeil.Normal, SettingsCatalog.WhiteAccent);
+            Assert.True(preview.TryColor("Accent", out var shown));
+            Assert.Equal(light.Colors["Accent"], shown);
+        }
+
+        [Theory]
+        [InlineData("#FFF0605D", true)]
+        [InlineData("#FFF2A0C4", true)]
+        [InlineData("#FF9CCBFF", true)]
+        [InlineData("#FFE8EAF0", true)]
+        [InlineData("#FF1E3A8A", false)]
+        [InlineData("#FF6D28D9", false)]
+        public void TextOnTheAccentIsBlackOnLightAccentsAndWhiteOnDarkOnes(string accent, bool dark)
+        {
+            var (resources, publisher) = NewPublisher();
+
+            publisher.Apply(new NagiSettings { Palette = "tokyo-night", Accent = accent });
+
+            var expected = dark ? AppearancePublisher.DarkOnAccent : AppearancePublisher.LightOnAccent;
+            Assert.Equal(expected, (Color)resources["NagiOnAccentColor"]);
+            Assert.Equal(expected, ((SolidColorBrush)resources["NagiOnAccentBrush"]).Color);
+        }
+
+        [Theory]
+        [InlineData("tokyo-night", "#FFF0605D")]
+        [InlineData("white", "#FFF2A0C4")]
+        [InlineData("catppuccin-latte", "#FF9CCBFF")]
+        [InlineData("flexoki-light", "#FF9CCBFF")]
+        public void TheCurrentFiltersAccentReadsOnThePalettesSurface(string paletteId, string accent)
+        {
+            var (resources, publisher) = NewPublisher();
+
+            var palette = publisher.Apply(new NagiSettings { Palette = paletteId, Accent = accent });
+
+            var ink = (Color)resources["NagiAccentInkColor"];
+            Assert.True(Contrast.Ratio(ink, palette.Colors["Surface"]) >= Contrast.Text);
+            Assert.Equal(ink, ((SolidColorBrush)resources["NagiAccentInkBrush"]).Color);
+            // A pale accent on a light palette is deepened; one that already reads is left as it is.
+            if (Contrast.Ratio(ColorOf(accent), palette.Colors["Surface"]) >= Contrast.Text) Assert.Equal(ColorOf(accent), ink);
+            else Assert.NotEqual(ColorOf(accent), ink);
+        }
+
+        [Fact]
+        public void TextOnTheAccentFollowsThePalettesOwnAccent()
+        {
+            var (resources, publisher) = NewPublisher();
+
+            var palette = publisher.Apply(new NagiSettings { Palette = "nord" });
+
+            Assert.Equal(AppearancePublisher.OnAccent(palette.Colors["Accent"]), (Color)resources["NagiOnAccentColor"]);
+        }
+
         [Theory]
         [InlineData(0, 0)]
         [InlineData(8, 0)]

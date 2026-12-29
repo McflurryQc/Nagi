@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using Nagi.Core;
 using Xunit;
@@ -755,6 +756,36 @@ namespace Nagi.Core.Tests
 
             Assert.Equal("From theme", accent.ValueText);
             Assert.False(accent.IsChanged);
+        }
+
+        [Fact]
+        public void TheAccentOffersEightPresetsInHueOrderWithWhiteLast()
+        {
+            Assert.Equal(new[] { "From theme", "Sky", "Jade", "Amber", "Coral", "Red", "Rose", "Lilac", "White" },
+                Row("Accent").Options.Select(o => o.Label));
+            var presets = SettingsCatalog.Accents.Skip(1).Select(o => (string)o.Value).ToList();
+            Assert.Equal(presets.Count, presets.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.All(presets, hex => Assert.True(Palette.TryParseColor(hex, out _), hex));
+        }
+
+        [Fact]
+        public void ALightPaletteHidesTheWhiteAccentAndKeepsItSaved()
+        {
+            var palettes = Palette.LoadFolder(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Palettes"));
+            var accent = SettingsCatalog.Build(palettes).SelectMany(g => g.Rows).Single(r => r.Label == "Accent");
+            var settings = new NagiSettings { Palette = "white", Accent = SettingsCatalog.WhiteAccent };
+
+            accent.Refresh(settings);
+            Assert.DoesNotContain("White", accent.Options.Select(o => o.Label));
+            Assert.Equal("From theme", accent.ValueText);
+            Assert.False(accent.IsChanged);
+            Assert.Equal("#9CCBFF", accent.Stepped(1));
+            Assert.Equal(SettingsCatalog.WhiteAccent, settings.Accent);
+
+            settings.Palette = "tokyo-night";
+            accent.Refresh(settings);
+            Assert.Equal("White", accent.Options.Last().Label);
+            Assert.Equal("White", accent.ValueText);
         }
 
         [Fact]

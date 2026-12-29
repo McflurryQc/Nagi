@@ -359,6 +359,9 @@
     <sys:String x:Key="NagiCoreTextLibrary">Bibliothek</sys:String>
     <sys:String x:Key="NagiCoreTextLibraryFilterInstalled">Installiert</sys:String>
     <sys:String x:Key="NagiCoreTextLilac">Flieder</sys:String>
+    <sys:String x:Key="NagiCoreTextRed">Rot</sys:String>
+    <sys:String x:Key="NagiCoreTextRose">Rosa</sys:String>
+    <sys:String x:Key="NagiCoreTextWhite">Weiß</sys:String>
     <sys:String x:Key="NagiCoreTextLoading">Wird geladen…</sys:String>
     <sys:String x:Key="NagiCoreTextLoadingFriends">Freunde werden geladen…</sys:String>
     <sys:String x:Key="NagiCoreTextLoadingImages">Bilder werden geladen…</sys:String>
