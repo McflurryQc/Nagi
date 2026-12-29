@@ -242,7 +242,9 @@ namespace Nagi.Core
             settings.SteamGridDbKey = settings.SteamGridDbKey?.Trim() ?? "";
             settings.GgDealsKey = settings.GgDealsKey?.Trim() ?? "";
             settings.IsThereAnyDealKey = settings.IsThereAnyDealKey?.Trim() ?? "";
-            settings.DefaultShelf = string.IsNullOrWhiteSpace(settings.DefaultShelf) ? new NagiSettings().DefaultShelf : settings.DefaultShelf.Trim();
+            // Favorites became a collection, so a shelf saved as the old Favorites tab starts on Recent.
+            var shelf = settings.DefaultShelf?.Trim();
+            settings.DefaultShelf = string.IsNullOrWhiteSpace(shelf) || shelf == "Favorites" ? new NagiSettings().DefaultShelf : shelf;
         }
 
         private static bool TryConvert(object raw, Type type, out object value)

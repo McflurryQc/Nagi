@@ -182,15 +182,6 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void FavoritesLeaveOutHiddenGames()
-        {
-            var games = new[] { Game("Loved"), Game("Other"), Game("Secret", hidden: true) };
-            games[0].Favorite = games[2].Favorite = true;
-
-            Assert.Equal(new[] { "Loved" }, HomeShelves.Favorites(games).Select(g => g.Name));
-        }
-
-        [Fact]
         public void NeverPlayedShowsTheNewestUnplayedGamesFirst()
         {
             var timed = Game("Timed");

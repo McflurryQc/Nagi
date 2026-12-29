@@ -149,7 +149,6 @@ namespace Nagi.Core
             }
 
             yield return new GameTab("Installed", "NagiCoreTextLibraryFilterInstalled");
-            yield return new GameTab("Favorites", "NagiCoreTextFavorites");
             yield return new GameTab("NeverPlayed", "NagiCoreTextUnplayed");
         }
 
@@ -183,9 +182,6 @@ namespace Nagi.Core
                 case "Installed":
                     return new FilterChip(tab.Key, tab.DisplayLabel, "NagiCoreTextNothingInstalled",
                         Transient(tab.Label, new FilterPresetSettings { IsInstalled = true }), pick);
-                case "Favorites":
-                    return new FilterChip(tab.Key, tab.DisplayLabel, "NagiCoreTextNoFavoritesYet",
-                        Transient(tab.Label, new FilterPresetSettings { Favorite = true }), pick);
                 case "NeverPlayed":
                     return new FilterChip(tab.Key, tab.DisplayLabel, "NagiCoreTextYouHavePlayedEveryGame",
                         Transient(tab.Label, new FilterPresetSettings { PlayTime = new EnumFilterItemProperties((int)PlaytimeCategory.NotPlayed) }), pick);
@@ -233,7 +229,6 @@ namespace Nagi.Core
             { "All", new[] { "LOCQuickFilterAllGames", "LOCAll", "LOCAllGames" } },
             { "JumpBackIn", new[] { "LOCQuickFilterRecentlyPlayed" } },
             { "Installed", new[] { "LOCGameIsInstalledTitle" } },
-            { "Favorites", new[] { "LOCQuickFilterFavorites", "LOCGameFavoriteTitle" } },
             { "NeverPlayed", new[] { "LOCPlayedNone" } }
         };
 
@@ -253,7 +248,7 @@ namespace Nagi.Core
             }
         }
 
-        // A fresh Playnite has fullscreen presets ("All", "Favorites") that repeat Nagi's own tabs and chips.
+        // A fresh Playnite has fullscreen presets (such as "All") that repeat Nagi's own tabs and chips.
         public static List<FilterPreset> WithoutNames(IEnumerable<FilterPreset> presets, IEnumerable<string> names)
         {
             var taken = new HashSet<string>(names.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()), StringComparer.InvariantCultureIgnoreCase);
