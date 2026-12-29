@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -75,7 +76,9 @@ namespace Nagi.Core
             if (blendArt && nextArt != null)
             {
                 incomingArt = nextArt;
-                MotionPublisher.Hold(incomingArt, UIElement.OpacityProperty, nextOpacity ?? 0);
+                var shownAtOnce = outgoingArt != null && !IsAbove(nextArt, outgoingArt);
+                MotionPublisher.Hold(incomingArt, UIElement.OpacityProperty,
+                    shownAtOnce ? (double)nextArt.GetAnimationBaseValue(UIElement.OpacityProperty) : nextOpacity ?? 0);
             }
 
             // Stage the starting pose before rendering, then start the clocks after the new section has been laid out.
@@ -105,15 +108,26 @@ namespace Nagi.Core
             MotionPublisher.Start(shift, TranslateTransform.XProperty, motion.Tween(shift.X, atRest, duration, ease: slideEase));
         }
 
+        // Only the upper of two pictures fades. Fading both at once lets the palette ground show through midway.
         private void BlendArtwork(FrameworkElement next, double previousOpacity, double? nextOpacity, Duration duration)
         {
-            if (next != null)
+            var version = artworkVersion;
+            var nextOnTop = next != null && outgoingArt != null && IsAbove(next, outgoingArt);
+            if (next != null && (outgoingArt == null || nextOnTop))
             {
                 var target = (double)next.GetAnimationBaseValue(UIElement.OpacityProperty);
-                MotionPublisher.Start(next, UIElement.OpacityProperty, motion.Tween(nextOpacity ?? 0, target, duration));
+                var fadeIn = motion.Tween(nextOpacity ?? 0, target, duration);
+                if (nextOnTop)
+                {
+                    fadeIn.Completed += (s, e) =>
+                    {
+                        if (version == artworkVersion) ClearOutgoingArtwork();
+                    };
+                }
+                MotionPublisher.Start(next, UIElement.OpacityProperty, fadeIn);
             }
-            if (outgoingArt == null) return;
-            var version = artworkVersion;
+            else next?.BeginAnimation(UIElement.OpacityProperty, null);
+            if (outgoingArt == null || nextOnTop) return;
             var fade = motion.Tween(previousOpacity, 0, duration, leaving: true);
             fade.FillBehavior = FillBehavior.HoldEnd;
             fade.Completed += (s, e) =>
@@ -123,6 +137,10 @@ namespace Nagi.Core
             };
             MotionPublisher.Start(outgoingArt, UIElement.OpacityProperty, fade);
         }
+
+        private static bool IsAbove(FrameworkElement art, FrameworkElement other) =>
+            VisualTreeHelper.GetParent(art) is Panel panel && ReferenceEquals(panel, VisualTreeHelper.GetParent(other))
+            && panel.Children.IndexOf(art) > panel.Children.IndexOf(other);
 
         public void Stop() => Stop(false);
 

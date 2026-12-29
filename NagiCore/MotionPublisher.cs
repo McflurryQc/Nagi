@@ -411,13 +411,14 @@ namespace Nagi.Core
             fades.Add(new WeakReference<FrameworkElement>(fade));
             Tune(fade);
             UseLibraryCleanup(fade);
+            PlayniteArtEffects.Clear(fade);
         }
 
         // Playnite 10 forces a synchronous layout and full GC when the first background fades out.
         // Clear the same image on completion and let WPF batch layout with the next frame.
         internal static void UseLibraryCleanup(FrameworkElement fade)
         {
-            if (!(VisualTreeHelper.GetParent(fade) is FrameworkElement parent) || parent.Name != "NagiLibraryArtZoom") return;
+            if (!(VisualTreeHelper.GetParent(fade) is FrameworkElement parent) || parent.Name != PlayniteArtEffects.LibraryArtHolder) return;
             var field = fade.GetType().GetField("Image1FadeOut", BindingFlags.Instance | BindingFlags.NonPublic);
             if (!(field?.GetValue(fade) is Storyboard storyboard) || storyboard.IsFrozen ||
                 !(fade.FindName("Image1") is Image image)) return;
