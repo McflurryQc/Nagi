@@ -1525,6 +1525,16 @@
     <sys:String x:Key="NagiCoreTextDismissRecap">Rückblick ausblenden</sys:String>
     <sys:String x:Key="NagiCoreTextRecapSession">Letzte Spielsitzung</sys:String>
     <sys:String x:Key="NagiCoreTextSinceYouLastPlayed">Seit deinem letzten Spiel</sys:String>
+    <sys:String x:Key="NagiCoreText0DayAway">{0} Tag weg</sys:String>
+    <sys:String x:Key="NagiCoreText0DaysAway">{0} Tage weg</sys:String>
+    <sys:String x:Key="NagiCoreTextLastSession0">Letzte Sitzung: {0}</sys:String>
+    <sys:String x:Key="NagiCoreText0InTotal">{0} insgesamt</sys:String>
+    <sys:String x:Key="NagiCoreTextDaysAway">Tage weg</sys:String>
+    <sys:String x:Key="NagiCoreTextYourProgress">Dein Fortschritt</sys:String>
+    <sys:String x:Key="NagiCoreText0Session">{0} Sitzung</sys:String>
+    <sys:String x:Key="NagiCoreText0Sessions">{0} Sitzungen</sys:String>
+    <sys:String x:Key="NagiCoreText0Update">{0} Update</sys:String>
+    <sys:String x:Key="NagiCoreText0Updates">{0} Updates</sys:String>
     <sys:String x:Key="NagiCoreTextReplay">Nagi Replay</sys:String>
     <sys:String x:Key="NagiCoreTextReplayActive">Spieltage</sys:String>
     <sys:String x:Key="NagiCoreTextReplayAverage">Ø pro Spieltag</sys:String>

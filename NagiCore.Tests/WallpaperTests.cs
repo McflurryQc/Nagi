@@ -997,14 +997,18 @@ namespace Nagi.Core.Tests
             var ordinary = new Border { Tag = GlassSurfaces.GlassTag };
             view.Children.Add(ordinary);
             var top = new Grid { Name = TopBar.ElementName };
+            var layout = new Grid { Name = HomeTrailerFocus.LayoutName };
+            var containers = new Panel[] { top, layout };
+            foreach (var container in containers) view.Children.Add(container);
+            // The info and the shelf selector's row (an unnamed panel beside the tabs) both sit on Home's layout.
             var info = new Grid { Name = HomeScreen.InfoName };
-            var chips = new Grid { Name = HomeScreen.ChipsName };
-            var containers = new[] { top, info, chips };
-            var pills = containers.Select(container =>
+            var selectorRow = new DockPanel();
+            layout.Children.Add(info);
+            layout.Children.Add(selectorRow);
+            var pills = new Panel[] { top, info, selectorRow }.Select(container =>
             {
                 var pill = new Border { Tag = GlassSurfaces.GlassTag };
                 container.Children.Add(pill);
-                view.Children.Add(container);
                 return pill;
             }).ToList();
             try

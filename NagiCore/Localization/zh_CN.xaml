@@ -1525,6 +1525,16 @@
     <sys:String x:Key="NagiCoreTextDismissRecap">隐藏回顾</sys:String>
     <sys:String x:Key="NagiCoreTextRecapSession">上次游玩</sys:String>
     <sys:String x:Key="NagiCoreTextSinceYouLastPlayed">自你上次游玩以来</sys:String>
+    <sys:String x:Key="NagiCoreText0DayAway">离开 {0} 天</sys:String>
+    <sys:String x:Key="NagiCoreText0DaysAway">离开 {0} 天</sys:String>
+    <sys:String x:Key="NagiCoreTextLastSession0">上次游戏 {0}</sys:String>
+    <sys:String x:Key="NagiCoreText0InTotal">共 {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextDaysAway">离开天数</sys:String>
+    <sys:String x:Key="NagiCoreTextYourProgress">你的进度</sys:String>
+    <sys:String x:Key="NagiCoreText0Session">{0} 次游戏</sys:String>
+    <sys:String x:Key="NagiCoreText0Sessions">{0} 次游戏</sys:String>
+    <sys:String x:Key="NagiCoreText0Update">{0} 次更新</sys:String>
+    <sys:String x:Key="NagiCoreText0Updates">{0} 次更新</sys:String>
     <sys:String x:Key="NagiCoreTextReplay">Nagi 回顾</sys:String>
     <sys:String x:Key="NagiCoreTextReplayActive">游玩天数</sys:String>
     <sys:String x:Key="NagiCoreTextReplayAverage">游玩日均时长</sys:String>
