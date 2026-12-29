@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,7 +13,8 @@ namespace Nagi.Core
         private readonly BitmapSource original;
         public ImageSource Image { get; private set; }
         public BitmapSource Frost { get; private set; }
-        public double Luminance { get; }
+        public WallpaperShade Shade { get; }
+        public double Luminance => Shade.Average;
 
         internal void PrepareGlass()
         {
@@ -23,10 +25,26 @@ namespace Nagi.Core
         {
             if (strength == 0) return this;
             var image = await BackdropBlur.Prepare(original, strength, cancel).ConfigureAwait(false);
-            return image == null ? null : new WallpaperPicture(original, Luminance) { Image = image, Frost = Frost };
+            return image == null ? null : new WallpaperPicture(original, Shade) { Image = image, Frost = Frost };
         }
 
-        public WallpaperPicture(BitmapSource image, double luminance) { original = image; Image = image; Luminance = luminance; }
+        public WallpaperPicture(BitmapSource image, WallpaperShade shade) { original = image; Image = image; Shade = shade; }
+    }
+
+    // How bright a wallpaper is where text sits: the weighted average that sets the veil, and the darker parts (a low
+    // percentile) of the left text area and of the hint strip, which light palettes protect on their own.
+    internal struct WallpaperShade
+    {
+        public WallpaperShade(double average, double left, double hints)
+        {
+            Average = average;
+            Left = left;
+            Hints = hints;
+        }
+
+        public double Average { get; }
+        public double Left { get; }
+        public double Hints { get; }
     }
 
     internal sealed class WallpaperPictures
@@ -81,7 +99,7 @@ namespace Nagi.Core
             }
         });
 
-        internal static double Measure(BitmapSource image)
+        internal static WallpaperShade Measure(BitmapSource image)
         {
             const int width = 192, height = 108;
             var scaled = new TransformedBitmap(image, new ScaleTransform(width / (double)image.PixelWidth, height / (double)image.PixelHeight));
@@ -89,21 +107,36 @@ namespace Nagi.Core
             var bytes = new byte[width * height * 4];
             rgb.CopyPixels(bytes, width * 4, 0);
             double sum = 0, weights = 0;
+            var left = new List<double>();
+            var hints = new List<double>();
             for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
             {
                 var weight = (x < width / 2 ? 2 : 0) + (y < height * .12 || y >= height * .85 ? 1 : 0);
                 var offset = (y * width + x) * 4;
-                sum += weight * (.2126 * bytes[offset + 2] + .7152 * bytes[offset + 1] + .0722 * bytes[offset]);
+                var luma = (.2126 * bytes[offset + 2] + .7152 * bytes[offset + 1] + .0722 * bytes[offset]) / 255;
+                sum += weight * luma;
                 weights += weight;
+                if (x < width * .35 && y >= height * .1 && y < height * .9) left.Add(luma);
+                if (x >= width * .3 && y >= height * .92) hints.Add(luma);
             }
-            return sum / (255 * weights);
+            return new WallpaperShade(sum / weights, Darker(left), Darker(hints));
+        }
+
+        private static double Darker(List<double> values)
+        {
+            values.Sort();
+            return values[values.Count / 4];
         }
 
         internal static double Veil(double luminance, bool light, WallpaperVeil level)
         {
-            var normal = Math.Min(.80, Math.Max(.30, .30 + .9 * ((light ? 1 - luminance : luminance) - .25)));
+            if (level == WallpaperVeil.Off) return 0;
             var factor = level == WallpaperVeil.High ? 1.3 : level == WallpaperVeil.Low ? .7 : 1;
+            // A light palette only lightens a dark picture a little: the fades where text sits and a darker ink keep the
+            // text readable, so the picture stays visible.
+            if (light) return Math.Min(.55, Math.Max(.08, Math.Min(.45, Math.Max(.10, .10 + .45 * (.75 - luminance))) * factor));
+            var normal = Math.Min(.80, Math.Max(.30, .30 + .9 * (luminance - .25)));
             return Math.Min(.90, Math.Max(.15, normal * factor));
         }
     }

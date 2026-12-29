@@ -2,7 +2,8 @@ namespace Nagi.Core
 {
     public enum MotionStyle { Fluid, Calm, Snappy, Reduced }
 
-    public enum WallpaperVeil { Low, Normal, High }
+    // Saved by name, so Off goes last and the existing levels keep their numbers.
+    public enum WallpaperVeil { Low, Normal, High, Off }
 
     public enum IdleDelay { Off = 0, FiveMinutes = 5, TenMinutes = 10, TwentyMinutes = 20 }
 

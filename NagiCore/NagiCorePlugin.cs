@@ -169,6 +169,7 @@ namespace Nagi.Core
                     !profiles.NeedsFirstSetup && profiles.SignedIn?.NeedsAppearanceSetup != true &&
                     profiles.SignedIn?.NeedsPreferencesSetup != true);
                 glass = new GlassSurfaces(app.Dispatcher, motion, path => api.Database.GetFullFilePath(path));
+                appearance.ToneChanged += () => glass.Tone = appearance.Tone;
                 Input = new InputRouter(app.Dispatcher);
                 NativeFullscreenDialogs.Attach(glass, motion, Input, () => shell?.GameMenuPending == true, () => shell?.FilterPresetsPending == true,
                     dialog => library?.ObserveFilterPresetDialog(dialog), (modal, open) => hints?.ShowModal(modal, open),
@@ -274,7 +275,8 @@ namespace Nagi.Core
                             catch (Exception error) { NagiLog.Error("Profiles: wallpaper preview unavailable", error); }
                         }
 
-                        return new ProfileBackdropScene(palette, picture, profileLook.WallpaperVeil, profileLook.Accent, appearance.ToneFor(palette));
+                        return new ProfileBackdropScene(palette, picture, profileLook.WallpaperVeil, profileLook.Accent,
+                            appearance.ToneFor(palette, accent: AccentShades.Shown(palette, profileLook.Accent)));
                     }
                 };
                 profilesScreen.BeginAdditionalSetup = BeginAdditionalSetup;
@@ -701,7 +703,7 @@ namespace Nagi.Core
             motion.Apply(settings);
             var palette = appearance.Apply(settings);
             var resourcesMs = watch.ElapsedMilliseconds;
-            glass.Tone = appearance.ToneFor(palette);
+            glass.Tone = appearance.Tone;
             glass.Enabled = !settings.PerformanceMode;
             glass.Refresh();
             var glassMs = watch.ElapsedMilliseconds - resourcesMs;

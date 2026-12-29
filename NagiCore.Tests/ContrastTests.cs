@@ -136,6 +136,55 @@ namespace Nagi.Core.Tests
             output.WriteLine($"{id} | keys left alone {untouched}/256 | lift at the worst key {tone.Lift(palette.IsLight ? 0 : 255)}/255");
         }
 
+        [Theory]
+        [MemberData(nameof(BundledPalettes))]
+        public void CardsOnLightPalettesTakeTheDarkPalettesGlassStrength(string id)
+        {
+            var palette = Load(id);
+            var glass = palette.Colors["Glass"];
+            var card = AppearancePublisher.CardGlass(palette);
+            Assert.Equal(Color.FromRgb(glass.R, glass.G, glass.B), Color.FromRgb(card.R, card.G, card.B));
+            Assert.Equal(palette.IsLight ? Math.Min(glass.A, AppearancePublisher.DarkGlassAlpha) : glass.A, card.A);
+        }
+
+        [Theory]
+        [InlineData("white")]
+        [InlineData("rose-pine-dawn")]
+        [InlineData("catppuccin-latte")]
+        [InlineData("flexoki-light")]
+        [InlineData("lupine")]
+        public void TheDarkerInkOverADarkWallpaperNeedsLessLiftAndStillReadsThroughBothGlasses(string id)
+        {
+            var palette = Load(id);
+            var veils = WallpaperVeils.For(palette, new WallpaperShade(.05, .05, .05), WallpaperVeil.Low);
+            var ink = veils.Ink ?? Contrast.Over(palette.Colors["Ink"], palette.Colors["Background"]);
+            var muted = veils.MutedInk ?? Contrast.Over(palette.Colors["MutedInk"], palette.Colors["Background"]);
+            var tints = new[] { AppearancePublisher.LightGlass(palette), AppearancePublisher.CardGlass(palette) };
+            var own = GlassTone.For(palette, tints);
+            var accent = AccentShades.Shown(palette, palette.Colors["Accent"]);
+            var darker = GlassTone.ForText(palette, ink, muted, accent, tints);
+            var inkOnly = GlassTone.ForText(palette, ink, muted, Colors.Black, tints);
+            // The accent keeps a floor under the lift, so the darker ink helps only down to it.
+            Assert.True(darker.Lift(0) <= own.Lift(0), $"{id}: lift {darker.Lift(0)} against {own.Lift(0)}");
+            Assert.True(inkOnly.Lift(0) < own.Lift(0), $"{id}: lift {inkOnly.Lift(0)} against {own.Lift(0)}");
+            output.WriteLine($"{id} | lift at black: own {own.Lift(0)}, darker ink {darker.Lift(0)}, ink only {inkOnly.Lift(0)}");
+
+            var random = new Random(id.GetHashCode());
+            foreach (var picture in Enumerable.Range(0, 256).Select(g => Color.FromRgb((byte)g, (byte)g, (byte)g))
+                .Concat(Enumerable.Range(0, 2000).Select(i => Color.FromRgb((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256)))))
+            {
+                var pixels = new byte[] { picture.B, picture.G, picture.R, 255 };
+                darker.Apply(pixels);
+                var toned = Color.FromRgb(pixels[2], pixels[1], pixels[0]);
+                foreach (var tint in tints)
+                foreach (var text in new[] { ink, muted })
+                {
+                    var ratio = Contrast.Ratio(text, Contrast.Over(tint, toned));
+                    Assert.True(ratio >= Contrast.Text, $"{id}: {text} through {tint} over {picture} is {ratio:0.00}:1");
+                }
+            }
+        }
+
         [Fact]
         public void LightGlassKeepsSaturatedArtVisibleOnALightPalette()
         {

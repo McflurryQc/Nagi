@@ -26,7 +26,9 @@ namespace Nagi.Core
         private WallpaperPicture original;
         private bool loading;
         private bool deferred;
-        private bool light;
+        private Palette palette;
+        private Color? ink;
+        private Color? mutedInk;
         private bool behindLogo;
         private WallpaperVeil level;
         private int blur;
@@ -54,6 +56,8 @@ namespace Nagi.Core
             resources["NagiWallpaperFrostB"] = frost[1];
             resources["NagiWallpaper"] = null;
             resources["NagiWallpaperVeil"] = 0d;
+            resources["NagiWallpaperTextVeil"] = 0d;
+            resources["NagiWallpaperHintVeil"] = 0d;
             resources["NagiIntroBackdrop"] = "Black";
         }
 
@@ -71,16 +75,19 @@ namespace Nagi.Core
                 key = "live:" + key.Substring(5);
             if (settings.Wallpaper.Equals(key, StringComparison.OrdinalIgnoreCase) ||
                 settings.Wallpaper.StartsWith(key + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                _ = Apply(settings, light, reload: true);
+                _ = Apply(settings, palette, reload: true);
         }
 
         internal void RefreshDisplay(NagiSettings settings) =>
-            _ = Apply(settings, light, reload: shown == null && settings.Wallpaper.StartsWith("game:", StringComparison.Ordinal));
+            _ = Apply(settings, palette, reload: shown == null && settings.Wallpaper.StartsWith("game:", StringComparison.Ordinal));
 
-        public async Task Apply(NagiSettings settings, bool isLight, string previewPath = null, bool reload = false, WallpaperClip clip = null)
+        public async Task Apply(NagiSettings settings, Palette palette, string previewPath = null, bool reload = false, WallpaperClip clip = null)
         {
-            light = isLight;
+            var restyled = palette != this.palette || level != settings.WallpaperVeil;
+            this.palette = palette;
             level = settings.WallpaperVeil;
+            // The picture still shown takes the new palette's veil and ink at once, not after the next one loads.
+            if (installed && restyled) PublishVeils();
             behindLogo = settings.WallpaperBehindLogo;
             var key = settings.Wallpaper ?? "";
             int pixels = DisplayRate.WidthOf(Application.Current?.MainWindow);
@@ -160,8 +167,12 @@ namespace Nagi.Core
         {
             CancelPending();
             if (picker) sources?.Playback?.Select(null, true, leave: true);
-            foreach (var key in new[] { "NagiVideoBlur", "NagiWallpaper", "NagiWallpaperLayerA", "NagiWallpaperLayerB", "NagiWallpaperFrostA", "NagiWallpaperFrostB", "NagiWallpaperVeil", "NagiIntroBackdrop" })
+            foreach (var key in new[] { "NagiVideoBlur", "NagiWallpaper", "NagiWallpaperLayerA", "NagiWallpaperLayerB", "NagiWallpaperFrostA", "NagiWallpaperFrostB", "NagiWallpaperVeil", "NagiWallpaperTextVeil", "NagiWallpaperHintVeil", "NagiIntroBackdrop" })
                 resources.Remove(key);
+            var darker = ink != null || mutedInk != null;
+            ink = SetInk("NagiInkBrush", ink, null);
+            mutedInk = SetInk("NagiMutedInkBrush", mutedInk, null);
+            if (darker) InksChanged?.Invoke();
         }
 
         internal void CancelPending()
@@ -215,8 +226,40 @@ namespace Nagi.Core
 
         private void Publish(string key)
         {
-            ResourceWriter.Set(resources, "NagiWallpaperVeil", shown == null ? 0d : WallpaperPictures.Veil(shown.Luminance, light, level));
+            PublishVeils();
             ResourceWriter.Set(resources, "NagiIntroBackdrop", Intro(behindLogo, key.Length == 0 || (!loading && shown == null), !loading && shown != null));
+        }
+
+        private void PublishVeils()
+        {
+            var veils = shown == null ? WallpaperVeils.None : WallpaperVeils.For(palette, shown.Shade, level);
+            ResourceWriter.Set(resources, "NagiWallpaperVeil", veils.Flat);
+            ResourceWriter.Set(resources, "NagiWallpaperTextVeil", veils.Left);
+            ResourceWriter.Set(resources, "NagiWallpaperHintVeil", veils.Hints);
+            if (veils.Ink == ink && veils.MutedInk == mutedInk) return;
+            ink = SetInk("NagiInkBrush", ink, veils.Ink);
+            mutedInk = SetInk("NagiMutedInkBrush", mutedInk, veils.MutedInk);
+            InksChanged?.Invoke();
+        }
+
+        // The darker ink shown while the wallpaper needs one, null while the palette's own ink applies.
+        internal Color? Ink => ink;
+        internal Color? MutedInk => mutedInk;
+
+        internal event Action InksChanged;
+
+        // Over the palette layer's brush while the wallpaper needs a darker ink; removed, the palette's brush is back.
+        private Color? SetInk(string key, Color? current, Color? next)
+        {
+            if (next == current) return current;
+            if (next == null) resources.Remove(key);
+            else
+            {
+                var brush = new SolidColorBrush(next.Value);
+                brush.Freeze();
+                resources[key] = brush;
+            }
+            return next;
         }
     }
 }

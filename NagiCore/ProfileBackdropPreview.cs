@@ -40,8 +40,14 @@ namespace Nagi.Core
                 color = AppearancePublisher.LightGlass(palette);
                 return true;
             }
-            return role == "Accent" && !SettingsCatalog.HidesAccent(accent, palette.IsLight) && Palette.TryParseColor(accent, out color)
-                || palette.Colors.TryGetValue(role, out color);
+            if (role == "Accent")
+            {
+                if (!(!SettingsCatalog.HidesAccent(accent, palette.IsLight) && Palette.TryParseColor(accent, out color)
+                    || palette.Colors.TryGetValue(role, out color))) return false;
+                color = AccentShades.Shown(palette, color);
+                return true;
+            }
+            return palette.Colors.TryGetValue(role, out color);
         }
     }
 
