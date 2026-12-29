@@ -28,6 +28,10 @@ namespace Nagi.Core
 
         public static string Family(FontChoice font) => "./Fonts/#" + Name(font) + ", " + Fallback;
 
+        // Monospaced JetBrains Mono needs a wider Quick menu to fit its labels. The other fonts keep the narrower panel,
+        // so short labels do not leave empty space on the right of every tile.
+        public static double QuickMenuWidth(FontChoice font) => font == FontChoice.JetBrainsMono ? 608 : 552;
+
         // Inter has a display cut for large text, as SF Pro does on macOS. The other fonts use one cut everywhere.
         public static string DisplayFamily(FontChoice font) =>
             font == FontChoice.Inter ? "./Fonts/#Inter Display, " + Fallback : Family(font);

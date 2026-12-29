@@ -392,6 +392,8 @@
     <FontFamily x:Key="NagiFont">./Fonts/#Inter, Microsoft YaHei UI</FontFamily>
     <!-- Display, title and heading text. Nagi Core swaps both fonts with the Font setting. -->
     <FontFamily x:Key="NagiDisplayFont">./Fonts/#Inter Display, Microsoft YaHei UI</FontFamily>
+    <!-- Nagi Core widens the Quick menu for fonts whose labels need it. -->
+    <sys:Double x:Key="NagiQuickMenuWidth">552</sys:Double>
 
     <Style x:Key="NagiIconStyle" TargetType="Path">
         <Setter Property="Width" Value="{DynamicResource NagiIconSize}" />
