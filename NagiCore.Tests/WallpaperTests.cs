@@ -1050,8 +1050,10 @@ namespace Nagi.Core.Tests
             var front = new Image();
             var frame = new Grid { OpacityMask = new SolidColorBrush(Colors.White) { Opacity = 0.5 } };
             frame.Children.Add(front);
-            var backdrop = new Grid();
-            backdrop.Children.Add(frame);
+            var incoming = new Image();
+            var incomingFrame = new Grid { OpacityMask = new SolidColorBrush(Colors.White) { Opacity = 0.25 } };
+            incomingFrame.Children.Add(incoming);
+            var backdrop = new Grid { Children = { frame, incomingFrame } };
             var size = new Size(16, 16);
             backdrop.Measure(size);
             backdrop.Arrange(new Rect(size));
@@ -1084,7 +1086,10 @@ namespace Nagi.Core.Tests
             Invoke("Crossfade", Picture(240), "old", TimeSpan.Zero, false);
             Assert.InRange(Shade(), 119, 121);
             Assert.InRange(Shade(cached: true), 118, 122);
-            Invoke("Crossfade", Picture(120), "new", TimeSpan.FromSeconds(1), true);
+            // The arriving section has a different mask. The departing corner keeps its own shade.
+            Field("front").SetValue(glass, incoming);
+            Invoke("Crossfade", Picture(240), "new", TimeSpan.FromSeconds(1), true);
+            Assert.InRange(Shade(), 119, 121);
             next.Opacity = 0.5;
             Assert.InRange(Shade(), 89, 91);
             Assert.InRange(Shade(cached: true), 88, 92);

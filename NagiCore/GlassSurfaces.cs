@@ -74,6 +74,8 @@ namespace Nagi.Core
         private FrameworkElement backdrop;
         private readonly List<Grid> visiblePages = new List<Grid>();
         private FrameworkElement front;
+        private FrameworkElement currentFade;
+        private FrameworkElement nextFade;
         private string wanted;
         private string ahead;
         private string shown;
@@ -419,7 +421,9 @@ namespace Nagi.Core
                 : VisualTree.Named<FrameworkElement>(glassSource, "NagiGlassBase");
             groundFill.Brush = glassBase == null ? groundBrush : (Brush)PageGlass.Brush(glassBase);
             overlays.Children.Clear();
-            foreach (var child in children.Skip(frontAt + 1).Where(c => c != backdropBase && c != glassSource && c != glassBase && c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0))
+            // Each section picture already has a blurred layer in the scene.
+            foreach (var child in children.Skip(frontAt + 1).Where(c => c != backdropBase && c != glassSource && c != glassBase
+                && c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0 && !fades.Any(f => VisualTree.IsInside(c, f))))
             {
                 var brush = new VisualBrush(child) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(child.RenderSize) };
                 overlays.Children.Add(new GeometryDrawing(brush, null, new RectangleGeometry(BoundsOf(child))));
@@ -464,11 +468,8 @@ namespace Nagi.Core
         private void OnBackdropSized(object sender, SizeChangedEventArgs e)
         {
             SizeScene();
-            foreach (var layer in current.Children.Concat(next.Children).OfType<DrawingGroup>())
-            {
-                if (layer.Children.FirstOrDefault() is ImageDrawing drawing) PlacePicture(layer, drawing);
-            }
-            UpdateArtMask();
+            PlaceFrame(current, currentFade);
+            PlaceFrame(next, nextFade);
             Rearrange();
         }
 
@@ -635,15 +636,15 @@ namespace Nagi.Core
             Settle();
             // The incoming frame includes the ground so transparent or uncovered pixels also replace the old art.
             next.Children.Add(ground);
+            nextFade = front;
             if (picture != null)
             {
                 var layer = new DrawingGroup();
                 var drawing = new ImageDrawing { ImageSource = tonedPictures.GetValue(picture, tone.Toned) };
                 untoned.Add(drawing, picture);
-                PlacePicture(layer, drawing);
                 layer.Children.Add(drawing);
                 next.Children.Add(layer);
-                UpdateArtMask();
+                PlaceFrame(next, nextFade);
             }
             shown = path;
             shownKnown = true;
@@ -677,6 +678,8 @@ namespace Nagi.Core
             followLimit.Stop();
             if (next.Children.Count == 0) return;
             current.Children.Clear();
+            currentFade = nextFade;
+            nextFade = null;
             if (next.Children.Count > 1)
             {
                 foreach (var drawing in next.Children) current.Children.Add(drawing);
@@ -689,10 +692,11 @@ namespace Nagi.Core
 
         // The picture is laid out as the front FadeImage lays out its own Images; the slow zoom on Home is taken as it is
         // at that moment.
-        private void PlacePicture(DrawingGroup layer, ImageDrawing drawing)
+        private void PlaceFrame(DrawingGroup frame, FrameworkElement fade)
         {
+            if (!(frame.Children.LastOrDefault() is DrawingGroup layer) || !(layer.Children.FirstOrDefault() is ImageDrawing drawing)) return;
             var whole = backdrop == null ? Rect.Empty : new Rect(backdrop.RenderSize);
-            var image = front == null ? null : VisualTree.Descendants(front).OfType<Image>().FirstOrDefault();
+            var image = fade == null ? null : VisualTree.Descendants(fade).OfType<Image>().FirstOrDefault();
             var holder = image == null ? null : VisualTreeHelper.GetParent(image) as FrameworkElement;
             var slot = holder == null ? whole : BoundsOf(holder);
             var picture = drawing.ImageSource;
@@ -700,19 +704,20 @@ namespace Nagi.Core
                 image?.HorizontalAlignment ?? HorizontalAlignment.Center, image?.VerticalAlignment ?? VerticalAlignment.Center);
 
             // The holder moves with the slow zoom, while the outer frame clips it in screen coordinates.
-            for (DependencyObject at = front; at != null && at != backdrop; at = VisualTreeHelper.GetParent(at))
+            for (DependencyObject at = fade; at != null && at != backdrop; at = VisualTreeHelper.GetParent(at))
             {
                 if (at is FrameworkElement element && element.ClipToBounds) slot.Intersect(BoundsOf(element));
             }
             layer.ClipGeometry = new RectangleGeometry(slot);
+            layer.OpacityMask = ArtMask(fade);
         }
 
-        // Mask the blend once, so the old art contributes nothing when the incoming frame reaches full opacity.
-        private void UpdateArtMask()
+        // The mask belongs to the picture. Its opaque ground stays inside the same fading frame.
+        private Brush ArtMask(FrameworkElement source)
         {
             Drawing mask = null;
             Rect maskBounds = Rect.Empty;
-            for (DependencyObject at = front; at != null && at != backdrop; at = VisualTreeHelper.GetParent(at))
+            for (DependencyObject at = source; at != null && at != backdrop; at = VisualTreeHelper.GetParent(at))
             {
                 if (!(at is FrameworkElement element) || element.OpacityMask == null) continue;
                 maskBounds = BoundsOf(element);
@@ -720,7 +725,7 @@ namespace Nagi.Core
                 fade.Children.Add(mask ?? new GeometryDrawing(Brushes.White, null, new RectangleGeometry(maskBounds)));
                 mask = fade;
             }
-            art.OpacityMask = mask == null ? null : new DrawingBrush(mask)
+            return mask == null ? null : new DrawingBrush(mask)
             {
                 ViewportUnits = BrushMappingMode.Absolute,
                 Viewport = maskBounds

@@ -132,6 +132,8 @@ namespace Nagi.Core.Tests
                     Assert.Equal(14, library.RenderTransform.Value.OffsetX);
                     Assert.Equal(0, libraryArt.Opacity);
                     Assert.Equal(cacheArt, homeArt.CacheMode is BitmapCache);
+                    await WaitUntil(() => libraryArt.Opacity > 0);
+                    var beforeReversal = libraryArt.Opacity;
                     transition.Switch(new FrameworkElement[] { home }, -1, () =>
                     {
                         library.Visibility = libraryArt.Visibility = Visibility.Collapsed;
@@ -141,6 +143,8 @@ namespace Nagi.Core.Tests
                     Assert.True(libraryArt.IsVisible);
                     Assert.Null(homeArt.CacheMode);
                     Assert.Equal(cacheArt, libraryArt.CacheMode is BitmapCache);
+                    Assert.Equal(beforeReversal, libraryArt.Opacity);
+                    Assert.Equal(1, homeArt.Opacity);
                     Assert.Equal(-14, home.RenderTransform.Value.OffsetX);
                     await WaitUntil(() => !libraryArt.IsVisible);
                     Assert.Null(libraryArt.CacheMode);
@@ -409,8 +413,10 @@ namespace Nagi.Core.Tests
                         library.Visibility = libraryArt.Visibility = Visibility.Visible;
                     }, previousArt: homeArt, nextArt: libraryArt);
                     Assert.Equal(1, libraryArt.Opacity);
+                    Assert.Equal(0, library.Opacity);
                     await WaitUntil(() => homeArt.Opacity < 1);
                     Assert.Equal(1, libraryArt.Opacity);
+                    Assert.Equal(1 - homeArt.Opacity, library.Opacity, 3);
                     await WaitUntil(() => !homeArt.IsVisible);
                     Assert.Equal(1, libraryArt.Opacity);
 
@@ -420,7 +426,9 @@ namespace Nagi.Core.Tests
                         home.Visibility = homeArt.Visibility = Visibility.Visible;
                     }, previousArt: libraryArt, nextArt: homeArt);
                     Assert.Equal(0, homeArt.Opacity);
+                    Assert.Equal(homeArt.Opacity, home.Opacity);
                     await WaitUntil(() => homeArt.Opacity > 0);
+                    Assert.Equal(homeArt.Opacity, home.Opacity, 3);
                     Assert.True(libraryArt.IsVisible);
                     Assert.Equal(1, libraryArt.Opacity);
                     await WaitUntil(() => !libraryArt.IsVisible);

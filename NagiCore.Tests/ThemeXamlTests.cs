@@ -1716,15 +1716,21 @@ namespace Nagi.Core.Tests
                 var backdrop = main.Descendants().Single(e => (string)e.Attribute(x + "Name") == "NagiBackdrop");
                 var ns = backdrop.Name.Namespace;
                 var library = backdrop.Elements().Single(e => (string)e.Attribute(x + "Name") == "NagiLibraryArt");
-                library.ReplaceWith(new XElement(ns + "Grid", new XAttribute(x + "Name", "NagiLibraryArt"),
+                var frame = library.Elements().Single(e => (string)e.Attribute(x + "Name") == "NagiLibraryArtFrame");
+                frame.ReplaceWith(new XElement(ns + "Grid", new XAttribute("Grid.ColumnSpan", "2"),
+                    new XAttribute("Background", "{DynamicResource LibraryPicture}"), new XAttribute("OpacityMask", "#20FFFFFF"),
                     new XElement(ns + "MediaElement", new XAttribute(x + "Name", "PART_ImageBackground"))));
-                backdrop.Elements().Single(e => (string)e.Attribute(x + "Name") == "NagiHomeArt")
-                    .ReplaceWith(new XElement(ns + "ContentControl", new XAttribute(x + "Name", "NagiHomeArt"),
-                        new XAttribute("Visibility", "Hidden")));
+                var homeHost = backdrop.Elements().Single(e => (string)e.Attribute(x + "Name") == "NagiHomeArt");
+                homeHost.SetAttributeValue("Visibility", "Hidden");
+                homeHost.Attribute("ContentTemplate").Remove();
+                homeHost.Add(new XElement(ns + "ContentControl.ContentTemplate", new XElement(ns + "DataTemplate",
+                    new XElement(ns + "Border", new XAttribute("Background", "{DynamicResource HomePicture}"), new XAttribute("OpacityMask", "#20FFFFFF")))));
                 var template = new XElement(ns + "ControlTemplate", new XAttribute(XNamespace.Xmlns + "x", x), backdrop);
                 var host = new Control { Template = (ControlTemplate)XamlReader.Parse(template.ToString()) };
                 host.ApplyTemplate();
                 object Part(string name) => host.Template.FindName(name, host);
+                host.Resources["NagiBackgroundBrush"] = Brushes.Black;
+                host.Resources["LibraryPicture"] = host.Resources["HomePicture"] = Brushes.White;
                 var art = (Grid)Part("NagiLibraryArt");
                 var home = (ContentControl)Part("NagiHomeArt");
                 var source = (MediaElement)Part("PART_ImageBackground");
@@ -1742,7 +1748,6 @@ namespace Nagi.Core.Tests
                     void CheckGround(double opacity)
                     {
                         Assert.Equal(opacity, ground.Opacity);
-                        Assert.Equal(opacity, ((Border)frost.Children[1]).Opacity);
                         Assert.All(wallpapers, layer =>
                         {
                             Assert.Equal(opacity < 1, layer.IsVisible);
@@ -1796,11 +1801,49 @@ namespace Nagi.Core.Tests
                     CheckGround(0.4);
                     home.Visibility = Visibility.Visible;
                     CheckGround(1);
+                    int Corner()
+                    {
+                        host.UpdateLayout();
+                        var bitmap = new RenderTargetBitmap(16, 16, 96, 96, PixelFormats.Pbgra32);
+                        bitmap.Render(host);
+                        var pixel = new byte[4];
+                        bitmap.CopyPixels(new Int32Rect(8, 8, 1, 1), pixel, 4, 0);
+                        return pixel[0];
+                    }
+
+                    // Both pictures leave the same amount of palette visible in this corner.
+                    art.Opacity = 1;
+                    foreach (var opacity in new[] { 0d, 0.25, 0.5, 0.75, 1 })
+                    {
+                        home.Opacity = opacity;
+                        Assert.InRange(Corner(), 31, 33);
+                    }
+                    host.Resources["HomePicture"] = Brushes.Gray;
+                    home.Opacity = 0.5;
+                    Assert.InRange(Corner(), 23, 25);
+                    home.Opacity = 0.6;
                     art.Visibility = Visibility.Hidden;
                     CheckGround(0.6);
                     Assert.Equal(0.6, glass.Opacity);
                     home.Content = new { Art = "cover.jpg", ArtIsCover = true };
                     CheckGround(0);
+
+                    // A section without game art blends from its wallpaper at the same corner.
+                    wallpapers[1].Template = (ControlTemplate)XamlReader.Parse(new XElement(ns + "ControlTemplate",
+                        new XElement(ns + "Border", new XAttribute("Background", "Gray"))).ToString());
+                    host.Resources["HomePicture"] = Brushes.Transparent;
+                    home.Opacity = 1;
+                    Assert.InRange(Corner(), 127, 129);
+                    art.Visibility = Visibility.Visible;
+                    Assert.InRange(Corner(), 127, 129);
+                    home.Opacity = 0.5;
+                    Assert.InRange(Corner(), 79, 81);
+
+                    source.Source = null;
+                    host.Resources["LibraryPicture"] = Brushes.Transparent;
+                    home.Content = new { Art = "game.jpg", ArtIsCover = false };
+                    host.Resources["HomePicture"] = Brushes.White;
+                    Assert.InRange(Corner(), 79, 81);
                 }
                 finally { window.Close(); }
             });
