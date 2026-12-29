@@ -662,16 +662,14 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void SessionSummaryEndsGameDetailsAndIsSavedPerProfile()
+        public void SessionSummaryEndsInGameAndIsSavedPerProfile()
         {
             Directory.CreateDirectory(folder);
             File.WriteAllText(FilePath, "{\"Corners\":12}");
             var store = NewStore();
-            var games = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Games");
-            var section = games.Sections.First();
-            var row = section.Rows.Last();
+            var inGame = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "In game");
+            var row = inGame.Rows.Last();
 
-            Assert.Equal("NagiCoreTextDetails", section.LabelKey);
             Assert.Equal("Session summary", row.Label);
             Assert.True(store.Current.SessionSummary);
             Assert.Equal(true, row.DefaultValue);
@@ -733,13 +731,13 @@ namespace Nagi.Core.Tests
             Assert.Equal(TabSource.Nagi, current.TabSource);
             Assert.Equal(SectionLabels.Text, current.PresetLabels);
             Assert.Equal("NeverPlayed", current.DefaultShelf);
-            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles", "Layout", "Hub greeting", "Manage collections" }, home.Rows.Select(r => r.Label));
-            home.Rows[0].Refresh(current);
-            home.Rows[2].Refresh(current);
-            Assert.Equal("Nagi’s", home.Rows[0].ValueText);
-            Assert.Equal("Unplayed", home.Rows[2].ValueText);
+            Assert.Equal(new[] { "Layout", "Tabs", "Preset labels", "Default shelf", "Square tiles", "Manage collections" }, home.Rows.Select(r => r.Label));
+            home.Rows[1].Refresh(current);
+            home.Rows[3].Refresh(current);
+            Assert.Equal("Nagi’s", home.Rows[1].ValueText);
+            Assert.Equal("Unplayed", home.Rows[3].ValueText);
 
-            var tabs = home.Rows[0];
+            var tabs = home.Rows[1];
             tabs.Write(current, tabs.Stepped(1));
             tabs.Refresh(current);
             Assert.Equal("Playnite’s presets", tabs.ValueText);

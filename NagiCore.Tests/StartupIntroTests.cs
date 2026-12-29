@@ -16,7 +16,8 @@ namespace Nagi.Core.Tests
         {
             Assert.True(new NagiSettings().StartupLogo);
             var group = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Look");
-            Assert.Equal("Startup logo", group.Sections.Single(s => s.Name == "Startup and idle").Rows[0].Label);
+            var startup = group.Sections.Single(s => s.Name == "Startup and idle").Rows;
+            Assert.Equal(new[] { "Where to start", "Startup logo" }, startup.Take(2).Select(r => r.Label));
             var look = group.Rows.Select(r => r.Label).ToList();
             Assert.DoesNotContain("Clock", look);
             Assert.DoesNotContain("Controller battery", look);

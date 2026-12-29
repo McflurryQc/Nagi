@@ -99,9 +99,9 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void WhereToStartIsWithSectionsAndHonorsHiddenTabs()
+        public void WhereToStartLeadsStartupAndHonorsHiddenTabs()
         {
-            var row = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows.Single(x => x.Label == "Where to start");
+            var row = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Look").Sections.Single(s => s.Name == "Startup and idle").Rows.First(x => x.Label == "Where to start");
             var settings = new NagiSettings { ShowStoreSection = true, StartupSection = HubStart.Store };
             Assert.True(HubLayout.CanStart(HubStart.Store, settings));
             Assert.Equal(NagiScreen.Store, HubLayout.Destination(settings, TopBar.VisibleOrder(settings), false, true));
