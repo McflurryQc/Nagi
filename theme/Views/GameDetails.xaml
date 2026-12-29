@@ -309,9 +309,9 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <!-- The current tab's tint, which Nagi Core slides between tabs, as on Home and in Library. -->
+                                    <!-- The current tab's outline, which Nagi Core slides between tabs, as on Home and in Library. -->
                                     <Canvas IsHitTestVisible="False">
-                                        <Path x:Name="NagiChipPill" Fill="{DynamicResource NagiAccentBrush}" Opacity="0.34">
+                                        <Path x:Name="NagiChipPill" Style="{DynamicResource NagiChipOutlineStyle}">
                                             <Path.Data>
                                                 <RectangleGeometry RadiusX="22" RadiusY="22" />
                                             </Path.Data>

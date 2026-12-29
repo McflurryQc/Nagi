@@ -35,6 +35,7 @@ namespace Nagi.Core
         {
             Id = palette.Id;
             Name = palette.Name;
+            IsLight = palette.IsLight;
             first = palette.Wallpapers.FirstOrDefault();
             var background = BrushOf(palette, "Background");
             var accent = BrushOf(palette, "Accent");
@@ -65,6 +66,8 @@ namespace Nagi.Core
         public Brush Surface { get; }
 
         public Brush Accent { get; }
+
+        public bool IsLight { get; }
         public Brush Ink { get; }
         public Brush ThumbnailVeil { get; }
         public Brush Swatch { get; }
@@ -635,7 +638,8 @@ namespace Nagi.Core
         {
             var brush = model.PreviewAccent;
             var from = brush.Color;
-            var color = Palette.TryParseColor(trial.Accent, out var accent) ? accent : ((SolidColorBrush)palette.Accent).Color;
+            var color = !SettingsCatalog.HidesAccent(trial.Accent, palette.IsLight) && Palette.TryParseColor(trial.Accent, out var accent)
+                ? accent : ((SolidColorBrush)palette.Accent).Color;
             brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
             brush.Color = color;
             if (!animate || !motion.Profile.Slide || color == from) return;

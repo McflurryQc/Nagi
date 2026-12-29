@@ -790,7 +790,7 @@
         <Setter Property="Margin" Value="8,0" />
     </Style>
 
-    <!-- The current section sits on the group's accent-tinted pill (NagiSectionPill); the others are muted text on the glass.
+    <!-- The current section sits on the group's solid accent pill (NagiSectionPill) in NagiOnAccentBrush; the others are muted text on the glass.
          Each name has a muted and a filled label so Nagi Core can crossfade them while the pill slides. LT and RT switch
          sections, so the names take no focus; a click picks one. -->
     <!-- A section's Lucide icon, picked from its Kind (Nagi Core's NagiScreen name). -->
@@ -843,8 +843,8 @@
                                            VerticalAlignment="Center" />
                             </StackPanel>
                             <StackPanel x:Name="NagiSectionLabelOn" Orientation="Horizontal" Opacity="0">
-                                <Path x:Name="SectionIconOn" Style="{StaticResource NagiSectionIconStyle}" Stroke="{DynamicResource NagiInkBrush}" />
-                                <TextBlock x:Name="SectionTextOn" Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiInkBrush}" FontWeight="ExtraBold"
+                                <Path x:Name="SectionIconOn" Style="{StaticResource NagiSectionIconStyle}" Stroke="{DynamicResource NagiOnAccentBrush}" />
+                                <TextBlock x:Name="SectionTextOn" Text="{Binding Label}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiOnAccentBrush}" FontWeight="ExtraBold"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                         </Grid>
@@ -1352,13 +1352,16 @@
                         <Trigger Property="IsFocused" Value="True">
                             <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
                         </Trigger>
-                        <!-- The current tab without focus: the accent tint of every other tab row, never the focus fill. -->
+                        <!-- The current tab without focus: the chip rows' soft accent outline on the button's edge and its name
+                             in the accent, never the focus fill. -->
                         <Trigger Property="Tag" Value="HubTab">
-                            <Setter TargetName="Selection" Property="Background">
+                            <Setter TargetName="Fill" Property="BorderBrush">
                                 <Setter.Value>
-                                    <SolidColorBrush Color="{DynamicResource NagiAccentColor}" Opacity="0.34" />
+                                    <SolidColorBrush Color="{DynamicResource NagiAccentInkColor}" Opacity="{DynamicResource NagiSelectedOutlineOpacity}" />
                                 </Setter.Value>
                             </Setter>
+                            <Setter TargetName="Fill" Property="BorderThickness" Value="{DynamicResource NagiSelectedOutlineBorder}" />
+                            <Setter TargetName="GlassLabel" Property="TextElement.Foreground" Value="{DynamicResource NagiAccentInkBrush}" />
                         </Trigger>
                         <Trigger Property="Tag" Value="HubSelected">
                             <Setter TargetName="Selection" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
@@ -2223,12 +2226,9 @@
                             Height="60" CornerRadius="30" Padding="4" HorizontalAlignment="Left">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{DynamicResource NagiKeyLT}" Style="{StaticResource NagiSectionKeyStyle}" />
-                            <Border Height="48" CornerRadius="24" Padding="20,0" Margin="8,0">
-                                <Border.Background>
-                                    <SolidColorBrush Color="{DynamicResource NagiAccentColor}" Opacity="0.34" />
-                                </Border.Background>
+                            <Border Height="48" CornerRadius="24" Padding="20,0" Margin="8,0" Background="{DynamicResource NagiAccentBrush}">
                                 <TextBlock Text="{DynamicResource NagiSayHome}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold"
-                                           Foreground="{DynamicResource NagiInkBrush}" VerticalAlignment="Center" />
+                                           Foreground="{DynamicResource NagiOnAccentBrush}" VerticalAlignment="Center" />
                             </Border>
                             <TextBlock Text="{DynamicResource NagiSayLibrary}" Style="{DynamicResource NagiBodyText}"
                                        Opacity="0.72" Margin="20,0" VerticalAlignment="Center" />
@@ -3421,6 +3421,8 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Foreground" Value="{DynamicResource NagiInkBrush}" />
         <Setter Property="Background" Value="{DynamicResource NagiQuickSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource NagiQuickEdgeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontSize" Value="{DynamicResource NagiTextBody}" />
         <Setter Property="Padding" Value="18,6" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -3428,7 +3430,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Face" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" CornerRadius="{DynamicResource NagiCornerRadiusInner}" Padding="{TemplateBinding Padding}"
-                            Background="{TemplateBinding Background}" BorderBrush="{DynamicResource NagiQuickEdgeBrush}" BorderThickness="1">
+                            Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
                         <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -3739,18 +3741,22 @@
         </Grid>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Layout}" Value="False">
-                <Setter TargetName="Sections" Property="Background">
+                <Setter TargetName="Sections" Property="BorderBrush">
                     <Setter.Value>
-                        <SolidColorBrush Color="{DynamicResource NagiAccentColor}" Opacity="0.34" />
+                        <SolidColorBrush Color="{DynamicResource NagiAccentInkColor}" Opacity="{DynamicResource NagiSelectedOutlineOpacity}" />
                     </Setter.Value>
                 </Setter>
+                <Setter TargetName="Sections" Property="BorderThickness" Value="{DynamicResource NagiSelectedOutlineBorder}" />
+                <Setter TargetName="Sections" Property="Foreground" Value="{DynamicResource NagiAccentInkBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Layout}" Value="True">
-                <Setter TargetName="Layout" Property="Background">
+                <Setter TargetName="Layout" Property="BorderBrush">
                     <Setter.Value>
-                        <SolidColorBrush Color="{DynamicResource NagiAccentColor}" Opacity="0.34" />
+                        <SolidColorBrush Color="{DynamicResource NagiAccentInkColor}" Opacity="{DynamicResource NagiSelectedOutlineOpacity}" />
                     </Setter.Value>
                 </Setter>
+                <Setter TargetName="Layout" Property="BorderThickness" Value="{DynamicResource NagiSelectedOutlineBorder}" />
+                <Setter TargetName="Layout" Property="Foreground" Value="{DynamicResource NagiAccentInkBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Yes}" Value="False">
                 <Setter TargetName="No" Property="Tag">
@@ -4208,7 +4214,7 @@
                 <ControlTemplate TargetType="Button">
                     <Grid x:Name="MouseFeedback" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}">
                         <Border x:Name="Pill" Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiPillRadius}" />
-                        <Border x:Name="NagiChipTint" CornerRadius="{DynamicResource NagiPillRadius}" Background="{DynamicResource NagiAccentBrush}" Opacity="0" />
+                        <Border x:Name="NagiChipTint" CornerRadius="{DynamicResource NagiPillRadius}" BorderBrush="{DynamicResource NagiAccentInkBrush}" BorderThickness="{DynamicResource NagiSelectedOutlineBorder}" Opacity="0" />
                         <Border x:Name="Fill" CornerRadius="{DynamicResource NagiPillRadius}" Background="{DynamicResource NagiFocusBrush}" Visibility="Collapsed" />
                         <!-- Two stacked names, ink and accent, so Nagi Core can crossfade them when a row's pill slides.
                              Each carries the preset's platform icon in its own colour (Preset labels). -->
@@ -4240,7 +4246,7 @@
                                            FontWeight="SemiBold" Foreground="{Binding Foreground, ElementName=ChipTextOn}" />
                                 <TextBlock x:Name="ChipTextOn" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
                                            FontFamily="{DynamicResource NagiFont}" FontSize="{TemplateBinding FontSize}" VerticalAlignment="Center"
-                                           FontWeight="SemiBold" Foreground="{DynamicResource NagiAccentBrush}" TextTrimming="CharacterEllipsis" />
+                                           FontWeight="SemiBold" Foreground="{DynamicResource NagiAccentInkBrush}" TextTrimming="CharacterEllipsis" />
                             </DockPanel>
                         </Grid>
                     </Grid>
@@ -4253,11 +4259,11 @@
                             <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource NagiFocusBrush}" />
                         </MultiTrigger>
                         <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                            <Setter TargetName="NagiChipTint" Property="Opacity" Value="0.34" />
+                            <Setter TargetName="NagiChipTint" Property="Opacity" Value="{DynamicResource NagiSelectedOutlineOpacity}" />
                             <Setter TargetName="NagiChipLabel" Property="Opacity" Value="0" />
                             <Setter TargetName="NagiChipLabelOn" Property="Opacity" Value="1" />
                         </DataTrigger>
-                        <!-- In a row with a sliding NagiChipPill, the pill draws the tint. -->
+                        <!-- In a row with a sliding NagiChipPill, the pill draws the outline. -->
                         <Trigger Property="Tag" Value="NagiSlidingPill">
                             <Setter TargetName="NagiChipTint" Property="Visibility" Value="Collapsed" />
                         </Trigger>
@@ -4496,9 +4502,9 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <!-- The current tab's tint, which Nagi Core slides between tabs; over the chips because each draws its own glass. -->
+                    <!-- The current tab's outline, which Nagi Core slides between tabs; over the chips because each draws its own glass. -->
                     <Canvas IsHitTestVisible="False">
-                        <Path x:Name="NagiChipPill" Fill="{DynamicResource NagiAccentBrush}" Opacity="0.34">
+                        <Path x:Name="NagiChipPill" Style="{DynamicResource NagiChipOutlineStyle}">
                             <Path.Data>
                                 <RectangleGeometry RadiusX="22" RadiusY="22" />
                             </Path.Data>
@@ -4630,7 +4636,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             <Canvas IsHitTestVisible="False">
-                <Path x:Name="NagiChipPill" Fill="{DynamicResource NagiAccentBrush}" Opacity="0.34">
+                <Path x:Name="NagiChipPill" Style="{DynamicResource NagiChipOutlineStyle}">
                     <Path.Data><RectangleGeometry RadiusX="22" RadiusY="22" /></Path.Data>
                 </Path>
             </Canvas>
@@ -4851,9 +4857,9 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <!-- The current chip's tint, slid by Nagi Core; inside the scroll viewer so it scrolls with the row. -->
+                        <!-- The current chip's outline, slid by Nagi Core; inside the scroll viewer so it scrolls with the row. -->
                         <Canvas IsHitTestVisible="False">
-                            <Path x:Name="NagiChipPill" Fill="{DynamicResource NagiAccentBrush}" Opacity="0.34">
+                            <Path x:Name="NagiChipPill" Style="{DynamicResource NagiChipOutlineStyle}">
                                 <Path.Data>
                                     <RectangleGeometry RadiusX="22" RadiusY="22" />
                                 </Path.Data>
@@ -6001,9 +6007,9 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <!-- The current tab's tint, which Nagi Core slides between tabs, as on Home and in Library. -->
+                            <!-- The current tab's outline, which Nagi Core slides between tabs, as on Home and in Library. -->
                             <Canvas IsHitTestVisible="False">
-                                <Path x:Name="NagiChipPill" Fill="{DynamicResource NagiAccentBrush}" Opacity="0.34">
+                                <Path x:Name="NagiChipPill" Style="{DynamicResource NagiChipOutlineStyle}">
                                     <Path.Data>
                                         <RectangleGeometry RadiusX="22" RadiusY="22" />
                                     </Path.Data>
@@ -7018,11 +7024,8 @@
                                 HorizontalAlignment="Center" VerticalAlignment="Center" Padding="8,6" Visibility="Collapsed">
                             <Grid>
                                 <Canvas IsHitTestVisible="False">
-                                    <!-- The same accent tint as the top bar's NagiSectionPill: both share NagiSectionStyle's ink labels. -->
-                                    <Path x:Name="NagiServicePill">
-                                        <Path.Fill>
-                                            <SolidColorBrush Color="{DynamicResource NagiAccentColor}" Opacity="0.34" />
-                                        </Path.Fill>
+                                    <!-- The same solid accent as the top bar's NagiSectionPill: both share NagiSectionStyle's labels. -->
+                                    <Path x:Name="NagiServicePill" Fill="{DynamicResource NagiAccentBrush}">
                                         <Path.Data>
                                             <RectangleGeometry RadiusX="24" RadiusY="24" />
                                         </Path.Data>
@@ -7857,11 +7860,8 @@
                                             <!-- Nagi Core draws the current section's pill here and slides it between names. The canvas keeps
                                                  the shape's changing bounds from re-measuring the group. -->
                                             <Canvas IsHitTestVisible="False">
-                                                <!-- The current section is selected, never focused: the accent tint of every tab row. -->
-                                                <Path x:Name="NagiSectionPill">
-                                                    <Path.Fill>
-                                                        <SolidColorBrush Color="{DynamicResource NagiAccentColor}" Opacity="0.34" />
-                                                    </Path.Fill>
+                                                <!-- The current section is selected, never focused: the solid accent, not the focus fill. -->
+                                                <Path x:Name="NagiSectionPill" Fill="{DynamicResource NagiAccentBrush}">
                                                     <Path.Data>
                                                         <RectangleGeometry RadiusX="24" RadiusY="24" />
                                                     </Path.Data>

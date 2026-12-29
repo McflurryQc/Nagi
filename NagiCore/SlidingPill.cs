@@ -68,6 +68,9 @@ namespace Nagi.Core
         private readonly FrameworkElement host;
         private RectangleGeometry shape;
         private ICurrentItem shown;
+        private Rect at = Rect.Empty;
+        private double radiusX;
+        private double radiusY;
         private Rect from;
         private Rect to;
 
@@ -105,14 +108,14 @@ namespace Nagi.Core
             var previous = ButtonFor(shown);
             shown = item;
             var target = BoundsOf(current);
-            if (previous == null || !pill.IsVisible || !motion.Profile.Slide || Shape().Rect.IsEmpty || target.IsEmpty)
+            if (previous == null || !pill.IsVisible || !motion.Profile.Slide || at.IsEmpty || target.IsEmpty)
             {
                 Place();
                 return;
             }
 
             var moving = pill.HasAnimatedProperties && (double)pill.GetValue(ProgressProperty) < 1;
-            from = Shape().Rect;
+            from = at;
             to = target;
             var duration = kind.Duration(motion.Profile);
             pill.BeginAnimation(ProgressProperty, motion.Paced(new DoubleAnimation(0, 1, duration) { FillBehavior = FillBehavior.HoldEnd }));
@@ -139,9 +142,10 @@ namespace Nagi.Core
             if (d.GetValue(DriverProperty) is SlidingPill driver) driver.Draw((double)e.NewValue);
         }
 
-        private void Draw(double p) => Shape().Rect = Between(from, to, p, motion.MoveEase);
+        private void Draw(double p) => Cover(Between(from, to, p, motion.MoveEase));
 
-        private void Place()
+        // Puts the pill on the current item at once, without a slide.
+        public void Place()
         {
             pill.BeginAnimation(ProgressProperty, null);
             var current = CurrentButton(out var item);
@@ -149,7 +153,7 @@ namespace Nagi.Core
             var bounds = BoundsOf(current);
             if (bounds.IsEmpty) return;
             shown = item;
-            Shape().Rect = bounds;
+            Cover(bounds);
             foreach (var button in Buttons())
             {
                 Label(button, kind.Label)?.BeginAnimation(UIElement.OpacityProperty, null);
@@ -157,10 +161,26 @@ namespace Nagi.Core
             }
         }
 
+        // Draws the pill over an item's bounds. An outline is drawn inside them, its stroke over the item's own edge and its
+        // corners rounded to match, so it traces the item's shape instead of ringing it.
+        private void Cover(Rect bounds)
+        {
+            at = bounds;
+            var geometry = Shape();
+            var inset = pill.Stroke == null ? 0 : pill.StrokeThickness / 2;
+            geometry.RadiusX = Math.Max(0, radiusX - inset);
+            geometry.RadiusY = Math.Max(0, radiusY - inset);
+            geometry.Rect = inset <= 0 || bounds.IsEmpty || bounds.Width < 2 * inset || bounds.Height < 2 * inset
+                ? bounds
+                : new Rect(bounds.X + inset, bounds.Y + inset, bounds.Width - 2 * inset, bounds.Height - 2 * inset);
+        }
+
         private RectangleGeometry Shape()
         {
             if (shape != null && ReferenceEquals(pill.Data, shape)) return shape;
             shape = pill.Data as RectangleGeometry ?? new RectangleGeometry();
+            radiusX = shape.RadiusX;
+            radiusY = shape.RadiusY;
             // XAML freezes the geometry it parses; the pill needs its own to change.
             if (shape.IsFrozen) shape = shape.Clone();
             if (!ReferenceEquals(pill.Data, shape)) pill.Data = shape;
