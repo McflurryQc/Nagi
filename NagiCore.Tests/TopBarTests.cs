@@ -14,6 +14,22 @@ namespace Nagi.Core.Tests
                 TopBar.VisibleOrder(new NagiSettings()));
         }
 
+        [Theory]
+        [InlineData(SectionLabels.Text, 900, 1000, false, SectionLabels.Text)]
+        [InlineData(SectionLabels.Text, 1100, 1000, false, SectionLabels.Compact)]
+        [InlineData(SectionLabels.TextAndIcon, 1001, 1000, false, SectionLabels.Compact)]
+        [InlineData(SectionLabels.TextAndIcon, 1000, 1000, false, SectionLabels.TextAndIcon)]
+        // Back from Compact only with the slack to spare.
+        [InlineData(SectionLabels.TextAndIcon, 990, 1000, true, SectionLabels.Compact)]
+        [InlineData(SectionLabels.TextAndIcon, 976, 1000, true, SectionLabels.TextAndIcon)]
+        [InlineData(SectionLabels.Icon, 5000, 1000, false, SectionLabels.Icon)]
+        [InlineData(SectionLabels.Compact, 100, 1000, false, SectionLabels.Compact)]
+        // Nothing measured yet keeps what is shown.
+        [InlineData(SectionLabels.Text, double.NaN, 1000, true, SectionLabels.Compact)]
+        [InlineData(SectionLabels.Text, 1100, 0, false, SectionLabels.Text)]
+        public void LabelsThatDoNotFitShowCompact(SectionLabels chosen, double fullWidth, double available, bool compactNow, SectionLabels shown) =>
+            Assert.Equal(shown, TopBarFit.Shown(chosen, fullWidth, available, compactNow));
+
         [Fact]
         public void SectionStepsSkipHiddenSectionsInBothDirections()
         {

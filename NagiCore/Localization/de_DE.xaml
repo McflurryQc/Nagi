@@ -967,10 +967,11 @@
     <sys:String x:Key="NagiCoreTextTokenAdded0">Token hinzugefügt ({0})</sys:String>
     <sys:String x:Key="NagiCoreTextTopBar">Obere Leiste</sys:String>
     <sys:String x:Key="NagiCoreTextSectionLabels">Bereichsnamen</sys:String>
-    <sys:String x:Key="NagiCoreTextSectionLabelsDescription">Zeige Bereiche in der oberen Leiste als Text, Text mit Symbol oder nur als Symbol an.</sys:String>
+    <sys:String x:Key="NagiCoreTextSectionLabelsDescription">Zeige Bereiche in der oberen Leiste als Text, Text mit Symbol, nur als Symbol oder kompakt an: Symbole mit dem Namen des aktuellen Bereichs. Passen die Beschriftungen nicht, wird kompakt angezeigt.</sys:String>
     <sys:String x:Key="NagiCoreTextTextOnly">Nur Text</sys:String>
     <sys:String x:Key="NagiCoreTextTextAndIcon">Text und Symbol</sys:String>
     <sys:String x:Key="NagiCoreTextIconOnly">Nur Symbol</sys:String>
+    <sys:String x:Key="NagiCoreTextCompact">Kompakt</sys:String>
     <sys:String x:Key="NagiCoreTextTopNew">Top &amp; Neu</sys:String>
     <sys:String x:Key="NagiCoreTextTopRated">Bestbewertet</sys:String>
     <sys:String x:Key="NagiCoreTextTopSellers">Topseller</sys:String>

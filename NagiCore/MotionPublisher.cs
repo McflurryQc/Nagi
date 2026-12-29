@@ -115,13 +115,14 @@ namespace Nagi.Core
                 FillBehavior = FillBehavior.Stop
             });
 
-        internal static void Start(IAnimatable target, DependencyProperty property, AnimationTimeline animation)
+        internal static AnimationClock Start(IAnimatable target, DependencyProperty property, AnimationTimeline animation)
         {
             var clock = (AnimationClock)animation.CreateClock(true);
             target.ApplyAnimationClock(property, clock);
             // Sample frame zero immediately so a visibility change or a second input can read the starting pose.
             clock.Controller.Begin();
             clock.Controller.SeekAlignedToLastTick(TimeSpan.Zero, TimeSeekOrigin.BeginTime);
+            return clock;
         }
 
         internal static void Hold(IAnimatable target, DependencyProperty property, object value)

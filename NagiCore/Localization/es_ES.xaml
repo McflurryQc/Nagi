@@ -967,10 +967,11 @@
     <sys:String x:Key="NagiCoreTextTokenAdded0">Token añadido ({0})</sys:String>
     <sys:String x:Key="NagiCoreTextTopBar">Barra superior</sys:String>
     <sys:String x:Key="NagiCoreTextSectionLabels">Etiquetas de sección</sys:String>
-    <sys:String x:Key="NagiCoreTextSectionLabelsDescription">Muestra cada sección como texto, texto e icono o solo icono en la barra superior.</sys:String>
+    <sys:String x:Key="NagiCoreTextSectionLabelsDescription">Muestra cada sección de la barra superior como texto, texto e icono, solo icono o compacto: iconos con el nombre de la sección actual. Si las etiquetas no caben, se usa compacto.</sys:String>
     <sys:String x:Key="NagiCoreTextTextOnly">Solo texto</sys:String>
     <sys:String x:Key="NagiCoreTextTextAndIcon">Texto e icono</sys:String>
     <sys:String x:Key="NagiCoreTextIconOnly">Solo icono</sys:String>
+    <sys:String x:Key="NagiCoreTextCompact">Compacto</sys:String>
     <sys:String x:Key="NagiCoreTextTopNew">Éxitos y novedades</sys:String>
     <sys:String x:Key="NagiCoreTextTopRated">Mejor valorados</sys:String>
     <sys:String x:Key="NagiCoreTextTopSellers">Más vendidos</sys:String>

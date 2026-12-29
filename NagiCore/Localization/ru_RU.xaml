@@ -975,10 +975,11 @@
     <sys:String x:Key="NagiCoreTextTokenAdded0">Токен добавлен ({0})</sys:String>
     <sys:String x:Key="NagiCoreTextTopBar">Верхняя панель</sys:String>
     <sys:String x:Key="NagiCoreTextSectionLabels">Названия разделов</sys:String>
-    <sys:String x:Key="NagiCoreTextSectionLabelsDescription">Показывать разделы верхней панели текстом, текстом со значком или только значком.</sys:String>
+    <sys:String x:Key="NagiCoreTextSectionLabelsDescription">Показывать разделы верхней панели текстом, текстом со значком, только значком или компактно: значки и название текущего раздела. Если подписи не помещаются, используется компактный вид.</sys:String>
     <sys:String x:Key="NagiCoreTextTextOnly">Только текст</sys:String>
     <sys:String x:Key="NagiCoreTextTextAndIcon">Текст и значок</sys:String>
     <sys:String x:Key="NagiCoreTextIconOnly">Только значок</sys:String>
+    <sys:String x:Key="NagiCoreTextCompact">Компактно</sys:String>
     <sys:String x:Key="NagiCoreTextTopNew">Топ и новинки</sys:String>
     <sys:String x:Key="NagiCoreTextTopRated">Высокие оценки</sys:String>
     <sys:String x:Key="NagiCoreTextTopSellers">Лидеры продаж</sys:String>

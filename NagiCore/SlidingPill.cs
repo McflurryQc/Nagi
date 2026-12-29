@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -17,13 +18,15 @@ namespace Nagi.Core
 
     // Slides a row's pill to its current item and crossfades the item names: the top bar's filled pill
     // (NagiSectionPill) and the chip rows' accent highlight (NagiChipPill). The pill is a geometry, so a frame redraws
-    // one shape and never re-runs layout.
+    // one shape and never re-runs layout, except in Compact sections, where the names open and close with the slide.
     internal sealed class SlidingPill
     {
         public const string SectionPillName = "NagiSectionPill";
         public const string ServicePillName = "NagiServicePill";
         public const string SectionLabelName = "NagiSectionLabel";
         public const string SectionLabelOnName = "NagiSectionLabelOn";
+        public const string SectionTextName = "NagiSectionText";
+        public const string SectionTextOnName = "NagiSectionTextOn";
         public const string ChipPillName = "NagiChipPill";
         public const string ChipLabelName = "NagiChipLabel";
         public const string ChipLabelOnName = "NagiChipLabelOn";
@@ -61,6 +64,9 @@ namespace Nagi.Core
         private static readonly DependencyProperty DriverProperty = DependencyProperty.RegisterAttached(
             "Driver", typeof(SlidingPill), typeof(SlidingPill));
 
+        private static readonly DependencyProperty WidthClockProperty = DependencyProperty.RegisterAttached(
+            "WidthClock", typeof(AnimationClock), typeof(SlidingPill));
+
         private readonly MotionPublisher motion;
         private readonly Path pill;
         private readonly Kind kind;
@@ -73,6 +79,9 @@ namespace Nagi.Core
         private double radiusY;
         private Rect from;
         private Rect to;
+        // The current button while its Compact name opens: the pill aims at its bounds as they grow each frame.
+        private Button growing;
+        private AnimationTimeline slide;
 
         private SlidingPill(MotionPublisher motion, Path pill, Kind kind)
         {
@@ -83,7 +92,10 @@ namespace Nagi.Core
             space = VisualTreeHelper.GetParent(pill) as Visual ?? pill;
             host = VisualTreeHelper.GetParent(space) as FrameworkElement ?? pill;
             pill.SetValue(DriverProperty, this);
-            host.SizeChanged += (s, e) => Place();
+            host.SizeChanged += (s, e) =>
+            {
+                if (growing == null) Place();
+            };
             pill.IsVisibleChanged += (s, e) => Place();
             Place();
         }
@@ -118,8 +130,74 @@ namespace Nagi.Core
             from = at;
             to = target;
             var duration = kind.Duration(motion.Profile);
-            pill.BeginAnimation(ProgressProperty, motion.Paced(new DoubleAnimation(0, 1, duration) { FillBehavior = FillBehavior.HoldEnd }));
+            var animation = motion.Paced(new DoubleAnimation(0, 1, duration) { FillBehavior = FillBehavior.HoldEnd });
+            slide = animation;
             Crossfade(previous, current, duration, moving);
+            if (Resize(previous, current, duration, moving)) Grow(current, animation);
+            else StopGrowing();
+            pill.BeginAnimation(ProgressProperty, animation);
+        }
+
+        private void Grow(Button current, AnimationTimeline animation)
+        {
+            if (growing == null) host.LayoutUpdated += Track;
+            growing = current;
+            animation.Completed += (s, e) =>
+            {
+                if (!ReferenceEquals(slide, animation)) return;
+                StopGrowing();
+                Place();
+            };
+        }
+
+        private void StopGrowing()
+        {
+            if (growing != null) host.LayoutUpdated -= Track;
+            growing = null;
+        }
+
+        // The names' MaxWidth changes the layout every frame of a Compact slide; the pill redraws after each pass so it
+        // lands on the grown button rather than where it was a frame ago.
+        private void Track(object sender, EventArgs e)
+        {
+            if (growing != null && pill.HasAnimatedProperties) Draw((double)pill.GetValue(ProgressProperty));
+        }
+
+        // In Compact the leaving name closes and the arriving one opens. Each starts from what is on screen, so a second
+        // press mid-slide turns them around; the template's trigger holds the rest once the tweens stop.
+        private bool Resize(Button previous, Button current, Duration duration, bool moving)
+        {
+            if (!(current.DataContext is SectionTab tab) || tab.Labels != SectionLabels.Compact) return false;
+            foreach (var name in Names(previous)) Resize(name, opening: false, duration, moving);
+            foreach (var name in Names(current)) Resize(name, opening: true, duration, moving);
+            return true;
+        }
+
+        // A TextBlock held to MaxWidth 0 still reports its full text as ActualWidth (WPF clips it instead), and the
+        // template has already switched the rest values, so a name starts from its running tween or else from the
+        // other state's rest.
+        private void Resize(TextBlock name, bool opening, Duration duration, bool moving)
+        {
+            var full = NameWidth(name);
+            var running = moving && name.GetValue(WidthClockProperty) is AnimationClock clock && clock.CurrentState == ClockState.Active;
+            var fromWidth = running ? Math.Min(name.MaxWidth, full) : opening ? 0 : full;
+            var fromOpacity = running ? name.Opacity : opening ? 0 : 1;
+            name.SetValue(WidthClockProperty,
+                MotionPublisher.Start(name, FrameworkElement.MaxWidthProperty, motion.Tween(fromWidth, opening ? full : 0, duration)));
+            MotionPublisher.Start(name, UIElement.OpacityProperty, motion.Tween(fromOpacity, opening ? 1 : 0, duration));
+        }
+
+        private IEnumerable<TextBlock> Names(Button button) =>
+            new[] { Label(button, SectionTextName), Label(button, SectionTextOnName) }.OfType<TextBlock>();
+
+        // A name's full width with its padding, whatever MaxWidth holds it to now.
+        private static double NameWidth(TextBlock name)
+        {
+            if (string.IsNullOrEmpty(name.Text)) return 0;
+            var text = new FormattedText(name.Text, CultureInfo.CurrentUICulture, name.FlowDirection,
+                new Typeface(name.FontFamily, name.FontStyle, name.FontWeight, name.FontStretch), name.FontSize, Brushes.Black,
+                VisualTreeHelper.GetDpi(name).PixelsPerDip);
+            return Math.Ceiling(text.WidthIncludingTrailingWhitespace + name.Padding.Left + name.Padding.Right);
         }
 
         // The rect between two item bounds at progress p (0 to 1): each edge eases on its own, the edge in the direction
@@ -142,11 +220,22 @@ namespace Nagi.Core
             if (d.GetValue(DriverProperty) is SlidingPill driver) driver.Draw((double)e.NewValue);
         }
 
-        private void Draw(double p) => Cover(Between(from, to, p, motion.MoveEase));
+        private void Draw(double p)
+        {
+            if (growing != null)
+            {
+                var live = BoundsOf(growing);
+                if (!live.IsEmpty) to = live;
+            }
+
+            Cover(Between(from, to, p, motion.MoveEase));
+        }
 
         // Puts the pill on the current item at once, without a slide.
         public void Place()
         {
+            StopGrowing();
+            slide = null;
             pill.BeginAnimation(ProgressProperty, null);
             var current = CurrentButton(out var item);
             if (current == null || !pill.IsVisible) return;
@@ -158,6 +247,12 @@ namespace Nagi.Core
             {
                 Label(button, kind.Label)?.BeginAnimation(UIElement.OpacityProperty, null);
                 Label(button, kind.LabelOn)?.BeginAnimation(UIElement.OpacityProperty, null);
+                foreach (var name in Names(button))
+                {
+                    name.BeginAnimation(FrameworkElement.MaxWidthProperty, null);
+                    name.ClearValue(WidthClockProperty);
+                    name.BeginAnimation(UIElement.OpacityProperty, null);
+                }
             }
         }
 

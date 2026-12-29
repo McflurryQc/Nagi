@@ -626,7 +626,7 @@ namespace Nagi.Core
                 new SettingsGroup("NagiCoreTextTopBar",
                     new SettingsSection("NagiCoreTextSections",
                         SettingRow.Choice("NagiCoreTextSectionLabels", "NagiCoreTextSectionLabelsDescription", s => s.SectionLabels, (s, v) => s.SectionLabels = v,
-                            Options<SectionLabels>("NagiCoreTextTextOnly", "NagiCoreTextTextAndIcon", "NagiCoreTextIconOnly")),
+                            Options<SectionLabels>("NagiCoreTextTextOnly", "NagiCoreTextTextAndIcon", "NagiCoreTextIconOnly", "NagiCoreTextCompact")),
                         SettingRow.Switch("NagiCoreTextHubShow", "NagiCoreTextHubShowHelp",
                             s => s.ShowHubSection, (s, v) => s.ShowHubSection = v),
                         SettingRow.Switch("NagiCoreTextHubGreeting", "NagiCoreTextHubGreetingHelp",
@@ -844,7 +844,8 @@ namespace Nagi.Core
 
         public static readonly SettingOption[] CurrencyOptions = StoreCurrencies.All.Select(c => new SettingOption(c.Country, c.CountryName, () => c.Label)).ToArray();
 
+        // The first values of T, one per label: a row can leave out values added later for another row.
         private static SettingOption[] Options<T>(params string[] labels) where T : struct =>
-            ((T[])Enum.GetValues(typeof(T))).Select((v, i) => new SettingOption(v, labels[i])).ToArray();
+            ((T[])Enum.GetValues(typeof(T))).Take(labels.Length).Select((v, i) => new SettingOption(v, labels[i])).ToArray();
     }
 }
