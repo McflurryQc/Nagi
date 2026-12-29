@@ -76,6 +76,7 @@ namespace Nagi.Core
                 next["NagiFont"] = Cached(fonts, settings.Font, FontChoices.Create);
                 next["NagiDisplayFont"] = Cached(displayFonts, settings.Font, FontChoices.CreateDisplay);
             }
+            next["NagiQuickMenuWidth"] = FontChoices.QuickMenuWidth(settings.Font);
             next["NagiCornerRadius"] = new CornerRadius(settings.Corners);
             next["NagiThemeFocusRingRadius"] = new CornerRadius(settings.Corners + 6);
             next["NagiCornerRadiusInner"] = new CornerRadius(Math.Max(0, settings.Corners - 8));

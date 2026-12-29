@@ -1654,15 +1654,20 @@ namespace Nagi.Core.Tests
             var culture = System.Globalization.CultureInfo.GetCultureInfo(cultureName);
             var tooWide = new List<string>();
 
-            var panelWidth = (double)XDocument.Load(Path.Combine(theme, "Views", "Main.xaml")).Descendants()
+            var panelWidth = (string)XDocument.Load(Path.Combine(theme, "Views", "Main.xaml")).Descendants()
                 .Single(element => (string)element.Attribute(x + "Name") == QuickMenu.PanelName).Attribute("Width");
-            // A tile gives its text half the panel less margins, padding and icon; a power label a sixth less its margins.
-            var tileText = panelWidth / 2 - 75;
-            var powerLabel = Math.Floor(panelWidth / 6 - 7);
+            Assert.Equal("{DynamicResource NagiQuickMenuWidth}", panelWidth);
+            var themeDefault = XDocument.Load(Path.Combine(theme, "Constants.xaml")).Descendants()
+                .Single(element => (string)element.Attribute(x + "Key") == "NagiQuickMenuWidth").Value;
+            Assert.Equal(FontChoices.QuickMenuWidth(FontChoice.Inter), double.Parse(themeDefault, System.Globalization.CultureInfo.InvariantCulture));
 
             foreach (var choice in FontChoices.All)
             {
                 var font = FontChoices.Create(theme, choice);
+                // A tile gives its text half the panel less margins, padding and icon; a power label a sixth less its margins.
+                var width = FontChoices.QuickMenuWidth(choice);
+                var tileText = width / 2 - 75;
+                var powerLabel = Math.Floor(width / 6 - 7);
 
                 void Fits(double available, double size, FontWeight weight, params string[] keys)
                 {

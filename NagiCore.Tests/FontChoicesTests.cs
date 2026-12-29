@@ -134,6 +134,19 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void OnlyJetBrainsMonoWidensTheQuickMenu()
+        {
+            var resources = new ResourceDictionary();
+            var publisher = new AppearancePublisher(resources, Palette.LoadFolder(PaletteFolder), ThemeXamlTests.ThemeFolder());
+
+            foreach (var font in FontChoices.All)
+            {
+                publisher.Apply(new NagiSettings { Font = font });
+                Assert.Equal(font == FontChoice.JetBrainsMono ? 608d : 552d, resources["NagiQuickMenuWidth"]);
+            }
+        }
+
+        [Fact]
         public void LookRowOffersEveryFontAfterCorners()
         {
             var look = SettingsCatalog.Build(new Palette[0]).First().Rows.Select(r => r.LabelKey).ToList();
