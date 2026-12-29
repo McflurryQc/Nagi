@@ -544,6 +544,11 @@ namespace Nagi.Core
             var fadeInterface = SettingRow.Switch("NagiCoreTextFadeTheInterface", "NagiCoreTextFadeTheInterfaceDescription",
                 s => s.TrailerPreviewFade, (s, v) => s.TrailerPreviewFade = v, enabledWhen: TrailerFadeApplies).AsChild();
             fadeInterface.Explain = s => TrailerFadeApplies(s) ? null : "NagiCoreTextFadeTheInterfaceNeeds";
+            var previewVideo = SettingRow.Choice("NagiCoreTextPreviewVideo", "NagiCoreTextPreviewVideoDescription",
+                s => s.TrailerPreviewVideo, (s, v) => s.TrailerPreviewVideo = v,
+                Options<TrailerPreviewVideo>("NagiCoreTextPreviewFullTrailer", "NagiCoreTextPreviewShortClip"));
+            previewVideo.EnabledWhen = s => s.TrailerPreviewLocation != TrailerAutoplay.Never;
+            previewVideo.AsChild();
             var discordMessages = SettingRow.Switch("NagiCoreTextDiscordMessagePopUps", "NagiCoreTextDiscordMessagePopUpsDescription",
                 s => s.DiscordMessagePopUps, (s, v) => s.DiscordMessagePopUps = v, enabledWhen: s => s.ShowDiscord).AsChild();
             return new List<SettingsGroup>
@@ -656,6 +661,7 @@ namespace Nagi.Core
                     SettingRow.Choice("NagiCoreTextAutoplayTrailerPreviews", "NagiCoreTextAutoplayTrailerPreviewsDescription",
                         s => s.TrailerPreviewLocation, (s, v) => s.TrailerPreviewLocation = v, Options<TrailerAutoplay>(
                             "NagiCoreTextTrailerNever", "NagiCoreTextTrailerHome", "NagiCoreTextTrailerGameInfo", "NagiCoreTextTrailerBoth")),
+                    previewVideo,
                     SettingRow.Switch("NagiCoreTextStartWithSound", "NagiCoreTextStartWithSoundDescription",
                         s => s.TrailerPreviewSound, (s, v) => s.TrailerPreviewSound = v,
                         enabledWhen: s => s.TrailerPreviewLocation != TrailerAutoplay.Never).AsChild(),

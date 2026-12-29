@@ -523,6 +523,10 @@
     <sys:String x:Key="NagiCoreTextAutoplayTrailerPreviewsDescription">Показывать локальные или выбранные в Steam трейлеры в указанных разделах.</sys:String>
     <sys:String x:Key="NagiCoreTextStartWithSound">Запускать со звуком</sys:String>
     <sys:String x:Key="NagiCoreTextStartWithSoundDescription">Трейлеры воспроизводятся со звуком, а музыка игры ставится на паузу. R3 по-прежнему отключает звук.</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewVideo">Видео для предпросмотра</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewVideoDescription">Что играет за обложкой. «Короткий ролик» повторяет короткий ролик Extra Metadata Loader, если он есть у игры. Кнопка «Трейлер» по-прежнему показывает трейлер.</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewFullTrailer">Полный трейлер</sys:String>
+    <sys:String x:Key="NagiCoreTextPreviewShortClip">Короткий ролик</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterface">Скрывать интерфейс</sys:String>
     <sys:String x:Key="NagiCoreTextFadeTheInterfaceDescription">На главной интерфейс исчезает через несколько секунд полноэкранного просмотра трейлера. Любая кнопка вернёт его.</sys:String>
     <sys:String x:Key="NagiCoreTextTrailerNever">Никогда</sys:String>

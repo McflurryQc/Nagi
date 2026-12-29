@@ -450,6 +450,26 @@ namespace Nagi.Core.Tests
             Assert.True(NewStore().Current.TrailerPreviewFade);
         }
 
+        [Fact]
+        public void PreviewVideoIsSavedAndResetPerProfile()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"TrailerPreviewLocation\":\"Both\"}");
+            var store = NewStore();
+            var video = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Trailers").Rows
+                .Single(setting => setting.Label == "Preview video");
+            Assert.Equal(TrailerPreviewVideo.FullTrailer, store.Current.TrailerPreviewVideo);
+
+            ((ISettingsSource)store).Update(video, TrailerPreviewVideo.ShortClip);
+            Assert.Equal(TrailerPreviewVideo.ShortClip, NewStore().Current.TrailerPreviewVideo);
+
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.Equal(TrailerPreviewVideo.FullTrailer, store.Current.TrailerPreviewVideo);
+            store.SwitchTo(FilePath);
+            ((ISettingsSource)store).Update(video, video.DefaultValue);
+            Assert.Equal(TrailerPreviewVideo.FullTrailer, NewStore().Current.TrailerPreviewVideo);
+        }
+
         [Theory]
         [InlineData("{\"AutoplayTrailerPreviews\":true}", TrailerAutoplay.GameInfo)]
         [InlineData("{\"AutoplayTrailerPreviews\":false}", TrailerAutoplay.Never)]

@@ -1026,10 +1026,16 @@ namespace Nagi.Core
         {
             if (trailerPreview != null) trailerPreview.StartAudible = effective.TrailerPreviewSound;
             var enabled = TrailerPreviewVisit.Enabled(effective, TrailerAutoplay.GameInfo);
-            if (enabled == trailerPreviewsEnabled) return;
+            var shots = model?.Screenshots;
+            var preview = shots == null ? null : PreviewPathFor(model.Info.Game.Id);
+            if (enabled == trailerPreviewsEnabled && preview == shots?.PreviewPath) return;
             trailerPreviewsEnabled = enabled;
+            if (shots != null) shots.PreviewPath = preview;
             WatchTrailerPreview();
         }
+
+        private string PreviewPathFor(Guid gameId) =>
+            GameTrailer.PreviewPath(api.Paths.ConfigurationPath, gameId, settings().TrailerPreviewVideo);
 
         internal void InterruptTrailerPreview()
         {
@@ -1052,7 +1058,7 @@ namespace Nagi.Core
         private void WatchTrailerPreview()
         {
             if (trailerPreview == null) return;
-            var path = trailerPreviewsEnabled && IsOpen && entrance == null ? model.Screenshots.TrailerPath : null;
+            var path = trailerPreviewsEnabled && IsOpen && entrance == null ? model.Screenshots.PreviewPath : null;
             var host = path == null ? null : VisualTree.Named<Grid>(details, TrailerPreviewHostName);
             trailerPreview.Watch(host, path, model?.Tab == GamePageTab.Overview);
         }
@@ -1182,6 +1188,7 @@ namespace Nagi.Core
             var configuration = api.Paths.ConfigurationPath;
             var steam = GameTrailer.SteamFor(configuration, gameId);
             var path = steam?.Stream.AbsoluteUri ?? GameTrailer.PathFor(configuration, gameId);
+            shots.PreviewPath = PreviewPathFor(gameId);
             if ((!shots.SetTrailer(path, replaced) && shots.TrailerPicture != null) || path == null) return;
             var revision = shots.TrailerRevision;
             try
