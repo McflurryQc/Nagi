@@ -147,6 +147,8 @@
     <sys:String x:Key="NagiCoreTextCoral">珊瑚色</sys:String>
     <sys:String x:Key="NagiCoreTextCorners">圆角</sys:String>
     <sys:String x:Key="NagiCoreTextCornersDescription">设置封面、面板和按钮的圆角大小。</sys:String>
+    <sys:String x:Key="NagiCoreTextFont">字体</sys:String>
+    <sys:String x:Key="NagiCoreTextFontDescription">选择所有屏幕使用的字体。</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotOpenThisGamesPage">无法打开此游戏的页面。</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotReadYourSessionHistory">无法读取游戏记录。</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotSaveTheScreenshotSource">无法保存截图来源。</sys:String>

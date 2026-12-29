@@ -389,7 +389,9 @@
         <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
 
-    <FontFamily x:Key="NagiFont">./Fonts/#Manrope, Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="NagiFont">./Fonts/#Inter, Microsoft YaHei UI</FontFamily>
+    <!-- Display, title and heading text. Nagi Core swaps both fonts with the Font setting. -->
+    <FontFamily x:Key="NagiDisplayFont">./Fonts/#Inter Display, Microsoft YaHei UI</FontFamily>
 
     <Style x:Key="NagiIconStyle" TargetType="Path">
         <Setter Property="Width" Value="{DynamicResource NagiIconSize}" />
@@ -670,19 +672,19 @@
     <sys:Double x:Key="NagiSpace8">64</sys:Double>
 
     <Style x:Key="NagiDisplayText" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontFamily" Value="{DynamicResource NagiDisplayFont}" />
         <Setter Property="FontSize" Value="{DynamicResource NagiTextDisplay}" />
         <Setter Property="FontWeight" Value="ExtraBold" />
     </Style>
 
     <Style x:Key="NagiTitleText" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontFamily" Value="{DynamicResource NagiDisplayFont}" />
         <Setter Property="FontSize" Value="{DynamicResource NagiTextTitle}" />
         <Setter Property="FontWeight" Value="ExtraBold" />
     </Style>
 
     <Style x:Key="NagiHeadingText" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
+        <Setter Property="FontFamily" Value="{DynamicResource NagiDisplayFont}" />
         <Setter Property="FontSize" Value="{DynamicResource NagiTextHeading}" />
         <Setter Property="FontWeight" Value="ExtraBold" />
     </Style>

@@ -55,7 +55,7 @@
     <sys:String x:Key="NagiSayFirstProfileNameHelp">Mantenha o nome sugerido ou escolha como quer aparecer no Nagi.</sys:String>
     <sys:String x:Key="NagiSayWizardPaletteHelp">Escolha um tema para ver as cores e confirme para ver os papéis de parede correspondentes.</sys:String>
     <sys:String x:Key="NagiSayWizardWallpaperHelp">Escolha um papel de parede ou mantenha o fundo liso. Volte para trocar de tema.</sys:String>
-    <sys:String x:Key="NagiSayWizardPreferencesHelp">Você pode alterar essas opções nas configurações do Nagi.</sys:String>
+    <sys:String x:Key="NagiSayWizardPreferencesHelp">Você pode alterar essas opções nos Ajustes do Nagi.</sys:String>
     <sys:String x:Key="NagiSayNoNotifications">Sem notificações</sys:String>
     <sys:String x:Key="NagiSayDiscord">Discord</sys:String>
     <sys:String x:Key="NagiSayDiscordDisconnected">Discord desconectado</sys:String>

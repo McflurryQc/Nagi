@@ -37,6 +37,7 @@ namespace Nagi.Core
         public string Accent { get; set; } = "";
 
         public int Corners { get; set; } = 18;
+        public FontChoice Font { get; set; } = FontChoice.Inter;
         public MotionStyle Motion { get; set; } = MotionStyle.Fluid;
         public bool PerformanceMode { get; set; }
         public int WallpaperBlur { get; set; }

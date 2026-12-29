@@ -147,6 +147,8 @@
     <sys:String x:Key="NagiCoreTextCoral">Corail</sys:String>
     <sys:String x:Key="NagiCoreTextCorners">Coins</sys:String>
     <sys:String x:Key="NagiCoreTextCornersDescription">Réglez l’arrondi des jaquettes, des panneaux et des boutons.</sys:String>
+    <sys:String x:Key="NagiCoreTextFont">Police</sys:String>
+    <sys:String x:Key="NagiCoreTextFontDescription">Choisissez la police utilisée sur tous les écrans.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotOpenThisGamesPage">Impossible d’ouvrir la page de ce jeu.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotReadYourSessionHistory">Impossible de lire votre historique de jeu.</sys:String>
     <sys:String x:Key="NagiCoreTextCouldNotSaveTheScreenshotSource">Impossible d’enregistrer la source des captures d’écran.</sys:String>

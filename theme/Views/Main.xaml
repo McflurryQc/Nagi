@@ -3661,7 +3661,7 @@
     <DataTemplate x:Key="NagiQuickMenuTemplate">
         <Grid x:Name="NagiQuickMenuGrid" Background="Transparent">
             <Border x:Name="NagiQuickMenuScrim" Background="{DynamicResource NagiScrimSoftBrush}" IsHitTestVisible="False" />
-            <Grid x:Name="NagiQuickMenuPanel" Width="552" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="{DynamicResource NagiHintsMargin}">
+            <Grid x:Name="NagiQuickMenuPanel" Width="608" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="{DynamicResource NagiHintsMargin}">
                 <Border Style="{DynamicResource NagiGlassStyle}" CornerRadius="{DynamicResource NagiCornerRadius}" Margin="-24" />
                 <Grid TextElement.FontFamily="{DynamicResource NagiFont}" TextElement.Foreground="{DynamicResource NagiInkBrush}">
                     <Grid.RowDefinitions>

@@ -1642,6 +1642,9 @@ namespace Nagi.Core.Tests
         [InlineData("fr_FR", "fr-CA")]
         [InlineData("zh_CN", "zh-CN")]
         [InlineData("ru_RU", "ru-RU")]
+        [InlineData("de_DE", "de-DE")]
+        [InlineData("es_ES", "es-ES")]
+        [InlineData("pt_BR", "pt-BR")]
         public void QuickMenuLabelsFitOnOneLineWithAllSixPowerButtons(string language, string cultureName)
         {
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -1649,24 +1652,53 @@ namespace Nagi.Core.Tests
             var path = Path.Combine(Path.GetDirectoryName(theme), "NagiCore", "Localization", language + ".xaml");
             var labels = XDocument.Load(path).Root.Elements().ToDictionary(element => (string)element.Attribute(x + "Key"), element => element.Value);
             var culture = System.Globalization.CultureInfo.GetCultureInfo(cultureName);
-            var family = XDocument.Load(Path.Combine(theme, "Constants.xaml")).Descendants()
-                .Single(element => (string)element.Attribute(x + "Key") == "NagiFont").Value;
-            var font = new FontFamily(new Uri(theme + Path.DirectorySeparatorChar), family);
+            var tooWide = new List<string>();
 
-            void Fits(double available, double size, FontWeight weight, params string[] keys)
+            var panelWidth = (double)XDocument.Load(Path.Combine(theme, "Views", "Main.xaml")).Descendants()
+                .Single(element => (string)element.Attribute(x + "Name") == QuickMenu.PanelName).Attribute("Width");
+            // A tile gives its text half the panel less margins, padding and icon; a power label a sixth less its margins.
+            var tileText = panelWidth / 2 - 75;
+            var powerLabel = Math.Floor(panelWidth / 6 - 7);
+
+            foreach (var choice in FontChoices.All)
             {
-                var typeface = new Typeface(font, FontStyles.Normal, weight, FontStretches.Normal);
-                foreach (var key in keys)
+                var font = FontChoices.Create(theme, choice);
+
+                void Fits(double available, double size, FontWeight weight, params string[] keys)
                 {
-                    var label = labels["NagiCoreText" + key];
-                    var text = new FormattedText(label, culture, FlowDirection.LeftToRight, typeface, size, Brushes.White, 1.0);
-                    Assert.True(text.Width <= available, label + " is wider than its Quick menu slot.");
+                    var typeface = new Typeface(font, FontStyles.Normal, weight, FontStretches.Normal);
+                    foreach (var key in keys)
+                    {
+                        var label = labels["NagiCoreText" + key];
+                        var text = new FormattedText(label, culture, FlowDirection.LeftToRight, typeface, size, Brushes.White, 1.0);
+                        if (text.Width > available)
+                            tooWide.Add($"{label} in {FontChoices.Name(choice)} {weight} {size}: {text.Width:0} > {available}");
+                    }
                 }
+
+                Fits(tileText, 20, FontWeights.ExtraBold, "Themes", "UpdateLibrary", "NagiSettings", "PlayniteSettings");
+                Fits(tileText, 13, FontWeights.Regular, "PaletteAccentCorners", "FindNewAndRemovedGames", "LookScreensControls", "LanguageDisplayAudio", "Updating");
+                Fits(powerLabel, 13, FontWeights.SemiBold, "QuickEndStream", "Sleep", "Restart", "ShutDown", "Desktop", "QuickExit");
             }
 
-            Fits(201, 20, FontWeights.ExtraBold, "Themes", "UpdateLibrary", "NagiSettings", "PlayniteSettings");
-            Fits(201, 13, FontWeights.Regular, "PaletteAccentCorners", "FindNewAndRemovedGames", "LookScreensControls", "LanguageDisplayAudio", "Updating");
-            Fits(85, 13, FontWeights.SemiBold, "QuickEndStream", "Sleep", "Restart", "ShutDown", "Desktop", "QuickExit");
+            Assert.True(tooWide.Count == 0, "Wider than their Quick menu slot: " + string.Join("; ", tooWide));
+        }
+
+        [Fact]
+        public void ThemeDefaultFontIsInterWithInterDisplayForTitles()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var elements = XDocument.Load(Path.Combine(ThemeFolder(), "Constants.xaml")).Descendants().ToList();
+            string Resource(string key) => elements.Single(element => (string)element.Attribute(x + "Key") == key).Value;
+            Assert.Equal(FontChoices.Family(FontChoice.Inter), Resource("NagiFont"));
+            Assert.Equal(FontChoices.DisplayFamily(FontChoice.Inter), Resource("NagiDisplayFont"));
+
+            foreach (var style in new[] { "NagiDisplayText", "NagiTitleText", "NagiHeadingText" })
+            {
+                var font = elements.Single(element => (string)element.Attribute(x + "Key") == style).Elements()
+                    .Single(setter => (string)setter.Attribute("Property") == "FontFamily");
+                Assert.Equal("{DynamicResource NagiDisplayFont}", (string)font.Attribute("Value"));
+            }
         }
 
         [Fact]
