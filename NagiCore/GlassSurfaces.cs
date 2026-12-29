@@ -407,7 +407,11 @@ namespace Nagi.Core
                 .Select(i => VisualTreeHelper.GetChild(backdrop, i)).OfType<FrameworkElement>().ToList();
             foreach (var child in children.Where(c => watchedChildren.Add(c))) child.IsVisibleChanged += (s, e) => Rearrange();
 
-            var top = fades.Where(f => f.IsVisible).OrderBy(f => children.FindIndex(c => VisualTree.IsInside(c, f))).LastOrDefault();
+            var visible = fades.Where(f => f.IsVisible).OrderBy(f => children.FindIndex(c => VisualTree.IsInside(c, f))).ToList();
+            // The art of the section being left stays visible while it fades. The glass already follows the art arriving.
+            var arriving = visible.Where(f => !IsLeaving(children, f)).ToList();
+            var top = (arriving.Count > 0 ? arriving : visible).LastOrDefault();
+            var blendSection = arriving.Count > 0 && arriving.Count < visible.Count;
             var frontAt = top == null ? -1 : children.FindIndex(c => VisualTree.IsInside(c, top));
             var backdropBase = children.FirstOrDefault(c => c.Name == "NagiBackdropBase");
             var glassSource = children.FirstOrDefault(c => c.Name == "NagiGlassSource");
@@ -435,7 +439,15 @@ namespace Nagi.Core
             if (ReferenceEquals(top, front)) return;
             front = top;
             NagiLog.Info("Glass: following the art in " + (frontAt < 0 ? "nothing" : NameOf(children[frontAt])));
-            Snap();
+            if (blendSection) BlendSection();
+            else Snap();
+        }
+
+        // SectionMotion holds the leaving section's art visible with an animation until its fade ends.
+        private static bool IsLeaving(List<FrameworkElement> children, FrameworkElement fade)
+        {
+            var host = children.FirstOrDefault(c => VisualTree.IsInside(c, fade));
+            return host != null && DependencyPropertyHelper.GetValueSource(host, UIElement.VisibilityProperty).IsAnimated;
         }
 
         internal static void FollowSectionArt(DrawingGroup layer, FrameworkElement section)
@@ -532,6 +544,21 @@ namespace Nagi.Core
             started = true;
             instant = true;
             startedAt = TimeSpan.Zero;
+            Blur();
+            Show();
+        }
+
+        // Switching between two sections with art blends the glass with the section, ending with it when the blur is late.
+        private void BlendSection()
+        {
+            wanted = front == null ? null : PathOf(front);
+            shownKnown = false;
+            incoming = null;
+            startLimit.Stop();
+            started = true;
+            instant = false;
+            var early = motion.Profile.Scene.TimeSpan - motion.Profile.Section.TimeSpan;
+            startedAt = clock.Elapsed - (early > TimeSpan.Zero ? early : TimeSpan.Zero);
             Blur();
             Show();
         }
