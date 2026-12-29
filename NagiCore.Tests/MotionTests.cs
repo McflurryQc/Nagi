@@ -159,6 +159,22 @@ namespace Nagi.Core.Tests
             Assert.Equal(Ms(profile.Move), Ms(profile.Scene));
         }
 
+        [Theory]
+        [InlineData(MotionStyle.Fluid, false, 1600)]
+        [InlineData(MotionStyle.Calm, false, 2560)]
+        [InlineData(MotionStyle.Snappy, false, 880)]
+        [InlineData(MotionStyle.Reduced, false, 1600)]
+        [InlineData(MotionStyle.Fluid, true, 800)]
+        [InlineData(MotionStyle.Calm, true, 1280)]
+        [InlineData(MotionStyle.Reduced, true, 800)]
+        public void IdleArtDissolvesSlowerThanAScene(MotionStyle motion, bool performance, double expected)
+        {
+            var profile = Profile(motion, performance);
+
+            Assert.Equal(expected, Ms(profile.IdleCrossfade));
+            Assert.True(Ms(profile.IdleCrossfade) > Ms(profile.Scene));
+        }
+
         [Fact]
         public void ApplyingASettingRepublishesTheDurations()
         {

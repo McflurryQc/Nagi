@@ -65,6 +65,9 @@ namespace Nagi.Core
         private static readonly IEasingFunction SurfaceEase = Frozen(new CubicBezierEase(0.25, 0.65, 0.35, 1));
         internal IEasingFunction ExitEase { get; } = Frozen(new CubicBezierEase(0.4, 0, 0.8, 0.6));
 
+        // Equal weight at both ends, for a dissolve that should not read as a cut.
+        internal IEasingFunction EvenEase { get; } = Frozen(new CubicBezierEase(0.45, 0, 0.55, 1));
+
         public MotionProfile Profile => profile;
 
         public int FrameRate { get; private set; } = DisplayRate.Fallback;
