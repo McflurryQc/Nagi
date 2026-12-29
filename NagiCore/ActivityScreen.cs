@@ -148,6 +148,7 @@ namespace Nagi.Core
         private ActivityHistory history;
         private DateTime historyDay;
         private string note;
+        private bool chosen;
         private string openError;
 
         public string Title => Words.Say("NagiCoreTextActivity");
@@ -266,20 +267,24 @@ namespace Nagi.Core
             foreach (var row in Rows)
                 row.Visibility = row.Tiles.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-            if (FocusedRow?.Selected != null || FocusedList?.Selected != null) return;
-            var at = Math.Max(0, Math.Min(previous, AvailableRows.Length + AvailableLists.Length - 1));
+            // Milestones arrive before the sessions read from disk. Until the player moves, each arrival picks the first focus again.
+            if (chosen && (FocusedRow?.Selected != null || FocusedList?.Selected != null)) return;
+            var first = !chosen || previous < 0;
+            var at = first ? 0 : Math.Min(previous, AvailableRows.Length + AvailableLists.Length - 1);
             FocusedRow = AvailableRows.ElementAtOrDefault(at);
             FocusedList = AvailableLists.ElementAtOrDefault(at - AvailableRows.Length);
             // Replay cards are a detour, so first focus goes to a game whenever there is one.
-            if (previous < 0 && FocusedRow == Replays && AvailableRows.Length + AvailableLists.Length > 1)
+            if (first && FocusedRow == Replays && AvailableRows.Length + AvailableLists.Length > 1)
             {
                 FocusedRow = AvailableRows.FirstOrDefault(row => row != Replays);
                 FocusedList = FocusedRow == null ? AvailableLists.FirstOrDefault() : null;
             }
         }
 
+        // Activity's own focus calls select what is already selected. Any other selection is the player's.
         internal void Select(ActivityShelf row, int index)
         {
+            if (row != FocusedRow || index != row.Index) chosen = true;
             FocusedRow = row;
             FocusedList = null;
             row.Index = index;
@@ -288,6 +293,7 @@ namespace Nagi.Core
 
         internal void Select(ActivityList list, int index)
         {
+            if (list != FocusedList || index != list.Index) chosen = true;
             FocusedRow = null;
             FocusedList = list;
             list.Index = index;

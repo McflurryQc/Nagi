@@ -342,6 +342,31 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SessionsReadAfterMilestonesTakeTheFirstFocusUntilThePlayerMoves()
+        {
+            var game = new Game("Game") { Id = Guid.NewGuid(), Playtime = 900 };
+            Write(game, new PlaySession(Today.AddHours(2), 990), new PlaySession(Today.AddHours(1), 1020));
+            var games = ActivityGame.Capture(new[] { game });
+            var earned = new Trophy { Name = "Rare", Unlocked = true, UnlockedAt = Today, Rarity = 5 };
+            var milestones = ActivityMilestone.Select(TrophyAvailability.Ready,
+                new[] { new TrophySet(game.Id, game.Name, new[] { earned, new Trophy() }) }, games.ToDictionary(g => g.Id));
+            var history = ActivityHistory.Read(new PlaySessions(folder), games, Today);
+
+            var model = new ActivityModel();
+            model.ShowMilestones(milestones);
+            Assert.Same(model.Milestones, model.FocusedRow);
+            model.Select(model.Milestones, model.FocusedIndex);
+            model.Show(history, Today);
+            Assert.Same(model.Rows[0], model.FocusedRow);
+
+            Assert.True(model.Move(NagiAction.MoveDown));
+            var chosen = model.FocusedRow;
+            model.ShowMilestones(milestones.Concat(milestones).ToArray());
+            model.Show(history, Today);
+            Assert.Same(chosen, model.FocusedRow);
+        }
+
+        [Fact]
         public void NavigationEntersListsClampsAcrossAndReturnsToTheCovers()
         {
             var game = new Game("Game") { Id = Guid.NewGuid(), Playtime = 900 };
