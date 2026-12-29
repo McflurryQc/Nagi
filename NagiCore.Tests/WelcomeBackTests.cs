@@ -79,20 +79,20 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void RecapReplacesOnlyTheFirstSlotForItsOwner()
+        public void RecapBannerShowsForItsOwnerAndLeavesTheCardsAlone()
         {
             var page = Page(GamePageTab.Overview);
             page.UpdateRecap(null, false);
             Assert.False(page.HasRecap);
             page.UpdateRecap(new ProfileRecord(), false);
-            Assert.True(page.ShowsHighlight);
+            Assert.False(page.HasRecap);
             page.UpdateRecap(page.Owner, false);
             Assert.True(page.OffersRecap);
-            Assert.False(page.ShowsHighlight);
+            Assert.True(page.HasHighlight);
             Assert.False(OverviewCardRules.ShowsFriends(page.HasHighlight, true, true, true, true));
             page.Owner.Personal.RecapDismissals[page.Info.Game.Id.ToString()] = End.Ticks;
             page.UpdateRecap(page.Owner, true);
-            Assert.True(page.ShowsHighlight);
+            Assert.True(page.HasHighlight);
             Assert.False(page.OffersRecap);
         }
 

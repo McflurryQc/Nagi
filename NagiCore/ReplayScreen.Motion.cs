@@ -175,34 +175,13 @@ namespace Nagi.Core
         }
 
         // A value held until its delay ends, then eased to its target, so staggered items never flash before they start.
-        private DoubleAnimationUsingKeyFrames Staged(double from, double to, TimeSpan delay, Duration duration)
-        {
-            var animation = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
-            animation.KeyFrames.Add(new DiscreteDoubleKeyFrame(from, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-            if (delay > TimeSpan.Zero) animation.KeyFrames.Add(new LinearDoubleKeyFrame(from, KeyTime.FromTimeSpan(delay)));
-            animation.KeyFrames.Add(new EasingDoubleKeyFrame(to, KeyTime.FromTimeSpan(delay + duration.TimeSpan), motion.MoveEase));
-            return motion.Paced(animation);
-        }
-
-        private void Enter(FrameworkElement element, TimeSpan delay, double x, double y)
-        {
-            var time = motion.Profile.Move;
-            var opacity = element.Opacity;
-            MotionPublisher.Start(element, UIElement.OpacityProperty, Staged(0, opacity, delay, time));
-            if (!motion.Profile.Slide || x == 0 && y == 0) return;
-            var shift = MotionPublisher.TranslationOf(element);
-            if (shift == null) return;
-            if (x != 0) MotionPublisher.Start(shift, TranslateTransform.XProperty, Staged(x, 0, delay, time));
-            if (y != 0) MotionPublisher.Start(shift, TranslateTransform.YProperty, Staged(y, 0, delay, time));
-        }
-
         private void Grow(FrameworkElement element, TimeSpan delay, bool horizontal)
         {
             var scale = new ScaleTransform();
             element.RenderTransformOrigin = horizontal ? new Point(0, 0.5) : new Point(0.5, 1);
             element.RenderTransform = scale;
             MotionPublisher.Start(scale, horizontal ? ScaleTransform.ScaleXProperty : ScaleTransform.ScaleYProperty,
-                Staged(0, 1, delay, motion.Profile.Move));
+                motion.Staged(0, 1, delay, motion.Profile.Move));
         }
 
         // Text and facts arrive in order, covers and bars rise after them, as a newly selected game's text does on Home.
@@ -229,12 +208,12 @@ namespace Nagi.Core
             var delay = TimeSpan.Zero;
             for (int i = 0; i < sequence.Count; i++)
             {
-                Enter(sequence[i], delay, x, y);
+                motion.Enter(sequence[i], delay, x, y);
                 delay += i == 0 ? profile.TextDelay : profile.Stagger;
             }
             var start = profile.TextDelay;
             for (int i = 0; i < rising.Count; i++)
-                Enter(rising[i], start + TimeSpan.FromTicks(profile.Stagger.Ticks * i), 0, profile.Slide ? Rise : 0);
+                motion.Enter(rising[i], start + TimeSpan.FromTicks(profile.Stagger.Ticks * i), 0, profile.Slide ? Rise : 0);
             if (profile.Slide)
             {
                 for (int i = 0; i < bars.Count; i++) Grow(bars[i], start + TimeSpan.FromTicks(profile.Stagger.Ticks * i / 3), false);

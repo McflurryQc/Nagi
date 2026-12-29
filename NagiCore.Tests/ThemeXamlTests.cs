@@ -37,15 +37,20 @@ namespace Nagi.Core.Tests
             var view = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "GameDetails.xaml"));
             XName name = XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml") + "Name";
             XElement Find(string key) => view.Descendants().Single(e => (string)e.Attribute(name) == key);
-            foreach (var key in new[] { "NagiGamePageRecap", "NagiRecapCard", "NagiRecapDialog" })
+            foreach (var key in new[] { "NagiRecapCard", "NagiRecapDialog", GamePageModel.RecapNews })
                 Assert.Contains("FallbackValue=Collapsed", (string)Find(key).Attribute("Visibility"));
-            var button = Find("NagiGamePageRecap");
-            Assert.Equal("NagiGamePageGameMenu", (string)button.ElementsBeforeSelf().Last().Attribute(name));
-            Assert.Equal("{DynamicResource NagiOverviewCardStyle}", (string)Find("NagiRecapCard").Attribute("Style"));
+            // The card is the way in: the action row keeps only Play and Game settings.
+            Assert.DoesNotContain(view.Descendants(), e => (string)e.Attribute(name) == "NagiGamePageRecap");
+            Assert.Equal(new[] { "NagiGamePageMain", "NagiGamePageGameMenu" },
+                Find("Actions").Elements().Select(e => (string)e.Attribute(name)).ToArray());
+            Assert.Equal("Button", Find("NagiRecapCard").Name.LocalName);
+            Assert.Equal("{DynamicResource NagiGlassCardButtonStyle}", (string)Find("NagiRecapCard").Attribute("Style"));
             Assert.Contains("NagiDialogGlassStyle", Find("NagiRecapDialog").ToString());
-            foreach (var key in new[] { GamePageModel.RecapMain, GamePageModel.RecapTimeline, GamePageModel.RecapCaptures,
+            Assert.Equal("{DynamicResource NagiCompactMainActionStyle}", (string)Find(GamePageModel.RecapMain).Attribute("Style"));
+            foreach (var key in new[] { GamePageModel.RecapTimeline, GamePageModel.RecapCaptures, GamePageModel.RecapNews,
                 GamePageModel.RecapDismiss, GamePageModel.RecapBack })
-                Assert.Equal("{DynamicResource NagiDialogButtonStyle}", (string)Find(key).Attribute("Style"));
+                Assert.Equal("{DynamicResource NagiCompactGlassButtonStyle}", (string)Find(key).Attribute("Style"));
+            foreach (var key in new[] { "NagiRecapPanel", "NagiRecapGroups", "NagiRecapDays" }) Find(key);
         }
 
         [Fact]

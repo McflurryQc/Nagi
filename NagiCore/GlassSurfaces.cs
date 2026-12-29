@@ -759,9 +759,9 @@ namespace Nagi.Core
             foreach (var border in visibleSurfaces.Where(IsHomeTrailerGlass)) Paint(border);
         }
 
+        // Everything on Home's layout, including the shelf selector and position pills beside the tabs, and the top bar.
         private static bool IsHomeTrailerGlass(Border border) =>
-            Ancestors(border).Any(parent => parent.Name == TopBar.ElementName
-                || parent.Name == HomeScreen.InfoName || parent.Name == HomeScreen.ShelfName || parent.Name == HomeScreen.ChipsName);
+            Ancestors(border).Any(parent => parent.Name == TopBar.ElementName || parent.Name == HomeTrailerFocus.LayoutName);
 
         private void PaintSurfaces()
         {

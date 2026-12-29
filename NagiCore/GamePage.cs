@@ -138,7 +138,6 @@ namespace Nagi.Core
             {
                 Set(ref highlight, value);
                 Notify(nameof(HasHighlight));
-                Notify(nameof(ShowsHighlight));
                 NotifyOverviewCards();
             }
         }
@@ -172,6 +171,7 @@ namespace Nagi.Core
             set
             {
                 Set(ref beat, value);
+                Recap?.UpdateBeat(value);
                 Notify(nameof(BeatMarks));
                 Notify(nameof(HasCards));
                 NotifyOverviewCards();
@@ -399,7 +399,7 @@ namespace Nagi.Core
             : HintPlace.GamePage;
 
         public string ActionLabel => model?.Screenshots.TrailerFocused == true ? "NagiCoreTextTrailer"
-            : actionIndex == 2 ? "NagiCoreTextViewRecap"
+            : actionIndex == RecapIndex ? "NagiCoreTextViewRecap"
             : actionIndex == 0 ? model?.Info.MainAction : HintSets.GameSettings;
 
 
@@ -524,6 +524,7 @@ namespace Nagi.Core
                 ? new NagiInput(input.Button, NagiAction.SortFilter, input.Kind, input.Source) : input)) return true;
             if (model.Tab == GamePageTab.Timeline && timelineTab.Handle(input)) return true;
             if (model.Tab == GamePageTab.News && newsTab.Handle(input)) return true;
+            if (model.Tab == GamePageTab.Overview && model.Screenshots.Zone == GamePageZone.Actions && HandleRecapCard(input, acts)) return true;
             if (model.Tab == GamePageTab.Overview && HandleShots(input)) return true;
             switch (input.Action)
             {
@@ -547,7 +548,8 @@ namespace Nagi.Core
                     break;
                 case NagiAction.MoveLeft:
                 case NagiAction.MoveRight:
-                    if (acts) FocusAction(actionIndex + (input.Action == NagiAction.MoveRight ? 1 : -1));
+                    if (acts && actionIndex < RecapIndex)
+                        FocusAction(Math.Max(0, Math.Min(RecapIndex - 1, actionIndex + (input.Action == NagiAction.MoveRight ? 1 : -1))));
                     break;
                 case NagiAction.MoveUp:
                 case NagiAction.MoveDown:
@@ -1106,7 +1108,8 @@ namespace Nagi.Core
                 shown.Highlight = card;
                 var played = shown.Info.Game;
                 shown.Recap = WelcomeBack.From(DateTime.UtcNow, played.LastActivity, played.IsRunning || played.IsLaunching,
-                    history, set?.Trophies, media);
+                    history, set?.Trophies, media, played.Playtime);
+                shown.Recap?.UpdateBeat(shown.Beat);
                 RefreshRecap(shown);
                 if (shown.HasRecap && shown.Recap.Preview != null)
                     LoadRecapPicture(shown.Recap.Preview);
@@ -1496,7 +1499,7 @@ namespace Nagi.Core
             glide?.Reset();
             overviewGlide?.Reset();
             motion.SlideTab(tabBody, direction, follow);
-            if (wasInShots || actionIndex == 2) FocusAction(0);
+            if (wasInShots || actionIndex == RecapIndex) FocusAction(0);
             else FocusMoved?.Invoke();
         }
 
@@ -1517,7 +1520,7 @@ namespace Nagi.Core
                 if (model.OffersRecap)
                 {
                     model.OpenRecap();
-                    motion.Reveal(VisualTree.Named<FrameworkElement>(page, "NagiRecapDialog"), opacity: 0, duration: motion.Profile.Details);
+                    AnimateRecap();
                     trailerPreview?.Refresh();
                     FocusRecap(GamePageModel.RecapMain);
                 }

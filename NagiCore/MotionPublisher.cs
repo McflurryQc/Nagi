@@ -83,6 +83,28 @@ namespace Nagi.Core
             return timeline;
         }
 
+        // Holds at from until the delay, then eases to to; it stops at the end, so the element keeps its own value.
+        internal DoubleAnimationUsingKeyFrames Staged(double from, double to, TimeSpan delay, Duration duration)
+        {
+            var animation = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+            animation.KeyFrames.Add(new DiscreteDoubleKeyFrame(from, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+            if (delay > TimeSpan.Zero) animation.KeyFrames.Add(new LinearDoubleKeyFrame(from, KeyTime.FromTimeSpan(delay)));
+            animation.KeyFrames.Add(new EasingDoubleKeyFrame(to, KeyTime.FromTimeSpan(delay + duration.TimeSpan), MoveEase));
+            return Paced(animation);
+        }
+
+        // An element fades up after the delay, travelling x and y back to its place when Slide is on.
+        internal void Enter(FrameworkElement element, TimeSpan delay, double x = 0, double y = 0)
+        {
+            var time = profile.Move;
+            Start(element, UIElement.OpacityProperty, Staged(0, element.Opacity, delay, time));
+            if (!profile.Slide || x == 0 && y == 0) return;
+            var shift = TranslationOf(element);
+            if (shift == null) return;
+            if (x != 0) Start(shift, TranslateTransform.XProperty, Staged(x, 0, delay, time));
+            if (y != 0) Start(shift, TranslateTransform.YProperty, Staged(y, 0, delay, time));
+        }
+
         internal DoubleAnimation Tween(double from, double to, Duration duration, bool leaving = false, IEasingFunction ease = null) =>
             Paced(new DoubleAnimation(from, to, duration)
             {

@@ -292,7 +292,6 @@
                                                 AutomationProperties.Name="{DynamicResource NagiSayGameSettings}">
                                             <Path Data="{DynamicResource NagiIconSettings}" Style="{DynamicResource NagiIconStyle}" />
                                         </Button>
-                                        <Button x:Name="NagiGamePageRecap" Style="{DynamicResource NagiCompactGlassButtonStyle}" Margin="16,0,0,0" Content="{Binding ViewRecap}" Visibility="{Binding OffersRecap, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}" />
                                     </StackPanel>
                                 </StackPanel>
                                 <!-- The bottom gap is what a one-line name leaves in the header row's minimum height. -->
@@ -326,35 +325,46 @@
                                 <ScrollViewer x:Name="NagiGamePageOverviewScroll" Focusable="False" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                                               Margin="-24,-8,-96,0">
                                 <StackPanel Margin="24,8,96,0">
+                                    <!-- Welcome back, full width above the cards. Nagi Core focuses it with Down from the action row and opens the
+                                         recap on A or a click. -->
+                                    <Button x:Name="NagiRecapCard" Style="{DynamicResource NagiGlassCardButtonStyle}" Padding="20" Margin="0,0,0,16"
+                                            AutomationProperties.Name="{Binding ViewRecap}" Visibility="{Binding HasRecap, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <!-- The last session's capture, or the game's own art without one. -->
+                                            <Grid Width="160" Height="90" Margin="0,0,24,0"
+                                                  Visibility="{Binding HasRecapArt, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
+                                                <Border Background="{DynamicResource NagiMutedInkBrush}" Opacity="0.16" CornerRadius="6" />
+                                                <Border CornerRadius="6">
+                                                    <Border.Background>
+                                                        <ImageBrush ImageSource="{Binding Artwork}" Stretch="UniformToFill" />
+                                                    </Border.Background>
+                                                </Border>
+                                                <Border CornerRadius="6" Visibility="{Binding Recap.Preview.HasPicture, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
+                                                    <Border.Background>
+                                                        <ImageBrush ImageSource="{Binding Recap.Preview.Picture}" Stretch="UniformToFill" />
+                                                    </Border.Background>
+                                                </Border>
+                                            </Grid>
+                                            <!-- Why it is here in accent, what it is as the heading, what the recap holds in one muted line. -->
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Recap.AwayLine}" Style="{DynamicResource NagiLabelText}" FontWeight="SemiBold" Foreground="{DynamicResource NagiAccentBrush}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Recap.Title}" Style="{DynamicResource NagiHeadingText}" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+                                                <TextBlock Text="{Binding Recap.Summary}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}" TextTrimming="CharacterEllipsis" Margin="0,6,0,0" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,4,0">
+                                                <TextBlock Text="{Binding ViewRecap}" Style="{DynamicResource NagiLabelText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                <Path Data="{DynamicResource NagiIconChevronRight}" Style="{DynamicResource NagiInlineIconStyle}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
                                     <UniformGrid Rows="1" Height="224" Margin="-8,0,-8,16"
                                                  Visibility="{Binding HasOverviewCards, Converter={StaticResource NagiGamePageShown}}">
-                                        <Border x:Name="NagiRecapCard" Style="{DynamicResource NagiOverviewCardStyle}" Visibility="{Binding HasRecap, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
-                                            <DockPanel>
-                                                <DockPanel DockPanel.Dock="Top">
-                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Recap.Date}" Style="{DynamicResource NagiCaptionText}" Foreground="{DynamicResource NagiAccentBrush}" Margin="8,0,0,0" />
-                                                    <TextBlock Text="{Binding Recap.Title}" Style="{StaticResource NagiGamePageCardTitleStyle}" TextTrimming="CharacterEllipsis" />
-                                                </DockPanel>
-                                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Recap.Detail}" Style="{DynamicResource NagiLabelText}" TextTrimming="CharacterEllipsis"
-                                                           Foreground="{DynamicResource NagiMutedInkBrush}" />
-                                                <DockPanel VerticalAlignment="Center">
-                                                    <Grid DockPanel.Dock="Left" Width="128" Height="72" Margin="0,0,14,0"
-                                                          Visibility="{Binding Recap.Preview.HasPicture, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
-                                                        <Border Background="{DynamicResource NagiMutedInkBrush}" Opacity="0.16" CornerRadius="6" />
-                                                        <Border CornerRadius="6">
-                                                            <Border.Background>
-                                                                <ImageBrush ImageSource="{Binding Recap.Preview.Picture}" Stretch="UniformToFill" />
-                                                            </Border.Background>
-                                                        </Border>
-                                                    </Grid>
-                                                    <StackPanel VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Recap.Headline}" Style="{DynamicResource NagiHeadingText}" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding Recap.SessionLabel}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}"
-                                                                   TextTrimming="CharacterEllipsis" Visibility="{Binding Recap.DurationKnown, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}" />
-                                                    </StackPanel>
-                                                </DockPanel>
-                                            </DockPanel>
-                                        </Border>
-                                        <Border Style="{DynamicResource NagiOverviewCardStyle}" Visibility="{Binding ShowsHighlight, Converter={StaticResource NagiGamePageShown}}">
+                                        <Border Style="{DynamicResource NagiOverviewCardStyle}" Visibility="{Binding HasHighlight, Converter={StaticResource NagiGamePageShown}}">
                                             <ContentPresenter Content="{Binding Highlight}" Focusable="False">
                                                 <ContentPresenter.ContentTemplate>
                                                     <DataTemplate>
@@ -434,12 +444,9 @@
                                         </Border>
                                         <Border x:Name="BeatCard" Style="{DynamicResource NagiOverviewCardStyle}">
                                             <StackPanel>
-                                                <DockPanel>
-                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Beat.You}" Style="{DynamicResource NagiCaptionText}"
-                                                               Foreground="{DynamicResource NagiAccentBrush}" />
-                                                    <TextBlock Text="{DynamicResource NagiSayHowLongToBeat}" Style="{StaticResource NagiGamePageCardTitleStyle}" />
-                                                </DockPanel>
-                                                <ItemsControl ItemsSource="{Binding Beat.Times}" Focusable="False" Margin="0,8,0,0">
+                                                <!-- Title, the times, the bar, then where the player stands: one column, so nothing shares the title's line. -->
+                                                <TextBlock Text="{DynamicResource NagiSayHowLongToBeat}" Style="{StaticResource NagiGamePageCardTitleStyle}" TextTrimming="CharacterEllipsis" />
+                                                <ItemsControl ItemsSource="{Binding Beat.Times}" Focusable="False" Margin="0,10,0,0">
                                                     <ItemsControl.ItemsPanel>
                                                         <ItemsPanelTemplate>
                                                             <UniformGrid Rows="1" />
@@ -448,16 +455,16 @@
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
                                                             <StackPanel>
-                                                                <TextBlock Text="{Binding Value}" Style="{DynamicResource NagiHeadingText}" />
-                                                                <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiLabelText}"
+                                                                <TextBlock Text="{Binding Value}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiCaptionText}" TextTrimming="CharacterEllipsis" Margin="0,2,8,0"
                                                                            Foreground="{DynamicResource NagiMutedInkBrush}" />
                                                             </StackPanel>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
-                                                <Grid Height="10" Margin="0,16,0,0">
-                                                    <Border CornerRadius="5" Background="{DynamicResource NagiInkBrush}" Opacity="0.12" />
-                                                    <Border CornerRadius="5" Background="{DynamicResource NagiAccentBrush}" RenderTransformOrigin="0,0.5">
+                                                <Grid Height="8" Margin="0,14,0,0">
+                                                    <Border CornerRadius="4" Background="{DynamicResource NagiInkBrush}" Opacity="0.12" />
+                                                    <Border CornerRadius="4" Background="{DynamicResource NagiAccentBrush}" RenderTransformOrigin="0,0.5">
                                                         <Border.RenderTransform>
                                                             <ScaleTransform ScaleX="{Binding Beat.Fill, FallbackValue=0}" />
                                                         </Border.RenderTransform>
@@ -482,8 +489,10 @@
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
                                                 </Grid>
-                                                <TextBlock x:Name="BeatNext" Text="{Binding Beat.Next}" Style="{DynamicResource NagiLabelText}"
-                                                           Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,12,0,0" />
+                                                <TextBlock x:Name="BeatYou" Text="{Binding Beat.You}" Style="{DynamicResource NagiLabelText}" FontWeight="SemiBold" Foreground="{DynamicResource NagiAccentBrush}"
+                                                           TextTrimming="CharacterEllipsis" Margin="0,12,0,0" />
+                                                <TextBlock x:Name="BeatNext" Text="{Binding Beat.Next}" Style="{DynamicResource NagiLabelText}" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,2,0,0" />
                                             </StackPanel>
                                         </Border>
                                         <Border x:Name="TrophyCard" Style="{DynamicResource NagiOverviewCardStyle}">
@@ -1142,12 +1151,15 @@
                                 </Grid>
                             </Grid>
 
+                            <!-- Welcome back. Nagi Core rises NagiRecapPanel in, staggers the children of NagiRecapGroups and counts up
+                                 NagiRecapDays, all through the motion profile; groups without data collapse. -->
                             <Grid x:Name="NagiRecapDialog" Grid.ColumnSpan="3" Grid.RowSpan="4" Panel.ZIndex="2" Visibility="{Binding RecapOpen, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
                                 <Border Background="{DynamicResource NagiScrimSoftBrush}" />
-                                <Border Style="{DynamicResource NagiDialogGlassStyle}" MaxWidth="1256" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="40" Margin="48,32,48,96">
+                                <Border x:Name="NagiRecapPanel" Style="{DynamicResource NagiDialogGlassStyle}" MaxWidth="1256" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="40" Margin="48,32,48,96">
                                     <StackPanel>
                                         <DockPanel>
-                                            <Button x:Name="NagiRecapBack" Style="{DynamicResource NagiDialogButtonStyle}" Content="{Binding BackText}" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="24,0,0,0" Focusable="False" />
+                                            <Button x:Name="NagiRecapBack" Style="{DynamicResource NagiCompactGlassButtonStyle}" Foreground="{DynamicResource NagiInkBrush}" Content="{Binding BackText}"
+                                                    DockPanel.Dock="Right" VerticalAlignment="Top" Margin="24,0,0,0" Focusable="False" />
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Recap.Title}" Style="{DynamicResource NagiHeadingText}" TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Text="{Binding RecapSubtitle}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}"
@@ -1155,8 +1167,8 @@
                                             </StackPanel>
                                         </DockPanel>
                                         <DockPanel Margin="0,28,0,0">
-                                            <Grid DockPanel.Dock="Left" Width="608" Height="342" Margin="0,0,36,0"
-                                                  Visibility="{Binding Recap.Preview.HasPicture, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
+                                            <!-- The last session's capture, or the game's art, under the days away. -->
+                                            <Grid x:Name="NagiRecapHero" DockPanel.Dock="Left" Width="560" Height="380" Margin="0,0,40,0">
                                                 <Border CornerRadius="{DynamicResource NagiCornerRadius}">
                                                     <Border.Background>
                                                         <SolidColorBrush Color="{DynamicResource NagiInkColor}" Opacity="0.08" />
@@ -1164,30 +1176,76 @@
                                                 </Border>
                                                 <Border CornerRadius="{DynamicResource NagiCornerRadius}">
                                                     <Border.Background>
+                                                        <ImageBrush ImageSource="{Binding Artwork}" Stretch="UniformToFill" />
+                                                    </Border.Background>
+                                                </Border>
+                                                <Border CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="{Binding Recap.Preview.HasPicture, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
+                                                    <Border.Background>
                                                         <ImageBrush ImageSource="{Binding Recap.Preview.Picture}" Stretch="UniformToFill" />
                                                     </Border.Background>
                                                 </Border>
+                                                <Border CornerRadius="{DynamicResource NagiCornerRadius}" Background="{DynamicResource NagiArtCardShadeBrush}" />
+                                                <StackPanel VerticalAlignment="Bottom" Margin="28,0,28,24">
+                                                    <TextBlock x:Name="NagiRecapDays" Text="{Binding Recap.DaysAwayText}" Style="{DynamicResource NagiDisplayText}" Foreground="{DynamicResource NagiHubArtInk}" />
+                                                    <TextBlock Text="{Binding Recap.DaysAwayLabel}" Style="{DynamicResource NagiBodyText}" FontWeight="SemiBold" Foreground="{DynamicResource NagiHubArtInk}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
                                             </Grid>
                                             <!-- Eyebrow, bold line, detail: the same three roles as the Overview cards. -->
-                                            <StackPanel MinWidth="420" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Recap.SessionLabel}" Style="{StaticResource NagiGamePageCardTitleStyle}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding Recap.SessionDay}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
-                                                <TextBlock Text="{Binding Recap.SessionTimes}" Style="{DynamicResource NagiBodyText}" TextTrimming="CharacterEllipsis"
-                                                           Visibility="{Binding Recap.DurationKnown, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}" />
-                                                <StackPanel Visibility="{Binding Recap.HasUnlocks, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
-                                                    <Border Height="1" Margin="0,20" Background="{DynamicResource NagiInkBrush}" Opacity="0.12" />
-                                                    <TextBlock Text="{Binding Recap.UnlockLabel}" Style="{StaticResource NagiGamePageCardTitleStyle}" TextTrimming="CharacterEllipsis" />
-                                                    <ItemsControl ItemsSource="{Binding Recap.Names}" Focusable="False" Margin="0,4,0,0">
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate>
-                                                                <TextBlock Text="{Binding}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
+                                            <StackPanel x:Name="NagiRecapGroups" MinWidth="440" VerticalAlignment="Center">
+                                                <StackPanel Margin="0,0,0,28" Visibility="{Binding Recap.DurationKnown, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
+                                                    <TextBlock Text="{Binding Recap.SessionLabel}" Style="{StaticResource NagiGamePageCardTitleStyle}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Recap.SessionDay}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+                                                    <TextBlock Text="{Binding Recap.SessionTimes}" Style="{DynamicResource NagiBodyText}" TextTrimming="CharacterEllipsis" />
+                                                    <StackPanel Margin="0,12,0,0" Visibility="{Binding Recap.HasUnlocks, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
+                                                        <TextBlock Text="{Binding Recap.UnlockLabel}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}" TextTrimming="CharacterEllipsis" />
+                                                        <ItemsControl ItemsSource="{Binding Recap.Names}" Focusable="False" Margin="0,2,0,0">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <TextBlock Text="{Binding}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
                                                 </StackPanel>
-                                                <StackPanel Visibility="{Binding Recap.HasPatch, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
-                                                    <Border Height="1" Margin="0,20" Background="{DynamicResource NagiInkBrush}" Opacity="0.12" />
+                                                <StackPanel Margin="0,0,0,28" Visibility="{Binding Recap.HasProgress, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
+                                                    <TextBlock Text="{Binding Recap.ProgressLabel}" Style="{StaticResource NagiGamePageCardTitleStyle}" TextTrimming="CharacterEllipsis" />
+                                                    <DockPanel Margin="0,4,0,0" Visibility="{Binding Recap.HasPlaytime, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Recap.PlaytimeDetail}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiMutedInkBrush}" Margin="16,0,0,0" />
+                                                        <TextBlock Text="{Binding Recap.Playtime}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" />
+                                                    </DockPanel>
+                                                    <StackPanel Margin="0,12,0,0" Visibility="{Binding Recap.HasTrophies, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Recap.TrophyText}" Style="{DynamicResource NagiLabelText}" FontWeight="SemiBold" Margin="16,0,0,0" />
+                                                            <TextBlock Text="{Binding Recap.TrophyLabel}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}" TextTrimming="CharacterEllipsis" />
+                                                        </DockPanel>
+                                                        <Grid Height="8" Margin="0,8,0,0">
+                                                                                    <Border CornerRadius="4" Background="{DynamicResource NagiInkBrush}" Opacity="0.12" />
+                                                                                    <Border CornerRadius="4" Background="{DynamicResource NagiAccentBrush}" RenderTransformOrigin="0,0.5">
+                                                                                        <Border.RenderTransform>
+                                                                                            <ScaleTransform ScaleX="{Binding Recap.TrophyFill, FallbackValue=0}" />
+                                                                                        </Border.RenderTransform>
+                                                                                    </Border>
+                                                                                </Grid>
+                                                    </StackPanel>
+                                                    <StackPanel Margin="0,12,0,0" Visibility="{Binding Recap.HasBeat, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Recap.BeatNext}" Style="{DynamicResource NagiLabelText}" FontWeight="SemiBold" Margin="16,0,0,0" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Text="{Binding Recap.BeatLabel}" Style="{DynamicResource NagiLabelText}" Foreground="{DynamicResource NagiMutedInkBrush}" TextTrimming="CharacterEllipsis" />
+                                                        </DockPanel>
+                                                        <Grid Height="8" Margin="0,8,0,0">
+                                                                                    <Border CornerRadius="4" Background="{DynamicResource NagiInkBrush}" Opacity="0.12" />
+                                                                                    <Border CornerRadius="4" Background="{DynamicResource NagiAccentBrush}" RenderTransformOrigin="0,0.5">
+                                                                                        <Border.RenderTransform>
+                                                                                            <ScaleTransform ScaleX="{Binding Recap.BeatFill, FallbackValue=0}" />
+                                                                                        </Border.RenderTransform>
+                                                                                    </Border>
+                                                                                </Grid>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                                <StackPanel Margin="0,0,0,28" Visibility="{Binding Recap.HasPatch, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
                                                     <TextBlock Text="{Binding Recap.SinceLabel}" Style="{StaticResource NagiGamePageCardTitleStyle}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Recap.PatchCountLabel}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" Foreground="{DynamicResource NagiAccentBrush}" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"
+                                                               Visibility="{Binding Recap.HasPatchCount, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}" />
                                                     <TextBlock Text="{Binding Recap.PatchLabel}" Style="{DynamicResource NagiBodyText}" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
                                                     <TextBlock Text="{Binding Recap.PatchTitle}" Style="{DynamicResource NagiBodyText}" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxHeight="84" />
                                                 </StackPanel>
@@ -1196,10 +1254,11 @@
                                         <TextBlock Text="{Binding RecapError}" Style="{DynamicResource NagiBodyText}" Foreground="{DynamicResource NagiWarningBrush}" TextWrapping="Wrap" Margin="0,16,0,0"
                                                    Visibility="{Binding RecapFailed, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}" />
                                         <DockPanel Margin="0,32,0,0" LastChildFill="False">
-                                            <Button x:Name="NagiRecapDismiss" Style="{DynamicResource NagiDialogButtonStyle}" Content="{Binding DismissRecap}" DockPanel.Dock="Right" Margin="24,0,0,0" />
-                                            <Button x:Name="NagiRecapMain" Style="{DynamicResource NagiDialogButtonStyle}" Content="{Binding Info.MainAction}" />
-                                            <Button x:Name="NagiRecapTimeline" Style="{DynamicResource NagiDialogButtonStyle}" Content="{Binding TimelineLabel}" Margin="16,0,0,0" Visibility="{Binding CanVisitTimeline, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}" />
-                                            <Button x:Name="NagiRecapCaptures" Style="{DynamicResource NagiDialogButtonStyle}" Content="{Binding CapturesLabel}" Margin="16,0,0,0" Visibility="{Binding CanVisitCaptures, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}" />
+                                            <Button x:Name="NagiRecapDismiss" Style="{DynamicResource NagiCompactGlassButtonStyle}" Foreground="{DynamicResource NagiInkBrush}" Content="{Binding DismissRecap}" DockPanel.Dock="Right" Margin="24,0,0,0" />
+                                            <Button x:Name="NagiRecapMain" Style="{DynamicResource NagiCompactMainActionStyle}" Content="{Binding Info.MainAction}" />
+                                            <Button x:Name="NagiRecapTimeline" Style="{DynamicResource NagiCompactGlassButtonStyle}" Foreground="{DynamicResource NagiInkBrush}" Content="{Binding TimelineLabel}" Margin="16,0,0,0" Visibility="{Binding CanVisitTimeline, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}" />
+                                            <Button x:Name="NagiRecapCaptures" Style="{DynamicResource NagiCompactGlassButtonStyle}" Foreground="{DynamicResource NagiInkBrush}" Content="{Binding CapturesLabel}" Margin="16,0,0,0" Visibility="{Binding CanVisitCaptures, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}" />
+                                            <Button x:Name="NagiRecapNews" Style="{DynamicResource NagiCompactGlassButtonStyle}" Foreground="{DynamicResource NagiInkBrush}" Content="{Binding NewsLabel}" Margin="16,0,0,0" Visibility="{Binding CanVisitNews, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}" />
                                         </DockPanel>
                                     </StackPanel>
                                 </Border>
@@ -1379,6 +1438,9 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.Beat.Next, ElementName=NagiGamePage}" Value="{x:Null}">
                             <Setter TargetName="BeatNext" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.Beat.You, ElementName=NagiGamePage}" Value="{x:Null}">
+                            <Setter TargetName="BeatYou" Property="Visibility" Value="Collapsed" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DataContext.Info.Trophies, ElementName=NagiGamePage}" Value="{x:Null}">
                             <Setter TargetName="TrophyCard" Property="Visibility" Value="Collapsed" />
