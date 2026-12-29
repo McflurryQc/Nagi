@@ -69,9 +69,9 @@ namespace Nagi.Core
             { return default; }
         }
 
-        public static BitmapSource Thumbnail(string path) => Decode(path, 400);
+        public static BitmapSource Thumbnail(string path) => DecodeAtMost(path, 400);
 
-        private static BitmapSource Decode(string path, int width)
+        internal static BitmapSource DecodeAtMost(string path, int width)
         {
             if (!File.Exists(path)) return null;
             var native = Width(path);
@@ -90,7 +90,7 @@ namespace Nagi.Core
                     if (glass) found.PrepareGlass();
                     return found;
                 }
-                var image = Decode(path, width);
+                var image = DecodeAtMost(path, width);
                 if (image == null) return null;
                 var picture = new WallpaperPicture(image, Measure(image));
                 if (glass) picture.PrepareGlass();

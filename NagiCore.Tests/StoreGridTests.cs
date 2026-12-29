@@ -10,9 +10,10 @@ namespace Nagi.Core.Tests
         [Fact]
         public void PosterLoadStartsOnFirstReadAndCanPublishItsResultLater()
         {
-            var tile = new StoreTile(new StoreGame { AppId = 1 }, false);
+            var tile = new StoreTile(new StoreGame { AppId = 1, Picture = "poster" }, false);
             var requests = 0;
-            tile.ReadPictureWhenBound(() => { requests++; return null; });
+            var pending = new TaskCompletionSource<System.Windows.Media.Imaging.BitmapSource>();
+            tile.Posters = new BoundPictures(1, key => { requests++; return pending.Task; });
             Assert.Equal(0, requests);
             Assert.Null(tile.Picture);
             Assert.Null(tile.Picture);

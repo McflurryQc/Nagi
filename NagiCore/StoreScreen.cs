@@ -34,7 +34,7 @@ namespace Nagi.Core
         private bool dlcOwned;
         private bool isHistoricalLow;
         private ImageSource picture;
-        private Func<ImageSource> readPicture;
+        private WeakReference<ImageSource> lastPoster;
 
         public StoreTile(StoreGame game, bool owned)
         {
@@ -90,23 +90,33 @@ namespace Nagi.Core
         public string OwnershipText => Words.Say(DlcOwned ? "NagiCoreTextDlcOwned" : "NagiCoreTextInLibrary");
         public bool IsHistoricalLow { get => isHistoricalLow; set => Set(ref isHistoricalLow, value); }
         public string HistoricalLowText => Words.Say("NagiCoreTextHistoricalLow");
+        internal BoundPictures Posters { get; set; }
+
+        // A visible brush can still have the poster after a long search evicted it from the cache.
+        internal ImageSource PagePicture => lastPoster != null && lastPoster.TryGetTarget(out var shown) ? shown : Picture;
+
         public ImageSource Picture
         {
             get
             {
-                var read = readPicture;
-                if (read == null) return picture;
-                readPicture = null;
-                return picture = read();
+                if (Posters == null) return picture;
+                var poster = Posters.Read(Game.Picture, PosterReady);
+                if (poster != null)
+                {
+                    if (lastPoster == null) lastPoster = new WeakReference<ImageSource>(poster);
+                    else lastPoster.SetTarget(poster);
+                }
+                return poster;
             }
             set
             {
-                readPicture = null;
+                Posters = null;
+                lastPoster = null;
                 Set(ref picture, value);
             }
         }
 
-        internal void ReadPictureWhenBound(Func<ImageSource> read) => readPicture = read;
+        private void PosterReady() => Notify(nameof(Picture));
         public bool IsFocused { get => isFocused; set => Set(ref isFocused, value); }
     }
 
@@ -253,7 +263,6 @@ namespace Nagi.Core
         private readonly LiveState live;
         private readonly StoreClient client;
         private readonly StoreLists lists;
-        private readonly StorePictures pictures;
         private readonly Func<string> chosenCountry;
         private readonly Func<bool> signedIn;
         private readonly Func<bool> keyshops;
@@ -279,8 +288,7 @@ namespace Nagi.Core
         private readonly Dictionary<string, DateTime> tabLoadedAt = new Dictionary<string, DateTime>();
         private readonly HashSet<StoreRow> paging = new HashSet<StoreRow>();
         private readonly HashSet<StoreRow> settled = new HashSet<StoreRow>();
-        private readonly Dictionary<string, ImageSource> decoded = new Dictionary<string, ImageSource>();
-        private readonly Dictionary<string, List<StoreTile>> loadingPictures = new Dictionary<string, List<StoreTile>>();
+        private readonly BoundPictures decoded;
         private bool placementQueued;
         private ContentControl host;
         private MotionPublisher motion;
@@ -315,7 +323,7 @@ namespace Nagi.Core
             this.live = live;
             this.client = client;
             this.lists = lists;
-            this.pictures = pictures;
+            decoded = new BoundPictures(64, url => pictures.Decode(url, TileDecodeWidth));
             this.chosenCountry = chosenCountry;
             this.signedIn = signedIn;
             Wishlist = wishlist;
@@ -963,38 +971,7 @@ namespace Nagi.Core
 
         private void PreparePictures(List<StoreTile> tiles)
         {
-            foreach (var tile in tiles)
-            {
-                var url = tile.Game.Picture;
-                if (url != null) tile.ReadPictureWhenBound(() => RequestPicture(tile, url));
-            }
-        }
-
-        // WPF binds the poster when the tile's container is realized by its row.
-        private ImageSource RequestPicture(StoreTile tile, string url)
-        {
-            if (decoded.TryGetValue(url, out var known)) return known;
-            if (loadingPictures.TryGetValue(url, out var waiting))
-            {
-                waiting.Add(tile);
-                return null;
-            }
-
-            var dispatcher = host?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-            loadingPictures.Add(url, new List<StoreTile> { tile });
-            pictures.Decode(url, TileDecodeWidth).ContinueWith(result =>
-            {
-                var picture = result.Status == TaskStatus.RanToCompletion ? result.Result : null;
-                dispatcher.BeginInvoke(new Action(() =>
-                {
-                    var requested = loadingPictures[url];
-                    loadingPictures.Remove(url);
-                    if (picture == null) return;
-                    decoded[url] = picture;
-                    foreach (var current in requested) current.Picture = picture;
-                }), DispatcherPriority.Background);
-            }, TaskScheduler.Default);
-            return null;
+            foreach (var tile in tiles) tile.Posters = decoded;
         }
 
         private void ShowFocus()

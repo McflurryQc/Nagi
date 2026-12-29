@@ -757,7 +757,7 @@ namespace Nagi.Core
                 var cached = artwork.Get(key);
                 if (cached != null) return cached;
                 if (artworkLoading.TryGetValue(key, out var pending)) return await pending;
-                var load = Task.Run<ImageSource>(() => ArtLoader.Decode(fullPath, width));
+                var load = Task.Run<ImageSource>(() => WallpaperPictures.DecodeAtMost(fullPath, width));
                 artworkLoading.Add(key, load);
                 try
                 {
