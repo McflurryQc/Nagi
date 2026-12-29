@@ -519,6 +519,20 @@ namespace Nagi.Core
         internal void RefreshAfterSwitch()
         {
             awaitingRefresh = false;
+            PrepareTabs();
+            OpenTab(tabIndex, false);
+        }
+
+        // Starts loading the open tab's rows at idle. The visit's refresh places them.
+        internal void Preload()
+        {
+            if (IsShown) return;
+            PrepareTabs();
+            if (model.Tabs.Count > 0) OpenTab(CurrentTab, changed: false, display: false);
+        }
+
+        private void PrepareTabs()
+        {
             BuildOwned();
             var currency = Currency;
             if (catalog == null || country != currency.Country) Restart(currency.Country);
@@ -531,8 +545,6 @@ namespace Nagi.Core
                 model.Tabs = offered.Select((tab, index) => new StoreTabItem(tab, () => OpenTab(index, true))).ToList();
                 tabIndex = Math.Max(0, model.Tabs.ToList().FindIndex(t => t.Name == current));
             }
-
-            OpenTab(tabIndex, false);
         }
 
         // Nagi settings changed: a new currency loads every row again in its prices.

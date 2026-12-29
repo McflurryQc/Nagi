@@ -529,6 +529,12 @@ namespace Nagi.Core
             }
         }
 
+        // Built ahead at idle, so the visit's refresh finds an unchanged list.
+        internal void Preload()
+        {
+            if (!IsShown) Refresh(true);
+        }
+
         // Rebuilding every tile is what made Friends slow to slide in, so an unchanged list keeps its tiles and only their
         // times and unread marks move on.
         internal void RefreshAfterSwitch()

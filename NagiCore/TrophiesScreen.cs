@@ -307,7 +307,15 @@ namespace Nagi.Core
             live.TrophiesVisibility = Visibility.Collapsed;
             store.Changed += () =>
             {
-                if (IsShown && !awaitingRefresh) Refresh();
+                if (IsShown)
+                {
+                    if (!awaitingRefresh) Refresh();
+                }
+                else if (preloadAwaitingRead && store.HasRead)
+                {
+                    preloadAwaitingRead = false;
+                    Refresh();
+                }
             };
         }
 
@@ -317,6 +325,8 @@ namespace Nagi.Core
 
         public event Action FocusMoved;
         public event Action PageClosed;
+
+        private bool preloadAwaitingRead;
 
         public bool IsShown { get; private set; }
         internal bool CanOpenGame => host != null && store.Availability == TrophyAvailability.Ready;
@@ -355,12 +365,21 @@ namespace Nagi.Core
         {
             IsShown = shown;
             awaitingRefresh = shown;
+            if (shown) preloadAwaitingRead = false;
             live.TrophiesVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
             if (!shown)
             {
                 model.SortOpen = false;
                 if (Page != null) ClosePage();
             }
+        }
+
+        // Prewarm can come before Playnite Achievements has been read, so that first read fills the rows too.
+        internal void Preload()
+        {
+            if (IsShown) return;
+            Refresh();
+            preloadAwaitingRead = !store.HasRead;
         }
 
         public void RefreshAfterSwitch()
