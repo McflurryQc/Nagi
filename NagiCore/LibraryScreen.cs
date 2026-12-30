@@ -217,6 +217,7 @@ namespace Nagi.Core
         private static readonly TimeSpan SettleDelay = TimeSpan.FromMilliseconds(150);
 
         private readonly IPlayniteAPI api;
+        private readonly SteamAccount steam;
         private readonly ResourceDictionary resources;
         private readonly MotionPublisher motion;
         private readonly TextEntrance entrance;
@@ -252,9 +253,11 @@ namespace Nagi.Core
         private bool quickPresetConfirmed;
         private bool firstResultQueued;
 
-        public LibraryScreen(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, Func<NagiSettings> settings, SquareArt squares)
+        public LibraryScreen(IPlayniteAPI api, ResourceDictionary resources, MotionPublisher motion, Func<NagiSettings> settings, SquareArt squares,
+            SteamAccount steam = null)
         {
             this.api = api;
+            this.steam = steam;
             this.resources = resources;
             this.motion = motion;
             model = new LibraryModel(OpenSort);
@@ -277,7 +280,7 @@ namespace Nagi.Core
             }
 
             ObserveSquareTiles();
-            Gallery = new GalleryScreen(motion, token => Task.Run(CaptureIndex.GalleryReader(api, token), token));
+            Gallery = new GalleryScreen(motion, token => Task.Run(CaptureIndex.GalleryReader(api, steam, token), token));
             model.CapturesButton = Gallery.Attach(window, player);
             Gallery.ShowShortcut(settings().ShowLibraryCaptures);
             host.Content = model;

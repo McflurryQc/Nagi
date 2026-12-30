@@ -45,7 +45,8 @@ namespace Nagi.Core
         {
             var value = name?.Trim();
             return !string.IsNullOrEmpty(value) && !Lists.Where(c => c.Id != except).Select(c => c.Name)
-                .Concat(new[] { "Favorites", "Favoris" }).Contains(value, StringComparer.OrdinalIgnoreCase);
+                .Concat(new[] { "Favorites", "Favoris" }).Concat(Words.InEveryLanguage("NagiCoreTextFavorites"))
+                .Contains(value, StringComparer.OrdinalIgnoreCase);
         }
 
         public List<Guid> Members(Guid list) => list == Guid.Empty ? Favorites : ResolvedIds(Lists.Find(c => c.Id == list));

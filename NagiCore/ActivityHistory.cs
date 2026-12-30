@@ -31,7 +31,7 @@ namespace Nagi.Core
         internal string BackdropPath { get; }
 
         internal bool SameDisplay(ActivityGame other) =>
-            Id == other.Id && Name == other.Name && CoverPath == other.CoverPath;
+            Id == other.Id && Name == other.Name && CoverPath == other.CoverPath && LastPlayed == other.LastPlayed;
 
         public static bool IsVisible(Game game) => game != null && !game.Hidden;
 

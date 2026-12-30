@@ -386,6 +386,7 @@ namespace Nagi.Core
         public delegate bool OpenActivityGame(Guid gameId, GamePageTab tab, Trophy achievement, bool fromMilestone);
 
         private readonly IPlayniteAPI api;
+        private readonly SteamAccount steam;
         private readonly LiveState live;
         private readonly TrophyStore trophies;
         private readonly ActivityModel model = new ActivityModel();
@@ -411,9 +412,11 @@ namespace Nagi.Core
         private readonly MotionPublisher motion;
         private readonly Action<TimeSpan> follow;
 
-        public ActivityScreen(IPlayniteAPI api, LiveState live, MotionPublisher motion, TrophyStore trophies, Action<TimeSpan> follow = null)
+        public ActivityScreen(IPlayniteAPI api, LiveState live, MotionPublisher motion, TrophyStore trophies, Action<TimeSpan> follow = null,
+            SteamAccount steam = null)
         {
             this.api = api;
+            this.steam = steam;
             this.live = live;
             this.motion = motion;
             this.trophies = trophies;
@@ -448,7 +451,7 @@ namespace Nagi.Core
                 Replay = new ReplayScreen(replayHost, source, trophies, Hints, motion, Focus,
                     () => FocusedElement?.IsKeyboardFocused == true ? model.FocusedReplay?.Period : null,
                     () => ActivityGame.Capture(api.Database.Games, path => api.Database.GetFullFilePath(path)),
-                    token => CaptureIndex.GalleryReader(api, token),
+                    token => CaptureIndex.GalleryReader(api, steam, token),
                     id =>
                     {
                         var art = api.Database.Games.Get(id)?.BackgroundImage;

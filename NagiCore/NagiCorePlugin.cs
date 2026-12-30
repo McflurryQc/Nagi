@@ -293,7 +293,7 @@ namespace Nagi.Core
                 launch = new LaunchWatch(api, app.Dispatcher, DataDir);
                 runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen || profilesScreen.IsOpen || shell.IsCallOpen);
                 shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
-                    library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current), squares), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, profilesScreen, themesScreen, wizardPreferences, glass.Follow);
+                    library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current), squares, steam), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, profilesScreen, themesScreen, wizardPreferences, glass.Follow);
                 shell.Preferences = Settings;
                 shell.Collections = new CollectionManager(api, profiles, Input, hints, shell.RefreshCollections);
                 smartLibrary = new SmartLibrary(api, profiles, trophies, Input, app.Dispatcher, shell.Collections.SmartUpdated);
@@ -409,7 +409,7 @@ namespace Nagi.Core
                     refreshDlcOwnership();
                 };
                 steam.Connection.LoggedOn += () => app.Dispatcher.BeginInvoke(refreshDlcOwnership);
-                shell.UseActivity(new ActivityScreen(api, live, motion, trophies, glass.Follow));
+                shell.UseActivity(new ActivityScreen(api, live, motion, trophies, glass.Follow, steam));
                 shell.Hub = new HubScreen(api, Settings, () => profiles.DisplayName, steam, discord, store, storeClient,
                     storePictures, DataDir, trailer, motion, home.Friends, shell.OpenHubItem, topBar.IsVisible, battery);
                 profiles.SignedInChanged += shell.Hub.ProfileChanged;
