@@ -116,6 +116,8 @@ namespace Nagi.Core
             next["NagiQuickMenuWidth"] = FontChoices.QuickMenuWidth(settings.Font);
             next["NagiCornerRadius"] = new CornerRadius(settings.Corners);
             next["NagiThemeFocusRingRadius"] = new CornerRadius(settings.Corners + 6);
+            next["NagiFocusGapRadius"] = new CornerRadius(settings.Corners + 2);
+            next["NagiFocusGapSize"] = settings.Corners + 2d;
             next["NagiCornerRadiusInner"] = new CornerRadius(Math.Max(0, settings.Corners - 8));
             next["NagiCornerSize"] = (double)settings.Corners;
             next["NagiGameArtBlur"] = settings.GameArtBlur;

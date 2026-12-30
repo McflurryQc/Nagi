@@ -194,6 +194,14 @@ namespace Nagi.Core
             var inset = RingGap - RingThickness / 2;
             return new Rect(RingGap - inset, RingGap - inset, coverWidth + 2 * inset, coverHeight + 2 * inset);
         }
+
+        // The fill for the open space between cover and ring: a stroke twice the gap wide, centred one gap out, so it
+        // reaches the cover and tucks under the ring. Same coordinates as RingRect.
+        public static Rect GapRect(double coverWidth, double coverHeight)
+        {
+            var gap = RingGap - RingThickness;
+            return new Rect(RingGap - gap, RingGap - gap, coverWidth + 2 * gap, coverHeight + 2 * gap);
+        }
     }
 
     public sealed partial class LibraryScreen
@@ -928,6 +936,7 @@ namespace Nagi.Core
             ResourceWriter.Set(resources, "NagiLibraryCoverMargin", shape.CoverMargin);
             ResourceWriter.Set(resources, "NagiLibraryCoverRect", new Rect(0, 0, shape.CoverWidth, shape.CoverHeight));
             ResourceWriter.Set(resources, "NagiLibraryCoverRingRect", LibraryGrid.RingRect(shape.CoverWidth, shape.CoverHeight));
+            ResourceWriter.Set(resources, "NagiLibraryCoverGapRect", LibraryGrid.GapRect(shape.CoverWidth, shape.CoverHeight));
             ResourceWriter.Set(resources, "NagiLibraryCoverAlignment", square ? AlignmentY.Top : AlignmentY.Center);
             QueueSquareTiles();
             Set(panel, Property(type, "UseHorizontalLayoutProperty"), false);

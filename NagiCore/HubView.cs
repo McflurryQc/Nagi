@@ -267,8 +267,14 @@ namespace Nagi.Core
             if (ring == null)
             {
                 const int inset = -6;
+                // The canvas places the gap fill, so the style's margin for templates is cleared.
+                var gap = Put(content, new Border(), -4 - 1, -4 - 1, card.Width + 8, card.Height + 8);
+                gap.SetResourceReference(FrameworkElement.StyleProperty, "NagiFocusGapStyle");
+                gap.Margin = new Thickness();
+                Panel.SetZIndex(gap, 3);
                 ring = Put(content, new Border { IsHitTestVisible = false, Opacity = 0 },
                     inset - 1, inset - 1, card.Width - 2 * inset, card.Height - 2 * inset);
+                gap.SetBinding(UIElement.OpacityProperty, new System.Windows.Data.Binding(nameof(UIElement.Opacity)) { Source = ring });
                 ring.SetResourceReference(Border.BorderThicknessProperty, "NagiFocusRingBorder");
                 ring.SetResourceReference(Border.CornerRadiusProperty, "NagiCornerRadius");
                 ring.SetResourceReference(Border.BorderBrushProperty, accent ? "NagiAccentBrush" : "NagiFocusBrush");

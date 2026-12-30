@@ -21,6 +21,7 @@ namespace Nagi.Core
     public sealed partial class HomeScreen
     {
         public const string HostName = "NagiHomeHost";
+        private const string TopBarName = "NagiTopBar";
 
         public PlayerCounts Counts { get; set; }
 
@@ -200,7 +201,10 @@ namespace Nagi.Core
             host.IsKeyboardFocusWithinChanged += (s, e) =>
             {
                 if (!host.IsKeyboardFocusWithin) EndHeldMove();
+                else MoveToTopBar(false);
             };
+            if (VisualTree.Named<FrameworkElement>(window, TopBarName) is FrameworkElement topBar)
+                topBar.IsKeyboardFocusWithinChanged += (s, e) => { if (topBar.IsKeyboardFocusWithin) MoveToTopBar(true); };
             host.AddHandler(UIElement.GotFocusEvent, new RoutedEventHandler(OnFocused));
             host.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
             achievements = addons.Achievements;
@@ -957,6 +961,14 @@ namespace Nagi.Core
         }
 
         private void FocusCover(int at) => ShelfButton(at)?.Focus();
+
+        private void MoveToTopBar(bool inTopBar)
+        {
+            if (model.InTopBar == inTopBar) return;
+            if (Layout.IsLeft && host.IsVisible && model.Selected != null && model.Games.Contains(model.Selected))
+                AnimateSpotlight(ShelfButton(index), motion, motion.Profile.Move, null);
+            model.InTopBar = inTopBar;
+        }
 
         private Duration ShelfDuration(bool repeating) => repeating
             ? new Duration(TimeSpan.FromTicks(motion.Profile.Focus.TimeSpan.Ticks / 2))

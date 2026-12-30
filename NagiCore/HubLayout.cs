@@ -45,6 +45,11 @@ namespace Nagi.Core
             return visible.Contains(target) ? target : NagiScreen.Home;
         }
 
+        // Guide with no game goes where Nagi opens. Last section would leave the player where they are, so it means Home.
+        internal static NagiScreen GuideDestination(NagiSettings settings, IEnumerable<NagiScreen> visible, bool homeReady) =>
+            settings.StartupSection == HubStart.Last ? (homeReady ? NagiScreen.Home : NagiScreen.Library)
+                : Destination(settings, visible, false, homeReady);
+
         public static readonly Widget[] Catalog = (Widget[])Enum.GetValues(typeof(Widget));
 
         public static List<HubSlot> Preset(HubPreset preset, string custom = null)

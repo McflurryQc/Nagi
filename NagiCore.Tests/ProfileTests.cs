@@ -384,23 +384,28 @@ namespace Nagi.Core.Tests
                     var show = Page().Rows[0];
                     var start = Page().Rows[1];
                     IEnumerable<HubStart> Offered() => start.Options.Select(o => (HubStart)o.Value);
-                    Assert.False(show.IsOn);
-                    Assert.DoesNotContain(HubStart.Hub, Offered());
-                    Assert.DoesNotContain(HubStart.Trophies, Offered());
-                    Assert.Contains(HubStart.Last, Offered());
-
-                    wizard.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
-                    Assert.True(draft.ShowHubSection);
+                    Assert.True(show.IsOn);
                     Assert.Contains(HubStart.Hub, Offered());
                     Assert.DoesNotContain(HubStart.Trophies, Offered());
-                    start.NextValue.Execute(null);
+                    Assert.Contains(HubStart.Last, Offered());
                     Assert.Equal(HubStart.Hub, draft.StartupSection);
                     Assert.Equal("Hub", start.ValueText);
 
-                    show.Pick.Execute(null);
+                    wizard.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
                     Assert.False(draft.ShowHubSection);
                     Assert.DoesNotContain(HubStart.Hub, Offered());
                     Assert.Equal("Home", start.ValueText);
+
+                    show.Pick.Execute(null);
+                    Assert.True(draft.ShowHubSection);
+                    Assert.Contains(HubStart.Hub, Offered());
+                    Assert.Equal("Hub", start.ValueText);
+                    start.NextValue.Execute(null);
+                    Assert.Equal(HubStart.Library, draft.StartupSection);
+
+                    show.Pick.Execute(null);
+                    Assert.False(draft.ShowHubSection);
+                    Assert.Equal("Library", start.ValueText);
 
                     var guide = Page().Rows[2];
                     Assert.False(guide.IsOn);
@@ -437,8 +442,8 @@ namespace Nagi.Core.Tests
                     Row("NagiCoreTextHomeLayout").NextValue.Execute(null);
                     Row("NagiCoreTextHomeLayout").NextValue.Execute(null);
                     Page().Finish.Execute(null);
-                    Row("NagiCoreTextHubShow").Pick.Execute(null);
                     Row("NagiCoreTextHubStartup").NextValue.Execute(null);
+                    Row("NagiCoreTextHubShow").Pick.Execute(null);
                     Row("NagiCoreTextInGameGuide").Pick.Execute(null);
                     Page().Finish.Execute(null);
                     Row("NagiCoreTextGameMusic").Pick.Execute(null);
@@ -450,8 +455,8 @@ namespace Nagi.Core.Tests
 
                     target.Load();
                     Assert.Equal(HomeLayout.VerticalGrid, target.Current.HomeLayout);
-                    Assert.True(target.Current.ShowHubSection);
-                    Assert.Equal(HubStart.Hub, target.Current.StartupSection);
+                    Assert.False(target.Current.ShowHubSection);
+                    Assert.Equal(HubStart.Library, target.Current.StartupSection);
                     Assert.True(target.Current.InGameGuide);
                     Assert.False(target.Current.GameMusic);
                     if (!additional) Assert.Equal("file:lake.png", target.Current.Wallpaper);

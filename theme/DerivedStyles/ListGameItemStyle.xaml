@@ -47,6 +47,13 @@
                             <Border x:Name="NagiLibrarySquareArt" IsHitTestVisible="False" />
                             <Border x:Name="NagiFocusSheen" Background="{DynamicResource NagiFocusSheenBrush}" Visibility="Collapsed" IsHitTestVisible="False" />
                         </Grid>
+                        <Path x:Name="NagiFocusGap" Margin="-6" IsHitTestVisible="False" Stroke="{DynamicResource NagiBackgroundBrush}" StrokeThickness="4"
+                              Visibility="{Binding Visibility, ElementName=NagiFocusRing}">
+                            <Path.Data>
+                                <RectangleGeometry Rect="{DynamicResource NagiLibraryCoverGapRect}"
+                                                   RadiusX="{DynamicResource NagiFocusGapSize}" RadiusY="{DynamicResource NagiFocusGapSize}" />
+                            </Path.Data>
+                        </Path>
                         <!-- The margin gives the path room for the whole ring, so layout never clips its right and bottom. -->
                         <Path x:Name="NagiFocusRing" Margin="-6" Visibility="Collapsed" IsHitTestVisible="False"
                               Stroke="{DynamicResource NagiFocusBrush}" StrokeThickness="{DynamicResource NagiFocusRingThickness}">

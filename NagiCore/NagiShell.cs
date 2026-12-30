@@ -1042,7 +1042,7 @@ namespace Nagi.Core
             ShowHints();
         }
 
-        // Guide swaps between the running game and Nagi; with no game it goes Home from anywhere.
+        // Guide swaps between the running game and Nagi; with no game it goes to the start section from anywhere.
         public bool HandleGuide(NagiInput input)
         {
             if (input.Action != NagiAction.Guide || profiles.IsSignInOpen) return false;
@@ -1068,8 +1068,9 @@ namespace Nagi.Core
             }
 
             CloseEverything();
-            NagiLog.Info("Guide: Home");
-            if (Current != NagiScreen.Home) Show(NagiScreen.Home, 0);
+            var start = HubLayout.GuideDestination(Preferences.Current, topBar.VisibleSections, homeReady);
+            NagiLog.Info("Guide: " + start);
+            if (Current != start) Show(start, 0);
             else FocusContent();
             ShowHints();
             return true;

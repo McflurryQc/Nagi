@@ -329,6 +329,8 @@ namespace Nagi.Core.Tests
             publisher.Apply(new NagiSettings { Corners = 4 });
 
             Assert.Equal(new CornerRadius(4), resources["NagiCornerRadius"]);
+            Assert.Equal(new CornerRadius(6), resources["NagiFocusGapRadius"]);
+            Assert.Equal(6d, resources["NagiFocusGapSize"]);
         }
     }
 }

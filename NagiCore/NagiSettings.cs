@@ -55,10 +55,11 @@ namespace Nagi.Core
         public bool StartupLogo { get; set; } = true;
         public IdleDelay IdleScreenAfter { get; set; }
         public IdleStyle IdleScreenStyle { get; set; }
-        public SectionLabels SectionLabels { get; set; } = SectionLabels.Text;
-        public bool ShowHubSection { get; set; }
+        public SectionLabels SectionLabels { get; set; } = SectionLabels.Compact;
+        public bool ShowHubSection { get; set; } = true;
         public bool HubGreeting { get; set; } = true;
-        public HubStart StartupSection { get; set; }
+        // Kept while Hub is hidden, which starts on Home, so showing Hub again brings it back as the start.
+        public HubStart StartupSection { get; set; } = HubStart.Hub;
         public string LastSection { get; set; } = "";
         public HubPreset HubPreset { get; set; } = HubPreset.Custom;
         public string HubDrive { get; set; } = "";

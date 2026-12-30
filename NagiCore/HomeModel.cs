@@ -64,6 +64,10 @@ namespace Nagi.Core
         private bool isSelected;
         public bool IsSelected { get => isSelected; internal set => Set(ref isSelected, value); }
 
+        // The left shelf opens the selected game only while focus is on Home, not up in the top bar.
+        private bool isSpotlit;
+        public bool IsSpotlit { get => isSpotlit; internal set => Set(ref isSpotlit, value); }
+
         public string SpotlightStatus => MetaText.Append(
             Words.Say(IsInstalled ? "NagiCoreTextGameStatusInstalled" : "NagiCoreTextNotInstalled"),
             MetaText.PlayedTime(Game.Playtime));
@@ -295,9 +299,24 @@ namespace Nagi.Core
             set
             {
                 if (selected == value) return;
-                if (selected != null) selected.IsSelected = false;
-                if (value != null) value.IsSelected = true;
+                if (selected != null) selected.IsSelected = selected.IsSpotlit = false;
+                if (value != null)
+                {
+                    value.IsSelected = true;
+                    value.IsSpotlit = !inTopBar;
+                }
                 Set(ref selected, value);
+            }
+        }
+
+        private bool inTopBar;
+        internal bool InTopBar
+        {
+            get => inTopBar;
+            set
+            {
+                inTopBar = value;
+                if (selected != null) selected.IsSpotlit = !value;
             }
         }
 

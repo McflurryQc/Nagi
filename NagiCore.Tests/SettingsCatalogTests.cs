@@ -80,12 +80,16 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void SectionLabelsComeFirstAndResetToTextOnly()
+        public void SectionLabelsComeFirstAndResetToCompact()
         {
             var row = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows.First();
             var settings = new NagiSettings();
             Assert.Equal("Section labels", row.Label);
-            Assert.Equal(SectionLabels.Text, row.DefaultValue);
+            Assert.Equal(SectionLabels.Compact, row.DefaultValue);
+            row.Refresh(settings);
+            Assert.Equal("Compact", row.ValueText);
+
+            settings.SectionLabels = SectionLabels.Text;
             row.Refresh(settings);
             Assert.Equal("Text only", row.ValueText);
 
@@ -100,7 +104,7 @@ namespace Nagi.Core.Tests
             Assert.Equal("Icon only", row.ValueText);
 
             row.Write(settings, row.DefaultValue);
-            Assert.Equal(SectionLabels.Text, settings.SectionLabels);
+            Assert.Equal(SectionLabels.Compact, settings.SectionLabels);
         }
 
         [Fact]
@@ -168,7 +172,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(new[] { SectionLabels.Text, SectionLabels.TextAndIcon, SectionLabels.Icon },
                 preset.Options.Select(o => (SectionLabels)o.Value));
 
-            var settings = new NagiSettings();
+            var settings = new NagiSettings { SectionLabels = SectionLabels.Text };
             section.Refresh(settings);
             for (var i = 0; i < 3; i++)
             {
@@ -177,7 +181,7 @@ namespace Nagi.Core.Tests
             }
             Assert.Equal(SectionLabels.Compact, settings.SectionLabels);
             section.Write(settings, section.DefaultValue);
-            Assert.Equal(SectionLabels.Text, settings.SectionLabels);
+            Assert.Equal(SectionLabels.Compact, settings.SectionLabels);
         }
 
         [Fact]
