@@ -213,6 +213,7 @@
     <sys:String x:Key="NagiCoreTextExitPlaynite">Quitter Playnite</sys:String>
     <sys:String x:Key="NagiCoreTextQuickEndStream">Fin du flux</sys:String>
     <sys:String x:Key="NagiCoreTextQuickExit">Quitter</sys:String>
+    <sys:String x:Key="NagiCoreTextQuickHibernate">Hiberner</sys:String>
     <sys:String x:Key="NagiCoreTextExitStream">Quitter la diffusion</sys:String>
     <sys:String x:Key="NagiCoreTextExtras">+ Extras</sys:String>
     <sys:String x:Key="NagiCoreTextExtrasPart">extras</sys:String>
@@ -265,6 +266,8 @@
     <sys:String x:Key="NagiCoreTextGoodPrice">Bon prix</sys:String>
     <sys:String x:Key="NagiCoreTextGuideBringsPlayniteUp">Guide affiche Playnite</sys:String>
     <sys:String x:Key="NagiCoreTextGuideOpensFullscreenFromDesktopMode">Guide ouvre le plein écran en mode bureau</sys:String>
+    <sys:String x:Key="NagiCoreTextHibernate">Veille prolongée</sys:String>
+    <sys:String x:Key="NagiCoreTextHibernateThePC">Mettre le PC en veille prolongée?</sys:String>
     <sys:String x:Key="NagiCoreTextHiddenAchievement">Succès caché</sys:String>
     <sys:String x:Key="NagiCoreTextHideScreenshots">Masquer les captures d’écran</sys:String>
     <sys:String x:Key="NagiCoreTextHideTheMousePointer">Masquer le pointeur</sys:String>

@@ -2809,6 +2809,9 @@
             <DataTrigger Binding="{Binding Action}" Value="Sleep">
                 <Setter Property="Data" Value="{DynamicResource NagiIconMoon}" />
             </DataTrigger>
+            <DataTrigger Binding="{Binding Action}" Value="Hibernate">
+                <Setter Property="Data" Value="{DynamicResource NagiIconMoonStar}" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding Action}" Value="Restart">
                 <Setter Property="Data" Value="{DynamicResource NagiIconRotateCcw}" />
             </DataTrigger>
@@ -2925,16 +2928,27 @@
 
     <DataTemplate x:Key="NagiQuickPowerTemplate">
         <StackPanel Margin="4,0">
-            <Button Style="{StaticResource NagiQuickRoundButtonStyle}" Width="64" Height="64" HorizontalAlignment="Center"
+            <Button x:Name="Round" Style="{StaticResource NagiQuickRoundButtonStyle}" Width="64" Height="64" HorizontalAlignment="Center"
                     AutomationProperties.Name="{Binding Label}" ToolTipService.IsEnabled="{DynamicResource NagiMouseActive}" ToolTip="{Binding Label}">
                 <Viewbox Width="26" Height="26">
                     <Path Style="{StaticResource NagiQuickIconStyle}" />
                 </Viewbox>
             </Button>
-            <TextBlock Text="{Binding ShortLabel}" Style="{DynamicResource NagiLabelText}" FontSize="{DynamicResource NagiTextCaption}"
-                       Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,8,0,0"
-                       TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <!-- Seven buttons in French trim "Redémarrer"; the focused or hovered label borrows the gaps beside its cell. -->
+            <Grid x:Name="LabelHost">
+                <TextBlock Text="{Binding ShortLabel}" Style="{DynamicResource NagiLabelText}" FontSize="{DynamicResource NagiTextCaption}"
+                           Foreground="{DynamicResource NagiMutedInkBrush}" Margin="0,8,0,0"
+                           TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </Grid>
         </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                <Setter TargetName="LabelHost" Property="Margin" Value="-12,0" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsMouseOver, ElementName=Round}" Value="True">
+                <Setter TargetName="LabelHost" Property="Margin" Value="-12,0" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
     <Style x:Key="NagiQuickHintKeyStyle" TargetType="Border">

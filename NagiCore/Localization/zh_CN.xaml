@@ -213,6 +213,7 @@
     <sys:String x:Key="NagiCoreTextExitPlaynite">退出 Playnite</sys:String>
     <sys:String x:Key="NagiCoreTextQuickEndStream">结束串流</sys:String>
     <sys:String x:Key="NagiCoreTextQuickExit">退出</sys:String>
+    <sys:String x:Key="NagiCoreTextQuickHibernate">休眠</sys:String>
     <sys:String x:Key="NagiCoreTextExitStream">退出串流</sys:String>
     <sys:String x:Key="NagiCoreTextExtras">+ 支线</sys:String>
     <sys:String x:Key="NagiCoreTextExtrasPart">支线</sys:String>
@@ -265,6 +266,8 @@
     <sys:String x:Key="NagiCoreTextGoodPrice">价格不错</sys:String>
     <sys:String x:Key="NagiCoreTextGuideBringsPlayniteUp">按导航键唤出 Playnite</sys:String>
     <sys:String x:Key="NagiCoreTextGuideOpensFullscreenFromDesktopMode">在桌面模式按导航键进入全屏</sys:String>
+    <sys:String x:Key="NagiCoreTextHibernate">休眠</sys:String>
+    <sys:String x:Key="NagiCoreTextHibernateThePC">让电脑进入休眠状态？</sys:String>
     <sys:String x:Key="NagiCoreTextHiddenAchievement">隐藏成就</sys:String>
     <sys:String x:Key="NagiCoreTextHideScreenshots">隐藏截图</sys:String>
     <sys:String x:Key="NagiCoreTextHideTheMousePointer">隐藏鼠标指针</sys:String>

@@ -17,7 +17,7 @@ namespace Nagi.Core
 {
     public enum QuickAction
     {
-        SwitchProfile, ReturnToGame, CloseGame, Volume, Output, NagiSettings, PlayniteSettings, ExitStream, Sleep, Restart, ShutDown, DesktopMode, ExitPlaynite, Cancel, Confirm, Ok, EditProfile, Themes, UpdateLibrary, Music, DiscordMute, DiscordDeafen, DiscordLeave
+        SwitchProfile, ReturnToGame, CloseGame, Volume, Output, NagiSettings, PlayniteSettings, ExitStream, Sleep, Restart, ShutDown, DesktopMode, ExitPlaynite, Cancel, Confirm, Ok, EditProfile, Themes, UpdateLibrary, Music, DiscordMute, DiscordDeafen, DiscordLeave, Hibernate
     }
 
     public sealed class QuickItem : Observable
@@ -216,11 +216,15 @@ namespace Nagi.Core
         }
 
         public static bool NeedsConfirm(QuickAction action, bool gameRunning = false) =>
-            action == QuickAction.Sleep || action == QuickAction.Restart || action == QuickAction.ShutDown || action == QuickAction.CloseGame ||
-            action == QuickAction.ExitStream && gameRunning;
+            action == QuickAction.Sleep || action == QuickAction.Hibernate || action == QuickAction.Restart || action == QuickAction.ShutDown ||
+            action == QuickAction.CloseGame || action == QuickAction.ExitStream && gameRunning;
 
-        public static IReadOnlyList<QuickItem> PowerRow(QuickItem exitStream, IReadOnlyList<QuickItem> always, bool streaming) =>
-            streaming ? new[] { exitStream }.Concat(always).ToList() : always;
+        public static IReadOnlyList<QuickItem> PowerRow(QuickItem exitStream, IReadOnlyList<QuickItem> always, bool streaming, bool canHibernate)
+        {
+            if (!streaming && canHibernate) return always;
+            var row = canHibernate ? always : always.Where(item => item.Action != QuickAction.Hibernate);
+            return (streaming ? new[] { exitStream }.Concat(row) : row).ToList();
+        }
 
         public static string CloseReason(CloseResult result)
         {
@@ -358,6 +362,7 @@ namespace Nagi.Core
             powerAlways = new[]
             {
                 new QuickItem(QuickAction.Sleep, "NagiCoreTextSleep", null, Activate),
+                new QuickItem(QuickAction.Hibernate, "NagiCoreTextHibernate", null, Activate, "NagiCoreTextQuickHibernate"),
                 new QuickItem(QuickAction.Restart, "NagiCoreTextRestart", null, Activate),
                 new QuickItem(QuickAction.ShutDown, "NagiCoreTextShutDown", null, Activate),
                 new QuickItem(QuickAction.DesktopMode, "NagiCoreTextDesktop", null, Activate),
@@ -621,7 +626,7 @@ namespace Nagi.Core
             model.RunningName = game?.Name;
             model.Confirm = null;
             ending = false;
-            model.Power = QuickMenuText.PowerRow(exitStream, powerAlways, streams?.Streaming == true);
+            model.Power = QuickMenuText.PowerRow(exitStream, powerAlways, streams?.Streaming == true, Power.CanHibernate());
             model.RunningArt = string.IsNullOrEmpty(game?.BackgroundImage) ? null : api.Database.GetFullFilePath(game.BackgroundImage);
             model.RunningLogo = game == null ? null : ArtLoader.DecodeLogo(HomeGame.LogoPathFor(api, game));
             var profile = profileName?.Invoke();
@@ -906,6 +911,10 @@ namespace Nagi.Core
                     title = Words.Say("NagiCoreTextPutThePCToSleep");
                     message = Words.Say("NagiCoreTextRunningGamesStayOpen");
                     break;
+                case QuickAction.Hibernate:
+                    title = Words.Say("NagiCoreTextHibernateThePC");
+                    message = Words.Say("NagiCoreTextRunningGamesStayOpen");
+                    break;
                 case QuickAction.Restart:
                     title = Words.Say("NagiCoreTextRestartThePC");
                     message = Words.Say("NagiCoreTextRunningGamesAndAppsCloseWithoutSaving");
@@ -1009,6 +1018,7 @@ namespace Nagi.Core
                     PlayniteMain.Quit();
                     break;
                 case QuickAction.Sleep:
+                case QuickAction.Hibernate:
                 case QuickAction.Restart:
                 case QuickAction.ShutDown:
                     Power.Run(action);
