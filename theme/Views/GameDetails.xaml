@@ -599,19 +599,26 @@
                                     <StackPanel x:Name="DlcRow" DataContext="{Binding Screenshots.Dlc}" Margin="0,16,0,0"
                                                 Visibility="{Binding HasDlc, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">
                                         <TextBlock Text="{Binding Title}" Style="{DynamicResource NagiSectionHeadingText}" Margin="{DynamicResource NagiHeadingToContentSpacing}" />
-                                        <ScrollViewer x:Name="NagiGamePageDlc" Focusable="True" FocusVisualStyle="{x:Null}"
-                                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="-10,-10,-96,0">
-                                            <!-- The Store tile's focus ring reads Active two ItemsControls up, as in the Store's rows. -->
-                                            <ItemsControl Focusable="False" Margin="10">
-                                                <ItemsControl ItemsSource="{Binding Tiles}" ItemTemplate="{DynamicResource NagiStoreTileTemplate}" Focusable="False">
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate>
-                                                            <StackPanel Orientation="Horizontal" />
-                                                        </ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
-                                                </ItemsControl>
+                                        <!-- The Store tile's focus ring reads Active two ItemsControls up, as in the Store's rows. -->
+                                        <ItemsControl Focusable="False" Margin="-10,-10,-96,0">
+                                            <ItemsControl ItemsSource="{Binding Tiles}" ItemTemplate="{DynamicResource NagiStoreTileTemplate}" Focusable="False"
+                                                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                                                          VirtualizingPanel.CacheLengthUnit="Item" VirtualizingPanel.CacheLength="1,1">
+                                                <ItemsControl.Template>
+                                                    <ControlTemplate TargetType="ItemsControl">
+                                                        <ScrollViewer x:Name="NagiGamePageDlc" Focusable="True" FocusVisualStyle="{x:Null}" CanContentScroll="True"
+                                                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                                                            <ItemsPresenter Margin="10" />
+                                                        </ScrollViewer>
+                                                    </ControlTemplate>
+                                                </ItemsControl.Template>
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <VirtualizingStackPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
                                             </ItemsControl>
-                                        </ScrollViewer>
+                                        </ItemsControl>
                                     </StackPanel>
                                     <StackPanel x:Name="SimilarRow"
                                                 Visibility="{Binding Screenshots.HasSimilar, Converter={StaticResource NagiGamePageShown}, FallbackValue=Collapsed}">

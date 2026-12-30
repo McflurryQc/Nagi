@@ -1092,7 +1092,7 @@ namespace Nagi.Core
                     ReadHighlight(shown, set);
                     shown.Beat = BeatCard.For(times, settings().HltbTimes, game.Playtime);
                     NagiLog.Info($"Game page: {game.Name} cards: times {(shown.Beat != null ? "yes" : "no")}, facts {(shown.HasFacts ? "yes" : "no")}, trophies {(trophies != null ? trophies.Text : "no")}");
-                }));
+                }), DispatcherPriority.Background);
             }).ContinueWith(t => NagiLog.Error("Game page: add-on data failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
         }
 
@@ -1366,10 +1366,19 @@ namespace Nagi.Core
 
         private void AlignDlcTile(ScrollViewer scroller, GamePageShots shots, bool instant)
         {
-            var list = VisualTree.Descendants(scroller).OfType<ItemsControl>().FirstOrDefault(c => c.ItemsSource == shots.Dlc.Tiles);
-            if (list?.ItemContainerGenerator.ContainerFromIndex(shots.DlcIndex) is FrameworkElement tile)
-                tile.BringIntoView(new Rect(-10, 0, tile.ActualWidth + 20, tile.ActualHeight));
+            // Returning from the Store can target a DLC tile outside the realized containers.
+            var offset = DlcOffset(shots.DlcIndex, scroller.HorizontalOffset, scroller.ViewportWidth);
+            if (offset != scroller.HorizontalOffset) scroller.ScrollToHorizontalOffset(offset);
             ShowOverviewRow(DlcRowName, instant);
+        }
+
+        internal static double DlcOffset(int index, double offset, double viewport)
+        {
+            const double ring = 10;
+            var left = index * StoreGrid.TileStride;
+            var right = left + StoreGrid.TileWidth;
+            if (left - ring < offset) return Math.Max(0, left - ring);
+            return Math.Max(offset, right + ring - viewport);
         }
 
         private void ShowOverviewRow(string rowName, bool instant)

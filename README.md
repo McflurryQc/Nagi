@@ -33,6 +33,14 @@ Requires Windows and Playnite 10 or later.
 
 Nagi recommends these add-ons after setup. You can also find them under **Nagi settings → About → Companion add-ons**. Steam trailer streaming uses the Microsoft Edge WebView2 Runtime.
 
+### Before installing an older version
+
+Close Playnite and copy the entire Nagi Core data folder to a safe location. For a standard installation, open `%APPDATA%\Playnite\ExtensionsData\9b9f6bd5-3100-4149-837e-981c786bdd10` in File Explorer. For portable Playnite, look under its `ExtensionsData` folder.
+
+Version 1.2.1 removes collections and recap dismissals from the shared profile file. After a successful protected save, returning to this version can recover those items and Favorites order for the same profile. Changes to which games are favorites survive. Recovery depends on the per-profile copy and cannot restore a deleted profile or data lost before that copy existed.
+
+If you need to restore the full backup, close Playnite, keep a separate copy of the current folder, then restore the saved folder. This also reverts later Nagi settings and profile changes.
+
 ## Features
 
 - **Home and Library** let you jump back into recent games or browse, search, filter, and sort your collection with a controller. Home supports optional square covers and can play trailer previews of the selected game, fading the interface away to show them full screen.

@@ -359,6 +359,7 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
+        [InlineData(CloseResult.NotStreaming, "Not streaming")]
         [InlineData(CloseResult.TokenRejected, "rejected the token")]
         [InlineData(CloseResult.NotAllowed, "not allowed to close apps")]
         [InlineData(CloseResult.CertificateRejected, "certificate changed")]

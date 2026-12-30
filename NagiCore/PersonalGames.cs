@@ -44,9 +44,14 @@ namespace Nagi.Core
         public bool Valid(string name, Guid except)
         {
             var value = name?.Trim();
-            return !string.IsNullOrEmpty(value) && !Lists.Where(c => c.Id != except).Select(c => c.Name)
-                .Concat(new[] { "Favorites", "Favoris" }).Contains(value, StringComparer.OrdinalIgnoreCase);
+            return Available(value, except) && !Words.InEveryLanguage("NagiCoreTextFavorites")
+                .Contains(value, StringComparer.OrdinalIgnoreCase);
         }
+
+        // A name accepted by an older release can now be a translation of Favorites.
+        private bool Available(string value, Guid except) =>
+            !string.IsNullOrEmpty(value) && !Lists.Any(c => c.Id != except &&
+                string.Equals(c.Name, value, StringComparison.OrdinalIgnoreCase));
 
         public List<Guid> Members(Guid list) => list == Guid.Empty ? Favorites : ResolvedIds(Lists.Find(c => c.Id == list));
 
@@ -108,7 +113,7 @@ namespace Nagi.Core
                 foreach (var record in lists.OfType<Dictionary<string, object>>())
                 {
                     if (!record.TryGetValue("Id", out var key) || !Guid.TryParse(key as string, out var id) ||
-                        data.Members(id) != null || !record.TryGetValue("Name", out var title) || !data.Valid(title as string, id)) continue;
+                        data.Members(id) != null || !record.TryGetValue("Name", out var title) || !data.Available((title as string)?.Trim(), id)) continue;
                     var item = new GameCollection
                     {
                         Id = id, Name = ((string)title).Trim(),
@@ -123,7 +128,7 @@ namespace Nagi.Core
             return data;
         }
 
-        private static IEnumerable<Guid> Ids(Dictionary<string, object> values, string key) =>
+        internal static IEnumerable<Guid> Ids(Dictionary<string, object> values, string key) =>
             values.TryGetValue(key, out var raw) && raw is System.Collections.ArrayList ids
                 ? ids.OfType<string>().Select(s => Guid.TryParse(s, out var id) ? id : Guid.Empty)
                 : Enumerable.Empty<Guid>();

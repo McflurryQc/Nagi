@@ -22,6 +22,45 @@ namespace Nagi.Core.Tests
         private static Color ColorOf(string hex) => (Color)ColorConverter.ConvertFromString(hex);
 
         [Fact]
+        public void LocalPalettePreviewMatchesTheAppliedPaletteWithoutChangingTheApplication()
+        {
+            var (resources, publisher) = NewPublisher();
+            publisher.Apply(new NagiSettings { Palette = "nagi" });
+            var original = resources["NagiBackgroundColor"];
+            var tone = publisher.Tone;
+            var trial = new NagiSettings { Palette = "catppuccin-latte" };
+            var palette = Palette.LoadFolder(PaletteFolder).Single(p => p.Id == trial.Palette);
+            var preview = publisher.PaletteResources(trial, palette);
+
+            Assert.Equal(original, resources["NagiBackgroundColor"]);
+            Assert.Same(tone, publisher.Tone);
+            Assert.False(preview.Contains("NagiFont"));
+            Assert.False(preview.Contains("NagiCornerRadius"));
+            publisher.Apply(trial);
+            Assert.NotEqual(original, resources["NagiBackgroundColor"]);
+            foreach (var role in new[] { "Background", "Ink", "Accent", "OnAccent", "GameArtInk" })
+                Assert.Equal(resources[Palette.ResourceKey(role)], preview[Palette.ResourceKey(role)]);
+        }
+
+        [Fact]
+        public void PalettePreviewAndCancelKeepTheLayoutResourcesInPlace()
+        {
+            var (resources, publisher) = NewPublisher();
+            var original = new NagiSettings { Palette = "nagi" };
+            publisher.Apply(original);
+            var layout = resources.MergedDictionaries.Single(layer => layer.Contains("NagiCornerRadius"));
+            var background = resources["NagiBackgroundColor"];
+
+            publisher.Apply(new NagiSettings { Palette = "catppuccin-latte" });
+            Assert.NotEqual(background, resources["NagiBackgroundColor"]);
+            Assert.Contains(layout, resources.MergedDictionaries);
+            publisher.Apply(original);
+            Assert.Equal(background, resources["NagiBackgroundColor"]);
+            Assert.Contains(layout, resources.MergedDictionaries);
+            Assert.Equal(2, resources.MergedDictionaries.Count);
+        }
+
+        [Fact]
         public void LightPalettesGetASilverThatShowsOnTheirCardsAndDarkOnesKeepTheThemes()
         {
             var (resources, publisher) = NewPublisher();

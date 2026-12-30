@@ -56,6 +56,7 @@ namespace Nagi.Core
         }
         public StreamStatus Status { get; private set; } = StreamStatus.NotConfigured;
         public StreamDevice Active { get; private set; }
+        internal int SessionVersion { get; private set; }
         public IReadOnlyList<StreamDevice> Devices => devices;
 
         public bool HasChecked { get; private set; }
@@ -72,10 +73,13 @@ namespace Nagi.Core
             await Poll();
         }
 
-        public Task<CloseResult> CloseApp()
+        public async Task<CloseResult> CloseApp()
         {
-            if (!Streaming || !VibepolloClient.ValidToken(token)) return Task.FromResult(CloseResult.TokenRejected);
-            return close(connection.Port, token, connection.Pin, CancellationToken.None);
+            if (stopped || !Streaming) return CloseResult.NotStreaming;
+            if (!VibepolloClient.ValidToken(token)) return CloseResult.TokenRejected;
+            var session = SessionVersion;
+            var result = await close(connection.Port, token, connection.Pin, CancellationToken.None);
+            return !stopped && session == SessionVersion ? result : CloseResult.NotStreaming;
         }
 
         public async void Start()
@@ -190,7 +194,8 @@ namespace Nagi.Core
 
         private void Publish(StreamStatus status, StreamDevice device = null, bool changed = false)
         {
-            if (!changed && Status == status && Active == device) return;
+            if (Status != status || Active != device) SessionVersion++;
+            else if (!changed) return;
             Status = status;
             Active = device;
             Changed?.Invoke();

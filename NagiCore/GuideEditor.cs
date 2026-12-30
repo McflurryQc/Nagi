@@ -45,11 +45,13 @@ namespace Nagi.Core
         internal bool Closed { get; private set; }
         internal bool Confirming => confirm != null;
 
-        public void Open(ContentControl host, InputRouter input, SettingsScreen settings, MotionPublisher motion)
+        public void Open(ContentControl host, InputRouter input, SettingsScreen settings, MotionPublisher motion, NagiShell shell)
         {
             if (host == null || host.Visibility == Visibility.Visible || host.ContentTemplate == null) return;
+            shell.GuideEditor = this;
             var listener = input.Listen(value =>
             {
+                if (value.Button == PadButton.Guide) return false;
                 if (value.Kind == InputKind.Press || value.Kind == InputKind.Repeat &&
                     (value.Button == PadButton.Up || value.Button == PadButton.Down ||
                      value.Button == PadButton.Left || value.Button == PadButton.Right)) Press(value.Button);
@@ -59,6 +61,7 @@ namespace Nagi.Core
             settings.Closed += Exit;
             close = () =>
             {
+                shell.GuideEditor = null;
                 store.ProfileChanging -= Exit;
                 settings.Closed -= Exit;
                 listener.Dispose();
@@ -100,6 +103,15 @@ namespace Nagi.Core
             accept = action;
             confirm = run;
             yes = false;
+        }
+
+        internal bool ConfirmGuideExit(Action leave)
+        {
+            if (Confirming) return true;
+            if (!draft.Dirty && (moving == null || at == origin)) return false;
+            Ask("NagiCoreTextGuideDiscard", "NagiCoreTextGuideDrop", () => { Exit(); leave(); });
+            draw?.Invoke();
+            return true;
         }
 
         private void Apply(GuideLayout next)

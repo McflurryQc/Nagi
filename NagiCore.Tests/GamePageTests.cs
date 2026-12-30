@@ -218,6 +218,16 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void VirtualDlcRowKeepsTheRingInViewEvenWhenRestoringADistantTile()
+        {
+            var right = 29 * StoreGrid.TileStride + StoreGrid.TileWidth + 10;
+            Assert.Equal(right - 1800, GamePage.DlcOffset(29, 0, 1800));
+            Assert.Equal(4 * StoreGrid.TileStride - 10, GamePage.DlcOffset(4, right - 1800, 1800));
+            Assert.Equal(0d, GamePage.DlcOffset(0, 440, 1800));
+            Assert.Equal(440d, GamePage.DlcOffset(5, 440, 1800));
+        }
+
+        [Fact]
         public void AFocusedDlcRowCanShrinkAndDisappear()
         {
             var shots = WithShots();

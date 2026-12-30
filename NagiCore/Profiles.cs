@@ -364,13 +364,16 @@ namespace Nagi.Core
             {
                 Directory.CreateDirectory(folder);
                 ProfileFile.Write(FilePath, Serialize(), File.Replace, checkExisting: true);
-                return true;
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException)
             {
                 onError("Profiles could not be saved", e);
                 return false;
             }
+
+            foreach (var profile in Profiles)
+                ProfileRecovery.Save(ProfileRecovery.PathFor(SettingsPath(profile.Id)), profile, onError);
+            return true;
         }
 
         private bool Parse(string text)
@@ -386,9 +389,9 @@ namespace Nagi.Core
                     var name = ProfileRules.Clean(item.TryGetValue("Name", out var n) ? n as string : null);
                     if (id == Guid.Empty || name.Length == 0 || profiles.Any(p => p.Id == id)) continue;
                     var personal = PersonalGames.Read(item);
-                    personal.Favorites = item.TryGetValue("Favorites", out var f) && f is System.Collections.ArrayList favorites
-                        ? favorites.OfType<string>().Select(ParseGuid).Where(g => g != Guid.Empty).Distinct().ToList()
-                        : new List<Guid>();
+                    PersonalGames.Append(personal.Favorites, PersonalGames.Ids(item, "Favorites"));
+                    if (!item.ContainsKey("Personal"))
+                        personal = ProfileRecovery.Read(ProfileRecovery.PathFor(SettingsPath(id)), id, personal.Favorites, onError) ?? personal;
                     PersonalGames.Append(personal.Favorites, personal.LegacyPins);
                     profiles.Add(new ProfileRecord
                     {

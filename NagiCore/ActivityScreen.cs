@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -403,11 +404,11 @@ namespace Nagi.Core
         private ReplayPeriod? pendingReplay;
         private IReadOnlyList<TrophySet> queuedTrophies;
         private TrophyAvailability queuedAvailability;
-        private int libraryRevision;
+        private readonly ActivityLibrary library = new ActivityLibrary();
         private int capturedRevision = -1;
         private IReadOnlyDictionary<Guid, ActivityGame> milestoneGames;
         private bool shown;
-        private bool preloaded;
+        private int? preloadedRevision;
         private readonly MotionPublisher motion;
         private readonly Action<TimeSpan> follow;
 
@@ -447,7 +448,7 @@ namespace Nagi.Core
             {
                 Replay = new ReplayScreen(replayHost, source, trophies, Hints, motion, Focus,
                     () => FocusedElement?.IsKeyboardFocused == true ? model.FocusedReplay?.Period : null,
-                    () => ActivityGame.Capture(api.Database.Games, path => api.Database.GetFullFilePath(path)),
+                    CaptureGames,
                     token => CaptureIndex.GalleryReader(api, token),
                     id =>
                     {
@@ -480,7 +481,7 @@ namespace Nagi.Core
             live.ActivityVisibility = shown ? Visibility.Visible : Visibility.Hidden;
             if (!shown)
             {
-                preloaded = false;
+                preloadedRevision = null;
                 refresh?.Hide();
                 StopReplays();
                 pendingReplay = null;
@@ -491,21 +492,30 @@ namespace Nagi.Core
         internal void Preload()
         {
             if (shown || refresh == null) return;
-            preloaded = true;
+            preloadedRevision = library.Revision;
             ReadHistory();
         }
 
         internal void RefreshAfterEntry()
         {
             // Idle preloading already started this visit's initial read.
-            if (!preloaded) Refresh();
+            if (preloadedRevision != library.Revision) Refresh();
             else
             {
                 RefreshMilestones();
                 host.Dispatcher.BeginInvoke(new Action(ReadReplays), DispatcherPriority.Background);
             }
-            preloaded = false;
+            preloadedRevision = null;
         }
+
+        internal void InvalidateHistory()
+        {
+            library.Invalidate();
+            if (!shown) refresh?.Hide();
+        }
+
+        private ActivityGame[] CaptureGames() =>
+            library.Capture(api.Database.Games, path => api.Database.GetFullFilePath(path));
 
         public void Refresh()
         {
@@ -522,17 +532,26 @@ namespace Nagi.Core
 
         private void GamesUpdated(object sender, ItemUpdatedEventArgs<Game> args)
         {
-            if (args.UpdatedItems.Any(item => item.OldData.Hidden != item.NewData.Hidden
-                || item.OldData.Name != item.NewData.Name || item.OldData.CoverImage != item.NewData.CoverImage))
+            if (args.UpdatedItems.Any(item => ActivityLibrary.Changed(item.OldData, item.NewData)))
                 LibraryChanged(sender, args);
         }
 
         private void LibraryChanged(object sender, EventArgs args)
         {
-            Interlocked.Increment(ref libraryRevision);
-            host.Dispatcher.BeginInvoke(new Action(() => Replay?.Refresh()), DispatcherPriority.Normal);
-            host.Dispatcher.BeginInvoke(new Action(ReadMilestones), DispatcherPriority.Background);
-            host.Dispatcher.BeginInvoke(new Action(ReadReplays), DispatcherPriority.Background);
+            library.Invalidate();
+            var revision = library.Revision;
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (revision != library.Revision || refresh == null) return;
+                if (!shown)
+                {
+                    if (preloadedRevision != revision) refresh.Hide();
+                    return;
+                }
+                StopReplays();
+                Refresh();
+                Replay?.Refresh();
+            }), DispatcherPriority.Background);
         }
 
         internal bool ReplayAvailable => Replay != null;
@@ -565,9 +584,9 @@ namespace Nagi.Core
             StopReplays();
             replayRead = new CancellationTokenSource();
             var token = replayRead.Token;
-            var games = ActivityGame.Capture(api.Database.Games, path => api.Database.GetFullFilePath(path));
+            var games = CaptureGames();
             var now = DateTime.Now;
-            replayRefresh.Request(() => ReplayPreview.Read(source.Read, games, ReplayPreview.Shelf(now), now, token, 640, source.Written)?
+            replayRefresh.Request(() => ReplayPreview.Read(source.Read, games, ReplayPreview.Shelf(now), now, token, source.Written)?
                 .Select(preview => new ActivityTile(preview)).ToArray());
         }
 
@@ -584,11 +603,11 @@ namespace Nagi.Core
             if (!shown || milestoneRefresh == null) return;
             var sets = trophies.All;
             var availability = trophies.Availability;
-            var revision = Volatile.Read(ref libraryRevision);
+            var revision = library.Revision;
             if (ReferenceEquals(sets, queuedTrophies) && availability == queuedAvailability && revision == capturedRevision) return;
             if (revision != capturedRevision)
             {
-                milestoneGames = ActivityGame.Capture(api.Database.Games, path => api.Database.GetFullFilePath(path)).ToDictionary(game => game.Id);
+                milestoneGames = CaptureGames().ToDictionary(game => game.Id);
                 capturedRevision = revision;
             }
             queuedTrophies = sets;
@@ -600,7 +619,7 @@ namespace Nagi.Core
         private void ReadHistory()
         {
             var source = PlaySessions.Find(api);
-            var games = ActivityGame.Capture(api.Database.Games, path => api.Database.GetFullFilePath(path));
+            var games = CaptureGames();
             var today = DateTime.Today;
             // Shelf cards occupy 174 DIPs including their margins. Prepare the visible band plus its edges.
             var width = host.ActualWidth > 0 ? host.ActualWidth : Window.GetWindow(host)?.ActualWidth ?? 0;
@@ -724,12 +743,28 @@ namespace Nagi.Core
 
         private void PublishMilestones(IReadOnlyList<ActivityTile> milestones) => PublishExtra(milestones, model.Milestones, model.ShowMilestones);
 
-        private void PublishReplays(IReadOnlyList<ActivityTile> cards)
+        private async void PublishReplays(IReadOnlyList<ActivityTile> cards)
         {
             if (cards != null && cards.Count == model.Replays.Tiles.Count &&
                 cards.Zip(model.Replays.Tiles, (a, b) => a.SameDisplay(b)).All(same => same)) return;
+            if (cards == null || replayRead == null) return;
+            var token = replayRead.Token;
+            try
+            {
+                // Resolve only the winning games on the dispatcher. Multiple periods often share one backdrop.
+                foreach (var group in cards.GroupBy(card => card.Replay.Top.BackdropPath))
+                {
+                    if (string.IsNullOrEmpty(group.Key)) continue;
+                    var path = api.Database.GetFullFilePath(group.Key);
+                    var art = await Task.Run(() => ArtLoader.Decode(path, 640));
+                    if (token.IsCancellationRequested) return;
+                    foreach (var card in group) card.Replay.Art = art;
+                }
+            }
+            catch (Exception error) { NagiLog.Error("Activity: Replay artwork", error); }
+            if (token.IsCancellationRequested) return;
             PublishExtra(cards, model.Replays, model.ShowReplays);
-            if (!(pendingReplay is ReplayPeriod period) || cards == null) return;
+            if (!(pendingReplay is ReplayPeriod period)) return;
             pendingReplay = null;
             var index = ReplayIndex(period);
             if (index < 0) return;
@@ -912,6 +947,7 @@ namespace Nagi.Core
             if (FocusedElement?.IsKeyboardFocused != true || !(model.FocusedGame is Guid game)) return;
             if (!ActivityGame.IsVisible(api.Database.Games.Get(game)))
             {
+                InvalidateHistory();
                 Refresh();
                 return;
             }
@@ -925,6 +961,7 @@ namespace Nagi.Core
             if (OpenGame?.Invoke(game, tab, achievement, milestone != null) == true) return;
             if (!ActivityGame.IsVisible(api.Database.Games.Get(game)))
             {
+                InvalidateHistory();
                 Refresh();
                 return;
             }

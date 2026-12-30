@@ -25,7 +25,7 @@ namespace Nagi.Core
         internal ulong Seconds { get; }
         internal int Games { get; }
         internal ActivityGame Top { get; }
-        public BitmapSource Art { get; private set; }
+        public BitmapSource Art { get; internal set; }
 
         public string Label => Words.Say(Keys[(int)When]);
         public string Title => Words.Capitalized(Period.ToString());
@@ -60,15 +60,22 @@ namespace Nagi.Core
 
         // A game with a session in a period was last started, and had its session file written, no earlier than that
         // period. Either date is enough, since Playnite's and GameActivity's records can disagree after a restore.
-        internal static IEnumerable<ActivityGame> Candidates(IEnumerable<ActivityGame> games, DateTime since, Func<Guid, DateTime?> written) =>
-            games.Where(game => game.LastPlayed >= since || written?.Invoke(game.Id) >= since);
+        private static IEnumerable<ActivityGame> Candidates(IEnumerable<ActivityGame> games, DateTime since,
+            Func<Guid, DateTime?> written, CancellationToken token)
+        {
+            foreach (var game in games)
+            {
+                if (token.IsCancellationRequested) yield break;
+                if (game.LastPlayed >= since || written?.Invoke(game.Id) >= since) yield return game;
+            }
+        }
 
         internal static List<ReplayPreview> Read(ReplayHistory.Reader read, IEnumerable<ActivityGame> games,
-            IReadOnlyList<ReplayWhen> periods, DateTime now, CancellationToken token, int artWidth = 0, Func<Guid, DateTime?> written = null)
+            IReadOnlyList<ReplayWhen> periods, DateTime now, CancellationToken token, Func<Guid, DateTime?> written = null)
         {
             var since = periods.Select(when => Of(when, now).Start).Min();
-            var history = ReplayHistory.Read(read, Candidates(games, since, written), now, token);
-            if (history == null) return null;
+            var history = ReplayHistory.Read(read, Candidates(games, since, written, token), now, token);
+            if (history == null || token.IsCancellationRequested) return null;
             var week = Words.Culture.DateTimeFormat.FirstDayOfWeek;
             var result = new List<ReplayPreview>();
             foreach (var when in periods)
@@ -76,10 +83,7 @@ namespace Nagi.Core
                 if (token.IsCancellationRequested) return null;
                 var stats = new ReplayStats(history, Of(when, now), week);
                 if (stats.Top.Length == 0) continue;
-                var preview = new ReplayPreview(when, stats);
-                if (artWidth > 0 && ArtLoader.IsLocalFile(preview.Top.BackdropPath))
-                    preview.Art = ArtLoader.Decode(preview.Top.BackdropPath, artWidth);
-                result.Add(preview);
+                result.Add(new ReplayPreview(when, stats));
             }
             return result;
         }

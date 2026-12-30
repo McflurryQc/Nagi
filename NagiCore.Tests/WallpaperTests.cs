@@ -510,6 +510,23 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public async Task PaletteThumbnailsSkipMissingAndLoadedTilesAndRetryFailedLoads()
+        {
+            Assert.False(new PaletteItem(Palette.Parse("empty", "{}", null)).NeedsThumbnail);
+            var tile = new PaletteItem(PaletteFor("Nord"));
+            offline = true;
+            await tile.Visible(online);
+            Assert.True(tile.NeedsThumbnail);
+            offline = false;
+            var load = tile.Visible(online);
+            Assert.False(tile.NeedsThumbnail);
+            await load;
+            Assert.NotNull(tile.Thumbnail);
+            Assert.False(tile.NeedsThumbnail);
+            Assert.Equal(2, requests.Count);
+        }
+
+        [Fact]
         public async Task ListedPicturesUseSeparatePermanentCachesAndRetiredChoicesStillResolve()
         {
             var p = PaletteFor("Nord");

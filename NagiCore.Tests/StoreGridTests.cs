@@ -32,6 +32,19 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void APreloadedTabRevealsItsShelvesInOrderWithoutRepeatingRowsOnResume()
+        {
+            var ready = Enumerable.Range(1, 7).Select(i => new StoreRowView(Row(i.ToString(), 3))).ToList();
+            var displayed = new List<StoreRowView>();
+            foreach (var count in new[] { 2, 4, 6, 7 })
+            {
+                displayed.AddRange(StoreGrid.NextShelves(ready, displayed.Count));
+                Assert.Equal(ready.Take(count), displayed);
+            }
+            Assert.Empty(StoreGrid.NextShelves(ready, displayed.Count));
+        }
+
+        [Fact]
         public void RowsJoinInTheTabsOrderOnly()
         {
             var a = Row("a", 3);

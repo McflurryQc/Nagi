@@ -229,6 +229,9 @@ namespace Nagi.Core
             return new List<StoreGame>();
         }
 
+        internal static IEnumerable<StoreRowView> NextShelves(List<StoreRowView> ready, int displayed) =>
+            ready.Skip(displayed).Take(2);
+
         // The rows that may join the shown ones: in the tab's order, each after every row above it has answered, empty
         // ones left out.
         public static List<StoreRow> Joinable(IEnumerable<StoreRow> rows, ICollection<StoreRow> settled, ICollection<StoreRow> shown)
@@ -289,7 +292,8 @@ namespace Nagi.Core
         private readonly HashSet<StoreRow> paging = new HashSet<StoreRow>();
         private readonly HashSet<StoreRow> settled = new HashSet<StoreRow>();
         private readonly BoundPictures decoded;
-        private bool placementQueued;
+        private DispatcherOperation placement;
+        private bool waitingForFrame;
         private ContentControl host;
         private MotionPublisher motion;
 
@@ -505,6 +509,7 @@ namespace Nagi.Core
         public void Show(bool shown)
         {
             if (IsShown == shown) return;
+            if (!shown) CancelPlacement();
             IsShown = shown;
             awaitingRefresh = shown;
             live.StoreVisibility = shown ? Visibility.Visible : Visibility.Hidden;
@@ -567,6 +572,7 @@ namespace Nagi.Core
         // Currency or Steam sign-in changed: everything is fetched again.
         public void Restart(string newCountry)
         {
+            CancelPlacement();
             country = newCountry;
             generation++;
             // First entry can open Search before the deferred catalog initialization.
@@ -685,6 +691,7 @@ namespace Nagi.Core
             if (model.Tabs.Count == 0) return;
             index = Math.Max(0, Math.Min(model.Tabs.Count - 1, index));
             if (moved && index == tabIndex) return;
+            CancelPlacement();
             var changed = index != tabIndex;
             var direction = Math.Sign(index - tabIndex);
             tabIndex = index;
@@ -840,13 +847,27 @@ namespace Nagi.Core
         // Rows join in the tab's order: one waits for those above it, and an empty one is left out.
         private void QueuePlacement()
         {
-            if (placementQueued) return;
-            placementQueued = true;
-            host.Dispatcher.BeginInvoke(new Action(() =>
+            if (waitingForFrame || placement != null) return;
+            placement = host.Dispatcher.BeginInvoke(new Action(() =>
             {
-                placementQueued = false;
+                placement = null;
                 if (IsShown && !awaitingRefresh && tabRows.ContainsKey(CurrentTab)) Place(CurrentTab);
             }), DispatcherPriority.Background);
+        }
+
+        private void RowsRendered(object sender, EventArgs args)
+        {
+            CompositionTarget.Rendering -= RowsRendered;
+            waitingForFrame = false;
+            QueuePlacement();
+        }
+
+        private void CancelPlacement()
+        {
+            if (waitingForFrame) CompositionTarget.Rendering -= RowsRendered;
+            waitingForFrame = false;
+            placement?.Abort();
+            placement = null;
         }
 
         private void Place(string tab)
@@ -877,10 +898,18 @@ namespace Nagi.Core
             }
 
             var hadRows = model.Rows.Count > 0;
-            foreach (var view in state.Views.Skip(model.Rows.Count))
+            // Prewarming can make the entire tab ready at once. Let WPF render the first
+            // shelves before asking it to create the next set of poster templates.
+            foreach (var view in StoreGrid.NextShelves(state.Views, model.Rows.Count))
             {
                 foreach (var tile in view.Tiles) tile.InLibrary = owned.Has(tile.Game);
                 model.Rows.Add(view);
+            }
+
+            if (model.Rows.Count < state.Views.Count && !waitingForFrame)
+            {
+                waitingForFrame = true;
+                CompositionTarget.Rendering += RowsRendered;
             }
 
             var allSettled = rows.All(settled.Contains);

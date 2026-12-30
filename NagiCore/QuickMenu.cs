@@ -164,6 +164,17 @@ namespace Nagi.Core
         public bool HasStream => streamLine != null;
 
         public QuickItem StreamItem { get; internal set; }
+        private int streamSession;
+
+        internal void UpdateStream(StreamDevices streams, bool expanded, IReadOnlyList<QuickItem> always, bool canHibernate)
+        {
+            var streaming = streams?.Streaming == true;
+            var session = streams?.SessionVersion ?? 0;
+            if (session != streamSession && Confirm?.Asking.Action == QuickAction.ExitStream) Confirm = null;
+            streamSession = session;
+            Power = QuickMenuText.PowerRow(StreamItem, always, streaming && !expanded, canHibernate);
+            StreamLine = expanded ? QuickMenuText.StreamLine(streaming, streams?.Active?.Label) : null;
+        }
 
         public QuickItem ProfileItem { get; set; }
 
@@ -252,6 +263,7 @@ namespace Nagi.Core
         {
             switch (result)
             {
+                case CloseResult.NotStreaming: return Words.Say("NagiCoreTextNotStreaming");
                 case CloseResult.TokenRejected: return Words.Say("NagiCoreTextVibepolloRejectedTheTokenEnterANewOneInNagiSettingsStreaming");
                 case CloseResult.NotAllowed: return Words.Say("NagiCoreTextTheVibepolloTokenIsNotAllowedToCloseAppsGiveAToken");
                 case CloseResult.CertificateRejected: return Words.Say("NagiCoreTextVibepollosCertificateChangedCheckItInNagiSettingsStreaming");
@@ -472,8 +484,10 @@ namespace Nagi.Core
                 });
                 avatar.Command = command;
             }
+            if (streams != null) streams.Changed += RefreshStream;
             window.Closed += (s, e) =>
             {
+                if (streams != null) streams.Changed -= RefreshStream;
                 clock.Stop();
                 sound.Stop();
                 opening++;
@@ -656,9 +670,7 @@ namespace Nagi.Core
             model.UserName = profile ?? windowsName;
             live.QuickMenuVisibility = Visibility.Visible;
             PreparePanel();
-            var streaming = streams?.Streaming == true;
-            model.Power = QuickMenuText.PowerRow(exitStream, powerAlways, streaming && !expanded, Power.CanHibernate());
-            model.StreamLine = expanded ? QuickMenuText.StreamLine(streaming, streams?.Active?.Label) : null;
+            model.UpdateStream(streams, expanded, powerAlways, Power.CanHibernate());
             RebuildRows(focus);
             opening++;
             ShowTime();
@@ -699,6 +711,16 @@ namespace Nagi.Core
             discord = model.Voice = screen;
             screen.VoiceChanged += RefreshVoice;
             RefreshVoice();
+        }
+
+        private void RefreshStream()
+        {
+            if (!IsOpen) return;
+            var focused = rows[row][column].Action;
+            model.UpdateStream(streams, expanded, powerAlways, Power.CanHibernate());
+            if (!model.Confirming) ending = false;
+            RebuildRows(focused);
+            ShowFocus();
         }
 
         private void RefreshVoice()
@@ -837,6 +859,7 @@ namespace Nagi.Core
         private void Activate(QuickItem item)
         {
             if (!IsOpen || ending || model.Confirming && !model.Confirm.Buttons.Contains(item)) return;
+            if (item.Action == QuickAction.ExitStream && streams?.Streaming != true) return;
             if (QuickMenuText.NeedsConfirm(item.Action, model.HasRunning) && !model.Confirming)
             {
                 Ask(item);
@@ -967,6 +990,8 @@ namespace Nagi.Core
         // The panel stays open: pop-ups do not show over a running game, so a failure is told here.
         private async void EndStream(QuickItem item)
         {
+            var generation = opening;
+            var session = streams.SessionVersion;
             ending = true;
             model.Confirm = new QuickConfirm(item, Words.Say("NagiCoreTextEndingTheStream"), null, new QuickItem[0]);
             ShowFocus();
@@ -980,6 +1005,7 @@ namespace Nagi.Core
             }
 
             NagiLog.Info("Quick menu: Exit stream -> " + result);
+            if (!IsOpen || generation != opening || session != streams.SessionVersion) return;
             if (result == CloseResult.Closed)
             {
                 PlayniteMain.Quit();
@@ -987,7 +1013,6 @@ namespace Nagi.Core
             }
 
             ending = false;
-            if (!IsOpen) return;
             model.Confirm = new QuickConfirm(item, Words.Say("NagiCoreTextCouldntEndTheStream"), QuickMenuText.CloseReason(result),
                 new[] { new QuickItem(QuickAction.Ok, "NagiCoreTextOK", null, Activate) });
             confirmIndex = 0;

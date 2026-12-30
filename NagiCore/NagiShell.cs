@@ -391,14 +391,14 @@ namespace Nagi.Core
                 case HubTarget.Activity: Switch(NagiScreen.Activity); return;
                 case HubTarget.Replay:
                     var period = card.Replay.Period;
-                    Switch(NagiScreen.Activity);
+                    Switch(NagiScreen.Activity, remember: false);
                     window.Dispatcher.BeginInvoke(new Action(() =>
                     {
                         // B goes back to the Hub widget, as it does from a Hub widget's achievements.
                         if (Current == NagiScreen.Activity) activity?.OpenReplay(period, () =>
                         {
                             if (Current != NagiScreen.Activity) return;
-                            Switch(NagiScreen.Hub);
+                            Switch(NagiScreen.Hub, remember: false);
                             if (Current == NagiScreen.Hub) Hub.Focus();
                         }, TopBar.Name(NagiScreen.Hub));
                     }), DispatcherPriority.Loaded);
@@ -452,6 +452,7 @@ namespace Nagi.Core
         internal Action<Guid, Window> OpenScreenshotSource { get; set; }
         internal Action<Guid, Window> OpenManageTrailer { get; set; }
         internal CollectionManager Collections { get; set; }
+        internal GuideEditor GuideEditor { get; set; }
         internal Guid ActiveCollection => Current == NagiScreen.Library ? library.CollectionId : home.CollectionId;
 
         internal void ConnectShelves(ProfileKeeper keeper)
@@ -665,6 +666,7 @@ namespace Nagi.Core
             if (window == null) return;
             window.Dispatcher.BeginInvoke(new Action(() =>
             {
+                activity?.InvalidateHistory();
                 if (homeReady) home.Reload();
                 Hub.Refresh();
                 if (Current == NagiScreen.Activity && !refreshTimer.IsEnabled) activity?.Refresh();
@@ -715,21 +717,23 @@ namespace Nagi.Core
             quickMenu.BrowseCaptures = () =>
             {
                 var origin = Current;
-                Switch(NagiScreen.Library);
+                Switch(NagiScreen.Library, remember: false);
                 captures.Enter(origin, () =>
                 {
                     if (origin == NagiScreen.Library) FocusLibrary();
-                    else Switch(origin);
+                    else Switch(origin, remember: false);
                     ShowHints();
                 });
             };
         }
 
-        public void Switch(NagiScreen screen)
+        public void Switch(NagiScreen screen) => Switch(screen, remember: true);
+
+        private void Switch(NagiScreen screen, bool remember)
         {
             if (screen == Current || !topBar.IsVisible(screen)) return;
             Show(screen, topBar.Direction(Current, screen));
-            if (Preferences.Current.StartupSection == HubStart.Last && Preferences.Current.LastSection != screen.ToString())
+            if (remember && Preferences.Current.StartupSection == HubStart.Last && Preferences.Current.LastSection != screen.ToString())
                 Preferences.RememberSection(screen);
         }
 
@@ -1060,11 +1064,18 @@ namespace Nagi.Core
             }
 
             if (runningView.IsStarting) return true;
+            if (Collections?.ConfirmGuideExit(FollowGuide) == true || GuideEditor?.ConfirmGuideExit(FollowGuide) == true) return true;
+            FollowGuide();
+            return true;
+        }
+
+        private void FollowGuide()
+        {
             if (Running?.Current is Guid game && Running.CanResume(game))
             {
                 backToGame.Stop();
                 backToGame.Start();
-                return true;
+                return;
             }
 
             CloseEverything();
@@ -1073,7 +1084,6 @@ namespace Nagi.Core
             if (Current != start) Show(start, 0);
             else FocusContent();
             ShowHints();
-            return true;
         }
 
         // A game that runs with its own window, past its first seconds, behind Playnite.
@@ -1086,6 +1096,7 @@ namespace Nagi.Core
 
         private void CloseEverything()
         {
+            Collections?.Close();
             activity?.Replay?.Close(false);
             Hub?.CancelEditor();
             gallery?.Leave();

@@ -193,7 +193,7 @@ namespace Nagi.Core
             {
                 var cover = api?.Database.Games.Get(id)?.CoverImage;
                 tile.CoverPath = string.IsNullOrEmpty(cover) ? null : api.Database.GetFullFilePath(cover);
-                picture = squares.CachedFallback(tile.CoverPath, width: tileDecodeWidth);
+                picture = squares.CachedFallback(tile.CoverPath, width: tileDecodeWidth, cropTop: squareTilesOn);
                 if (picture == null || (squareTilesOn && squares.FileFor(id) != null)) return tile;
             }
 
@@ -285,9 +285,11 @@ namespace Nagi.Core
                     var picture = await Task.Run(() =>
                     {
                         var path = square ? squares.FileFor(tile.GameId) : null;
-                        if (path != null) return ArtLoader.Decode(path, width);
+                        // Many local squares are 512px. Avoid materializing an enlarged 560px copy for each.
+                        if (path != null) return WallpaperPictures.DecodeAtMost(path, width);
                         fallbackKey = ArtLoader.CoverKey(tile.CoverPath, width);
-                        return fallbackKey == null ? null : DecodePortrait(tile.CoverPath, fallbackKey, width);
+                        if (square) fallbackKey = SquareArt.CropKey(fallbackKey);
+                        return fallbackKey == null ? null : DecodePortrait(tile.CoverPath, fallbackKey, width, square);
                     });
 
                     // Playnite can recycle the container or an edit can replace this request during the decode.
@@ -307,7 +309,7 @@ namespace Nagi.Core
 
         // Adjacent editions can request the same file before the UI has cached the first result.
         // Share just a worker batch, keyed by file revision. Different files decode in parallel.
-        internal BitmapSource DecodePortrait(string path, string key, int width = SquareDecodeWidth)
+        internal BitmapSource DecodePortrait(string path, string key, int width = SquareDecodeWidth, bool cropTop = false)
         {
             Lazy<BitmapSource> decode;
             lock (portraitDecodes)
@@ -317,7 +319,7 @@ namespace Nagi.Core
                 {
                     decode = new Lazy<BitmapSource>(() =>
                     {
-                        var cover = ArtLoader.Decode(path, width);
+                        var cover = ArtLoader.Decode(path, width, cropTop);
                         // UniformToFill scales landscape covers by their short edge.
                         return width < SquareDecodeWidth && cover != null && cover.PixelWidth > cover.PixelHeight
                             ? ArtLoader.Decode(path, SquareDecodeWidth) : cover;

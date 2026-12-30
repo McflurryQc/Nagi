@@ -120,8 +120,62 @@ namespace Nagi.Core.Tests
                 await streams.Poll();
                 Assert.Equal(1, checks);
                 Assert.Equal(streaming, streams.Streaming);
-                Assert.Equal(streaming ? CloseResult.Closed : CloseResult.TokenRejected, await streams.CloseApp());
+                Assert.Equal(streaming ? CloseResult.Closed : CloseResult.NotStreaming, await streams.CloseApp());
                 Assert.Equal(streaming ? 1 : 0, closes);
+            }
+        }
+
+        [Fact]
+        public async Task StreamStripFollowsRenamesAndInvalidatesOnlyStaleStreamPrompts()
+        {
+            var result = new StreamResult(StreamStatus.Connected, "deck", "Deck");
+            using (var streams = new StreamDevices(ConfiguredStore(), Dispatcher.CurrentDispatcher,
+                (p, t, pin, ct) => Task.FromResult(result)))
+            {
+                var item = new QuickItem(QuickAction.ExitStream, "NagiCoreTextExitStream", null, _ => { });
+                var menu = new QuickMenuModel { StreamItem = item };
+                streams.Changed += () => menu.UpdateStream(streams, true, Array.Empty<QuickItem>(), true);
+                await streams.Poll();
+                Assert.Contains("Deck", menu.StreamLine);
+                menu.Confirm = new QuickConfirm(item, "", null, Array.Empty<QuickItem>());
+                result = new StreamResult(StreamStatus.Connected, "deck", "Handheld");
+                await streams.Poll();
+                Assert.Contains("Handheld", menu.StreamLine);
+                Assert.True(menu.Confirming);
+                result = new StreamResult(StreamStatus.Connected, "tv", "TV");
+                await streams.Poll();
+                Assert.False(menu.Confirming);
+                Assert.Contains("TV", menu.StreamLine);
+                menu.Confirm = new QuickConfirm(item, "", null, Array.Empty<QuickItem>());
+                result = new StreamResult(StreamStatus.Offline);
+                await streams.Poll();
+                Assert.False(menu.HasStream);
+                Assert.False(menu.Confirming);
+                menu.Confirm = new QuickConfirm(new QuickItem(QuickAction.Sleep, "NagiCoreTextSleep", null, _ => { }), "", null, Array.Empty<QuickItem>());
+                result = new StreamResult(StreamStatus.Multiple);
+                await streams.Poll();
+                Assert.True(menu.HasStream);
+                Assert.True(menu.Confirming);
+            }
+        }
+
+        [Fact]
+        public async Task DelayedCloseCannotQuitAReplacementSessionEvenOnTheSameDevice()
+        {
+            var result = new StreamResult(StreamStatus.Connected, "deck");
+            var closing = new TaskCompletionSource<CloseResult>();
+            using (var streams = new StreamDevices(ConfiguredStore(), Dispatcher.CurrentDispatcher,
+                (p, t, pin, ct) => Task.FromResult(result), (p, t, pin, ct) => closing.Task))
+            {
+                await streams.Poll();
+                var pending = streams.CloseApp();
+                result = new StreamResult(StreamStatus.Offline);
+                await streams.Poll();
+                result = new StreamResult(StreamStatus.Connected, "deck");
+                await streams.Poll();
+                closing.SetResult(CloseResult.Closed);
+                Assert.Equal(CloseResult.NotStreaming, await pending);
+                Assert.True(streams.Streaming);
             }
         }
 
