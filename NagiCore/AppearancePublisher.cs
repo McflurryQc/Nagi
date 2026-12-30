@@ -14,7 +14,8 @@ namespace Nagi.Core
         private readonly Dictionary<Tuple<Palette, Color?, Color?, Color>, GlassTone> tones = new Dictionary<Tuple<Palette, Color?, Color?, Color>, GlassTone>();
         private readonly Dictionary<FontChoice, FontFamily> fonts = new Dictionary<FontChoice, FontFamily>();
         private readonly Dictionary<FontChoice, FontFamily> displayFonts = new Dictionary<FontChoice, FontFamily>();
-        private ResourceDictionary layer;
+        private ResourceDictionary colors;
+        private ResourceDictionary layout;
 
         public AppearancePublisher(ResourceDictionary resources, IReadOnlyList<Palette> palettes, string themeFolder = null)
         {
@@ -64,9 +65,20 @@ namespace Nagi.Core
         {
             var palette = palettes.FirstOrDefault(p => p.Id == settings.Palette)
                 ?? palettes.FirstOrDefault(p => p.Id == Palette.DefaultId);
+            var next = PaletteResources(settings, palette);
+            appliedAccent = palette == null ? (Color?)null : (Color)next[Palette.ResourceKey("Accent")];
+            Publish(ref colors, next);
+            PublishLayout(settings);
+            applied = palette;
+            _ = Wallpaper?.Apply(settings, palette);
+            return palette;
+        }
+
+        internal ResourceDictionary PaletteResources(NagiSettings settings, Palette palette)
+        {
             var next = new ResourceDictionary();
-            if (layer != null)
-                foreach (var key in layer.Keys) next[key] = layer[key];
+            if (colors != null && palette == null)
+                foreach (var key in colors.Keys) next[key] = colors[key];
             if (palette != null)
             {
                 foreach (var color in palette.Colors) SetColor(next, color.Key, color.Value);
@@ -91,10 +103,8 @@ namespace Nagi.Core
             if (palette != null) SetColor(next, "Accent", AccentShades.Shown(palette, settings.Accent));
             else if (!SettingsCatalog.HidesAccent(settings.Accent, false) && Palette.TryParseColor(settings.Accent, out var accent))
                 SetColor(next, "Accent", accent);
-            appliedAccent = null;
             if (next.Contains(Palette.ResourceKey("Accent")) && next[Palette.ResourceKey("Accent")] is Color shownAccent)
             {
-                if (palette != null) appliedAccent = shownAccent;
                 SetColor(next, "OnAccent", OnAccent(shownAccent));
                 SetColor(next, "AccentInk", palette == null ? shownAccent
                     : palette.IsLight ? AccentShades.Ink(palette, shownAccent)
@@ -108,6 +118,13 @@ namespace Nagi.Core
                     $"body, p, div, li, blockquote, pre, table, h1, h2, h3, h4, h5, h6 {{ color: {text}; font-family: '{FontChoices.Name(settings.Font)}', 'Segoe UI'; }} "
                     + $"p {{ font-size: 16px; }} li {{ font-size: 16px; }} a {{ color: {text}; text-decoration: underline; }}";
             }
+            return next;
+        }
+
+        // Keep font, corner and artwork references out of WPF's invalidation pass when browsing colors.
+        private void PublishLayout(NagiSettings settings)
+        {
+            var next = new ResourceDictionary();
             if (themeFolder != null)
             {
                 next["NagiFont"] = Cached(fonts, settings.Font, FontChoices.Create);
@@ -127,10 +144,7 @@ namespace Nagi.Core
             next["NagiHideLibraryGameHeader"] = settings.HideLibraryGameHeader;
             next["NagiLibraryGameArtVisibility"] = settings.HideGameArt ? Visibility.Collapsed : Visibility.Visible;
             next["NagiLibraryListTopSpace"] = settings.HideLibraryGameHeader ? 16d : 232d;
-            Publish(next);
-            applied = palette;
-            _ = Wallpaper?.Apply(settings, palette);
-            return palette;
+            Publish(ref layout, next);
         }
 
         // One instance per font, so republishing the same Look leaves the font resources untouched and text is not laid out again.
@@ -147,17 +161,13 @@ namespace Nagi.Core
         // Every value written into the application's resources makes WPF walk every window's tree again, and a palette is
         // some thirty values: they go in as one merged dictionary, one walk. It stays after the theme's own dictionaries,
         // whose defaults it overrides.
-        private void Publish(ResourceDictionary next)
+        private void Publish(ref ResourceDictionary layer, ResourceDictionary next)
         {
             if (layer != null && Same(layer, next)) return;
             var merged = resources.MergedDictionaries;
             var at = layer == null ? -1 : merged.IndexOf(layer);
-            if (at >= 0 && at == merged.Count - 1) merged[at] = next;
-            else
-            {
-                if (at >= 0) merged.RemoveAt(at);
-                merged.Add(next);
-            }
+            if (at >= 0) merged[at] = next;
+            else merged.Add(next);
             layer = next;
         }
 

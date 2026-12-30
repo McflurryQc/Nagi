@@ -136,6 +136,47 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SnapshotResolvesCoversOnceAndRefreshesAfterPlayAndLibraryChanges()
+        {
+            var library = new ActivityLibrary();
+            var game = new Game("Game") { Id = Guid.NewGuid(), CoverImage = "cover", BackgroundImage = "backdrop" };
+            var resolved = new List<string>();
+            ActivityGame[] Capture() => library.Capture(new[] { game }, key => { resolved.Add(key); return key; });
+
+            var before = Capture();
+            Assert.Same(before, Capture());
+            Assert.Equal(new[] { "cover" }, resolved);
+            Assert.Equal("backdrop", before[0].BackdropPath);
+            var preloaded = library.Revision;
+            game.Playtime = 700;
+            game.LastActivity = Today;
+            game.BackgroundImage = "changed";
+            library.Invalidate();
+
+            var played = Assert.Single(Capture());
+            Assert.NotEqual(preloaded, library.Revision);
+            Assert.Equal(700UL, played.Playtime);
+            Assert.Equal(Today, played.LastPlayed);
+            Assert.Equal("changed", played.BackdropPath);
+            Assert.Null(before[0].LastPlayed);
+            Assert.Equal("backdrop", before[0].BackdropPath);
+            game.Hidden = true;
+            library.Invalidate();
+            Assert.Empty(Capture());
+        }
+
+        [Fact]
+        public void PlayDatesTotalsAndArtworkInvalidatePreloadedHistory()
+        {
+            var game = new Game("Game");
+            Assert.False(ActivityLibrary.Changed(game, new Game("Game")));
+            Assert.True(ActivityLibrary.Changed(game, new Game("Game") { Playtime = 1200 }));
+            Assert.True(ActivityLibrary.Changed(game, new Game("Game") { LastActivity = Today }));
+            Assert.True(ActivityLibrary.Changed(game, new Game("Game") { BackgroundImage = "alternate" }));
+            Assert.True(ActivityLibrary.Changed(game, new Game("Game") { Hidden = true }));
+        }
+
+        [Fact]
         public void AnUnchangedActivityRefreshCanKeepItsViewsUntilTheDataOrDateChanges()
         {
             var game = new Game("Game") { Id = Guid.NewGuid(), Playtime = 1800, CoverImage = "cover.png" };

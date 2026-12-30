@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -41,8 +42,27 @@ namespace Nagi.Core
                 if (!Equals(fade.GetValue(property), value)) fade.SetValue(property, value);
             }
 
-            DependencyPropertyDescriptor.FromProperty(property, fade.GetType())?.AddValueChanged(fade, (s, e) => Reset());
-            Reset();
+            // Property descriptors keep their targets alive until the same handler is removed.
+            var descriptor = DependencyPropertyDescriptor.FromProperty(property, fade.GetType());
+            EventHandler changed = (s, e) => Reset();
+            var watching = false;
+            void Watch()
+            {
+                if (watching) return;
+                descriptor?.AddValueChanged(fade, changed);
+                watching = true;
+                Reset();
+            }
+
+            fade.Loaded += (s, e) => Watch();
+            fade.Unloaded += (s, e) =>
+            {
+                if (!watching) return;
+                descriptor?.RemoveValueChanged(fade, changed);
+                watching = false;
+            };
+            if (fade.IsLoaded) Watch();
+            else Reset();
         }
     }
 }

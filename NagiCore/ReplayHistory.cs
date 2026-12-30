@@ -148,6 +148,10 @@ namespace Nagi.Core
         internal Guid HighestGame, Newest;
         internal readonly List<KeyValuePair<string, ImageSource>> Pictures = new List<KeyValuePair<string, ImageSource>>();
 
+        internal bool SameUnlocks(ReplayExtras other) => other != null &&
+            Unlocks == other.Unlocks && Days == other.Days && Games == other.Games &&
+            Highest == other.Highest && HighestGame == other.HighestGame;
+
         internal void Count(ReplayHistory history, ReplayPeriod period, IEnumerable<TrophySet> sets)
         {
             if (sets == null) return;

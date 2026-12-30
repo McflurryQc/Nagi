@@ -131,7 +131,7 @@ namespace Nagi.Core
             ShowLists(0, false);
         }
 
-        private void Close()
+        internal void Close()
         {
             if (!IsOpen) return;
             profiles.SignedInChanged -= Close;
@@ -222,11 +222,39 @@ namespace Nagi.Core
         {
             if (dialog || !IsOpen) return false;
             if (profiles.SignedIn != owner) { Close(); return true; }
+            if (value.Button == PadButton.Guide) return false;
             if (value.Kind == InputKind.Release) return true;
-            if (picking) return HandlePicker(value);
+            if (picking && smartInput == null) return HandlePicker(value);
             if (smartInput != null) smartInput(value.Button);
             else if (draft != null) HandleEditor(value.Button);
             else HandleManager(value.Button);
+            return true;
+        }
+
+        internal bool ConfirmGuideExit(Action leave)
+        {
+            if (!IsOpen) return false;
+            if (overlay.IsVisible) return true;
+            var changedDraft = draft != null && DraftState(draft) != startState;
+            var moved = order.Moving && order.Start != order.At;
+            if (!changedDraft && !moved && (picker == null || picker.Pending.Count == 0)) return false;
+
+            var previous = smartInput;
+            var focused = System.Windows.Input.Keyboard.FocusedElement as Button;
+            void Keep()
+            {
+                overlay.Children.Clear();
+                overlay.Visibility = Visibility.Collapsed;
+                smartInput = previous;
+                RefreshHints();
+                if (picking) FocusPicker();
+                else Focus(focused);
+            }
+            Options(Words.Say("NagiCoreTextSmartDiscard"), new List<Button>
+            {
+                Choice(Words.Say("NagiCoreTextSmartKeep"), Keep),
+                Choice(Words.Say("NagiCoreTextSmartDiscardAction"), leave)
+            }, Keep);
             return true;
         }
 

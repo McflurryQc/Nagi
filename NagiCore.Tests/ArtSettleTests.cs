@@ -1,5 +1,7 @@
 using System;
 using System.Windows;
+using System.Windows.Controls;
+using System.Threading.Tasks;
 using Xunit;
 
 namespace Nagi.Core.Tests
@@ -7,6 +9,40 @@ namespace Nagi.Core.Tests
     public class ArtSettleTests
     {
         private static readonly Size FullScreen = new Size(1920, 1080);
+
+        private sealed class Fade : Border
+        {
+            public static readonly DependencyProperty IsBlurEnabledProperty = IsHitTestVisibleProperty;
+            public static readonly DependencyProperty ImageDarkeningBrushProperty = BackgroundProperty;
+        }
+
+        [Fact]
+        public void LibraryEffectsFollowTheFadeOnlyWhileItIsLoaded()
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var holder = new Grid { Name = PlayniteArtEffects.LibraryArtHolder };
+                var fade = new Fade();
+                holder.Children.Add(fade);
+                PlayniteArtEffects.Clear(fade);
+                PlayniteArtEffects.Clear(fade);
+                for (var cycle = 0; cycle < 2; cycle++)
+                {
+                    fade.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+                    Assert.False((bool)fade.GetValue(Fade.IsBlurEnabledProperty));
+                    Assert.Null(fade.GetValue(Fade.ImageDarkeningBrushProperty));
+                    fade.SetValue(Fade.IsBlurEnabledProperty, true);
+                    Assert.False((bool)fade.GetValue(Fade.IsBlurEnabledProperty));
+
+                    fade.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+                    fade.SetValue(Fade.IsBlurEnabledProperty, true);
+                    fade.Background = System.Windows.Media.Brushes.Black;
+                    Assert.True((bool)fade.GetValue(Fade.IsBlurEnabledProperty));
+                    Assert.NotNull(fade.GetValue(Fade.ImageDarkeningBrushProperty));
+                }
+                return Task.CompletedTask;
+            });
+        }
 
         [Fact]
         public void ANewPictureStartsZoomedInAndShiftedTheWayTheSelectionMoved()

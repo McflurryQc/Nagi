@@ -30,6 +30,24 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void GuideLeavesCleanlyAndWaitsForDiscardWhenEdited()
+        {
+            var exits = 0;
+            Assert.False(editor.ConfirmGuideExit(() => exits++));
+            Press(Down, A);
+            var changed = editor.Shown.Encode();
+            Assert.True(editor.ConfirmGuideExit(() => exits++));
+            Press(A);
+            Assert.Equal(0, exits);
+            Assert.Equal(changed, editor.Shown.Encode());
+            Assert.True(editor.ConfirmGuideExit(() => exits++));
+            Press(Right, A);
+            Assert.True(editor.Closed);
+            Assert.Equal(1, exits);
+            Assert.NotEqual(changed, new GuideDraft(store).Layout.Encode());
+        }
+
+        [Fact]
         public void MovingAndResizingNeverMoveSessionAndUndoIsExact()
         {
             var original = editor.Shown.Encode();

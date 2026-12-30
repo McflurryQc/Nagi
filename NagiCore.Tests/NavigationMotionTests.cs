@@ -459,11 +459,13 @@ namespace Nagi.Core.Tests
                 Assert.True((bool)otherFade.GetValue(FadeStub.IsBlurEnabledProperty));
                 Assert.NotNull(otherFade.GetValue(FadeStub.ImageDarkeningBrushProperty));
 
+                libraryFade.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
                 // Playnite applies its Visuals settings again when they change.
                 libraryFade.SetValue(FadeStub.IsBlurEnabledProperty, true);
                 libraryFade.SetValue(FadeStub.ImageDarkeningBrushProperty, Brushes.Black);
                 Assert.False((bool)libraryFade.GetValue(FadeStub.IsBlurEnabledProperty));
                 Assert.Null(libraryFade.GetValue(FadeStub.ImageDarkeningBrushProperty));
+                libraryFade.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
                 return Task.CompletedTask;
             });
         }

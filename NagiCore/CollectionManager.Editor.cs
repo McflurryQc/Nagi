@@ -20,6 +20,7 @@ namespace Nagi.Core
         private void EditCollection(bool create, bool chooseIcon = false)
         {
             draft = create ? new GameCollection { Name = "" } : CurrentList.Copy();
+            startState = DraftState(draft);
             editIndex = chooseIcon ? draft.Icon + 1 : 0;
             ClearPanels();
             PageHeader("NagiCoreTextManageCollections", Words.Say(create ? "NagiCoreTextCreateCollection" : "NagiCoreTextEditCollection"), CancelDraft);

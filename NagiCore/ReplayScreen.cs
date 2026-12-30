@@ -74,8 +74,7 @@ namespace Nagi.Core
             achievements = new ActivityRefresh<ReplayExtras>(dispatcher, value =>
             {
                 if (nav.View == ReplayView.Story) return;
-                if (unlocks?.Unlocks == value?.Unlocks && unlocks?.Days == value?.Days &&
-                    unlocks?.Games == value?.Games && unlocks?.Highest == value?.Highest) return;
+                if (ReferenceEquals(unlocks, value) || unlocks?.SameUnlocks(value) == true) return;
                 unlocks = value;
                 UpdateAvailability();
                 Render();

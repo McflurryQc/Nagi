@@ -60,6 +60,35 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void ReservedNamesAreCheckedWhenEditingButSurviveLoadingAndRename()
+        {
+            var store = NewStore();
+            var owner = store.Add("Player", AvatarChoice.Color(0), Now);
+            var labels = Words.InEveryLanguage("NagiCoreTextFavorites").ToList();
+            Assert.Equal(7, labels.Count);
+            foreach (var label in labels)
+                Assert.False(owner.Personal.Valid(" " + label.ToUpperInvariant() + " ", Guid.Empty));
+
+            var game = Guid.NewGuid();
+            var manual = new GameCollection { Id = Guid.NewGuid(), Name = "Favoriten", Members = { game } };
+            var smart = new GameCollection { Id = Guid.NewGuid(), Name = "Favoritos", Smart = SmartDefinition.Template(1) };
+            owner.Personal.Lists.AddRange(new[] { manual, smart, new GameCollection { Id = Guid.NewGuid(), Name = " favoriten " } });
+            Assert.True(store.Save());
+            Assert.Equal(ProfilesLoad.Loaded, store.Load(Now));
+            var data = store.Find(owner.Id).Personal;
+            Assert.Equal(2, data.Lists.Count);
+            Assert.True(data.Valid("Weekend", manual.Id));
+            data.Lists[0].Name = "Weekend";
+            Assert.True(store.Save());
+            Assert.Equal(ProfilesLoad.Loaded, store.Load(Now));
+            data = store.Find(owner.Id).Personal;
+            Assert.Equal(game, Assert.Single(data.Members(manual.Id)));
+            Assert.Equal("Weekend", data.Lists[0].Name);
+            Assert.Equal(smart.Id, data.Lists[1].Id);
+            Assert.NotNull(data.Lists[1].Definition);
+        }
+
+        [Fact]
         public void EarlierPinsJoinTheEndOfFavoritesOnce()
         {
             var store = NewStore();

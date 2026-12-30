@@ -56,7 +56,9 @@ namespace Nagi.Core
         public static bool IsLocalFile(string path) =>
             !string.IsNullOrEmpty(path) && !path.StartsWith("http", StringComparison.OrdinalIgnoreCase) && File.Exists(path);
 
-        public static BitmapSource Decode(string path, int decodeWidth)
+        public static BitmapSource Decode(string path, int decodeWidth) => Decode(path, decodeWidth, false);
+
+        internal static BitmapSource Decode(string path, int decodeWidth, bool cropTop)
         {
             if (!IsLocalFile(path)) return null;
             try
@@ -67,6 +69,15 @@ namespace Nagi.Core
                     image.BeginInit();
                     image.CacheOption = BitmapCacheOption.OnLoad;
                     image.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+                    if (cropTop)
+                    {
+                        // Clip before WIC scales and caches the bitmap. Wide artwork still fills by height.
+                        var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation | BitmapCreateOptions.IgnoreColorProfile,
+                            BitmapCacheOption.None).Frames[0];
+                        if (frame.PixelHeight > frame.PixelWidth)
+                            image.SourceRect = new System.Windows.Int32Rect(0, 0, frame.PixelWidth, frame.PixelWidth);
+                        stream.Position = 0;
+                    }
                     image.DecodePixelWidth = decodeWidth;
                     image.StreamSource = stream;
                     image.EndInit();
@@ -74,7 +85,8 @@ namespace Nagi.Core
                     return image;
                 }
             }
-            catch (Exception error) when (error is IOException || error is NotSupportedException || error is UnauthorizedAccessException || error is ArgumentException || error is InvalidOperationException)
+            catch (Exception error) when (error is IOException || error is NotSupportedException || error is UnauthorizedAccessException ||
+                error is ArgumentException || error is InvalidOperationException || error is FormatException || error is System.Runtime.InteropServices.COMException)
             {
                 NagiLog.Info($"Art: cannot read {Path.GetFileName(path)} ({error.GetType().Name})");
                 return null;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Playnite.SDK.Models;
 using Xunit;
 
@@ -58,7 +59,7 @@ namespace Nagi.Core.Tests
             }
             var games = ActivityGame.Capture(new[] { recent, november, old, restored });
             DateTime? Written(Guid id) => id == restored.Id ? new DateTime(2026, 2, 2) : id == old.Id ? new DateTime(2025, 6, 1) : (DateTime?)null;
-            var cards = ReplayPreview.Read(Read, games, ReplayPreview.Shelf(December27), December27, default, 0, Written);
+            var cards = ReplayPreview.Read(Read, games, ReplayPreview.Shelf(December27), December27, default, Written);
             Assert.DoesNotContain(old.Id, read);
             Assert.Contains(restored.Id, read);
             Assert.Equal(new[] { ReplayWhen.ThisMonth, ReplayWhen.LastMonth, ReplayWhen.ThisYear }, cards.Select(c => c.When));
@@ -74,6 +75,37 @@ namespace Nagi.Core.Tests
 
             var quiet = ReplayPreview.Read(Read, games, new[] { ReplayPreview.Widget(new DateTime(2026, 10, 3)) }, new DateTime(2026, 10, 3), default);
             Assert.Empty(quiet);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(23)]
+        public void CancellingWhileScanningMissingFilesStopsMetadataReads(int cancelAt)
+        {
+            using (var stop = new CancellationTokenSource())
+            {
+                var probes = 0;
+                if (cancelAt == 0) stop.Cancel();
+                DateTime? Written(Guid id)
+                {
+                    if (++probes == cancelAt) stop.Cancel();
+                    return null;
+                }
+
+                var games = ActivityGame.Capture(Enumerable.Range(0, 10000).Select(_ => new Game { Id = Guid.NewGuid() }));
+                Assert.Null(ReplayPreview.Read(null, games, ReplayPreview.Shelf(December27), December27, stop.Token, Written));
+                Assert.Equal(cancelAt, probes);
+            }
+        }
+
+        [Fact]
+        public void MatchingAchievementTotalsStillRefreshWhenTheLeaderChanges()
+        {
+            var first = new ReplayExtras { Games = 2, Days = 1, Highest = 3, Unlocks = 4, HighestGame = Guid.NewGuid() };
+            var second = new ReplayExtras { Games = 2, Days = 1, Highest = 3, Unlocks = 4, HighestGame = first.HighestGame };
+            Assert.True(first.SameUnlocks(second));
+            second.HighestGame = Guid.NewGuid();
+            Assert.False(first.SameUnlocks(second));
         }
 
         [Fact]

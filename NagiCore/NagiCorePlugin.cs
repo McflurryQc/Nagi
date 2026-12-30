@@ -215,7 +215,10 @@ namespace Nagi.Core
                     page?.ApplyTrailerPreviewSettings(effective);
                 };
                 themesScreen = new ThemesScreen(live, Settings, motion, palettes, publishDisplay,
-                    () => profiles.DisplayName, () => home?.ThemePreview(), wallpaperSources, wallhaven, glass.Follow);
+                    () => profiles.DisplayName, () => home?.ThemePreview(), wallpaperSources, wallhaven, glass.Follow)
+                {
+                    Appearance = appearance
+                };
                 wizardPreferences = new WizardPreferences(live, Settings, SaveWizardPreferences, LowEndPc.Detected,
                     () => CompanionAddons.SectionsWithoutAddon(companionChecks));
                 wizardPreferences.Preview += publishDisplay;
@@ -225,7 +228,7 @@ namespace Nagi.Core
                 settingsScreen.Row("NagiCoreTextGuideCustomize").Open = () =>
                 {
                     var host = VisualTree.Named<System.Windows.Controls.ContentControl>(app.MainWindow, "NagiGuideEditorHost");
-                    new GuideEditor(Settings, profiles.DisplayName, hints.Style).Open(host, Input, settingsScreen, motion);
+                    new GuideEditor(Settings, profiles.DisplayName, hints.Style).Open(host, Input, settingsScreen, motion, shell);
                 };
                 themesScreen.LeftSettings += settingsScreen.Close;
                 var keyEntry = new SquareKeyEntry(api, Settings, steamGridDb, settingsScreen);

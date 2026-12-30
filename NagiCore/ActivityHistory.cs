@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using Playnite.SDK.Models;
@@ -20,7 +21,7 @@ namespace Nagi.Core
             Playtime = game.Playtime;
             LastPlayed = game.LastActivity;
             CoverPath = string.IsNullOrEmpty(game.CoverImage) ? null : resolve?.Invoke(game.CoverImage);
-            BackdropPath = string.IsNullOrEmpty(game.BackgroundImage) ? null : resolve?.Invoke(game.BackgroundImage);
+            BackdropPath = game.BackgroundImage;
         }
 
         public Guid Id { get; }
@@ -37,6 +38,32 @@ namespace Nagi.Core
 
         public static ActivityGame[] Capture(IEnumerable<Game> games, Func<string, string> resolve = null) =>
             games.Where(IsVisible).Select(game => new ActivityGame(game, resolve)).ToArray();
+    }
+
+    // Game updates can arrive on a worker. Only the dispatcher reads the library and replaces its snapshot.
+    internal sealed class ActivityLibrary
+    {
+        private int revision;
+        private int captured = -1;
+        private ActivityGame[] snapshot;
+
+        internal int Revision => Volatile.Read(ref revision);
+        internal void Invalidate() => Interlocked.Increment(ref revision);
+
+        internal ActivityGame[] Capture(IEnumerable<Game> games, Func<string, string> resolve)
+        {
+            var current = Revision;
+            if (captured != current)
+            {
+                snapshot = ActivityGame.Capture(games, resolve);
+                captured = current;
+            }
+            return snapshot;
+        }
+
+        internal static bool Changed(Game before, Game after) =>
+            before.Hidden != after.Hidden || before.Name != after.Name || before.CoverImage != after.CoverImage ||
+            before.BackgroundImage != after.BackgroundImage || before.LastActivity != after.LastActivity || before.Playtime != after.Playtime;
     }
 
     public sealed class ActivitySession
