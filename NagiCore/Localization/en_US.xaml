@@ -213,6 +213,7 @@
     <sys:String x:Key="NagiCoreTextExitPlaynite">Exit Playnite</sys:String>
     <sys:String x:Key="NagiCoreTextQuickEndStream">End stream</sys:String>
     <sys:String x:Key="NagiCoreTextQuickExit">Exit</sys:String>
+    <sys:String x:Key="NagiCoreTextQuickHibernate">Hibernate</sys:String>
     <sys:String x:Key="NagiCoreTextExitStream">Exit stream</sys:String>
     <sys:String x:Key="NagiCoreTextExtras">+ Extras</sys:String>
     <sys:String x:Key="NagiCoreTextExtrasPart">extras</sys:String>
@@ -265,6 +266,8 @@
     <sys:String x:Key="NagiCoreTextGoodPrice">Good price</sys:String>
     <sys:String x:Key="NagiCoreTextGuideBringsPlayniteUp">Guide brings Playnite up</sys:String>
     <sys:String x:Key="NagiCoreTextGuideOpensFullscreenFromDesktopMode">Guide opens fullscreen from desktop mode</sys:String>
+    <sys:String x:Key="NagiCoreTextHibernate">Hibernate</sys:String>
+    <sys:String x:Key="NagiCoreTextHibernateThePC">Hibernate the PC?</sys:String>
     <sys:String x:Key="NagiCoreTextHiddenAchievement">Hidden achievement</sys:String>
     <sys:String x:Key="NagiCoreTextHideScreenshots">Hide screenshots</sys:String>
     <sys:String x:Key="NagiCoreTextHideTheMousePointer">Hide the mouse pointer</sys:String>

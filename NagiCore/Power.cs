@@ -7,6 +7,20 @@ namespace Nagi.Core
 {
     public static class Power
     {
+        // False when hibernation is disabled (powercfg /h off) or the hardware has no hibernate state.
+        public static bool CanHibernate()
+        {
+            try
+            {
+                return IsPwrHibernateAllowed();
+            }
+            catch (Exception e) when (e is DllNotFoundException || e is EntryPointNotFoundException)
+            {
+                NagiLog.Info("Power: hibernate support could not be read (" + e.GetType().Name + ")");
+                return false;
+            }
+        }
+
         public static void Run(QuickAction action)
         {
             try
@@ -15,6 +29,9 @@ namespace Nagi.Core
                 {
                     case QuickAction.Sleep:
                         if (!SetSuspendState(false, false, false)) NagiLog.Info("Power: sleep was refused, error " + Marshal.GetLastWin32Error());
+                        break;
+                    case QuickAction.Hibernate:
+                        if (!SetSuspendState(true, false, false)) NagiLog.Info("Power: hibernate was refused, error " + Marshal.GetLastWin32Error());
                         break;
                     case QuickAction.Restart:
                         Shutdown("/r /t 0");
@@ -39,5 +56,8 @@ namespace Nagi.Core
 
         [DllImport("powrprof.dll", SetLastError = true)]
         private static extern bool SetSuspendState(bool hibernate, bool forceCritical, bool disableWakeEvent);
+
+        [DllImport("powrprof.dll")]
+        private static extern bool IsPwrHibernateAllowed();
     }
 }

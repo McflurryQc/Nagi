@@ -284,6 +284,7 @@ namespace Nagi.Core.Tests
 
         [Theory]
         [InlineData(QuickAction.Sleep, true)]
+        [InlineData(QuickAction.Hibernate, true)]
         [InlineData(QuickAction.Restart, true)]
         [InlineData(QuickAction.ShutDown, true)]
         [InlineData(QuickAction.CloseGame, true)]
@@ -306,9 +307,27 @@ namespace Nagi.Core.Tests
         {
             var exit = new QuickItem(QuickAction.ExitStream, "Exit stream", null, item => { });
             var always = new[] { new QuickItem(QuickAction.Sleep, "Sleep", null, item => { }), new QuickItem(QuickAction.ExitPlaynite, "Exit Playnite", null, item => { }) };
-            Assert.Same(always, QuickMenuText.PowerRow(exit, always, false));
-            var streaming = QuickMenuText.PowerRow(exit, always, true);
+            Assert.Same(always, QuickMenuText.PowerRow(exit, always, false, true));
+            var streaming = QuickMenuText.PowerRow(exit, always, true, true);
             Assert.Equal(new[] { QuickAction.ExitStream, QuickAction.Sleep, QuickAction.ExitPlaynite }, System.Linq.Enumerable.Select(streaming, item => item.Action));
+        }
+
+        [Fact]
+        public void HibernateFollowsSleepOnlyWhenWindowsAllowsIt()
+        {
+            var exit = new QuickItem(QuickAction.ExitStream, "Exit stream", null, item => { });
+            var always = new[]
+            {
+                new QuickItem(QuickAction.Sleep, "Sleep", null, item => { }),
+                new QuickItem(QuickAction.Hibernate, "Hibernate", null, item => { }),
+                new QuickItem(QuickAction.Restart, "Restart", null, item => { })
+            };
+            Assert.Equal(new[] { QuickAction.Sleep, QuickAction.Hibernate, QuickAction.Restart },
+                System.Linq.Enumerable.Select(QuickMenuText.PowerRow(exit, always, false, true), item => item.Action));
+            Assert.Equal(new[] { QuickAction.Sleep, QuickAction.Restart },
+                System.Linq.Enumerable.Select(QuickMenuText.PowerRow(exit, always, false, false), item => item.Action));
+            Assert.Equal(new[] { QuickAction.ExitStream, QuickAction.Sleep, QuickAction.Restart },
+                System.Linq.Enumerable.Select(QuickMenuText.PowerRow(exit, always, true, false), item => item.Action));
         }
 
         [Theory]

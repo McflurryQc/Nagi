@@ -220,6 +220,7 @@
     <sys:String x:Key="NagiCoreTextExitPlaynite">Выйти из Playnite</sys:String>
     <sys:String x:Key="NagiCoreTextQuickEndStream">Конец эфира</sys:String>
     <sys:String x:Key="NagiCoreTextQuickExit">Выйти</sys:String>
+    <sys:String x:Key="NagiCoreTextQuickHibernate">Гибернация</sys:String>
     <sys:String x:Key="NagiCoreTextExitStream">Выйти из трансляции</sys:String>
     <sys:String x:Key="NagiCoreTextExtras">+ дополнения</sys:String>
     <sys:String x:Key="NagiCoreTextExtrasPart">дополнения</sys:String>
@@ -272,6 +273,8 @@
     <sys:String x:Key="NagiCoreTextGoodPrice">Хорошая цена</sys:String>
     <sys:String x:Key="NagiCoreTextGuideBringsPlayniteUp">Кнопка Guide выводит Playnite на передний план</sys:String>
     <sys:String x:Key="NagiCoreTextGuideOpensFullscreenFromDesktopMode">Guide включает полноэкранный режим</sys:String>
+    <sys:String x:Key="NagiCoreTextHibernate">Гибернация</sys:String>
+    <sys:String x:Key="NagiCoreTextHibernateThePC">Перевести ПК в режим гибернации?</sys:String>
     <sys:String x:Key="NagiCoreTextHiddenAchievement">Скрытое достижение</sys:String>
     <sys:String x:Key="NagiCoreTextHideScreenshots">Скрыть снимки</sys:String>
     <sys:String x:Key="NagiCoreTextHideTheMousePointer">Скрывать указатель мыши</sys:String>

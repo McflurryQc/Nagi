@@ -213,6 +213,7 @@
     <sys:String x:Key="NagiCoreTextExitPlaynite">Playnite beenden</sys:String>
     <sys:String x:Key="NagiCoreTextQuickEndStream">Stream aus</sys:String>
     <sys:String x:Key="NagiCoreTextQuickExit">Beenden</sys:String>
+    <sys:String x:Key="NagiCoreTextQuickHibernate">Ruhezustand</sys:String>
     <sys:String x:Key="NagiCoreTextExitStream">Stream verlassen</sys:String>
     <sys:String x:Key="NagiCoreTextExtras">+ Extras</sys:String>
     <sys:String x:Key="NagiCoreTextExtrasPart">Extras</sys:String>
@@ -265,6 +266,8 @@
     <sys:String x:Key="NagiCoreTextGoodPrice">Guter Preis</sys:String>
     <sys:String x:Key="NagiCoreTextGuideBringsPlayniteUp">Guide holt Playnite nach vorn</sys:String>
     <sys:String x:Key="NagiCoreTextGuideOpensFullscreenFromDesktopMode">Guide öffnet im Desktopmodus das Vollbild</sys:String>
+    <sys:String x:Key="NagiCoreTextHibernate">Ruhezustand</sys:String>
+    <sys:String x:Key="NagiCoreTextHibernateThePC">PC in den Ruhezustand versetzen?</sys:String>
     <sys:String x:Key="NagiCoreTextHiddenAchievement">Versteckter Erfolg</sys:String>
     <sys:String x:Key="NagiCoreTextHideScreenshots">Screenshots ausblenden</sys:String>
     <sys:String x:Key="NagiCoreTextHideTheMousePointer">Mauszeiger ausblenden</sys:String>
