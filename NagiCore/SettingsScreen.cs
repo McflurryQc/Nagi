@@ -663,10 +663,18 @@ namespace Nagi.Core
             var parts = VisualTree.Descendants(host).OfType<FrameworkElement>().ToList();
             Reveal(parts.OfType<Button>().FirstOrDefault(b => b.DataContext == group), RingRoom);
             if (row == null) return true;
+            // Back on the first row the list returns to where it opened, with nothing above the first section cut off.
+            if (categoryRows != null && group.Rows.Count > 0 && group.Rows[0] == row)
+            {
+                categoryRows.ScrollToTop();
+                return true;
+            }
             var button = parts.OfType<Button>().FirstOrDefault(b => b.DataContext == row && b.IsVisible);
             if (button == null) return false;
             var header = section == null ? null : parts.FirstOrDefault(p => p.Name == SectionHeaderName && p.DataContext == section);
-            var above = header != null && header.IsVisible ? -header.TranslatePoint(new Point(), button).Y : 0;
+            // The header sits inside its section's card; keep the card's top edge in view, not only the header's text.
+            var card = (header?.Parent as FrameworkElement)?.Parent as FrameworkElement ?? header;
+            var above = card != null && card.IsVisible ? -card.TranslatePoint(new Point(), button).Y : 0;
             Reveal(button, Math.Max(RingRoom, above));
             return true;
         }

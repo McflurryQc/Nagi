@@ -200,5 +200,18 @@ namespace Nagi.Core.Tests
             Assert.Equal(200 + 2 * LibraryGrid.RingGap, ring.Width + 2 * half, 3);
             Assert.Equal(height + 2 * LibraryGrid.RingGap, ring.Height + 2 * half, 3);
         }
+
+        [Fact]
+        public void TheGapFillRunsFromTheCoverToUnderTheRing()
+        {
+            var gap = LibraryGrid.GapRect(200, 300);
+            var ring = LibraryGrid.RingRect(200, 300);
+            var stroke = 2 * (LibraryGrid.RingGap - LibraryGrid.RingThickness);
+
+            // Its stroke's inner edge meets the cover at RingGap; its outer edge passes the ring's inner edge.
+            Assert.Equal(LibraryGrid.RingGap, gap.Left + stroke / 2, 3);
+            Assert.Equal(200, gap.Width - stroke, 3);
+            Assert.True(gap.Left - stroke / 2 < ring.Left + LibraryGrid.RingThickness / 2);
+        }
     }
 }

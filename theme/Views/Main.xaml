@@ -1195,6 +1195,7 @@
                                Padding="0,6,0,0" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </DockPanel>
+            <Border Style="{DynamicResource NagiFocusGapStyle}" Visibility="{Binding Visibility, ElementName=NagiFocusRing}" />
             <Border x:Name="NagiFocusRing" Margin="-6" CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="Collapsed"
                     BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
         </Grid>
@@ -1293,6 +1294,7 @@
                             </Border>
                             <Border x:Name="NagiFocusSheen" Style="{StaticResource NagiFocusSheenStyle}" />
                         </Grid>
+                        <Border Style="{DynamicResource NagiFocusGapStyle}" Visibility="{Binding Visibility, ElementName=NagiFocusRing}" />
                         <Border x:Name="NagiFocusRing" Margin="-6" CornerRadius="{DynamicResource NagiCornerRadius}" Visibility="Collapsed"
                                 BorderBrush="{DynamicResource NagiFocusBrush}" BorderThickness="{DynamicResource NagiFocusRingBorder}" />
                     </Grid>
@@ -1313,6 +1315,7 @@
         </Setter>
         <Style.Triggers>
             <DataTrigger Binding="{Binding DataContext.Layout.IsLeft, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                <Setter Property="Tag" Value="{Binding IsSpotlit}" />
                 <Setter Property="Height" Value="Auto" />
                 <Setter Property="Template" Value="{StaticResource NagiSpotlightTemplate}" />
             </DataTrigger>

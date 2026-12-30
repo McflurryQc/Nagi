@@ -10,7 +10,7 @@ namespace Nagi.Core.Tests
         [Fact]
         public void AllSectionsAreVisibleInTheirDefaultOrder()
         {
-            Assert.Equal(new[] { NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Trophies, NagiScreen.Store, NagiScreen.Activity },
+            Assert.Equal(new[] { NagiScreen.Hub, NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Trophies, NagiScreen.Store, NagiScreen.Activity },
                 TopBar.VisibleOrder(new NagiSettings()));
         }
 
@@ -33,7 +33,7 @@ namespace Nagi.Core.Tests
         [Fact]
         public void SectionStepsSkipHiddenSectionsInBothDirections()
         {
-            var order = TopBar.VisibleOrder(new NagiSettings { ShowFriendsSection = false, ShowStoreSection = false });
+            var order = TopBar.VisibleOrder(new NagiSettings { ShowHubSection = false, ShowFriendsSection = false, ShowStoreSection = false });
 
             Assert.Equal(new[] { NagiScreen.Home, NagiScreen.Library, NagiScreen.Trophies, NagiScreen.Activity }, order);
             Assert.Equal(NagiScreen.Trophies, TopBar.StepIn(order, NagiScreen.Library, 1));
@@ -47,7 +47,7 @@ namespace Nagi.Core.Tests
         {
             var checks = CompanionAddons.Check(new string[0], new string[0], new[] { HltbReader.AddonId });
             var missing = CompanionAddons.SectionsWithoutAddon(checks);
-            var order = TopBar.VisibleOrder(new NagiSettings(), missing);
+            var order = TopBar.VisibleOrder(new NagiSettings { ShowHubSection = false }, missing);
 
             Assert.Equal(new[] { NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Store }, order);
             Assert.Equal(NagiScreen.Store, TopBar.StepIn(order, NagiScreen.Friends, 1));
@@ -61,7 +61,7 @@ namespace Nagi.Core.Tests
 
             Assert.Empty(CompanionAddons.SectionsWithoutAddon(checks));
             Assert.Equal(new[] { NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Trophies, NagiScreen.Store },
-                TopBar.VisibleOrder(new NagiSettings { ShowActivitySection = false }, CompanionAddons.SectionsWithoutAddon(checks)));
+                TopBar.VisibleOrder(new NagiSettings { ShowHubSection = false, ShowActivitySection = false }, CompanionAddons.SectionsWithoutAddon(checks)));
         }
 
         [Theory]
@@ -73,6 +73,7 @@ namespace Nagi.Core.Tests
         {
             var order = TopBar.VisibleOrder(new NagiSettings
             {
+                ShowHubSection = false,
                 ShowFriendsSection = false,
                 ShowAchievementsSection = false,
                 ShowStoreSection = false,

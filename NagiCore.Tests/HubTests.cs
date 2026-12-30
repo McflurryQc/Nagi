@@ -114,7 +114,7 @@ namespace Nagi.Core.Tests
         [Fact]
         public void OptionalHubAndStartupFollowProfile()
         {
-            var s = new NagiSettings { StartupSection = HubStart.Hub };
+            var s = new NagiSettings { ShowHubSection = false };
             NagiScreen Start(bool manual = false, bool ready = true) =>
                 HubLayout.Destination(s, TopBar.VisibleOrder(s), manual, ready);
             Assert.Equal(NagiScreen.Home, Start());
@@ -127,13 +127,32 @@ namespace Nagi.Core.Tests
             Assert.Equal(NagiScreen.Library, Start(false, false));
             Assert.Equal(NagiScreen.Hub, TopBar.StepIn(TopBar.VisibleOrder(s), NagiScreen.Home, -1));
             Assert.Equal(NagiScreen.Home, TopBar.StepIn(TopBar.VisibleOrder(s), NagiScreen.Hub, 1));
-            row.Write(s, row.DefaultValue);
+            Assert.Equal(true, row.DefaultValue);
+            row.Refresh(s);
+            row.Write(s, row.Activated());
             Assert.False(s.ShowHubSection);
+            Assert.Equal(NagiScreen.Home, Start());
             s.StartupSection = HubStart.Last;
             s.LastSection = "Library";
             Assert.Equal(NagiScreen.Library, Start());
             s.LastSection = "Hub";
             Assert.Equal(NagiScreen.Home, Start());
+        }
+
+        [Fact]
+        public void GuideGoesWhereNagiStarts()
+        {
+            var s = new NagiSettings();
+            NagiScreen Guide(bool ready = true) => HubLayout.GuideDestination(s, TopBar.VisibleOrder(s), ready);
+            Assert.Equal(NagiScreen.Hub, Guide());
+            s.ShowHubSection = false;
+            Assert.Equal(NagiScreen.Home, Guide());
+            s.StartupSection = HubStart.Library;
+            Assert.Equal(NagiScreen.Library, Guide());
+            s.StartupSection = HubStart.Last;
+            s.LastSection = "Library";
+            Assert.Equal(NagiScreen.Home, Guide());
+            Assert.Equal(NagiScreen.Library, Guide(false));
         }
 
         [Theory]
@@ -488,8 +507,8 @@ namespace Nagi.Core.Tests
                 File.WriteAllText(a, "{}");
                 var store = new SettingsStore(a);
                 store.Load();
-                Assert.False(store.Current.ShowHubSection);
-                Assert.Equal(HubStart.Home, store.Current.StartupSection);
+                Assert.True(store.Current.ShowHubSection);
+                Assert.Equal(HubStart.Hub, store.Current.StartupSection);
                 Assert.True(store.SaveHub(HubPreset.Social, string.Join(",", slots), "disk"));
                 store.SwitchTo(b);
                 Assert.Empty(store.Current.HubDrive);

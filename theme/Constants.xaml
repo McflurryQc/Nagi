@@ -792,6 +792,18 @@
     <CornerRadius x:Key="NagiPillRadius">22</CornerRadius>
     <sys:Double x:Key="NagiFocusRingThickness">4</sys:Double>
     <Thickness x:Key="NagiFocusRingBorder">4</Thickness>
+    <!-- A ring sits 6 outside its tile, so 2 of open space would show whatever is behind: lighter wallpaper on one side
+         made a centred ring look off-centre. The gap is filled with the background, tucked 2 under the ring, and its
+         radius is the corners plus 2 so it meets the tile's rounded corners. -->
+    <CornerRadius x:Key="NagiFocusGapRadius">20</CornerRadius>
+    <sys:Double x:Key="NagiFocusGapSize">20</sys:Double>
+    <Style x:Key="NagiFocusGapStyle" TargetType="Border">
+        <Setter Property="Margin" Value="-4" />
+        <Setter Property="BorderThickness" Value="4" />
+        <Setter Property="BorderBrush" Value="{DynamicResource NagiBackgroundBrush}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource NagiFocusGapRadius}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
     <sys:Double x:Key="NagiFocusScale">1.05</sys:Double>
     <!-- A focused cover's raised look: the shadow under it and the band of light Nagi Core sweeps across it once the
          selection rests. Nagi Core moves its own copy of the band's brush. -->
@@ -870,6 +882,7 @@
     <sys:Double x:Key="NagiHomeTileHeight">276</sys:Double>
     <Rect x:Key="NagiHomeTileRect">0,0,184,276</Rect>
     <Rect x:Key="NagiLibraryCoverRingRect">2,2,192,284</Rect>
+    <Rect x:Key="NagiLibraryCoverGapRect">4,4,188,280</Rect>
     <Visibility x:Key="NagiLibraryNativeCoverVisibility">Visible</Visibility>
     <Visibility x:Key="NagiPlayniteFiltersVisibility">Visible</Visibility>
     <x:Null x:Key="NagiLibraryListMask" />
