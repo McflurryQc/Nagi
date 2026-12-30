@@ -684,7 +684,7 @@ namespace Nagi.Core
         public ThemePreview ThemePreview()
         {
             var path = wantedArt ?? model.Art;
-            var showArt = model.Selected != null && path != null && (!wantedArtIsCover || string.IsNullOrEmpty(settings()?.Wallpaper));
+            var showArt = model.Selected != null && path != null && !ArtHidden && (!wantedArtIsCover || string.IsNullOrEmpty(settings()?.Wallpaper));
             var image = showArt && !artLoadTimedOut && path == previewArtPath ? previewArt : null;
             var preview = new ThemePreview(model.Selected, model.Games, model.Tabs.ToArray(), model.EmptyMessage, image, Layout, firstVisible)
                 { ArtIsCover = wantedArtIsCover };
@@ -1167,15 +1167,19 @@ namespace Nagi.Core
         // Playnite's FadeImage loads each new source on its own task, so a slow picture asked for first can land after a
         // quick one asked for later and stay on screen. It gets one picture at a time: the next waits until the last
         // shows (one of its two Images takes it) or a second has passed.
+        // While Game art is Hidden the screen gets no art and shows the wallpaper; wantedArt still feeds the Left shelf's row.
         private void PassArt()
         {
-            if (wantedArt == model.Art && wantedArtIsCover == model.ArtIsCover) return;
-            var newPicture = wantedArt != model.Art;
+            var hidden = ArtHidden;
+            var shown = hidden ? null : wantedArt;
+            var shownIsCover = !hidden && wantedArtIsCover;
+            if (shown == model.Art && shownIsCover == model.ArtIsCover) return;
+            var newPicture = shown != model.Art;
             WatchArtImages();
-            model.ArtIsCover = wantedArtIsCover;
-            model.Art = wantedArt;
+            model.ArtIsCover = shownIsCover;
+            model.Art = shown;
             ShowArtPicture();
-            if (!newPicture) return;
+            if (!newPicture || shown == null) return;
             artLoading = true;
             artTimeout.Stop();
             artTimeout.Start();
@@ -1198,6 +1202,14 @@ namespace Nagi.Core
         {
             var blurred = await Task.Run(() => CoverBackdrop.For(path));
             if (model.Art == path && model.ArtIsCover) model.ArtPicture = blurred ?? path;
+        }
+
+        private bool ArtHidden => settings()?.HideGameArt == true;
+
+        // Game art changed in Look: a picture still loading passes the new choice on when it shows.
+        internal void RefreshGameArt()
+        {
+            if (host != null && !artLoading) PassArt();
         }
 
         private void ArtShown()

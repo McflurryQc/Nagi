@@ -265,6 +265,30 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void HiddenGameArtCollapsesLibraryArtAndSpansHomesFrameForTrailers()
+        {
+            var (resources, publisher) = NewPublisher();
+            var settings = new NagiSettings();
+            publisher.Apply(settings);
+            Assert.Equal(System.Windows.Visibility.Visible, resources["NagiLibraryGameArtVisibility"]);
+
+            SettingsCatalog.SetGameArt(settings, GameArtStyle.Hidden);
+            publisher.Apply(settings);
+            Assert.Equal(System.Windows.Visibility.Collapsed, resources["NagiLibraryGameArtVisibility"]);
+            Assert.False((bool)resources["NagiFullScreenGameArt"]);
+            Assert.True((bool)resources["NagiHomeFullScreenGameArt"]);
+
+            SettingsCatalog.SetGameArt(settings, GameArtStyle.Framed);
+            publisher.Apply(settings);
+            Assert.False((bool)resources["NagiHomeFullScreenGameArt"]);
+
+            SettingsCatalog.SetGameArt(settings, GameArtStyle.FullScreen);
+            publisher.Apply(settings);
+            Assert.Equal(System.Windows.Visibility.Visible, resources["NagiLibraryGameArtVisibility"]);
+            Assert.True((bool)resources["NagiFullScreenGameArt"]);
+        }
+
+        [Fact]
         public void PublishesFullScreenGameArtWhenTheSettingChanges()
         {
             var (resources, publisher) = NewPublisher();

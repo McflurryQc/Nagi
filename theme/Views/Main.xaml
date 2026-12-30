@@ -656,7 +656,7 @@
 
     <!-- Mirror the framed fade below Top shelf. The picture and trailer undo the flip inside the frame. -->
     <Style x:Key="NagiHomeArtPlacement" TargetType="Grid">
-        <Setter Property="Tag" Value="{DynamicResource NagiFullScreenGameArt}" />
+        <Setter Property="Tag" Value="{DynamicResource NagiHomeFullScreenGameArt}" />
         <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
         <Style.Triggers>
             <MultiDataTrigger>
@@ -683,7 +683,21 @@
                 <RowDefinition Height="75*" />
                 <RowDefinition Height="{Binding Layout.ArtGap, FallbackValue=25*}" />
             </Grid.RowDefinitions>
-            <Grid x:Name="NagiArtFrame" Style="{DynamicResource NagiColumnGameArtFrameStyle}">
+            <!-- A full-screen trailer fades over the palette background, not the wallpaper, where its mask thins the edges. -->
+            <Border x:Name="NagiHomeTrailerGround" Grid.ColumnSpan="2" Grid.RowSpan="2" IsHitTestVisible="False"
+                    Background="{DynamicResource NagiBackgroundBrush}" Tag="{DynamicResource NagiHomeFullScreenGameArt}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Opacity" Value="0" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                                <Setter Property="Opacity" Value="{Binding Opacity, ElementName=NagiHomeTrailerPreview}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+            </Border>
+            <Grid x:Name="NagiArtFrame" Style="{DynamicResource NagiColumnGameArtFrameStyle}" Tag="{DynamicResource NagiHomeFullScreenGameArt}">
                 <Grid x:Name="NagiArtZoom" Style="{DynamicResource NagiGameArtBlurStyle}" RenderTransformOrigin="0.5,0.5"
                       LayoutTransform="{Binding RenderTransform, ElementName=HomeArtwork}">
                     <Grid.RenderTransform>
@@ -712,7 +726,8 @@
             </Grid>
             <Grid Grid.ColumnSpan="2" Grid.RowSpan="2" VerticalAlignment="Bottom" Height="880"
                   IsHitTestVisible="False" Width="1184" HorizontalAlignment="Left">
-                <Border x:Name="NagiHomeArtVeil" Style="{DynamicResource NagiGameArtVeilStyle}" DataContext="{Binding Art}">
+                <Border x:Name="NagiHomeArtVeil" Style="{DynamicResource NagiGameArtVeilStyle}" DataContext="{Binding Art}"
+                        Tag="{DynamicResource NagiHomeFullScreenGameArt}">
                     <Border.Background>
                         <DrawingBrush RenderOptions.CachingHint="Cache">
                             <DrawingBrush.Drawing>
@@ -7719,6 +7734,9 @@
                                                         <DataTrigger Binding="{Binding Opacity, ElementName=NagiLibraryGround}" Value="0">
                                                             <Setter Property="Opacity" Value="0" />
                                                         </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Visibility, ElementName=NagiLibraryGround}" Value="Collapsed">
+                                                            <Setter Property="Opacity" Value="0" />
+                                                        </DataTrigger>
                                                         <DataTrigger Binding="{Binding Visibility, ElementName=NagiHomeArt}" Value="Visible">
                                                             <Setter Property="Opacity" Value="{Binding Opacity, ElementName=NagiHomeArt}" />
                                                         </DataTrigger>
@@ -7758,7 +7776,8 @@
                                         <ColumnDefinition Width="35*" />
                                         <ColumnDefinition Width="65*" />
                                     </Grid.ColumnDefinitions>
-                                    <Border x:Name="NagiLibraryGround" Grid.ColumnSpan="2" IsHitTestVisible="False" Background="{DynamicResource NagiBackgroundBrush}">
+                                    <Border x:Name="NagiLibraryGround" Grid.ColumnSpan="2" IsHitTestVisible="False" Background="{DynamicResource NagiBackgroundBrush}"
+                                            Visibility="{DynamicResource NagiLibraryGameArtVisibility}">
                                         <Border.Style>
                                             <Style TargetType="Border">
                                                 <Style.Triggers>
@@ -7773,7 +7792,7 @@
                                         </Border.Style>
                                     </Border>
                                     <Grid x:Name="NagiLibraryArtFrame" Style="{DynamicResource NagiLibraryGameArtFrameStyle}"
-                                          Tag="{DynamicResource NagiLibraryFullScreenGameArt}">
+                                          Visibility="{DynamicResource NagiLibraryGameArtVisibility}">
                                         <!-- Nagi Core drifts this slowly, as on Home, and settles each new picture inside it. -->
                                         <Grid x:Name="NagiLibraryArtZoom" Style="{DynamicResource NagiGameArtBlurStyle}" RenderTransformOrigin="0.5,0.5">
                                             <Grid.RenderTransform>
@@ -7786,10 +7805,9 @@
                                         </Grid>
                                         <Border Style="{DynamicResource NagiArtFadeStyle}" />
                                     </Grid>
-                                    <Grid Grid.ColumnSpan="2" VerticalAlignment="Top" Height="400"
+                                    <Grid Grid.ColumnSpan="2" VerticalAlignment="Top" Height="400" Visibility="{DynamicResource NagiLibraryGameArtVisibility}"
                                           IsHitTestVisible="False" Width="1184" HorizontalAlignment="Left">
                                         <Border Style="{DynamicResource NagiGameArtVeilStyle}"
-                                                Tag="{DynamicResource NagiLibraryFullScreenGameArt}"
                                                 DataContext="{Binding Source, ElementName=PART_ImageBackground}">
                                             <Border.Background>
                                                 <DrawingBrush RenderOptions.CachingHint="Cache">

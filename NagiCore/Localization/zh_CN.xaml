@@ -174,7 +174,7 @@
     <sys:String x:Key="NagiCoreTextShowLibraryCaptures">截图与录像按钮</sys:String>
     <sys:String x:Key="NagiCoreTextShowLibraryCapturesDescription">在“排序”旁显示浏览截图和录像的快捷入口。也可从快捷菜单打开“截图与录像”。</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeader">隐藏游戏页眉</sys:String>
-    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">隐藏所选游戏的详情，将筛选栏和封面上移，并全屏显示游戏背景图。</sys:String>
+    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">隐藏所选游戏的详情，并将筛选栏和封面上移。</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSort">默认排序</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSortDescription">选择打开游戏库时的排序方式。</sys:String>
     <sys:String x:Key="NagiCoreTextDesktop">桌面</sys:String>
@@ -188,8 +188,12 @@
     <sys:String x:Key="NagiCoreTextGameArtBlur">游戏背景模糊</sys:String>
     <sys:String x:Key="NagiCoreTextGameArtBlurDescription">柔化游戏信息后方的背景图。</sys:String>
     <sys:String x:Key="NagiCoreTextGameArtBlurUnavailable">没有可供预览的游戏图片。</sys:String>
-    <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreen">全屏显示游戏背景</sys:String>
-    <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreenDescription">用所选游戏的图片填满屏幕。</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArt">游戏背景</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtDescription">在框内或全屏显示所选游戏的图片。选择“隐藏”时，主页和游戏库保留壁纸。</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtHidden">隐藏</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtFramed">框内</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtFullScreen">全屏</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtBlurNeedsArt">需将“游戏背景”设为“框内”或“全屏”。</sys:String>
     <sys:String x:Key="NagiCoreTextDoNothing">不执行任何操作</sys:String>
     <sys:String x:Key="NagiCoreTextDone">完成</sys:String>
     <sys:String x:Key="NagiCoreTextDownloading">正在下载…</sys:String>
@@ -1152,7 +1156,7 @@
     <sys:String x:Key="NagiCoreTextInterface">界面</sys:String>
     <sys:String x:Key="NagiCoreTextSetup">设置</sys:String>
     <sys:String x:Key="NagiCoreTextDevices">设备</sys:String>
-    <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">需在“外观”中开启“全屏显示游戏背景”，并将预告片预览设为“主页”或“两者”。</sys:String>
+    <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">需在“外观”中将“游戏背景”设为“全屏”或“隐藏”，并将预告片预览设为“主页”或“两者”。</sys:String>
     <sys:String x:Key="NagiCoreTextFavorite">收藏</sys:String>
     <sys:String x:Key="NagiCoreTextHidden">已隐藏</sys:String>
     <sys:String x:Key="NagiCoreTextHdr">HDR</sys:String>

@@ -588,6 +588,10 @@ namespace Nagi.Core
                 Options<TrailerPreviewVideo>("NagiCoreTextPreviewFullTrailer", "NagiCoreTextPreviewShortClip"));
             previewVideo.EnabledWhen = s => s.TrailerPreviewLocation != TrailerAutoplay.Never;
             previewVideo.AsChild();
+            var gameArtBlur = SettingRow.Slider("NagiCoreTextGameArtBlur", "NagiCoreTextGameArtBlurDescription",
+                s => s.GameArtBlur, (s, v) => s.GameArtBlur = v, 0, 100, 5, v => Words.Say("NagiCoreTextPercent", v));
+            gameArtBlur.EnabledWhen = s => !s.HideGameArt;
+            gameArtBlur.Explain = s => s.HideGameArt ? "NagiCoreTextGameArtBlurNeedsArt" : null;
             var discordMessages = SettingRow.Switch("NagiCoreTextDiscordMessagePopUps", "NagiCoreTextDiscordMessagePopUpsDescription",
                 s => s.DiscordMessagePopUps, (s, v) => s.DiscordMessagePopUps = v, enabledWhen: s => s.ShowDiscord).AsChild();
             return new List<SettingsGroup>
@@ -600,10 +604,9 @@ namespace Nagi.Core
                             NagiSettings.MinCorners, NagiSettings.MaxCorners, 2, v => v.ToString(CultureInfo.InvariantCulture) + " px"),
                         SettingRow.Choice("NagiCoreTextFont", "NagiCoreTextFontDescription", s => s.Font, (s, v) => s.Font = v,
                             FontChoices.All.Select(font => new SettingOption(font, FontChoices.Name(font))).ToArray()),
-                        SettingRow.Switch("NagiCoreTextDisplayGameArtFullScreen", "NagiCoreTextDisplayGameArtFullScreenDescription",
-                            s => s.FullScreenGameArt, (s, v) => s.FullScreenGameArt = v),
-                        SettingRow.Slider("NagiCoreTextGameArtBlur", "NagiCoreTextGameArtBlurDescription",
-                            s => s.GameArtBlur, (s, v) => s.GameArtBlur = v, 0, 100, 5, v => Words.Say("NagiCoreTextPercent", v))),
+                        SettingRow.Choice("NagiCoreTextGameArt", "NagiCoreTextGameArtDescription", GameArtOf, SetGameArt,
+                            Options<GameArtStyle>("NagiCoreTextGameArtHidden", "NagiCoreTextGameArtFramed", "NagiCoreTextGameArtFullScreen")),
+                        gameArtBlur),
                     new SettingsSection("NagiCoreTextMotion",
                         SettingRow.Choice("NagiCoreTextMotion", "NagiCoreTextMotionDescription", s => s.Motion, (s, v) => s.Motion = v,
                             Options<MotionStyle>("NagiCoreTextFluid", "NagiCoreTextCalm", "NagiCoreTextSnappy", "NagiCoreTextReduced")),
@@ -775,8 +778,19 @@ namespace Nagi.Core
             };
         }
 
-        // Fading the interface only means something where Home plays trailers behind full-screen art.
-        internal static bool TrailerFadeApplies(NagiSettings settings) => settings.FullScreenGameArt &&
+        // One Look choice over two saved fields: Hidden always turns full-screen art off.
+        internal static GameArtStyle GameArtOf(NagiSettings s) =>
+            s.HideGameArt ? GameArtStyle.Hidden : s.FullScreenGameArt ? GameArtStyle.FullScreen : GameArtStyle.Framed;
+
+        internal static void SetGameArt(NagiSettings s, GameArtStyle style)
+        {
+            s.HideGameArt = style == GameArtStyle.Hidden;
+            s.FullScreenGameArt = style == GameArtStyle.FullScreen;
+        }
+
+        // Fading the interface only means something where Home plays trailers full screen: behind full-screen art, or
+        // over the wallpaper while game art is Hidden.
+        internal static bool TrailerFadeApplies(NagiSettings settings) => (settings.FullScreenGameArt || settings.HideGameArt) &&
             (settings.TrailerPreviewLocation == TrailerAutoplay.Home || settings.TrailerPreviewLocation == TrailerAutoplay.Both);
 
         public static string KeyStatus(KeySource source)

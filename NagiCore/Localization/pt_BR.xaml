@@ -174,7 +174,7 @@
     <sys:String x:Key="NagiCoreTextShowLibraryCaptures">Botão Capturas</sys:String>
     <sys:String x:Key="NagiCoreTextShowLibraryCapturesDescription">Mostre um atalho para capturas e clipes ao lado de Ordenar. Capturas também fica no menu rápido.</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeader">Ocultar cabeçalho do jogo</sys:String>
-    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Oculte os detalhes do jogo selecionado, suba os filtros e as capas e mostre o fundo em tela cheia.</sys:String>
+    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Oculte os detalhes do jogo selecionado e suba os filtros e as capas.</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSort">Ordenação padrão</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSortDescription">Escolha a ordem inicial da biblioteca.</sys:String>
     <sys:String x:Key="NagiCoreTextDesktop">Desktop</sys:String>
@@ -188,8 +188,12 @@
     <sys:String x:Key="NagiCoreTextGameArtBlur">Desfoque da arte do jogo</sys:String>
     <sys:String x:Key="NagiCoreTextGameArtBlurDescription">Suavize a arte atrás das informações do jogo.</sys:String>
     <sys:String x:Key="NagiCoreTextGameArtBlurUnavailable">Não há arte do jogo para visualizar.</sys:String>
-    <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreen">Arte do jogo em tela cheia</sys:String>
-    <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreenDescription">Preencha a tela com a arte do jogo selecionado.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArt">Arte do jogo</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtDescription">Mostre a arte do jogo selecionado em um quadro ou em tela cheia. Oculta mantém o papel de parede no Início e na Biblioteca.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtHidden">Oculta</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtFramed">Emoldurada</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtFullScreen">Tela cheia</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtBlurNeedsArt">Requer Arte do jogo em Emoldurada ou Tela cheia.</sys:String>
     <sys:String x:Key="NagiCoreTextDoNothing">Não fazer nada</sys:String>
     <sys:String x:Key="NagiCoreTextDone">Concluir</sys:String>
     <sys:String x:Key="NagiCoreTextDownloading">Baixando…</sys:String>
@@ -1152,7 +1156,7 @@
     <sys:String x:Key="NagiCoreTextInterface">Interface</sys:String>
     <sys:String x:Key="NagiCoreTextSetup">Configuração</sys:String>
     <sys:String x:Key="NagiCoreTextDevices">Dispositivos</sys:String>
-    <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">Requer Arte do jogo em tela cheia em Visual e prévias no Início ou Ambos.</sys:String>
+    <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">Requer Arte do jogo em Tela cheia ou Oculta em Visual e prévias no Início ou Ambos.</sys:String>
     <sys:String x:Key="NagiCoreTextFavorite">Favorito</sys:String>
     <sys:String x:Key="NagiCoreTextHidden">Oculto</sys:String>
     <sys:String x:Key="NagiCoreTextHdr">HDR</sys:String>

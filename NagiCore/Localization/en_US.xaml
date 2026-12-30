@@ -174,7 +174,7 @@
     <sys:String x:Key="NagiCoreTextShowLibraryCaptures">Captures button</sys:String>
     <sys:String x:Key="NagiCoreTextShowLibraryCapturesDescription">Show a shortcut beside Sort to browse screenshots and clips. Captures is also available from the Quick menu.</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeader">Hide game header</sys:String>
-    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Hide the selected game’s details, move the filters and covers up, and show its background art full screen.</sys:String>
+    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Hide the selected game’s details and move the filters and covers up.</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSort">Default sort</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSortDescription">Choose the order Library opens in.</sys:String>
     <sys:String x:Key="NagiCoreTextDesktop">Desktop</sys:String>
@@ -188,8 +188,12 @@
     <sys:String x:Key="NagiCoreTextGameArtBlur">Game art blur</sys:String>
     <sys:String x:Key="NagiCoreTextGameArtBlurDescription">Soften the artwork behind game information.</sys:String>
     <sys:String x:Key="NagiCoreTextGameArtBlurUnavailable">No game artwork is available to preview.</sys:String>
-    <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreen">Display game art full screen</sys:String>
-    <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreenDescription">Fill the screen with the selected game’s artwork.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArt">Game art</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtDescription">Show the selected game’s artwork in a frame or across the screen. Hidden keeps the wallpaper on Home and Library.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtHidden">Hidden</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtFramed">Framed</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtFullScreen">Full screen</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtBlurNeedsArt">Needs Game art set to Framed or Full screen.</sys:String>
     <sys:String x:Key="NagiCoreTextDoNothing">Do nothing</sys:String>
     <sys:String x:Key="NagiCoreTextDone">Done</sys:String>
     <sys:String x:Key="NagiCoreTextDownloading">Downloading…</sys:String>
@@ -1152,7 +1156,7 @@
     <sys:String x:Key="NagiCoreTextInterface">Interface</sys:String>
     <sys:String x:Key="NagiCoreTextSetup">Setup</sys:String>
     <sys:String x:Key="NagiCoreTextDevices">Devices</sys:String>
-    <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">Needs Display game art full screen in Look and trailer previews on Home or Both.</sys:String>
+    <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">Needs Game art set to Full screen or Hidden in Look and trailer previews on Home or Both.</sys:String>
     <sys:String x:Key="NagiCoreTextFavorite">Favorite</sys:String>
     <sys:String x:Key="NagiCoreTextHidden">Hidden</sys:String>
     <sys:String x:Key="NagiCoreTextHdr">HDR</sys:String>

@@ -1128,7 +1128,7 @@ namespace Nagi.Core.Tests
                 void Check(HomeLayout mode, bool full, double y)
                 {
                     model.Layout = new HomeShelfLayout(mode, false);
-                    host.Resources["NagiFullScreenGameArt"] = full;
+                    host.Resources["NagiHomeFullScreenGameArt"] = full;
                     host.Measure(size);
                     host.Arrange(new Rect(size));
                     host.UpdateLayout();
@@ -1148,6 +1148,14 @@ namespace Nagi.Core.Tests
                         Assert.Equal(y, layer.TranslatePoint(new Point(), host).Y, 3);
                         Assert.Equal(y + 10, layer.TranslatePoint(new Point(0, 10), host).Y, 3);
                     }
+
+                    // A full-screen trailer covers the wallpaper with the palette background as it fades in.
+                    var preview = VisualTree.Named<Grid>(host, HomeScreen.TrailerPreviewHostName);
+                    var ground = VisualTree.Named<Border>(host, "NagiHomeTrailerGround");
+                    Assert.Equal(0, ground.Opacity);
+                    preview.Opacity = 0.5;
+                    Assert.Equal(full ? 0.5 : 0, ground.Opacity);
+                    preview.Opacity = 0;
                 }
 
                 Check(HomeLayout.BottomShelf, false, 0);
@@ -2078,7 +2086,7 @@ namespace Nagi.Core.Tests
                     Assert.True(wizard.Open(new NagiSettings()));
                     await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                     var model = Assert.IsType<WizardPreferencesModel>(host.Content);
-                    var switchRow = VisualTree.Descendants(host).OfType<Button>().First(b => b.Command == model.Rows[0].Pick);
+                    var switchRow = VisualTree.Descendants(host).OfType<Button>().First(b => b.Command == model.Rows[2].Pick);
                     Assert.True(VisualTree.Named<Border>(switchRow, "Track").IsVisible);
                     var choice = model.Rows[1];
                     var buttons = VisualTree.Descendants(host).OfType<Button>().Where(b => b.IsVisible).ToList();
