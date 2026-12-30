@@ -181,7 +181,7 @@
     <sys:String x:Key="NagiCoreTextShowLibraryCaptures">Кнопка снимков и клипов</sys:String>
     <sys:String x:Key="NagiCoreTextShowLibraryCapturesDescription">Показывать рядом с сортировкой кнопку снимков и клипов. Они также доступны в быстром меню.</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeader">Скрыть шапку игры</sys:String>
-    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Скрыть сведения об игре, поднять фильтры и обложки и развернуть фон игры на весь экран.</sys:String>
+    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Скрыть сведения об игре и поднять фильтры и обложки.</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSort">Сортировка по умолчанию</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSortDescription">Выберите порядок игр при открытии библиотеки.</sys:String>
     <sys:String x:Key="NagiCoreTextDesktop">Раб. стол</sys:String>
@@ -195,8 +195,12 @@
     <sys:String x:Key="NagiCoreTextGameArtBlur">Размытие фона игры</sys:String>
     <sys:String x:Key="NagiCoreTextGameArtBlurDescription">Смягчить фон за сведениями об игре.</sys:String>
     <sys:String x:Key="NagiCoreTextGameArtBlurUnavailable">Нет изображения игры для просмотра.</sys:String>
-    <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreen">Фон игры на весь экран</sys:String>
-    <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreenDescription">Заполнить экран изображением выбранной игры.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArt">Фон игры</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtDescription">Показывать изображение выбранной игры в рамке или на весь экран. «Скрыт» оставляет обои на главной и в библиотеке.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtHidden">Скрыт</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtFramed">В рамке</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtFullScreen">На весь экран</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtBlurNeedsArt">Выберите для «Фон игры» вариант «В рамке» или «На весь экран».</sys:String>
     <sys:String x:Key="NagiCoreTextDoNothing">Ничего не делать</sys:String>
     <sys:String x:Key="NagiCoreTextDone">Готово</sys:String>
     <sys:String x:Key="NagiCoreTextDownloading">Скачивание…</sys:String>
@@ -1162,7 +1166,7 @@
     <sys:String x:Key="NagiCoreTextInterface">Интерфейс</sys:String>
     <sys:String x:Key="NagiCoreTextSetup">Настройка</sys:String>
     <sys:String x:Key="NagiCoreTextDevices">Устройства</sys:String>
-    <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">Включите «Фон игры на весь экран» в оформлении и выберите «Главная» или «Оба варианта» для просмотра трейлеров.</sys:String>
+    <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">Выберите «На весь экран» или «Скрыт» для «Фон игры» в оформлении и «Главная» или «Оба варианта» для просмотра трейлеров.</sys:String>
     <sys:String x:Key="NagiCoreTextFavorite">Избранное</sys:String>
     <sys:String x:Key="NagiCoreTextHidden">Скрыто</sys:String>
     <sys:String x:Key="NagiCoreTextHdr">HDR</sys:String>

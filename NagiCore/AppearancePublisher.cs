@@ -120,8 +120,10 @@ namespace Nagi.Core
             next["NagiCornerSize"] = (double)settings.Corners;
             next["NagiGameArtBlur"] = settings.GameArtBlur;
             next["NagiFullScreenGameArt"] = settings.FullScreenGameArt;
+            // Hidden leaves Home's frame empty, so a trailer preview fills the screen instead of the wallpaper.
+            next["NagiHomeFullScreenGameArt"] = settings.FullScreenGameArt || settings.HideGameArt;
             next["NagiHideLibraryGameHeader"] = settings.HideLibraryGameHeader;
-            next["NagiLibraryFullScreenGameArt"] = settings.FullScreenGameArt || settings.HideLibraryGameHeader;
+            next["NagiLibraryGameArtVisibility"] = settings.HideGameArt ? Visibility.Collapsed : Visibility.Visible;
             next["NagiLibraryListTopSpace"] = settings.HideLibraryGameHeader ? 16d : 232d;
             Publish(next);
             applied = palette;

@@ -174,7 +174,7 @@
     <sys:String x:Key="NagiCoreTextShowLibraryCaptures">Botón Capturas</sys:String>
     <sys:String x:Key="NagiCoreTextShowLibraryCapturesDescription">Muestra un acceso a las capturas y los clips junto a Ordenar. También puedes abrir Capturas desde el menú rápido.</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeader">Ocultar cabecera del juego</sys:String>
-    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Oculta los detalles del juego seleccionado, sube los filtros y las carátulas y muestra el fondo a pantalla completa.</sys:String>
+    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Oculta los detalles del juego seleccionado y sube los filtros y las carátulas.</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSort">Orden predeterminado</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSortDescription">Elige el orden inicial de la biblioteca.</sys:String>
     <sys:String x:Key="NagiCoreTextDesktop">Escritorio</sys:String>
@@ -188,8 +188,12 @@
     <sys:String x:Key="NagiCoreTextGameArtBlur">Desenfoque del juego</sys:String>
     <sys:String x:Key="NagiCoreTextGameArtBlurDescription">Suaviza la imagen tras la información del juego.</sys:String>
     <sys:String x:Key="NagiCoreTextGameArtBlurUnavailable">No hay imágenes del juego para la vista previa.</sys:String>
-    <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreen">Imagen del juego a pantalla completa</sys:String>
-    <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreenDescription">Llena la pantalla con la imagen del juego seleccionado.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArt">Imagen del juego</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtDescription">Muestra la imagen del juego seleccionado en un marco o a pantalla completa. Oculta mantiene el fondo de pantalla en Inicio y Biblioteca.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtHidden">Oculta</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtFramed">Enmarcada</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtFullScreen">Pantalla completa</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtBlurNeedsArt">Requiere Imagen del juego en Enmarcada o Pantalla completa.</sys:String>
     <sys:String x:Key="NagiCoreTextDoNothing">No hacer nada</sys:String>
     <sys:String x:Key="NagiCoreTextDone">Listo</sys:String>
     <sys:String x:Key="NagiCoreTextDownloading">Descargando…</sys:String>
@@ -1152,7 +1156,7 @@
     <sys:String x:Key="NagiCoreTextInterface">Interfaz</sys:String>
     <sys:String x:Key="NagiCoreTextSetup">Configuración</sys:String>
     <sys:String x:Key="NagiCoreTextDevices">Dispositivos</sys:String>
-    <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">Requiere Imagen del juego a pantalla completa en Aspecto y avances en Inicio o Ambos.</sys:String>
+    <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">Requiere Imagen del juego en Pantalla completa u Oculta en Aspecto y avances en Inicio o Ambos.</sys:String>
     <sys:String x:Key="NagiCoreTextFavorite">Favorito</sys:String>
     <sys:String x:Key="NagiCoreTextHidden">Oculto</sys:String>
     <sys:String x:Key="NagiCoreTextHdr">HDR</sys:String>

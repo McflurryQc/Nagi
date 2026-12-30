@@ -122,6 +122,7 @@ namespace Nagi.Core
         internal bool SaveFirstRunPreferences(NagiSettings draft) => SaveProfileSettings(settings =>
         {
             settings.FullScreenGameArt = draft.FullScreenGameArt;
+            settings.HideGameArt = draft.HideGameArt;
             settings.Motion = draft.Motion;
             settings.CoverSize = draft.CoverSize;
             settings.InterfaceSounds = draft.InterfaceSounds;

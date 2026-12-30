@@ -174,7 +174,7 @@
     <sys:String x:Key="NagiCoreTextShowLibraryCaptures">Aufnahmetaste</sys:String>
     <sys:String x:Key="NagiCoreTextShowLibraryCapturesDescription">Zeige neben Sortieren einen Zugang zu Screenshots und Clips an. Aufnahmen findest du auch im Schnellmenü.</sys:String>
     <sys:String x:Key="NagiCoreTextHideLibraryGameHeader">Spielkopf ausblenden</sys:String>
-    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Blende Spieldetails aus, verschiebe Filter und Cover nach oben und zeige das Spielbild im Vollbild an.</sys:String>
+    <sys:String x:Key="NagiCoreTextHideLibraryGameHeaderDescription">Blende Spieldetails aus und verschiebe Filter und Cover nach oben.</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSort">Standardsortierung</sys:String>
     <sys:String x:Key="NagiCoreTextDefaultSortDescription">Wähle die Sortierung beim Öffnen der Bibliothek.</sys:String>
     <sys:String x:Key="NagiCoreTextDesktop">Desktop</sys:String>
@@ -188,8 +188,12 @@
     <sys:String x:Key="NagiCoreTextGameArtBlur">Unschärfe des Spielbilds</sys:String>
     <sys:String x:Key="NagiCoreTextGameArtBlurDescription">Zeichne das Bild hinter den Spielinfos weich.</sys:String>
     <sys:String x:Key="NagiCoreTextGameArtBlurUnavailable">Kein Spielbild für die Vorschau verfügbar.</sys:String>
-    <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreen">Spielbild im Vollbild</sys:String>
-    <sys:String x:Key="NagiCoreTextDisplayGameArtFullScreenDescription">Zeige das Bild des gewählten Spiels bildschirmfüllend an.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArt">Spielbild</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtDescription">Zeige das Bild des gewählten Spiels in einem Rahmen oder bildschirmfüllend. Ausgeblendet behält das Hintergrundbild auf Start und Bibliothek.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtHidden">Ausgeblendet</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtFramed">Gerahmt</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtFullScreen">Vollbild</sys:String>
+    <sys:String x:Key="NagiCoreTextGameArtBlurNeedsArt">Erfordert „Spielbild“ auf Gerahmt oder Vollbild.</sys:String>
     <sys:String x:Key="NagiCoreTextDoNothing">Nichts tun</sys:String>
     <sys:String x:Key="NagiCoreTextDone">Fertig</sys:String>
     <sys:String x:Key="NagiCoreTextDownloading">Download läuft…</sys:String>
@@ -1152,7 +1156,7 @@
     <sys:String x:Key="NagiCoreTextInterface">Oberfläche</sys:String>
     <sys:String x:Key="NagiCoreTextSetup">Einrichtung</sys:String>
     <sys:String x:Key="NagiCoreTextDevices">Geräte</sys:String>
-    <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">Erfordert „Spielbild im Vollbild“ unter Aussehen und eine Trailervorschau auf Start oder Beide.</sys:String>
+    <sys:String x:Key="NagiCoreTextFadeTheInterfaceNeeds">Erfordert „Spielbild“ auf Vollbild oder Ausgeblendet unter Aussehen und eine Trailervorschau auf Start oder Beide.</sys:String>
     <sys:String x:Key="NagiCoreTextFavorite">Favorit</sys:String>
     <sys:String x:Key="NagiCoreTextHidden">Ausgeblendet</sys:String>
     <sys:String x:Key="NagiCoreTextHdr">HDR</sys:String>

@@ -310,7 +310,10 @@
     </Style>
 
     <sys:Boolean x:Key="NagiFullScreenGameArt">False</sys:Boolean>
-    <sys:Boolean x:Key="NagiLibraryFullScreenGameArt">False</sys:Boolean>
+    <!-- Home's frame also spans the screen while Game art is Hidden, so a trailer preview replaces the wallpaper. -->
+    <sys:Boolean x:Key="NagiHomeFullScreenGameArt">False</sys:Boolean>
+    <!-- Nagi Core collapses Library's game art while Look > Game art is Hidden. -->
+    <Visibility x:Key="NagiLibraryGameArtVisibility">Visible</Visibility>
 
     <Style x:Key="NagiGameArtVeilStyle" TargetType="Border">
         <Setter Property="Tag" Value="{DynamicResource NagiFullScreenGameArt}" />

@@ -77,7 +77,7 @@ namespace Nagi.Core
             startup.UnlistedLabel = _ => Words.Say("NagiCoreTextHome");
             pages = new[]
             {
-                Page("NagiCoreTextDisplayGameArtFullScreen", "NagiCoreTextMotion", "NagiCoreTextPerformanceMode", "NagiCoreTextIdleScreenAfter"),
+                Page("NagiCoreTextGameArt", "NagiCoreTextMotion", "NagiCoreTextPerformanceMode", "NagiCoreTextIdleScreenAfter"),
                 Page("NagiCoreTextHomeLayout", "NagiCoreTextDefaultShelf", "NagiCoreTextCoverSize", "NagiCoreTextSectionLabels",
                     "NagiCoreTextAutoplayTrailerPreviews"),
                 Page("NagiCoreTextHubShow", "NagiCoreTextHubStartup", "NagiCoreTextInGameGuide"),

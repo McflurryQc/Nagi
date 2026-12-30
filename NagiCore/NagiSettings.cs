@@ -23,6 +23,7 @@ namespace Nagi.Core
     public enum TabSource { Nagi, Playnite }
 
     public enum TrailerAutoplay { Never, Home, GameInfo, Both }
+    public enum GameArtStyle { Hidden, Framed, FullScreen }
     public enum TrailerPreviewVideo { FullTrailer, ShortClip }
 
     public class NagiSettings
@@ -46,6 +47,9 @@ namespace Nagi.Core
         public int WallpaperBlur { get; set; }
         public int GameArtBlur { get; set; }
         public bool FullScreenGameArt { get; set; }
+        // Home and Library show the wallpaper instead of the selected game's art. Saved apart from FullScreenGameArt so
+        // older files keep their meaning; Hidden always pairs with FullScreenGameArt off.
+        public bool HideGameArt { get; set; }
         public bool Clock { get; set; } = true;
         public bool ControllerBattery { get; set; } = true;
         public bool StartupLogo { get; set; } = true;

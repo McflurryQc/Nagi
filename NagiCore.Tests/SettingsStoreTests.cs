@@ -380,25 +380,66 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void FullScreenGameArtSwitchUsesTheProfileAndDefaultsToOffInOlderFiles()
+        public void GameArtChoiceUsesTheProfileAndDefaultsToFramedInOlderFiles()
         {
             Directory.CreateDirectory(folder);
             File.WriteAllText(FilePath, "{\"Corners\":12}");
             var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
             store.Load();
             var look = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Look");
-            var row = look.Rows.Single(setting => setting.Label == "Display game art full screen");
+            var row = look.Rows.Single(setting => setting.Label == "Game art");
             row.Refresh(store.Current);
 
-            Assert.False(store.Current.FullScreenGameArt);
-            Assert.Equal(false, row.DefaultValue);
+            Assert.Equal(new[] { "Hidden", "Framed", "Full screen" }, row.Options.Select(o => o.Label));
+            Assert.Equal(GameArtStyle.Framed, row.Value);
+            Assert.Equal(GameArtStyle.Framed, row.DefaultValue);
             ((ISettingsSource)store).Update(row, row.Stepped(1));
             Assert.True(store.Current.FullScreenGameArt);
+            Assert.False(store.Current.HideGameArt);
 
             store.SwitchTo(Path.Combine(folder, "other.json"));
             Assert.False(store.Current.FullScreenGameArt);
             store.SwitchTo(FilePath);
             Assert.True(store.Current.FullScreenGameArt);
+        }
+
+        [Theory]
+        [InlineData("{\"FullScreenGameArt\":true}", GameArtStyle.FullScreen)]
+        [InlineData("{\"FullScreenGameArt\":false}", GameArtStyle.Framed)]
+        [InlineData("{\"FullScreenGameArt\":false,\"HideGameArt\":true}", GameArtStyle.Hidden)]
+        public void GameArtReadsTheSavedFields(string saved, GameArtStyle expected)
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, saved);
+            var store = new SettingsStore(FilePath);
+            store.Load();
+            Assert.Equal(expected, SettingsCatalog.GameArtOf(store.Current));
+        }
+
+        [Fact]
+        public void HidingGameArtTurnsFullScreenOffAndDimsTheBlur()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"FullScreenGameArt\":true}");
+            var store = new SettingsStore(FilePath);
+            store.Load();
+            var look = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Look");
+            var art = look.Rows.Single(setting => setting.Label == "Game art");
+            var blur = look.Rows.Single(setting => setting.Label == "Game art blur");
+            art.Refresh(store.Current);
+            ((ISettingsSource)store).Update(art, GameArtStyle.Hidden);
+            blur.Refresh(store.Current);
+
+            Assert.True(store.Current.HideGameArt);
+            Assert.False(store.Current.FullScreenGameArt);
+            Assert.False(blur.IsEnabled);
+            Assert.StartsWith("Needs Game art", blur.Description);
+            Assert.True(NewStore().Current.HideGameArt);
+
+            ((ISettingsSource)store).Update(art, GameArtStyle.Framed);
+            blur.Refresh(store.Current);
+            Assert.False(store.Current.HideGameArt);
+            Assert.True(blur.IsEnabled);
         }
 
         [Fact]

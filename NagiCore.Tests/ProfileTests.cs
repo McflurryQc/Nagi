@@ -209,16 +209,17 @@ namespace Nagi.Core.Tests
                     var model = Assert.IsType<WizardPreferencesModel>(host.Content);
                     var art = model.Rows[0];
                     Assert.True(art.IsFocused);
-                    Assert.Equal("Off", art.ValueText);
+                    Assert.Equal("Framed", art.ValueText);
 
-                    wizard.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+                    art.NextValue.Execute(null);
                     Assert.True(draft.FullScreenGameArt);
+                    Assert.False(draft.HideGameArt);
                     Assert.True(art.IsFocused);
-                    Assert.Equal("On", art.ValueText);
+                    Assert.Equal("Full screen", art.ValueText);
 
                     wizard.Hide();
                     Assert.True(wizard.Open(draft));
-                    Assert.Equal("On", art.ValueText);
+                    Assert.Equal("Full screen", art.ValueText);
                     model = Assert.IsType<WizardPreferencesModel>(host.Content);
                     var motion = model.Rows[1];
                     var initial = motion.ValueText;
@@ -232,7 +233,7 @@ namespace Nagi.Core.Tests
 
                     var expected = new[]
                     {
-                        "DisplayGameArtFullScreen Motion PerformanceMode IdleScreenAfter",
+                        "GameArt Motion PerformanceMode IdleScreenAfter",
                         "HomeLayout DefaultShelf CoverSize SectionLabels AutoplayTrailerPreviews",
                         "HubShow HubStartup InGameGuide",
                         "ShowButtonHint ButtonStyle InterfaceSounds StartUpSound GameMusic"
@@ -312,7 +313,7 @@ namespace Nagi.Core.Tests
                     Assert.False(store.Current.PerformanceMode);
                     wizard.Preview += look => preview = look;
                     Assert.True(wizard.Open());
-                    Assert.IsType<WizardPreferencesModel>(host.Content).Rows[0].Pick.Execute(null);
+                    Assert.IsType<WizardPreferencesModel>(host.Content).Rows[0].NextValue.Execute(null);
                     wizard.Hide();
                     Assert.True(store.SaveAppearance("nord", "file:lake.png"));
                     Assert.True(wizard.Open());
@@ -341,10 +342,10 @@ namespace Nagi.Core.Tests
                     Assert.Equal(other.Corners, preview.Corners);
                     Assert.Null(Assert.IsType<WizardPreferencesModel>(host.Content).Note);
                     Assert.False(other.PerformanceMode);
-                    Assert.IsType<WizardPreferencesModel>(host.Content).Rows[0].Pick.Execute(null);
+                    Assert.IsType<WizardPreferencesModel>(host.Content).Rows[0].NextValue.Execute(null);
                     wizard.Hide();
                     Assert.True(wizard.Open(new NagiSettings()));
-                    Assert.False(Assert.IsType<WizardPreferencesModel>(host.Content).Rows[0].IsOn);
+                    Assert.Equal("Framed", Assert.IsType<WizardPreferencesModel>(host.Content).Rows[0].ValueText);
                     Assert.False(store.Current.FullScreenGameArt);
                 }
                 finally { window.Close(); }

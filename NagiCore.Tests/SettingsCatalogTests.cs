@@ -39,7 +39,7 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData("Look", "Style: Theme, Accent, Corners, Font, Display game art full screen, Game art blur | Motion: Motion, Performance mode | Startup and idle: Where to start, Startup logo, >Wallpaper behind the logo, Idle screen after, Idle screen style")]
+        [InlineData("Look", "Style: Theme, Accent, Corners, Font, Game art, Game art blur | Motion: Motion, Performance mode | Startup and idle: Where to start, Startup logo, >Wallpaper behind the logo, Idle screen after, Idle screen style")]
         [InlineData("Top bar", "Sections: Section labels, Show Hub, >Hub greeting, Friends, Achievements, Store, Activity | Status: Clock, Controller battery")]
         [InlineData("Home", "Layout, Tabs, >Preset labels, Default shelf, Square tiles, Manage collections")]
         [InlineData("Games", "Details: HowLongToBeat times, Players online, Age rating | Tabs: Timeline, Steam news, Steam DLC, Achievements order")]
@@ -435,14 +435,16 @@ namespace Nagi.Core.Tests
         }
 
         [Theory]
-        [InlineData(TrailerAutoplay.Never, true, false)]
-        [InlineData(TrailerAutoplay.GameInfo, true, false)]
-        [InlineData(TrailerAutoplay.Home, false, false)]
-        [InlineData(TrailerAutoplay.Home, true, true)]
-        [InlineData(TrailerAutoplay.Both, true, true)]
-        public void FadeTheInterfaceDimsAndSaysWhyUnlessHomeTrailersPlayOverFullScreenArt(TrailerAutoplay location, bool fullScreenArt, bool applies)
+        [InlineData(TrailerAutoplay.Never, GameArtStyle.FullScreen, false)]
+        [InlineData(TrailerAutoplay.GameInfo, GameArtStyle.FullScreen, false)]
+        [InlineData(TrailerAutoplay.Home, GameArtStyle.Framed, false)]
+        [InlineData(TrailerAutoplay.Home, GameArtStyle.FullScreen, true)]
+        [InlineData(TrailerAutoplay.Home, GameArtStyle.Hidden, true)]
+        [InlineData(TrailerAutoplay.Both, GameArtStyle.FullScreen, true)]
+        public void FadeTheInterfaceDimsAndSaysWhyUnlessHomeTrailersPlayFullScreen(TrailerAutoplay location, GameArtStyle art, bool applies)
         {
-            var settings = new NagiSettings { TrailerPreviewLocation = location, FullScreenGameArt = fullScreenArt };
+            var settings = new NagiSettings { TrailerPreviewLocation = location };
+            SettingsCatalog.SetGameArt(settings, art);
             var trailers = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Trailers");
             var fade = trailers.Rows.Single(r => r.Label == "Fade the interface");
             fade.Refresh(settings);

@@ -141,7 +141,8 @@ namespace Nagi.Core
             startupChoices = startup.Options.ToArray();
             startup.UnlistedLabel = _ => Words.Say("NagiCoreTextHome");
             gameBlur = Row("NagiCoreTextGameArtBlur");
-            gameBlur.Explain = _ => previewing && nagi.GameArt == null ? "NagiCoreTextGameArtBlurUnavailable" : null;
+            var needsArt = gameBlur.Explain;
+            gameBlur.Explain = s => needsArt?.Invoke(s) ?? (previewing && nagi.GameArt == null ? "NagiCoreTextGameArtBlurUnavailable" : null);
             BindRows();
             store.Changed += (s, e) => { if (model == nagi) Refresh(); };
             RefreshStreaming();
