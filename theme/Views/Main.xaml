@@ -2876,14 +2876,23 @@
         <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiDialogActionText}" TextAlignment="Center" TextWrapping="Wrap" />
     </DataTemplate>
 
-    <DataTemplate x:Key="NagiQuickGameActionTemplate">
-        <StackPanel Orientation="Horizontal">
-            <Viewbox Width="18" Height="18" Margin="0,0,8,0">
-                <Path Style="{StaticResource NagiQuickIconStyle}" />
-            </Viewbox>
-            <TextBlock Text="{Binding Label}" Style="{DynamicResource NagiDialogActionText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+    <!-- One tile for every action inside a Quick menu card: the stream strip, the running game and the Discord call. -->
+    <DataTemplate x:Key="NagiQuickCardActionTemplate">
+        <StackPanel VerticalAlignment="Center">
+            <Path Style="{StaticResource NagiQuickIconStyle}" HorizontalAlignment="Center" Margin="0,0,0,3" />
+            <TextBlock Text="{Binding ShortLabel}" Style="{DynamicResource NagiLabelText}" FontSize="{DynamicResource NagiTextCaption}"
+                       TextAlignment="Center" TextTrimming="CharacterEllipsis" />
         </StackPanel>
     </DataTemplate>
+
+    <Style x:Key="NagiQuickCardActionStyle" TargetType="Button" BasedOn="{StaticResource NagiQuickItemStyle}">
+        <Setter Property="Height" Value="56" />
+        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Content" Value="{Binding}" />
+        <Setter Property="ContentTemplate" Value="{StaticResource NagiQuickCardActionTemplate}" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+    </Style>
 
     <Style x:Key="NagiQuickSubtitleStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource NagiFont}" />
@@ -3859,6 +3868,16 @@
                             </StackPanel>
                         </Grid>
 
+                        <Border x:Name="StreamStrip" Style="{StaticResource NagiQuickCardStyle}" Margin="0,16,0,0" Padding="20,6,12,6" Visibility="Collapsed">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" DataContext="{Binding StreamItem}"
+                                        Style="{StaticResource NagiQuickCardActionStyle}" Width="120" Margin="16,0,0,0" />
+                                <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{DynamicResource NagiSuccessBrush}" Margin="0,0,10,0" />
+                                <TextBlock Text="{Binding StreamLine}" Style="{DynamicResource NagiBodyText}" FontWeight="SemiBold"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </Border>
+
                         <Border x:Name="RunningCard" Style="{StaticResource NagiQuickCardStyle}" Margin="0,16,0,0" Visibility="Collapsed">
                             <DockPanel>
                                 <Grid x:Name="RunningArtwork" DockPanel.Dock="Top" Height="120">
@@ -3890,13 +3909,10 @@
                                 <Grid x:Name="GameActions" Margin="16,16,16,16">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <Button x:Name="ReturnButton" DataContext="{Binding ReturnItem}" Style="{DynamicResource NagiPadDialogButtonStyle}"
-                                            Command="{Binding Pick}" Tag="{Binding IsFocused}" Content="{Binding}" ContentTemplate="{StaticResource NagiQuickGameActionTemplate}" />
-                                    <Button Grid.Column="1" DataContext="{Binding CloseItem}" Style="{DynamicResource NagiPadDialogButtonStyle}"
-                                            Command="{Binding Pick}" Tag="{Binding IsFocused}" MinWidth="150" Margin="16,0,0,0"
-                                            Content="{Binding}" ContentTemplate="{StaticResource NagiQuickGameActionTemplate}" />
+                                    <Button DataContext="{Binding ReturnItem}" Style="{StaticResource NagiQuickCardActionStyle}" Margin="0,0,6,0" />
+                                    <Button Grid.Column="1" DataContext="{Binding CloseItem}" Style="{StaticResource NagiQuickCardActionStyle}" Margin="6,0,0,0" />
                                 </Grid>
                             </DockPanel>
                         </Border>
@@ -3911,25 +3927,7 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Button x:Name="VoiceAction" Style="{StaticResource NagiQuickItemStyle}" Height="44" Margin="6,0" Padding="6,0"
-                                                    AutomationProperties.Name="{Binding Label}">
-                                                <Viewbox StretchDirection="DownOnly">
-                                                    <StackPanel x:Name="ActionContent" Orientation="Horizontal">
-                                                        <Path x:Name="ActionIcon" Style="{StaticResource NagiQuickIconStyle}" Margin="0,0,8,0" />
-                                                        <TextBlock x:Name="ActionLabel" Text="{Binding Label}" Style="{DynamicResource NagiLabelText}" VerticalAlignment="Center" />
-                                                    </StackPanel>
-                                                </Viewbox>
-                                            </Button>
-                                            <DataTemplate.Triggers>
-                                                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="Compact">
-                                                    <Setter TargetName="VoiceAction" Property="Height" Value="56" />
-                                                    <Setter TargetName="VoiceAction" Property="Padding" Value="4,0" />
-                                                    <Setter TargetName="ActionContent" Property="Orientation" Value="Vertical" />
-                                                    <Setter TargetName="ActionIcon" Property="Margin" Value="0,0,0,3" />
-                                                    <Setter TargetName="ActionIcon" Property="HorizontalAlignment" Value="Center" />
-                                                    <Setter TargetName="ActionLabel" Property="FontSize" Value="{DynamicResource NagiTextCaption}" />
-                                                </DataTrigger>
-                                            </DataTemplate.Triggers>
+                                            <Button Style="{StaticResource NagiQuickCardActionStyle}" Margin="6,0" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -4054,6 +4052,9 @@
             <DataTrigger Binding="{Binding HasRunning}" Value="True">
                 <Setter TargetName="RunningCard" Property="Visibility" Value="Visible" />
             </DataTrigger>
+            <DataTrigger Binding="{Binding HasStream}" Value="True">
+                <Setter TargetName="StreamStrip" Property="Visibility" Value="Visible" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding RunningLogo}" Value="{x:Null}">
                 <Setter TargetName="RunningTitle" Property="Visibility" Value="Visible" />
                 <Setter TargetName="RunningLogo" Property="Visibility" Value="Collapsed" />
@@ -4068,7 +4069,7 @@
                 </MultiDataTrigger.Conditions>
                 <Setter TargetName="RunningArtwork" Property="DockPanel.Dock" Value="Left" />
                 <Setter TargetName="RunningArtwork" Property="Width" Value="180" />
-                <Setter TargetName="RunningArtwork" Property="Height" Value="60" />
+                <Setter TargetName="RunningArtwork" Property="Height" Value="56" />
                 <Setter TargetName="RunningArtwork" Property="Margin" Value="12,12,0,12" />
                 <Setter TargetName="RunningArtFade" Property="Opacity" Value="0.35" />
                 <Setter TargetName="GameInfo" Property="Margin" Value="10,0" />
@@ -4085,8 +4086,6 @@
                 <Setter TargetName="QuickVoiceHeader" Property="Width" Value="222" />
                 <Setter TargetName="QuickVoiceHeader" Property="Margin" Value="6,0,8,0" />
                 <Setter TargetName="QuickVoiceHeader" Property="VerticalAlignment" Value="Center" />
-                <Setter TargetName="QuickVoiceActions" Property="Tag" Value="Compact" />
-                <Setter TargetName="ReturnButton" Property="Padding" Value="0" />
                 <Setter TargetName="VolumeRule" Property="Margin" Value="8,4" />
                 <Setter TargetName="OutputRule" Property="Margin" Value="8,4" />
                 <Setter TargetName="TopTiles" Property="Tag" Value="Compact" />

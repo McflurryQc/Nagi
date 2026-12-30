@@ -1971,8 +1971,7 @@ namespace Nagi.Core.Tests
                 (string)node.Attribute("Value") == "ExtraBold");
             var primary = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "GameMenu.xaml"))
                 .Descendants().Single(node => (string)node.Attribute(x + "Name") == "NagiGameMenuPrimary");
-            foreach (var action in new[] { primary, Resource("Views/Main.xaml", "NagiQuickGameActionTemplate"),
-                Resource("Views/Main.xaml", "NagiQuickLabelTemplate") })
+            foreach (var action in new[] { primary, Resource("Views/Main.xaml", "NagiQuickLabelTemplate") })
                 Assert.Contains(action.Descendants(), node => (string)node.Attribute("Style") == "{DynamicResource NagiDialogActionText}");
 
             var template = Resource("Constants.xaml", "NagiDialogButtonTemplate");
@@ -2716,7 +2715,20 @@ namespace Nagi.Core.Tests
             var conditions = compact.Descendants(main.Name.Namespace + "Condition").ToArray();
             Assert.Equal(new[] { "{Binding HasRunning}", "{Binding HasVoice}" }, conditions.Select(c => (string)c.Attribute("Binding")));
             Assert.All(conditions, c => Assert.Equal("True", (string)c.Attribute("Value")));
-            Assert.Contains(compact.Elements(), e => (string)e.Attribute("TargetName") == "QuickVoiceActions" && (string)e.Attribute("Value") == "Compact");
+            Assert.Contains(compact.Elements(), e => (string)e.Attribute("TargetName") == "QuickVoiceHeader" && (string)e.Attribute("Value") == "Compact");
+        }
+
+        [Fact]
+        public void EveryQuickMenuCardActionUsesTheSameTile()
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var main = XDocument.Load(Path.Combine(ThemeFolder(), "Views", "Main.xaml")).Root;
+            var buttons = main.Descendants(main.Name.Namespace + "Button").ToArray();
+            foreach (var item in new[] { "{Binding StreamItem}", "{Binding ReturnItem}", "{Binding CloseItem}" })
+                Assert.Equal("{StaticResource NagiQuickCardActionStyle}",
+                    (string)buttons.Single(b => (string)b.Attribute("DataContext") == item).Attribute("Style"));
+            var voice = main.Descendants().Single(e => (string)e.Attribute(x + "Name") == "QuickVoiceActions");
+            Assert.Equal("{StaticResource NagiQuickCardActionStyle}", (string)voice.Descendants(main.Name.Namespace + "Button").Single().Attribute("Style"));
         }
 
         [Fact]
