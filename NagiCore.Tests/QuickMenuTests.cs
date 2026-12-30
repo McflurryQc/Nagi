@@ -303,6 +303,34 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void TheStreamStripSitsBetweenTheHeaderAndTheRunningGame()
+        {
+            var panel = Panel();
+            panel.HasProfile = true;
+            panel.RunningName = "Game";
+            panel.StreamItem = Item(QuickAction.ExitStream);
+            panel.StreamLine = "Streaming to TV";
+            var rows = panel.Rows(true);
+            Assert.Equal(new[] { QuickAction.SwitchProfile, QuickAction.ExitStream, QuickAction.ReturnToGame }, rows.Take(3).Select(r => r[0].Action));
+            Assert.Equal(new[] { QuickAction.Sleep, QuickAction.Restart }, rows.Last().Select(i => i.Action));
+            var focus = QuickGrid.Start(rows, null, true);
+            Assert.Equal(QuickAction.ReturnToGame, rows[focus.Item1][focus.Item2].Action);
+
+            Assert.DoesNotContain(panel.Rows(false).SelectMany(r => r), item => item.Action == QuickAction.ExitStream);
+            panel.StreamLine = null;
+            Assert.False(panel.HasStream);
+            Assert.DoesNotContain(panel.Rows(true).SelectMany(r => r), item => item.Action == QuickAction.ExitStream);
+        }
+
+        [Fact]
+        public void TheStreamLineNamesTheDeviceWhenKnown()
+        {
+            Assert.Null(QuickMenuText.StreamLine(false, "Living room TV"));
+            Assert.Equal("Streaming to Living room TV", QuickMenuText.StreamLine(true, "Living room TV"));
+            Assert.Equal("Streaming", QuickMenuText.StreamLine(true, null));
+        }
+
+        [Fact]
         public void ExitStreamLeadsThePowerRowOnlyWhileStreaming()
         {
             var exit = new QuickItem(QuickAction.ExitStream, "Exit stream", null, item => { });

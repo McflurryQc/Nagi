@@ -103,6 +103,7 @@ namespace Nagi.Core
         {
             var result = new List<List<QuickItem>>();
             if (HasProfile) result.Add(expanded ? new List<QuickItem> { ProfileItem, EditProfileItem } : new List<QuickItem> { ProfileItem });
+            if (expanded && HasStream) result.Add(new List<QuickItem> { StreamItem });
             if (HasRunning) result.Add(new List<QuickItem> { ReturnItem, CloseItem });
             if (expanded && HasVoice) result.Add(VoiceItems.ToList());
             if (Sound.Available)
@@ -146,6 +147,23 @@ namespace Nagi.Core
         }
 
         public bool HasRunning => runningName != null;
+
+        private string streamLine;
+
+        // "Streaming to <device>" on the stream strip; null when nothing streams or the template has no strip.
+        public string StreamLine
+        {
+            get => streamLine;
+            internal set
+            {
+                Set(ref streamLine, value);
+                Notify(nameof(HasStream));
+            }
+        }
+
+        public bool HasStream => streamLine != null;
+
+        public QuickItem StreamItem { get; internal set; }
 
         public QuickItem ProfileItem { get; set; }
 
@@ -219,6 +237,10 @@ namespace Nagi.Core
             action == QuickAction.Sleep || action == QuickAction.Hibernate || action == QuickAction.Restart || action == QuickAction.ShutDown ||
             action == QuickAction.CloseGame || action == QuickAction.ExitStream && gameRunning;
 
+        public static string StreamLine(bool streaming, string deviceLabel) =>
+            !streaming ? null : string.IsNullOrEmpty(deviceLabel) ? Words.Say("NagiCoreTextStreaming") : Words.Say("NagiCoreTextStreamingTo0", deviceLabel);
+
+        // Exit stream joins the power row only for the original template, which has no stream strip.
         public static IReadOnlyList<QuickItem> PowerRow(QuickItem exitStream, IReadOnlyList<QuickItem> always, bool streaming, bool canHibernate)
         {
             if (!streaming && canHibernate) return always;
@@ -359,6 +381,7 @@ namespace Nagi.Core
                 new QuickItem(QuickAction.PlayniteSettings, "NagiCoreTextPlayniteSettings", "NagiCoreTextLanguageDisplayAudio", Activate)
             };
             exitStream = new QuickItem(QuickAction.ExitStream, "NagiCoreTextExitStream", null, Activate, "NagiCoreTextQuickEndStream");
+            model.StreamItem = exitStream;
             powerAlways = new[]
             {
                 new QuickItem(QuickAction.Sleep, "NagiCoreTextSleep", null, Activate),
@@ -626,7 +649,6 @@ namespace Nagi.Core
             model.RunningName = game?.Name;
             model.Confirm = null;
             ending = false;
-            model.Power = QuickMenuText.PowerRow(exitStream, powerAlways, streams?.Streaming == true, Power.CanHibernate());
             model.RunningArt = string.IsNullOrEmpty(game?.BackgroundImage) ? null : api.Database.GetFullFilePath(game.BackgroundImage);
             model.RunningLogo = game == null ? null : ArtLoader.DecodeLogo(HomeGame.LogoPathFor(api, game));
             var profile = profileName?.Invoke();
@@ -634,6 +656,9 @@ namespace Nagi.Core
             model.UserName = profile ?? windowsName;
             live.QuickMenuVisibility = Visibility.Visible;
             PreparePanel();
+            var streaming = streams?.Streaming == true;
+            model.Power = QuickMenuText.PowerRow(exitStream, powerAlways, streaming && !expanded, Power.CanHibernate());
+            model.StreamLine = expanded ? QuickMenuText.StreamLine(streaming, streams?.Active?.Label) : null;
             RebuildRows(focus);
             opening++;
             ShowTime();
