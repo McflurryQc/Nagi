@@ -65,6 +65,15 @@ namespace Nagi.Core
         public SteamState State { get; private set; }
 
         public bool IsOnline => State == SteamState.Online;
+
+        // Nagi closes its Steam connection while a game runs. Until it is back and friends' states have had a few
+        // seconds to arrive, what Steam showed before the game is still the best answer. Gives up 30 s after the game.
+        private long settleUntil;
+        private static readonly TimeSpan AfterGame = TimeSpan.FromSeconds(30), AfterLogon = TimeSpan.FromSeconds(5);
+        public bool Settling => SignedIn && (playing || SettleLeft > TimeSpan.Zero);
+        // Zero while a game runs: its end raises Changed.
+        public TimeSpan SettleLeft => playing ? TimeSpan.Zero
+            : TimeSpan.FromTicks(Math.Max(0, Interlocked.Read(ref settleUntil) - DateTime.UtcNow.Ticks));
         internal bool ActiveAccountOnline
         {
             get
@@ -149,6 +158,7 @@ namespace Nagi.Core
 
         public void GameStopped()
         {
+            Interlocked.Exchange(ref settleUntil, (DateTime.UtcNow + AfterGame).Ticks);
             playing = false;
             Reconsider("the game ended");
         }
@@ -839,6 +849,8 @@ namespace Nagi.Core
         private void SetState(SteamState state)
         {
             if (State == state) return;
+            if (state == SteamState.Online && SettleLeft > TimeSpan.Zero)
+                Interlocked.Exchange(ref settleUntil, (DateTime.UtcNow + AfterLogon).Ticks);
             State = state;
             RaiseChanged();
         }

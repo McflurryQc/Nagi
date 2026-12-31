@@ -38,6 +38,83 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void CardsReadAgainCompareEverythingTheirTileDraws()
+        {
+            HubCard Week(params double[] bars) => new HubCard(Widget.Week, "3 h") { Bars = bars };
+            Assert.True(Week(1, 2).SameDisplay(Week(1, 2)));
+            Assert.False(Week(1, 3).SameDisplay(Week(1, 2)));
+            HubCard Shots(params string[] paths) => new HubCard(Widget.Captures, "Today")
+                { Captures = paths.Select(p => new Capture(p, CaptureKind.Screenshot, DateTime.Today)).ToArray() };
+            Assert.True(Shots("a.png", "b.png").SameDisplay(Shots("a.png", "b.png")));
+            Assert.False(Shots("a.png", "c.png").SameDisplay(Shots("a.png", "b.png")));
+            var game = new Game("Night") { Id = Guid.NewGuid(), BackgroundImage = "art.jpg" };
+            Assert.True(new HubCard(Widget.Continue, game, "2 h").SameDisplay(new HubCard(Widget.Continue, game, "2 h")));
+            Assert.False(new HubCard(Widget.Continue, game, "2 h") { Running = true }.SameDisplay(new HubCard(Widget.Continue, game, "2 h")));
+            HubCard Drive(long free) => new HubCard(Widget.Storage, "C:") { Drive = new StorageVolume { Id = "c", Total = 10, Available = free } };
+            Assert.True(Drive(4).SameDisplay(Drive(4)));
+            Assert.False(Drive(3).SameDisplay(Drive(4)));
+        }
+
+        [Fact]
+        public void AFinishedReadKeepsWhatItFindsAndDropsWhatItNoLongerFinds()
+        {
+            var week = new HubCard(Widget.Week, "3 h") { Bars = new double[] { 1 } };
+            var news = new HubCard(Widget.News, "Patch");
+            var cards = new System.Collections.Generic.Dictionary<Widget, HubCard> { [Widget.Week] = week, [Widget.News] = news };
+            Assert.False(HubData.Settle(cards, new[] { Widget.Week }, new[] { new HubCard(Widget.Week, "3 h") { Bars = new double[] { 1 } } }));
+            Assert.True(HubData.Settle(cards, new[] { Widget.Week, Widget.Short }, new HubCard[] { null }));
+            Assert.False(cards.ContainsKey(Widget.Week));
+            Assert.Same(news, cards[Widget.News]);
+            Assert.True(HubData.Settle(cards, new[] { Widget.News }, new[] { new HubCard(Widget.News, "Update") }));
+            Assert.Equal("Update", cards[Widget.News].Title);
+            Assert.False(HubData.Settle(cards, new Widget[0], new HubCard[0]));
+        }
+
+        [Fact]
+        public void ReadingSuggestionsAgainKeepsTheOneOnScreen()
+        {
+            HubCard Pick() => new HubCard(Widget.Suggestion, new Game("Game") { Id = Guid.NewGuid() });
+            var picks = new System.Collections.Generic.List<HubCard> { Pick(), Pick(), Pick() };
+            Assert.Same(picks[2], HubData.KeepShown(picks, picks[2])[0]);
+            Assert.Equal(3, HubData.KeepShown(picks, picks[2]).Count);
+            Assert.Same(picks, HubData.KeepShown(picks, Pick()));
+            Assert.Same(picks, HubData.KeepShown(picks, null));
+        }
+
+        [Fact]
+        public void SteamSettlesFromAGamesStartUntilAfterItEnds()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "nagi-settle-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                var connection = new SteamConnection(null, folder);
+                connection.GameStarted();
+                Assert.False(connection.Settling);
+                connection.GameStopped();
+                var login = new SteamLogin(Path.Combine(folder, "login.dat"));
+                Assert.True(login.Save("player", SteamRules.SteamIdBase + 5, "eyA.B.C", null));
+                connection.UseLogin(login, Path.Combine(folder, "status.txt"));
+                Assert.True(connection.Settling);
+                connection.GameStarted();
+                Assert.True(connection.Settling);
+                Assert.Equal(TimeSpan.Zero, connection.SettleLeft);
+                connection.GameStopped();
+                Assert.InRange(connection.SettleLeft, TimeSpan.FromSeconds(25), TimeSpan.FromSeconds(30));
+            }
+            finally { Directory.Delete(folder, true); }
+        }
+
+        [Fact]
+        public void TheBoardStaysForTheSameProfileAccountAndRegionWhateverItsAge()
+        {
+            Assert.True(HubData.SameOwner("player", "player", "CA", "CA", 1, 1));
+            Assert.False(HubData.SameOwner("player", "guest", "CA", "CA", 1, 1));
+            Assert.False(HubData.SameOwner("player", "player", "CA", "US", 1, 1));
+            Assert.False(HubData.SameOwner("player", "player", "CA", "CA", 1, 2));
+        }
+
+        [Fact]
         public void FooterRemembersWidgetAndAction()
         {
             var editor = new HubEditor(new NagiSettings(), Widget.Week, (p, w) => true, id => null);
