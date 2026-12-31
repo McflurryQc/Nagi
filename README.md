@@ -12,6 +12,8 @@
 
 <p align="center">Nagi is a theme for <a href="https://playnite.link/">Playnite Fullscreen</a> built for playing with a controller.</p>
 
+<p align="center"><a href="https://youtu.be/bUczZQ6B_r8">Watch Nagi in action on YouTube</a></p>
+
 [![Nagi Hub with recent games, friends, achievements and updates](screenshots/hub.png)](screenshots/hub.png)
 
 ## Installation
