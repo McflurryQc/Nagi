@@ -1075,6 +1075,8 @@
     <sys:String x:Key="NagiCoreTextCompanionAddonMissing">也可在 Playnite 桌面模式中按 F9，前往“浏览 → 通用”找到 {0}。</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonDisabled">在 Playnite 桌面模式按 F9，打开“已安装 → 通用”。选择 {0}，勾选“启用”并保存。</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonNotLoaded">重启 Playnite 以加载 {0}。若仍未加载，请在桌面模式按 F9 并检查更新。</sys:String>
+    <sys:String x:Key="NagiCoreTextThemeOutdated">Nagi 主题（{0}）比 Nagi Core（{1}）旧，因此部分界面无法显示。请在 Playnite 桌面模式中按 F9，打开“更新”，更新 Nagi 后重启 Playnite。</sys:String>
+    <sys:String x:Key="NagiCoreTextThemeOutdatedTitle">更新 Nagi 主题</sys:String>
     <sys:String x:Key="NagiCoreTextChooseYourWallpaper">选择壁纸</sys:String>
     <sys:String x:Key="NagiCoreTextWizardLookSaveFailed">无法保存选择。请选择壁纸重试。</sys:String>
     <sys:String x:Key="NagiCoreTextSetupLook">外观与动画</sys:String>

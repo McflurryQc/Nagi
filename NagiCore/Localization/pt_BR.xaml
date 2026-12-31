@@ -1075,6 +1075,8 @@
     <sys:String x:Key="NagiCoreTextCompanionAddonMissing">Você também encontra {0} no modo desktop do Playnite em F9 → Explorar → Genéricas.</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonDisabled">No modo desktop do Playnite, pressione F9 e abra Instaladas → Genéricas. Selecione {0}, marque Ativada e salve.</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonNotLoaded">Reinicie o Playnite para carregar {0}. Se ainda não carregar, verifique Atualizações em F9 no modo desktop.</sys:String>
+    <sys:String x:Key="NagiCoreTextThemeOutdated">O tema Nagi ({0}) é mais antigo que o Nagi Core ({1}), então algumas telas não podem aparecer. No Playnite Desktop, pressione F9, abra Atualizações, atualize o Nagi e reinicie o Playnite.</sys:String>
+    <sys:String x:Key="NagiCoreTextThemeOutdatedTitle">Atualize o tema Nagi</sys:String>
     <sys:String x:Key="NagiCoreTextChooseYourWallpaper">Escolha seu papel de parede</sys:String>
     <sys:String x:Key="NagiCoreTextWizardLookSaveFailed">Falha ao salvar suas escolhas. Escolha um papel de parede para tentar de novo.</sys:String>
     <sys:String x:Key="NagiCoreTextSetupLook">Visual e movimento</sys:String>

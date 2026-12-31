@@ -1075,6 +1075,8 @@
     <sys:String x:Key="NagiCoreTextCompanionAddonMissing">You can also find {0} in Playnite Desktop under F9 → Browse → Generic.</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonDisabled">In Playnite Desktop, press F9 and open Installed → Generic. Select {0}, tick Enabled, and save.</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonNotLoaded">Restart Playnite to load {0}. If it still doesn’t load, check Updates for it under F9 in Playnite Desktop.</sys:String>
+    <sys:String x:Key="NagiCoreTextThemeOutdated">The Nagi theme ({0}) is older than Nagi Core ({1}), so some screens can’t appear. In Playnite Desktop, press F9, open Updates, update Nagi and restart Playnite.</sys:String>
+    <sys:String x:Key="NagiCoreTextThemeOutdatedTitle">Update the Nagi theme</sys:String>
     <sys:String x:Key="NagiCoreTextChooseYourWallpaper">Choose your wallpaper</sys:String>
     <sys:String x:Key="NagiCoreTextWizardLookSaveFailed">Your choices couldn’t be saved. Select a wallpaper to try again.</sys:String>
     <sys:String x:Key="NagiCoreTextSetupLook">Look and motion</sys:String>

@@ -776,7 +776,8 @@ namespace Nagi.Core
             note.Click += (s, e) =>
             {
                 e.Handled = true;
-                if (Editing) return;
+                // The updating note has nothing to open.
+                if (Editing || !InfoShown) return;
                 if (!infoFocused) FocusInfo(true);
                 OpenHidden();
             };

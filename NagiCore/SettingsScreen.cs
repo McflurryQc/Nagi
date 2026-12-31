@@ -204,10 +204,10 @@ namespace Nagi.Core
 
         public StreamingSettings Streaming => streaming;
 
-        internal void FollowAddons(IReadOnlyCollection<CompanionAddonCheck> checks)
+        internal void FollowAddons(IReadOnlyCollection<CompanionAddonCheck> checks, IEnumerable<NagiScreen> missing)
         {
             SettingsCatalog.FollowAddons(nagi.Groups, checks);
-            missingSections = CompanionAddons.SectionsWithoutAddon(checks).ToArray();
+            missingSections = missing.ToArray();
             Refresh();
         }
 

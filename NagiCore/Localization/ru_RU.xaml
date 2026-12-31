@@ -1084,6 +1084,8 @@
     <sys:String x:Key="NagiCoreTextCompanionAddonMissing">В настольном режиме Playnite дополнение {0} доступно в разделе F9 → Обзор → Основные.</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonDisabled">В настольном режиме Playnite нажмите F9 и откройте «Установленные → Основные». Выберите {0}, отметьте «Включено» и сохраните.</sys:String>
     <sys:String x:Key="NagiCoreTextCompanionAddonNotLoaded">Перезапустите Playnite для загрузки {0}. Если это не поможет, проверьте обновления через F9 в настольном режиме.</sys:String>
+    <sys:String x:Key="NagiCoreTextThemeOutdated">Тема Nagi ({0}) старше Nagi Core ({1}), поэтому некоторые экраны не могут появиться. В Playnite Desktop нажмите F9, откройте «Обновления», обновите Nagi и перезапустите Playnite.</sys:String>
+    <sys:String x:Key="NagiCoreTextThemeOutdatedTitle">Обновите тему Nagi</sys:String>
     <sys:String x:Key="NagiCoreTextChooseYourWallpaper">Выберите обои</sys:String>
     <sys:String x:Key="NagiCoreTextWizardLookSaveFailed">Не удалось сохранить выбор. Снова выберите обои.</sys:String>
     <sys:String x:Key="NagiCoreTextSetupLook">Оформление и анимация</sys:String>

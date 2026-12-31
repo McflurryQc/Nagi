@@ -67,6 +67,7 @@ namespace Nagi.Core
         private readonly HashSet<Guid> playing = new HashSet<Guid>();
 
         private readonly string themeFolder;
+        private readonly Version themeVersion;
 
         public override Guid Id => PluginId;
 
@@ -87,6 +88,9 @@ namespace Nagi.Core
             NagiLog.Info($"Language: {Words.Language} (Playnite: {api.ApplicationSettings.Language})");
             DataDir = GetPluginUserDataPath();
             themeFolder = Path.Combine(api.Paths.ConfigurationPath, "Themes", "Fullscreen", NagiActivation.ThemeId);
+            themeVersion = ThemeCompatibility.ReadVersion(themeFolder);
+            NagiLog.Info($"Theme: {themeVersion?.ToString() ?? "unknown version"}" +
+                (ThemeCompatibility.HasHub(themeVersion) ? "" : ", older than the Hub: Hub hidden"));
             var app = Application.Current;
             app?.Dispatcher.Invoke(() =>
             {
@@ -175,7 +179,7 @@ namespace Nagi.Core
                     dialog => library?.ObserveFilterPresetDialog(dialog), (modal, open) => hints?.ShowModal(modal, open),
                     (menu, items) => shell?.ShowGameMenuLayout(menu, items));
                 topBar = new TopBar(app.Resources, live, app.Dispatcher);
-                topBar.HideWithoutAddon(CompanionAddons.SectionsWithoutAddon(companionChecks));
+                topBar.HideWithoutAddon(MissingSections());
                 hints = new HintBar(app.Resources, live);
                 Input.HoldProgressChanged += hints.SetHoldProgress;
                 Input.PromptInput += hints.ObserveInput;
@@ -194,7 +198,7 @@ namespace Nagi.Core
                     purpose => purpose == SecretPurpose.GgDeals ? prices.KeyRefused : purpose == SecretPurpose.IsThereAnyDeal && shops.KeyRefused,
                     streams, glass.Follow, () => updater.Status, () => CompanionAddons.Summary(companionChecks));
                 UseUpdates(settingsScreen);
-                settingsScreen.FollowAddons(companionChecks);
+                settingsScreen.FollowAddons(companionChecks, MissingSections());
                 var bridge = DiscordAccess.Find(api.Addons);
                 bridge.Configure(settingsScreen.Row("NagiCoreTextDiscordSetting"));
                 settingsScreen.ConfirmDiscord = () => ConfirmDiscord(api, "NagiCoreTextDiscordConsent", "NagiCoreTextDiscordEnable");
@@ -220,7 +224,7 @@ namespace Nagi.Core
                     Appearance = appearance
                 };
                 wizardPreferences = new WizardPreferences(live, Settings, SaveWizardPreferences, LowEndPc.Detected,
-                    () => CompanionAddons.SectionsWithoutAddon(companionChecks));
+                    MissingSections);
                 wizardPreferences.Preview += publishDisplay;
                 wizardPreferences.BackRequested += ReturnToAppearanceSetup;
                 wizardPreferences.Finished += FinishProfileWizard;
@@ -793,6 +797,7 @@ namespace Nagi.Core
             sounds.Apply(Settings.Current);
             var addons = AddonData.Find(PlayniteApi, trophies);
             shell.Start(Application.Current.MainWindow, addons);
+            WarnOutdatedTheme(app.Dispatcher);
             guide = new GuideOverlay(app.MainWindow, Input, pauser, CurrentGuideGame, motion,
                 () => profiles.DisplayName, () => hints.Style, PlayniteApi, trophies, discord, steam);
             Settings.ProfileChanging += guide.ClearGameData;
@@ -810,6 +815,27 @@ namespace Nagi.Core
             }
 
             ContinueFirstSetup(fromCheck: true);
+        }
+
+        // Sections Nagi can't show: their add-on isn't ready, or the theme is older than the Hub.
+        private IEnumerable<NagiScreen> MissingSections() => CompanionAddons.SectionsWithoutAddon(companionChecks)
+            .Concat(ThemeCompatibility.HasHub(themeVersion) ? Enumerable.Empty<NagiScreen>() : new[] { NagiScreen.Hub });
+
+        // Playnite's own message box, so it appears whatever the older theme is missing.
+        private void WarnOutdatedTheme(Dispatcher dispatcher)
+        {
+            var core = GetType().Assembly.GetName().Version;
+            if (!ThemeCompatibility.IsOutdated(themeVersion, core)) return;
+            NagiLog.Info($"Theme {themeVersion} is older than Nagi Core {core.ToString(3)}");
+            dispatcher.BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    PlayniteApi.Dialogs.ShowMessage(Words.Say("NagiCoreTextThemeOutdated", themeVersion.ToString(), core.ToString(3)),
+                        Words.Say("NagiCoreTextThemeOutdatedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                catch (Exception error) { NagiLog.Error("Outdated theme notice", error); }
+            }), DispatcherPriority.ApplicationIdle);
         }
 
         private void FinishFirstProfileStartup()
