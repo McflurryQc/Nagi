@@ -14,6 +14,7 @@ namespace Nagi.Core
 {
     internal sealed partial class HubScreen
     {
+        private const int ArtworkLimit = 64;
         private readonly MotionPublisher motion;
         private readonly FriendsOnGames names;
         private readonly IPlayniteAPI api;
@@ -41,7 +42,9 @@ namespace Nagi.Core
         private readonly HashSet<Widget> requested = new HashSet<Widget>();
         private Game[] library;
         private Game resume;
-        private bool active, navigated, focusChanged;
+        private bool active, navigated, focusChanged, stale;
+        private string greeting;
+        private DispatcherTimer settleCheck;
         private int at;
         private Widget remembered = Widget.Continue;
         private string owner;
@@ -96,7 +99,7 @@ namespace Nagi.Core
             if (host == null) return;
             surface = host.Children.OfType<Viewbox>().First();
             settings.Changed += SettingsChanged;
-            steam.Connection.LoginChanged += ProfileChanged;
+            steam.Connection.LoginChanged += SteamLoginChanged;
             host.IsKeyboardFocusWithinChanged += (sender, args) =>
             {
                 if (!active || Editing) return;
@@ -135,7 +138,7 @@ namespace Nagi.Core
                 discord.InboxChanged += PresenceChanged;
                 battery.Changed += BatteryChanged;
                 if (CanResume()) ResumeBoard();
-                else Refresh();
+                else Renew();
                 host.Visibility = Visibility.Visible;
             }
             else
@@ -157,8 +160,15 @@ namespace Nagi.Core
         {
             Show(false);
             settings.Changed -= SettingsChanged;
-            steam.Connection.LoginChanged -= ProfileChanged;
+            steam.Connection.LoginChanged -= SteamLoginChanged;
             ClearBoard();
+        }
+
+        // After a game the cards are read again: now if the Hub is on screen, otherwise when it next opens.
+        internal void Invalidate()
+        {
+            if (active) Renew();
+            else stale = true;
         }
 
         private void ClearBoard()
@@ -181,9 +191,12 @@ namespace Nagi.Core
             drives.Clear();
         }
 
+        private bool CanKeep() => library != null && HubData.SameOwner(owner, settings.FilePath, country,
+            store.Currency.Country, account, steam.Connection.SteamId);
+
         private bool CanResume()
         {
-            if (library == null || !HubData.CanResume(loadedAt, DateTime.Now, owner, settings.FilePath, country,
+            if (stale || library == null || !HubData.CanResume(loadedAt, DateTime.Now, owner, settings.FilePath, country,
                 store.Currency.Country, account, steam.Connection.SteamId)) return false;
             return cards.Values.All(c => c.GameId == Guid.Empty || api.Database.Games.Get(c.GameId)?.Hidden == false);
         }
@@ -197,21 +210,73 @@ namespace Nagi.Core
             requested.IntersectWith(cards.Keys);
             requested.Remove(Widget.Music);
             requested.Remove(Widget.Storage);
-            foreach (var id in new[] { Widget.Deals, Widget.Upcoming })
-            {
-                if (cards.TryGetValue(id, out var item) && (!steam.Connection.IsOnline ||
-                    store.Wishlist.Has(item.Offer.AppId) != true || id == Widget.Deals && !HubData.Deal(item.Offer, DateTime.Now)))
-                {
-                    cards.Remove(id);
-                    requested.Remove(id);
-                }
-            }
+            DropExpiredOffers();
             Social(library);
             cards.Remove(Widget.Battery);
             Add(HubData.Battery(battery.Shown));
             UpdateLayout();
             QueuePreview(token);
         }
+
+        private void DropExpiredOffers()
+        {
+            foreach (var id in new[] { Widget.Deals, Widget.Upcoming })
+            {
+                if (cards.TryGetValue(id, out var item) && (!steam.Connection.IsOnline && !steam.Connection.Settling ||
+                    store.Wishlist.Has(item.Offer.AppId) != true || id == Widget.Deals && !HubData.Deal(item.Offer, DateTime.Now)))
+                {
+                    cards.Remove(id);
+                    requested.Remove(id);
+                }
+            }
+        }
+
+        // Same profile, account and region: read every widget again with the cards left on screen.
+        // Anything else starts the board over.
+        private void Renew(bool redraw = false)
+        {
+            if (CanKeep()) Reread(redraw);
+            else Refresh();
+        }
+
+        // Each read replaces only the cards it covers, so unchanged tiles stay as they are and nothing blinks out.
+        private void Reread(bool redraw)
+        {
+            Stop();
+            stale = false;
+            if (!active || !Options.ShowHubSection) return;
+            loadedAt = DateTime.Now;
+            visit = new CancellationTokenSource();
+            var token = visit.Token;
+            navigated = focusChanged = false;
+            requested.Clear();
+            // Tiles already drawn keep their pictures; a long session starts the decoded pictures over now and then.
+            if (artwork.Count > ArtworkLimit)
+            {
+                artwork.Clear();
+                shots.Clear();
+            }
+            var games = library = api.Database.Games.Where(g => !g.Hidden).ToArray();
+            var shown = new HashSet<Guid>(games.Select(g => g.Id));
+            var saved = new HashSet<Widget>(Saved.Select(s => s.Id));
+            foreach (var id in cards.Where(p => !saved.Contains(p.Key) || p.Value.GameId != Guid.Empty && !shown.Contains(p.Value.GameId))
+                .Select(p => p.Key).ToList()) cards.Remove(id);
+            suggestions.RemoveAll(c => !shown.Contains(c.GameId));
+            DropExpiredOffers();
+            var recent = resume = HubData.Resume(games);
+            cards.Remove(Widget.Continue);
+            if (recent != null) Add(ContinueCard(recent));
+            if (drives.Count > 0 && saved.Contains(Widget.Storage)) SelectDrive(currentDrive);
+            Social(games);
+            cards.Remove(Widget.Battery);
+            Add(HubData.Battery(battery.Shown));
+            if (redraw || Greeting() != greeting) dashboard = null;
+            UpdateLayout();
+            QueuePreview(token);
+        }
+
+        private static HubCard ContinueCard(Game game) =>
+            new HubCard(Widget.Continue, game, MetaText.For(game.Playtime, game.LastActivity, game.Added, DateTime.Now)) { Running = game.IsRunning };
 
         private void Stop()
         {
@@ -224,8 +289,17 @@ namespace Nagi.Core
         {
             if (editor != null) return;
             if (active && !Options.ShowHubSection) Show(false);
+            else if (!active && CanKeep()) stale = true;
             else if (!active) ClearBoard();
-            else Refresh();
+            // Settings can change how tiles look, so they are drawn again from the cards already read.
+            else Renew(true);
+        }
+
+        // Renewing the Steam token rewrites the saved login without changing who is signed in.
+        private void SteamLoginChanged()
+        {
+            if (library != null && account == steam.Connection.SteamId) return;
+            ProfileChanged();
         }
 
         public void ProfileChanged()
@@ -254,6 +328,7 @@ namespace Nagi.Core
         public void Refresh()
         {
             Stop();
+            stale = false;
             ClearBoard();
             if (!active || !Options.ShowHubSection) return;
             loadedAt = DateTime.Now;
@@ -267,8 +342,7 @@ namespace Nagi.Core
             currentDrive = Options.HubDrive;
             var games = library = api.Database.Games.Where(g => !g.Hidden).ToArray();
             var recent = resume = HubData.Resume(games);
-            if (recent != null)
-                Add(new HubCard(Widget.Continue, recent, MetaText.For(recent.Playtime, recent.LastActivity, recent.Added, DateTime.Now)));
+            if (recent != null) Add(ContinueCard(recent));
             Social(games);
             Add(HubData.Battery(battery.Shown));
             UpdateLayout();
@@ -330,8 +404,12 @@ namespace Nagi.Core
                 (focused.GameId != updated.GameId || !focused.SameConversation(updated))) focusChanged = true;
             if (!steam.Connection.IsOnline)
             {
-                cards.Remove(Widget.Deals);
-                cards.Remove(Widget.Upcoming);
+                // Around a game the offers stay on screen; either way they are read again once Steam is back.
+                if (!steam.Connection.Settling)
+                {
+                    cards.Remove(Widget.Deals);
+                    cards.Remove(Widget.Upcoming);
+                }
                 requested.Remove(Widget.Deals);
                 requested.Remove(Widget.Upcoming);
             }
@@ -342,6 +420,8 @@ namespace Nagi.Core
         private void Social(IEnumerable<Game> games)
         {
             cards.TryGetValue(Widget.Messages, out var previous);
+            cards.TryGetValue(Widget.Friends, out var friendsBefore);
+            cards.TryGetValue(Widget.Together, out var togetherBefore);
             inbox.Clear();
             foreach (var id in new[] { Widget.Friends, Widget.Messages, Widget.Together, Widget.Voice }) cards.Remove(id);
             var friendsVisible = visible(NagiScreen.Friends);
@@ -362,7 +442,26 @@ namespace Nagi.Core
                 }
                 PlayingFriends(games, online);
             }
+            // Around a game Steam is closed or still catching up: friends stay as they were until it has settled.
+            if (friendsVisible && steam.Connection.Settling)
+            {
+                if (!cards.ContainsKey(Widget.Friends)) Add(friendsBefore);
+                if (!cards.ContainsKey(Widget.Together)) Add(togetherBefore);
+                RecheckAfterSettling();
+            }
             Add(inbox.FirstOrDefault(c => c.SameConversation(previous)) ?? inbox.FirstOrDefault());
+        }
+
+        private void RecheckAfterSettling()
+        {
+            var left = steam.Connection.SettleLeft;
+            if (left <= TimeSpan.Zero || host == null) return;
+            settleCheck?.Stop();
+            settleCheck = new DispatcherTimer(left + TimeSpan.FromMilliseconds(200), DispatcherPriority.Background, (s, e) =>
+            {
+                ((DispatcherTimer)s).Stop();
+                PresenceChanged();
+            }, host.Dispatcher);
         }
 
         private void PlayingFriends(IEnumerable<Game> games, IEnumerable<SteamFriend> friends)
@@ -434,11 +533,14 @@ namespace Nagi.Core
                 if (!Valid(token)) return;
                 if (wanted.Contains(Widget.Suggestion))
                 {
-                    suggestions = picks;
-                    Add(picks.FirstOrDefault());
+                    cards.TryGetValue(Widget.Suggestion, out var current);
+                    suggestions = HubData.KeepShown(picks, current);
+                    results.Add(suggestions.FirstOrDefault());
                 }
-                foreach (var result in results) Add(result);
-                UpdateLayout();
+                // News and Captures are settled by ReadMedia once their files are read.
+                var covered = wanted.Where(id => id != Widget.Captures && !(news && id == Widget.News)).ToList();
+                if (covered.Contains(Widget.Latest) || covered.Contains(Widget.Almost)) covered.AddRange(new[] { Widget.Latest, Widget.Almost });
+                if (HubData.Settle(cards, covered, results)) UpdateLayout();
                 if (news || wanted.Contains(Widget.Captures))
                     await ReadMedia(games, news, wanted.Contains(Widget.Captures), token);
             }
@@ -474,31 +576,50 @@ namespace Nagi.Core
                 return null;
             }, token);
             if (!Valid(token)) return;
-            if (found != null) { Add(found); UpdateLayout(); }
+            if (news && HubData.Settle(cards, new[] { Widget.News }, new[] { found })) UpdateLayout();
             if (!captures) return;
             var steamId = steam.SignedIn ? account : 0;
             var recent = await Task.Run(() => CaptureIndex.Recent(BigPicture.SteamPath(), CaptureIndex.GameBarFolder(), index, steamId), token);
-            if (!Valid(token) || recent.Length == 0) return;
-            Add(new HubCard(Widget.Captures, CaptureText.Date(recent[0].Taken, DateTime.Today)) { Captures = recent });
-            UpdateLayout();
+            if (!Valid(token)) return;
+            var card = recent.Length == 0 ? null : new HubCard(Widget.Captures, CaptureText.Date(recent[0].Taken, DateTime.Today)) { Captures = recent };
+            if (HubData.Settle(cards, new[] { Widget.Captures }, new[] { card })) UpdateLayout();
         }
 
         private async void ReadStore(CancellationToken token)
         {
+            var covered = new[] { Widget.Deals, Widget.Upcoming };
             if (!visible(NagiScreen.Store) || !steam.Connection.IsOnline || !store.Wishlist.SignedIn ||
-                !(Wants(Widget.Deals) || Wants(Widget.Upcoming))) return;
+                !(Wants(Widget.Deals) || Wants(Widget.Upcoming)))
+            {
+                // Offers shown before a game stay until Steam is back; PresenceChanged reads them again then.
+                if (!steam.Connection.IsOnline && steam.Connection.Settling)
+                {
+                    requested.ExceptWith(covered);
+                    return;
+                }
+                if (HubData.Settle(cards, covered, new HubCard[0])) UpdateLayout();
+                return;
+            }
             try
             {
                 var ids = await store.Wishlist.Read();
-                if (!Valid(token) || ids == null || ids.Count == 0) return;
+                if (!Valid(token) || ids == null) return;
+                if (ids.Count == 0)
+                {
+                    if (HubData.Settle(cards, covered, new HubCard[0])) UpdateLayout();
+                    return;
+                }
                 // Keep the dashboard to one Store request even for very large wishlists.
                 var offers = await client.Items(ids.Take(50).ToList(), country);
                 if (!Valid(token) || !steam.Connection.IsOnline || offers == null) return;
                 var deal = offers.Where(g => HubData.Deal(g, DateTime.Now)).OrderByDescending(g => g.Discount).FirstOrDefault();
                 var next = offers.Where(g => HubData.ReleaseDay(g) > DateTime.Today).OrderBy(HubData.ReleaseDay).FirstOrDefault();
-                if (deal != null) Add(new HubCard(Widget.Deals, deal.Name, deal.Price + " " + store.Currency.Code + "   −" + Words.Say("NagiCoreTextPercent", deal.Discount)) { Offer = deal });
-                if (next != null) Add(new HubCard(Widget.Upcoming, next.Name, next.Release ?? Dates.Day(next.ReleaseDate.Value, DateTime.Now)) { Offer = next });
-                UpdateLayout();
+                var found = new[]
+                {
+                    deal == null ? null : new HubCard(Widget.Deals, deal.Name, deal.Price + " " + store.Currency.Code + "   −" + Words.Say("NagiCoreTextPercent", deal.Discount)) { Offer = deal },
+                    next == null ? null : new HubCard(Widget.Upcoming, next.Name, next.Release ?? Dates.Day(next.ReleaseDate.Value, DateTime.Now)) { Offer = next }
+                };
+                if (HubData.Settle(cards, covered, found)) UpdateLayout();
             }
             catch (Exception error) { NagiLog.Error("Hub wishlist", error); }
         }

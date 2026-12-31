@@ -33,15 +33,25 @@ namespace Nagi.Core
             if (previous == null || Id != previous.Id || Title != previous.Title || Detail != previous.Detail ||
                 Art != previous.Art || GameId != previous.GameId || Progress != previous.Progress ||
                 !SameConversation(previous) || Voice?.Avatar != previous.Voice?.Avatar) return false;
-            // These cards are built from a fresh live snapshot on each visit.
-            return Id == Widget.Battery || Id == Widget.Messages || Id == Widget.Together ||
-                Id == Widget.Voice && VoiceState == previous.VoiceState ||
-                Id == Widget.Friends && Playing != null && previous.Playing != null &&
-                Playing.Select(f => new { f.SteamId, f.Name, f.AppId, f.AvatarUrl })
-                    .SequenceEqual(previous.Playing.Select(f => new { f.SteamId, f.Name, f.AppId, f.AvatarUrl }));
+            // A new track brings a new card, with its own artwork.
+            if (Id == Widget.Music) return false;
+            // Cards are read again on each visit, so everything a tile draws is compared.
+            return Running == previous.Running && VoiceState == previous.VoiceState && Offer?.Picture == previous.Offer?.Picture &&
+                Same(Bars, previous.Bars) && Same(Captures?.Select(c => c.Path), previous.Captures?.Select(c => c.Path)) &&
+                Same(Playing?.Select(f => new { f.SteamId, f.Name, f.AppId, f.AvatarUrl }),
+                    previous.Playing?.Select(f => new { f.SteamId, f.Name, f.AppId, f.AvatarUrl })) &&
+                (Drive == null ? previous.Drive == null : previous.Drive != null && Drive.Id == previous.Drive.Id &&
+                    Drive.Label == previous.Drive.Label && Drive.Root == previous.Drive.Root &&
+                    Drive.Total == previous.Drive.Total && Drive.Available == previous.Drive.Available) &&
+                (Replay == null ? previous.Replay == null : Replay.SameDisplay(previous.Replay));
         }
 
+        private static bool Same<T>(IEnumerable<T> one, IEnumerable<T> other) =>
+            one == null ? other == null : other != null && one.SequenceEqual(other);
+
         public string VoiceState;
+        // Continue's button says Play or Return to game.
+        public bool Running;
 
         public HubCard(Widget id, string title, string detail = null)
         {
@@ -86,7 +96,37 @@ namespace Nagi.Core
         internal static bool CanResume(DateTime loaded, DateTime now, string profile, string current,
             string country, string region, ulong account, ulong signedIn) =>
             now >= loaded && now - loaded < TimeSpan.FromMinutes(1) && loaded.Date == now.Date &&
+            SameOwner(profile, current, country, region, account, signedIn);
+
+        // The cards on screen still belong to this profile, Steam account and Store region, so they can stay while they are read again.
+        internal static bool SameOwner(string profile, string current, string country, string region, ulong account, ulong signedIn) =>
             profile == current && country == region && account == signedIn;
+
+        // A finished read replaces the cards it covers: what it found is shown, what it no longer finds goes.
+        internal static bool Settle(Dictionary<Widget, HubCard> cards, IEnumerable<Widget> covered, IEnumerable<HubCard> found)
+        {
+            var kept = new Dictionary<Widget, HubCard>();
+            foreach (var card in found) if (card != null) kept[card.Id] = card;
+            var changed = false;
+            foreach (var id in covered) if (!kept.ContainsKey(id)) changed |= cards.Remove(id);
+            foreach (var card in kept.Values)
+            {
+                changed |= !cards.TryGetValue(card.Id, out var shown) || !card.SameDisplay(shown);
+                cards[card.Id] = card;
+            }
+            return changed;
+        }
+
+        // Keeps the suggestion the player is looking at first, so reading again does not swap it.
+        internal static List<HubCard> KeepShown(List<HubCard> picks, HubCard shown)
+        {
+            var index = shown == null ? -1 : picks.FindIndex(p => p.GameId == shown.GameId);
+            if (index <= 0) return picks;
+            var ordered = new List<HubCard>(picks);
+            ordered.RemoveAt(index);
+            ordered.Insert(0, picks[index]);
+            return ordered;
+        }
 
         public static bool Accept(bool active, System.Threading.CancellationToken token,
             string profile, string current, string country, string region, ulong account, ulong signedIn) =>

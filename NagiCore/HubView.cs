@@ -148,7 +148,7 @@ namespace Nagi.Core
                 item.Offer != null && (store.Wishlist.Has(item.Offer.AppId) != true || item.Id == Widget.Deals && !HubData.Deal(item.Offer, DateTime.Now)) ||
                 item.Id == Widget.Voice && !discord.LocalVoice || steamMessage && steam.Chat.Unread(item.Friend) == 0)
             {
-                Refresh();
+                Renew();
                 return;
             }
             var target = HubData.Target(item.Id, key == PadButton.X);
@@ -162,7 +162,7 @@ namespace Nagi.Core
             if (target == HubTarget.Viewer)
             {
                 var entries = item.Captures.Where(c => System.IO.File.Exists(c.Path)).Select(c => new CaptureItem(c, DateTime.Today)).ToList();
-                if (entries.Count == 0) { Refresh(); return; }
+                if (entries.Count == 0) { Renew(); return; }
                 viewer.Open(entries, 0, Name(Widget.Captures), _ => { if (active) { Render(); Focus(); } });
                 Render();
                 return;
@@ -611,10 +611,9 @@ namespace Nagi.Core
             else
             {
                 previewSelection = null;
-                var hour = DateTime.Now.Hour;
-                var greeting = Words.Say(hour < 12 ? "NagiCoreTextHubMorning" : hour < 18 ? "NagiCoreTextHubAfternoon" : "NagiCoreTextHubEvening", profile());
+                greeting = Greeting();
                 // The greeting's letters start at the same height as the other sections' titles.
-                Label(canvas, Options.HubGreeting ? greeting : Words.Say("NagiCoreTextHub"), 96, 135, 1430, 42, true);
+                Label(canvas, greeting, 96, 135, 1430, 42, true);
                 if (layout.Count == 0)
                 {
                     Label(canvas, Words.Say("NagiCoreTextHubEmpty"), 410, 408, 1200, 34, true);
@@ -626,6 +625,13 @@ namespace Nagi.Core
                 }
             }
             changed();
+        }
+
+        private string Greeting()
+        {
+            if (!Options.HubGreeting) return Words.Say("NagiCoreTextHub");
+            var hour = DateTime.Now.Hour;
+            return Words.Say(hour < 12 ? "NagiCoreTextHubMorning" : hour < 18 ? "NagiCoreTextHubAfternoon" : "NagiCoreTextHubEvening", profile());
         }
 
         private void UpdateDashboard()

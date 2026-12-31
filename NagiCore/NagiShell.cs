@@ -668,7 +668,7 @@ namespace Nagi.Core
             {
                 activity?.InvalidateHistory();
                 if (homeReady) home.Reload();
-                Hub.Refresh();
+                Hub.Invalidate();
                 if (Current == NagiScreen.Activity && !refreshTimer.IsEnabled) activity?.Refresh();
                 if (window.IsActive) FocusContent();
                 else restoreOnActivate = true;
