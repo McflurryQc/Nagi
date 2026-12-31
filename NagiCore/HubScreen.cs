@@ -55,8 +55,28 @@ namespace Nagi.Core
         private List<StorageVolume> drives = new List<StorageVolume>();
         private string currentDrive;
         private HubEditor editor;
+        // Widgets handed to a reader that hasn't finished for this visit.
+        private readonly HashSet<Widget> pending = new HashSet<Widget>();
+        private CancellationTokenSource libraryReads;
+        private DispatcherTimer libraryTimer, updateWatch;
+        private long lastLibraryChange;
+        private int libraryStepQueued;
+        private DateTime? firstLibraryChange;
+        private bool playniteUpdating;
+        private HubStatus status = new HubStatus();
+        private string statusKey;
+        // The focused button on the empty Hub card or in Hidden widgets: Customize Hub, then Companion add-ons.
+        private int cardFocus;
+        private Button note;
+        private TextBlock noteText;
+        private System.Windows.Shapes.Path noteIcon;
+        private bool infoFocused, hiddenOpen;
 
         private HubCard summary;
+
+        // Playnite's own library update, which it reports only as a value to read.
+        internal Func<bool> LibraryUpdating { get; set; }
+        internal Action OpenCompanionAddons { get; set; }
 
         public HubScreen(IPlayniteAPI api, SettingsStore settings, Func<string> profile, SteamAccount steam,
             DiscordScreen discord, StoreScreen store, StoreClient client, StorePictures pictures, string data,
@@ -80,15 +100,18 @@ namespace Nagi.Core
         }
 
         private NagiSettings Options => settings.Current;
-        public bool Editing => editor != null || summary != null || viewer.IsOpen;
-        public bool AtTop => layout.Count == 0 || HubGrid.Pack(layout)[at].Y == 0;
+        public bool Editing => editor != null || summary != null || viewer.IsOpen || hiddenOpen;
+        // Up from the widget under ⓘ stops there first; from ⓘ it reaches the top bar.
+        public bool AtTop => layout.Count == 0 || infoFocused || HubGrid.Pack(layout)[at].Y == 0 && !UnderInfo;
         private HubCard Current => layout.Count == 0 ? null : cards[layout[at].Id];
         public HintPlace Hints => summary != null ? HintPlace.None : viewer.IsOpen ? viewer.HintPlace : editor != null ? editor.Hints :
-            Current?.Id == Widget.Continue ? HintPlace.HubPlay :
+            hiddenOpen ? HintPlace.HubHidden : Current == null ? HintPlace.HubEmpty : infoFocused ? HintPlace.Hub :
+            Current.Id == Widget.Continue ? HintPlace.HubPlay :
             (Current?.Id == Widget.Suggestion && suggestions.Count > 1 ||
              Current?.Id == Widget.Storage && drives.Count > 1 ||
              Current?.Id == Widget.Messages && inbox.Count > 1) ? HintPlace.HubNext : HintPlace.Hub;
-        public string ActionLabel => Current == null ? "NagiCoreTextCustomize" : Current.Id == Widget.Continue ?
+        public string ActionLabel => Current == null || hiddenOpen ? (CompanionFocused ? "NagiCoreTextOpen" : "NagiCoreTextCustomize") :
+            infoFocused ? "NagiCoreTextOpen" : Current.Id == Widget.Continue ?
             (api.Database.Games.Get(Current.GameId)?.IsRunning == true ? "NagiCoreTextHubReturn" : "NagiCoreTextPlay") : "NagiCoreTextOpen";
 
         public void Attach(Grid panel, AddonData data, Action hints)
@@ -100,11 +123,18 @@ namespace Nagi.Core
             surface = host.Children.OfType<Viewbox>().First();
             settings.Changed += SettingsChanged;
             steam.Connection.LoginChanged += SteamLoginChanged;
+            libraryTimer = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher);
+            libraryTimer.Tick += (s, e) => { libraryTimer.Stop(); PlanLibraryRead(); };
+            updateWatch = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher) { Interval = TimeSpan.FromSeconds(1) };
+            updateWatch.Tick += (s, e) => WatchLibraryUpdate();
+            api.Database.Games.ItemCollectionChanged += GamesChanged;
+            api.Database.Games.ItemUpdated += GamesUpdated;
             host.IsKeyboardFocusWithinChanged += (sender, args) =>
             {
                 if (!active || Editing) return;
                 showSelection = host.IsKeyboardFocusWithin;
-                if (Current != null && tiles.TryGetValue(Current.Id, out var tile))
+                if (infoFocused) PaintNote();
+                else if (Current != null && tiles.TryGetValue(Current.Id, out var tile))
                     Highlight(tile, host.IsKeyboardFocusWithin, true);
             };
             var footer = host.Children.OfType<ItemsControl>().FirstOrDefault();
@@ -137,9 +167,13 @@ namespace Nagi.Core
                 discord.VoiceChanged += PresenceChanged;
                 discord.InboxChanged += PresenceChanged;
                 battery.Changed += BatteryChanged;
+                playniteUpdating = PlayniteUpdating();
+                cardFocus = 0;
+                infoFocused = hiddenOpen = false;
                 if (CanResume()) ResumeBoard();
                 else Renew();
                 host.Visibility = Visibility.Visible;
+                if (playniteUpdating) updateWatch.Start();
             }
             else
             {
@@ -149,6 +183,7 @@ namespace Nagi.Core
                 discord.VoiceChanged -= PresenceChanged;
                 discord.InboxChanged -= PresenceChanged;
                 battery.Changed -= BatteryChanged;
+                updateWatch.Stop();
                 inbox.Clear();
                 Stop();
                 CancelEditor();
@@ -161,7 +196,96 @@ namespace Nagi.Core
             Show(false);
             settings.Changed -= SettingsChanged;
             steam.Connection.LoginChanged -= SteamLoginChanged;
+            api.Database.Games.ItemCollectionChanged -= GamesChanged;
+            api.Database.Games.ItemUpdated -= GamesUpdated;
+            libraryTimer?.Stop();
             ClearBoard();
+        }
+
+        private void GamesChanged(object sender, ItemCollectionChangedEventArgs<Game> args) => LibraryChanged();
+        private void GamesUpdated(object sender, ItemUpdatedEventArgs<Game> args) => LibraryChanged();
+
+        // Playnite raises these from any thread and once per game during an import, so a burst reaches the dispatcher once.
+        private void LibraryChanged()
+        {
+            Interlocked.Exchange(ref lastLibraryChange, DateTime.UtcNow.Ticks);
+            if (host == null || Interlocked.Exchange(ref libraryStepQueued, 1) == 1) return;
+            host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                Interlocked.Exchange(ref libraryStepQueued, 0);
+                if (firstLibraryChange == null) firstLibraryChange = new DateTime(Interlocked.Read(ref lastLibraryChange), DateTimeKind.Utc);
+                if (active && !updateWatch.IsEnabled) WatchLibraryUpdate();
+                if (!libraryTimer.IsEnabled) PlanLibraryRead();
+            }), DispatcherPriority.Background);
+        }
+
+        private void PlanLibraryRead()
+        {
+            if (firstLibraryChange == null) return;
+            var now = DateTime.UtcNow;
+            var due = HubData.LibraryReadAt(firstLibraryChange.Value, new DateTime(Interlocked.Read(ref lastLibraryChange), DateTimeKind.Utc));
+            if (due > now)
+            {
+                libraryTimer.Interval = due - now;
+                libraryTimer.Start();
+                return;
+            }
+            // The editor and its preview stay as they are; the library is read once it closes.
+            if (active && Editing)
+            {
+                libraryTimer.Interval = HubData.LibraryQuiet;
+                libraryTimer.Start();
+                return;
+            }
+            firstLibraryChange = null;
+            if (active) RereadLibrary();
+            else if (library != null) stale = true;
+        }
+
+        // Only the library widgets are read again: offers, drives and music keep their reads.
+        private void RereadLibrary()
+        {
+            if (visit == null || !Valid(visit.Token)) return;
+            CancelLibraryReads();
+            var games = library = api.Database.Games.Where(g => !g.Hidden).ToArray();
+            var shown = new HashSet<Guid>(games.Select(g => g.Id));
+            foreach (var id in cards.Where(p => p.Value.GameId != Guid.Empty && !shown.Contains(p.Value.GameId)).Select(p => p.Key).ToList())
+                cards.Remove(id);
+            suggestions.RemoveAll(c => !shown.Contains(c.GameId));
+            resume = HubData.Resume(games);
+            cards.Remove(Widget.Continue);
+            if (resume != null) Add(ContinueCard(resume));
+            requested.ExceptWith(HubData.LibraryWidgets);
+            NagiLog.Info("Hub: library changed, reading library widgets again");
+            LoadPreview();
+            UpdateLayout();
+        }
+
+        private void CancelLibraryReads()
+        {
+            libraryReads?.Cancel();
+            libraryReads?.Dispose();
+            libraryReads = null;
+            pending.ExceptWith(HubData.LibraryWidgets);
+        }
+
+        private bool PlayniteUpdating() => LibraryUpdating?.Invoke() == true;
+
+        // Polled while Playnite updates its library; once it is done the library is read again in case changes were batched.
+        private void WatchLibraryUpdate()
+        {
+            var updating = PlayniteUpdating();
+            if (!updating) updateWatch.Stop();
+            else if (!updateWatch.IsEnabled) updateWatch.Start();
+            if (updating == playniteUpdating) return;
+            playniteUpdating = updating;
+            if (!updating)
+            {
+                Interlocked.Exchange(ref lastLibraryChange, DateTime.UtcNow.Ticks);
+                if (firstLibraryChange == null) firstLibraryChange = DateTime.UtcNow;
+                if (!libraryTimer.IsEnabled) PlanLibraryRead();
+            }
+            RefreshStatus();
         }
 
         // After a game the cards are read again: now if the Hub is on screen, otherwise when it next opens.
@@ -271,6 +395,7 @@ namespace Nagi.Core
             cards.Remove(Widget.Battery);
             Add(HubData.Battery(battery.Shown));
             if (redraw || Greeting() != greeting) dashboard = null;
+            MarkLibraryReadsPending();
             UpdateLayout();
             QueuePreview(token);
         }
@@ -280,6 +405,8 @@ namespace Nagi.Core
 
         private void Stop()
         {
+            CancelLibraryReads();
+            pending.Clear();
             visit?.Cancel();
             visit?.Dispose();
             visit = null;
@@ -311,6 +438,7 @@ namespace Nagi.Core
             }
             remembered = Widget.Continue;
             at = 0;
+            infoFocused = false;
             if (active) CancelEditor();
             Refresh();
         }
@@ -319,6 +447,9 @@ namespace Nagi.Core
         {
             editor = null;
             summary = null;
+            // Hidden widgets is drawn over the board, so the board is drawn again without it.
+            if (hiddenOpen) dashboard = null;
+            hiddenOpen = false;
             if (viewer.IsOpen) viewer.Close();
         }
 
@@ -345,9 +476,14 @@ namespace Nagi.Core
             if (recent != null) Add(ContinueCard(recent));
             Social(games);
             Add(HubData.Battery(battery.Shown));
+            MarkLibraryReadsPending();
             UpdateLayout();
             QueuePreview(token);
         }
+
+        // The reads start after the first frame, so the board drawn before them already knows they are coming.
+        private void MarkLibraryReadsPending() => pending.UnionWith(Saved.Select(s => s.Id)
+            .Where(id => HubData.LibraryWidgets.Contains(id) && id != Widget.Continue && id != Widget.Together));
 
         private void QueuePreview(CancellationToken token)
         {
@@ -541,11 +677,22 @@ namespace Nagi.Core
                 var covered = wanted.Where(id => id != Widget.Captures && !(news && id == Widget.News)).ToList();
                 if (covered.Contains(Widget.Latest) || covered.Contains(Widget.Almost)) covered.AddRange(new[] { Widget.Latest, Widget.Almost });
                 if (HubData.Settle(cards, covered, results)) UpdateLayout();
+                Finished(covered, token);
                 if (news || wanted.Contains(Widget.Captures))
                     await ReadMedia(games, news, wanted.Contains(Widget.Captures), token);
             }
             catch (OperationCanceledException) { }
             catch (Exception error) { NagiLog.Error("Hub library", error); }
+            finally { Finished(wanted, token); }
+        }
+
+        // A cancelled read has been replaced, and its replacement owns the pending widgets.
+        private void Finished(IEnumerable<Widget> ids, CancellationToken token)
+        {
+            if (token.IsCancellationRequested) return;
+            var before = pending.Count;
+            pending.ExceptWith(ids);
+            if (pending.Count != before) RefreshStatus();
         }
 
         private async Task ReadMedia(Game[] games, bool news, bool captures, CancellationToken token)
@@ -588,20 +735,20 @@ namespace Nagi.Core
         private async void ReadStore(CancellationToken token)
         {
             var covered = new[] { Widget.Deals, Widget.Upcoming };
-            if (!visible(NagiScreen.Store) || !steam.Connection.IsOnline || !store.Wishlist.SignedIn ||
-                !(Wants(Widget.Deals) || Wants(Widget.Upcoming)))
-            {
-                // Offers shown before a game stay until Steam is back; PresenceChanged reads them again then.
-                if (!steam.Connection.IsOnline && steam.Connection.Settling)
-                {
-                    requested.ExceptWith(covered);
-                    return;
-                }
-                if (HubData.Settle(cards, covered, new HubCard[0])) UpdateLayout();
-                return;
-            }
             try
             {
+                if (!visible(NagiScreen.Store) || !steam.Connection.IsOnline || !store.Wishlist.SignedIn ||
+                    !(Wants(Widget.Deals) || Wants(Widget.Upcoming)))
+                {
+                    // Offers shown before a game stay until Steam is back; PresenceChanged reads them again then.
+                    if (!steam.Connection.IsOnline && steam.Connection.Settling)
+                    {
+                        requested.ExceptWith(covered);
+                        return;
+                    }
+                    if (HubData.Settle(cards, covered, new HubCard[0])) UpdateLayout();
+                    return;
+                }
                 var ids = await store.Wishlist.Read();
                 if (!Valid(token) || ids == null) return;
                 if (ids.Count == 0)
@@ -622,6 +769,7 @@ namespace Nagi.Core
                 if (HubData.Settle(cards, covered, found)) UpdateLayout();
             }
             catch (Exception error) { NagiLog.Error("Hub wishlist", error); }
+            finally { Finished(covered, token); }
         }
 
         internal void ReturnFromStorage()
@@ -646,6 +794,7 @@ namespace Nagi.Core
                 UpdateLayout();
             }
             catch (Exception error) { NagiLog.Error("Hub storage", error); }
+            finally { Finished(new[] { Widget.Storage }, token); }
         }
 
         private void SelectDrive(string id)

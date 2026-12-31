@@ -199,6 +199,17 @@ namespace Nagi.Core
             if (keys == null) return;
             AddKeyboardPaste(window, input, keys);
             TitleDoneKey(window, keys);
+            FollowKeyInk(window, keys);
+        }
+
+        // Playnite labels Done, Cancel, Clear, Space, Caps and Backspace with TextBlockBaseStyle, whose fixed light ink would
+        // vanish on a focused key's light fill. The labels follow their key's ink instead, as typed letters already do.
+        private static void FollowKeyInk(Window window, Grid keys)
+        {
+            if (!(window.TryFindResource("TextBlockBaseStyle") is Style labelStyle)) return;
+            foreach (var key in keys.Children.OfType<ButtonBase>())
+                foreach (var label in VisualTree.Descendants(key).OfType<TextBlock>().Where(text => ReferenceEquals(text.Style, labelStyle)))
+                    label.SetBinding(TextBlock.ForegroundProperty, new Binding(nameof(Control.Foreground)) { Source = key });
         }
 
         // Playnite writes its confirm key in capitals ("DONE"); Nagi's buttons use sentence case.

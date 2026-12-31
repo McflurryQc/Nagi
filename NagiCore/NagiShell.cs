@@ -514,6 +514,8 @@ namespace Nagi.Core
         public void Start(Window mainWindow, AddonData addons)
         {
             window = mainWindow;
+            Hub.LibraryUpdating = () => playnite?.LibraryUpdate?.Updating == true;
+            Hub.OpenCompanionAddons = () => OpenCompanionAddons(fromSettings: false);
             Hub.Attach(VisualTree.Named<Grid>(window, "NagiHubHost"), addons, ShowHints);
             homeArt = VisualTree.Named<FrameworkElement>(window, HomeScreen.ArtHostName);
             libraryArt = VisualTree.Named<FrameworkElement>(window, "NagiLibraryArt");
