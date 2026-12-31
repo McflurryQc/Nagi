@@ -31,16 +31,19 @@ namespace Nagi.Core
         internal PadButton HoldButton { get; }
         public DoubleCollection HoldDash { get; private set; }
 
+        internal static DoubleCollection RingFor(double progress) =>
+            progress > 0 ? TrophyCount.DashFor(progress, size: 38, thickness: 2) : null;
+
         internal void SetHoldProgress(double progress)
         {
             if (holdProgress == progress) return;
             holdProgress = progress;
-            HoldDash = progress > 0 ? TrophyCount.DashFor(progress, size: 38, thickness: 2) : null;
+            HoldDash = RingFor(progress);
             Notify(nameof(HoldDash));
         }
     }
 
-    public enum HintPlace { None, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickMusic, QuickConfirm, GamePage, GamePageAbout, RunningGame, WhoIsPlaying, WhoIsPlayingAdd, FirstProfileName, ProfileName, ProfileAvatar, ProfileAvatarPages, QuickMenuProfile, WizardTheme, WizardPreferences, CompanionAddons, CompanionAddonsFromSettings, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileGame, FriendProfileStoreGame, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, GamePageTimeline, GamePageTimelineTrophy, GamePageTimelineTrophies, TrophyDetail, TrophyDetailHidden, Store, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults, StorePrices, StorePricesGgDeals, Activity, ActivityEmpty, SettingsInfo, SettingsOpen, AchievementsPage, AchievementsPageHidden, GamePageShot, WallpaperPicker, Trailer, TrailerPaused, TrailerFailed, GamePageCapture, CaptureViewer, CaptureViewerClip, GamePageTimelineCapture, StorePricesEmpty, StorePricesEmptyGgDeals, LibraryFilters, ProfileNameWithDelete, Confirmation, GameMenu, GameMenuList, Keyboard, LibraryFiltersList, GamePageNews, NewsReader, GamePageOneTab, GamePageShotOneTab, GamePageDlc, GamePageDlcOneTab, Discord, DiscordWrite, DiscordNavigation, IncomingCall, IncomingCallFailed }
+    public enum HintPlace { None, Hub, HubPlay, HubNext, HubEdit, HubMove, HubPick, HubLayouts, Gallery, GalleryEmpty, GalleryClear, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickMusic, QuickConfirm, GamePage, GamePageAbout, RunningGame, WhoIsPlaying, WhoIsPlayingAdd, FirstProfileName, ProfileName, ProfileAvatar, ProfileAvatarPages, QuickMenuProfile, WizardTheme, WizardPreferences, CompanionAddons, CompanionAddonsFromSettings, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileGame, FriendProfileStoreGame, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, GamePageTimeline, GamePageTimelineTrophy, GamePageTimelineTrophies, TrophyDetail, TrophyDetailHidden, Store, StoreWishlistEmpty, StoreAlert, AlertAmount, AlertActions, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults, StorePrices, StorePricesGgDeals, Activity, ActivityEmpty, SettingsInfo, SettingsOpen, AchievementsPage, AchievementsPageHidden, GamePageShot, WallpaperPicker, CustomWallpaper, WallpaperBrowserPages, Trailer, TrailerPaused, TrailerFailed, GamePageCapture, CaptureViewer, CaptureViewerClip, GamePageTimelineCapture, StorePricesEmpty, StorePricesEmptyGgDeals, LibraryFilters, ProfileNameWithDelete, Confirmation, GameMenu, GameMenuList, Keyboard, LibraryFiltersList, GamePageNews, NewsReader, GamePageOneTab, GamePageShotOneTab, GamePageDlc, GamePageDlcOneTab, GamePageSimilar, GamePageSimilarOneTab, Discord, DiscordWrite, DiscordNavigation, IncomingCall, IncomingCallFailed, StorageDrives, StorageGames }
 
     public static class ButtonLabels
     {
@@ -148,7 +151,12 @@ namespace Nagi.Core
                 case HintPlace.Trophies:
                 case HintPlace.TrophiesEmpty:
                 case HintPlace.Activity:
+                case HintPlace.Hub:
+                case HintPlace.HubPlay:
+                case HintPlace.HubNext:
                 case HintPlace.ActivityEmpty:
+                case HintPlace.StoreWishlistEmpty:
+                case HintPlace.StoreAlert:
                 case HintPlace.Store:
                     return true;
                 default:
@@ -173,7 +181,8 @@ namespace Nagi.Core
             {
                 case HintPlace.HomeShelf:
                     hints = new List<Hint>();
-                    if (action != null)
+                    if (action == "NagiCoreTextManageCollections") hints.Add(On(PadButton.A, action));
+                    else if (action != null)
                     {
                         hints.Add(On(PadButton.A, action));
                         hints.Add(On(PadButton.X, "NagiCoreTextDetails"));
@@ -193,17 +202,32 @@ namespace Nagi.Core
                     hints.Add(Tabs("NagiCoreTextTabs"));
                     if (style.HasValue)
                         hints.Add(new Hint(ButtonLabels.For(PadButton.L3, style), "NagiCoreTextFiltersHoldForQuick", holdButton: PadButton.L3));
-                    else
-                    {
-                        hints.Add(On(PadButton.L3, "NagiCoreTextFilters"));
-                        hints.Add(new Hint("P", "NagiCoreTextQuickFilters"));
-                    }
+                    // The keyboard has no hold for Home, so P opens the quick filters; both keys share one hint to stay within
+                    // five hints plus View.
+                    else hints.Add(new Hint(ButtonLabels.For(PadButton.L3, style), "NagiCoreTextFilters", "P"));
                     hints.Add(HoldView());
                     return hints;
                 case HintPlace.LibraryFilters:
                     return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextClose") };
+                case HintPlace.StorageDrives:
+                case HintPlace.StorageGames:
+                    return new List<Hint> {
+                        On(PadButton.A, place == HintPlace.StorageGames ? "NagiCoreTextStorageManage" : "NagiCoreTextSelect"),
+                        On(PadButton.Y, "NagiCoreTextStorageRefresh"), On(PadButton.View, "NagiCoreTextSort"),
+                        On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.LibraryFiltersList:
                     return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.Gallery:
+                case HintPlace.GalleryEmpty:
+                case HintPlace.GalleryClear:
+                    hints = new List<Hint>();
+                    if (place != HintPlace.GalleryEmpty)
+                        hints.Add(On(PadButton.A, place == HintPlace.GalleryClear ? "NagiCoreTextGalleryClear" : "NagiCoreTextView"));
+                    hints.Add(On(PadButton.X, "NagiCoreTextGalleryOptions"));
+                    hints.Add(On(PadButton.Y, "NagiCoreTextGalleryFilter"));
+                    hints.Add(Tabs("NagiCoreTextTabs"));
+                    hints.Add(On(PadButton.B, "NagiCoreTextBack"));
+                    return hints;
                 case HintPlace.LibrarySort: return new List<Hint> { On(PadButton.A, "NagiCoreTextSort"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.LibraryRail: return new List<Hint> { On(PadButton.A, "NagiCoreTextJump"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.TopBar:
@@ -211,6 +235,12 @@ namespace Nagi.Core
                 case HintPlace.HomeActions:
                     return WithTrailerAudio(new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") }, trailingHints: 1);
                 case HintPlace.TopBarCard: return new List<Hint> { On(PadButton.B, "NagiCoreTextClose") };
+                case HintPlace.GamePageSimilar:
+                case HintPlace.GamePageSimilarOneTab:
+                    hints = new List<Hint> { On(PadButton.A, "NagiCoreTextSimilarDetails") };
+                    if (place == HintPlace.GamePageSimilar) hints.Add(Tabs("NagiCoreTextTabs"));
+                    hints.Add(On(PadButton.B, "NagiCoreTextBack"));
+                    return hints;
                 case HintPlace.GamePageShot:
                 case HintPlace.GamePageShotOneTab:
                 case HintPlace.GamePageDlc:
@@ -247,7 +277,7 @@ namespace Nagi.Core
                 case HintPlace.SettingsGroups: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.QuickMenu: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.QuickVolume: return new List<Hint> { new Hint(LeftRight, "NagiCoreTextVolume"), On(PadButton.A, action ?? "NagiCoreTextMute"), On(PadButton.B, "NagiCoreTextClose") };
-                case HintPlace.QuickMusic: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextPlay"), new Hint(LeftRight, "NagiCoreTextTrack"), On(PadButton.B, "NagiCoreTextClose") };
+                case HintPlace.QuickMusic: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextMediaPlay"), new Hint(LeftRight, "NagiCoreTextTrack"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.QuickOutput: return new List<Hint> { new Hint(LeftRight, "NagiCoreTextOutput"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.QuickConfirm:
                 case HintPlace.Confirmation:
@@ -257,7 +287,7 @@ namespace Nagi.Core
                 case HintPlace.SettingsLink: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpenInBrowser"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.SettingsInfo: return new List<Hint> { On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.SettingsOpen: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextOpen"), On(PadButton.B, "NagiCoreTextBack") };
-                case HintPlace.WizardTheme: return new List<Hint> { On(PadButton.A, "NagiCoreTextChoose") };
+                case HintPlace.WizardTheme: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect") };
                 case HintPlace.IncomingCall: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect") };
                 case HintPlace.IncomingCallFailed: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextNotNow") };
                 case HintPlace.CompanionAddons:
@@ -271,11 +301,19 @@ namespace Nagi.Core
                     setup.Add(On(PadButton.A, action ?? "NagiCoreTextNext"));
                     setup.Add(On(PadButton.B, "NagiCoreTextBack"));
                     return setup;
-                case HintPlace.ThemesList: return new List<Hint> { On(PadButton.A, "NagiCoreTextChoose"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.ThemesList: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.ThemesTile:
                     if (action == "NagiCoreTextDone") return new List<Hint> { On(PadButton.A, action), On(PadButton.B, "NagiCoreTextWallpapers") };
                     return new List<Hint> { On(PadButton.A, "NagiCoreTextChange"), On(PadButton.X, "NagiCoreTextDone"), On(PadButton.B, "NagiCoreTextWallpapers") };
-                case HintPlace.WallpaperPicker: return new List<Hint> { On(PadButton.A, "NagiCoreTextUse"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.WallpaperBrowserPages:
+                    return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), new Hint(LeftRight, "NagiCoreTextSwitchPage"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.CustomWallpaper:
+                case HintPlace.WallpaperPicker:
+                    var wallpaper = new List<Hint> { On(PadButton.A, "NagiCoreTextUse") };
+                    if (action != null) wallpaper.Add(On(PadButton.X, action));
+                    if (place == HintPlace.CustomWallpaper) wallpaper.Add(On(PadButton.Y, "NagiCoreTextDeleteWallpaperAction"));
+                    wallpaper.Add(On(PadButton.B, "NagiCoreTextBack"));
+                    return wallpaper;
                 case HintPlace.ThemesEditing: return new List<Hint> { On(PadButton.A, "NagiCoreTextKeep"), On(PadButton.B, "NagiCoreTextCancel") };
                 case HintPlace.DiscordNavigation:
                 case HintPlace.Discord:
@@ -288,8 +326,25 @@ namespace Nagi.Core
                 case HintPlace.Friends: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.X, "NagiCoreTextMessage"), On(PadButton.View, "NagiCoreTextHome") };
                 case HintPlace.Trophies: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), HoldView() };
                 case HintPlace.TrophiesEmpty: return new List<Hint> { On(PadButton.View, "NagiCoreTextHome") };
-                case HintPlace.Activity: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.View, "NagiCoreTextHome") };
-                case HintPlace.ActivityEmpty: return new List<Hint> { On(PadButton.View, "NagiCoreTextHome") };
+                case HintPlace.Hub:
+                case HintPlace.HubPlay:
+                case HintPlace.HubNext:
+                    hints = new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextOpen") };
+                    if (place == HintPlace.HubPlay) hints.Add(On(PadButton.X, "NagiCoreTextDetails"));
+                    if (place == HintPlace.HubNext) hints.Add(On(PadButton.X, "NagiCoreTextNext"));
+                    hints.Add(On(PadButton.Y, "NagiCoreTextCustomize"));
+                    return hints;
+                case HintPlace.HubMove: return new List<Hint> { On(PadButton.A, "NagiCoreTextHubPlace"), On(PadButton.B, "NagiCoreTextCancel") };
+                case HintPlace.HubEdit: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.X, "NagiCoreTextHubMove"), On(PadButton.Y, "NagiCoreTextHubResize"), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.HubPick: return new List<Hint> { Tabs("NagiCoreTextHubCategory"), On(PadButton.Y, "NagiCoreTextHubResize"), On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.HubLayouts: return new List<Hint> { Tabs("NagiCoreTextTabs"), On(PadButton.A, "NagiCoreTextHubApply"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.Activity:
+                case HintPlace.ActivityEmpty:
+                    hints = new List<Hint>();
+                    if (place == HintPlace.Activity) hints.Add(On(PadButton.A, "NagiCoreTextOpen"));
+                    if (action != null) hints.Add(On(PadButton.X, action));
+                    hints.Add(On(PadButton.View, "NagiCoreTextHome"));
+                    return hints;
                 case HintPlace.TrophiesOrder: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextClose") };
                 case HintPlace.AchievementsPage:
                 case HintPlace.AchievementsPageHidden:
@@ -310,6 +365,10 @@ namespace Nagi.Core
                     if (place == HintPlace.GamePageTimelineTrophies) hints.Insert(0, new Hint(LeftRight, "NagiCoreTextAchievements"));
                     if (place != HintPlace.GamePageTimeline) hints.Insert(0, On(PadButton.A, "NagiCoreTextDetails"));
                     return WithTrailerAudio(hints);
+                case HintPlace.AlertAmount: return new List<Hint> { new Hint(LeftRight, "NagiCoreTextAlertAdjust"), Tabs("NagiCoreTextAlertFine"), On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.AlertActions: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.StoreWishlistEmpty: return new List<Hint> { On(PadButton.X, "NagiCoreTextSearch"), Tabs("NagiCoreTextTabs"), On(PadButton.View, "NagiCoreTextHome") };
+                case HintPlace.StoreAlert: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.X, "NagiCoreTextSearch"), On(PadButton.Y, action ?? "NagiCoreTextAlertSet"), Tabs("NagiCoreTextTabs"), On(PadButton.View, "NagiCoreTextHome") };
                 case HintPlace.Store: return new List<Hint> { On(PadButton.A, "NagiCoreTextOpen"), On(PadButton.X, "NagiCoreTextSearch"), On(PadButton.Y, "NagiCoreTextSteamStore"), Tabs("NagiCoreTextTabs"), On(PadButton.View, "NagiCoreTextHome") };
                 case HintPlace.StorePage: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.StorePageWishlist: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextSelect"), On(PadButton.Y, "NagiCoreTextWishlist"), On(PadButton.B, "NagiCoreTextBack") };
@@ -321,7 +380,7 @@ namespace Nagi.Core
                 case HintPlace.NewsReader:
                     return new List<Hint> { new Hint(UpDown, "NagiCoreTextScroll"), On(PadButton.Y, "NagiCoreTextPhone"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.CaptureViewer: return new List<Hint> { new Hint(LeftRight, "NagiCoreTextBrowse"), On(PadButton.B, "NagiCoreTextBack") };
-                case HintPlace.CaptureViewerClip: return new List<Hint> { On(PadButton.A, "NagiCoreTextPlay"), new Hint(LeftRight, "NagiCoreTextBrowse"), On(PadButton.B, "NagiCoreTextBack") };
+                case HintPlace.CaptureViewerClip: return new List<Hint> { On(PadButton.A, "NagiCoreTextMediaPlay"), new Hint(LeftRight, "NagiCoreTextBrowse"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.Trailer: return new List<Hint> { On(PadButton.A, "NagiCoreTextPause"), new Hint(LeftRight, "NagiCoreText10S"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.TrailerPaused: return new List<Hint> { On(PadButton.A, "NagiCoreTextResume"), new Hint(LeftRight, "NagiCoreText10S"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.TrailerFailed: return new List<Hint> { On(PadButton.B, "NagiCoreTextBack") };
@@ -473,7 +532,7 @@ namespace Nagi.Core
         public void Show(HintPlace next, bool reset = false, string nextAction = null, string trailerAudio = null) =>
             Show(next, reset, nextAction, null, trailerAudio);
 
-        internal void ShowQuickMenu(HintPlace next, string nextAction = null) => Show(next, false, nextAction, quickMenuHints);
+        internal void ShowQuickMenu(HintPlace next, string nextAction = null, bool gallery = false) => Show(next, gallery, nextAction, quickMenuHints);
 
         internal void ShowSettings(HintPlace next, bool reset, string nextAction) => Show(next, reset, nextAction, settingsHints);
 
@@ -524,6 +583,8 @@ namespace Nagi.Core
             var next = !showFooterHints ? Enumerable.Empty<Hint>()
                 : modals.Count > 0 ? HintSets.For(modals[modals.Count - 1], Style)
                 : HintSets.For(place, Style, canReset, action, trailerAudioAction);
+            if (showFooterHints && modals.Count == 0 && overlayHints == quickMenuHints && canReset)
+                next = next.Concat(new[] { new Hint(ButtonLabels.For(PadButton.X, Style), "NagiCoreTextCaptures") });
             // A Playnite window draws the main list over itself, even when it opens from Nagi settings or Themes.
             if (overlayHints == null || overlayHints == quickMenuHints || modals.Count > 0) UpdateFooter(next);
             overlayHints?.ReplaceAll(next);

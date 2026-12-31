@@ -10,14 +10,30 @@ namespace Nagi.Core.Tests
         [Fact]
         public void AllSectionsAreVisibleInTheirDefaultOrder()
         {
-            Assert.Equal(new[] { NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Trophies, NagiScreen.Store, NagiScreen.Activity },
+            Assert.Equal(new[] { NagiScreen.Hub, NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Trophies, NagiScreen.Store, NagiScreen.Activity },
                 TopBar.VisibleOrder(new NagiSettings()));
         }
+
+        [Theory]
+        [InlineData(SectionLabels.Text, 900, 1000, false, SectionLabels.Text)]
+        [InlineData(SectionLabels.Text, 1100, 1000, false, SectionLabels.Compact)]
+        [InlineData(SectionLabels.TextAndIcon, 1001, 1000, false, SectionLabels.Compact)]
+        [InlineData(SectionLabels.TextAndIcon, 1000, 1000, false, SectionLabels.TextAndIcon)]
+        // Back from Compact only with the slack to spare.
+        [InlineData(SectionLabels.TextAndIcon, 990, 1000, true, SectionLabels.Compact)]
+        [InlineData(SectionLabels.TextAndIcon, 976, 1000, true, SectionLabels.TextAndIcon)]
+        [InlineData(SectionLabels.Icon, 5000, 1000, false, SectionLabels.Icon)]
+        [InlineData(SectionLabels.Compact, 100, 1000, false, SectionLabels.Compact)]
+        // Nothing measured yet keeps what is shown.
+        [InlineData(SectionLabels.Text, double.NaN, 1000, true, SectionLabels.Compact)]
+        [InlineData(SectionLabels.Text, 1100, 0, false, SectionLabels.Text)]
+        public void LabelsThatDoNotFitShowCompact(SectionLabels chosen, double fullWidth, double available, bool compactNow, SectionLabels shown) =>
+            Assert.Equal(shown, TopBarFit.Shown(chosen, fullWidth, available, compactNow));
 
         [Fact]
         public void SectionStepsSkipHiddenSectionsInBothDirections()
         {
-            var order = TopBar.VisibleOrder(new NagiSettings { ShowFriendsSection = false, ShowStoreSection = false });
+            var order = TopBar.VisibleOrder(new NagiSettings { ShowHubSection = false, ShowFriendsSection = false, ShowStoreSection = false });
 
             Assert.Equal(new[] { NagiScreen.Home, NagiScreen.Library, NagiScreen.Trophies, NagiScreen.Activity }, order);
             Assert.Equal(NagiScreen.Trophies, TopBar.StepIn(order, NagiScreen.Library, 1));
@@ -31,7 +47,7 @@ namespace Nagi.Core.Tests
         {
             var checks = CompanionAddons.Check(new string[0], new string[0], new[] { HltbReader.AddonId });
             var missing = CompanionAddons.SectionsWithoutAddon(checks);
-            var order = TopBar.VisibleOrder(new NagiSettings(), missing);
+            var order = TopBar.VisibleOrder(new NagiSettings { ShowHubSection = false }, missing);
 
             Assert.Equal(new[] { NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Store }, order);
             Assert.Equal(NagiScreen.Store, TopBar.StepIn(order, NagiScreen.Friends, 1));
@@ -45,7 +61,7 @@ namespace Nagi.Core.Tests
 
             Assert.Empty(CompanionAddons.SectionsWithoutAddon(checks));
             Assert.Equal(new[] { NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Trophies, NagiScreen.Store },
-                TopBar.VisibleOrder(new NagiSettings { ShowActivitySection = false }, CompanionAddons.SectionsWithoutAddon(checks)));
+                TopBar.VisibleOrder(new NagiSettings { ShowHubSection = false, ShowActivitySection = false }, CompanionAddons.SectionsWithoutAddon(checks)));
         }
 
         [Theory]
@@ -57,6 +73,7 @@ namespace Nagi.Core.Tests
         {
             var order = TopBar.VisibleOrder(new NagiSettings
             {
+                ShowHubSection = false,
                 ShowFriendsSection = false,
                 ShowAchievementsSection = false,
                 ShowStoreSection = false,

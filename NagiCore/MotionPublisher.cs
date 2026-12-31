@@ -65,6 +65,9 @@ namespace Nagi.Core
         private static readonly IEasingFunction SurfaceEase = Frozen(new CubicBezierEase(0.25, 0.65, 0.35, 1));
         internal IEasingFunction ExitEase { get; } = Frozen(new CubicBezierEase(0.4, 0, 0.8, 0.6));
 
+        // Equal weight at both ends, for a dissolve that should not read as a cut.
+        internal IEasingFunction EvenEase { get; } = Frozen(new CubicBezierEase(0.45, 0, 0.55, 1));
+
         public MotionProfile Profile => profile;
 
         public int FrameRate { get; private set; } = DisplayRate.Fallback;
@@ -83,6 +86,28 @@ namespace Nagi.Core
             return timeline;
         }
 
+        // Holds at from until the delay, then eases to to; it stops at the end, so the element keeps its own value.
+        internal DoubleAnimationUsingKeyFrames Staged(double from, double to, TimeSpan delay, Duration duration)
+        {
+            var animation = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+            animation.KeyFrames.Add(new DiscreteDoubleKeyFrame(from, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+            if (delay > TimeSpan.Zero) animation.KeyFrames.Add(new LinearDoubleKeyFrame(from, KeyTime.FromTimeSpan(delay)));
+            animation.KeyFrames.Add(new EasingDoubleKeyFrame(to, KeyTime.FromTimeSpan(delay + duration.TimeSpan), MoveEase));
+            return Paced(animation);
+        }
+
+        // An element fades up after the delay, travelling x and y back to its place when Slide is on.
+        internal void Enter(FrameworkElement element, TimeSpan delay, double x = 0, double y = 0)
+        {
+            var time = profile.Move;
+            Start(element, UIElement.OpacityProperty, Staged(0, element.Opacity, delay, time));
+            if (!profile.Slide || x == 0 && y == 0) return;
+            var shift = TranslationOf(element);
+            if (shift == null) return;
+            if (x != 0) Start(shift, TranslateTransform.XProperty, Staged(x, 0, delay, time));
+            if (y != 0) Start(shift, TranslateTransform.YProperty, Staged(y, 0, delay, time));
+        }
+
         internal DoubleAnimation Tween(double from, double to, Duration duration, bool leaving = false, IEasingFunction ease = null) =>
             Paced(new DoubleAnimation(from, to, duration)
             {
@@ -90,13 +115,14 @@ namespace Nagi.Core
                 FillBehavior = FillBehavior.Stop
             });
 
-        internal static void Start(IAnimatable target, DependencyProperty property, AnimationTimeline animation)
+        internal static AnimationClock Start(IAnimatable target, DependencyProperty property, AnimationTimeline animation)
         {
             var clock = (AnimationClock)animation.CreateClock(true);
             target.ApplyAnimationClock(property, clock);
             // Sample frame zero immediately so a visibility change or a second input can read the starting pose.
             clock.Controller.Begin();
             clock.Controller.SeekAlignedToLastTick(TimeSpan.Zero, TimeSeekOrigin.BeginTime);
+            return clock;
         }
 
         internal static void Hold(IAnimatable target, DependencyProperty property, object value)
@@ -389,13 +415,14 @@ namespace Nagi.Core
             fades.Add(new WeakReference<FrameworkElement>(fade));
             Tune(fade);
             UseLibraryCleanup(fade);
+            PlayniteArtEffects.Clear(fade);
         }
 
         // Playnite 10 forces a synchronous layout and full GC when the first background fades out.
         // Clear the same image on completion and let WPF batch layout with the next frame.
         internal static void UseLibraryCleanup(FrameworkElement fade)
         {
-            if (!(VisualTreeHelper.GetParent(fade) is FrameworkElement parent) || parent.Name != "NagiLibraryArtZoom") return;
+            if (!(VisualTreeHelper.GetParent(fade) is FrameworkElement parent) || parent.Name != PlayniteArtEffects.LibraryArtHolder) return;
             var field = fade.GetType().GetField("Image1FadeOut", BindingFlags.Instance | BindingFlags.NonPublic);
             if (!(field?.GetValue(fade) is Storyboard storyboard) || storyboard.IsFrozen ||
                 !(fade.FindName("Image1") is Image image)) return;

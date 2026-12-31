@@ -52,7 +52,42 @@ namespace Nagi.Core
             {
                 unreadQueued = false;
                 UpdateUnread();
+                InboxChanged?.Invoke();
             }), DispatcherPriority.Background);
+        }
+
+        internal event Action InboxChanged;
+
+        internal IEnumerable<HubCard> UnreadConversations()
+        {
+            if (!Enabled || session == "" || session != bridge.Session) yield break;
+            var any = false;
+            foreach (var row in bridge.Rows("Dms"))
+            {
+                var id = Text(row, "Id");
+                if (!Numeric(id) || !Flag(row, "Unread") && Count(row, "Mentions") == 0) continue;
+                any = true;
+                var name = Text(row, "Name");
+                yield return new HubCard(Widget.Messages, name == "" ? Words.Say("NagiCoreTextDiscordNewMessage") : name,
+                    Words.Say("NagiCoreTextDiscordSettingLabel")) { DiscordId = id, DiscordSession = sessionVersion };
+            }
+            if (!any && unreadDms > 0)
+                yield return new HubCard(Widget.Messages, Words.Say("NagiCoreTextDiscordSettingLabel"),
+                    Words.Say("NagiCoreTextHubUnreadDms", unreadDms)) { DiscordId = "", DiscordSession = sessionVersion };
+        }
+
+        internal void OpenUnread(HubCard item)
+        {
+            if (!UnreadConversations().Any(c => c.SameConversation(item)) || !CanFollowAlert()) return;
+            if (item.DiscordId != "") OpenAlert(item.DiscordSession, item.DiscordId, item.Title);
+            else
+            {
+                ShowFriends();
+                Reset();
+                Open = true;
+                positions[0] = 1;
+                Browse("Dms");
+            }
         }
 
         private void UpdateUnread()

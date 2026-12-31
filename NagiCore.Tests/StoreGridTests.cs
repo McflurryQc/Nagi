@@ -10,9 +10,10 @@ namespace Nagi.Core.Tests
         [Fact]
         public void PosterLoadStartsOnFirstReadAndCanPublishItsResultLater()
         {
-            var tile = new StoreTile(new StoreGame { AppId = 1 }, false);
+            var tile = new StoreTile(new StoreGame { AppId = 1, Picture = "poster" }, false);
             var requests = 0;
-            tile.ReadPictureWhenBound(() => { requests++; return null; });
+            var pending = new TaskCompletionSource<System.Windows.Media.Imaging.BitmapSource>();
+            tile.Posters = new BoundPictures(1, key => { requests++; return pending.Task; });
             Assert.Equal(0, requests);
             Assert.Null(tile.Picture);
             Assert.Null(tile.Picture);
@@ -28,6 +29,19 @@ namespace Nagi.Core.Tests
             var row = new StoreRow { Key = key };
             for (var i = 0; i < games; i++) row.Games.Add(new StoreGame { AppId = i + 1 });
             return row;
+        }
+
+        [Fact]
+        public void APreloadedTabRevealsItsShelvesInOrderWithoutRepeatingRowsOnResume()
+        {
+            var ready = Enumerable.Range(1, 7).Select(i => new StoreRowView(Row(i.ToString(), 3))).ToList();
+            var displayed = new List<StoreRowView>();
+            foreach (var count in new[] { 2, 4, 6, 7 })
+            {
+                displayed.AddRange(StoreGrid.NextShelves(ready, displayed.Count));
+                Assert.Equal(ready.Take(count), displayed);
+            }
+            Assert.Empty(StoreGrid.NextShelves(ready, displayed.Count));
         }
 
         [Fact]

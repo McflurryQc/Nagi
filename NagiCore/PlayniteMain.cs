@@ -348,8 +348,12 @@ namespace Nagi.Core
                     gameMenuThroughField = field;
                     gameMenuPassing = false;
                     gameMenuChoice = null;
-                    var entry = SelectedGameId == gameId ? selectedGame.GetValue(viewModel) : Select(gameId);
-                    if (entry == null || openGameMenu == null || !openGameMenu.CanExecute(null))
+                    // A recommendation can be outside the current filter. Keep the native Library selection intact.
+                    var nested = DetailsOpen && SelectedGameId != gameId;
+                    var entry = nested ? null : SelectedGameId == gameId ? selectedGame.GetValue(viewModel) : Select(gameId);
+                    var game = nested ? GameMenuServices?.Api.Database.Games.Get(gameId)
+                        : entry?.GetType().GetProperty("Game")?.GetValue(entry) as Game;
+                    if (nested ? game == null || game.Hidden : entry == null || openGameMenu == null || !openGameMenu.CanExecute(null))
                     {
                         // Coming back failed, so the screen takes focus back as it would have.
                         ReleaseDim();
@@ -385,7 +389,13 @@ namespace Nagi.Core
                         extraRows = (model, list, resourceHost) => AddGameMenuRows(model, list, resourceHost,
                             requestEdit, requestAchievements, requestScreenshots, requestTrailer);
                     IList rows = null;
-                    var openPrepared = extraRows == null ? null : PrepareGameMenu(entry, extraRows, out rows);
+                    var openPrepared = extraRows == null ? null : PrepareGameMenu(game, extraRows, out rows);
+                    if (nested && openPrepared == null)
+                    {
+                        ReleaseDim();
+                        afterClose?.Invoke();
+                        return;
+                    }
                     var overlay = openPrepared != null && !DetailsOpen && field == null && GameMenuServices != null && GameMenuInput != null
                         ? GameMenuMotion.OpenOverlay(window, GameMenuHost, rows, gameId, GameMenuServices, focus, heldDim != null)
                         : null;
@@ -550,7 +560,7 @@ namespace Nagi.Core
             }), DispatcherPriority.ContextIdle);
         }
 
-        private Action PrepareGameMenu(object entry, Func<object, IList, FrameworkElement, bool> addRows, out IList rows)
+        private Action PrepareGameMenu(Game game, Func<object, IList, FrameworkElement, bool> addRows, out IList rows)
         {
             rows = null;
             try
@@ -560,7 +570,6 @@ namespace Nagi.Core
                 // Prepare Playnite's ordinary menu view model before its window binds the rows.
                 var modelType = assembly.GetType("Playnite.FullscreenApp.ViewModels.GameMenuViewModel");
                 var factoryType = assembly.GetType("Playnite.FullscreenApp.Windows.GameMenuWindowFactory");
-                var game = entry.GetType().GetProperty("Game")?.GetValue(entry) as Game;
                 var editor = type.GetProperty("GamesEditor")?.GetValue(viewModel);
                 if (modelType == null || factoryType == null || game == null || editor == null) return null;
                 var factory = Activator.CreateInstance(factoryType);
@@ -825,6 +834,11 @@ namespace Nagi.Core
             }
 
             return added;
+        }
+
+        internal void RestoreSelection(Guid? gameId)
+        {
+            if (gameId.HasValue && SelectedGameId != gameId) Select(gameId.Value);
         }
 
         private object Select(Guid gameId)

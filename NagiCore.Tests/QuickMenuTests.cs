@@ -284,6 +284,7 @@ namespace Nagi.Core.Tests
 
         [Theory]
         [InlineData(QuickAction.Sleep, true)]
+        [InlineData(QuickAction.Hibernate, true)]
         [InlineData(QuickAction.Restart, true)]
         [InlineData(QuickAction.ShutDown, true)]
         [InlineData(QuickAction.CloseGame, true)]
@@ -302,16 +303,63 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void TheStreamStripSitsBetweenTheHeaderAndTheRunningGame()
+        {
+            var panel = Panel();
+            panel.HasProfile = true;
+            panel.RunningName = "Game";
+            panel.StreamItem = Item(QuickAction.ExitStream);
+            panel.StreamLine = "Streaming to TV";
+            var rows = panel.Rows(true);
+            Assert.Equal(new[] { QuickAction.SwitchProfile, QuickAction.ExitStream, QuickAction.ReturnToGame }, rows.Take(3).Select(r => r[0].Action));
+            Assert.Equal(new[] { QuickAction.Sleep, QuickAction.Restart }, rows.Last().Select(i => i.Action));
+            var focus = QuickGrid.Start(rows, null, true);
+            Assert.Equal(QuickAction.ReturnToGame, rows[focus.Item1][focus.Item2].Action);
+
+            Assert.DoesNotContain(panel.Rows(false).SelectMany(r => r), item => item.Action == QuickAction.ExitStream);
+            panel.StreamLine = null;
+            Assert.False(panel.HasStream);
+            Assert.DoesNotContain(panel.Rows(true).SelectMany(r => r), item => item.Action == QuickAction.ExitStream);
+        }
+
+        [Fact]
+        public void TheStreamLineNamesTheDeviceWhenKnown()
+        {
+            Assert.Null(QuickMenuText.StreamLine(false, "Living room TV"));
+            Assert.Equal("Streaming to Living room TV", QuickMenuText.StreamLine(true, "Living room TV"));
+            Assert.Equal("Streaming", QuickMenuText.StreamLine(true, null));
+        }
+
+        [Fact]
         public void ExitStreamLeadsThePowerRowOnlyWhileStreaming()
         {
             var exit = new QuickItem(QuickAction.ExitStream, "Exit stream", null, item => { });
             var always = new[] { new QuickItem(QuickAction.Sleep, "Sleep", null, item => { }), new QuickItem(QuickAction.ExitPlaynite, "Exit Playnite", null, item => { }) };
-            Assert.Same(always, QuickMenuText.PowerRow(exit, always, false));
-            var streaming = QuickMenuText.PowerRow(exit, always, true);
+            Assert.Same(always, QuickMenuText.PowerRow(exit, always, false, true));
+            var streaming = QuickMenuText.PowerRow(exit, always, true, true);
             Assert.Equal(new[] { QuickAction.ExitStream, QuickAction.Sleep, QuickAction.ExitPlaynite }, System.Linq.Enumerable.Select(streaming, item => item.Action));
         }
 
+        [Fact]
+        public void HibernateFollowsSleepOnlyWhenWindowsAllowsIt()
+        {
+            var exit = new QuickItem(QuickAction.ExitStream, "Exit stream", null, item => { });
+            var always = new[]
+            {
+                new QuickItem(QuickAction.Sleep, "Sleep", null, item => { }),
+                new QuickItem(QuickAction.Hibernate, "Hibernate", null, item => { }),
+                new QuickItem(QuickAction.Restart, "Restart", null, item => { })
+            };
+            Assert.Equal(new[] { QuickAction.Sleep, QuickAction.Hibernate, QuickAction.Restart },
+                System.Linq.Enumerable.Select(QuickMenuText.PowerRow(exit, always, false, true), item => item.Action));
+            Assert.Equal(new[] { QuickAction.Sleep, QuickAction.Restart },
+                System.Linq.Enumerable.Select(QuickMenuText.PowerRow(exit, always, false, false), item => item.Action));
+            Assert.Equal(new[] { QuickAction.ExitStream, QuickAction.Sleep, QuickAction.Restart },
+                System.Linq.Enumerable.Select(QuickMenuText.PowerRow(exit, always, true, false), item => item.Action));
+        }
+
         [Theory]
+        [InlineData(CloseResult.NotStreaming, "Not streaming")]
         [InlineData(CloseResult.TokenRejected, "rejected the token")]
         [InlineData(CloseResult.NotAllowed, "not allowed to close apps")]
         [InlineData(CloseResult.CertificateRejected, "certificate changed")]

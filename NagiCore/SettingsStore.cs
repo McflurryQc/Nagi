@@ -55,8 +55,10 @@ namespace Nagi.Core
         }
 
         // Another profile signed in: its file from now on, applied at once.
+        internal event Action ProfileChanging;
         public void SwitchTo(string profilePath)
         {
+            if (filePath != profilePath) ProfileChanging?.Invoke();
             filePath = profilePath;
             var before = Serialize(Current, Properties);
             Load();
@@ -102,11 +104,25 @@ namespace Nagi.Core
             settings.Wallpaper = wallpaper;
         });
 
+        internal bool SaveHub(HubPreset preset, string widgets, string drive = null) => SaveProfileSettings(settings =>
+        {
+            settings.HubPreset = preset;
+            settings.HubWidgets = widgets;
+            settings.HubDrive = drive ?? "";
+        });
+
+        internal bool SaveGuide(GuidePreset preset, string custom) => SaveProfileSettings(settings =>
+        {
+            settings.GuidePreset = preset;
+            settings.CustomGuide = custom;
+        });
+
         internal bool SaveSoundPack(string id) => SaveProfileSettings(settings => settings.SoundPack = id);
 
         internal bool SaveFirstRunPreferences(NagiSettings draft) => SaveProfileSettings(settings =>
         {
             settings.FullScreenGameArt = draft.FullScreenGameArt;
+            settings.HideGameArt = draft.HideGameArt;
             settings.Motion = draft.Motion;
             settings.CoverSize = draft.CoverSize;
             settings.InterfaceSounds = draft.InterfaceSounds;
@@ -118,9 +134,17 @@ namespace Nagi.Core
             settings.ShowButtonHints = draft.ShowButtonHints;
             settings.ButtonStyle = draft.ButtonStyle;
             settings.StartupSound = draft.StartupSound;
+            settings.HomeLayout = draft.HomeLayout;
+            settings.ShowHubSection = draft.ShowHubSection;
+            settings.StartupSection = draft.StartupSection;
+            settings.InGameGuide = draft.InGameGuide;
+            settings.GameMusic = draft.GameMusic;
         });
 
-        private bool SaveProfileSettings(Action<NagiSettings> change)
+        internal bool RememberSection(NagiScreen screen) =>
+            SaveProfileSettings(settings => settings.LastSection = screen.ToString(), false);
+
+        private bool SaveProfileSettings(Action<NagiSettings> change, bool notify = true)
         {
             var settings = Current.Clone();
             change(settings);
@@ -133,7 +157,7 @@ namespace Nagi.Core
             if (text != Serialize(Current, properties))
             {
                 Current = settings;
-                Changed?.Invoke(this, EventArgs.Empty);
+                if (notify) Changed?.Invoke(this, EventArgs.Empty);
             }
             return true;
         }
@@ -209,6 +233,8 @@ namespace Nagi.Core
         private static void Normalize(NagiSettings settings)
         {
             settings.Corners = Math.Max(NagiSettings.MinCorners, Math.Min(NagiSettings.MaxCorners, settings.Corners));
+            settings.WallpaperBlur = Math.Max(0, Math.Min(100, settings.WallpaperBlur));
+            settings.GameArtBlur = Math.Max(0, Math.Min(100, settings.GameArtBlur));
             settings.GameMusicVolume = Math.Max(0, Math.Min(100, settings.GameMusicVolume));
             settings.SoundPack = DeckThemesAudio.SelectionId(settings.SoundPack);
             settings.Palette = string.IsNullOrWhiteSpace(settings.Palette) ? Palette.DefaultId : settings.Palette.Trim();
@@ -217,7 +243,9 @@ namespace Nagi.Core
             settings.SteamGridDbKey = settings.SteamGridDbKey?.Trim() ?? "";
             settings.GgDealsKey = settings.GgDealsKey?.Trim() ?? "";
             settings.IsThereAnyDealKey = settings.IsThereAnyDealKey?.Trim() ?? "";
-            settings.DefaultShelf = string.IsNullOrWhiteSpace(settings.DefaultShelf) ? new NagiSettings().DefaultShelf : settings.DefaultShelf.Trim();
+            // Favorites became a collection, so a shelf saved as the old Favorites tab starts on Recent.
+            var shelf = settings.DefaultShelf?.Trim();
+            settings.DefaultShelf = string.IsNullOrWhiteSpace(shelf) || shelf == "Favorites" ? new NagiSettings().DefaultShelf : shelf;
         }
 
         private static bool TryConvert(object raw, Type type, out object value)

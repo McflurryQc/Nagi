@@ -18,9 +18,10 @@ namespace Nagi.Core
 {
     // Fills the theme's NagiHomeHost (info, shelf, hints) and NagiHomeArt (the selected game's art, inside the
     // NagiBackdrop that glass blurs) with one HomeModel, and moves the selection along the shelf.
-    public sealed class HomeScreen
+    public sealed partial class HomeScreen
     {
         public const string HostName = "NagiHomeHost";
+        private const string TopBarName = "NagiTopBar";
 
         public PlayerCounts Counts { get; set; }
 
@@ -38,10 +39,7 @@ namespace Nagi.Core
 
         public const string SquareLayerName = "NagiTileSquare";
 
-        private const double CoverGap = 24;
-        private const double CoverWidth = 184;
-        private const double SquareSide = 276;
-        private const double ShelfInset = 96;
+        private int firstVisible;
         private const int CoverDecodeWidth = 400;
         private const int SquareDecodeWidth = SquareArt.DecodeWidth;
         private const int MaxCoverDecodes = 3;
@@ -71,6 +69,7 @@ namespace Nagi.Core
         private int index;
         private int textVersion;
         private int heldFrom = -1;
+        private PadButton heldButton;
         private DispatcherTimer artTimeout;
         private readonly HashSet<Image> watchedArtImages = new HashSet<Image>();
         private ArtSettle artSettle;
@@ -123,16 +122,14 @@ namespace Nagi.Core
             this.squares = squares;
         }
 
-        // A square tile is as tall as a cover, so the shelf's height and the info block's place stay.
-        private double TileWidth => squareTiles ? SquareSide : CoverWidth;
-
-        private double Stride => TileWidth + CoverGap;
+        private HomeShelfLayout Layout => model.Layout;
 
         // The tile's width, and the rectangle its rounded clip cuts.
         private void PublishTileSize()
         {
-            ResourceWriter.Set(resources, "NagiHomeTileWidth", TileWidth);
-            ResourceWriter.Set(resources, "NagiHomeTileRect", new Rect(0, 0, TileWidth, SquareSide));
+            ResourceWriter.Set(resources, "NagiHomeTileWidth", Layout.TileWidth);
+            ResourceWriter.Set(resources, "NagiHomeTileHeight", Layout.TileHeight);
+            ResourceWriter.Set(resources, "NagiHomeTileRect", new Rect(0, 0, Layout.TileWidth, Layout.TileHeight));
         }
 
         // Details opens Playnite's own view; the shell gives focus back when it closes.
@@ -142,6 +139,7 @@ namespace Nagi.Core
         public TrailerPlayer Trailer { get; set; }
         internal Action SilenceGameMusic { get; set; }
         internal string TrailerBrowserFolder { get; set; }
+        internal bool TrailerPreviewActive => trailerPreview?.HasPlayer == true;
         internal bool TrailerPreviewAudible => trailerPreview?.IsAudible == true;
         internal string TrailerAudioHint => trailerPreview?.AudioHint;
 
@@ -149,10 +147,10 @@ namespace Nagi.Core
 
         public bool OnActions => onActions;
 
-        public string ShelfActionLabel => model.Selected?.MainActionKey;
+        internal string SelectedBackground => model.Selected?.Game.BackgroundImage;
+        public string ShelfActionLabel => Selector.EmptyCollection != null ? "NagiCoreTextManageCollections" : model.Selected?.MainActionKey;
 
-        // Up from here leaves Home's content for the top bar: from the actions, or from an empty tab.
-        public bool AtTop => onActions || model.Games.Count == 0;
+        public bool AtTop => Layout.AtTop(index, model.Games.Count, onActions);
 
         public bool Attach(Window window, PlayniteMain playniteMain, AddonData addons, Func<bool> trailerInFront = null)
         {
@@ -174,6 +172,14 @@ namespace Nagi.Core
                 ArtShown();
             };
             host.Content = model;
+            // Home's template is only built once Home first shows, after its tabs were picked: the outline is placed
+            // once that layout has run, or the first tab would show none until the tab changes.
+            host.IsVisibleChanged += (s, e) =>
+            {
+                if (host.IsVisible)
+                    host.Dispatcher.BeginInvoke(new Action(() => SlidingPill.In(host, SlidingPill.ChipPillName, motion)?.Place()),
+                        DispatcherPriority.Loaded);
+            };
             categoryResults = new GameResultsMotion(motion);
             artHost.Content = model;
             if (trailerInFront != null)
@@ -192,12 +198,26 @@ namespace Nagi.Core
             }
             artSettle = ArtSettle.Attach(motion, artHost);
             host.PreviewGotKeyboardFocus += KeepGameMenuOrigin;
+            host.IsKeyboardFocusWithinChanged += (s, e) =>
+            {
+                if (!host.IsKeyboardFocusWithin) EndHeldMove();
+                else MoveToTopBar(false);
+            };
+            if (VisualTree.Named<FrameworkElement>(window, TopBarName) is FrameworkElement topBar)
+                topBar.IsKeyboardFocusWithinChanged += (s, e) => { if (topBar.IsKeyboardFocusWithin) MoveToTopBar(true); };
             host.AddHandler(UIElement.GotFocusEvent, new RoutedEventHandler(OnFocused));
             host.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClicked));
             achievements = addons.Achievements;
             hltb = addons.Hltb;
             squareTiles = settings().SquareTiles;
+            model.Layout = new HomeShelfLayout(settings().HomeLayout, squareTiles, host.ActualWidth);
             PublishTileSize();
+            host.SizeChanged += (s, e) =>
+            {
+                if (!e.WidthChanged || e.NewSize.Width <= 0) return;
+                model.Layout = new HomeShelfLayout(Layout.Mode, squareTiles, e.NewSize.Width);
+                SlideShelf(false, snap: true);
+            };
             if (squares != null) squares.Arrived += id => host.Dispatcher.BeginInvoke(new Action(() => SquareArrived(id)));
             presetLabels = settings().ShownPresetLabels;
             BuildTabs(settings().TabSource);
@@ -278,41 +298,54 @@ namespace Nagi.Core
                 return true;
             }
 
-            if (onActions) return HandleActions(input);
-            if (HomeActions.ForShelfInput(input) is HomeAction action)
+            if (input.Kind == InputKind.Release)
+            {
+                if (input.Button == heldButton) EndHeldMove();
+                return true;
+            }
+
+            if (Selector.HandleEmptyCollection(input)) return true;
+            if (HomeActions.ForShelfInput(input, onActions) is HomeAction action)
             {
                 Activate(action);
                 return true;
             }
 
-            if (input.Action == NagiAction.MoveUp)
+            if (onActions) return HandleActions(input);
+            if (Layout.EnterActions(index, model.Games.Count, input.Action, input.Kind))
             {
-                if (input.Kind == InputKind.Press && model.Games.Count > 0)
-                {
-                    FocusAction(HomeAction.Main);
-                }
-
+                FocusAction(HomeAction.Main);
                 return true;
             }
 
             if (input.Action == NagiAction.Back && input.Kind == InputKind.Press) FocusCover(index);
-            var direction = input.Action == NagiAction.MoveLeft || input.Action == NagiAction.MoveRight;
-            if (direction && input.Kind == InputKind.Release) EndHeldMove(input);
-            if (input.Kind == InputKind.Release || !direction) return true;
+            var direction = input.Action == NagiAction.MoveLeft || input.Action == NagiAction.MoveRight
+                || Layout.IsVertical && (input.Action == NagiAction.MoveUp || input.Action == NagiAction.MoveDown);
+            if (!direction) return true;
+
+            // A direction held while returning from the actions or top bar belongs to that group.
+            if (input.Kind == InputKind.Repeat && input.Button != heldButton) return true;
+            var next = Layout.Move(index, model.Games.Count, input.Action);
+            if (next == index) return true;
             if (input.Kind == InputKind.Press)
             {
                 heldFrom = index;
+                heldButton = input.Button;
                 meter.Start();
             }
 
-            Select(index + (input.Action == NagiAction.MoveLeft ? -1 : 1), true, input.Kind == InputKind.Repeat);
+            Select(next, true, input.Kind == InputKind.Repeat);
             return true;
         }
 
         private bool HandleActions(NagiInput input)
         {
             var press = input.Kind == InputKind.Press;
-            if (!press && input.Kind != InputKind.Repeat) return true;
+            if (Layout.ReturnToCover(focusedAction, input.Action, input.Kind))
+            {
+                FocusCover(index);
+                return true;
+            }
             switch (input.Action)
             {
                 case NagiAction.MoveLeft:
@@ -322,12 +355,6 @@ namespace Nagi.Core
                     var next = at + (input.Action == NagiAction.MoveRight ? 1 : -1);
                     FocusAction(actions[Math.Max(0, Math.Min(actions.Length - 1, next))]);
                     break;
-                case NagiAction.MoveDown:
-                    FocusCover(index);
-                    break;
-                case NagiAction.Back:
-                    if (press) FocusCover(index);
-                    break;
                 case NagiAction.Confirm:
                     if (press && Actions.Contains(focusedAction)) Activate(focusedAction);
                     break;
@@ -336,7 +363,9 @@ namespace Nagi.Core
             return true;
         }
 
-        private HomeAction[] Actions => HomeActions.For(model.Info?.TrailerPath != null, model.Info?.HasAchievements == true);
+        private HomeAction[] Actions => model.Info?.Game.Id == model.Selected?.Game.Id
+            ? HomeActions.For(model.Info?.TrailerPath != null, model.Info?.HasAchievements == true)
+            : HomeActions.For(false, false);
 
         private int ActionAt(string name) => Array.FindIndex(Actions, action => HomeActions.NameOf(action) == name);
 
@@ -396,22 +425,26 @@ namespace Nagi.Core
             Activate(focusedAction);
         }
 
-        private void EndHeldMove(NagiInput input)
+        private void EndHeldMove()
         {
-            if (settle.IsEnabled) ShowSelected();
+            if (heldFrom < 0) return;
             var stats = meter.Stop(motion.FrameRate);
-            var moved = heldFrom < 0 ? 0 : Math.Abs(index - heldFrom);
+            var moved = Math.Abs(index - heldFrom);
+            var button = heldButton;
             heldFrom = -1;
+            heldButton = PadButton.None;
+            if (settle.IsEnabled) ShowSelected();
             if (moved < 2) return;
             var managedMb = GC.GetTotalMemory(false) / (1024 * 1024);
-            NagiLog.Info($"Frames: held {input.Button} for {stats.Seconds:0.0} s across {moved} games, {stats}; managed memory {managedMb} MB");
+            NagiLog.Info($"Frames: held {button} for {stats.Seconds:0.0} s across {moved} games, {stats}; managed memory {managedMb} MB");
         }
 
         private void BuildTabs(TabSource source)
         {
-            var previous = tabs.ToDictionary(t => t.Key);
+            foreach (var existing in tabs) remembered[existing.Key] = existing;
+            var previous = remembered;
             tabSource = source;
-            tabs = LibraryFilters.BuildTabs(api, source, home: true).Select(CreateTab).ToList();
+            tabs = Selector.Personal ? Selector.Choices().Select(PersonalTab).ToList() : LibraryFilters.BuildTabs(api, source, home: true).Select(CreateTab).ToList();
             foreach (var tab in tabs)
             {
                 if (!previous.TryGetValue(tab.Key, out var old)) continue;
@@ -419,7 +452,7 @@ namespace Nagi.Core
                 tab.RememberedIndex = old.RememberedIndex;
             }
 
-            foreach (var tab in tabs) tab.Labels = presetLabels;
+            foreach (var tab in tabs) tab.Labels = Selector.Personal ? SectionLabels.TextAndIcon : presetLabels;
             model.Tabs.Clear();
         }
 
@@ -431,9 +464,6 @@ namespace Nagi.Core
                     return BuiltInTab(tab.Key, tab.DisplayLabel, "NagiCoreTextHomeLibraryEmpty", HomeShelves.JumpBackIn, g => !g.Hidden);
                 case "Installed":
                     return BuiltInTab(tab.Key, tab.DisplayLabel, "NagiCoreTextNoGamesAreInstalled", HomeShelves.Installed, HomeShelves.IsInstalled);
-                case "Favorites":
-                    return BuiltInTab(tab.Key, tab.DisplayLabel, "NagiCoreTextHomeFavoritesEmpty",
-                        HomeShelves.Favorites, HomeShelves.IsFavorite);
                 case "NeverPlayed":
                     return BuiltInTab(tab.Key, tab.DisplayLabel, "NagiCoreTextHomeAllGamesPlayed", HomeShelves.NeverPlayed, HomeShelves.IsUnplayed);
                 default:
@@ -457,7 +487,7 @@ namespace Nagi.Core
             presetLabels = current.ShownPresetLabels;
             if (tabSource == current.TabSource)
             {
-                foreach (var tab in tabs) tab.Labels = presetLabels;
+                foreach (var tab in tabs) tab.Labels = Selector.Personal ? SectionLabels.TextAndIcon : presetLabels;
                 return;
             }
 
@@ -507,7 +537,11 @@ namespace Nagi.Core
             NagiLog.Info($"Home: counted {tabs.Count} shelves in {watch.ElapsedMilliseconds} ms");
         }
 
-        private void UpdateVisibleTabs() => LibraryFilters.UpdateVisible(tabs, model.Tabs, currentTab, t => t.Count);
+        private void UpdateVisibleTabs()
+        {
+            LibraryFilters.UpdateVisible(tabs, model.Tabs, currentTab, t => t.Count);
+            Selector.Reveal(host, ChipsName, model.Tabs.IndexOf(currentTab), model.Tabs.Count);
+        }
 
         private void SelectTab(ShelfTab tab)
         {
@@ -561,6 +595,7 @@ namespace Nagi.Core
             var target = HomeShelves.IndexToKeep(games.Select(game => game.Id).ToList(), keep, fallback);
             LoadCovers(shelf, target);
             model.Games.ReplaceAll(shelf);
+            Selector.EmptyCollection = Selector.Personal && shelf.Count == 0 ? tab : null;
             NagiLog.Info($"Home: {model.Games.Count} games in {tab.Label}");
             if (squareTiles) squares?.Prefer(games);
             LoadTrophies();
@@ -594,10 +629,9 @@ namespace Nagi.Core
             pendingCovers.Clear();
             var square = squareTiles && squares != null;
             var width = square ? SquareDecodeWidth : CoverDecodeWidth;
-            var shelfWidth = host.ActualWidth > 2 * ShelfInset ? host.ActualWidth : 1920;
-            var visible = (int)Math.Ceiling((shelfWidth - 2 * ShelfInset + CoverGap) / Stride);
+            firstVisible = Layout.FirstVisible(selected, games.Count, firstVisible);
             var underlays = new List<Func<Task>>();
-            foreach (var at in HomeShelves.CoverOrder(games.Count, selected, visible))
+            foreach (var at in HomeShelves.CoverOrder(games.Count, selected, Layout.Capacity, firstVisible))
             {
                 var game = games[at];
                 var cover = FullPath(game.Game.CoverImage);
@@ -653,12 +687,11 @@ namespace Nagi.Core
 
         public ThemePreview ThemePreview()
         {
-            var visibleCovers = (int)Math.Ceiling((1920 - 2 * ShelfInset + CoverGap) / Stride);
-            var firstCover = Math.Max(0, Math.Min(index - 1, model.Games.Count - visibleCovers));
             var path = wantedArt ?? model.Art;
-            var showArt = model.Selected != null && path != null && (!wantedArtIsCover || string.IsNullOrEmpty(settings()?.Wallpaper));
+            var showArt = model.Selected != null && path != null && !ArtHidden && (!wantedArtIsCover || string.IsNullOrEmpty(settings()?.Wallpaper));
             var image = showArt && !artLoadTimedOut && path == previewArtPath ? previewArt : null;
-            var preview = new ThemePreview(model.Selected, model.Games.Skip(firstCover), model.Tabs.ToArray(), model.EmptyMessage, image);
+            var preview = new ThemePreview(model.Selected, model.Games, model.Tabs.ToArray(), model.EmptyMessage, image, Layout, firstVisible)
+                { ArtIsCover = wantedArtIsCover };
             if (showArt && image == null)
                 _ = preview.LoadArt(path, ThemePreviewArtWidth);
             return preview;
@@ -668,16 +701,20 @@ namespace Nagi.Core
         public void ApplyTiles(NagiSettings current)
         {
             if (host == null) return;
-            if (current.SquareTiles != squareTiles)
+            var shapeChanged = current.SquareTiles != squareTiles;
+            if (shapeChanged || current.HomeLayout != Layout.Mode)
             {
                 squareTiles = current.SquareTiles;
+                model.Layout = new HomeShelfLayout(current.HomeLayout, squareTiles, host.ActualWidth);
                 PublishTileSize();
-                foreach (var game in model.Games) game.Square = null;
-                LoadCovers(model.Games, index);
-                snapShelf = true;
-                SlideShelf(false);
-                snapShelf = false;
-                NagiLog.Info("Home: square tiles " + (squareTiles ? "on" : "off"));
+                if (shapeChanged)
+                {
+                    foreach (var game in model.Games) game.Square = null;
+                    LoadCovers(model.Games, index);
+                }
+                SlideShelf(false, snap: true);
+                if (Layout.IsLeft) _ = LoadSpotlightArt();
+                else if (model.Selected != null) model.Selected.SpotlightArt = null;
             }
 
             if (squareTiles) squares?.Prefer(ShelfGames);
@@ -771,6 +808,12 @@ namespace Nagi.Core
                 if (model.Selected != null) quietStartupGame = false;
                 EndTrailerPreviewVisit();
             }
+            if (changed && Layout.IsLeft && !snapShelf && model.Selected != null && model.Games.Contains(model.Selected))
+            {
+                var duration = ShelfDuration(repeating);
+                AnimateSpotlight(ShelfButton(index), motion, duration, model.Selected);
+                AnimateSpotlight(ShelfButton(next), motion, duration, null);
+            }
             index = next;
             model.Selected = selected;
             SlideShelf(repeating);
@@ -803,8 +846,13 @@ namespace Nagi.Core
             trailerPreviewsEnabled = TrailerPreviewVisit.Enabled(effective, TrailerAutoplay.Home);
             if (trailerPreview != null) trailerPreview.StartAudible = effective.TrailerPreviewSound;
             trailerFocus?.UseSettings(FadesForTrailers(effective));
+            var selected = model.Selected;
+            if (selected != null && selected == settledTrailerGame) selected.PreviewPath = PreviewPathFor(selected.Game.Id);
             RefreshTrailerPreview();
         }
+
+        private string PreviewPathFor(Guid gameId) =>
+            GameTrailer.PreviewPath(api.Paths.ConfigurationPath, gameId, settings().TrailerPreviewVideo);
 
         private static bool FadesForTrailers(NagiSettings settings) =>
             settings.TrailerPreviewFade && SettingsCatalog.TrailerFadeApplies(settings);
@@ -815,7 +863,7 @@ namespace Nagi.Core
         internal void RefreshTrailerPreview()
         {
             if (trailerPreview == null) return;
-            var path = trailerPreviewsEnabled && settledTrailerGame == model.Selected ? settledTrailerGame?.TrailerPath : null;
+            var path = trailerPreviewsEnabled && settledTrailerGame == model.Selected ? settledTrailerGame?.PreviewPath : null;
             if (path == null || !previewInFront() || !PreviewGameHasFocus())
             {
                 trailerPreview.Interrupt();
@@ -852,6 +900,7 @@ namespace Nagi.Core
             if (info?.Game.Id == gameId) info.TrailerPath = path;
             if (selected?.Game.Id != gameId) return;
             selected.TrailerPath = path;
+            selected.PreviewPath = PreviewPathFor(gameId);
             quietStartupGame = false;
             EndTrailerPreviewVisit();
             RefreshTrailerPreview();
@@ -886,8 +935,15 @@ namespace Nagi.Core
             if (!(e.OriginalSource is FrameworkElement element)) return;
             var action = ActionAt(element.Name);
             onActions = action >= 0;
-            if (onActions) focusedAction = Actions[action];
-            if (!(element.DataContext is HomeGame game)) return;
+            if (onActions)
+            {
+                focusedAction = Actions[action];
+                EndHeldMove();
+                return;
+            }
+
+            // During the text fade the action buttons still inherit the previous game's data.
+            if (!(element.DataContext is HomeGame game) || !VisualTree.IsInside(Shelf, element)) return;
             var focused = model.Games.IndexOf(game);
             if (focused >= 0 && focused != index) Select(focused, false);
         }
@@ -904,17 +960,117 @@ namespace Nagi.Core
                 ? game.Game.Id : (Guid?)null;
         }
 
-        private void FocusCover(int at)
+        private void FocusCover(int at) => ShelfButton(at)?.Focus();
+
+        private void MoveToTopBar(bool inTopBar)
         {
-            var shelf = Shelf;
-            if (!(shelf?.ItemContainerGenerator.ContainerFromIndex(at) is DependencyObject container)) return;
-            VisualTree.Descendants(container).OfType<Control>().FirstOrDefault(c => c.Focusable)?.Focus();
+            if (model.InTopBar == inTopBar) return;
+            if (Layout.IsLeft && host.IsVisible && model.Selected != null && model.Games.Contains(model.Selected))
+                AnimateSpotlight(ShelfButton(index), motion, motion.Profile.Move, null);
+            model.InTopBar = inTopBar;
         }
+
+        private Duration ShelfDuration(bool repeating) => repeating
+            ? new Duration(TimeSpan.FromTicks(motion.Profile.Focus.TimeSpan.Ticks / 2))
+            : motion.Profile.Move;
+
+        private Button ShelfButton(int at)
+        {
+            var container = Shelf?.ItemContainerGenerator.ContainerFromIndex(at);
+            return container == null ? null : VisualTree.Descendants(container).OfType<Button>().FirstOrDefault();
+        }
+
+        // Start at the current pose, even mid-scroll. The template supplies the destination
+        // values as soon as IsSelected changes, including the square thumbnail dimensions.
+        internal static void AnimateSpotlight(Button button, MotionPublisher motion, Duration duration, HomeGame leaving)
+        {
+            if (button?.Template == null || !motion.Profile.Slide)
+            {
+                if (leaving != null) leaving.SpotlightArt = null;
+                return;
+            }
+
+            void Animate(string part, DependencyProperty property)
+            {
+                if (!(button.Template.FindName(part, button) is FrameworkElement element)) return;
+                var animation = motion.Paced(new DoubleAnimation
+                {
+                    From = (double)element.GetValue(property),
+                    Duration = duration,
+                    EasingFunction = motion.MoveEase,
+                    FillBehavior = FillBehavior.Stop
+                });
+                if (part == "SpotlightBanner" && leaving != null)
+                    animation.Completed += (s, e) => { if (!leaving.IsSelected) leaving.SpotlightArt = null; };
+                MotionPublisher.Start(element, property, animation);
+            }
+
+            Animate("SpotlightRow", FrameworkElement.HeightProperty);
+            Animate("SpotlightBanner", UIElement.OpacityProperty);
+            Animate("SpotlightThumb", FrameworkElement.WidthProperty);
+            Animate("SpotlightThumb", FrameworkElement.HeightProperty);
+            Animate("SpotlightStatus", FrameworkElement.HeightProperty);
+            Animate("SpotlightStatus", UIElement.OpacityProperty);
+        }
+
+        private async Task LoadSpotlightArt()
+        {
+            var game = model.Selected;
+            var path = wantedArt;
+            if (!Layout.IsLeft || game == null || path == null || wantedArtIsCover) return;
+            if (!artLoadTimedOut && path == previewArtPath && previewArt != null)
+            {
+                ShowSpotlightArt(game, previewArt);
+                return;
+            }
+
+            // FadeImage may miss a source notification or finish after its timeout.
+            // Give it the first chance, then decode just a card-sized copy for the resting game.
+            await Task.Delay(SettleDelay);
+            if (!Layout.IsLeft || game != model.Selected || game.SpotlightArt != null || path != wantedArt) return;
+            const int width = 720;
+            var key = ArtLoader.CoverKey(path, width);
+            if (key == null) return;
+            var picture = coverCache.Get(key);
+            if (picture == null)
+            {
+                picture = await Task.Run(() => ArtLoader.Decode(path, width));
+                if (picture == null) return;
+                coverCache.Add(key, picture);
+            }
+            if (path == wantedArt) ShowSpotlightArt(game, picture);
+        }
+
+        private void ShowSpotlightArt(HomeGame game, ImageSource picture)
+        {
+            if (!Layout.IsLeft || game == null || game != model.Selected || game.SpotlightArt != null ||
+                wantedArt != FullPath(game.Game.BackgroundImage)) return;
+            game.SpotlightArt = picture;
+            RevealSpotlightArt(ShelfButton(index), motion);
+        }
+
+        internal static void RevealSpotlightArt(Button button, MotionPublisher motion)
+        {
+            if (!motion.Profile.Slide || !(button?.Template?.FindName("SpotlightBanner", button) is Grid banner)) return;
+
+            // Replace the row's in-progress fade so the picture and its shading start together.
+            MotionPublisher.Start(banner, UIElement.OpacityProperty, motion.Tween(0, 1, motion.Profile.Focus,
+                ease: new SineEase { EasingMode = EasingMode.EaseInOut }));
+            if (!motion.Profile.Zoom || !(button.Template.FindName("SpotlightArt", button) is Border art) ||
+                !(art.Background is ImageBrush brush) || brush.IsFrozen) return;
+            var scale = new ScaleTransform(1, 1, 0.7, 0.5);
+            brush.RelativeTransform = scale;
+            var zoom = motion.Tween(1.06, 1, motion.Profile.HomeListZoom, ease: new SineEase { EasingMode = EasingMode.EaseOut });
+            MotionPublisher.Start(scale, ScaleTransform.ScaleXProperty, zoom);
+            MotionPublisher.Start(scale, ScaleTransform.ScaleYProperty, zoom);
+        }
+
 
         // A held direction repeats faster than a full move, so repeated steps slide in half a focus duration to keep the
         // focused cover at the anchor instead of trailing it.
-        private void SlideShelf(bool repeating)
+        private void SlideShelf(bool repeating, bool snap = false)
         {
+            firstVisible = Layout.FirstVisible(index, model.Games.Count, firstVisible);
             var shelf = Shelf;
             if (shelf == null) return;
             for (var i = 0; i < model.Games.Count; i++)
@@ -929,26 +1085,35 @@ namespace Nagi.Core
                 shelf.RenderTransform = slide;
             }
 
-            var target = -Math.Min(Math.Max(0, index - 1) * Stride, LastSlide());
-            if (!motion.Profile.Slide || snapShelf)
+            var axis = Layout.IsVertical ? TranslateTransform.YProperty : TranslateTransform.XProperty;
+            var target = Layout.IsVertical ? -(firstVisible / Layout.Columns) * Layout.RowStride
+                : -Math.Min(Math.Max(0, index - 1) * Layout.Stride, LastSlide());
+            if (snap)
             {
-                slide.BeginAnimation(TranslateTransform.XProperty, null);
-                slide.X = target;
+                var other = Layout.IsVertical ? TranslateTransform.XProperty : TranslateTransform.YProperty;
+                slide.BeginAnimation(other, null);
+                slide.SetValue(other, 0d);
+            }
+            if (!motion.Profile.Slide || snapShelf || snap)
+            {
+                slide.BeginAnimation(axis, null);
+                slide.SetValue(axis, target);
                 return;
             }
 
-            var duration = repeating ? new Duration(TimeSpan.FromTicks(motion.Profile.Focus.TimeSpan.Ticks / 2)) : motion.Profile.Move;
+            var duration = ShelfDuration(repeating);
+            if (Layout.IsLeft) glass?.Follow(duration.TimeSpan);
             var animation = motion.Paced(new DoubleAnimation(target, duration) { EasingFunction = motion.MoveEase });
             animation.Freeze();
-            slide.BeginAnimation(TranslateTransform.XProperty, animation);
+            slide.BeginAnimation(axis, animation);
         }
 
         // At the end of the row the anchor gives way so the last cover rests at the right inset instead of leaving a gap.
         private double LastSlide()
         {
-            var visible = host.ActualWidth - 2 * ShelfInset;
+            var visible = host.ActualWidth - 2 * HomeShelfLayout.Inset;
             if (visible <= 0) return double.MaxValue;
-            return Math.Max(0, model.Games.Count * Stride - CoverGap - visible);
+            return Math.Max(0, model.Games.Count * Layout.Stride - HomeShelfLayout.Gap - visible);
         }
 
         private void HideText()
@@ -962,7 +1127,11 @@ namespace Nagi.Core
         private void ShowText(HomeGame game)
         {
             var version = ++textVersion;
-            if (game != null) game.TrailerPath = GameTrailer.ActivePath(api.Paths.ConfigurationPath, game.Game.Id);
+            if (game != null)
+            {
+                game.TrailerPath = GameTrailer.ActivePath(api.Paths.ConfigurationPath, game.Game.Id);
+                game.PreviewPath = PreviewPathFor(game.Game.Id);
+            }
             PrepareText(game);
             Friends?.Apply(game);
             Counts?.Show(PlayerCounts.Home, game, model.Games.Select(g => g.Game).ToList(), game == null ? -1 : model.Games.IndexOf(game));
@@ -1003,21 +1172,26 @@ namespace Nagi.Core
             wantedArtIsCover = kind == ArtKind.Cover;
             wantedArt = kind == ArtKind.Background ? background : kind == ArtKind.Cover ? cover : null;
             if (!artLoading) PassArt();
+            if (Layout.IsLeft) _ = LoadSpotlightArt();
             Drift();
         }
 
         // Playnite's FadeImage loads each new source on its own task, so a slow picture asked for first can land after a
         // quick one asked for later and stay on screen. It gets one picture at a time: the next waits until the last
         // shows (one of its two Images takes it) or a second has passed.
+        // While Game art is Hidden the screen gets no art and shows the wallpaper; wantedArt still feeds the Left shelf's row.
         private void PassArt()
         {
-            if (wantedArt == model.Art && wantedArtIsCover == model.ArtIsCover) return;
-            var newPicture = wantedArt != model.Art;
+            var hidden = ArtHidden;
+            var shown = hidden ? null : wantedArt;
+            var shownIsCover = !hidden && wantedArtIsCover;
+            if (shown == model.Art && shownIsCover == model.ArtIsCover) return;
+            var newPicture = shown != model.Art;
             WatchArtImages();
-            model.ArtIsCover = wantedArtIsCover;
-            model.Art = wantedArt;
+            model.ArtIsCover = shownIsCover;
+            model.Art = shown;
             ShowArtPicture();
-            if (!newPicture) return;
+            if (!newPicture || shown == null) return;
             artLoading = true;
             artTimeout.Stop();
             artTimeout.Start();
@@ -1042,6 +1216,14 @@ namespace Nagi.Core
             if (model.Art == path && model.ArtIsCover) model.ArtPicture = blurred ?? path;
         }
 
+        private bool ArtHidden => settings()?.HideGameArt == true;
+
+        // Game art changed in Look: a picture still loading passes the new choice on when it shows.
+        internal void RefreshGameArt()
+        {
+            if (host != null && !artLoading) PassArt();
+        }
+
         private void ArtShown()
         {
             if (!artLoading) return;
@@ -1062,6 +1244,7 @@ namespace Nagi.Core
                     {
                         previewArtPath = model.Art;
                         previewArt = image.Source;
+                        if (previewArtPath == wantedArt && !wantedArtIsCover) ShowSpotlightArt(model.Selected, previewArt);
                     }
                     ArtShown();
                 });

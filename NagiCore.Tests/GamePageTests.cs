@@ -218,6 +218,16 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void VirtualDlcRowKeepsTheRingInViewEvenWhenRestoringADistantTile()
+        {
+            var right = 29 * StoreGrid.TileStride + StoreGrid.TileWidth + 10;
+            Assert.Equal(right - 1800, GamePage.DlcOffset(29, 0, 1800));
+            Assert.Equal(4 * StoreGrid.TileStride - 10, GamePage.DlcOffset(4, right - 1800, 1800));
+            Assert.Equal(0d, GamePage.DlcOffset(0, 440, 1800));
+            Assert.Equal(440d, GamePage.DlcOffset(5, 440, 1800));
+        }
+
+        [Fact]
         public void AFocusedDlcRowCanShrinkAndDisappear()
         {
             var shots = WithShots();
@@ -256,6 +266,24 @@ namespace Nagi.Core.Tests
             new DlcRead(Enumerable.Range(1, count).Select(id => new StoreGame { AppId = id, Name = "DLC " + id, Price = "C$ 4.99" }).ToList(), count);
 
         [Fact]
+        public void AShortClipPreviewAddsNoTrailerTile()
+        {
+            var empty = new GamePageShots();
+            empty.PreviewPath = "VideoMicrotrailer.mp4";
+            Assert.False(empty.HasTrailer);
+            Assert.False(empty.HasMedia);
+
+            var shots = WithShots();
+            var title = shots.Title;
+            var revision = shots.TrailerRevision;
+            shots.PreviewPath = "VideoMicrotrailer.mp4";
+            Assert.False(shots.HasTrailer);
+            Assert.True(shots.HasMedia);
+            Assert.Equal(title, shots.Title);
+            Assert.Equal(revision, shots.TrailerRevision);
+        }
+
+        [Fact]
         public void ReplacingTheTrailerAtTheSamePathRefreshesTheMediaWithoutMovingItsFocus()
         {
             var shots = WithShots();
@@ -272,6 +300,79 @@ namespace Nagi.Core.Tests
             Assert.True(shots.SetTrailer(null));
             Assert.False(shots.HasTrailer);
             Assert.True(shots.HasShots);
+            Assert.Equal(GamePageZone.Actions, shots.Zone);
+        }
+
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void SimilarIsLastAndUpRemembersBothRows(bool media, bool dlc)
+        {
+            var shots = media ? WithShots() : new GamePageShots();
+            if (dlc) shots.ShowDlc(Dlc(2));
+            shots.ShowSimilar(new[] { new SimilarGame { Id = Guid.NewGuid() }, new SimilarGame { Id = Guid.NewGuid() } });
+            foreach (var present in new[] { media, dlc, true }.Where(value => value))
+            {
+                Press(shots, NagiAction.MoveDown);
+                Press(shots, NagiAction.MoveRight);
+            }
+            Assert.Equal(GamePageZone.Similar, shots.Zone);
+            Press(shots, NagiAction.MoveRight);
+            Assert.Equal(1, shots.SimilarIndex);
+            Press(shots, NagiAction.MoveUp);
+            if (dlc)
+            {
+                Assert.Equal(GamePageZone.Dlc, shots.Zone);
+                Assert.Equal(1, shots.DlcIndex);
+                Press(shots, NagiAction.MoveUp);
+            }
+            if (media)
+            {
+                Assert.Equal(GamePageZone.Shots, shots.Zone);
+                Assert.Equal(1, shots.ShotIndex);
+                Press(shots, NagiAction.MoveUp);
+            }
+            Assert.Equal(GamePageZone.Actions, shots.Zone);
+        }
+
+        [Fact]
+        public void RefreshTracksIdentityThenNearestTileThenLateDlc()
+        {
+            var shots = new GamePageShots();
+            var a = new SimilarGame { Id = Guid.NewGuid() };
+            var b = new SimilarGame { Id = Guid.NewGuid() };
+            shots.ShowSimilar(new[] { a, b });
+            Press(shots, NagiAction.MoveDown);
+            Press(shots, NagiAction.MoveLeft);
+            shots.ShowDlc(Dlc(1));
+            shots.ShowSimilar(new[] { b, a });
+            Assert.Equal(1, shots.SimilarIndex);
+            shots.ShowSimilar(new[] { b });
+            Assert.Equal(0, shots.SimilarIndex);
+            Assert.Equal(GamePageZone.Similar, shots.Zone);
+            shots.ShowSimilar(Array.Empty<SimilarGame>());
+            Assert.Equal(GamePageZone.Dlc, shots.Zone);
+        }
+
+        [Fact]
+        public void OnlyPressInspectsAndOnlyMultipleTabsLeaveTheRow()
+        {
+            var shots = new GamePageShots();
+            shots.ShowSimilar(new[] { new SimilarGame { Id = Guid.NewGuid() } });
+            Press(shots, NagiAction.MoveDown);
+            var opens = 0;
+            foreach (var kind in new[] { InputKind.Press, InputKind.Repeat })
+                Assert.True(shots.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, kind, InputSource.Controller),
+                    null, openSimilar: match => opens++));
+            Assert.Equal(1, opens);
+            var steps = 0;
+            foreach (var action in new[] { NagiAction.NextTab, NagiAction.PreviousTab })
+                shots.Handle(new NagiInput(PadButton.None, action, InputKind.Press, InputSource.Controller), n => steps++, oneTab: true);
+            Assert.Equal(GamePageZone.Similar, shots.Zone);
+            Press(shots, NagiAction.NextTab, n => steps++);
+            Assert.Equal(1, steps);
             Assert.Equal(GamePageZone.Actions, shots.Zone);
         }
 
@@ -537,6 +638,13 @@ namespace Nagi.Core.Tests
             Assert.Equal(new[] { "↑↓ Days", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageTimeline, ButtonStyle.Xbox, null));
         }
 
+        [Fact]
+        public void SimilarHintsDescribeInspection()
+        {
+            Assert.Equal(new[] { "A Game details", "LB RB Tabs", "B Back" }, Read(HintPlace.GamePageSimilar, ButtonStyle.Xbox, null));
+            Assert.Equal(new[] { "A Game details", "B Back" }, Read(HintPlace.GamePageSimilarOneTab, ButtonStyle.Xbox, null));
+        }
+
         private static string[] Read(HintPlace place, ButtonStyle style, string action) =>
             HintSets.For(place, style, false, action).Select(h => (h.Key + " " + h.SecondKey).Trim() + " " + h.Label).ToArray();
 
@@ -566,6 +674,13 @@ namespace Nagi.Core.Tests
 {
     public class GamePageHintTests
     {
+        [Fact]
+        public void ViewRecapUsesTheActionHintAndKeepsGameSettings()
+        {
+            var hints = HintSets.For(HintPlace.GamePage, ButtonStyle.Xbox, action: "NagiCoreTextViewRecap");
+            Assert.Equal(new[] { "View recap", "Game settings", "Tabs", "Back" }, hints.Select(h => h.Label));
+        }
+
         [Fact]
         public void GameSettingsFocusedIsNotNamedTwice()
         {

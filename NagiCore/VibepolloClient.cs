@@ -20,7 +20,7 @@ namespace Nagi.Core
         Unavailable, TokenRejected, CertificateRejected, InvalidResponse
     }
 
-    public enum CloseResult { Closed, TokenRejected, NotAllowed, CertificateRejected, Unavailable, TimedOut, InvalidResponse }
+    public enum CloseResult { Closed, TokenRejected, NotAllowed, CertificateRejected, Unavailable, TimedOut, InvalidResponse, NotStreaming }
 
     public sealed class StreamResult
     {

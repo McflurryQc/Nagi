@@ -32,12 +32,23 @@ namespace Nagi.Core
 
         // What an icon-only tab shows beside its icon; nothing on Home.
         public virtual string CountText => null;
+        protected internal bool IsCollection { get; private set; }
+        public string EmptyDescription { get; private set; }
 
         // Stays Text without an icon, so a tab never loses its name.
         public SectionLabels Labels
         {
             get => labels;
             set => Set(ref labels, Icon == null ? SectionLabels.Text : value);
+        }
+
+        internal void UseCollectionIcon(int index, bool smart = false)
+        {
+            IsCollection = true;
+            EmptyDescription = Words.Say(smart ? "NagiCoreTextSmartAuto" : index == -1 ? "NagiCoreTextFavoritesEmptyDescription" : "NagiCoreTextCollectionEmpty");
+            Icon = CollectionIcons.At(index);
+            IconIsOutline = true;
+            Labels = SectionLabels.TextAndIcon;
         }
 
         internal void ShowIcon(string key, Func<string, Geometry> find)
@@ -71,9 +82,10 @@ namespace Nagi.Core
 
         public ICommand Pick { get; }
 
-        public string Text => count == null ? Label : $"{Label} · {count}";
+        public string Text => IsCollection || count == null ? Label : $"{Label} · {count}";
 
         public override string CountText => count?.ToString();
+        public string CountSuffix => count.HasValue ? " · " + CountText : "";
 
         public int? Count
         {
@@ -83,6 +95,7 @@ namespace Nagi.Core
                 Set(ref count, value);
                 Notify(nameof(Text));
                 Notify(nameof(CountText));
+                Notify(nameof(CountSuffix));
             }
         }
 
@@ -136,7 +149,6 @@ namespace Nagi.Core
             }
 
             yield return new GameTab("Installed", "NagiCoreTextLibraryFilterInstalled");
-            yield return new GameTab("Favorites", "NagiCoreTextFavorites");
             yield return new GameTab("NeverPlayed", "NagiCoreTextUnplayed");
         }
 
@@ -170,9 +182,6 @@ namespace Nagi.Core
                 case "Installed":
                     return new FilterChip(tab.Key, tab.DisplayLabel, "NagiCoreTextNothingInstalled",
                         Transient(tab.Label, new FilterPresetSettings { IsInstalled = true }), pick);
-                case "Favorites":
-                    return new FilterChip(tab.Key, tab.DisplayLabel, "NagiCoreTextNoFavoritesYet",
-                        Transient(tab.Label, new FilterPresetSettings { Favorite = true }), pick);
                 case "NeverPlayed":
                     return new FilterChip(tab.Key, tab.DisplayLabel, "NagiCoreTextYouHavePlayedEveryGame",
                         Transient(tab.Label, new FilterPresetSettings { PlayTime = new EnumFilterItemProperties((int)PlaytimeCategory.NotPlayed) }), pick);
@@ -220,7 +229,6 @@ namespace Nagi.Core
             { "All", new[] { "LOCQuickFilterAllGames", "LOCAll", "LOCAllGames" } },
             { "JumpBackIn", new[] { "LOCQuickFilterRecentlyPlayed" } },
             { "Installed", new[] { "LOCGameIsInstalledTitle" } },
-            { "Favorites", new[] { "LOCQuickFilterFavorites", "LOCGameFavoriteTitle" } },
             { "NeverPlayed", new[] { "LOCPlayedNone" } }
         };
 
@@ -240,7 +248,7 @@ namespace Nagi.Core
             }
         }
 
-        // A fresh Playnite has fullscreen presets ("All", "Favorites") that repeat Nagi's own tabs and chips.
+        // A fresh Playnite has fullscreen presets (such as "All") that repeat Nagi's own tabs and chips.
         public static List<FilterPreset> WithoutNames(IEnumerable<FilterPreset> presets, IEnumerable<string> names)
         {
             var taken = new HashSet<string>(names.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()), StringComparer.InvariantCultureIgnoreCase);

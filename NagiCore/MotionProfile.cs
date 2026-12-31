@@ -8,16 +8,19 @@ namespace Nagi.Core
         public const double BaseFocusMs = 200;
         public const double BaseMoveMs = 320;
         public const double BaseSceneMs = 700;
+        public const double BaseIdleCrossfadeMs = 1600;
         public const double BaseTextDelayMs = 80;
         public const double BaseStaggerMs = 40;
         public const double TextDrift = 16;
 
-        private MotionProfile(MotionStyle style, double factor, bool lift, bool slide, bool zoom, bool sceneAsMove)
+        private MotionProfile(MotionStyle style, double factor, bool lift, bool slide, bool zoom, bool sceneAsMove, bool performance)
         {
             Style = style;
             Focus = Of(BaseFocusMs * factor);
             Move = Of(BaseMoveMs * factor);
             Scene = sceneAsMove ? Move : Of(BaseSceneMs * factor);
+            HomeListZoom = Of(900 * factor);
+            IdleCrossfade = Of((performance ? BaseIdleCrossfadeMs / 2 : BaseIdleCrossfadeMs) * factor);
             Section = Of(slide ? 230 * factor : 145);
             Details = Of(slide ? 170 * factor : 105);
             DetailsExit = Of(slide ? 150 * factor : 95);
@@ -54,6 +57,11 @@ namespace Nagi.Core
         public Duration Move { get; }
 
         public Duration Scene { get; }
+
+        internal Duration HomeListZoom { get; }
+
+        // How long one idle game picture takes to dissolve into the next.
+        internal Duration IdleCrossfade { get; }
 
         internal Duration Section { get; }
 
@@ -115,10 +123,10 @@ namespace Nagi.Core
             var performance = settings.PerformanceMode;
             switch (settings.Motion)
             {
-                case MotionStyle.Calm: return new MotionProfile(MotionStyle.Calm, 1.6, true, true, !performance, performance);
-                case MotionStyle.Snappy: return new MotionProfile(MotionStyle.Snappy, 0.55, true, true, !performance, performance);
-                case MotionStyle.Reduced: return new MotionProfile(MotionStyle.Reduced, 1, false, false, false, true);
-                default: return new MotionProfile(MotionStyle.Fluid, 1, true, true, !performance, performance);
+                case MotionStyle.Calm: return new MotionProfile(MotionStyle.Calm, 1.6, true, true, !performance, performance, performance);
+                case MotionStyle.Snappy: return new MotionProfile(MotionStyle.Snappy, 0.55, true, true, !performance, performance, performance);
+                case MotionStyle.Reduced: return new MotionProfile(MotionStyle.Reduced, 1, false, false, false, true, performance);
+                default: return new MotionProfile(MotionStyle.Fluid, 1, true, true, !performance, performance, performance);
             }
         }
 

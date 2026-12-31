@@ -136,6 +136,47 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SnapshotResolvesCoversOnceAndRefreshesAfterPlayAndLibraryChanges()
+        {
+            var library = new ActivityLibrary();
+            var game = new Game("Game") { Id = Guid.NewGuid(), CoverImage = "cover", BackgroundImage = "backdrop" };
+            var resolved = new List<string>();
+            ActivityGame[] Capture() => library.Capture(new[] { game }, key => { resolved.Add(key); return key; });
+
+            var before = Capture();
+            Assert.Same(before, Capture());
+            Assert.Equal(new[] { "cover" }, resolved);
+            Assert.Equal("backdrop", before[0].BackdropPath);
+            var preloaded = library.Revision;
+            game.Playtime = 700;
+            game.LastActivity = Today;
+            game.BackgroundImage = "changed";
+            library.Invalidate();
+
+            var played = Assert.Single(Capture());
+            Assert.NotEqual(preloaded, library.Revision);
+            Assert.Equal(700UL, played.Playtime);
+            Assert.Equal(Today, played.LastPlayed);
+            Assert.Equal("changed", played.BackdropPath);
+            Assert.Null(before[0].LastPlayed);
+            Assert.Equal("backdrop", before[0].BackdropPath);
+            game.Hidden = true;
+            library.Invalidate();
+            Assert.Empty(Capture());
+        }
+
+        [Fact]
+        public void PlayDatesTotalsAndArtworkInvalidatePreloadedHistory()
+        {
+            var game = new Game("Game");
+            Assert.False(ActivityLibrary.Changed(game, new Game("Game")));
+            Assert.True(ActivityLibrary.Changed(game, new Game("Game") { Playtime = 1200 }));
+            Assert.True(ActivityLibrary.Changed(game, new Game("Game") { LastActivity = Today }));
+            Assert.True(ActivityLibrary.Changed(game, new Game("Game") { BackgroundImage = "alternate" }));
+            Assert.True(ActivityLibrary.Changed(game, new Game("Game") { Hidden = true }));
+        }
+
+        [Fact]
         public void AnUnchangedActivityRefreshCanKeepItsViewsUntilTheDataOrDateChanges()
         {
             var game = new Game("Game") { Id = Guid.NewGuid(), Playtime = 1800, CoverImage = "cover.png" };
@@ -151,6 +192,9 @@ namespace Nagi.Core.Tests
             game.CoverImage = "new-cover.png";
             Assert.False(model.AlreadyShowing(Read(), Today));
             game.CoverImage = "cover.png";
+            model.Show(Read(), Today);
+            game.LastActivity = Today.AddHours(-30);
+            Assert.False(model.AlreadyShowing(Read(), Today));
             Write(game, new PlaySession(Today, 1200));
             Assert.False(model.AlreadyShowing(Read(), Today));
         }
@@ -342,6 +386,31 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SessionsReadAfterMilestonesTakeTheFirstFocusUntilThePlayerMoves()
+        {
+            var game = new Game("Game") { Id = Guid.NewGuid(), Playtime = 900 };
+            Write(game, new PlaySession(Today.AddHours(2), 990), new PlaySession(Today.AddHours(1), 1020));
+            var games = ActivityGame.Capture(new[] { game });
+            var earned = new Trophy { Name = "Rare", Unlocked = true, UnlockedAt = Today, Rarity = 5 };
+            var milestones = ActivityMilestone.Select(TrophyAvailability.Ready,
+                new[] { new TrophySet(game.Id, game.Name, new[] { earned, new Trophy() }) }, games.ToDictionary(g => g.Id));
+            var history = ActivityHistory.Read(new PlaySessions(folder), games, Today);
+
+            var model = new ActivityModel();
+            model.ShowMilestones(milestones);
+            Assert.Same(model.Milestones, model.FocusedRow);
+            model.Select(model.Milestones, model.FocusedIndex);
+            model.Show(history, Today);
+            Assert.Same(model.Rows[0], model.FocusedRow);
+
+            Assert.True(model.Move(NagiAction.MoveDown));
+            var chosen = model.FocusedRow;
+            model.ShowMilestones(milestones.Concat(milestones).ToArray());
+            model.Show(history, Today);
+            Assert.Same(chosen, model.FocusedRow);
+        }
+
+        [Fact]
         public void NavigationEntersListsClampsAcrossAndReturnsToTheCovers()
         {
             var game = new Game("Game") { Id = Guid.NewGuid(), Playtime = 900 };
@@ -353,7 +422,7 @@ namespace Nagi.Core.Tests
             Assert.Same(model.Rows[0], model.FocusedRow);
             Assert.True(model.Move(NagiAction.MoveDown));
             Assert.True(model.Move(NagiAction.MoveDown));
-            Assert.Same(model.Rows[2], model.FocusedRow);
+            Assert.Same(model.Shelves[2], model.FocusedRow);
             Assert.True(model.Move(NagiAction.MoveDown));
             Assert.Same(model.Lists[0], model.FocusedList);
             Assert.Equal(0, model.FocusedIndex);
@@ -373,7 +442,7 @@ namespace Nagi.Core.Tests
             Assert.True(model.Move(NagiAction.MoveRight));
             Assert.True(model.Move(NagiAction.MoveUp));
             Assert.True(model.Move(NagiAction.MoveUp));
-            Assert.Same(model.Rows[2], model.FocusedRow);
+            Assert.Same(model.Shelves[2], model.FocusedRow);
             Assert.Equal(0, model.FocusedIndex);
 
             Assert.True(model.Move(NagiAction.MoveDown));

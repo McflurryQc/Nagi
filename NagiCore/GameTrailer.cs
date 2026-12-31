@@ -8,10 +8,11 @@ using Playnite.SDK.Models;
 
 namespace Nagi.Core
 {
-    // Extra Metadata Loader's full trailer; its short silent clip is not a trailer.
+    // Extra Metadata Loader's full trailer; its short silent clip is not a trailer, only a preview source.
     public static class GameTrailer
     {
         public const string FileName = "VideoTrailer.mp4";
+        public const string ShortClipName = "VideoMicrotrailer.mp4";
 
         public static string PathFor(IPlayniteAPI api, Game game) =>
             api == null || game == null ? null : PathFor(api.Paths.ConfigurationPath, game.Id);
@@ -66,6 +67,38 @@ namespace Nagi.Core
 
         internal static string ActivePath(string configurationPath, Guid gameId) =>
             SteamFor(configurationPath, gameId)?.Stream.AbsoluteUri ?? PathFor(configurationPath, gameId);
+
+        internal static string PreviewPath(string configurationPath, Guid gameId, TrailerPreviewVideo preference) =>
+            preference == TrailerPreviewVideo.ShortClip
+                ? ShortClipFor(configurationPath, gameId) ?? ActivePath(configurationPath, gameId)
+                : ActivePath(configurationPath, gameId) ?? ShortClipFor(configurationPath, gameId);
+
+        internal static bool IsShortClip(string path)
+        {
+            if (string.IsNullOrEmpty(path) || Uri.TryCreate(path, UriKind.Absolute, out var uri) && !uri.IsFile) return false;
+            try
+            {
+                return string.Equals(Path.GetFileName(path), ShortClipName, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+        }
+
+        private static string ShortClipFor(string configurationPath, Guid gameId)
+        {
+            if (string.IsNullOrEmpty(configurationPath)) return null;
+            try
+            {
+                var path = Path.Combine(configurationPath, "ExtraMetadata", "games", gameId.ToString(), ShortClipName);
+                return File.Exists(path) ? path : null;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
+            {
+                return null;
+            }
+        }
 
         internal static void SelectSteam(string configurationPath, Guid gameId, int appId, SteamTrailerOption option)
         {

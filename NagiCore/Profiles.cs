@@ -15,7 +15,13 @@ namespace Nagi.Core
         public string Name { get; set; }
         public string Avatar { get; set; }
         public DateTime Created { get; set; }
-        public List<Guid> Favorites { get; set; } = new List<Guid>();
+        public PersonalGames Personal { get; set; } = new PersonalGames();
+        // Ordered, and shown as the Favorites collection.
+        public List<Guid> Favorites
+        {
+            get => Personal.Favorites;
+            set => Personal.Favorites = value;
+        }
         public Guid LastGameId { get; set; }
         public DateTime? LastPlayedAt { get; set; }
         internal bool NeedsSetup { get; set; }
@@ -102,6 +108,16 @@ namespace Nagi.Core
     {
         public static List<Guid> ToFlip(IEnumerable<KeyValuePair<Guid, bool>> flags, ICollection<Guid> favorites) =>
             flags.Where(f => f.Value != favorites.Contains(f.Key)).Select(f => f.Key).ToList();
+
+        // Playnite's flags decide which games are favorites; the profile's order decides where they sit. Flagged games
+        // the order does not know yet join the end in the order given.
+        public static List<Guid> Reconcile(IEnumerable<Guid> order, IEnumerable<Guid> flagged)
+        {
+            var marked = new HashSet<Guid>(flagged);
+            var result = order.Where(marked.Remove).ToList();
+            result.AddRange(flagged.Where(marked.Remove));
+            return result;
+        }
 
         // A flag changed in Playnite, by Nagi's own write or by the player: true when the profile has to follow it.
         public static bool Follow(ICollection<Guid> favorites, Guid gameId, bool favorite) => favorites.Contains(gameId) != favorite;
@@ -348,20 +364,23 @@ namespace Nagi.Core
             {
                 Directory.CreateDirectory(folder);
                 ProfileFile.Write(FilePath, Serialize(), File.Replace, checkExisting: true);
-                return true;
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException)
             {
                 onError("Profiles could not be saved", e);
                 return false;
             }
+
+            foreach (var profile in Profiles)
+                ProfileRecovery.Save(ProfileRecovery.PathFor(SettingsPath(profile.Id)), profile, onError);
+            return true;
         }
 
         private bool Parse(string text)
         {
             try
             {
-                var root = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(text);
+                var root = new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024 }.Deserialize<Dictionary<string, object>>(text);
                 if (root == null || !(root.TryGetValue("Profiles", out var list) && list is System.Collections.ArrayList items)) return false;
                 var profiles = new List<ProfileRecord>();
                 foreach (var item in items.OfType<Dictionary<string, object>>())
@@ -369,15 +388,18 @@ namespace Nagi.Core
                     var id = GuidOf(item, "Id");
                     var name = ProfileRules.Clean(item.TryGetValue("Name", out var n) ? n as string : null);
                     if (id == Guid.Empty || name.Length == 0 || profiles.Any(p => p.Id == id)) continue;
+                    var personal = PersonalGames.Read(item);
+                    PersonalGames.Append(personal.Favorites, PersonalGames.Ids(item, "Favorites"));
+                    if (!item.ContainsKey("Personal"))
+                        personal = ProfileRecovery.Read(ProfileRecovery.PathFor(SettingsPath(id)), id, personal.Favorites, onError) ?? personal;
+                    PersonalGames.Append(personal.Favorites, personal.LegacyPins);
                     profiles.Add(new ProfileRecord
                     {
                         Id = id,
                         Name = name,
                         Avatar = AvatarChoice.Parse(item.TryGetValue("Avatar", out var a) ? a as string : null).ToString(),
                         Created = DateOf(item, "Created") ?? DateTime.MinValue,
-                        Favorites = item.TryGetValue("Favorites", out var f) && f is System.Collections.ArrayList favorites
-                            ? favorites.OfType<string>().Select(ParseGuid).Where(g => g != Guid.Empty).Distinct().ToList()
-                            : new List<Guid>(),
+                        Personal = personal,
                         LastGameId = GuidOf(item, "LastGameId"),
                         LastPlayedAt = DateOf(item, "LastPlayedAt"),
                         SteamAvatarAccount = item.TryGetValue("SteamAvatarAccount", out var account) &&
@@ -402,7 +424,7 @@ namespace Nagi.Core
 
         private string Serialize()
         {
-            var json = new JavaScriptSerializer();
+            var json = new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024 };
             var root = new Dictionary<string, object>
             {
                 ["SignedInId"] = SignedInId.ToString(),
@@ -412,6 +434,7 @@ namespace Nagi.Core
                     ["Name"] = p.Name,
                     ["Avatar"] = p.Avatar,
                     ["Created"] = Iso(p.Created),
+                    ["Personal"] = p.Personal,
                     ["Favorites"] = p.Favorites.Select(g => g.ToString()).ToList(),
                     ["LastGameId"] = p.LastGameId == Guid.Empty ? null : p.LastGameId.ToString(),
                     ["LastPlayedAt"] = p.LastPlayedAt == null ? null : Iso(p.LastPlayedAt.Value),

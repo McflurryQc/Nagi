@@ -27,6 +27,61 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void OlderProfilesKeepHomeAndEachGuideDraftBelongsToItsProfile()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"PauseOnGuide\":false}");
+            var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
+            store.Load();
+            Assert.False(store.Current.InGameGuide);
+            Assert.Equal(GuidePreset.Compact, store.Current.GuidePreset);
+            store.Update(s => s.InGameGuide = true);
+            var draft = new GuideDraft(store);
+            Assert.True(draft.Edit(new GuideLayout(draft.Layout.Cards.Reverse(), true, 30, 70)));
+            Assert.True(draft.Save());
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.False(store.Current.InGameGuide);
+            Assert.False(draft.Save());
+            Assert.False(new GuideDraft(store).Layout.Left);
+            store.SwitchTo(FilePath);
+            Assert.True(store.Current.InGameGuide);
+            Assert.False(store.Current.PauseOnGuide);
+            store.Update(s => s.InGameGuide = false);
+            var restored = new GuideDraft(NewStore());
+            Assert.Equal(GuidePreset.Custom, restored.Preset);
+            Assert.Equal(draft.Layout.Encode(), restored.Layout.Encode());
+        }
+
+        [Fact]
+        public void GuideCanRetryAfterFailedWriteAndCancelCustomReplacement()
+        {
+            var store = NewStore();
+            var draft = new GuideDraft(store);
+            var custom = new GuideLayout(draft.Layout.Cards, true);
+            Assert.True(draft.Edit(custom));
+            Directory.CreateDirectory(FilePath);
+            Assert.False(draft.Save());
+            Assert.True(draft.Dirty);
+            Assert.Equal(GuidePreset.Compact, store.Current.GuidePreset);
+            Directory.Delete(FilePath);
+            Assert.True(draft.Save());
+            draft = new GuideDraft(NewStore());
+            Assert.False(draft.Dirty);
+            Assert.False(draft.Preview(GuidePreset.Expanded).Left);
+            Assert.True(draft.Layout.Left);
+            draft.Select(GuidePreset.Expanded);
+            var next = new GuideLayout(draft.Layout.Cards, width: 25);
+            Assert.False(draft.Edit(next));
+            Assert.Equal(GuidePreset.Expanded, draft.Preset);
+            Assert.True(draft.Save());
+            draft = new GuideDraft(NewStore());
+            Assert.Equal(custom.Encode(), draft.Preview(GuidePreset.Custom).Encode());
+            Assert.True(draft.Edit(next, true));
+            Assert.True(draft.Save());
+            Assert.Equal(25, new GuideDraft(NewStore()).Layout.Width);
+        }
+
+        [Fact]
         public void DiscordStartsOffAndStaysWithTheProfile()
         {
             var store = NewStore();
@@ -89,6 +144,8 @@ namespace Nagi.Core.Tests
             store.Load();
             Assert.Equal("", store.Current.Wallpaper);
             Assert.Equal(WallpaperVeil.Normal, store.Current.WallpaperVeil);
+            Assert.Equal(0, store.Current.WallpaperBlur);
+            Assert.Equal(0, store.Current.GameArtBlur);
             Assert.False(store.Current.ShuffleWallpapers);
             Assert.True(store.Current.WallpaperBehindLogo);
 
@@ -96,17 +153,29 @@ namespace Nagi.Core.Tests
             {
                 s.Wallpaper = "file:lake.png";
                 s.WallpaperVeil = WallpaperVeil.High;
+                s.WallpaperBlur = 40;
+                s.GameArtBlur = 105;
                 s.ShuffleWallpapers = true;
                 s.WallpaperBehindLogo = false;
             });
             store.SwitchTo(Path.Combine(folder, "other.json"));
             Assert.Equal("", store.Current.Wallpaper);
             Assert.Equal(WallpaperVeil.Normal, store.Current.WallpaperVeil);
+            Assert.Equal(0, store.Current.WallpaperBlur);
+            Assert.Equal(0, store.Current.GameArtBlur);
             Assert.False(store.Current.ShuffleWallpapers);
             Assert.True(store.Current.WallpaperBehindLogo);
             store.SwitchTo(FilePath);
             Assert.Equal("file:lake.png", store.Current.Wallpaper);
             Assert.Equal(WallpaperVeil.High, store.Current.WallpaperVeil);
+            store.Update(s => s.WallpaperVeil = WallpaperVeil.Off);
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            store.SwitchTo(FilePath);
+            Assert.Equal(WallpaperVeil.Off, store.Current.WallpaperVeil);
+            Assert.Contains("\"Off\"", File.ReadAllText(FilePath));
+            store.Update(s => s.WallpaperVeil = WallpaperVeil.High);
+            Assert.Equal(40, store.Current.WallpaperBlur);
+            Assert.Equal(100, store.Current.GameArtBlur);
             Assert.True(store.Current.ShuffleWallpapers);
             Assert.False(store.Current.WallpaperBehindLogo);
         }
@@ -186,7 +255,7 @@ namespace Nagi.Core.Tests
                 InterfaceSounds = false,
                 PerformanceMode = true,
                 IdleScreenAfter = IdleDelay.TwentyMinutes,
-                DefaultShelf = "Favorites",
+                DefaultShelf = "NeverPlayed",
                 SectionLabels = SectionLabels.Icon,
                 TrailerPreviewLocation = TrailerAutoplay.GameInfo,
                 ShowButtonHints = false,
@@ -210,7 +279,7 @@ namespace Nagi.Core.Tests
             Assert.False(reloaded.InterfaceSounds);
             Assert.True(reloaded.PerformanceMode);
             Assert.Equal(IdleDelay.TwentyMinutes, reloaded.IdleScreenAfter);
-            Assert.Equal("Favorites", reloaded.DefaultShelf);
+            Assert.Equal("NeverPlayed", reloaded.DefaultShelf);
             Assert.Equal(SectionLabels.Icon, reloaded.SectionLabels);
             Assert.Equal(TrailerAutoplay.GameInfo, reloaded.TrailerPreviewLocation);
             Assert.False(reloaded.ShowButtonHints);
@@ -311,25 +380,66 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void FullScreenGameArtSwitchUsesTheProfileAndDefaultsToOffInOlderFiles()
+        public void GameArtChoiceUsesTheProfileAndDefaultsToFramedInOlderFiles()
         {
             Directory.CreateDirectory(folder);
             File.WriteAllText(FilePath, "{\"Corners\":12}");
             var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
             store.Load();
             var look = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Look");
-            var row = look.Rows.Single(setting => setting.Label == "Display game art full screen");
+            var row = look.Rows.Single(setting => setting.Label == "Game art");
             row.Refresh(store.Current);
 
-            Assert.False(store.Current.FullScreenGameArt);
-            Assert.Equal(false, row.DefaultValue);
+            Assert.Equal(new[] { "Hidden", "Framed", "Full screen" }, row.Options.Select(o => o.Label));
+            Assert.Equal(GameArtStyle.Framed, row.Value);
+            Assert.Equal(GameArtStyle.Framed, row.DefaultValue);
             ((ISettingsSource)store).Update(row, row.Stepped(1));
             Assert.True(store.Current.FullScreenGameArt);
+            Assert.False(store.Current.HideGameArt);
 
             store.SwitchTo(Path.Combine(folder, "other.json"));
             Assert.False(store.Current.FullScreenGameArt);
             store.SwitchTo(FilePath);
             Assert.True(store.Current.FullScreenGameArt);
+        }
+
+        [Theory]
+        [InlineData("{\"FullScreenGameArt\":true}", GameArtStyle.FullScreen)]
+        [InlineData("{\"FullScreenGameArt\":false}", GameArtStyle.Framed)]
+        [InlineData("{\"FullScreenGameArt\":false,\"HideGameArt\":true}", GameArtStyle.Hidden)]
+        public void GameArtReadsTheSavedFields(string saved, GameArtStyle expected)
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, saved);
+            var store = new SettingsStore(FilePath);
+            store.Load();
+            Assert.Equal(expected, SettingsCatalog.GameArtOf(store.Current));
+        }
+
+        [Fact]
+        public void HidingGameArtTurnsFullScreenOffAndDimsTheBlur()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"FullScreenGameArt\":true}");
+            var store = new SettingsStore(FilePath);
+            store.Load();
+            var look = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Look");
+            var art = look.Rows.Single(setting => setting.Label == "Game art");
+            var blur = look.Rows.Single(setting => setting.Label == "Game art blur");
+            art.Refresh(store.Current);
+            ((ISettingsSource)store).Update(art, GameArtStyle.Hidden);
+            blur.Refresh(store.Current);
+
+            Assert.True(store.Current.HideGameArt);
+            Assert.False(store.Current.FullScreenGameArt);
+            Assert.False(blur.IsEnabled);
+            Assert.StartsWith("Needs Game art", blur.Description);
+            Assert.True(NewStore().Current.HideGameArt);
+
+            ((ISettingsSource)store).Update(art, GameArtStyle.Framed);
+            blur.Refresh(store.Current);
+            Assert.False(store.Current.HideGameArt);
+            Assert.True(blur.IsEnabled);
         }
 
         [Fact]
@@ -387,6 +497,26 @@ namespace Nagi.Core.Tests
             Assert.True(NewStore().Current.TrailerPreviewFade);
         }
 
+        [Fact]
+        public void PreviewVideoIsSavedAndResetPerProfile()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"TrailerPreviewLocation\":\"Both\"}");
+            var store = NewStore();
+            var video = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Trailers").Rows
+                .Single(setting => setting.Label == "Preview video");
+            Assert.Equal(TrailerPreviewVideo.FullTrailer, store.Current.TrailerPreviewVideo);
+
+            ((ISettingsSource)store).Update(video, TrailerPreviewVideo.ShortClip);
+            Assert.Equal(TrailerPreviewVideo.ShortClip, NewStore().Current.TrailerPreviewVideo);
+
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.Equal(TrailerPreviewVideo.FullTrailer, store.Current.TrailerPreviewVideo);
+            store.SwitchTo(FilePath);
+            ((ISettingsSource)store).Update(video, video.DefaultValue);
+            Assert.Equal(TrailerPreviewVideo.FullTrailer, NewStore().Current.TrailerPreviewVideo);
+        }
+
         [Theory]
         [InlineData("{\"AutoplayTrailerPreviews\":true}", TrailerAutoplay.GameInfo)]
         [InlineData("{\"AutoplayTrailerPreviews\":false}", TrailerAutoplay.Never)]
@@ -436,7 +566,7 @@ namespace Nagi.Core.Tests
             var store = new SettingsStore(FilePath, sharedPath: sharedPath);
             store.Load();
             var row = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Games")
-                .Rows.Single(setting => setting.Label == "Show age rating");
+                .Rows.Single(setting => setting.Label == "Age rating");
             row.Refresh(store.Current);
 
             Assert.False(store.Current.ShowAgeRating);
@@ -454,6 +584,28 @@ namespace Nagi.Core.Tests
             ((ISettingsSource)reopened).Update(row, row.DefaultValue);
             store.Load();
             Assert.False(store.Current.ShowAgeRating);
+        }
+
+        [Fact]
+        public void CapturesShortcutIsOptInAndSavedPerProfile()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"HideLibraryGameHeader\":true}");
+            var store = NewStore();
+            var library = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Library");
+            var row = library.Rows.Single(setting => setting.Label == "Captures button");
+            row.Refresh(store.Current);
+            Assert.False(row.IsOn);
+            Assert.Equal(false, row.DefaultValue);
+            ((ISettingsSource)store).Update(row, row.Activated());
+            Assert.True(store.Current.ShowLibraryCaptures);
+            Assert.True(store.Current.HideLibraryGameHeader);
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.False(store.Current.ShowLibraryCaptures);
+            store.SwitchTo(FilePath);
+            Assert.True(store.Current.ShowLibraryCaptures);
+            ((ISettingsSource)store).Update(row, row.DefaultValue);
+            Assert.False(NewStore().Current.ShowLibraryCaptures);
         }
 
         [Fact]
@@ -486,7 +638,7 @@ namespace Nagi.Core.Tests
             var store = new SettingsStore(FilePath, sharedPath: Path.Combine(folder, "shared.json"));
             store.Load();
             var controls = SettingsCatalog.Build(new Palette[0]).Single(group => group.Key == "Controls");
-            var row = controls.Rows.Single(setting => setting.Key == "Show button hints");
+            var row = controls.Rows.Single(setting => setting.Key == "Button hints");
             row.Refresh(store.Current);
 
             Assert.True(row.IsOn);
@@ -557,7 +709,7 @@ namespace Nagi.Core.Tests
             var groups = SettingsCatalog.Build(new Palette[0]);
             var library = groups.Single(group => group.Name == "Library");
             var row = library.Rows.Single(item => item.Label == "Square tiles");
-            Assert.Equal(new[] { "Cover size", "Square tiles", "Hide game header", "Default sort" }, library.Rows.Select(item => item.Label));
+            Assert.Equal(new[] { "Cover size", "Square tiles", "Hide game header", "Captures button", "Default sort", "Manage games" }, library.Rows.Select(item => item.Label));
             row.Refresh(store.Current);
             Assert.False(row.IsOn);
             Assert.True(store.Current.SquareTiles);
@@ -577,16 +729,14 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void SessionSummaryEndsGameDetailsAndIsSavedPerProfile()
+        public void SessionSummaryEndsInGameAndIsSavedPerProfile()
         {
             Directory.CreateDirectory(folder);
             File.WriteAllText(FilePath, "{\"Corners\":12}");
             var store = NewStore();
-            var games = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "Games");
-            var section = games.Sections.First();
-            var row = section.Rows.Last();
+            var inGame = SettingsCatalog.Build(new Palette[0]).Single(group => group.Name == "In game");
+            var row = inGame.Rows.Last();
 
-            Assert.Equal("NagiCoreTextDetails", section.LabelKey);
             Assert.Equal("Session summary", row.Label);
             Assert.True(store.Current.SessionSummary);
             Assert.Equal(true, row.DefaultValue);
@@ -611,6 +761,46 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void HomeLayoutAppliesPerProfileAndResetsToTheBottomShelf()
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(FilePath, "{\"HomeLayout\":\"Unknown\"}");
+            var store = NewStore();
+            var row = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Home").Rows.Single(item => item.Label == "Layout");
+            row.Refresh(store.Current);
+            Assert.Equal("Bottom shelf", row.ValueText);
+            ((ISettingsSource)store).Update(row, row.Stepped(1));
+            row.Refresh(store.Current);
+            Assert.Equal("Top shelf", row.ValueText);
+            ((ISettingsSource)store).Update(row, row.Stepped(1));
+            Assert.Equal(HomeLayout.VerticalGrid, NewStore().Current.HomeLayout);
+            store.SwitchTo(Path.Combine(folder, "other.json"));
+            Assert.Equal(HomeLayout.BottomShelf, store.Current.HomeLayout);
+            store.SwitchTo(FilePath);
+            row.Refresh(store.Current);
+            Assert.Equal("Vertical grid", row.ValueText);
+            ((ISettingsSource)store).Update(row, row.Stepped(1));
+            row.Refresh(store.Current);
+            Assert.Equal("Vertical list", row.ValueText);
+            Assert.Equal(HomeLayout.LeftShelf, NewStore().Current.HomeLayout);
+            ((ISettingsSource)store).Update(row, row.DefaultValue);
+            Assert.Equal(HomeLayout.BottomShelf, NewStore().Current.HomeLayout);
+        }
+
+        [Fact]
+        public void AFavoritesDefaultShelfStartsOnRecent()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+            File.WriteAllText(FilePath, "{\"DefaultShelf\":\" Favorites \"}");
+            var current = NewStore().Current;
+            var shelf = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Home").Rows[3];
+
+            Assert.Equal("JumpBackIn", current.DefaultShelf);
+            shelf.Refresh(current);
+            Assert.Equal("Recent", shelf.ValueText);
+        }
+
+        [Fact]
         public void AnOlderDefaultShelfValueKeepsItsKeyAndShowsTheNewLabel()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
@@ -621,13 +811,13 @@ namespace Nagi.Core.Tests
             Assert.Equal(TabSource.Nagi, current.TabSource);
             Assert.Equal(SectionLabels.Text, current.PresetLabels);
             Assert.Equal("NeverPlayed", current.DefaultShelf);
-            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles" }, home.Rows.Select(r => r.Label));
-            home.Rows[0].Refresh(current);
-            home.Rows[2].Refresh(current);
-            Assert.Equal("Nagi’s", home.Rows[0].ValueText);
-            Assert.Equal("Unplayed", home.Rows[2].ValueText);
+            Assert.Equal(new[] { "Layout", "Tabs", "Preset labels", "Default shelf", "Square tiles", "Manage collections" }, home.Rows.Select(r => r.Label));
+            home.Rows[1].Refresh(current);
+            home.Rows[3].Refresh(current);
+            Assert.Equal("Nagi’s", home.Rows[1].ValueText);
+            Assert.Equal("Unplayed", home.Rows[3].ValueText);
 
-            var tabs = home.Rows[0];
+            var tabs = home.Rows[1];
             tabs.Write(current, tabs.Stepped(1));
             tabs.Refresh(current);
             Assert.Equal("Playnite’s presets", tabs.ValueText);

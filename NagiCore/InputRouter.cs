@@ -42,7 +42,8 @@ namespace Nagi.Core
         private readonly object controllerManager;
         private readonly EventInfo controllerChanged;
         private readonly EventHandler<OnControllerButtonStateChangedArgs> onControllerChanged;
-        private readonly Dictionary<Key, double> keyCopies = new Dictionary<Key, double>();
+        internal Func<bool> SuppressNavigationCopies { get; set; }
+        private readonly NavigationCopies keyCopies = new NavigationCopies();
         private readonly HashSet<Key> wakeCopies = new HashSet<Key>();
         private readonly IdleWakeGesture<PadButton> wakeButtons = new IdleWakeGesture<PadButton>();
         private readonly IdleWakeGesture<Key> wakeKeys = new IdleWakeGesture<Key>();
@@ -85,14 +86,25 @@ namespace Nagi.Core
 
         private void ObservePlayniteController(object sender, OnControllerButtonStateChangedArgs args)
         {
-            if (args.State != ControllerInputState.Pressed || args.Button == ControllerInput.None) return;
+            if (args.Button == ControllerInput.Y && args.State == ControllerInputState.Released)
+            {
+                // A busy window can process the routed release after the hold timer.
+                var releasedAt = clock.Elapsed.TotalMilliseconds;
+                dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => tracker.ReleaseShelfButton(releasedAt)));
+                return;
+            }
+
+            if (args.Button == ControllerInput.None || (args.Button != ControllerInput.Guide && args.State != ControllerInputState.Pressed)) return;
             if (!dispatcher.CheckAccess())
             {
                 dispatcher.BeginInvoke(new Action(() => ObservePlayniteController(sender, args)));
                 return;
             }
 
-            if (Keyboard.PrimaryDevice.ActiveSource == null) return;
+            // Playnite also delivers Guide for controllers that XInput cannot see.
+            if (args.Button == ControllerInput.Guide && pads.Sample == 0 && Keyboard.PrimaryDevice.ActiveSource == null)
+                FromWatch(PadButton.Guide, args.State == ControllerInputState.Pressed);
+            if (args.State != ControllerInputState.Pressed || Keyboard.PrimaryDevice.ActiveSource == null) return;
             mouseFeedback.Navigate(PointerOnScreen(), true);
             var controller = args.Controller;
             PromptInput?.Invoke(InputPrompts.ControllerStyle(controller?.Name, controller?.Path));
@@ -136,11 +148,14 @@ namespace Nagi.Core
         public ITextEntry TextEntry { get; set; }
 
         internal Window InputWindow { get; set; }
+        internal Func<bool> CanSwitchShelves { set => tracker.CanSwitchShelves = value; }
+        internal int ControllerSample => pads.Sample;
         internal Func<bool> CanHoldView { get; set; }
         internal Func<bool> CanHoldLibraryFilters { get; set; }
         internal Func<bool> IdleActivity { get; set; }
         internal TimeSpan ButtonIdle => HasHeldButtons ? TimeSpan.Zero :
             lastButton.HasValue ? clock.Elapsed - lastButton.Value : TimeSpan.MaxValue;
+        internal Func<bool> RepeatShoulders { set => tracker.RepeatShoulders = value; }
         internal bool HasHeldButtons => tracker.AnyHeld || wakeButtons.AnyHeld || wakeKeys.AnyHeld || wakeClicks.AnyHeld;
         internal bool IsTyping => Typing() || TextEntry?.Active == true;
 
@@ -159,6 +174,7 @@ namespace Nagi.Core
             wakeKeys.Clear();
             wakeClicks.Clear();
             wakeCopies.Clear();
+            keyCopies.Clear();
         }
 
         public void Dispose()
@@ -213,12 +229,14 @@ namespace Nagi.Core
                     var waking = wakeButtons.Take(button, down, otherWindow ? null : IdleActivity);
                     if (copy != Key.None && (down || waking))
                     {
-                        keyCopies[copy] = clock.Elapsed.TotalMilliseconds;
+                        keyCopies.Record(copy, clock.Elapsed.TotalMilliseconds);
                         if (waking) wakeCopies.Add(copy);
                         else wakeCopies.Remove(copy);
                     }
 
+                    var suppressCopy = down && !otherWindow && SuppressNavigationCopies?.Invoke() == true;
                     lastControllerTaken = waking || !otherWindow && Route(button, down, InputSource.Controller);
+                    if (suppressCopy && lastControllerTaken && copy != Key.None) keyCopies.Consumed(button);
                     passedButton = button;
                     passedFresh = down && !lastControllerTaken;
                 }
@@ -231,8 +249,11 @@ namespace Nagi.Core
             var pressed = key.Key == Key.System ? key.SystemKey : key.Key;
             var keyDown = key.RoutedEvent == Keyboard.PreviewKeyDownEvent;
             routedKey.Seen(pressed, keyDown);
-            var padCopy = IsPlayniteKeyCopy(pressed);
+            var padCopy = keyCopies.IsRecent(pressed, clock.Elapsed.TotalMilliseconds, out var consumed) &&
+                GetAsyncKeyState(KeyInterop.VirtualKeyFromKey(pressed)) >= 0;
             if (padCopy && wakeCopies.Contains(pressed)) return true;
+            // A posted copy may arrive after the controller has already been released.
+            if (!otherWindow && padCopy && keyDown && consumed) return true;
             if (keyDown && pressed != Key.None && !key.IsRepeat && !padCopy) PromptInput?.Invoke(null);
             if (pressed != Key.None && !padCopy && wakeKeys.Take(pressed, keyDown, otherWindow ? null : IdleActivity)) return true;
             passedButton = PassedKey(pressed, Keyboard.Modifiers, otherWindow || IsTyping);
@@ -337,9 +358,40 @@ namespace Nagi.Core
         }
 
         // Playnite sends navigation copies as window messages. They do not change the physical key state.
-        private bool IsPlayniteKeyCopy(Key key) =>
-            keyCopies.TryGetValue(key, out var sent) && clock.Elapsed.TotalMilliseconds - sent <= PlayniteKeyCopyMs
-            && GetAsyncKeyState(KeyInterop.VirtualKeyFromKey(key)) >= 0;
+        internal sealed class NavigationCopies
+        {
+            private readonly Dictionary<Key, double> sent = new Dictionary<Key, double>();
+            private readonly HashSet<Key> handled = new HashSet<Key>();
+
+            internal void Clear()
+            {
+                sent.Clear();
+                handled.Clear();
+            }
+
+            internal void Record(Key key, double now)
+            {
+                sent[key] = now;
+                handled.Remove(key);
+            }
+
+            internal void Consumed(PadButton button)
+            {
+                var key = InputPrompts.PlayniteKeyCopy(button);
+                if (!sent.TryGetValue(key, out var time)) return;
+                handled.Add(key);
+                if (button != PadButton.B) return;
+                sent[Key.Escape] = sent[Key.Back] = time;
+                handled.Add(Key.Escape);
+                handled.Add(Key.Back);
+            }
+
+            internal bool IsRecent(Key key, double now, out bool consumed)
+            {
+                consumed = handled.Contains(key);
+                return sent.TryGetValue(key, out var time) && now - time <= PlayniteKeyCopyMs;
+            }
+        }
 
         // Layout changes raise mouse moves too. Require pointer travel, a click or a scroll.
         private bool ObserveMouse(MouseEventArgs mouse)

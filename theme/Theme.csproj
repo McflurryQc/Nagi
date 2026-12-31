@@ -82,6 +82,11 @@
     <None Include="theme.yaml" />
     <Page Include="Localization\en_US.xaml" />
     <Content Include="Localization\fr_FR.xaml" />
+    <Content Include="Localization\de_DE.xaml" />
+    <Content Include="Localization\pt_BR.xaml" />
+    <Content Include="Localization\es_ES.xaml" />
+    <Content Include="Localization\ru_RU.xaml" />
+    <Content Include="Localization\zh_CN.xaml" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <ItemGroup>

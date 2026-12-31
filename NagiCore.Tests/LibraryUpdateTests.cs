@@ -7,6 +7,17 @@ namespace Nagi.Core.Tests
 {
     public class LibraryUpdateTests
     {
+        [Fact]
+        public void PersonalResultsRefocusTheGameAfterSortingOrFallBackAfterRemoval()
+        {
+            var one = System.Guid.NewGuid();
+            var two = System.Guid.NewGuid();
+            Assert.Equal(two, LibraryFocus.Pick(new[] { one, two }, two));
+            Assert.Equal(two, LibraryFocus.Pick(new[] { two, one }, two));
+            Assert.Equal(one, LibraryFocus.Pick(new[] { one }, two));
+            Assert.Null(LibraryFocus.Pick(new object[0], two));
+        }
+
         private sealed class Settings
         {
             public bool DownloadMetadataOnImport { get; set; }

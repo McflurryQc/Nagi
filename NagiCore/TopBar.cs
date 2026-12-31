@@ -69,13 +69,40 @@ namespace Nagi.Core
         }
     }
 
+    // Which labels the top bar's sections show for the chosen Section labels: Text only and Text and icon give way to
+    // Compact while they would run into the right side, and come back only with some room to spare, so a small change
+    // on the right (a friend count) does not flip the bar back and forth.
+    internal static class TopBarFit
+    {
+        internal const double Slack = 24;
+
+        internal static SectionLabels Shown(SectionLabels chosen, double fullWidth, double available, bool compactNow)
+        {
+            if (chosen != SectionLabels.Text && chosen != SectionLabels.TextAndIcon) return chosen;
+            if (double.IsNaN(fullWidth) || fullWidth <= 0 || available <= 0) return compactNow ? SectionLabels.Compact : chosen;
+            return fullWidth > (compactNow ? available - Slack : available) ? SectionLabels.Compact : chosen;
+        }
+    }
+
     public sealed class TopBar
     {
         public const string ElementName = "NagiTopBar";
+        public const string SectionGroupName = "NagiSectionGroup";
+
+        // The space kept between the sections group and the right-side items.
+        private const double RightGap = 16;
 
         private readonly ResourceDictionary resources;
         private readonly LiveState live;
+        private readonly Dispatcher dispatcher;
         private readonly SectionItem[] sections;
+        private SectionLabels chosenLabels;
+        private SectionLabels shownLabels;
+        private double fullWidth = double.NaN;
+        private bool fitQueued;
+        private FrameworkElement bar;
+        private FrameworkElement statusRow;
+        private FrameworkElement group;
         private NagiScreen[] visibleOrder = SectionOrder;
         private NagiScreen[] missingAddons = Array.Empty<NagiScreen>();
         private readonly DispatcherTimer clock;
@@ -84,7 +111,7 @@ namespace Nagi.Core
         private int? friendsOnline;
 
         private static readonly NagiScreen[] SectionOrder =
-            { NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Trophies, NagiScreen.Store, NagiScreen.Activity };
+            { NagiScreen.Hub, NagiScreen.Home, NagiScreen.Library, NagiScreen.Friends, NagiScreen.Trophies, NagiScreen.Store, NagiScreen.Activity };
 
         public static string Name(NagiScreen screen) => Words.Say(SectionKey(screen));
 
@@ -92,6 +119,7 @@ namespace Nagi.Core
         {
             switch (screen)
             {
+                case NagiScreen.Hub: return "NagiCoreTextHub";
                 case NagiScreen.Home: return "NagiCoreTextHome";
                 case NagiScreen.Library: return "NagiCoreTextLibrary";
                 case NagiScreen.Friends: return "NagiCoreTextFriends";
@@ -106,6 +134,7 @@ namespace Nagi.Core
         {
             this.resources = resources;
             this.live = live;
+            this.dispatcher = dispatcher;
             sections = SectionOrder.Select(screen => new SectionItem(screen, SectionKey(screen), Pick)).ToArray();
             ResourceWriter.Set(resources, "NagiSections", sections);
             ResourceWriter.Set(resources, "NagiUserInitial", InitialOf(Environment.UserName));
@@ -155,6 +184,7 @@ namespace Nagi.Core
         {
             switch (screen)
             {
+                case NagiScreen.Hub: return settings.ShowHubSection;
                 case NagiScreen.Friends: return settings.ShowFriendsSection;
                 case NagiScreen.Trophies: return settings.ShowAchievementsSection;
                 case NagiScreen.Store: return settings.ShowStoreSection;
@@ -172,12 +202,70 @@ namespace Nagi.Core
                 ResourceWriter.Set(resources, "NagiSections", sections.Where(section => IsVisible(section.Screen)).ToArray());
             }
 
-            foreach (var section in sections) section.Labels = settings.SectionLabels;
+            chosenLabels = settings.SectionLabels;
+            // The sections, their font or the labels may have changed, so the full width is measured again.
+            fullWidth = double.NaN;
+            if (group == null) ShowLabels(chosenLabels);
+            else QueueFit();
             PublishFriendsVisibility();
             clockOn = settings.Clock;
             live.ClockVisibility = clockOn ? Visibility.Visible : Visibility.Collapsed;
             PublishStatus();
             Tick();
+        }
+
+        internal void Attach(Window window)
+        {
+            bar = VisualTree.Named<FrameworkElement>(window, ElementName);
+            statusRow = VisualTree.Named<FrameworkElement>(window, GlassSurfaces.StatusRowName);
+            group = VisualTree.Named<FrameworkElement>(window, SectionGroupName);
+            if (bar == null || group == null)
+            {
+                group = null;
+                return;
+            }
+
+            bar.SizeChanged += (s, e) => QueueFit();
+            if (statusRow != null) statusRow.SizeChanged += (s, e) => QueueFit();
+            group.IsVisibleChanged += (s, e) => QueueFit();
+            QueueFit();
+        }
+
+        private void QueueFit()
+        {
+            if (fitQueued) return;
+            fitQueued = true;
+            dispatcher.BeginInvoke(new Action(Fit), DispatcherPriority.Loaded);
+        }
+
+        // Runs as one dispatcher step, so the chosen labels shown for measuring never reach the screen when they
+        // don't fit. While a back pill hides the group, it keeps the labels it last showed.
+        private void Fit()
+        {
+            fitQueued = false;
+            if (chosenLabels != SectionLabels.Text && chosenLabels != SectionLabels.TextAndIcon)
+            {
+                ShowLabels(chosenLabels);
+                return;
+            }
+
+            if (!group.IsVisible || bar.ActualWidth <= 0) return;
+            var compactNow = shownLabels == SectionLabels.Compact;
+            if (double.IsNaN(fullWidth))
+            {
+                ShowLabels(chosenLabels);
+                group.UpdateLayout();
+                fullWidth = group.ActualWidth;
+            }
+
+            var available = bar.ActualWidth - (statusRow?.ActualWidth ?? 0) - RightGap;
+            ShowLabels(TopBarFit.Shown(chosenLabels, fullWidth, available, compactNow));
+        }
+
+        private void ShowLabels(SectionLabels labels)
+        {
+            shownLabels = labels;
+            foreach (var section in sections) section.Labels = labels;
         }
 
         public void ShowDiscordCall(bool connected)
@@ -234,14 +322,30 @@ namespace Nagi.Core
             return CultureInfo.CurrentCulture;
         }
 
-        public static string ClockText(DateTime now, CultureInfo culture) => now.ToString(culture.DateTimeFormat.ShortTimePattern, culture);
+        private static CultureInfo windowsCulture;
+        private static DateTime windowsCultureRead;
+
+        // Lists format many times at once, so the registry is read at most once a minute.
+        public static CultureInfo CachedWindowsCulture()
+        {
+            var now = DateTime.UtcNow;
+            if (windowsCulture == null || now - windowsCultureRead > TimeSpan.FromMinutes(1))
+            {
+                windowsCulture = WindowsCulture();
+                windowsCultureRead = now;
+            }
+
+            return windowsCulture;
+        }
+
+        public static string ClockText(DateTime now, CultureInfo culture) => Dates.Clock(now, culture);
 
         private void Tick()
         {
             clock.Stop();
             if (!clockOn) return;
             var now = DateTime.Now;
-            live.ClockText = ClockText(now, WindowsCulture());
+            live.ClockText = Dates.Time(now);
             clock.Interval = TimeSpan.FromSeconds(60 - now.Second) - TimeSpan.FromMilliseconds(now.Millisecond) + TimeSpan.FromMilliseconds(50);
             clock.Start();
         }

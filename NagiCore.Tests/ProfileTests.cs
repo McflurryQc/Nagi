@@ -26,6 +26,138 @@ namespace Nagi.Core.Tests
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
         }
 
+        [Fact]
+        public void PersonalListsRoundTripAndStaySeparate()
+        {
+            var store = NewStore();
+            var one = new ProfileRecord { Id = Guid.NewGuid(), Name = "One" };
+            var two = new ProfileRecord { Id = Guid.NewGuid(), Name = "Two" };
+            store.Profiles.AddRange(new[] { one, two });
+            store.SignedInId = one.Id;
+            var game = Guid.NewGuid();
+            var list = Guid.NewGuid();
+            Assert.True(PersonalGames.Edit(store, one, data =>
+            {
+                Assert.True(data.ToggleFavorite(game));
+                data.Lists.Add(new GameCollection { Id = list, Name = "Weekend", Icon = 123, Members = new List<Guid> { game, game } });
+            }));
+            Assert.Equal(game, Assert.Single(one.Favorites));
+            var loaded = NewStore();
+            loaded.Load(Now);
+            var saved = loaded.Find(one.Id).Personal;
+            Assert.Equal(game, Assert.Single(saved.Members(Guid.Empty)));
+            Assert.Equal(game, Assert.Single(saved.Members(list)));
+            Assert.Equal(14, saved.Lists[0].Icon);
+            Assert.Empty(loaded.Find(two.Id).Personal.Lists);
+            foreach (var name in new[] { "  ", " weekEND ", "Favorites", " favoris ", "favoritos", "Favoriten", "Избранное", "收藏夹" })
+                Assert.False(saved.Valid(name, Guid.Empty));
+            Assert.True(saved.Valid("Pinned", Guid.Empty));
+            Assert.True(saved.Valid("Weekend", list));
+            Assert.DoesNotContain("Pins", File.ReadAllText(store.FilePath));
+            store.SignedInId = two.Id;
+            Assert.False(PersonalGames.Edit(store, one, d => d.ToggleFavorite(game)));
+            Assert.Empty(two.Favorites);
+        }
+
+        [Fact]
+        public void ReservedNamesAreCheckedWhenEditingButSurviveLoadingAndRename()
+        {
+            var store = NewStore();
+            var owner = store.Add("Player", AvatarChoice.Color(0), Now);
+            var labels = Words.InEveryLanguage("NagiCoreTextFavorites").ToList();
+            Assert.Equal(7, labels.Count);
+            foreach (var label in labels)
+                Assert.False(owner.Personal.Valid(" " + label.ToUpperInvariant() + " ", Guid.Empty));
+
+            var game = Guid.NewGuid();
+            var manual = new GameCollection { Id = Guid.NewGuid(), Name = "Favoriten", Members = { game } };
+            var smart = new GameCollection { Id = Guid.NewGuid(), Name = "Favoritos", Smart = SmartDefinition.Template(1) };
+            owner.Personal.Lists.AddRange(new[] { manual, smart, new GameCollection { Id = Guid.NewGuid(), Name = " favoriten " } });
+            Assert.True(store.Save());
+            Assert.Equal(ProfilesLoad.Loaded, store.Load(Now));
+            var data = store.Find(owner.Id).Personal;
+            Assert.Equal(2, data.Lists.Count);
+            Assert.True(data.Valid("Weekend", manual.Id));
+            data.Lists[0].Name = "Weekend";
+            Assert.True(store.Save());
+            Assert.Equal(ProfilesLoad.Loaded, store.Load(Now));
+            data = store.Find(owner.Id).Personal;
+            Assert.Equal(game, Assert.Single(data.Members(manual.Id)));
+            Assert.Equal("Weekend", data.Lists[0].Name);
+            Assert.Equal(smart.Id, data.Lists[1].Id);
+            Assert.NotNull(data.Lists[1].Definition);
+        }
+
+        [Fact]
+        public void EarlierPinsJoinTheEndOfFavoritesOnce()
+        {
+            var store = NewStore();
+            Directory.CreateDirectory(folder);
+            Guid b = Guid.NewGuid(), c = Guid.NewGuid(), a = Guid.NewGuid();
+            File.WriteAllText(store.FilePath, "{\"Profiles\":[{\"Id\":\"" + Guid.NewGuid() + "\",\"Name\":\"Player\",\"Favorites\":[\"" + b +
+                "\"],\"Personal\":{\"Pins\":[\"" + c + "\",\"" + b + "\",\"" + a + "\"],\"Lists\":[]}}]}");
+            store.Load(Now);
+            var owner = Assert.Single(store.Profiles);
+            Assert.Equal(new[] { b, c, a }, owner.Favorites);
+            Assert.Equal(new[] { c, b, a }, owner.Personal.TakeLegacyPins());
+            Assert.Empty(owner.Personal.TakeLegacyPins());
+            Assert.True(store.Save());
+            var again = NewStore();
+            again.Load(Now);
+            Assert.Equal(new[] { b, c, a }, Assert.Single(again.Profiles).Favorites);
+            Assert.Empty(again.Profiles[0].Personal.TakeLegacyPins());
+        }
+
+        [Fact]
+        public void FavoritesOrderFollowsPlayniteFlags()
+        {
+            Guid a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid(), d = Guid.NewGuid();
+            Assert.Equal(new[] { c, a, d }, ProfileFavorites.Reconcile(new[] { c, b, a }, new[] { a, d, c, d }));
+            Assert.Equal(new[] { b, a }, ProfileFavorites.Reconcile(new Guid[0], new[] { b, a }));
+            Assert.Empty(ProfileFavorites.Reconcile(new[] { a }, new Guid[0]));
+        }
+
+        [Fact]
+        public void LegacyProfileAndFailedWritesPreserveOwnership()
+        {
+            var store = NewStore();
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(store.FilePath, "{\"Profiles\":[{\"Id\":\"" + Guid.NewGuid() + "\",\"Name\":\"Player\"}]}");
+            store.Load(Now);
+            var owner = Assert.Single(store.Profiles);
+            store.SignedInId = owner.Id;
+            Assert.Empty(owner.Favorites);
+            File.Delete(store.FilePath);
+            Directory.CreateDirectory(store.FilePath);
+            Assert.Empty(owner.Personal.RecapDismissals);
+            Assert.False(PersonalGames.Edit(store, owner, d => d.RecapDismissals[Guid.NewGuid().ToString()] = Now.Ticks));
+            Assert.Empty(owner.Personal.RecapDismissals);
+            Assert.False(PersonalGames.Edit(store, owner, d => d.ToggleFavorite(Guid.NewGuid())));
+            Assert.Empty(owner.Favorites);
+        }
+
+        [Fact]
+        public void RecapDismissalSurvivesCollectionEditsAndRestartForOneProfileOnly()
+        {
+            var store = NewStore();
+            var game = Guid.NewGuid();
+            var at = DateTime.UtcNow.AddDays(-45);
+            var one = new ProfileRecord { Id = Guid.NewGuid(), Name = "One" };
+            var two = new ProfileRecord { Id = Guid.NewGuid(), Name = "Two" };
+            store.Profiles.AddRange(new[] { one, two });
+            store.SignedInId = one.Id;
+            Assert.True(PersonalGames.Edit(store, one, d => d.RecapDismissals[game.ToString()] = at.Ticks));
+            Assert.True(PersonalGames.Edit(store, one, d => d.ToggleFavorite(game)));
+            var loaded = NewStore();
+            Assert.Equal(ProfilesLoad.Loaded, loaded.Load(Now));
+            var data = loaded.SignedIn.Personal;
+            Assert.True(data.Dismissed(game, at));
+            Assert.True(data.Dismissed(game, at.AddDays(-1)));
+            Assert.False(data.Dismissed(game, at.AddDays(1)));
+            Assert.False(data.Dismissed(Guid.NewGuid(), at));
+            Assert.False(loaded.Find(two.Id).Personal.Dismissed(game, at));
+        }
+
         private ProfileStore NewStore() => new ProfileStore(folder, (message, error) => errors.Add(message));
 
         [Theory]
@@ -72,7 +204,7 @@ namespace Nagi.Core.Tests
                     Page().Back.Execute(null);
                     Assert.Equal(turnOff ? "Off" : "5 minutes", Delay().ValueText);
                     Assert.Equal(IdleDelay.Off, current.Current.IdleScreenAfter);
-                    for (var page = 0; page < 3; page++) Page().Finish.Execute(null);
+                    for (var page = 0; page < 4; page++) Page().Finish.Execute(null);
                     Assert.False(wizard.IsOpen);
                     target.Load();
                     Assert.Equal(turnOff ? IdleDelay.Off : IdleDelay.FiveMinutes, target.Current.IdleScreenAfter);
@@ -106,16 +238,17 @@ namespace Nagi.Core.Tests
                     var model = Assert.IsType<WizardPreferencesModel>(host.Content);
                     var art = model.Rows[0];
                     Assert.True(art.IsFocused);
-                    Assert.Equal("Off", art.ValueText);
+                    Assert.Equal("Framed", art.ValueText);
 
-                    wizard.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+                    art.NextValue.Execute(null);
                     Assert.True(draft.FullScreenGameArt);
+                    Assert.False(draft.HideGameArt);
                     Assert.True(art.IsFocused);
-                    Assert.Equal("On", art.ValueText);
+                    Assert.Equal("Full screen", art.ValueText);
 
                     wizard.Hide();
                     Assert.True(wizard.Open(draft));
-                    Assert.Equal("On", art.ValueText);
+                    Assert.Equal("Full screen", art.ValueText);
                     model = Assert.IsType<WizardPreferencesModel>(host.Content);
                     var motion = model.Rows[1];
                     var initial = motion.ValueText;
@@ -124,19 +257,21 @@ namespace Nagi.Core.Tests
                     motion.PreviousValue.Execute(null);
                     Assert.Equal(initial, motion.ValueText);
                     Assert.True(motion.IsFocused);
-                    for (var step = 1; step <= 7; step++)
-                        Assert.Equal(Enumerable.Range(1, 7).Select(i => i == step), WizardSteps.At(step));
+                    for (var step = 1; step <= 8; step++)
+                        Assert.Equal(Enumerable.Range(1, 8).Select(i => i == step), WizardSteps.At(step));
 
                     var expected = new[]
                     {
-                        "DisplayGameArtFullScreen Motion PerformanceMode IdleScreenAfter",
-                        "DefaultShelf CoverSize SectionLabels AutoplayTrailerPreviews",
-                        "ShowButtonHint ButtonStyle InterfaceSounds StartUpSound"
+                        "GameArt Motion PerformanceMode IdleScreenAfter",
+                        "HomeLayout DefaultShelf CoverSize SectionLabels AutoplayTrailerPreviews",
+                        "HubShow HubStartup InGameGuide",
+                        "ShowButtonHint ButtonStyle InterfaceSounds StartUpSound GameMusic"
                     };
-                    for (var page = 0; page < 3; page++)
+                    for (var page = 0; page < 4; page++)
                     {
                         model = Assert.IsType<WizardPreferencesModel>(host.Content);
                         Assert.Equal(expected[page].Split(' ').Select(key => "NagiCoreText" + key), model.Rows.Select(r => r.LabelKey));
+                        Assert.Equal(Words.Say(WizardPreferencesModel.Titles[page]), model.Title);
                         Assert.True(model.WizardSteps[4 + page]);
                         foreach (var row in model.Rows)
                             wizard.Handle(new NagiInput(PadButton.Down, NagiAction.MoveDown, InputKind.Press, InputSource.Controller));
@@ -162,7 +297,7 @@ namespace Nagi.Core.Tests
                         Press(PadButton.Right);
                         Assert.True(model.FinishFocused);
                         Assert.False(model.BackFocused);
-                        Assert.Equal(page == 2 ? "NagiCoreTextFinishSetup" : "NagiCoreTextNext", wizard.HintAction);
+                        Assert.Equal(page == 3 ? "NagiCoreTextFinishSetup" : "NagiCoreTextNext", wizard.HintAction);
                         Assert.Equal(new[] { "A", "B" }, HintSets.For(HintPlace.WizardPreferences, ButtonStyle.Xbox, false,
                             wizard.HintAction).Select(h => h.Key));
                         wizard.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
@@ -207,7 +342,7 @@ namespace Nagi.Core.Tests
                     Assert.False(store.Current.PerformanceMode);
                     wizard.Preview += look => preview = look;
                     Assert.True(wizard.Open());
-                    Assert.IsType<WizardPreferencesModel>(host.Content).Rows[0].Pick.Execute(null);
+                    Assert.IsType<WizardPreferencesModel>(host.Content).Rows[0].NextValue.Execute(null);
                     wizard.Hide();
                     Assert.True(store.SaveAppearance("nord", "file:lake.png"));
                     Assert.True(wizard.Open());
@@ -219,7 +354,7 @@ namespace Nagi.Core.Tests
                     Assert.False(store.Current.PerformanceMode);
                     model.Rows[2].Pick.Execute(null);
                     Assert.Equal(performance, preview.PerformanceMode);
-                    for (var page = 0; page < 3; page++)
+                    for (var page = 0; page < 4; page++)
                         Assert.IsType<WizardPreferencesModel>(host.Content).Finish.Execute(null);
                     Assert.Equal(performance, saved.PerformanceMode);
                     Assert.True(saved.FullScreenGameArt);
@@ -236,11 +371,124 @@ namespace Nagi.Core.Tests
                     Assert.Equal(other.Corners, preview.Corners);
                     Assert.Null(Assert.IsType<WizardPreferencesModel>(host.Content).Note);
                     Assert.False(other.PerformanceMode);
-                    Assert.IsType<WizardPreferencesModel>(host.Content).Rows[0].Pick.Execute(null);
+                    Assert.IsType<WizardPreferencesModel>(host.Content).Rows[0].NextValue.Execute(null);
                     wizard.Hide();
                     Assert.True(wizard.Open(new NagiSettings()));
-                    Assert.False(Assert.IsType<WizardPreferencesModel>(host.Content).Rows[0].IsOn);
+                    Assert.Equal("Framed", Assert.IsType<WizardPreferencesModel>(host.Content).Rows[0].ValueText);
                     Assert.False(store.Current.FullScreenGameArt);
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        [Fact]
+        public void SetupDrawsTheLayoutAndOffersOnlyShownStartSections()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var store = new SettingsStore(Path.Combine(folder, "settings.json"));
+                var draft = new ProfileDraft().Settings;
+                var wizard = new WizardPreferences(new LiveState(), store, settings => true,
+                    missingSections: () => new[] { NagiScreen.Trophies });
+                var host = new ContentControl { Name = "NagiWizardPreferencesHost", Focusable = true };
+                var window = new Window { Content = host, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+                try
+                {
+                    window.Show();
+                    await Dispatcher.Yield(DispatcherPriority.Loaded);
+                    wizard.Attach(window);
+                    Assert.True(wizard.Open(draft));
+                    WizardPreferencesModel Page() => Assert.IsType<WizardPreferencesModel>(host.Content);
+                    Assert.All(Page().Rows, row => Assert.Null(row.Diagram));
+                    Page().Finish.Execute(null);
+
+                    var layout = Page().Rows[0];
+                    Assert.Equal("BottomShelf", layout.Diagram);
+                    layout.NextValue.Execute(null);
+                    Assert.Equal(HomeLayout.TopShelf, draft.HomeLayout);
+                    Assert.Equal("TopShelf", layout.Diagram);
+                    Assert.All(Page().Rows.Skip(1), row => Assert.Null(row.Diagram));
+                    Page().Finish.Execute(null);
+
+                    var show = Page().Rows[0];
+                    var start = Page().Rows[1];
+                    IEnumerable<HubStart> Offered() => start.Options.Select(o => (HubStart)o.Value);
+                    Assert.True(show.IsOn);
+                    Assert.Contains(HubStart.Hub, Offered());
+                    Assert.DoesNotContain(HubStart.Trophies, Offered());
+                    Assert.Contains(HubStart.Last, Offered());
+                    Assert.Equal(HubStart.Hub, draft.StartupSection);
+                    Assert.Equal("Hub", start.ValueText);
+
+                    wizard.Handle(new NagiInput(PadButton.A, NagiAction.Confirm, InputKind.Press, InputSource.Controller));
+                    Assert.False(draft.ShowHubSection);
+                    Assert.DoesNotContain(HubStart.Hub, Offered());
+                    Assert.Equal("Home", start.ValueText);
+
+                    show.Pick.Execute(null);
+                    Assert.True(draft.ShowHubSection);
+                    Assert.Contains(HubStart.Hub, Offered());
+                    Assert.Equal("Hub", start.ValueText);
+                    start.NextValue.Execute(null);
+                    Assert.Equal(HubStart.Library, draft.StartupSection);
+
+                    show.Pick.Execute(null);
+                    Assert.False(draft.ShowHubSection);
+                    Assert.Equal("Library", start.ValueText);
+
+                    var guide = Page().Rows[2];
+                    Assert.False(guide.IsOn);
+                    guide.Pick.Execute(null);
+                    Assert.True(draft.InGameGuide);
+                    Assert.True(draft.PauseOnGuide);
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void SetupSavesTheHomeHubGuideAndMusicChoices(bool additional)
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var current = new SettingsStore(Path.Combine(folder, "current.json"));
+                var target = additional ? new SettingsStore(Path.Combine(folder, "new.json")) : current;
+                var wizard = new WizardPreferences(new LiveState(), current, draft =>
+                    additional ? target.SaveNewProfile(draft) : target.SaveFirstRunPreferences(draft));
+                var host = new ContentControl { Name = "NagiWizardPreferencesHost", Focusable = true };
+                var window = new Window { Content = host, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+                try
+                {
+                    window.Show();
+                    await Dispatcher.Yield(DispatcherPriority.Loaded);
+                    wizard.Attach(window);
+                    Assert.True(wizard.Open(additional ? new ProfileDraft().Settings : null));
+                    WizardPreferencesModel Page() => Assert.IsType<WizardPreferencesModel>(host.Content);
+                    SettingRow Row(string key) => Page().Rows.Single(row => row.LabelKey == key);
+                    Page().Finish.Execute(null);
+                    Row("NagiCoreTextHomeLayout").NextValue.Execute(null);
+                    Row("NagiCoreTextHomeLayout").NextValue.Execute(null);
+                    Page().Finish.Execute(null);
+                    Row("NagiCoreTextHubStartup").NextValue.Execute(null);
+                    Row("NagiCoreTextHubShow").Pick.Execute(null);
+                    Row("NagiCoreTextInGameGuide").Pick.Execute(null);
+                    Page().Finish.Execute(null);
+                    Row("NagiCoreTextGameMusic").Pick.Execute(null);
+
+                    // A setting changed elsewhere while setup is open survives first launch's save.
+                    if (!additional) Assert.True(current.SaveAppearance("nord", "file:lake.png"));
+                    Page().Finish.Execute(null);
+                    Assert.False(wizard.IsOpen);
+
+                    target.Load();
+                    Assert.Equal(HomeLayout.VerticalGrid, target.Current.HomeLayout);
+                    Assert.False(target.Current.ShowHubSection);
+                    Assert.Equal(HubStart.Library, target.Current.StartupSection);
+                    Assert.True(target.Current.InGameGuide);
+                    Assert.False(target.Current.GameMusic);
+                    if (!additional) Assert.Equal("file:lake.png", target.Current.Wallpaper);
                 }
                 finally { window.Close(); }
             });

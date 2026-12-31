@@ -18,10 +18,13 @@ namespace Nagi.Core
             Rows = rows;
             WizardSteps = Core.WizardSteps.At(Core.WizardSteps.Settings + page);
             FinishKey = page + Core.WizardSteps.Settings == Core.WizardSteps.Count ? "NagiCoreTextFinishSetup" : "NagiCoreTextNext";
-            Title = Words.Say(page == 0 ? "NagiCoreTextSetupLook" : page == 1 ? "NagiCoreTextSetupHome" : "NagiCoreTextSetupControls");
+            Title = Words.Say(Titles[page]);
             Back = new ActionCommand(back);
             Finish = new ActionCommand(finish);
         }
+
+        internal static readonly string[] Titles =
+            { "NagiCoreTextSetupLook", "NagiCoreTextSetupHome", "NagiCoreTextSetupHubGuide", "NagiCoreTextSetupControls" };
 
         public IReadOnlyList<SettingRow> Rows { get; }
         public ActionCommand Back { get; }
@@ -44,7 +47,10 @@ namespace Nagi.Core
         private readonly SettingsStore settings;
         private readonly Func<NagiSettings, bool> complete;
         private readonly Func<bool> lowEndPc;
+        private readonly Func<IEnumerable<NagiScreen>> missingSections;
         private readonly SettingRow[][] pages;
+        private readonly SettingRow startup;
+        private readonly SettingOption[] startupChoices;
         private int page;
         private SettingRow[] Rows => pages[page];
         private NagiSettings draft;
@@ -54,20 +60,37 @@ namespace Nagi.Core
         private ContentControl host;
         private int position;
 
-        internal WizardPreferences(LiveState live, SettingsStore settings, Func<NagiSettings, bool> complete, Func<bool> lowEndPc = null)
+        internal WizardPreferences(LiveState live, SettingsStore settings, Func<NagiSettings, bool> complete, Func<bool> lowEndPc = null,
+            Func<IEnumerable<NagiScreen>> missingSections = null)
         {
             this.live = live;
             this.settings = settings;
             this.complete = complete;
             this.lowEndPc = lowEndPc;
-            var catalog = SettingsCatalog.Build(Array.Empty<Palette>()).SelectMany(group => group.Rows).ToList();
-            SettingRow[] Page(params string[] keys) => keys.Select(key => catalog.Single(row => row.LabelKey == key)).ToArray();
+            this.missingSections = missingSections;
+            var catalog = SettingsCatalog.Build(Array.Empty<Palette>(), guideSupported: true).SelectMany(group => group.Rows).ToList();
+            SettingRow Row(string key) => catalog.Single(row => row.LabelKey == key);
+            SettingRow[] Page(params string[] keys) => keys.Select(Row).ToArray();
+            Row("NagiCoreTextHomeLayout").WithDiagram(value => value.ToString());
+            startup = Row("NagiCoreTextHubStartup");
+            startupChoices = startup.Options.ToArray();
+            startup.UnlistedLabel = _ => Words.Say("NagiCoreTextHome");
             pages = new[]
             {
-                Page("NagiCoreTextDisplayGameArtFullScreen", "NagiCoreTextMotion", "NagiCoreTextPerformanceMode", "NagiCoreTextIdleScreenAfter"),
-                Page("NagiCoreTextDefaultShelf", "NagiCoreTextCoverSize", "NagiCoreTextSectionLabels", "NagiCoreTextAutoplayTrailerPreviews"),
-                Page("NagiCoreTextShowButtonHint", "NagiCoreTextButtonStyle", "NagiCoreTextInterfaceSounds", "NagiCoreTextStartUpSound")
+                Page("NagiCoreTextGameArt", "NagiCoreTextMotion", "NagiCoreTextPerformanceMode", "NagiCoreTextIdleScreenAfter"),
+                Page("NagiCoreTextHomeLayout", "NagiCoreTextDefaultShelf", "NagiCoreTextCoverSize", "NagiCoreTextSectionLabels",
+                    "NagiCoreTextAutoplayTrailerPreviews"),
+                Page("NagiCoreTextHubShow", "NagiCoreTextHubStartup", "NagiCoreTextInGameGuide"),
+                Page("NagiCoreTextShowButtonHint", "NagiCoreTextButtonStyle", "NagiCoreTextInterfaceSounds", "NagiCoreTextStartUpSound",
+                    "NagiCoreTextGameMusic")
             };
+        }
+
+        // As in Nagi settings, Where to start offers only sections this profile will show.
+        private void NarrowStartup()
+        {
+            var missing = missingSections?.Invoke() ?? Enumerable.Empty<NagiScreen>();
+            startup.SetOptions(startupChoices.Where(o => HubLayout.CanStart((HubStart)o.Value, draft, missing)).ToArray());
         }
 
         public bool IsOpen { get; private set; }
@@ -139,6 +162,7 @@ namespace Nagi.Core
             {
                 Note = page == 0 && performanceChosenForPc ? Words.Say("NagiCoreTextPerformanceModeStartsOn") : null
             };
+            NarrowStartup();
             for (var i = 0; i < Rows.Length; i++)
             {
                 var at = i;
@@ -203,7 +227,9 @@ namespace Nagi.Core
                 model.Note = null;
                 PreviewLook();
             }
-            Rows[index].Refresh(draft);
+            // Show Hub changes what Where to start offers on the same page.
+            NarrowStartup();
+            foreach (var row in Rows) row.Refresh(draft);
             ShowFocus();
         }
 

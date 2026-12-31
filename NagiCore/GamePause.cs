@@ -19,11 +19,12 @@ namespace Nagi.Core
             "xigncode", "punkbuster", "mhyprot", "acebase", "ace-base", "equ8", "faceit"
         };
 
-        public static bool HasAntiCheat(string executable)
+        public static bool HasAntiCheat(string executable, bool unknown = false)
         {
             try
             {
                 var folder = new DirectoryInfo(Path.GetDirectoryName(executable) ?? "");
+                if (!folder.Exists) return unknown;
                 for (var up = 0; up <= 3 && folder != null && folder.Exists; up++, folder = folder.Parent)
                 {
                     if (folder.Parent == null) break;
@@ -36,6 +37,7 @@ namespace Nagi.Core
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is System.Security.SecurityException)
             {
+                return unknown;
             }
             return false;
         }
@@ -51,15 +53,22 @@ namespace Nagi.Core
             return true;
         }
 
-        public static bool IsOnline(ICollection<int> processes)
+        public static bool IsOnline(ICollection<int> processes, bool unknown = false)
+        {
+            var owner = InternetOwner(processes);
+            return owner.HasValue ? owner.Value != 0 : unknown;
+        }
+
+        // Zero means no established public connection. A failed lookup must never permit a pause.
+        internal static int? InternetOwner(ICollection<int> processes)
         {
             var size = 0;
             GetExtendedTcpTable(IntPtr.Zero, ref size, false, AfInet, TcpTableOwnerPidAll, 0);
-            if (size <= 0) return false;
+            if (size <= 0) return null;
             var table = Marshal.AllocHGlobal(size);
             try
             {
-                if (GetExtendedTcpTable(table, ref size, false, AfInet, TcpTableOwnerPidAll, 0) != 0) return false;
+                if (GetExtendedTcpTable(table, ref size, false, AfInet, TcpTableOwnerPidAll, 0) != 0) return null;
                 var rows = Marshal.ReadInt32(table);
                 for (var i = 0; i < rows; i++)
                 {
@@ -67,9 +76,9 @@ namespace Nagi.Core
                     var state = Marshal.ReadInt32(row);
                     var remote = (uint)Marshal.ReadInt32(row + 12);
                     var owner = Marshal.ReadInt32(row + 20);
-                    if (state == Established && processes.Contains(owner) && IsInternet((byte)(remote & 0xFF), (byte)((remote >> 8) & 0xFF))) return true;
+                    if (state == Established && processes.Contains(owner) && IsInternet((byte)(remote & 0xFF), (byte)((remote >> 8) & 0xFF))) return owner;
                 }
-                return false;
+                return 0;
             }
             finally
             {
@@ -118,6 +127,35 @@ namespace Nagi.Core
                 if (parents.TryGetValue(found[i], out var children))
                     found.AddRange(children.Where(child => child != found[i] && !found.Contains(child)));
             return found;
+        }
+
+        // Keep the original process handle for resume, even if its PID is reused while Guide is open.
+        internal static IDisposable PauseForGuide(GuideTarget target, IntPtr panel)
+        {
+            var handle = OpenProcess(SuspendResume | QueryLimited, false, target.ProcessId);
+            if (handle == IntPtr.Zero) return null;
+            var lease = new GuidePause(handle);
+            if (GameWindow.ProcessOf(target.Window) == target.ProcessId && ForegroundWindow.Current == panel &&
+                NtSuspendProcess(handle) == 0) return lease;
+            CloseHandle(handle);
+            return null;
+        }
+
+        private sealed class GuidePause : IDisposable
+        {
+            private IntPtr handle;
+            public GuidePause(IntPtr handle) => this.handle = handle;
+
+            public void Dispose()
+            {
+                var process = System.Threading.Interlocked.Exchange(ref handle, IntPtr.Zero);
+                if (process == IntPtr.Zero) return;
+                try
+                {
+                    if (NtResumeProcess(process) != 0) NagiLog.Info("Guide: could not resume game process");
+                }
+                finally { CloseHandle(process); }
+            }
         }
 
         public static bool Suspend(int processId) => Run(processId, NtSuspendProcess);
@@ -177,7 +215,15 @@ namespace Nagi.Core
     // they play, which tells the launch screen when a game has come up.
     public sealed class AppMute
     {
-        private readonly List<KeyValuePair<ISimpleAudioVolume, bool>> muted = new List<KeyValuePair<ISimpleAudioVolume, bool>>();
+        private readonly List<ISimpleAudioVolume> muted = new List<ISimpleAudioVolume>();
+        private readonly Action<ICollection<int>, Action<object>> visitSessions;
+
+        public AppMute() : this(EachSession) { }
+
+        internal AppMute(Action<ICollection<int>, Action<object>> visitSessions)
+        {
+            this.visitSessions = visitSessions;
+        }
 
         public int Count => muted.Count;
 
@@ -185,13 +231,11 @@ namespace Nagi.Core
         {
             try
             {
-                EachSession(processes, control =>
+                visitSessions(processes, control =>
                 {
-                    if (!(control is ISimpleAudioVolume volume)) return;
-                    volume.GetMute(out var before);
+                    if (!(control is ISimpleAudioVolume volume) || volume.GetMute(out var before) != 0 || before) return;
                     var context = Guid.Empty;
-                    if (!before) volume.SetMute(true, ref context);
-                    muted.Add(new KeyValuePair<ISimpleAudioVolume, bool>(volume, before));
+                    if (volume.SetMute(true, ref context) == 0) muted.Add(volume);
                 });
             }
             catch (Exception e) when (e is COMException || e is InvalidCastException)
@@ -249,12 +293,12 @@ namespace Nagi.Core
 
         public void Restore()
         {
-            foreach (var pair in muted)
+            foreach (var volume in muted)
             {
                 try
                 {
                     var context = Guid.Empty;
-                    if (!pair.Value) pair.Key.SetMute(false, ref context);
+                    volume.SetMute(false, ref context);
                 }
                 catch (Exception e) when (e is COMException || e is InvalidComObjectException)
                 {

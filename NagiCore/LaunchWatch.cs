@@ -256,6 +256,7 @@ namespace Nagi.Core
         private readonly MinimizeHold minimize;
         private readonly int ownProcess = Process.GetCurrentProcess().Id;
         private Attempt current;
+        internal bool IsStarting => current != null && !current.Cancelled && !current.IsHandedOver;
 
         public LaunchWatch(IPlayniteAPI api, Dispatcher dispatcher, string dataDir)
         {

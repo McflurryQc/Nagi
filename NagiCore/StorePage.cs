@@ -334,7 +334,7 @@ namespace Nagi.Core
         {
             isDlc = kinds == StoreItemKinds.Dlc;
             tile.DlcOwned = isDlc && DlcOwnership?.Kept(tile.Game.AppId, out _) == true;
-            var model = new StorePageModel(tile, showOffer: !loadOffer) { Background = tile.Picture, Facts = tile.Game.Release };
+            var model = new StorePageModel(tile, showOffer: !loadOffer) { Background = tile.PagePicture, Facts = tile.Game.Release };
             model.PlayTrailer = new ActionCommand(() => OpenTrailer(model));
             Model = model;
             opened++;

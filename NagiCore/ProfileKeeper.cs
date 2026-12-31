@@ -146,7 +146,14 @@ namespace Nagi.Core
             steam.Connection.LoginChanged += RefreshAppearance;
             store.Changed += (s, e) => RefreshAppearance();
             var profile = Store.SignedIn;
-            profile.Favorites = api.Database.Games.Where(g => g.Favorite).Select(g => g.Id).ToList();
+            var pins = profile.Personal.TakeLegacyPins().Where(id => api.Database.Games.Get(id) != null).ToList();
+            var flagged = api.Database.Games.Where(g => g.Favorite).Select(g => g.Id).Concat(pins).ToList();
+            profile.Favorites = ProfileFavorites.Reconcile(profile.Favorites, flagged);
+            if (pins.Count > 0)
+            {
+                ApplyFavorites(profile);
+                NagiLog.Info($"Profiles: {pins.Count} pinned games became favorites for {profile.Name}");
+            }
             var last = madeFirst ? api.Database.Games.Where(g => g.LastActivity != null).OrderByDescending(g => g.LastActivity).FirstOrDefault() : null;
             if (last != null)
             {

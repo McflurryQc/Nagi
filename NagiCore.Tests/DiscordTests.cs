@@ -130,7 +130,8 @@ namespace Nagi.Core.Tests
                 var row = settings.Row("NagiCoreTextDiscordSetting");
                 var alerts = settings.Row("NagiCoreTextDiscordMessagePopUps");
                 Assert.False(alerts.IsEnabled);
-                Assert.Equal(Words.Say("NagiCoreTextDiscordMessagePopUpsNeeds"), alerts.Description);
+                Assert.True(alerts.IsChild);
+                Assert.Equal(Words.Say("NagiCoreTextDiscordMessagePopUpsDescription"), alerts.Description);
                 alerts.Pick.Execute(null);
                 Assert.True(store.Current.DiscordMessagePopUps);
                 settings.ConfirmDiscord = () => false;
@@ -608,6 +609,42 @@ namespace Nagi.Core.Tests
                 await FinishLoad(fake, screen);
                 Assert.False(screen.LoadingList);
                 Assert.Null(screen.Loading);
+            });
+        }
+
+        [Fact]
+        public void HubOpensOnlyTheSelectedUnreadDmInTheCurrentSession()
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var fake = WithFriend();
+                fake.Dms = new object[]
+                {
+                    new { Id = "111", Name = "Sam", Unread = false },
+                    new { Id = "222", Name = "Sam", Unread = true, Text = "Private body" }
+                };
+                fake.UnreadDms = 1;
+                fake.Effect = command => { if (command == "dm.open:222") fake.OpenConversation = "@me/222"; };
+                var screen = Start(fake);
+                screen.Close();
+                int visits = 0;
+                screen.ShowFriends = () => visits++;
+                screen.CanShowFriends = () => true;
+                var card = Assert.Single(screen.UnreadConversations());
+                Assert.Equal("Sam", card.Title);
+                Assert.Equal("Discord", card.Detail);
+                Assert.Equal("222", card.DiscordId);
+                Assert.False(screen.Open);
+                screen.OpenUnread(card);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal(1, visits);
+                Assert.Contains("dm.open:222", fake.Commands);
+                fake.AccountMismatch = true;
+                fake.Signal("AccountMismatch");
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Empty(screen.UnreadConversations());
+                screen.OpenUnread(card);
+                Assert.Equal(1, visits);
             });
         }
 
@@ -1645,6 +1682,29 @@ namespace Nagi.Core.Tests
             Press(screen, PadButton.B);
             Press(screen, PadButton.B);
             Assert.Equal("Friday", screen.Entries.Single(i => i.Focused).Label);
+        }
+
+        [Fact]
+        public void GuideDisconnectAppliesOnlyToTheConfirmedVoiceRoom()
+        {
+            var fake = WithFriend();
+            fake.InVoice = true;
+            fake.Voice = new { ChannelText = "One", ChannelPath = "/channels/22/33" };
+            var screen = Start(fake);
+            var room = screen.GuideRoom;
+            Assert.NotNull(room);
+            screen.LeaveGuideRoom(null);
+            fake.Voice = new { ChannelText = "Two", ChannelPath = "/channels/22/44" };
+            screen.LeaveGuideRoom(room);
+            Assert.DoesNotContain(fake.Commands, c => c.StartsWith("voice."));
+            screen.LeaveGuideRoom(screen.GuideRoom);
+            Assert.Single(fake.Commands, c => c == "voice.leave");
+            fake.InVoice = false;
+            Assert.Null(screen.GuideRoom);
+            screen.LeaveGuideRoom(room);
+            Assert.Single(fake.Commands, c => c == "voice.leave");
+            screen.Configure("first", false);
+            Assert.Null(screen.GuideRoom);
         }
 
         [Fact]

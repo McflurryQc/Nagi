@@ -5,7 +5,7 @@ namespace Nagi.Core
 {
     public static class WizardSteps
     {
-        public const int Count = 7;
+        public const int Count = 8;
         public const int Name = 1;
         public const int Avatar = 2;
         public const int Theme = 3;

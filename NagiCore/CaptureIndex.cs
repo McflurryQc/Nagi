@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using Playnite.SDK;
 using Playnite.SDK.Models;
 
@@ -33,12 +34,14 @@ namespace Nagi.Core
         public string Name { get; set; }
         public string SteamAppId { get; set; }
         public DateTime? LastPlayed { get; set; }
+        public bool Hidden { get; set; }
 
         public static CaptureGame Of(Game game) => new CaptureGame
         {
             Id = game.Id,
             Name = game.Name,
             SteamAppId = game.PluginId == SteamAppIds.SteamLibrary ? game.GameId : null,
+            Hidden = game.Hidden,
             LastPlayed = game.LastActivity
         };
     }
@@ -54,14 +57,80 @@ namespace Nagi.Core
         private static readonly HashSet<string> Logged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // Reads what it needs from Playnite now, on its thread; the returned search runs anywhere.
-        public static Func<IReadOnlyList<Capture>> Reader(IPlayniteAPI api, Game game)
+        public static Func<IReadOnlyList<Capture>> Reader(IPlayniteAPI api, Game game, uint? accountId = null)
         {
             if (api == null || game == null) return () => new Capture[0];
             var who = CaptureGame.Of(game);
             var library = api.Database.Games.Select(CaptureGame.Of).ToList();
             var steam = BigPicture.SteamPath();
             var gameBar = GameBarFolder();
-            return () => Find(steam, gameBar, who, library);
+            return () => Find(steam, gameBar, who, library, accountId);
+        }
+
+        // Steam screenshots come only from the player signed in to this profile, as on the Hub and in the Guide.
+        internal static Func<List<GalleryFile>> GalleryReader(IPlayniteAPI api, SteamAccount player, CancellationToken token)
+        {
+            var games = api.Database.Games.Select(CaptureGame.Of).ToArray();
+            var steam = BigPicture.SteamPath();
+            var bar = GameBarFolder();
+            var account = player?.SignedIn == true ? SteamRules.AccountId(player.Connection.SteamId) : 0;
+            return () => Gallery(steam, bar, games, token, account);
+        }
+
+        // A null account reads every Steam account on the PC; 0 reads none.
+        internal static List<GalleryFile> Gallery(string steam, string bar, IEnumerable<CaptureGame> games,
+            CancellationToken token = default, uint? accountId = null)
+        {
+            token.ThrowIfCancellationRequested();
+            var library = games.ToList();
+            var apps = library.Where(g => !string.IsNullOrEmpty(g.SteamAppId) && g.SteamAppId.All(char.IsDigit))
+                .GroupBy(g => g.SteamAppId).ToDictionary(g => g.Key, g => Owner(g.ToList()));
+            var names = library.Where(g => !string.IsNullOrWhiteSpace(g.Name)).GroupBy(g => Normalised(g.Name))
+                .Where(g => g.Key.Length > 0).ToDictionary(g => g.Key, g => Owner(g.ToList()));
+            var result = new List<GalleryFile>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            void Add(CaptureGame game, string file, bool fromSteam, DateTime? date, CaptureKind kind)
+            {
+                if (game.Hidden || string.IsNullOrWhiteSpace(game.Name)) return;
+                try
+                {
+                    if (!seen.Add(Path.GetFullPath(file))) return;
+                }
+                catch (Exception e) when (Unreadable(e))
+                {
+                    LogOnce(file, e);
+                    return;
+                }
+                result.Add(new GalleryFile(game, new Capture(file, kind, date ?? Created(file)), fromSteam));
+            }
+
+            var accounts = string.IsNullOrEmpty(steam) || accountId == 0 ? Array.Empty<string>() : Folders(Path.Combine(steam, "userdata"));
+            foreach (var account in accounts)
+            {
+                if (accountId.HasValue && Path.GetFileName(account) != accountId.Value.ToString(CultureInfo.InvariantCulture)) continue;
+                foreach (var app in Folders(Path.Combine(account, "760", "remote")))
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (!apps.TryGetValue(Path.GetFileName(app), out var owner)) continue;
+                    foreach (var path in Files(Path.Combine(app, "screenshots")))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (Pictures.Contains(Path.GetExtension(path).ToLowerInvariant()))
+                            Add(owner, path, true, SteamDate(Path.GetFileNameWithoutExtension(path)), CaptureKind.Screenshot);
+                    }
+                }
+            }
+            foreach (var path in Files(bar))
+            {
+                token.ThrowIfCancellationRequested();
+                var ext = Path.GetExtension(path).ToLowerInvariant();
+                if (ext != ClipExtension && !Pictures.Contains(ext)) continue;
+                var name = Path.GetFileNameWithoutExtension(path);
+                var date = GameBarDate(name, out var prefix);
+                if (names.TryGetValue(Normalised(prefix ?? name), out var game))
+                    Add(game, path, false, date, ext == ClipExtension ? CaptureKind.Clip : CaptureKind.Screenshot);
+            }
+            return result;
         }
 
         public static string GameBarFolder()
@@ -70,21 +139,52 @@ namespace Nagi.Core
             return string.IsNullOrEmpty(videos) ? null : Path.Combine(videos, "Captures");
         }
 
-        public static List<Capture> Find(string steamPath, string gameBarFolder, CaptureGame game, IEnumerable<CaptureGame> library)
+        public static List<Capture> Find(string steamPath, string gameBarFolder, CaptureGame game, IEnumerable<CaptureGame> library, uint? accountId = null)
         {
             var found = new List<Capture>();
             if (game == null) return found;
-            found.AddRange(Steam(steamPath, game.SteamAppId));
+            if (accountId != 0) found.AddRange(Steam(steamPath, game.SteamAppId, accountId));
             found.AddRange(GameBar(gameBarFolder, game, library ?? new[] { game }));
             return found.OrderByDescending(capture => capture.Taken).ToList();
         }
 
-        private static IEnumerable<Capture> Steam(string steamPath, string appId)
+        internal static Capture[] Recent(string steam, string folder, CaptureGame[] games, ulong steamId = 0)
+        {
+            var ids = new HashSet<string>(games.Select(g => g.SteamAppId).Where(id => id != null));
+            var names = new HashSet<string>(games.Select(g => Normalised(g.Name)).Where(n => n.Length > 0));
+            var captures = new List<Capture>();
+            var user = SteamRules.AccountId(steamId);
+            if (user != 0 && !string.IsNullOrEmpty(steam))
+            {
+                var account = Path.Combine(steam, "userdata", user.ToString(CultureInfo.InvariantCulture));
+                foreach (var app in Folders(Path.Combine(account, "760", "remote")))
+                {
+                    if (!ids.Contains(Path.GetFileName(app))) continue;
+                    foreach (var file in Files(Path.Combine(app, "screenshots")))
+                        if (Pictures.Contains(Path.GetExtension(file).ToLowerInvariant()))
+                            captures.Add(new Capture(file, CaptureKind.Screenshot,
+                                SteamDate(Path.GetFileNameWithoutExtension(file)) ?? Created(file)));
+                }
+            }
+            foreach (var file in GameBarFiles(folder))
+            {
+                var extension = Path.GetExtension(file).ToLowerInvariant();
+                if (extension != ClipExtension && !Pictures.Contains(extension)) continue;
+                var name = Path.GetFileNameWithoutExtension(file);
+                var date = GameBarDate(name, out var prefix);
+                if (names.Contains(Normalised(prefix ?? name)))
+                    captures.Add(new Capture(file, extension == ClipExtension ? CaptureKind.Clip : CaptureKind.Screenshot, date ?? Created(file)));
+            }
+            return captures.OrderByDescending(c => c.Taken).Take(3).ToArray();
+        }
+
+        private static IEnumerable<Capture> Steam(string steamPath, string appId, uint? accountId)
         {
             if (string.IsNullOrEmpty(steamPath) || string.IsNullOrEmpty(appId) || !appId.All(char.IsDigit)) yield break;
             var userdata = Path.Combine(steamPath, "userdata");
             foreach (var account in Folders(userdata))
             {
+                if (accountId.HasValue && Path.GetFileName(account) != accountId.Value.ToString(CultureInfo.InvariantCulture)) continue;
                 var shots = Path.Combine(account, "760", "remote", appId, "screenshots");
                 foreach (var file in Files(shots))
                 {

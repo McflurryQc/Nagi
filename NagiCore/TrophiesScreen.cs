@@ -29,7 +29,7 @@ namespace Nagi.Core
     public sealed class TrophyTile : Observable
     {
         private bool isFocused;
-        private ImageSource icon;
+        internal BoundPictures Icons { get; set; }
 
         public TrophyTile(TrophySet set, Trophy trophy)
         {
@@ -40,15 +40,22 @@ namespace Nagi.Core
         public TrophySet Game { get; }
         public Trophy Trophy { get; }
         public TrophyGrade Grade => Trophy.Grade;
-        public ImageSource Icon { get => icon; set { Set(ref icon, value); Notify(nameof(HasIcon)); } }
-        public bool HasIcon => icon != null;
+        public ImageSource Icon => Icons?.Read(Trophy.Icon, IconReady);
+        public bool HasIcon => Icon != null;
+
+        private void IconReady()
+        {
+            Notify(nameof(Icon));
+            Notify(nameof(HasIcon));
+        }
+
         public bool IsFocused { get => isFocused; set => Set(ref isFocused, value); }
     }
 
     public sealed class TrophyGameRow : Observable
     {
         private bool isFocused;
-        private ImageSource cover;
+        internal BoundPictures Covers { get; set; }
 
         public TrophyGameRow(TrophySet set, string coverPath, DateTime now)
         {
@@ -72,8 +79,10 @@ namespace Nagi.Core
         public IReadOnlyList<TrophyGradeCount> Grades { get; }
         public bool Platinum => Game.Platinum;
         public bool IsLast { get; set; }
-        public ImageSource Cover { get => cover; set => Set(ref cover, value); }
+        public ImageSource Cover => Covers?.Read(CoverPath, CoverReady);
         public bool IsFocused { get => isFocused; set => Set(ref isFocused, value); }
+
+        private void CoverReady() => Notify(nameof(Cover));
     }
 
     public sealed class TrophyChoice : Observable
@@ -286,7 +295,8 @@ namespace Nagi.Core
         private readonly Func<NagiSettings> settings;
         private readonly TrophyTab pageTab = new TrophyTab(standalone: true);
         private readonly TrophiesModel model = new TrophiesModel();
-        private readonly Dictionary<string, ImageSource> pictures = new Dictionary<string, ImageSource>();
+        private readonly BoundPictures pictures = new BoundPictures(32, path => Task.Run(() => ArtLoader.Decode(path, CoverDecodeWidth)));
+        private readonly BoundPictures latestIcons = new BoundPictures(LatestMost, path => Task.Run(() => ArtLoader.Decode(path, IconDecodeWidth)));
         private ContentControl host;
         private FrameworkElement focusElement;
         private TrophiesFocus focus = TrophiesFocus.Latest;
@@ -307,7 +317,15 @@ namespace Nagi.Core
             live.TrophiesVisibility = Visibility.Collapsed;
             store.Changed += () =>
             {
-                if (IsShown && !awaitingRefresh) Refresh();
+                if (IsShown)
+                {
+                    if (!awaitingRefresh) Refresh();
+                }
+                else if (preloadAwaitingRead && store.HasRead)
+                {
+                    preloadAwaitingRead = false;
+                    Refresh();
+                }
             };
         }
 
@@ -317,6 +335,8 @@ namespace Nagi.Core
 
         public event Action FocusMoved;
         public event Action PageClosed;
+
+        private bool preloadAwaitingRead;
 
         public bool IsShown { get; private set; }
         internal bool CanOpenGame => host != null && store.Availability == TrophyAvailability.Ready;
@@ -355,12 +375,21 @@ namespace Nagi.Core
         {
             IsShown = shown;
             awaitingRefresh = shown;
+            if (shown) preloadAwaitingRead = false;
             live.TrophiesVisibility = shown ? Visibility.Visible : Visibility.Collapsed;
             if (!shown)
             {
                 model.SortOpen = false;
                 if (Page != null) ClosePage();
             }
+        }
+
+        // Prewarm can come before Playnite Achievements has been read, so that first read fills the rows too.
+        internal void Preload()
+        {
+            if (IsShown) return;
+            Refresh();
+            preloadAwaitingRead = !store.HasRead;
         }
 
         public void RefreshAfterSwitch()
@@ -606,18 +635,19 @@ namespace Nagi.Core
             model.HasTotals = true;
 
             var latestKey = latestIndex < model.Latest.Count ? Key(model.Latest[latestIndex]) : null;
-            model.Latest = TrophyText.LatestOf(sets, LatestMost);
+            var latest = TrophyText.LatestOf(sets, LatestMost);
+            foreach (var tile in latest) tile.Icons = latestIcons;
+            model.Latest = latest;
             var keptLatest = model.Latest.Select((t, i) => new { t, i }).FirstOrDefault(x => Key(x.t) == latestKey);
             latestIndex = keptLatest != null ? keptLatest.i : Math.Min(latestIndex, Math.Max(0, model.Latest.Count - 1));
 
-            var games = TrophyOrders.Sort(sets, order).Select(s => new TrophyGameRow(s, CoverOf(s.GameId), now)).ToList();
+            var games = TrophyOrders.Sort(sets, order).Select(s => new TrophyGameRow(s, CoverOf(s.GameId), now) { Covers = pictures }).ToList();
             games[games.Count - 1].IsLast = true;
             model.Games = games;
             var kept = model.Games.Select((g, i) => new { g, i }).FirstOrDefault(x => x.g.GameId == rememberedGame);
             gameIndex = kept != null ? kept.i : Math.Min(gameIndex, Math.Max(0, model.Games.Count - 1));
             if (focus == TrophiesFocus.Latest && !model.HasLatest) focus = TrophiesFocus.Games;
             model.SortOrder = Words.Say(TrophyOrders.Labels[(int)order]);
-            LoadPictures();
             ShowFocus();
         }
 
@@ -628,35 +658,6 @@ namespace Nagi.Core
             var game = api?.Database.Games.Get(gameId);
             return string.IsNullOrEmpty(game?.CoverImage) ? null : api.Database.GetFullFilePath(game.CoverImage);
         }
-
-        // Icons and covers are decoded off the UI thread and kept while Playnite runs.
-        private void LoadPictures()
-        {
-            var tiles = model.Latest.ToList();
-            var rows = model.Games.ToList();
-            foreach (var tile in tiles) tile.Icon = Known(tile.Trophy.Icon);
-            foreach (var row in rows) row.Cover = Known(row.CoverPath);
-            var wanted = tiles.Where(t => t.Icon == null && t.Trophy.Icon != null).Select(t => Tuple.Create(t.Trophy.Icon, IconDecodeWidth))
-                .Concat(rows.Where(r => r.Cover == null && r.CoverPath != null).Select(r => Tuple.Create(r.CoverPath, CoverDecodeWidth)))
-                .Where(w => !pictures.ContainsKey(w.Item1)).ToList();
-            if (wanted.Count == 0) return;
-            var dispatcher = host?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-            Task.Run(() =>
-            {
-                foreach (var want in wanted)
-                {
-                    var picture = ArtLoader.Decode(want.Item1, want.Item2);
-                    dispatcher.BeginInvoke(new Action(() =>
-                    {
-                        pictures[want.Item1] = picture;
-                        foreach (var tile in tiles.Where(t => t.Trophy.Icon == want.Item1)) tile.Icon = picture;
-                        foreach (var row in rows.Where(r => r.CoverPath == want.Item1)) row.Cover = picture;
-                    }));
-                }
-            }).ContinueWith(t => NagiLog.Error("Trophies: pictures failed", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
-        }
-
-        private ImageSource Known(string path) => path != null && pictures.TryGetValue(path, out var picture) ? picture : null;
 
         private void ShowFocus()
         {

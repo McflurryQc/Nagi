@@ -137,7 +137,8 @@ namespace Nagi.Core.Tests
                     Assert.Equal(Visibility.Visible, Native(5).Visibility);
                     while ((Layer(0).Background == null || Native(1).Visibility != Visibility.Visible) && DateTime.UtcNow < deadline)
                         await Task.Delay(10);
-                    Assert.IsType<ImageBrush>(Layer(0).Background);
+                    var loadedSquare = Assert.IsType<ImageBrush>(Layer(0).Background);
+                    Assert.Equal(bitmap.PixelWidth, Assert.IsAssignableFrom<BitmapSource>(loadedSquare.ImageSource).PixelWidth);
                     Assert.Null(Layer(1).Background);
                     Assert.Equal(Visibility.Visible, Native(1).Visibility);
 
@@ -268,6 +269,37 @@ namespace Nagi.Core.Tests
             Assert.Null(squares.CachedFallback(path, width: requested == 256 ? 280 : 256));
             Assert.Null(squares.CachedFallback(path));
             Assert.Equal(560, library.DecodePortrait(path, ArtLoader.CoverKey(path, 560)).PixelWidth);
+        }
+
+        [Fact]
+        public void SquareFallbackDecodesOnlyTopPixelsAndNeverReplacesAFullPortrait()
+        {
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, "portrait.png");
+            var pixels = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(2, 4, 96, 96, PixelFormats.Gray8, null, pixels, 2)));
+            using (var file = File.Create(path)) encoder.Save(file);
+
+            var squares = new SquareArt(folder, null, null);
+            var library = new LibraryScreen(null, null, null, null, squares);
+            var key = ArtLoader.CoverKey(path, 2);
+            var cropKey = SquareArt.CropKey(key);
+            var crop = library.DecodePortrait(path, cropKey, 2, cropTop: true);
+            Assert.True(crop.IsFrozen);
+            Assert.Equal(2, crop.PixelWidth);
+            Assert.Equal(2, crop.PixelHeight);
+            var result = new byte[4];
+            crop.CopyPixels(result, 2, 0);
+            Assert.Equal(new byte[] { 1, 2, 3, 4 }, result);
+            squares.RememberFallback(path, cropKey, crop);
+            Assert.Same(crop, squares.CachedFallback(path, width: 2, cropTop: true));
+            Assert.Null(squares.CachedFallback(path, width: 2));
+            var portrait = library.DecodePortrait(path, key, 2);
+            Assert.Equal(4, portrait.PixelHeight);
+            squares.RememberFallback(path, key, portrait);
+            Assert.Same(portrait, squares.CachedFallback(path, width: 2, cropTop: true));
+            Assert.Null(SquareArt.CropKey(null));
         }
 
         [Fact]

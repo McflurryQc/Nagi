@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using Playnite.SDK.Models;
@@ -18,21 +19,51 @@ namespace Nagi.Core
             Id = game.Id;
             Name = game.Name;
             Playtime = game.Playtime;
+            LastPlayed = game.LastActivity;
             CoverPath = string.IsNullOrEmpty(game.CoverImage) ? null : resolve?.Invoke(game.CoverImage);
+            BackdropPath = game.BackgroundImage;
         }
 
         public Guid Id { get; }
         public string Name { get; }
         internal ulong Playtime { get; }
+        internal DateTime? LastPlayed { get; }
         internal string CoverPath { get; }
+        internal string BackdropPath { get; }
 
         internal bool SameDisplay(ActivityGame other) =>
-            Id == other.Id && Name == other.Name && CoverPath == other.CoverPath;
+            Id == other.Id && Name == other.Name && CoverPath == other.CoverPath && LastPlayed == other.LastPlayed;
 
         public static bool IsVisible(Game game) => game != null && !game.Hidden;
 
         public static ActivityGame[] Capture(IEnumerable<Game> games, Func<string, string> resolve = null) =>
             games.Where(IsVisible).Select(game => new ActivityGame(game, resolve)).ToArray();
+    }
+
+    // Game updates can arrive on a worker. Only the dispatcher reads the library and replaces its snapshot.
+    internal sealed class ActivityLibrary
+    {
+        private int revision;
+        private int captured = -1;
+        private ActivityGame[] snapshot;
+
+        internal int Revision => Volatile.Read(ref revision);
+        internal void Invalidate() => Interlocked.Increment(ref revision);
+
+        internal ActivityGame[] Capture(IEnumerable<Game> games, Func<string, string> resolve)
+        {
+            var current = Revision;
+            if (captured != current)
+            {
+                snapshot = ActivityGame.Capture(games, resolve);
+                captured = current;
+            }
+            return snapshot;
+        }
+
+        internal static bool Changed(Game before, Game after) =>
+            before.Hidden != after.Hidden || before.Name != after.Name || before.CoverImage != after.CoverImage ||
+            before.BackgroundImage != after.BackgroundImage || before.LastActivity != after.LastActivity || before.Playtime != after.Playtime;
     }
 
     public sealed class ActivitySession
@@ -110,7 +141,15 @@ namespace Nagi.Core
             Milestone = milestone;
         }
 
+        internal ActivityTile(ReplayPreview replay)
+        {
+            game = replay.Top;
+            Replay = replay;
+            Seconds = replay.Seconds;
+        }
+
         public ActivityMilestone Milestone { get; }
+        public ReplayPreview Replay { get; }
         public Guid GameId => game.Id;
         public string Name => game.Name;
         public BitmapSource Cover => ReadCover(game, 240);
@@ -139,23 +178,26 @@ namespace Nagi.Core
         public ulong Seconds { get; }
         public ActivityShelfKind Kind { get; }
         public string Duration => MetaText.Duration(Seconds);
-        public string Caption => Duration;
+        public string Caption => Replay?.Caption ?? Duration;
 
-        internal bool SameDisplay(ActivityTile other) => Seconds == other.Seconds && game.SameDisplay(other.game);
+        internal bool SameDisplay(ActivityTile other) => Replay != null ? Replay.SameDisplay(other.Replay)
+            : Seconds == other.Seconds && game.SameDisplay(other.game);
 
-        internal bool SameSelection(ActivityTile other) => Milestone == null
+        internal bool SameSelection(ActivityTile other) => Replay != null ? Replay.When == other.Replay?.When : Milestone == null
             ? GameId == other.GameId : Milestone.SameEvent(other.Milestone);
 
         public string Detail
         {
             get
             {
+                if (Replay != null) return Words.Say("NagiCoreTextReplayFavorite");
                 switch (Kind)
                 {
-                    case ActivityShelfKind.AllTime: return rank == 1 ? Words.Say("NagiCoreTextYourTopGame0Played", Duration)
-                        : Words.Say("NagiCoreTextRank0AllTime1Played", rank, Duration);
-                    case ActivityShelfKind.ThisWeek: return Words.Say("NagiCoreText0ThisWeek", Duration);
-                    default: return Words.Say("NagiCoreText0PlayedInTheLast30Days", Duration);
+                    // The cover's caption already gives the playtime, so the focus line adds what it does not say.
+                    case ActivityShelfKind.AllTime: return rank == 1 ? Words.Say("NagiCoreTextYourTopGame")
+                        : Words.Say("NagiCoreTextRank0AllTime", rank);
+                    case ActivityShelfKind.ThisWeek: return MetaText.LastPlayed(game.LastPlayed, DateTime.Now) ?? Words.Say("NagiCoreText0ThisWeek", Duration);
+                    default: return MetaText.LastPlayed(game.LastPlayed, DateTime.Now) ?? Words.Say("NagiCoreText0PlayedInTheLast30Days", Duration);
                 }
             }
         }
@@ -163,6 +205,7 @@ namespace Nagi.Core
 
     public sealed class ActivityHistory
     {
+        internal const ulong MinimumSeconds = 60;
         internal const ulong ListedMinimumSeconds = 15 * 60;
         internal const int ListedCount = 10;
 
@@ -237,7 +280,7 @@ namespace Nagi.Core
                 var state = source.Read(game.Id, out var sessions);
                 errors |= state == PlaySessionFileState.Unreadable;
                 readable |= state == PlaySessionFileState.Readable;
-                var recent = sessions.Where(s => s.Seconds >= 60 && s.Start >= monthStart && s.Start < tomorrow);
+                var recent = sessions.Where(s => s.Seconds >= MinimumSeconds && s.Start >= monthStart && s.Start < tomorrow);
                 foreach (var group in recent.GroupBy(s => new { StartUtc = s.Start.ToUniversalTime(), s.Seconds }))
                 {
                     var occurrence = 0;

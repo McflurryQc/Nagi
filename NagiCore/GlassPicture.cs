@@ -98,11 +98,14 @@ namespace Nagi.Core
     public sealed class PictureCache<T> where T : class
     {
         private readonly int capacity;
-        private readonly Dictionary<string, LinkedListNode<KeyValuePair<string, T>>> entries =
-            new Dictionary<string, LinkedListNode<KeyValuePair<string, T>>>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, LinkedListNode<KeyValuePair<string, T>>> entries;
         private readonly LinkedList<KeyValuePair<string, T>> order = new LinkedList<KeyValuePair<string, T>>();
 
-        public PictureCache(int capacity) => this.capacity = Math.Max(1, capacity);
+        public PictureCache(int capacity, StringComparer comparer = null)
+        {
+            this.capacity = Math.Max(1, capacity);
+            entries = new Dictionary<string, LinkedListNode<KeyValuePair<string, T>>>(comparer ?? StringComparer.OrdinalIgnoreCase);
+        }
 
         public int Count => entries.Count;
 

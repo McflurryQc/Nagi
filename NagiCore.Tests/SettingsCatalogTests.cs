@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using Nagi.Core;
 using Xunit;
@@ -11,20 +12,84 @@ namespace Nagi.Core.Tests
             SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows).Single(r => r.Label == label);
 
         [Fact]
+        public void GuideSwitchRequiresSupportAndResetsWithoutChangingPause()
+        {
+            Assert.DoesNotContain(SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows),
+                r => r.Key == "In-game Guide");
+            var inGame = SettingsCatalog.Build(new Palette[0], guideSupported: true).Single(g => g.Key == "In game");
+            var row = inGame.Rows.Single(r => r.Key == "In-game Guide");
+            Assert.Equal(new[] { "Pause games on Guide", "In-game Guide", "Customize Guide", "Session summary" },
+                inGame.Rows.Select(r => r.Key));
+            var settings = new NagiSettings { PauseOnGuide = false };
+            row.Refresh(settings);
+            Assert.False(row.IsOn);
+            row.Write(settings, row.Activated());
+            Assert.True(settings.InGameGuide);
+            row.Write(settings, row.DefaultValue);
+            Assert.False(settings.InGameGuide);
+            Assert.False(settings.PauseOnGuide);
+        }
+
+        [Fact]
         public void TheGroupsComeInTheSpecsOrder()
         {
             var names = SettingsCatalog.Build(new Palette[0]).Select(g => g.Name);
 
-            Assert.Equal(new[] { "Look", "Top bar", "Home", "Library", "Games", "Trailers", "Friends", "Store", "Accounts", "Controls", "Sound", "About" }, names);
+            Assert.Equal(new[] { "Look", "Top bar", "Home", "Library", "Games", "In game", "Trailers", "Friends", "Store", "Accounts", "Controls", "Sound", "About" }, names);
+        }
+
+        [Theory]
+        [InlineData("Look", "Style: Theme, Accent, Corners, Font, Game art, Game art blur | Motion: Motion, Performance mode | Startup and idle: Where to start, Startup logo, >Wallpaper behind the logo, Idle screen after, Idle screen style")]
+        [InlineData("Top bar", "Sections: Section labels, Show Hub, >Hub greeting, Friends, Achievements, Store, Activity | Status: Clock, Controller battery")]
+        [InlineData("Home", "Layout, Tabs, >Preset labels, Default shelf, Square tiles, Manage collections")]
+        [InlineData("Games", "Details: HowLongToBeat times, Players online, Age rating | Tabs: Timeline, Steam news, Steam DLC, Achievements order")]
+        [InlineData("In game", "Pause games on Guide, In-game Guide, Customize Guide, Session summary")]
+        [InlineData("Friends", "Profile: Use Steam avatar and name, Steam status ring | Pop-ups: Friend comes online, Friend starts a game, Friend sends a message | Discord: Show Discord, >Discord messages and calls")]
+        [InlineData("Accounts", "Steam account, SteamGridDB key, GG.deals key, IsThereAnyDeal key")]
+        [InlineData("Controls", "Button hints, Button style")]
+        public void EachGroupHoldsItsRowsInPlace(string group, string expected)
+        {
+            var found = SettingsCatalog.Build(new Palette[0], guideSupported: true).Single(g => g.Key == group);
+            string Rows(SettingsSection section) => string.Join(", ", section.Rows.Select(r => (r.IsChild ? ">" : "") + r.Key));
+            var layout = string.Join(" | ", found.Sections.Select(s => s.LabelKey == null ? Rows(s) : Words.English(s.LabelKey) + ": " + Rows(s)));
+
+            Assert.Equal(expected, layout);
         }
 
         [Fact]
-        public void SectionLabelsComeFirstAndResetToTextOnly()
+        public void EveryRowAppearsInExactlyOneGroup()
+        {
+            var keys = SettingsCatalog.Build(new Palette[0], guideSupported: true).SelectMany(g => g.Rows).Select(r => r.LabelKey).ToList();
+
+            Assert.Empty(keys.GroupBy(k => k).Where(g => g.Count() > 1 && g.Key != "NagiCoreTextSquareTiles").Select(g => g.Key));
+        }
+
+        [Fact]
+        public void HubGreetingDimsWhileHubIsHiddenAndKeepsItsValue()
+        {
+            var row = SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows).Single(r => r.LabelKey == "NagiCoreTextHubGreeting");
+            var settings = new NagiSettings { ShowHubSection = false, HubGreeting = false };
+
+            row.Refresh(settings);
+            Assert.False(row.IsEnabled);
+            Assert.False(row.IsOn);
+            settings.ShowHubSection = true;
+            row.Refresh(settings);
+            Assert.True(row.IsEnabled);
+            Assert.False(row.IsOn);
+        }
+
+        [Fact]
+        public void SectionLabelsComeFirstAndResetToCompact()
         {
             var row = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows.First();
             var settings = new NagiSettings();
             Assert.Equal("Section labels", row.Label);
-            Assert.Equal(SectionLabels.Text, row.DefaultValue);
+            Assert.Equal(SectionLabels.Compact, row.DefaultValue);
+            row.Refresh(settings);
+            Assert.Equal("Compact", row.ValueText);
+
+            settings.SectionLabels = SectionLabels.Text;
             row.Refresh(settings);
             Assert.Equal("Text only", row.ValueText);
 
@@ -39,7 +104,24 @@ namespace Nagi.Core.Tests
             Assert.Equal("Icon only", row.ValueText);
 
             row.Write(settings, row.DefaultValue);
-            Assert.Equal(SectionLabels.Text, settings.SectionLabels);
+            Assert.Equal(SectionLabels.Compact, settings.SectionLabels);
+        }
+
+        [Fact]
+        public void ManageCollectionsNeedsAnAvailableManager()
+        {
+            var row = Row("Manage collections");
+            var settings = new NagiSettings();
+            Assert.Equal(RowKind.Action, row.Kind);
+            row.Refresh(settings);
+            Assert.False(row.IsEnabled);
+            var opened = false;
+            row.Open = () => opened = true;
+            row.Refresh(settings);
+            Assert.True(row.IsEnabled);
+            row.Open();
+            Assert.True(opened);
+            Assert.False(row.IsChanged);
         }
 
         [Fact]
@@ -47,8 +129,8 @@ namespace Nagi.Core.Tests
         {
             var settings = new NagiSettings();
             var home = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Home");
-            Assert.Equal(new[] { "Tabs", "Preset labels", "Default shelf", "Square tiles" }, home.Rows.Select(r => r.Label));
-            var row = home.Rows[1];
+            Assert.Equal(new[] { "Layout", "Tabs", "Preset labels", "Default shelf", "Square tiles", "Manage collections" }, home.Rows.Select(r => r.Label));
+            var row = home.Rows[2];
             Assert.True(row.IsChild);
             row.Refresh(settings);
             Assert.False(row.IsEnabled);
@@ -68,7 +150,7 @@ namespace Nagi.Core.Tests
             settings.TabSource = TabSource.Nagi;
             row.Refresh(settings);
             Assert.False(row.IsEnabled);
-            Assert.Equal(row, home.Rows[1]);
+            Assert.Equal(row, home.Rows[2]);
             row.Write(settings, row.DefaultValue);
             Assert.Equal(SectionLabels.Icon, settings.PresetLabels);
 
@@ -78,10 +160,35 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void SectionLabelsOffersCompactButPresetLabelsDoesNot()
+        {
+            var groups = SettingsCatalog.Build(new Palette[0]);
+            var section = groups.Single(g => g.Name == "Top bar").Rows[0];
+            var preset = groups.Single(g => g.Name == "Home").Rows[2];
+
+            Assert.Equal(new[] { SectionLabels.Text, SectionLabels.TextAndIcon, SectionLabels.Icon, SectionLabels.Compact },
+                section.Options.Select(o => (SectionLabels)o.Value));
+            Assert.Equal("Compact", section.Options[3].Label);
+            Assert.Equal(new[] { SectionLabels.Text, SectionLabels.TextAndIcon, SectionLabels.Icon },
+                preset.Options.Select(o => (SectionLabels)o.Value));
+
+            var settings = new NagiSettings { SectionLabels = SectionLabels.Text };
+            section.Refresh(settings);
+            for (var i = 0; i < 3; i++)
+            {
+                section.Write(settings, section.Stepped(1));
+                section.Refresh(settings);
+            }
+            Assert.Equal(SectionLabels.Compact, settings.SectionLabels);
+            section.Write(settings, section.DefaultValue);
+            Assert.Equal(SectionLabels.Compact, settings.SectionLabels);
+        }
+
+        [Fact]
         public void TopBarSwitchesAreIndependentAndResetToOn()
         {
-            var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows.Skip(1).ToList();
-            Assert.Equal(new[] { "Show Friends", "Show Achievements", "Show Store", "Show Activity", "Clock", "Controller battery" }, rows.Select(row => row.Label));
+            var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Top bar").Rows.Skip(3).ToList();
+            Assert.Equal(new[] { "Friends", "Achievements", "Store", "Activity", "Clock", "Controller battery" }, rows.Select(row => row.Label));
             var settings = new NagiSettings();
 
             foreach (var row in rows)
@@ -266,7 +373,7 @@ namespace Nagi.Core.Tests
         {
             var rows = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Friends").Rows;
             var identity = rows.Single(r => r.Key == "Use Steam avatar and name");
-            var ring = rows.Single(r => r.Key == "Show Steam status ring");
+            var ring = rows.Single(r => r.Key == "Steam status ring");
             var settings = new NagiSettings();
             Assert.Equal(false, identity.ValueIn(settings));
             Assert.Equal(false, ring.ValueIn(settings));
@@ -285,7 +392,7 @@ namespace Nagi.Core.Tests
             var games = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Games");
 
             Assert.Equal(new[] { "Details", "Tabs" }, games.Sections.Select(s => s.Name));
-            Assert.Equal(new[] { "HowLongToBeat times", "Players online", "Show age rating", "Session summary", "Timeline", "Steam news", "Steam DLC",
+            Assert.Equal(new[] { "HowLongToBeat times", "Players online", "Age rating", "Timeline", "Steam news", "Steam DLC",
                 "Achievements order" }, games.Rows.Select(r => r.Label));
         }
 
@@ -312,20 +419,41 @@ namespace Nagi.Core.Tests
             Assert.True(settings.TrailerPreviewSound);
         }
 
-        [Theory]
-        [InlineData(TrailerAutoplay.Never, true, false)]
-        [InlineData(TrailerAutoplay.GameInfo, true, false)]
-        [InlineData(TrailerAutoplay.Home, false, false)]
-        [InlineData(TrailerAutoplay.Home, true, true)]
-        [InlineData(TrailerAutoplay.Both, true, true)]
-        public void FadeTheInterfaceDimsAndSaysWhyUnlessHomeTrailersPlayOverFullScreenArt(TrailerAutoplay location, bool fullScreenArt, bool applies)
+        [Fact]
+        public void PreviewVideoWaitsForAutoplayAndDefaultsToTheFullTrailer()
         {
-            var settings = new NagiSettings { TrailerPreviewLocation = location, FullScreenGameArt = fullScreenArt };
+            var settings = new NagiSettings();
+            var video = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Trailers")
+                .Rows.Single(r => r.Label == "Preview video");
+            Assert.Equal(TrailerPreviewVideo.FullTrailer, video.DefaultValue);
+            Assert.Equal(new[] { "Full trailer", "Short clip" }, video.Options.Select(o => o.Label));
+            video.Refresh(settings);
+            Assert.False(video.IsEnabled);
+            Assert.Equal("Full trailer", video.ValueText);
+
+            settings.TrailerPreviewLocation = TrailerAutoplay.Home;
+            video.Refresh(settings);
+            Assert.True(video.IsEnabled);
+            video.Write(settings, TrailerPreviewVideo.ShortClip);
+            Assert.Equal(TrailerPreviewVideo.ShortClip, settings.TrailerPreviewVideo);
+        }
+
+        [Theory]
+        [InlineData(TrailerAutoplay.Never, GameArtStyle.FullScreen, false)]
+        [InlineData(TrailerAutoplay.GameInfo, GameArtStyle.FullScreen, false)]
+        [InlineData(TrailerAutoplay.Home, GameArtStyle.Framed, false)]
+        [InlineData(TrailerAutoplay.Home, GameArtStyle.FullScreen, true)]
+        [InlineData(TrailerAutoplay.Home, GameArtStyle.Hidden, true)]
+        [InlineData(TrailerAutoplay.Both, GameArtStyle.FullScreen, true)]
+        public void FadeTheInterfaceDimsAndSaysWhyUnlessHomeTrailersPlayFullScreen(TrailerAutoplay location, GameArtStyle art, bool applies)
+        {
+            var settings = new NagiSettings { TrailerPreviewLocation = location };
+            SettingsCatalog.SetGameArt(settings, art);
             var trailers = SettingsCatalog.Build(new Palette[0]).Single(g => g.Name == "Trailers");
             var fade = trailers.Rows.Single(r => r.Label == "Fade the interface");
             fade.Refresh(settings);
 
-            Assert.Equal(new[] { "Autoplay trailer previews", "Start with sound", "Fade the interface" }, trailers.Rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Autoplay trailer previews", "Preview video", "Start with sound", "Fade the interface" }, trailers.Rows.Select(r => r.Label));
             Assert.Equal(applies, fade.IsEnabled);
             Assert.Equal(applies, !fade.Description.StartsWith("Needs"));
             Assert.True(settings.TrailerPreviewFade);
@@ -337,7 +465,7 @@ namespace Nagi.Core.Tests
         {
             var children = SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows).Where(r => r.IsChild).Select(r => r.Key);
 
-            Assert.Equal(new[] { "Wallpaper behind the logo", "Preset labels", "Start with sound", "Fade the interface", "Sound pack",
+            Assert.Equal(new[] { "Wallpaper behind the logo", "Hub greeting", "Preset labels", "Preview video", "Start with sound", "Fade the interface", "Discord messages and calls", "Sound pack",
                 "Browse sound packs", "Play on Home", "Play in Library", "Play on the game page", "Game music volume" }, children);
         }
 
@@ -350,7 +478,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(new[] { "Style", "Motion", "Startup and idle" }, Sections("Look"));
             Assert.Equal(new[] { "Sections", "Status" }, Sections("Top bar"));
             Assert.Equal(new[] { "Details", "Tabs" }, Sections("Games"));
-            Assert.Equal(new[] { "Profile", "Pop-ups" }, Sections("Friends"));
+            Assert.Equal(new[] { "Profile", "Pop-ups", "Discord" }, Sections("Friends"));
             Assert.Equal(new[] { "Interface", "Music" }, Sections("Sound"));
             Assert.Equal(new[] { null, "Support" }, Sections("About"));
             Assert.All(groups.Where(g => g.Sections.Count > 1).SelectMany(g => g.Sections).Where(s => s.Name != "Support"),
@@ -396,8 +524,8 @@ namespace Nagi.Core.Tests
             var settings = new NagiSettings();
             foreach (var row in accounts.Rows) row.Refresh(settings);
 
-            Assert.Equal(new[] { "Steam account", "Show Discord", "SteamGridDB key", "GG.deals key", "IsThereAnyDeal key" }, accounts.Rows.Select(r => r.Label));
-            Assert.Equal(new[] { "Not signed in", "Off", "No key", "No key", "No key" }, accounts.Rows.Select(r => r.ValueText));
+            Assert.Equal(new[] { "Steam account", "SteamGridDB key", "GG.deals key", "IsThereAnyDeal key" }, accounts.Rows.Select(r => r.Label));
+            Assert.Equal(new[] { "Not signed in", "No key", "No key", "No key" }, accounts.Rows.Select(r => r.ValueText));
             Assert.Null(Assert.Single(accounts.Sections).Name);
         }
 
@@ -531,7 +659,7 @@ namespace Nagi.Core.Tests
             var settings = new NagiSettings { DefaultSort = LibrarySort.HowLongToBeat };
             foreach (var row in rows) row.Refresh(settings);
 
-            var greyed = new[] { "HowLongToBeat times", "Show Achievements", "Show Activity" }.Select(label => rows.Single(r => r.Label == label)).ToList();
+            var greyed = new[] { "HowLongToBeat times", "Achievements", "Activity" }.Select(label => rows.Single(r => r.Label == label)).ToList();
             Assert.All(greyed, row => Assert.False(row.IsEnabled));
             Assert.Equal(new[]
             {
@@ -559,7 +687,7 @@ namespace Nagi.Core.Tests
             var rows = groups.SelectMany(g => g.Rows).ToList();
             foreach (var row in rows) row.Refresh(new NagiSettings());
 
-            Assert.All(new[] { "HowLongToBeat times", "Show Achievements", "Show Activity" },
+            Assert.All(new[] { "HowLongToBeat times", "Achievements", "Activity" },
                 label => Assert.True(rows.Single(r => r.Label == label).IsEnabled));
             Assert.Contains(rows.Single(r => r.Label == "Default sort").Options, o => Equals(o.Value, LibrarySort.HowLongToBeat));
         }
@@ -619,6 +747,27 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void LookHasOnlyGameArtBlurAndResetLeavesTheWallpaperAlone()
+        {
+            Assert.DoesNotContain(SettingsCatalog.Build(new Palette[0]).SelectMany(g => g.Rows), r => r.Label == "Wallpaper blur");
+            var game = Row("Game art blur");
+            var settings = new NagiSettings { WallpaperBlur = 100, WallpaperVeil = WallpaperVeil.High, PerformanceMode = true };
+            game.Refresh(settings);
+            Assert.True(game.IsEnabled && game.IsSlider);
+            Assert.Equal(0, game.Stepped(-1));
+            game.Write(settings, game.Stepped(1));
+            game.Refresh(settings);
+            Assert.Equal("5%", game.ValueText);
+            game.Write(settings, 100);
+            game.Refresh(settings);
+            Assert.Equal(100, game.Stepped(1));
+            game.Write(settings, game.DefaultValue);
+            Assert.Equal(0, settings.GameArtBlur);
+            Assert.Equal(100, settings.WallpaperBlur);
+            Assert.Equal(WallpaperVeil.High, settings.WallpaperVeil);
+        }
+
+        [Fact]
         public void TheCornersSliderMovesInStepsWithinItsRange()
         {
             var corners = Row("Corners");
@@ -638,6 +787,36 @@ namespace Nagi.Core.Tests
 
             Assert.Equal("From theme", accent.ValueText);
             Assert.False(accent.IsChanged);
+        }
+
+        [Fact]
+        public void TheAccentOffersEightPresetsInHueOrderWithWhiteLast()
+        {
+            Assert.Equal(new[] { "From theme", "Sky", "Jade", "Amber", "Coral", "Red", "Rose", "Lilac", "White" },
+                Row("Accent").Options.Select(o => o.Label));
+            var presets = SettingsCatalog.Accents.Skip(1).Select(o => (string)o.Value).ToList();
+            Assert.Equal(presets.Count, presets.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.All(presets, hex => Assert.True(Palette.TryParseColor(hex, out _), hex));
+        }
+
+        [Fact]
+        public void ALightPaletteHidesTheWhiteAccentAndKeepsItSaved()
+        {
+            var palettes = Palette.LoadFolder(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Palettes"));
+            var accent = SettingsCatalog.Build(palettes).SelectMany(g => g.Rows).Single(r => r.Label == "Accent");
+            var settings = new NagiSettings { Palette = "white", Accent = SettingsCatalog.WhiteAccent };
+
+            accent.Refresh(settings);
+            Assert.DoesNotContain("White", accent.Options.Select(o => o.Label));
+            Assert.Equal("From theme", accent.ValueText);
+            Assert.False(accent.IsChanged);
+            Assert.Equal("#9CCBFF", accent.Stepped(1));
+            Assert.Equal(SettingsCatalog.WhiteAccent, settings.Accent);
+
+            settings.Palette = "tokyo-night";
+            accent.Refresh(settings);
+            Assert.Equal("White", accent.Options.Last().Label);
+            Assert.Equal("White", accent.ValueText);
         }
 
         [Fact]

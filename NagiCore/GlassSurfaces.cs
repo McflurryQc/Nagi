@@ -74,6 +74,8 @@ namespace Nagi.Core
         private FrameworkElement backdrop;
         private readonly List<Grid> visiblePages = new List<Grid>();
         private FrameworkElement front;
+        private FrameworkElement currentFade;
+        private FrameworkElement nextFade;
         private string wanted;
         private string ahead;
         private string shown;
@@ -407,7 +409,11 @@ namespace Nagi.Core
                 .Select(i => VisualTreeHelper.GetChild(backdrop, i)).OfType<FrameworkElement>().ToList();
             foreach (var child in children.Where(c => watchedChildren.Add(c))) child.IsVisibleChanged += (s, e) => Rearrange();
 
-            var top = fades.Where(f => f.IsVisible).OrderBy(f => children.FindIndex(c => VisualTree.IsInside(c, f))).LastOrDefault();
+            var visible = fades.Where(f => f.IsVisible).OrderBy(f => children.FindIndex(c => VisualTree.IsInside(c, f))).ToList();
+            // The art of the section being left stays visible while it fades. The glass already follows the art arriving.
+            var arriving = visible.Where(f => !IsLeaving(children, f)).ToList();
+            var top = (arriving.Count > 0 ? arriving : visible).LastOrDefault();
+            var blendSection = arriving.Count > 0 && arriving.Count < visible.Count;
             var frontAt = top == null ? -1 : children.FindIndex(c => VisualTree.IsInside(c, top));
             var backdropBase = children.FirstOrDefault(c => c.Name == "NagiBackdropBase");
             var glassSource = children.FirstOrDefault(c => c.Name == "NagiGlassSource");
@@ -415,7 +421,9 @@ namespace Nagi.Core
                 : VisualTree.Named<FrameworkElement>(glassSource, "NagiGlassBase");
             groundFill.Brush = glassBase == null ? groundBrush : (Brush)PageGlass.Brush(glassBase);
             overlays.Children.Clear();
-            foreach (var child in children.Skip(frontAt + 1).Where(c => c != backdropBase && c != glassSource && c != glassBase && c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0))
+            // Each section picture already has a blurred layer in the scene.
+            foreach (var child in children.Skip(frontAt + 1).Where(c => c != backdropBase && c != glassSource && c != glassBase
+                && c.IsVisible && c.ActualWidth > 0 && c.ActualHeight > 0 && !fades.Any(f => VisualTree.IsInside(c, f))))
             {
                 var brush = new VisualBrush(child) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(child.RenderSize) };
                 overlays.Children.Add(new GeometryDrawing(brush, null, new RectangleGeometry(BoundsOf(child))));
@@ -435,7 +443,15 @@ namespace Nagi.Core
             if (ReferenceEquals(top, front)) return;
             front = top;
             NagiLog.Info("Glass: following the art in " + (frontAt < 0 ? "nothing" : NameOf(children[frontAt])));
-            Snap();
+            if (blendSection) BlendSection();
+            else Snap();
+        }
+
+        // SectionMotion holds the leaving section's art visible with an animation until its fade ends.
+        private static bool IsLeaving(List<FrameworkElement> children, FrameworkElement fade)
+        {
+            var host = children.FirstOrDefault(c => VisualTree.IsInside(c, fade));
+            return host != null && DependencyPropertyHelper.GetValueSource(host, UIElement.VisibilityProperty).IsAnimated;
         }
 
         internal static void FollowSectionArt(DrawingGroup layer, FrameworkElement section)
@@ -452,11 +468,8 @@ namespace Nagi.Core
         private void OnBackdropSized(object sender, SizeChangedEventArgs e)
         {
             SizeScene();
-            foreach (var layer in current.Children.Concat(next.Children).OfType<DrawingGroup>())
-            {
-                if (layer.Children.FirstOrDefault() is ImageDrawing drawing) PlacePicture(layer, drawing);
-            }
-            UpdateArtMask();
+            PlaceFrame(current, currentFade);
+            PlaceFrame(next, nextFade);
             Rearrange();
         }
 
@@ -536,6 +549,21 @@ namespace Nagi.Core
             Show();
         }
 
+        // Switching between two sections with art blends the glass with the section, ending with it when the blur is late.
+        private void BlendSection()
+        {
+            wanted = front == null ? null : PathOf(front);
+            shownKnown = false;
+            incoming = null;
+            startLimit.Stop();
+            started = true;
+            instant = false;
+            var early = motion.Profile.Scene.TimeSpan - motion.Profile.Section.TimeSpan;
+            startedAt = clock.Elapsed - (early > TimeSpan.Zero ? early : TimeSpan.Zero);
+            Blur();
+            Show();
+        }
+
         private void Start()
         {
             startLimit.Stop();
@@ -608,15 +636,15 @@ namespace Nagi.Core
             Settle();
             // The incoming frame includes the ground so transparent or uncovered pixels also replace the old art.
             next.Children.Add(ground);
+            nextFade = front;
             if (picture != null)
             {
                 var layer = new DrawingGroup();
                 var drawing = new ImageDrawing { ImageSource = tonedPictures.GetValue(picture, tone.Toned) };
                 untoned.Add(drawing, picture);
-                PlacePicture(layer, drawing);
                 layer.Children.Add(drawing);
                 next.Children.Add(layer);
-                UpdateArtMask();
+                PlaceFrame(next, nextFade);
             }
             shown = path;
             shownKnown = true;
@@ -650,6 +678,8 @@ namespace Nagi.Core
             followLimit.Stop();
             if (next.Children.Count == 0) return;
             current.Children.Clear();
+            currentFade = nextFade;
+            nextFade = null;
             if (next.Children.Count > 1)
             {
                 foreach (var drawing in next.Children) current.Children.Add(drawing);
@@ -662,10 +692,11 @@ namespace Nagi.Core
 
         // The picture is laid out as the front FadeImage lays out its own Images; the slow zoom on Home is taken as it is
         // at that moment.
-        private void PlacePicture(DrawingGroup layer, ImageDrawing drawing)
+        private void PlaceFrame(DrawingGroup frame, FrameworkElement fade)
         {
+            if (!(frame.Children.LastOrDefault() is DrawingGroup layer) || !(layer.Children.FirstOrDefault() is ImageDrawing drawing)) return;
             var whole = backdrop == null ? Rect.Empty : new Rect(backdrop.RenderSize);
-            var image = front == null ? null : VisualTree.Descendants(front).OfType<Image>().FirstOrDefault();
+            var image = fade == null ? null : VisualTree.Descendants(fade).OfType<Image>().FirstOrDefault();
             var holder = image == null ? null : VisualTreeHelper.GetParent(image) as FrameworkElement;
             var slot = holder == null ? whole : BoundsOf(holder);
             var picture = drawing.ImageSource;
@@ -673,19 +704,20 @@ namespace Nagi.Core
                 image?.HorizontalAlignment ?? HorizontalAlignment.Center, image?.VerticalAlignment ?? VerticalAlignment.Center);
 
             // The holder moves with the slow zoom, while the outer frame clips it in screen coordinates.
-            for (DependencyObject at = front; at != null && at != backdrop; at = VisualTreeHelper.GetParent(at))
+            for (DependencyObject at = fade; at != null && at != backdrop; at = VisualTreeHelper.GetParent(at))
             {
                 if (at is FrameworkElement element && element.ClipToBounds) slot.Intersect(BoundsOf(element));
             }
             layer.ClipGeometry = new RectangleGeometry(slot);
+            layer.OpacityMask = ArtMask(fade);
         }
 
-        // Mask the blend once, so the old art contributes nothing when the incoming frame reaches full opacity.
-        private void UpdateArtMask()
+        // The mask belongs to the picture. Its opaque ground stays inside the same fading frame.
+        private Brush ArtMask(FrameworkElement source)
         {
             Drawing mask = null;
             Rect maskBounds = Rect.Empty;
-            for (DependencyObject at = front; at != null && at != backdrop; at = VisualTreeHelper.GetParent(at))
+            for (DependencyObject at = source; at != null && at != backdrop; at = VisualTreeHelper.GetParent(at))
             {
                 if (!(at is FrameworkElement element) || element.OpacityMask == null) continue;
                 maskBounds = BoundsOf(element);
@@ -693,7 +725,7 @@ namespace Nagi.Core
                 fade.Children.Add(mask ?? new GeometryDrawing(Brushes.White, null, new RectangleGeometry(maskBounds)));
                 mask = fade;
             }
-            art.OpacityMask = mask == null ? null : new DrawingBrush(mask)
+            return mask == null ? null : new DrawingBrush(mask)
             {
                 ViewportUnits = BrushMappingMode.Absolute,
                 Viewport = maskBounds
@@ -759,9 +791,9 @@ namespace Nagi.Core
             foreach (var border in visibleSurfaces.Where(IsHomeTrailerGlass)) Paint(border);
         }
 
+        // Everything on Home's layout, including the shelf selector and position pills beside the tabs, and the top bar.
         private static bool IsHomeTrailerGlass(Border border) =>
-            Ancestors(border).Any(parent => parent.Name == TopBar.ElementName
-                || parent.Name == HomeScreen.InfoName || parent.Name == HomeScreen.ChipsName);
+            Ancestors(border).Any(parent => parent.Name == TopBar.ElementName || parent.Name == HomeTrailerFocus.LayoutName);
 
         private void PaintSurfaces()
         {
@@ -805,11 +837,7 @@ namespace Nagi.Core
 
             var transform = new MatrixTransform(placement.Value);
             var behind = new DrawingGroup { Transform = transform };
-            if (page == null) behind.Children.Add(sharedScene);
-            else if ((modal || host?.Name == QuickMenu.HostName) &&
-                page.TemplatedParent is FrameworkElement owner && owner.Name == GamePage.DetailsName)
-                behind.Children.Add(PageGlass.GameDialogSurface(page));
-            else behind.Children.Add(PageGlass.Surface(page));
+            behind.Children.Add(page == null ? sharedScene : PageGlass.Surface(page));
             if (modal && border.TryFindResource(DialogBackdrop.ShadeResource) is Brush scrim)
                 behind.Children.Add(new GeometryDrawing(scrim, null, new RectangleGeometry(new Rect(source.RenderSize))));
             else if (host != null) AddOverlayFills(border, host, source, behind);

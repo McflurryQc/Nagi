@@ -4,6 +4,9 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
+using System.Windows.Interop;
+using System.IO;
 
 namespace Nagi.Core
 {
@@ -14,7 +17,10 @@ namespace Nagi.Core
         public string Title;
         public string Artist;
         public string Player;
+        internal object Session;
         public bool Playing;
+        public string Album;
+        public BitmapSource Artwork, Icon;
     }
 
     internal interface IMediaSession
@@ -110,7 +116,9 @@ namespace Nagi.Core
             return managerType.GetMethod("GetCurrentSession").Invoke(manager, null);
         }
 
-        public async Task<MediaTrack> Read()
+        public Task<MediaTrack> Read() => Read(null, false);
+
+        internal async Task<MediaTrack> Read(MediaTrack previous, bool images)
         {
             var session = await Current();
             if (session == null) return null;
@@ -120,18 +128,124 @@ namespace Nagi.Core
             var playback = sessionType.GetMethod("GetPlaybackInfo");
             var info = playback.Invoke(session, null);
             var id = sessionType.GetProperty("SourceAppUserModelId").GetValue(session) as string;
-            if (id != lastId)
+            bool samePlayer = id == lastId;
+            if (!samePlayer)
             {
                 lastPlayer = await Task.Run(() => DisplayName(id));
                 lastId = id;
             }
-            return new MediaTrack
+            var track = new MediaTrack
             {
+                Session = session,
                 Title = type.GetProperty("Title").GetValue(metadata) as string,
+                Album = type.GetProperty("AlbumTitle")?.GetValue(metadata) as string,
                 Artist = type.GetProperty("Artist").GetValue(metadata) as string,
                 Player = lastPlayer,
                 Playing = info != null && playback.ReturnType.GetProperty("PlaybackStatus").GetValue(info)?.ToString() == "Playing"
             };
+            if (!images) return track;
+            if (samePlayer && previous != null && previous.Title == track.Title &&
+                previous.Artist == track.Artist && previous.Album == track.Album && previous.Playing == track.Playing)
+                return previous;
+            track.Icon = samePlayer && previous != null ? previous.Icon : await Task.Run(() => AppIcon(id));
+            try
+            {
+                var thumbnail = type.GetProperty("Thumbnail");
+                var reference = thumbnail?.GetValue(metadata);
+                if (reference != null)
+                {
+                    var random = await Await(reference, thumbnail.PropertyType.GetMethod("OpenReadAsync"));
+                    using (random as IDisposable)
+                    {
+                        var extensions = asTask.DeclaringType.Assembly.GetType("System.IO.WindowsRuntimeStreamExtensions");
+                        var asStream = extensions?.GetMethods().FirstOrDefault(m => m.Name == "AsStream" &&
+                            m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType.Name == "IRandomAccessStream");
+                        using (var stream = asStream?.Invoke(null, new[] { random }) as Stream)
+                        {
+                            if (stream != null && stream.Length <= 8388608)
+                                track.Artwork = await Task.Run(() => DecodeCover(stream));
+                        }
+                    }
+                }
+            }
+            catch (Exception) { /* Media sessions may revoke a thumbnail while the track changes. */ }
+            return track;
+        }
+
+        private static BitmapSource DecodeCover(Stream stream)
+        {
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.DecodePixelWidth = 384;
+            bitmap.StreamSource = stream;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct FileInfoIcon
+        {
+            internal IntPtr Handle;
+            internal int Index;
+            internal uint Attributes;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] internal string Display;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)] internal string Type;
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr SHGetFileInfo(IntPtr item, uint attributes, ref FileInfoIcon info, uint size, uint flags);
+
+        [DllImport("user32.dll")]
+        private static extern bool DestroyIcon(IntPtr icon);
+
+        private static string DesktopPlayer(string id)
+        {
+            if (!id.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return null;
+            var name = Path.GetFileNameWithoutExtension(id);
+            string path = null;
+            foreach (var process in System.Diagnostics.Process.GetProcessesByName(name))
+            {
+                using (process)
+                {
+                    if (path != null) continue;
+                    try
+                    {
+                        var file = process.MainModule?.FileName;
+                        if (file != null && !file.StartsWith(@"\\") &&
+                            string.Equals(Path.GetFileName(file), Path.GetFileName(id), StringComparison.OrdinalIgnoreCase))
+                            path = file;
+                    }
+                    catch (System.ComponentModel.Win32Exception) { }
+                    catch (InvalidOperationException) { }
+                }
+            }
+            return path;
+        }
+
+        private static BitmapSource AppIcon(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return null;
+            var item = IntPtr.Zero;
+            var icon = new FileInfoIcon();
+            try
+            {
+                var source = DesktopPlayer(id) ?? @"shell:AppsFolder\" + id;
+                if (SHParseDisplayName(source, IntPtr.Zero, out item, 0, IntPtr.Zero) != 0) return null;
+                const uint pidl = 8, getIcon = 256;
+                SHGetFileInfo(item, 0, ref icon, (uint)Marshal.SizeOf(icon), pidl | getIcon);
+                if (icon.Handle == IntPtr.Zero) return null;
+                var bitmap = Imaging.CreateBitmapSourceFromHIcon(icon.Handle, System.Windows.Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                bitmap.Freeze();
+                return bitmap;
+            }
+            catch (Exception) { return null; }
+            finally
+            {
+                if (icon.Handle != IntPtr.Zero) DestroyIcon(icon.Handle);
+                Marshal.FreeCoTaskMem(item);
+            }
         }
 
         private static string DisplayName(string id)
@@ -191,10 +305,15 @@ namespace Nagi.Core
             return package.Split('.').Last();
         }
 
-        public async Task<bool> TryControl(Transport control)
+        internal static bool CanControl(object session, MediaTrack expected, Func<bool> current) =>
+            session != null && current() && (expected == null || ReferenceEquals(session, expected.Session));
+
+        public Task<bool> TryControl(Transport control) => TryControl(control, null, () => true);
+
+        internal async Task<bool> TryControl(Transport control, MediaTrack expected, Func<bool> current)
         {
             var session = await Current();
-            if (session == null) return false;
+            if (!CanControl(session, expected, current)) return false;
             var name = control == Transport.Toggle ? "TryTogglePlayPauseAsync" :
                 control == Transport.Next ? "TrySkipNextAsync" : "TrySkipPreviousAsync";
             return (bool)await Await(session, sessionType.GetMethod(name));

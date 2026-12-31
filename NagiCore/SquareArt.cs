@@ -115,11 +115,16 @@ namespace Nagi.Core
 
         internal void ManualChanged(Guid id) => Arrived?.Invoke(id);
 
-        internal BitmapSource CachedFallback(string path, string key = null, int width = DecodeWidth)
+        internal BitmapSource CachedFallback(string path, string key = null, int width = DecodeWidth, bool cropTop = false)
         {
             var cover = fallbacks.Get(path);
-            return cover != null && cover.Key == (key ?? ArtLoader.CoverKey(path, width)) ? cover.Picture : null;
+            if (cover == null) return null;
+            key = key ?? ArtLoader.CoverKey(path, width);
+            // A full portrait works for either layout, but Home must never receive a cropped cover.
+            return cover.Key == key || (cropTop && cover.Key == CropKey(key)) ? cover.Picture : null;
         }
+
+        internal static string CropKey(string key) => key == null ? null : key + "|top";
 
         internal void RememberFallback(string path, string key, BitmapSource picture)
         {

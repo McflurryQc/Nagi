@@ -39,7 +39,8 @@ namespace Nagi.Core
             role == GameMenuRole.ScreenshotSource || role == GameMenuRole.ManageTrailer;
 
         public static bool IsToggle(GameMenuRole role) =>
-            role == GameMenuRole.Favorite || role == GameMenuRole.Hidden || role == GameMenuRole.Hdr;
+            role == GameMenuRole.Favorite || role == GameMenuRole.Hidden ||
+            role == GameMenuRole.Hdr;
     }
 
     // Game settings' groups, top to bottom. Each line is one row of focus: the tiles, toggles and the destructive pair

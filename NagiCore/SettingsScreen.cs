@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -33,6 +34,13 @@ namespace Nagi.Core
     public sealed class SettingsModel : Observable
     {
         private SettingsGroup group;
+        private ImageSource gameArt;
+
+        public ImageSource GameArt
+        {
+            get => gameArt;
+            internal set => Set(ref gameArt, value);
+        }
 
         public SettingsModel(IReadOnlyList<SettingsGroup> groups, string title = "NagiCoreTextNagiSettings")
         {
@@ -41,6 +49,17 @@ namespace Nagi.Core
         }
 
         public string Title { get; }
+
+        private string backLabel;
+
+        // Where B returns, named on the page header's pill.
+        public string BackLabel
+        {
+            get => backLabel;
+            internal set => Set(ref backLabel, value);
+        }
+
+        public ICommand GoBack { get; internal set; }
 
         public IReadOnlyList<SettingsGroup> Groups { get; }
 
@@ -90,6 +109,15 @@ namespace Nagi.Core
         private SettingRow linkedRow;
         private Action returnOnBack;
         private SoundBoard sounds;
+        private readonly SettingRow gameBlur;
+        private readonly SettingRow startup;
+        private readonly SettingOption[] startupChoices;
+        private NagiScreen[] missingSections = Array.Empty<NagiScreen>();
+        private bool previewing;
+        private int previewRequest;
+        internal Func<Task<ImageSource>> LoadGameArt { get; set; }
+        // The screen under the Quick menu, which B returns to.
+        internal Func<string> PlaceName { get; set; }
 
         public SettingsScreen(LiveState live, SettingsStore store, MotionPublisher motion, IEnumerable<Palette> palettes, string version,
             Func<NagiSettings, KeySource> keys = null, Func<string> steamAccount = null, Func<SecretPurpose, bool> keyRefused = null,
@@ -100,7 +128,8 @@ namespace Nagi.Core
             this.motion = motion;
             this.follow = follow;
             source = store;
-            var groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused, updateStatus, companionStatus);
+            var groups = SettingsCatalog.Build(palettes, version, keys, steamAccount, keyRefused, updateStatus, companionStatus,
+                guideSupported: true);
             if (streams != null)
             {
                 streaming = new StreamingSettings(streams, OpenDevice);
@@ -108,6 +137,12 @@ namespace Nagi.Core
                 streams.Changed += RefreshStreaming;
             }
             model = nagi = new SettingsModel(groups);
+            startup = Row("NagiCoreTextHubStartup");
+            startupChoices = startup.Options.ToArray();
+            startup.UnlistedLabel = _ => Words.Say("NagiCoreTextHome");
+            gameBlur = Row("NagiCoreTextGameArtBlur");
+            var needsArt = gameBlur.Explain;
+            gameBlur.Explain = s => needsArt?.Invoke(s) ?? (previewing && nagi.GameArt == null ? "NagiCoreTextGameArtBlurUnavailable" : null);
             BindRows();
             store.Changed += (s, e) => { if (model == nagi) Refresh(); };
             RefreshStreaming();
@@ -143,13 +178,42 @@ namespace Nagi.Core
         // A on Palette: the Themes screen opens over this one.
         public event Action ThemesRequested;
 
-        public bool IsOpen { get; private set; }
+        private bool opened;
+        internal StorageScreen Storage { get; private set; }
+        public bool IsOpen => (opened || Storage?.IsOpen == true) && Storage?.InDetails != true;
+        internal Action HubStorageClosed;
+
+        internal void UseStorage(StorageScreen storage)
+        {
+            Storage = storage;
+            Row("NagiCoreTextStorageTitle").Open = storage.Open;
+            storage.Changed = () =>
+            {
+                if (storage.FromHub)
+                {
+                    if (!storage.IsOpen) HubStorageClosed?.Invoke();
+                }
+                else
+                {
+                    live.SettingsVisibility = storage.InDetails ? Visibility.Collapsed : Visibility.Visible;
+                    if (!storage.IsOpen) RestoreFocus();
+                }
+                FocusMoved?.Invoke();
+            };
+        }
 
         public StreamingSettings Streaming => streaming;
 
-        internal void FollowAddons(IReadOnlyCollection<CompanionAddonCheck> checks) => SettingsCatalog.FollowAddons(nagi.Groups, checks);
+        internal void FollowAddons(IReadOnlyCollection<CompanionAddonCheck> checks)
+        {
+            SettingsCatalog.FollowAddons(nagi.Groups, checks);
+            missingSections = CompanionAddons.SectionsWithoutAddon(checks).ToArray();
+            Refresh();
+        }
 
         public SettingRow Row(string label) => nagi.Groups.SelectMany(g => g.Rows).FirstOrDefault(r => r.LabelKey == label);
+
+        internal void UseCollections(Action open) => Row("NagiCoreTextManageCollections").Open = open;
 
         internal void UseSoundPacks(SoundBoard soundBoard, Action openBrowser)
         {
@@ -236,6 +300,7 @@ namespace Nagi.Core
         public bool Handle(NagiInput input)
         {
             if (host == null || !IsOpen) return false;
+            if (Storage?.IsOpen == true) return Storage.Handle(input);
 
             var press = input.Kind == InputKind.Press;
             if (!press && input.Kind != InputKind.Repeat) return true;
@@ -277,7 +342,14 @@ namespace Nagi.Core
                 case NagiAction.MoveLeft:
                 case NagiAction.MoveRight:
                     var by = input.Action == NagiAction.MoveRight ? 1 : -1;
-                    if (inRows) Change(CurrentRow.Stepped(by));
+                    // A row with no value to step returns to the categories on Left, like B.
+                    if (inRows && by < 0 && devicePage == null && press && !CurrentRow.IsSwitch && !CurrentRow.IsSlider
+                        && (!CurrentRow.IsChoice || CurrentRow.OpensThemes))
+                    {
+                        inRows = false;
+                        SteppedWithin?.Invoke();
+                    }
+                    else if (inRows) Change(CurrentRow.Stepped(by));
                     else if (by > 0) EnterRows();
                     break;
                 case NagiAction.Confirm:
@@ -311,7 +383,7 @@ namespace Nagi.Core
 
         internal void OpenAt(SettingRow row, Action back)
         {
-            if (host == null || IsOpen || (row != null && !nagi.Groups.Any(group => group.Rows.Contains(row))))
+            if (host == null || opened || (row != null && !nagi.Groups.Any(group => group.Rows.Contains(row))))
             {
                 back?.Invoke();
                 return;
@@ -324,7 +396,7 @@ namespace Nagi.Core
 
         internal void OpenPlaynite()
         {
-            if (host == null || IsOpen) return;
+            if (host == null || opened) return;
             if (playnite == null) playnite = PlayniteSettingsSource.Find();
             var catalog = PlayniteSettingsCatalog.Installed(playnite);
             Open(catalog.Build(), playnite);
@@ -332,13 +404,15 @@ namespace Nagi.Core
 
         internal void Open(SettingsModel catalog, ISettingsSource settings)
         {
-            if (host == null || IsOpen) return;
+            if (host == null || opened) return;
             ResetCategoryMotion();
             model = catalog;
             source = settings;
+            model.BackLabel = PlaceName?.Invoke();
+            if (model.GoBack == null) model.GoBack = new ActionCommand(Leave);
             if (model != nagi) BindRows();
             host.Content = model;
-            IsOpen = true;
+            opened = true;
             devicePage = null;
             inRows = linkedRow != null;
             groupIndex = inRows ? groups.ToList().FindIndex(group => group.Rows.Contains(linkedRow)) : 0;
@@ -364,10 +438,22 @@ namespace Nagi.Core
             NagiLog.Info("Settings: opened");
         }
 
+        // The header pill leaves at once, from the rows as from the categories.
+        private void Leave()
+        {
+            if (!opened || Storage?.IsOpen == true) return;
+            var back = returnOnBack;
+            Close();
+            back?.Invoke();
+        }
+
         public void Close()
         {
-            if (!IsOpen) return;
-            IsOpen = false;
+            if (Storage?.FromHub == true) Storage.Close();
+            if (!opened) return;
+            Storage?.Close();
+            opened = false;
+            PreviewGame(false);
             linkedRow = null;
             returnOnBack = null;
             var profile = motion.Profile;
@@ -519,8 +605,26 @@ namespace Nagi.Core
 
         private void Refresh()
         {
+            if (model == nagi)
+                startup.SetOptions(startupChoices.Where(o => HubLayout.CanStart((HubStart)o.Value, store.Current, missingSections)).ToArray());
             foreach (var row in groups.SelectMany(g => g.Rows)) row.Refresh(source.Values);
             if (IsOpen) FocusMoved?.Invoke();
+        }
+
+        private async void PreviewGame(bool show)
+        {
+            if (previewing == show) return;
+            previewing = show;
+            var request = ++previewRequest;
+            ImageSource picture = null;
+            if (show && LoadGameArt != null)
+            {
+                try { picture = await LoadGameArt(); }
+                catch (Exception error) { NagiLog.Error("Game art preview unavailable", error); }
+            }
+            if (request != previewRequest) return;
+            nagi.GameArt = picture;
+            gameBlur.Refresh(store.Current);
         }
 
         private void ShowFocus(bool animateCategory = true)
@@ -541,6 +645,7 @@ namespace Nagi.Core
             FocusMoved?.Invoke();
             var group = groups[groupIndex];
             var row = inRows ? CurrentRow : null;
+            PreviewGame(row == gameBlur);
             var section = row == null ? null : CurrentGroup.Sections.FirstOrDefault(s => s.ShowsHeader && s.Rows[0] == row);
             // Scroll in the same frame as the focus change. Deferring it let one frame show the ring past the list's edge,
             // and a game stream, which only sends frames that change, could keep showing that frame.
@@ -558,10 +663,18 @@ namespace Nagi.Core
             var parts = VisualTree.Descendants(host).OfType<FrameworkElement>().ToList();
             Reveal(parts.OfType<Button>().FirstOrDefault(b => b.DataContext == group), RingRoom);
             if (row == null) return true;
+            // Back on the first row the list returns to where it opened, with nothing above the first section cut off.
+            if (categoryRows != null && group.Rows.Count > 0 && group.Rows[0] == row)
+            {
+                categoryRows.ScrollToTop();
+                return true;
+            }
             var button = parts.OfType<Button>().FirstOrDefault(b => b.DataContext == row && b.IsVisible);
             if (button == null) return false;
             var header = section == null ? null : parts.FirstOrDefault(p => p.Name == SectionHeaderName && p.DataContext == section);
-            var above = header != null && header.IsVisible ? -header.TranslatePoint(new Point(), button).Y : 0;
+            // The header sits inside its section's card; keep the card's top edge in view, not only the header's text.
+            var card = (header?.Parent as FrameworkElement)?.Parent as FrameworkElement ?? header;
+            var above = card != null && card.IsVisible ? -card.TranslatePoint(new Point(), button).Y : 0;
             Reveal(button, Math.Max(RingRoom, above));
             return true;
         }

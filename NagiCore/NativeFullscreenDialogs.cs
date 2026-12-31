@@ -27,7 +27,7 @@ namespace Nagi.Core
         {
             KeyboardKeysStyle, "TextInputOptionsBorder"
         };
-        private static bool releaseNotesFontRegistered;
+        private static readonly HashSet<FontFamily> releaseNotesFonts = new HashSet<FontFamily>();
 
         // Any of Playnite's fullscreen windows, as it loads.
         internal static event Action<Window> PlayniteWindowLoaded;
@@ -318,12 +318,11 @@ namespace Nagi.Core
                 if (!(stylesheet?.GetValue(null) is DependencyProperty property)) continue;
 
                 // The HTML renderer uses its own stylesheet and font collection, separate from WPF control styling.
-                if (!releaseNotesFontRegistered && note.TryFindResource("NagiFont") is FontFamily font
-                    && font.FamilyNames.Count != 0)
+                if (note.TryFindResource("NagiFont") is FontFamily font && font.FamilyNames.Count != 0
+                    && releaseNotesFonts.Add(font))
                 {
                     var renderer = type.Assembly.GetType("TheArtOfDev.HtmlRenderer.WPF.HtmlRender");
                     renderer?.GetMethod("AddFontFamily", new[] { typeof(FontFamily) })?.Invoke(null, new object[] { font });
-                    releaseNotesFontRegistered = true;
                 }
                 note.SetResourceReference(property, "NagiReleaseNotesCss");
             }

@@ -183,7 +183,7 @@ namespace Nagi.Core
         public static string When(DateTime utc, DateTime now)
         {
             var local = utc.ToLocalTime();
-            var time = local.ToString("t", Words.Culture);
+            var time = Dates.Time(local);
             if (local.Date == now.Date) return time;
             if (local.Date == now.Date.AddDays(-1)) return Dates.WithTime(Words.Say("NagiCoreTextYesterday"), local);
             return Dates.DayAndTime(local, now);

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Nagi.Core;
@@ -42,6 +43,15 @@ namespace Nagi.Core.Tests
         [InlineData(GameMenuRole.Play, false)]
         public void OnlyInPlaceActionsKeepTheOverlayOpen(GameMenuRole role, bool stays)
             => Assert.Equal(stays, GameMenuRoles.StaysInPanel(role));
+
+        [Fact]
+        public void GameSettingsHasNoCollectionEntries()
+        {
+            var roles = Enum.GetNames(typeof(GameMenuRole));
+            Assert.DoesNotContain("Pin", roles);
+            Assert.DoesNotContain("ManageCollections", roles);
+            Assert.DoesNotContain(typeof(GameMenuServices).GetFields(), field => field.Name.Contains("Collections") || field.Name.Contains("Pin"));
+        }
 
         [Fact]
         public void AnInstalledGameFallsIntoTheGroupsInOrder()

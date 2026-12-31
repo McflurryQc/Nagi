@@ -61,6 +61,20 @@ namespace Nagi.Core
 
         public bool IsInstalled { get; }
 
+        private bool isSelected;
+        public bool IsSelected { get => isSelected; internal set => Set(ref isSelected, value); }
+
+        // The left shelf opens the selected game only while focus is on Home, not up in the top bar.
+        private bool isSpotlit;
+        public bool IsSpotlit { get => isSpotlit; internal set => Set(ref isSpotlit, value); }
+
+        public string SpotlightStatus => MetaText.Append(
+            Words.Say(IsInstalled ? "NagiCoreTextGameStatusInstalled" : "NagiCoreTextNotInstalled"),
+            MetaText.PlayedTime(Game.Playtime));
+
+        private ImageSource spotlightArt;
+        public ImageSource SpotlightArt { get => spotlightArt; internal set => Set(ref spotlightArt, value); }
+
         public Geometry Badge { get; }
 
         public string BadgeName { get; }
@@ -250,6 +264,9 @@ namespace Nagi.Core
 
         public Visibility TrailerVisibility => trailerPath == null ? Visibility.Collapsed : Visibility.Visible;
 
+        // What the autoplay preview plays: the trailer or Extra Metadata Loader's short clip, per Preview video.
+        internal string PreviewPath { get; set; }
+
         public void RefreshMeta(DateTime now) =>
             Meta = MetaText.For(Game.Playtime, Local(Game.LastActivity), Local(Game.Added), now);
 
@@ -264,6 +281,9 @@ namespace Nagi.Core
     // What Home's theme templates bind to: NagiHomeTemplate (info and shelf) and NagiHomeArtTemplate (the art).
     public sealed class HomeModel : Observable
     {
+        private HomeShelfLayout layout = new HomeShelfLayout(HomeLayout.BottomShelf, false);
+        public HomeShelfLayout Layout { get => layout; internal set => Set(ref layout, value); }
+
         private HomeGame selected;
         private HomeGame info;
         private string art;
@@ -276,7 +296,28 @@ namespace Nagi.Core
         public HomeGame Selected
         {
             get => selected;
-            set => Set(ref selected, value);
+            set
+            {
+                if (selected == value) return;
+                if (selected != null) selected.IsSelected = selected.IsSpotlit = false;
+                if (value != null)
+                {
+                    value.IsSelected = true;
+                    value.IsSpotlit = !inTopBar;
+                }
+                Set(ref selected, value);
+            }
+        }
+
+        private bool inTopBar;
+        internal bool InTopBar
+        {
+            get => inTopBar;
+            set
+            {
+                inTopBar = value;
+                if (selected != null) selected.IsSpotlit = !value;
+            }
         }
 
         // The game whose title shows; it follows Selected a moment after the art so text never leads its picture.
@@ -306,6 +347,7 @@ namespace Nagi.Core
             set => Set(ref artPicture, value);
         }
 
+        public ShelfSelector Selector { get; } = new ShelfSelector();
         public ObservableCollection<ShelfTab> Tabs { get; } = new ObservableCollection<ShelfTab>();
 
         // Null while the shelf has games.
@@ -381,9 +423,10 @@ namespace Nagi.Core
 
         internal static string MainLabelKey(bool running, bool installed) => running ? "NagiCoreTextResume" : installed ? "NagiCoreTextPlay" : "NagiCoreTextInstall";
 
-        public static HomeAction? ForShelfInput(NagiInput input)
+        public static HomeAction? ForShelfInput(NagiInput input, bool onActions = false)
         {
             if (input.Kind != InputKind.Press) return null;
+            if (onActions && input.Action != NagiAction.Search) return null;
             switch (input.Action)
             {
                 case NagiAction.Confirm: return HomeAction.Main;
@@ -399,9 +442,9 @@ namespace Nagi.Core
         public const int ShelfSize = 30;
 
         // The shelf keeps one game to the left of the selection until the last cover reaches the right edge.
-        internal static IEnumerable<int> CoverOrder(int count, int selected, int visible)
+        internal static IEnumerable<int> CoverOrder(int count, int selected, int visible, int? firstVisible = null)
         {
-            var first = Math.Max(0, Math.Min(selected - 1, count - visible));
+            var first = firstVisible ?? Math.Max(0, Math.Min(selected - 1, count - visible));
             return Enumerable.Range(0, count)
                 .OrderBy(at => at < first || at >= first + visible)
                 .ThenBy(at => Math.Abs(at - selected));
@@ -417,12 +460,9 @@ namespace Nagi.Core
         }
 
         public static bool IsInstalled(Game game) => !game.Hidden && game.IsInstalled;
-        public static bool IsFavorite(Game game) => !game.Hidden && game.Favorite;
         public static bool IsUnplayed(Game game) => !game.Hidden && game.LastActivity == null && game.Playtime == 0;
 
         public static List<Game> Installed(IEnumerable<Game> games) => RecentFirst(games.Where(IsInstalled));
-
-        public static List<Game> Favorites(IEnumerable<Game> games) => RecentFirst(games.Where(IsFavorite));
 
         public static List<Game> NeverPlayed(IEnumerable<Game> games) =>
             games.Where(IsUnplayed)

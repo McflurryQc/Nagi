@@ -53,6 +53,7 @@ namespace Nagi.Core
         private readonly Random wallpaperRandom = new Random();
         private SteamAccount steam;
         private TrophyStore trophies;
+        private SmartLibrary smartLibrary;
         private TrophySetup trophySetup;
         private StoreScreen store;
         private StorePrices prices;
@@ -62,6 +63,7 @@ namespace Nagi.Core
         private MetadataProgress metadataProgress;
         private readonly RunningGames running = new RunningGames();
         private GamePauser pauser;
+        private GuideOverlay guide;
         private readonly HashSet<Guid> playing = new HashSet<Guid>();
 
         private readonly string themeFolder;
@@ -140,24 +142,34 @@ namespace Nagi.Core
             {
                 var live = new LiveState();
                 ResourceWriter.Set(app.Resources, "NagiLive", live);
-                appearance = new AppearancePublisher(app.Resources, palettes);
+                appearance = new AppearancePublisher(app.Resources, palettes, themeFolder);
                 var streams = new StreamDevices(new StreamDeviceStore(DataDir), app.Dispatcher);
                 motion = new MotionPublisher(app.Resources);
                 performanceEffects = new PerformanceEffects(app.Resources);
+                var wallpaper = wallpaperSources.Playback = new LiveWallpaper(app.Resources, () =>
+                    launch?.IsStarting != true && (idle?.WallpaperVisible ?? shell?.WallpaperVisible == true));
+                wallpaperSources.Clips.CanDecode = () => wallpaper.CanDecode;
+                wallpaper.Suspended += wallpaperSources.Clips.Suspend;
                 Func<string, Task<string>> resolveWallpaper = async key =>
                 {
+                    if (key.StartsWith("live:", StringComparison.Ordinal))
+                    {
+                        var poster = await wallpaperSources.Clips.Read(key, wallpaperSources.Resolve(key), false, System.Threading.CancellationToken.None);
+                        return poster?.Poster;
+                    }
                     var parts = key.Split(':');
                     if (parts.Length != 3 || parts[0] != "online") return await wallpaperSources.LocalPath(wallpaperSources.Resolve(key)?.Path);
                     var saved = wallhaven.Saved(parts[1], parts[2], palettes.FirstOrDefault(p => p.Id == parts[1]));
                     return saved == null ? null : await wallhaven.FileFor(parts[1], saved, true);
                 };
-                appearance.Wallpaper = new WallpaperBackdrop(app.Resources, wallpaperSources.Pictures, motion, resolveWallpaper);
+                appearance.Wallpaper = new WallpaperBackdrop(app.Resources, wallpaperSources.Pictures, motion, resolveWallpaper, wallpaperSources);
                 wallpaperWatcher = wallpaperSources.WatchOwn(key =>
                     app.Dispatcher.BeginInvoke(new Action(() => appearance.Wallpaper.FileChanged(Settings.Current, key))));
                 intro = new StartupIntro(live, motion, Settings.Current.StartupLogo &&
                     !profiles.NeedsFirstSetup && profiles.SignedIn?.NeedsAppearanceSetup != true &&
                     profiles.SignedIn?.NeedsPreferencesSetup != true);
                 glass = new GlassSurfaces(app.Dispatcher, motion, path => api.Database.GetFullFilePath(path));
+                appearance.ToneChanged += () => glass.Tone = appearance.Tone;
                 Input = new InputRouter(app.Dispatcher);
                 NativeFullscreenDialogs.Attach(glass, motion, Input, () => shell?.GameMenuPending == true, () => shell?.FilterPresetsPending == true,
                     dialog => library?.ObserveFilterPresetDialog(dialog), (modal, open) => hints?.ShowModal(modal, open),
@@ -203,12 +215,21 @@ namespace Nagi.Core
                     page?.ApplyTrailerPreviewSettings(effective);
                 };
                 themesScreen = new ThemesScreen(live, Settings, motion, palettes, publishDisplay,
-                    () => profiles.DisplayName, () => home?.ThemePreview(), wallpaperSources, wallhaven, glass.Follow);
-                wizardPreferences = new WizardPreferences(live, Settings, SaveWizardPreferences, LowEndPc.Detected);
+                    () => profiles.DisplayName, () => home?.ThemePreview(), wallpaperSources, wallhaven, glass.Follow)
+                {
+                    Appearance = appearance
+                };
+                wizardPreferences = new WizardPreferences(live, Settings, SaveWizardPreferences, LowEndPc.Detected,
+                    () => CompanionAddons.SectionsWithoutAddon(companionChecks));
                 wizardPreferences.Preview += publishDisplay;
                 wizardPreferences.BackRequested += ReturnToAppearanceSetup;
                 wizardPreferences.Finished += FinishProfileWizard;
                 settingsScreen.ThemesRequested += themesScreen.OpenFromSettings;
+                settingsScreen.Row("NagiCoreTextGuideCustomize").Open = () =>
+                {
+                    var host = VisualTree.Named<System.Windows.Controls.ContentControl>(app.MainWindow, "NagiGuideEditorHost");
+                    new GuideEditor(Settings, profiles.DisplayName, hints.Style).Open(host, Input, settingsScreen, motion, shell);
+                };
                 themesScreen.LeftSettings += settingsScreen.Close;
                 var keyEntry = new SquareKeyEntry(api, Settings, steamGridDb, settingsScreen);
                 var keyRow = settingsScreen.Row("NagiCoreTextSteamGridDBKey");
@@ -225,6 +246,7 @@ namespace Nagi.Core
                         name => steamSearch.Find(name, playerCountClient.Search), PlayerCounts.Online,
                         cachePath: Path.Combine(dlcCacheFolder, "catalog.json"),
                         remembered: name => steamSearch.TryGet(name, out var appId) ? appId : null), dlcOwnership);
+                page.Profiles = profiles;
                 var defaultPalette = palettes.FirstOrDefault(p => p.Id == Palette.DefaultId);
                 profilesScreen = new ProfilesScreen(api, live, motion, profiles)
                 {
@@ -251,11 +273,13 @@ namespace Nagi.Core
                             {
                                 var path = await resolveWallpaper(profileLook.Wallpaper);
                                 picture = await wallpaperSources.Pictures.Load(path, DisplayRate.WidthOf(app.MainWindow));
+                                if (picture != null) picture = await picture.Softened(profileLook.WallpaperBlur);
                             }
                             catch (Exception error) { NagiLog.Error("Profiles: wallpaper preview unavailable", error); }
                         }
 
-                        return new ProfileBackdropScene(palette, picture, profileLook.WallpaperVeil, profileLook.Accent, appearance.ToneFor(palette));
+                        return new ProfileBackdropScene(palette, picture, profileLook.WallpaperVeil, profileLook.Accent,
+                            appearance.ToneFor(palette, accent: AccentShades.Shown(palette, profileLook.Accent)));
                     }
                 };
                 profilesScreen.BeginAdditionalSetup = BeginAdditionalSetup;
@@ -272,7 +296,14 @@ namespace Nagi.Core
                 launch = new LaunchWatch(api, app.Dispatcher, DataDir);
                 runningView = new RunningView(api, live, motion, running, launch, () => quickMenu.IsOpen || settingsScreen.IsOpen || profilesScreen.IsOpen || shell.IsCallOpen);
                 shell = new NagiShell(live, Input, home = new HomeScreen(api, app.Resources, glass, motion, running, () => Settings.Current, squares),
-                    library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current), squares), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, profilesScreen, themesScreen, wizardPreferences, glass.Follow);
+                    library = new LibraryScreen(api, app.Resources, motion, () => streams.Effective(Settings.Current), squares, steam), topBar, hints, settingsScreen, quickMenu, motion, page, runningView, profilesScreen, themesScreen, wizardPreferences, glass.Follow);
+                shell.Preferences = Settings;
+                shell.Collections = new CollectionManager(api, profiles, Input, hints, shell.RefreshCollections);
+                smartLibrary = new SmartLibrary(api, profiles, trophies, Input, app.Dispatcher, shell.Collections.SmartUpdated);
+                shell.Collections.Library = smartLibrary;
+                shell.ConnectShelves(profiles);
+                if (profiles.Enabled)
+                    settingsScreen.UseCollections(() => shell.Collections.Open(Guid.Empty, "NagiCoreTextSettings", settingsScreen.RestoreFocus));
                 shell.Streams = streams;
                 shell.CompanionAddons = companionCard;
                 companionCard.Closed += shell.CompanionAddonsClosed;
@@ -318,8 +349,11 @@ namespace Nagi.Core
                 trailer = new TrailerPlayer(live, () => hoverMusic?.Silence(), () => hints.Style, trailerBrowserFolder);
                 hints.StyleChanged += trailer.RefreshHints;
                 shell.Trailer = trailer;
+                trailer.Opened += () => { wallpaper.Trailer = true; wallpaper.Refresh(); };
+                trailer.Closed += () => { wallpaper.Trailer = false; wallpaper.Refresh(); };
                 running.InstallFolder = id => api.Database.Games.Get(id)?.InstallDirectory;
                 pauser = new GamePauser(running, launch, () => Settings.Current.PauseOnGuide);
+                pauser.GuideEnabled = () => Settings.Current.InGameGuide;
                 shell.Pauser = pauser;
                 quickMenu.Pauser = pauser;
                 runningView.Pauser = pauser;
@@ -347,6 +381,7 @@ namespace Nagi.Core
                 Input.PadBackPressed += runningView.PadBack;
                 Input.Listen(quickMenu.Handle, quickMenu.Owns);
                 Input.Listen(settingsScreen.Handle, settingsScreen.Owns);
+                Input.SuppressNavigationCopies = () => themesScreen.WallpaperOpen;
                 Input.Listen(themesScreen.Handle, themesScreen.Owns);
                 Input.Listen(profilesScreen.Handle, profilesScreen.Owns);
                 Input.Listen(wizardPreferences.Handle, wizardPreferences.Owns);
@@ -377,9 +412,16 @@ namespace Nagi.Core
                     refreshDlcOwnership();
                 };
                 steam.Connection.LoggedOn += () => app.Dispatcher.BeginInvoke(refreshDlcOwnership);
-                shell.UseActivity(new ActivityScreen(api, live, motion, trophies, glass.Follow));
+                shell.UseActivity(new ActivityScreen(api, live, motion, trophies, glass.Follow, steam));
+                shell.Hub = new HubScreen(api, Settings, () => profiles.DisplayName, steam, discord, store, storeClient,
+                    storePictures, DataDir, trailer, motion, home.Friends, shell.OpenHubItem, topBar.IsVisible, battery);
+                profiles.SignedInChanged += shell.Hub.ProfileChanged;
                 shell.Running = running;
-                Input.Listen(shell.HandleGuide, shell.OwnsGuide);
+                Input.Listen(value =>
+                {
+                    if (value.Button == PadButton.Guide && guide?.Shortcut(value) == true) return true;
+                    return shell.HandleGuide(value);
+                }, shell.OwnsGuide);
                 var callClock = System.Diagnostics.Stopwatch.StartNew();
                 var incomingCall = new IncomingCallDialog(live, motion, discord,
                     () => Settings.Current.DiscordMessagePopUps,
@@ -395,6 +437,7 @@ namespace Nagi.Core
                 incomingCall.Closed += previous => callInput?.Dispose();
                 shell.UseIncomingCalls(incomingCall);
                 sounds.Apply(Settings.Current);
+                settingsScreen.UseStorage(new StorageScreen(api, () => app.MainWindow, () => shell.CanShowStorageDetails, shell.StorageDetails, motion));
                 settingsScreen.UseSoundPacks(sounds, () =>
                 {
                     var window = app.MainWindow;
@@ -456,6 +499,7 @@ namespace Nagi.Core
                     var effective = streams.Effective(Settings.Current);
                     effectiveCoverSize = effective.CoverSize;
                     home.ApplyTabs(Settings.Current);
+                    home.RefreshGameArt();
                     home.ShowTimes(Settings.Current.HltbTimes);
                     home.RefreshAgeRating();
                     page.RefreshAgeRating();
@@ -470,9 +514,11 @@ namespace Nagi.Core
                 settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
                 profiles.SignedInChanged += () =>
                 {
+                    shell.ResetGallery();
                     discord.Configure(Settings.FilePath, Settings.Current.ShowDiscord);
                     idle.Reset();
                     home.EndTrailerPreviewVisit();
+                    page.ProfileChanged();
                     page.InterruptTrailerPreview();
                     settingsWatcher.Dispose();
                     settingsWatcher = new SettingsWatcher(Settings.FilePath, Settings, app.Dispatcher);
@@ -573,12 +619,17 @@ namespace Nagi.Core
             steam.Connection.LoginChanged += () => app.Dispatcher.BeginInvoke(new Action(() =>
             {
                 store.Wishlist.Forget();
+                store.ResetAlerts();
                 store.ForgetWishlist();
             }));
             var bigPicture = new BigPicture(() => app.MainWindow == null ? IntPtr.Zero : new System.Windows.Interop.WindowInteropHelper(app.MainWindow).Handle);
             store.Page.SteamRequested += (game, button) => bigPicture.OpenStore(game.AppId);
             store.SteamStoreRequested += () => bigPicture.OpenStore(null);
             shell.UseStore(store);
+            store.StartAlerts(Input, () => Path.GetDirectoryName(Settings.FilePath),
+                () => playing.Count != 0 || app.Dispatcher.HasShutdownStarted,
+                () => shell.CanShowIdle && shell.ChatInFront && !idle.Showing && !popUps.Busy
+                    && app.MainWindow.IsActive && PopUps.ForegroundIsOurs());
         }
 
         private void UseUpdates(SettingsScreen settingsScreen)
@@ -656,7 +707,7 @@ namespace Nagi.Core
             motion.Apply(settings);
             var palette = appearance.Apply(settings);
             var resourcesMs = watch.ElapsedMilliseconds;
-            glass.Tone = appearance.ToneFor(palette);
+            glass.Tone = appearance.Tone;
             glass.Enabled = !settings.PerformanceMode;
             glass.Refresh();
             var glassMs = watch.ElapsedMilliseconds - resourcesMs;
@@ -677,6 +728,7 @@ namespace Nagi.Core
         {
             var app = Application.Current;
             if (!active || app == null) return;
+            Dates.TimeCulture = TopBar.CachedWindowsCulture;
             app.Dispatcher.BeginInvoke(new Action(() =>
             {
                 try { StartFullscreen(app); }
@@ -688,6 +740,35 @@ namespace Nagi.Core
                     ResourceWriter.Set(app.Resources, "NagiCheckingAddons", false);
                 }
             }), DispatcherPriority.Loaded);
+        }
+
+        private GuideTarget CurrentGuideGame()
+        {
+            if (!active || !Settings.Current.InGameGuide || shell.IsCallOpen ||
+                (profiles.Enabled && profiles.SignedIn == null) || playing.Count != 1 ||
+                !(running.Current is Guid id) || !playing.Contains(id) || launch.Waiting(id)) return null;
+
+            // Do not enumerate processes or send messages to a suspended window on each input tick.
+            var existing = guide?.ActiveTarget;
+            if (existing != null)
+            {
+                if (existing.Game != id || existing.Profile != Settings.FilePath ||
+                    GameWindow.ProcessOf(existing.Window) != existing.ProcessId) return null;
+                existing.Elapsed = running.Elapsed(id);
+                return existing;
+            }
+
+            if (!GamePauser.CanPause(running.Elapsed(id), false)) return null;
+            var window = ForegroundWindow.Current;
+            if (window == IntPtr.Zero || running.WindowOf(id) != window) return null;
+            var pid = GameWindow.ProcessOf(window);
+            var path = GamePause.ExecutableOf(pid);
+            if (!running.IsGuideProcess(id, pid, path)) return null;
+            return new GuideTarget
+            {
+                Game = id, Profile = Settings.FilePath, Window = window, ProcessId = pid,
+                Elapsed = running.Elapsed(id), Borderless = GuideOverlay.CanCover(window)
+            };
         }
 
         private void StartFullscreen(Application app)
@@ -712,6 +793,11 @@ namespace Nagi.Core
             sounds.Apply(Settings.Current);
             var addons = AddonData.Find(PlayniteApi, trophies);
             shell.Start(Application.Current.MainWindow, addons);
+            guide = new GuideOverlay(app.MainWindow, Input, pauser, CurrentGuideGame, motion,
+                () => profiles.DisplayName, () => hints.Style, PlayniteApi, trophies, discord, steam);
+            Settings.ProfileChanging += guide.ClearGameData;
+            steam.Connection.LoginChanged += guide.ClearCaptures;
+            guide.Avatar = () => profiles.SignedIn == null ? null : profiles.ViewOf(profiles.SignedIn)?.Picture;
             sessionSummary?.Attach(addons);
             hoverMusic?.Apply(Settings.Current);
             hoverMusic?.Attach(app.MainWindow, Input, shell.MusicTargetAt);
@@ -833,6 +919,7 @@ namespace Nagi.Core
                 profilesScreen.OpenAtStartup();
                 ProfileFromStream(DateTime.UtcNow);
             }
+            else shell?.StartSection();
 
             intro.Leaving = shell == null ? null : (Action<Duration>)shell.EnterFromIntro;
             intro.Finished = () =>
@@ -890,6 +977,7 @@ namespace Nagi.Core
                 home?.InterruptTrailerPreview();
                 page?.InterruptTrailerPreview();
                 trailer?.Close("a game is starting");
+                wallpaperSources?.Playback?.Refresh();
                 if (shell != null) sessionSummary?.Starting(game.Id, game.Name);
             }));
         }
@@ -902,12 +990,19 @@ namespace Nagi.Core
             launch?.Started(args.Game.Id, args.StartedProcessId);
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (wallpaperSources?.Playback != null)
+                {
+                    wallpaperSources.Playback.Game = true;
+                    wallpaperSources.Playback.Refresh();
+                }
                 hoverMusic?.GameStarted(args.Game.Id);
                 idle?.Reset();
                 home?.InterruptTrailerPreview();
                 page?.InterruptTrailerPreview();
                 sessionSummary?.Started(args.Game.Id);
                 profiles?.GameStarted(args.Game.Id);
+                if (playing.Count == 1 && playing.Contains(args.Game.Id)) guide?.GameStarted(args.Game.Id);
+                else guide?.ClearGameData();
                 home?.RefreshActions();
                 page?.RefreshAction();
                 runningView?.Refresh();
@@ -918,6 +1013,7 @@ namespace Nagi.Core
         {
             if (!active) return;
             running.Stopped(args.Game.Id);
+            smartLibrary?.Request(true);
             if (playing.Remove(args.Game.Id) && playing.Count == 0) steam?.Connection.GameStopped();
             trophies?.Refresh();
             var cancelled = launch != null && launch.WasCancelled(args.Game.Id);
@@ -925,7 +1021,14 @@ namespace Nagi.Core
             shell?.AfterGame();
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (wallpaperSources?.Playback != null)
+                {
+                    wallpaperSources.Playback.Game = playing.Count != 0;
+                    wallpaperSources.Playback.Refresh();
+                }
                 hoverMusic?.GameStopped(args.Game.Id);
+                guide?.ClearGameData();
+                if (guide != null && CurrentGuideGame() == null) guide.Dispose();
                 pauser?.Stopped(args.Game.Id);
                 page?.RefreshAction();
                 sessionSummary?.Stopped(args.Game.Id, args.ElapsedSeconds, cancelled);
@@ -935,15 +1038,25 @@ namespace Nagi.Core
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
         {
             if (!active) return;
+            smartLibrary?.Dispose();
             metadataProgress?.Dispose();
             Application.Current?.Dispatcher.Invoke(new Action(() =>
             {
                 discord?.Configure(null, false);
+                wallpaperSources?.Playback?.Dispose();
                 launch?.Shutdown();
                 hoverMusic?.Dispose();
                 home?.ReleaseTrailerPreview();
                 page?.ReleaseTrailerPreview();
+                store?.StopAlerts();
                 idle?.Dispose();
+                if (guide != null)
+                {
+                    Settings.ProfileChanging -= guide.ClearGameData;
+                    steam.Connection.LoginChanged -= guide.ClearCaptures;
+                    guide.ClearGameData();
+                    guide.Dispose();
+                }
                 pauser?.Stop();
                 sounds?.Dispose();
             }));

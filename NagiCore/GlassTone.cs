@@ -5,7 +5,8 @@ using System.Windows.Media.Imaging;
 
 namespace Nagi.Core
 {
-    // Tone the blur toward the palette background only as much as ink and muted ink need for 4.5:1 through both tints.
+    // Tone the blur toward the palette background only as much as ink and muted ink need for 4.5:1 through both tints,
+    // and on light palettes the accent 3:1.
     public sealed class GlassTone : IEquatable<GlassTone>
     {
         public static readonly GlassTone None = new GlassTone(Colors.Black, false, new byte[256]);
@@ -26,10 +27,13 @@ namespace Nagi.Core
 
         public byte Lift(int key) => lift[key];
 
-        public static GlassTone For(Palette palette, params Color[] tints)
+        public static GlassTone For(Palette palette, params Color[] tints) =>
+            ForText(palette, palette.Colors["Ink"], palette.Colors["MutedInk"], AccentShades.Shown(palette), tints);
+
+        // For the ink and accent shown when they differ from the palette's: a darker ink over a light palette needs less
+        // lift, and a light palette also lifts until the accent shows 3:1 as an icon.
+        public static GlassTone ForText(Palette palette, Color ink, Color muted, Color accent, params Color[] tints)
         {
-            var ink = palette.Colors["Ink"];
-            var muted = palette.Colors["MutedInk"];
             var background = palette.Colors["Background"];
             var light = Contrast.Luminance(ink) < Contrast.Luminance(background);
 
@@ -37,7 +41,8 @@ namespace Nagi.Core
             var textLuminance = Math.Max(
                 Contrast.Luminance(Contrast.Over(ink, Colors.White)),
                 Contrast.Luminance(Contrast.Over(muted, Colors.White)));
-            var minimumLightLuminance = Contrast.Text * (textLuminance + 0.05) - 0.05;
+            var minimumLightLuminance = Math.Max(Contrast.Text * (textLuminance + 0.05) - 0.05,
+                palette.IsLight ? AccentShades.GlassGround(accent) : 0);
 
             bool Readable(byte key, int amount)
             {

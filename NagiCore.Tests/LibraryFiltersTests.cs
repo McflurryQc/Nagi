@@ -11,15 +11,78 @@ namespace Nagi.Core.Tests
 {
     public class LibraryFiltersTests
     {
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void TwentyFiveFullscreenPresetsStayInOrderAndDoNotWrap(bool home)
+        {
+            var presets = Enumerable.Range(1, 25).Select(i => Preset("Long personal preset number " + i)).ToArray();
+            var tabs = LibraryFilters.BuildTabs(TabSource.Playnite, home, presets, NoWords).ToList();
+            Assert.Equal(presets, tabs.Skip(1).Select(t => t.Preset));
+            Assert.Equal(25, LibraryFilters.Step(25, tabs.Count, 1));
+            Assert.Equal(0, LibraryFilters.Step(0, tabs.Count, -1));
+        }
+
+        [Fact]
+        public void OnlyAnEmptyCollectionOffersManageAndOpensOncePerPress()
+        {
+            var model = new LibraryModel(null);
+            var opens = 0;
+            model.Selector.Connect(null, () => { }, () => opens++);
+            var chip = new FilterChip("list", "Games", ShelfSelector.EmptyTitleKey(Guid.NewGuid()), null, null);
+            chip.UseCollectionIcon(4);
+            bool Confirm(InputKind kind) => model.Selector.HandleEmptyCollection(
+                new NagiInput(PadButton.A, NagiAction.Confirm, kind, InputSource.Controller));
+
+            model.ShowResults(0, chip, filteredOut: false);
+            Assert.Same(chip, model.Selector.EmptyCollection);
+            Assert.True(Confirm(InputKind.Press));
+            Assert.True(Confirm(InputKind.Release));
+            Assert.Equal(1, opens);
+
+            model.ShowResults(0, chip, filteredOut: true);
+            Assert.Null(model.Selector.EmptyCollection);
+            Assert.Equal("Nothing matches this filter", model.EmptyMessage);
+            Assert.False(Confirm(InputKind.Press));
+
+            model.ShowResults(1, chip, filteredOut: false);
+            Assert.Null(model.EmptyMessage);
+            Assert.False(Confirm(InputKind.Press));
+            Assert.Equal(1, opens);
+        }
+
+        [Fact]
+        public void CollectionCountIsIndependentOfTheTrimmedLabel()
+        {
+            var chip = new FilterChip("list", "A very long name", "NagiCoreTextEmptyList", null, _ => { });
+            chip.UseCollectionIcon(14);
+            chip.Count = 0;
+            Assert.Equal("A very long name", chip.Text);
+            Assert.Equal(" · 0", chip.CountSuffix);
+            chip.Count = 257;
+            Assert.Equal(" · 257", chip.CountSuffix);
+        }
+
+        [Fact]
+        public void CollectionIntersectionPreservesTheLibraryOrderAndIndependentFilters()
+        {
+            var games = new[] { new Game("A"), new Game("B"), new Game("C") };
+            var ids = new HashSet<Guid> { games[2].Id, games[0].Id };
+            var include = PersonalGames.Restrict(ids, item => item != games[0]);
+            Assert.Equal(games[2], Assert.Single(games, g => include(g)));
+            var all = PersonalGames.Restrict(ids, null);
+            Assert.Equal(new[] { games[0], games[2] }, games.Where(g => all(g)));
+            Assert.False(all(null));
+        }
+
         [Fact]
         public void BuiltInChipsComeInOrderWithTheirFilters()
         {
             var chips = BuiltInChips(c => { }).ToList();
 
-            Assert.Equal(new[] { "All", "Installed", "Favorites", "Unplayed" }, chips.Select(c => c.Label));
+            Assert.Equal(new[] { "All", "Installed", "Unplayed" }, chips.Select(c => c.Label));
             Assert.True(chips[1].Preset.Settings.IsInstalled);
-            Assert.True(chips[2].Preset.Settings.Favorite);
-            Assert.Contains((int)PlaytimeCategory.NotPlayed, chips[3].Preset.Settings.PlayTime.Values);
+            Assert.Contains((int)PlaytimeCategory.NotPlayed, chips[2].Preset.Settings.PlayTime.Values);
             Assert.Equal("Nothing installed", chips[1].EmptyMessage);
         }
 
@@ -107,12 +170,11 @@ namespace Nagi.Core.Tests
         {
             var words = new Dictionary<string, string[]>
             {
-                { "LOCQuickFilterFavorites", new[] { "Favorites", "Favoris" } },
-                { "LOCGameFavoriteTitle", new[] { "LOCGameFavoriteTitle" } }
+                { "LOCGameIsInstalledTitle", new[] { "Installed", "Installés", "LOCGameIsInstalledTitle" } }
             };
             IEnumerable<string> Lookup(string key) => words.TryGetValue(key, out var found) ? found : new[] { key };
 
-            Assert.Equal(new[] { "Favorites", "Favorites", "Favoris" }, LibraryFilters.NamesOf("Favorites", "Favorites", Lookup));
+            Assert.Equal(new[] { "Installed", "Installed", "Installés" }, LibraryFilters.NamesOf("Installed", "Installed", Lookup));
             Assert.Equal(new[] { "Recent" }, LibraryFilters.NamesOf("JumpBackIn", "Recent", Lookup));
             Assert.Equal(new[] { "All", "All games" }, LibraryFilters.NamesOf("All", "All", k => null));
         }
@@ -157,8 +219,8 @@ namespace Nagi.Core.Tests
         {
             var tabs = LibraryFilters.BuildTabs(TabSource.Nagi, home, new[] { Preset("Backlog") }, NoWords).ToList();
 
-            Assert.Equal(new[] { firstKey, "Installed", "Favorites", "NeverPlayed" }, tabs.Select(t => t.Key));
-            Assert.Equal(new[] { firstLabel, "Installed", "Favorites", "Unplayed" }, tabs.Select(t => t.Label));
+            Assert.Equal(new[] { firstKey, "Installed", "NeverPlayed" }, tabs.Select(t => t.Key));
+            Assert.Equal(new[] { firstLabel, "Installed", "Unplayed" }, tabs.Select(t => t.Label));
             Assert.All(tabs, t => Assert.Null(t.Preset));
         }
 
@@ -213,7 +275,7 @@ namespace Nagi.Core.Tests
             var unmarked = new[] { Preset("Backlog", false) };
             var clashes = new[] { Preset(first) };
 
-            Assert.Equal(new[] { first, "Installed", "Favorites", "Unplayed" },
+            Assert.Equal(new[] { first, "Installed", "Unplayed" },
                 LibraryFilters.BuildTabs(TabSource.Playnite, home, unmarked, NoWords).Select(t => t.Label));
             Assert.Equal(new[] { first },
                 LibraryFilters.BuildTabs(TabSource.Playnite, home, clashes, NoWords).Select(t => t.Label));
@@ -226,18 +288,17 @@ namespace Nagi.Core.Tests
             var visible = new ObservableCollection<FilterChip>(chips);
             chips[0].Count = 0;
             chips[1].Count = 0;
-            chips[2].Count = 0;
-            chips[3].Count = 228;
+            chips[2].Count = 228;
 
             LibraryFilters.UpdateVisible(chips, visible, chips[1], c => c.Count);
             Assert.Equal(new[] { "All · 0", "Installed · 0", "Unplayed · 228" }, visible.Select(c => c.Text));
 
-            LibraryFilters.UpdateVisible(chips, visible, chips[3], c => c.Count);
+            LibraryFilters.UpdateVisible(chips, visible, chips[2], c => c.Count);
             Assert.Equal(new[] { "All", "Unplayed" }, visible.Select(c => c.Label));
 
-            chips[2].Count = 1;
-            LibraryFilters.UpdateVisible(chips, visible, chips[3], c => c.Count);
-            Assert.Equal(new[] { "All", "Favorites", "Unplayed" }, visible.Select(c => c.Label));
+            chips[1].Count = 1;
+            LibraryFilters.UpdateVisible(chips, visible, chips[2], c => c.Count);
+            Assert.Equal(new[] { "All", "Installed", "Unplayed" }, visible.Select(c => c.Label));
         }
 
         [Fact]

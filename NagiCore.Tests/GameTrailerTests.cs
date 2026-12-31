@@ -31,11 +31,54 @@ namespace Nagi.Core.Tests
             Assert.Equal(file, GameTrailer.PathFor(folder, id));
         }
 
-        [Fact]
-        public void TheShortClipIsNotATrailer()
+        [Theory]
+        [InlineData(TrailerPreviewVideo.FullTrailer)]
+        [InlineData(TrailerPreviewVideo.ShortClip)]
+        public void TheShortClipIsNotATrailerButStillPreviews(TrailerPreviewVideo preference)
         {
-            File.WriteAllText(Path.Combine(GameFolder(), "VideoMicrotrailer.mp4"), "x");
+            var clip = Path.Combine(GameFolder(), "VideoMicrotrailer.mp4");
+            File.WriteAllText(clip, "x");
             Assert.Null(GameTrailer.PathFor(folder, id));
+            Assert.Null(GameTrailer.ActivePath(folder, id));
+            Assert.Equal(clip, GameTrailer.PreviewPath(folder, id, preference));
+        }
+
+        [Fact]
+        public void PreviewVideoChoosesBetweenTheTrailerAndTheShortClip()
+        {
+            var trailer = Path.Combine(GameFolder(), GameTrailer.FileName);
+            var clip = Path.Combine(GameFolder(), GameTrailer.ShortClipName);
+            File.WriteAllText(trailer, "trailer");
+            Assert.Equal(trailer, GameTrailer.PreviewPath(folder, id, TrailerPreviewVideo.ShortClip));
+
+            File.WriteAllText(clip, "clip");
+            Assert.Equal(trailer, GameTrailer.PreviewPath(folder, id, TrailerPreviewVideo.FullTrailer));
+            Assert.Equal(clip, GameTrailer.PreviewPath(folder, id, TrailerPreviewVideo.ShortClip));
+            Assert.Equal(trailer, GameTrailer.ActivePath(folder, id));
+
+            GameTrailer.SelectSteam(folder, id, 42, new SteamTrailerOption
+            {
+                Id = 28, Name = "Official trailer",
+                Stream = new Uri("https://cdn.fastly.steamstatic.com/steam/apps/28/master.m3u8")
+            });
+            Assert.Equal("https://cdn.fastly.steamstatic.com/steam/apps/28/master.m3u8",
+                GameTrailer.PreviewPath(folder, id, TrailerPreviewVideo.FullTrailer));
+            Assert.Equal(clip, GameTrailer.PreviewPath(folder, id, TrailerPreviewVideo.ShortClip));
+
+            GameTrailer.SelectLocal(folder, id);
+            GameTrailer.Remove(folder, id);
+            Assert.Equal(clip, GameTrailer.PreviewPath(folder, id, TrailerPreviewVideo.FullTrailer));
+            Assert.Equal("clip", File.ReadAllText(clip));
+        }
+
+        [Fact]
+        public void OnlyALocalShortClipLoops()
+        {
+            Assert.True(GameTrailer.IsShortClip(Path.Combine(GameFolder(), "videomicrotrailer.MP4")));
+            Assert.False(GameTrailer.IsShortClip(Path.Combine(GameFolder(), GameTrailer.FileName)));
+            Assert.False(GameTrailer.IsShortClip("https://cdn.fastly.steamstatic.com/steam/apps/28/VideoMicrotrailer.mp4"));
+            Assert.False(GameTrailer.IsShortClip(null));
+            Assert.Null(GameTrailer.PreviewPath(null, id, TrailerPreviewVideo.ShortClip));
         }
 
         [Fact]
@@ -172,6 +215,7 @@ namespace Nagi.Core.Tests
         public void NoFolderOrNoExtraMetadataMeansNoTrailer()
         {
             Assert.Null(GameTrailer.PathFor(folder, id));
+            Assert.Null(GameTrailer.PreviewPath(folder, id, TrailerPreviewVideo.FullTrailer));
             Assert.Null(GameTrailer.PathFor(null, id));
             Assert.Null(GameTrailer.PathFor((Playnite.SDK.IPlayniteAPI)null, null));
         }

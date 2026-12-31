@@ -1,5 +1,22 @@
 AddonId: NagiCore_9b9f6bd5-3100-4149-837e-981c786bdd10
 Packages:
+  - Version: 2.0.0
+    RequiredApiVersion: 6.19.0
+    ReleaseDate: 2026-12-31
+    PackageUrl: https://github.com/McflurryQc/Nagi/releases/download/v2.0.0/NagiCore_2.0.0.pext
+    Changelog:
+      - 'Install Nagi and Nagi Core 2.0.0 together and restart Playnite.'
+      - 'Customize your Hub with games, friends, achievements, captures and deals. Choose where Nagi opens.'
+      - 'Pick one of four Home layouts and organize games with personal collections, smart rules and reorderable Favorites.'
+      - 'Open Manage games to see disk usage by drive and manage installations.'
+      - 'Look back at your month or year with Nagi Replay. Welcome back recaps help you return to games after 30 days away.'
+      - 'Browse Steam and Xbox Game Bar captures in one gallery and find similar games on game pages.'
+      - 'Customize the in-game Guide for supported games. Games detected as online keep running.'
+      - 'Set target prices for Steam wishlist games and get notified when a deal meets your target.'
+      - 'Choose fonts, live wallpapers, separate blur levels, compact navigation and short trailer previews.'
+      - 'Use Hibernate on supported PCs or End stream from the Quick menu while streaming with Vibepollo.'
+      - 'Nagi now supports German, Spanish, Brazilian Portuguese, Simplified Chinese and Russian alongside English and French.'
+      - 'Reduced artwork memory use, smoothed Home and Library transitions and fixed focus, profile recovery and duplicate deal notifications.'
   - Version: 1.2.1
     RequiredApiVersion: 6.19.0
     ReleaseDate: 2026-12-23
@@ -75,5 +92,5 @@ Packages:
       - 'Steam Friends and chat. See who’s online and what they’re playing, get notifications, and reply with quick messages or the on-screen keyboard.'
       - 'Steam Store and price comparisons. Browse deals, free games, new releases, and your wishlist. Compare Steam with other PC storefronts using GG.deals and IsThereAnyDeal.'
       - 'Activity and achievements. Browse weekly playtime, recent sessions, most-played games, and achievement progress.'
-      - 'Personalization. Give each profile its own favorites, palette, and wallpaper. Choose square covers, controller prompts, and an idle screen. Nagi is available in English and Québec French.'
+      - 'Personalization. Give each profile its own favorites, palette, and wallpaper. Choose square covers, controller prompts, and an idle screen. Nagi is available in English and French.'
       - 'Vibepollo and Moonlight. End a stream from the Quick menu and save a Performance mode preference, Library cover size, and startup profile for each client.'

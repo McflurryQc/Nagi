@@ -34,7 +34,7 @@ namespace Nagi.Core
         private bool dlcOwned;
         private bool isHistoricalLow;
         private ImageSource picture;
-        private Func<ImageSource> readPicture;
+        private WeakReference<ImageSource> lastPoster;
 
         public StoreTile(StoreGame game, bool owned)
         {
@@ -47,6 +47,12 @@ namespace Nagi.Core
         public StoreGame Game { get; }
         public double Width => StoreGrid.TileWidth;
         public Thickness Margin => new Thickness(0, 0, StoreGrid.TileGap, 0);
+        public ICommand EditAlert { get; internal set; }
+        public bool CanAlert => EditAlert != null;
+        public string AlertText { get; internal set; }
+        public string AlertSource { get; internal set; }
+        public bool Reached { get; internal set; }
+        public bool Tracked => AlertText != null;
         public string Name => Game.Name;
         private readonly string offerPrice;
         private readonly string offerDiscount;
@@ -84,23 +90,33 @@ namespace Nagi.Core
         public string OwnershipText => Words.Say(DlcOwned ? "NagiCoreTextDlcOwned" : "NagiCoreTextInLibrary");
         public bool IsHistoricalLow { get => isHistoricalLow; set => Set(ref isHistoricalLow, value); }
         public string HistoricalLowText => Words.Say("NagiCoreTextHistoricalLow");
+        internal BoundPictures Posters { get; set; }
+
+        // A visible brush can still have the poster after a long search evicted it from the cache.
+        internal ImageSource PagePicture => lastPoster != null && lastPoster.TryGetTarget(out var shown) ? shown : Picture;
+
         public ImageSource Picture
         {
             get
             {
-                var read = readPicture;
-                if (read == null) return picture;
-                readPicture = null;
-                return picture = read();
+                if (Posters == null) return picture;
+                var poster = Posters.Read(Game.Picture, PosterReady);
+                if (poster != null)
+                {
+                    if (lastPoster == null) lastPoster = new WeakReference<ImageSource>(poster);
+                    else lastPoster.SetTarget(poster);
+                }
+                return poster;
             }
             set
             {
-                readPicture = null;
+                Posters = null;
+                lastPoster = null;
                 Set(ref picture, value);
             }
         }
 
-        internal void ReadPictureWhenBound(Func<ImageSource> read) => readPicture = read;
+        private void PosterReady() => Notify(nameof(Picture));
         public bool IsFocused { get => isFocused; set => Set(ref isFocused, value); }
     }
 
@@ -113,6 +129,7 @@ namespace Nagi.Core
         }
 
         public StoreRow Row { get; }
+        public string AlertCounts { get; internal set; }
         public string Title { get; }
         public ObservableCollection<StoreTile> Tiles { get; } = new ObservableCollection<StoreTile>();
     }
@@ -151,6 +168,11 @@ namespace Nagi.Core
         public IReadOnlyList<StoreTabItem> Tabs { get => tabs; set => Set(ref tabs, value); }
         public ObservableCollection<StoreRowView> Rows { get; } = new ObservableCollection<StoreRowView>();
         public string Note { get => note; set => Set(ref note, value); }
+        private AlertEditor editor;
+        private AlertCard notice;
+        public AlertEditor Editor { get => editor; internal set { Set(ref editor, value); Notify(nameof(FooterOpacity)); } }
+        public double FooterOpacity => Editor == null ? 1 : 0;
+        public AlertCard Notice { get => notice; internal set => Set(ref notice, value); }
         public string WishlistSummary { get => wishlistSummary; set => Set(ref wishlistSummary, value); }
         public Visibility WishlistSlot { get => wishlistSlot; set => Set(ref wishlistSlot, value); }
         public string Offline { get => offline; set => Set(ref offline, value); }
@@ -207,6 +229,9 @@ namespace Nagi.Core
             return new List<StoreGame>();
         }
 
+        internal static IEnumerable<StoreRowView> NextShelves(List<StoreRowView> ready, int displayed) =>
+            ready.Skip(displayed).Take(2);
+
         // The rows that may join the shown ones: in the tab's order, each after every row above it has answered, empty
         // ones left out.
         public static List<StoreRow> Joinable(IEnumerable<StoreRow> rows, ICollection<StoreRow> settled, ICollection<StoreRow> shown)
@@ -225,7 +250,7 @@ namespace Nagi.Core
     // The Store section (NagiStoreHost, shown through NagiLive.StoreVisibility): Steam's store in tabs of rows. LB/RB change
     // tab; A opens a game's store page. Rows load one after another in the tab's order and join the end of the list as
     // they come; genre rows go one at a time, so a tab of 22 searches doesn't make Steam turn Nagi away.
-    public sealed class StoreScreen
+    public sealed partial class StoreScreen
     {
         public const string HostName = "NagiStoreHost";
         public const string FocusName = "NagiStoreFocus";
@@ -241,7 +266,6 @@ namespace Nagi.Core
         private readonly LiveState live;
         private readonly StoreClient client;
         private readonly StoreLists lists;
-        private readonly StorePictures pictures;
         private readonly Func<string> chosenCountry;
         private readonly Func<bool> signedIn;
         private readonly Func<bool> keyshops;
@@ -267,9 +291,9 @@ namespace Nagi.Core
         private readonly Dictionary<string, DateTime> tabLoadedAt = new Dictionary<string, DateTime>();
         private readonly HashSet<StoreRow> paging = new HashSet<StoreRow>();
         private readonly HashSet<StoreRow> settled = new HashSet<StoreRow>();
-        private readonly Dictionary<string, ImageSource> decoded = new Dictionary<string, ImageSource>();
-        private readonly Dictionary<string, List<StoreTile>> loadingPictures = new Dictionary<string, List<StoreTile>>();
-        private bool placementQueued;
+        private readonly BoundPictures decoded;
+        private DispatcherOperation placement;
+        private bool waitingForFrame;
         private ContentControl host;
         private MotionPublisher motion;
 
@@ -303,7 +327,7 @@ namespace Nagi.Core
             this.live = live;
             this.client = client;
             this.lists = lists;
-            this.pictures = pictures;
+            decoded = new BoundPictures(64, url => pictures.Decode(url, TileDecodeWidth));
             this.chosenCountry = chosenCountry;
             this.signedIn = signedIn;
             Wishlist = wishlist;
@@ -413,9 +437,11 @@ namespace Nagi.Core
 
         public bool AtTop => !AllPrices.IsOpen && !Page.IsOpen && !Search.IsOpen && (rowIndex == 0 || model.Rows.Count == 0);
 
-        public HintPlace HintPlace => AllPrices.IsOpen ? AllPrices.HintPlace : Page.IsOpen ? Page.HintPlace : Search.IsOpen ? Search.HintPlace : HintPlace.Store;
+        public HintPlace HintPlace => model.Editor != null ? model.Editor.Hints : AllPrices.IsOpen ? AllPrices.HintPlace : Page.IsOpen ? Page.HintPlace : Search.IsOpen ? Search.HintPlace :
+            CurrentTab != StoreTabs.Wishlist ? HintPlace.Store :
+            Focused()?.CanAlert == true ? HintPlace.StoreAlert : HintPlace.StoreWishlistEmpty;
 
-        public string HintAction => !AllPrices.IsOpen && Page.IsOpen ? Page.HintActionKey : null;
+        public string HintAction => HintPlace == HintPlace.StoreAlert ? (Focused().Tracked ? "NagiCoreTextAlertEdit" : "NagiCoreTextAlertSet") : !AllPrices.IsOpen && Page.IsOpen ? Page.HintActionKey : null;
 
         private string CurrentTab => tabIndex < model.Tabs.Count ? model.Tabs[tabIndex].Name : StoreTabs.Featured;
 
@@ -483,6 +509,7 @@ namespace Nagi.Core
         public void Show(bool shown)
         {
             if (IsShown == shown) return;
+            if (!shown) CancelPlacement();
             IsShown = shown;
             awaitingRefresh = shown;
             live.StoreVisibility = shown ? Visibility.Visible : Visibility.Hidden;
@@ -505,6 +532,20 @@ namespace Nagi.Core
         internal void RefreshAfterSwitch()
         {
             awaitingRefresh = false;
+            PrepareTabs();
+            OpenTab(tabIndex, false);
+        }
+
+        // Starts loading the open tab's rows at idle. The visit's refresh places them.
+        internal void Preload()
+        {
+            if (IsShown) return;
+            PrepareTabs();
+            if (model.Tabs.Count > 0) OpenTab(CurrentTab, changed: false, display: false);
+        }
+
+        private void PrepareTabs()
+        {
             BuildOwned();
             var currency = Currency;
             if (catalog == null || country != currency.Country) Restart(currency.Country);
@@ -517,8 +558,6 @@ namespace Nagi.Core
                 model.Tabs = offered.Select((tab, index) => new StoreTabItem(tab, () => OpenTab(index, true))).ToList();
                 tabIndex = Math.Max(0, model.Tabs.ToList().FindIndex(t => t.Name == current));
             }
-
-            OpenTab(tabIndex, false);
         }
 
         // Nagi settings changed: a new currency loads every row again in its prices.
@@ -533,6 +572,7 @@ namespace Nagi.Core
         // Currency or Steam sign-in changed: everything is fetched again.
         public void Restart(string newCountry)
         {
+            CancelPlacement();
             country = newCountry;
             generation++;
             // First entry can open Search before the deferred catalog initialization.
@@ -543,6 +583,7 @@ namespace Nagi.Core
                 Search.Close();
             }
             catalog = new StoreCatalog(client, () => Country, game => owned.Has(game), () => signedIn() && Wishlist != null ? Wishlist.Read() : Task.FromResult<List<int>>(null));
+            if (alerts != null) catalog.Tracked = alerts.Ids;
             client.Forget();
             model.WishlistSummary = null;
             tabRows.Clear();
@@ -615,7 +656,9 @@ namespace Nagi.Core
                     if (press) Search.Open();
                     break;
                 case NagiAction.Search:
-                    if (press) SteamStoreRequested?.Invoke();
+                    if (!press) break;
+                    if (CurrentTab != StoreTabs.Wishlist) SteamStoreRequested?.Invoke();
+                    else if (Focused()?.CanAlert == true) OpenAlert(Focused());
                     break;
             }
 
@@ -648,6 +691,7 @@ namespace Nagi.Core
             if (model.Tabs.Count == 0) return;
             index = Math.Max(0, Math.Min(model.Tabs.Count - 1, index));
             if (moved && index == tabIndex) return;
+            CancelPlacement();
             var changed = index != tabIndex;
             var direction = Math.Sign(index - tabIndex);
             tabIndex = index;
@@ -682,6 +726,7 @@ namespace Nagi.Core
             }
 
             Fill(tab, display);
+            if (display && model.Rows.Count == 0) FocusMoved?.Invoke();
         }
 
         private void PreloadWishlist()
@@ -779,14 +824,16 @@ namespace Nagi.Core
         private void Settle(StoreRow row)
         {
             settled.Add(row);
+            var cache = row.Kind == StoreRowKind.Wishlist || row.Kind == StoreRowKind.WishlistSale ? wishlistLists : lists;
+            if (cache == null) return;
             if (row.Loaded)
             {
                 NagiLog.Info($"Store: {row.Key} {row.Games.Count} games");
-                if (row.Games.Count > 0) _ = lists.KeepAsync(Country, row.Key, row.Games, DateTime.Now);
+                if (row.Games.Count > 0 || cache == wishlistLists) _ = cache.KeepAsync(Country, row.Key, row.Games, DateTime.Now);
                 return;
             }
 
-            var kept = lists.Read(Country);
+            var kept = cache.Read(Country);
             if (kept != null && kept.Rows.TryGetValue(row.Key, out var games) && games.Count > 0)
             {
                 row.Games.Clear();
@@ -800,19 +847,43 @@ namespace Nagi.Core
         // Rows join in the tab's order: one waits for those above it, and an empty one is left out.
         private void QueuePlacement()
         {
-            if (placementQueued) return;
-            placementQueued = true;
-            host.Dispatcher.BeginInvoke(new Action(() =>
+            if (waitingForFrame || placement != null) return;
+            placement = host.Dispatcher.BeginInvoke(new Action(() =>
             {
-                placementQueued = false;
+                placement = null;
                 if (IsShown && !awaitingRefresh && tabRows.ContainsKey(CurrentTab)) Place(CurrentTab);
             }), DispatcherPriority.Background);
+        }
+
+        private void RowsRendered(object sender, EventArgs args)
+        {
+            CompositionTarget.Rendering -= RowsRendered;
+            waitingForFrame = false;
+            QueuePlacement();
+        }
+
+        private void CancelPlacement()
+        {
+            if (waitingForFrame) CompositionTarget.Rendering -= RowsRendered;
+            waitingForFrame = false;
+            placement?.Abort();
+            placement = null;
         }
 
         private void Place(string tab)
         {
             var state = tabRows[tab];
             var rows = state.Rows;
+            if (tab == StoreTabs.Wishlist && alerts != null)
+            {
+                if (rows.All(settled.Contains)) PlaceWishlist(rows);
+                else
+                {
+                    model.Offline = null;
+                    model.Note = Words.Say("NagiCoreTextLoadingTheStore");
+                }
+                return;
+            }
             foreach (var row in StoreGrid.Joinable(rows, settled, state.Placed))
             {
                 state.Placed.Add(row);
@@ -827,10 +898,18 @@ namespace Nagi.Core
             }
 
             var hadRows = model.Rows.Count > 0;
-            foreach (var view in state.Views.Skip(model.Rows.Count))
+            // Prewarming can make the entire tab ready at once. Let WPF render the first
+            // shelves before asking it to create the next set of poster templates.
+            foreach (var view in StoreGrid.NextShelves(state.Views, model.Rows.Count))
             {
                 foreach (var tile in view.Tiles) tile.InLibrary = owned.Has(tile.Game);
                 model.Rows.Add(view);
+            }
+
+            if (model.Rows.Count < state.Views.Count && !waitingForFrame)
+            {
+                waitingForFrame = true;
+                CompositionTarget.Rendering += RowsRendered;
             }
 
             var allSettled = rows.All(settled.Contains);
@@ -921,38 +1000,7 @@ namespace Nagi.Core
 
         private void PreparePictures(List<StoreTile> tiles)
         {
-            foreach (var tile in tiles)
-            {
-                var url = tile.Game.Picture;
-                if (url != null) tile.ReadPictureWhenBound(() => RequestPicture(tile, url));
-            }
-        }
-
-        // WPF binds the poster when the tile's container is realized by its row.
-        private ImageSource RequestPicture(StoreTile tile, string url)
-        {
-            if (decoded.TryGetValue(url, out var known)) return known;
-            if (loadingPictures.TryGetValue(url, out var waiting))
-            {
-                waiting.Add(tile);
-                return null;
-            }
-
-            var dispatcher = host?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-            loadingPictures.Add(url, new List<StoreTile> { tile });
-            pictures.Decode(url, TileDecodeWidth).ContinueWith(result =>
-            {
-                var picture = result.Status == TaskStatus.RanToCompletion ? result.Result : null;
-                dispatcher.BeginInvoke(new Action(() =>
-                {
-                    var requested = loadingPictures[url];
-                    loadingPictures.Remove(url);
-                    if (picture == null) return;
-                    decoded[url] = picture;
-                    foreach (var current in requested) current.Picture = picture;
-                }), DispatcherPriority.Background);
-            }, TaskScheduler.Default);
-            return null;
+            foreach (var tile in tiles) tile.Posters = decoded;
         }
 
         private void ShowFocus()

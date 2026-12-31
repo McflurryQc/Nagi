@@ -30,6 +30,50 @@ namespace Nagi.Core.Tests
             new CaptureGame { Id = Guid.NewGuid(), Name = name, SteamAppId = appId, LastPlayed = played };
 
         [Fact]
+        public void GalleryScansBothSourcesAndKeepsOriginals()
+        {
+            var steamGame = Game("Night", "42");
+            var duplicate = Game("Night");
+            var file = Write("Captures", "Night 2026-12-24 20-45-00.mp4");
+            var time = File.GetLastWriteTimeUtc(file);
+            var bytes = File.ReadAllBytes(file);
+            foreach (var account in new[] { "11", "22" })
+                Write("Steam", "userdata", account, "760", "remote", "42", "screenshots", "undated.jpg");
+            Write("Captures", "Unknown.png");
+            var games = new[] { duplicate, steamGame, Game("Other", "42") };
+            var files = CaptureIndex.Gallery(Steam, GameBar, games);
+            Assert.Equal(3, files.Count);
+            Assert.Equal(2, files.Count(f => f.Steam));
+            Assert.Equal(steamGame.Id, files.Single(f => f.Media.IsClip).Game.Id);
+            Assert.All(files.Where(f => f.Steam), f => Assert.Equal(File.GetCreationTime(f.Media.Path), f.Media.Taken));
+            Assert.Equal(time, File.GetLastWriteTimeUtc(file));
+            Assert.Equal(bytes, File.ReadAllBytes(file));
+            steamGame.Hidden = true;
+            Assert.Empty(CaptureIndex.Gallery(Steam, GameBar, games));
+            Assert.Empty(CaptureIndex.Gallery(null, null, games));
+            Assert.Empty(CaptureIndex.Gallery(Steam, GameBar, new CaptureGame[0]));
+        }
+
+        [Fact]
+        public void GalleryReadsOnlyTheSignedInSteamAccount()
+        {
+            var mine = Write("Steam", "userdata", "11", "760", "remote", "42", "screenshots", "mine.jpg");
+            Write("Steam", "userdata", "22", "760", "remote", "42", "screenshots", "theirs.jpg");
+            var clip = Write("Captures", "Night 2026-12-24 20-45-00.mp4");
+            var games = new[] { Game("Night", "42") };
+            Assert.Equal(new[] { clip, mine }.OrderBy(p => p),
+                CaptureIndex.Gallery(Steam, GameBar, games, default, 11).Select(f => f.Media.Path).OrderBy(p => p));
+            Assert.Equal(new[] { clip }, CaptureIndex.Gallery(Steam, GameBar, games, default, 0).Select(f => f.Media.Path));
+        }
+
+        [Fact]
+        public void GalleryCanCancelBeforeEnumeratingFiles()
+        {
+            var canceled = new System.Threading.CancellationToken(true);
+            Assert.Throws<OperationCanceledException>(() => CaptureIndex.Gallery(Steam, GameBar, new[] { Game("A") }, canceled));
+        }
+
+        [Fact]
         public void ReadsSteamScreenshotsOfTheGamesApp()
         {
             var shot = Write("Steam", "userdata", "40953429", "760", "remote", "3513350", "screenshots", "20260310123605_1.jpg");
@@ -43,6 +87,19 @@ namespace Nagi.Core.Tests
             Assert.Equal(shot, capture.Path);
             Assert.Equal(CaptureKind.Screenshot, capture.Kind);
             Assert.Equal(new DateTime(2026, 3, 10, 12, 36, 5), capture.Taken);
+        }
+
+        [Fact]
+        public void GuideRequiresCurrentSteamAccountGameAndExistingFile()
+        {
+            var shot = Write("Steam", "userdata", "1", "760", "remote", "10", "screenshots", "20260101000000_1.jpg");
+            Write("Steam", "userdata", "2", "760", "remote", "10", "screenshots", "20260102000000_1.png");
+            Write("Steam", "userdata", "1", "760", "remote", "11", "screenshots", "20260102000000_1.png");
+            var game = Game("A", "10");
+            Assert.Empty(CaptureIndex.Find(Steam, GameBar, game, new[] { game }, 0));
+            Assert.Equal(shot, Assert.Single(CaptureIndex.Find(Steam, GameBar, game, new[] { game }, 1)).Path);
+            File.Delete(shot);
+            Assert.Empty(CaptureIndex.Find(Steam, GameBar, game, new[] { game }, 1));
         }
 
         [Fact]

@@ -16,12 +16,108 @@ namespace Nagi.Core.Tests
         };
 
         [Fact]
+        public void SpotlightStatusUsesAvailablePlaytime()
+        {
+            var game = new Game("Test") { IsInstalled = true, Playtime = 7200 };
+            Assert.Equal("Installed · 2 h played", new HomeGame(game, _ => null).SpotlightStatus);
+            Assert.Equal("Not installed", new HomeGame(new Game("Other"), _ => null).SpotlightStatus);
+        }
+
+        [Fact]
         public void CoverOrderStartsWithTheRememberedGameThenFinishesTheVisibleRow()
         {
             Assert.Equal(new[] { 4, 3, 5, 6, 7, 2, 1, 0, 8 }, HomeShelves.CoverOrder(9, 4, 5));
             Assert.Equal(new[] { 7, 6, 8, 5, 4, 3, 2, 1, 0 }, HomeShelves.CoverOrder(9, 7, 5));
             Assert.Equal(new[] { 0, 1, 2 }, HomeShelves.CoverOrder(3, 0, 5));
             Assert.Empty(HomeShelves.CoverOrder(0, -1, 5));
+        }
+
+        [Fact]
+        public void GridScrollsOnlyWhenLeavingTheVisibleRows()
+        {
+            var grid = new HomeShelfLayout(HomeLayout.VerticalGrid, false);
+            Assert.Equal(4, grid.Columns);
+            Assert.Equal(12, grid.Capacity);
+            Assert.Equal(0, grid.FirstVisible(0, 0, 0));
+            Assert.Equal(0, grid.Move(0, 0, NagiAction.MoveDown));
+            Assert.False(grid.EnterActions(0, 0, NagiAction.MoveRight, InputKind.Press));
+            Assert.True(grid.EnterActions(0, 1, NagiAction.MoveRight, InputKind.Press));
+            Assert.Equal(9, grid.Move(7, 10, NagiAction.MoveDown));
+            Assert.Equal(9, grid.Move(9, 10, NagiAction.MoveDown));
+            Assert.Equal(0, grid.FirstVisible(11, 30, 0));
+            Assert.Equal(4, grid.FirstVisible(12, 30, 0));
+            Assert.Equal(4, grid.FirstVisible(6, 30, 4));
+            Assert.Equal(0, grid.FirstVisible(1, 30, 4));
+            Assert.Equal(20, grid.FirstVisible(29, 30, 0));
+            var order = HomeShelves.CoverOrder(30, 25, grid.Capacity, 20).Take(10).ToList();
+            Assert.Equal(25, order.First());
+            Assert.Equal(Enumerable.Range(20, 10), order.OrderBy(i => i));
+
+            var square = new HomeShelfLayout(HomeLayout.VerticalGrid, true);
+            Assert.Equal(3, square.Columns);
+            Assert.Equal(9, square.Capacity);
+            Assert.Equal(21, square.FirstVisible(29, 30, 0));
+            Assert.Equal(26, square.Move(29, 30, NagiAction.MoveUp));
+            Assert.Equal(3, new HomeShelfLayout(HomeLayout.VerticalGrid, false, 1500).Columns);
+        }
+
+        [Fact]
+        public void GridEdgesNeedAFreshPressToLeaveTheRow()
+        {
+            var grid = new HomeShelfLayout(HomeLayout.VerticalGrid, false);
+            Assert.Equal(3, grid.Move(3, 8, NagiAction.MoveRight));
+            Assert.Equal(4, grid.Move(4, 8, NagiAction.MoveLeft));
+            Assert.False(grid.EnterActions(3, 8, NagiAction.MoveRight, InputKind.Repeat));
+            Assert.False(grid.EnterActions(4, 8, NagiAction.MoveRight, InputKind.Press));
+            Assert.True(grid.EnterActions(3, 8, NagiAction.MoveRight, InputKind.Press));
+            Assert.True(grid.EnterActions(7, 8, NagiAction.MoveRight, InputKind.Press));
+            Assert.True(grid.ReturnToCover(HomeAction.Main, NagiAction.MoveLeft, InputKind.Press));
+            Assert.False(grid.ReturnToCover(HomeAction.Main, NagiAction.MoveLeft, InputKind.Repeat));
+            Assert.False(grid.ReturnToCover(HomeAction.Details, NagiAction.MoveLeft, InputKind.Press));
+            Assert.True(grid.AtTop(2, 8, false));
+            Assert.False(grid.AtTop(4, 8, false));
+            Assert.True(grid.AtTop(7, 8, true));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void SpotlightCentersSelectionAndReturnsFromActions(bool square)
+        {
+            var shelf = new HomeShelfLayout(HomeLayout.LeftShelf, square);
+            Assert.Equal(1, shelf.Columns);
+            Assert.Equal(6, shelf.Capacity);
+            Assert.Equal(696, shelf.CoversHeight);
+            Assert.Equal(104, shelf.RowStride);
+            Assert.Equal(0, shelf.FirstVisible(1, 2, 0));
+            Assert.Equal(0, shelf.FirstVisible(0, 30, 5));
+            Assert.Equal(10, shelf.FirstVisible(12, 30, 0));
+            Assert.Equal(24, shelf.FirstVisible(29, 30, 0));
+            Assert.True(shelf.AtTop(0, 30, false));
+            Assert.False(shelf.AtTop(1, 30, false));
+            Assert.Equal(13, shelf.Move(12, 30, NagiAction.MoveDown));
+            Assert.Equal(11, shelf.Move(12, 30, NagiAction.MoveUp));
+            Assert.Equal(12, shelf.Move(12, 30, NagiAction.MoveRight));
+            Assert.True(shelf.EnterActions(12, 30, NagiAction.MoveRight, InputKind.Press));
+            Assert.True(shelf.ReturnToCover(HomeAction.Main, NagiAction.MoveLeft, InputKind.Press));
+            Assert.True(shelf.ReturnToCover(HomeAction.Details, NagiAction.Back, InputKind.Press));
+        }
+
+        [Theory]
+        [InlineData(HomeLayout.BottomShelf, NagiAction.MoveUp, NagiAction.MoveDown)]
+        [InlineData(HomeLayout.TopShelf, NagiAction.MoveDown, NagiAction.MoveUp)]
+        public void HorizontalShelvesKeepTheirAnchorAndFollowTheActionRow(HomeLayout mode, NagiAction enter, NagiAction leave)
+        {
+            var layout = new HomeShelfLayout(mode, false);
+            Assert.Equal(10, layout.FirstVisible(11, 30, 0));
+            Assert.Equal(12, layout.Move(11, 30, NagiAction.MoveRight));
+            Assert.True(layout.EnterActions(11, 30, enter, InputKind.Press));
+            Assert.False(layout.EnterActions(11, 30, enter, InputKind.Repeat));
+            Assert.True(layout.ReturnToCover(HomeAction.Details, leave, InputKind.Press));
+            Assert.True(layout.ReturnToCover(HomeAction.Details, NagiAction.Back, InputKind.Press));
+            Assert.Equal(layout.IsTop, layout.AtTop(11, 30, false));
+            Assert.Equal(!layout.IsTop, layout.AtTop(11, 30, true));
+            Assert.True(layout.AtTop(0, 0, false));
         }
 
         [Fact]
@@ -83,15 +179,6 @@ namespace Nagi.Core.Tests
             foreach (var game in games) game.IsInstalled = game.Name != "Absent";
 
             Assert.Equal(new[] { "Played", "Alpha", "Zeta" }, HomeShelves.Installed(games).Select(g => g.Name));
-        }
-
-        [Fact]
-        public void FavoritesLeaveOutHiddenGames()
-        {
-            var games = new[] { Game("Loved"), Game("Other"), Game("Secret", hidden: true) };
-            games[0].Favorite = games[2].Favorite = true;
-
-            Assert.Equal(new[] { "Loved" }, HomeShelves.Favorites(games).Select(g => g.Name));
         }
 
         [Fact]

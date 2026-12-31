@@ -6,6 +6,17 @@ namespace Nagi.Core.Tests
 {
     public class LibraryGridTests
     {
+        [Fact]
+        public void EmptyCollectionsAreReachableEvenWithoutMatches()
+        {
+            var chips = new[] { "Favorites", "Empty", "Games" };
+            var visible = new System.Collections.ObjectModel.ObservableCollection<string>();
+            LibraryFilters.UpdateVisible(chips, visible, chips[0], item => null);
+            Assert.Equal(chips, visible);
+            Assert.Equal(1, LibraryFilters.Step(0, visible.Count, 1));
+            Assert.Equal(2, LibraryFilters.Step(2, visible.Count, 1));
+        }
+
         [Theory]
         [InlineData(0, 13, 0, true, -1)]
         [InlineData(-1, 13, 100, true, -1)]
@@ -188,6 +199,19 @@ namespace Nagi.Core.Tests
             Assert.Equal(0, ring.Left - half, 3);
             Assert.Equal(200 + 2 * LibraryGrid.RingGap, ring.Width + 2 * half, 3);
             Assert.Equal(height + 2 * LibraryGrid.RingGap, ring.Height + 2 * half, 3);
+        }
+
+        [Fact]
+        public void TheGapFillRunsFromTheCoverToUnderTheRing()
+        {
+            var gap = LibraryGrid.GapRect(200, 300);
+            var ring = LibraryGrid.RingRect(200, 300);
+            var stroke = 2 * (LibraryGrid.RingGap - LibraryGrid.RingThickness);
+
+            // Its stroke's inner edge meets the cover at RingGap; its outer edge passes the ring's inner edge.
+            Assert.Equal(LibraryGrid.RingGap, gap.Left + stroke / 2, 3);
+            Assert.Equal(200, gap.Width - stroke, 3);
+            Assert.True(gap.Left - stroke / 2 < ring.Left + LibraryGrid.RingThickness / 2);
         }
     }
 }

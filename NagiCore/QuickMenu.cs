@@ -17,7 +17,7 @@ namespace Nagi.Core
 {
     public enum QuickAction
     {
-        SwitchProfile, ReturnToGame, CloseGame, Volume, Output, NagiSettings, PlayniteSettings, ExitStream, Sleep, Restart, ShutDown, DesktopMode, ExitPlaynite, Cancel, Confirm, Ok, EditProfile, Themes, UpdateLibrary, Music, DiscordMute, DiscordDeafen, DiscordLeave
+        SwitchProfile, ReturnToGame, CloseGame, Volume, Output, NagiSettings, PlayniteSettings, ExitStream, Sleep, Restart, ShutDown, DesktopMode, ExitPlaynite, Cancel, Confirm, Ok, EditProfile, Themes, UpdateLibrary, Music, DiscordMute, DiscordDeafen, DiscordLeave, Hibernate
     }
 
     public sealed class QuickItem : Observable
@@ -103,6 +103,7 @@ namespace Nagi.Core
         {
             var result = new List<List<QuickItem>>();
             if (HasProfile) result.Add(expanded ? new List<QuickItem> { ProfileItem, EditProfileItem } : new List<QuickItem> { ProfileItem });
+            if (expanded && HasStream) result.Add(new List<QuickItem> { StreamItem });
             if (HasRunning) result.Add(new List<QuickItem> { ReturnItem, CloseItem });
             if (expanded && HasVoice) result.Add(VoiceItems.ToList());
             if (Sound.Available)
@@ -146,6 +147,34 @@ namespace Nagi.Core
         }
 
         public bool HasRunning => runningName != null;
+
+        private string streamLine;
+
+        // "Streaming to <device>" on the stream strip; null when nothing streams or the template has no strip.
+        public string StreamLine
+        {
+            get => streamLine;
+            internal set
+            {
+                Set(ref streamLine, value);
+                Notify(nameof(HasStream));
+            }
+        }
+
+        public bool HasStream => streamLine != null;
+
+        public QuickItem StreamItem { get; internal set; }
+        private int streamSession;
+
+        internal void UpdateStream(StreamDevices streams, bool expanded, IReadOnlyList<QuickItem> always, bool canHibernate)
+        {
+            var streaming = streams?.Streaming == true;
+            var session = streams?.SessionVersion ?? 0;
+            if (session != streamSession && Confirm?.Asking.Action == QuickAction.ExitStream) Confirm = null;
+            streamSession = session;
+            Power = QuickMenuText.PowerRow(StreamItem, always, streaming && !expanded, canHibernate);
+            StreamLine = expanded ? QuickMenuText.StreamLine(streaming, streams?.Active?.Label) : null;
+        }
 
         public QuickItem ProfileItem { get; set; }
 
@@ -191,8 +220,7 @@ namespace Nagi.Core
         }
 
         // In Nagi's language; Windows only sets the clock's format.
-        public static string DateText(DateTime now) =>
-            now.ToString("ddd", Words.Culture) + " " + now.ToString(Words.Culture.DateTimeFormat.MonthDayPattern, Words.Culture);
+        public static string DateText(DateTime now) => Dates.WeekdayAndDate(now, true);
 
         public static string PlayerName(string displayName, string userName)
         {
@@ -217,16 +245,25 @@ namespace Nagi.Core
         }
 
         public static bool NeedsConfirm(QuickAction action, bool gameRunning = false) =>
-            action == QuickAction.Sleep || action == QuickAction.Restart || action == QuickAction.ShutDown || action == QuickAction.CloseGame ||
-            action == QuickAction.ExitStream && gameRunning;
+            action == QuickAction.Sleep || action == QuickAction.Hibernate || action == QuickAction.Restart || action == QuickAction.ShutDown ||
+            action == QuickAction.CloseGame || action == QuickAction.ExitStream && gameRunning;
 
-        public static IReadOnlyList<QuickItem> PowerRow(QuickItem exitStream, IReadOnlyList<QuickItem> always, bool streaming) =>
-            streaming ? new[] { exitStream }.Concat(always).ToList() : always;
+        public static string StreamLine(bool streaming, string deviceLabel) =>
+            !streaming ? null : string.IsNullOrEmpty(deviceLabel) ? Words.Say("NagiCoreTextStreaming") : Words.Say("NagiCoreTextStreamingTo0", deviceLabel);
+
+        // Exit stream joins the power row only for the original template, which has no stream strip.
+        public static IReadOnlyList<QuickItem> PowerRow(QuickItem exitStream, IReadOnlyList<QuickItem> always, bool streaming, bool canHibernate)
+        {
+            if (!streaming && canHibernate) return always;
+            var row = canHibernate ? always : always.Where(item => item.Action != QuickAction.Hibernate);
+            return (streaming ? new[] { exitStream }.Concat(row) : row).ToList();
+        }
 
         public static string CloseReason(CloseResult result)
         {
             switch (result)
             {
+                case CloseResult.NotStreaming: return Words.Say("NagiCoreTextNotStreaming");
                 case CloseResult.TokenRejected: return Words.Say("NagiCoreTextVibepolloRejectedTheTokenEnterANewOneInNagiSettingsStreaming");
                 case CloseResult.NotAllowed: return Words.Say("NagiCoreTextTheVibepolloTokenIsNotAllowedToCloseAppsGiveAToken");
                 case CloseResult.CertificateRejected: return Words.Say("NagiCoreTextVibepollosCertificateChangedCheckItInNagiSettingsStreaming");
@@ -356,9 +393,11 @@ namespace Nagi.Core
                 new QuickItem(QuickAction.PlayniteSettings, "NagiCoreTextPlayniteSettings", "NagiCoreTextLanguageDisplayAudio", Activate)
             };
             exitStream = new QuickItem(QuickAction.ExitStream, "NagiCoreTextExitStream", null, Activate, "NagiCoreTextQuickEndStream");
+            model.StreamItem = exitStream;
             powerAlways = new[]
             {
                 new QuickItem(QuickAction.Sleep, "NagiCoreTextSleep", null, Activate),
+                new QuickItem(QuickAction.Hibernate, "NagiCoreTextHibernate", null, Activate, "NagiCoreTextQuickHibernate"),
                 new QuickItem(QuickAction.Restart, "NagiCoreTextRestart", null, Activate),
                 new QuickItem(QuickAction.ShutDown, "NagiCoreTextShutDown", null, Activate),
                 new QuickItem(QuickAction.DesktopMode, "NagiCoreTextDesktop", null, Activate),
@@ -402,7 +441,7 @@ namespace Nagi.Core
             model.VolumeItem.IsFocused ? HintPlace.QuickVolume :
             model.OutputItem.IsFocused ? HintPlace.QuickOutput : HintPlace.QuickMenu;
 
-        public string HintAction => model.MusicItem.IsFocused ? (model.Music.Playing ? "NagiCoreTextPause" : "NagiCoreTextPlay") : model.VolumeItem.IsFocused ? (model.Sound.Muted ? "NagiCoreTextUnmute" : "NagiCoreTextMute") : null;
+        public string HintAction => model.MusicItem.IsFocused ? (model.Music.Playing ? "NagiCoreTextPause" : "NagiCoreTextMediaPlay") : model.VolumeItem.IsFocused ? (model.Sound.Muted ? "NagiCoreTextUnmute" : "NagiCoreTextMute") : null;
 
         public bool Attach(Window window, PlayniteMain playniteMain)
         {
@@ -445,8 +484,10 @@ namespace Nagi.Core
                 });
                 avatar.Command = command;
             }
+            if (streams != null) streams.Changed += RefreshStream;
             window.Closed += (s, e) =>
             {
+                if (streams != null) streams.Changed -= RefreshStream;
                 clock.Stop();
                 sound.Stop();
                 opening++;
@@ -490,8 +531,17 @@ namespace Nagi.Core
             return true;
         }
 
+        internal Func<bool> CanBrowseCaptures { get; set; }
+        internal Action BrowseCaptures { get; set; }
+
         private void HandlePanel(NagiAction action, bool press)
         {
+            if (action == NagiAction.GameMenu && press && CanBrowseCaptures?.Invoke() == true)
+            {
+                Close();
+                BrowseCaptures();
+                return;
+            }
             if (HandleSound(action, press)) return;
             switch (action)
             {
@@ -525,20 +575,15 @@ namespace Nagi.Core
             }
             if (model.VolumeItem.IsFocused)
             {
-                var volume = QuickVolume.Step(model.Sound.Volume, direction);
-                if (volume != model.Sound.Volume || model.Sound.Muted)
-                {
-                    WindowsAudio.SetVolume(volume);
-                    if (model.Sound.Muted) WindowsAudio.SetMuted(false);
+                if (QuickVolume.Adjust(model.Sound, direction, WindowsAudio.SetVolume, WindowsAudio.SetMuted))
                     ReadSound(false);
-                }
 
                 return true;
             }
 
             if (!model.OutputItem.IsFocused) return false;
             if (!press) return true;
-            var next = QuickVolume.Neighbour(model.Sound.Outputs.Select(o => o.Id).ToList(), model.Sound.CurrentId, direction);
+            var next = QuickVolume.Output(model.Sound, direction);
             if (next == null) return true;
             var name = model.Sound.Outputs.First(o => o.Id == next).Name;
             NagiLog.Info("Sound: output " + (WindowsAudio.SetDefault(next) ? "set to " : "could not be set to ") + name);
@@ -606,6 +651,11 @@ namespace Nagi.Core
             }
         }
 
+        internal void OpenHubControls(bool voice)
+        {
+            if (host != null && !IsOpen && available()) Open(voice ? QuickAction.DiscordMute : QuickAction.Music);
+        }
+
         private void Open(QuickAction? focus = null)
         {
             var game = api.Database.Games.FirstOrDefault(g => g.IsRunning || g.IsLaunching);
@@ -613,7 +663,6 @@ namespace Nagi.Core
             model.RunningName = game?.Name;
             model.Confirm = null;
             ending = false;
-            model.Power = QuickMenuText.PowerRow(exitStream, powerAlways, streams?.Streaming == true);
             model.RunningArt = string.IsNullOrEmpty(game?.BackgroundImage) ? null : api.Database.GetFullFilePath(game.BackgroundImage);
             model.RunningLogo = game == null ? null : ArtLoader.DecodeLogo(HomeGame.LogoPathFor(api, game));
             var profile = profileName?.Invoke();
@@ -621,6 +670,7 @@ namespace Nagi.Core
             model.UserName = profile ?? windowsName;
             live.QuickMenuVisibility = Visibility.Visible;
             PreparePanel();
+            model.UpdateStream(streams, expanded, powerAlways, Power.CanHibernate());
             RebuildRows(focus);
             opening++;
             ShowTime();
@@ -661,6 +711,16 @@ namespace Nagi.Core
             discord = model.Voice = screen;
             screen.VoiceChanged += RefreshVoice;
             RefreshVoice();
+        }
+
+        private void RefreshStream()
+        {
+            if (!IsOpen) return;
+            var focused = rows[row][column].Action;
+            model.UpdateStream(streams, expanded, powerAlways, Power.CanHibernate());
+            if (!model.Confirming) ending = false;
+            RebuildRows(focused);
+            ShowFocus();
         }
 
         private void RefreshVoice()
@@ -730,6 +790,14 @@ namespace Nagi.Core
             UpdateDetail();
         }
 
+        // A page opened from the menu closed: B returns to the screen under the menu, so the menu stays closed.
+        internal bool ForgetReturn(QuickAction action)
+        {
+            if (returnTo != action) return false;
+            returnTo = null;
+            return true;
+        }
+
         internal bool ResumeFrom(QuickAction action)
         {
             if (returnTo != action) return false;
@@ -770,7 +838,7 @@ namespace Nagi.Core
             var now = DateTime.Now;
             var elapsed = running.Elapsed(runningId);
             model.RunningStatus = QuickMenuText.RunningStatus(Pauser?.State ?? PauseState.None, elapsed);
-            model.Time = TopBar.ClockText(now, TopBar.WindowsCulture());
+            model.Time = Dates.Time(now);
             model.Date = QuickMenuText.DateText(now);
         }
 
@@ -791,6 +859,7 @@ namespace Nagi.Core
         private void Activate(QuickItem item)
         {
             if (!IsOpen || ending || model.Confirming && !model.Confirm.Buttons.Contains(item)) return;
+            if (item.Action == QuickAction.ExitStream && streams?.Streaming != true) return;
             if (QuickMenuText.NeedsConfirm(item.Action, model.HasRunning) && !model.Confirming)
             {
                 Ask(item);
@@ -851,18 +920,21 @@ namespace Nagi.Core
 
         internal bool ReturnFromSettings(bool restart)
         {
-            if (!ResumeFrom(QuickAction.PlayniteSettings)) return false;
-            if (restart)
+            // Without a restart to confirm, B returns to the screen under the menu, as from Nagi settings.
+            if (!restart)
             {
-                var tile = model.Tiles.First(t => t.Action == QuickAction.PlayniteSettings);
-                model.Confirm = new QuickConfirm(tile, Words.Say("NagiCoreTextRestartPlayniteNow"), null, new[]
-                {
-                    new QuickItem(QuickAction.Cancel, "NagiCoreTextCancel", null, Activate),
-                    new QuickItem(QuickAction.Confirm, "NagiCoreTextRestartNow", null, Activate)
-                });
-                confirmIndex = 0;
-                ShowFocus();
+                ForgetReturn(QuickAction.PlayniteSettings);
+                return false;
             }
+            if (!ResumeFrom(QuickAction.PlayniteSettings)) return false;
+            var tile = model.Tiles.First(t => t.Action == QuickAction.PlayniteSettings);
+            model.Confirm = new QuickConfirm(tile, Words.Say("NagiCoreTextRestartPlayniteNow"), null, new[]
+            {
+                new QuickItem(QuickAction.Cancel, "NagiCoreTextCancel", null, Activate),
+                new QuickItem(QuickAction.Confirm, "NagiCoreTextRestartNow", null, Activate)
+            });
+            confirmIndex = 0;
+            ShowFocus();
             return true;
         }
 
@@ -885,6 +957,10 @@ namespace Nagi.Core
                     break;
                 case QuickAction.Sleep:
                     title = Words.Say("NagiCoreTextPutThePCToSleep");
+                    message = Words.Say("NagiCoreTextRunningGamesStayOpen");
+                    break;
+                case QuickAction.Hibernate:
+                    title = Words.Say("NagiCoreTextHibernateThePC");
                     message = Words.Say("NagiCoreTextRunningGamesStayOpen");
                     break;
                 case QuickAction.Restart:
@@ -914,6 +990,8 @@ namespace Nagi.Core
         // The panel stays open: pop-ups do not show over a running game, so a failure is told here.
         private async void EndStream(QuickItem item)
         {
+            var generation = opening;
+            var session = streams.SessionVersion;
             ending = true;
             model.Confirm = new QuickConfirm(item, Words.Say("NagiCoreTextEndingTheStream"), null, new QuickItem[0]);
             ShowFocus();
@@ -927,6 +1005,7 @@ namespace Nagi.Core
             }
 
             NagiLog.Info("Quick menu: Exit stream -> " + result);
+            if (!IsOpen || generation != opening || session != streams.SessionVersion) return;
             if (result == CloseResult.Closed)
             {
                 PlayniteMain.Quit();
@@ -934,7 +1013,6 @@ namespace Nagi.Core
             }
 
             ending = false;
-            if (!IsOpen) return;
             model.Confirm = new QuickConfirm(item, Words.Say("NagiCoreTextCouldntEndTheStream"), QuickMenuText.CloseReason(result),
                 new[] { new QuickItem(QuickAction.Ok, "NagiCoreTextOK", null, Activate) });
             confirmIndex = 0;
@@ -990,6 +1068,7 @@ namespace Nagi.Core
                     PlayniteMain.Quit();
                     break;
                 case QuickAction.Sleep:
+                case QuickAction.Hibernate:
                 case QuickAction.Restart:
                 case QuickAction.ShutDown:
                     Power.Run(action);

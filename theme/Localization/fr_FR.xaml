@@ -13,7 +13,7 @@
     <sys:String x:Key="NagiSayDetails">Détails</sys:String>
     <sys:String x:Key="NagiSayGameSettings">Paramètres du jeu</sys:String>
     <sys:String x:Key="NagiSayHome">Accueil</sys:String>
-    <sys:String x:Key="NagiSayHowLongToBeat">HOW LONG TO BEAT</sys:String>
+    <sys:String x:Key="NagiSayHowLongToBeat">HowLongToBeat</sys:String>
     <sys:String x:Key="NagiSayInYourLibrary">Dans votre bibliothèque</sys:String>
     <sys:String x:Key="NagiSayLibrary">Bibliothèque</sys:String>
     <sys:String x:Key="NagiSayLoading">Chargement…</sys:String>
@@ -40,7 +40,7 @@
     <sys:String x:Key="NagiSaySteam">Steam</sys:String>
     <sys:String x:Key="NagiSayThemePreviewNote">Déplacez-vous pour prévisualiser un thème, choisissez-en un, puis personnalisez-le.</sys:String>
     <sys:String x:Key="NagiSayTrailer">Bande-annonce</sys:String>
-    <sys:String x:Key="NagiSayTrophies">SUCCÈS</sys:String>
+    <sys:String x:Key="NagiSayTrophies">Succès</sys:String>
     <sys:String x:Key="NagiSayWhoIsPlaying">Qui joue?</sys:String>
     <sys:String x:Key="NagiSayCoreSetupTitle">Configurer Nagi Core</sys:String>
     <sys:String x:Key="NagiSayCoreSetupDescription">Nagi Core est l’extension Playnite qui gère l’accueil, les profils et les réglages de Nagi.</sys:String>
@@ -61,4 +61,14 @@
     <sys:String x:Key="NagiSayDiscordDisconnected">Discord n’est pas connecté</sys:String>
     <sys:String x:Key="NagiSayDiscordGif">Aperçu du GIF indisponible</sys:String>
     <sys:String x:Key="NagiSayDiscordImage">Aperçu de l’image indisponible</sys:String>
+    <sys:String x:Key="NagiSaySimilarGames">Jeux similaires</sys:String>
+    <sys:String x:Key="NagiSaySimilarLibrary">Dans votre bibliothèque</sys:String>
+    <sys:String x:Key="NagiSayPriceAlert">Alerte de prix</sys:String>
+    <sys:String x:Key="NagiSayAlertNow">À l’instant</sys:String>
+    <sys:String x:Key="NagiSayAlertPrice">Prix cible</sys:String>
+    <sys:String x:Key="NagiSayAlertSave">Enregistrer</sys:String>
+    <sys:String x:Key="NagiSayAlertCancel">Annuler</sys:String>
+    <sys:String x:Key="NagiSayAlertRemove">Supprimer l’alerte</sys:String>
+    <sys:String x:Key="NagiSayAlertExplain">M’avertir quand le prix atteint ma cible ou passe en dessous.</sys:String>
+    <sys:String x:Key="NagiSayAlertKeep">Le jeu restera dans votre liste de souhaits Steam.</sys:String>
 </ResourceDictionary>

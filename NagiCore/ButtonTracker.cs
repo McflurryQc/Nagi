@@ -34,6 +34,8 @@ namespace Nagi.Core
     // source event was taken by Nagi, so its own copy can be kept from Playnite.
     public sealed class ButtonTracker
     {
+        public Func<bool> CanSwitchShelves { get; set; }
+        internal Func<bool> RepeatShoulders { get; set; }
         private const int HoldMs = 600;
 
         private sealed class Held
@@ -70,11 +72,20 @@ namespace Nagi.Core
 
             var state = new Held { Source = source, Since = nowMs };
             held[button] = state;
+            if (button == PadButton.Y && CanSwitchShelves?.Invoke() == true) state.CanHold = CanSwitchShelves;
             if (button == PadButton.View && canHoldView?.Invoke() == true) state.CanHold = canHoldView;
             if (button == PadButton.L3 && source == InputSource.Controller && canHoldLibraryFilters?.Invoke() == true)
                 state.CanHold = canHoldLibraryFilters;
             state.Taken = state.CanHold != null || deliver(new NagiInput(button, ButtonGrammar.ActionFor(button), InputKind.Press, source));
             return state.Taken;
+        }
+
+        internal void ReleaseShelfButton(double releasedAt)
+        {
+            // Ignore a late copy of the release if the routed event already finished this gesture.
+            if (held.TryGetValue(PadButton.Y, out var state) && state.Source == InputSource.Controller &&
+                state.CanHold != null && state.Since <= releasedAt)
+                Up(PadButton.Y, InputSource.Controller, releasedAt);
         }
 
         public bool Up(PadButton button, InputSource source, double nowMs)
@@ -103,7 +114,8 @@ namespace Nagi.Core
                 }
 
                 var heldMs = nowMs - state.Since;
-                if (!state.Taken || !ButtonGrammar.Repeats(button)) continue;
+                if (!state.Taken || !ButtonGrammar.Repeats(button) &&
+                    !((button == PadButton.LB || button == PadButton.RB) && RepeatShoulders?.Invoke() == true)) continue;
                 var due = ButtonGrammar.RepeatsDue(heldMs);
                 if (state.Repeats >= due) continue;
                 state.Repeats = due;
@@ -131,7 +143,8 @@ namespace Nagi.Core
 
             state.Resolved = true;
             HoldProgressChanged?.Invoke(button, 0);
-            var action = button == PadButton.View
+            var action = button == PadButton.Y ? (longPress ? NagiAction.SwitchShelves : ButtonGrammar.ActionFor(button))
+                : button == PadButton.View
                 ? (longPress ? NagiAction.SortFilter : NagiAction.SwitchScreen)
                 : (longPress ? NagiAction.LibraryFilterPresets : NagiAction.LibraryFilters);
             deliver(new NagiInput(button, action, InputKind.Press, state.Source));

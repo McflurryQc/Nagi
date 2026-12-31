@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -21,9 +22,11 @@ namespace Nagi.Core
         private readonly WallhavenPicture first;
         public BitmapSource Thumbnail { get => thumbnail; private set => Set(ref thumbnail, value); }
 
+        internal bool NeedsThumbnail => !loading && Thumbnail == null && first != null;
+
         internal async Task Visible(Wallhaven online)
         {
-            if (loading || Thumbnail != null || first == null || online == null) return;
+            if (!NeedsThumbnail || online == null) return;
             loading = true;
             var path = await online.FileFor(Id, first, false);
             Thumbnail = await Task.Run(() => WallpaperPictures.Thumbnail(path));
@@ -34,6 +37,7 @@ namespace Nagi.Core
         {
             Id = palette.Id;
             Name = palette.Name;
+            IsLight = palette.IsLight;
             first = palette.Wallpapers.FirstOrDefault();
             var background = BrushOf(palette, "Background");
             var accent = BrushOf(palette, "Accent");
@@ -64,6 +68,8 @@ namespace Nagi.Core
         public Brush Surface { get; }
 
         public Brush Accent { get; }
+
+        public bool IsLight { get; }
         public Brush Ink { get; }
         public Brush ThumbnailVeil { get; }
         public Brush Swatch { get; }
@@ -90,7 +96,6 @@ namespace Nagi.Core
         }
     }
 
-    // Accent, Corners or Motion: its own copy of the settings row, refreshed with the previewed settings while it changes.
     public sealed class ThemeTile : Observable
     {
         private bool isFocused;
@@ -137,20 +142,32 @@ namespace Nagi.Core
     public sealed class ThemePreview : Observable
     {
         private bool showsSection;
+        private string videoStatus;
+        public string VideoStatus { get => videoStatus; internal set => Set(ref videoStatus, value); }
         private ImageSource art;
         public bool ShowsSection { get => showsSection; internal set => Set(ref showsSection, value); }
 
         public string SectionTitle => Words.Say("NagiCoreTextFriends");
-        public const int CoverCount = 10;
         public const string NoGameName = "Nagi";
 
-        public ThemePreview(HomeGame info, IEnumerable<HomeGame> games, IReadOnlyList<ShelfTab> tabs, string emptyMessage, ImageSource art = null)
+        public ThemePreview(HomeGame info, IList<HomeGame> games, IReadOnlyList<ShelfTab> tabs, string emptyMessage,
+            ImageSource art = null, HomeShelfLayout layout = null, int firstVisible = 0)
         {
             this.art = art;
             Info = info;
             Tabs = tabs;
             EmptyMessage = emptyMessage;
-            Covers = games.Take(CoverCount).Select(game => new ThemeCover(game, game == info)).ToList();
+            // The miniature always uses a 1920-wide canvas, even on an ultrawide display.
+            Layout = layout == null ? new HomeShelfLayout(HomeLayout.BottomShelf, false)
+                : layout.IsVertical ? layout : new HomeShelfLayout(layout.Mode, layout.Square);
+            var selected = Math.Max(0, games.IndexOf(info));
+            var first = Layout.FirstVisible(selected, games.Count, firstVisible);
+            Covers = games.Skip(first).Take(Layout.Capacity).Select(game => new ThemeCover(game, game == info)).ToList();
+            if (!Layout.IsVertical && selected > first + 1)
+            {
+                var width = Covers.Count * Layout.Stride - HomeShelfLayout.Gap;
+                CoverOffset = Math.Min(0, 1920 - 2 * HomeShelfLayout.Inset - width);
+            }
         }
 
         public static ThemePreview Empty => new ThemePreview(null, Array.Empty<HomeGame>(), Array.Empty<ShelfTab>(), null);
@@ -160,10 +177,13 @@ namespace Nagi.Core
         public IReadOnlyList<ShelfTab> Tabs { get; }
         public string EmptyMessage { get; }
 
+        internal bool ArtIsCover { get; set; }
         public ImageSource Art => art;
 
         public Visibility ArtVisibility => Art == null ? Visibility.Collapsed : Visibility.Visible;
 
+        public HomeShelfLayout Layout { get; }
+        public double CoverOffset { get; }
         public IReadOnlyList<ThemeCover> Covers { get; }
 
         internal async Task LoadArt(string path, int width)
@@ -212,7 +232,7 @@ namespace Nagi.Core
                     if (dy > 0 && tile < done)
                         tile = tile < Columns ? Math.Min(tile + Columns, done - 1) : done;
                     else if (dy < 0 && tile >= Columns)
-                        tile = tile == done ? done - 1 : tile == Columns ? 0 : Columns - 1;
+                        tile = tile == done ? Columns + Columns / 2 : tile - Columns;
                     else if (dx != 0 && tile < done)
                         tile = GridMoves.Step(tile, done, Columns, dx, 0);
                     return new ThemesFocus(ThemesMode.Tiles, at.Palette, tile);
@@ -224,6 +244,8 @@ namespace Nagi.Core
 
     public sealed class ThemesModel : Observable
     {
+        private WallpaperMenu wallpaperDialog;
+        public WallpaperMenu WallpaperDialog { get => wallpaperDialog; internal set => Set(ref wallpaperDialog, value); }
         private WallpaperPicker picker;
         public WallpaperPicker Picker { get => picker; internal set => Set(ref picker, value); }
         private bool customize;
@@ -235,7 +257,7 @@ namespace Nagi.Core
         public IReadOnlyList<bool> WizardSteps =>
             Core.WizardSteps.At(!FirstSetup ? 0 : IsThemeStep ? Core.WizardSteps.Theme : Core.WizardSteps.Wallpaper);
         public bool IsThemeStep => !IsCustomizeStep;
-        public string Title => IsThemeStep ? Words.Say("NagiCoreTextChooseYourTheme") :
+        public string Title => IsThemeStep ? Words.Say(FirstSetup ? "NagiCoreTextChooseYourTheme" : "NagiCoreTextThemes") :
             FirstSetup ? Words.Say("NagiCoreTextChooseYourWallpaper") : Words.Say("NagiCoreTextCustomize") + " · " + FocusedPalette.Name;
         private bool firstSetup;
         public bool FirstSetup
@@ -258,7 +280,17 @@ namespace Nagi.Core
         public ThemeTile DoneTile => Tiles.LastOrDefault(tile => tile.Row.IsAction);
 
         private string heading;
+        private string backLabel;
         private ThemePreview preview = ThemePreview.Empty;
+
+        // Where B returns, for the page header's pill. None during first-time setup, which keeps its wizard header.
+        public string BackLabel
+        {
+            get => backLabel;
+            internal set => Set(ref backLabel, value);
+        }
+
+        public ICommand GoBack { get; internal set; }
 
         public ThemesModel(IReadOnlyList<PaletteItem> palettes, IReadOnlyList<ThemeTile> tiles)
         {
@@ -286,7 +318,7 @@ namespace Nagi.Core
     // The Themes screen (NagiThemesHost, shown through NagiLive.ThemesVisibility) over Nagi settings. Moving through the
     // palettes and changing a tile only preview a copy of the signed-in profile's settings; A saves the one value
     // chosen, and leaving puts the saved look back.
-    public sealed class ThemesScreen
+    public sealed partial class ThemesScreen
     {
         public const string HostName = "NagiThemesHost";
         internal const string PanelName = "NagiThemesContent";
@@ -318,10 +350,15 @@ namespace Nagi.Core
         private readonly WallpaperSources sources;
         private readonly Wallhaven online;
         private WallpaperBackdrop pickerBackdrop;
+        internal AppearancePublisher Appearance { get; set; }
+        private ResourceDictionary previewColors;
+        private FrameworkElement previewGlass;
         private List<WallpaperSource> own = new List<WallpaperSource>();
         private List<WallpaperSource> games = new List<WallpaperSource>();
         private int catalogueVersion;
         private bool openingPicker;
+        private CancellationTokenSource clipScan;
+        private LiveWallpaper Playback => sources?.Playback;
         private bool previewed;
         private bool fromSettings;
         private bool viewportQueued;
@@ -332,8 +369,10 @@ namespace Nagi.Core
         private double? destination;
         private object shownFocus;
         private DispatcherTimer viewportRefresh;
+        private DispatcherTimer thumbnailTimer;
+        private readonly Queue<PaletteItem> pendingThumbnails = new Queue<PaletteItem>();
         private DispatcherTimer previewRest;
-        private const int PreviewRestMs = 140;
+        private const int EditPreviewRestMs = 140;
         private const double RingRoom = 12;
         public const string ThemeScrollName = "NagiThemeScroll";
         public const string PickerScrollName = "NagiWallpaperScroll";
@@ -361,8 +400,11 @@ namespace Nagi.Core
 
             var rows = SettingsCatalog.Build(paletteList).SelectMany(g => g.Rows).ToList();
             tiles = TileRows.Select(label => rows.FirstOrDefault(r => r.LabelKey == label)).Where(r => r != null).Select(r => new ThemeTile(r)).ToList();
+            tiles.Add(new ThemeTile(SettingRow.Slider("NagiCoreTextWallpaperBlur", "",
+                s => s.WallpaperBlur, (s, v) => s.WallpaperBlur = v, 0, 100, 5, v => Words.Say("NagiCoreTextPercent", v))));
             tiles.Add(new ThemeTile(SettingRow.Choice("NagiCoreTextVeil", "", s => s.WallpaperVeil, (s, v) => s.WallpaperVeil = v,
-                new SettingOption(WallpaperVeil.Low, "NagiCoreTextLow"), new SettingOption(WallpaperVeil.Normal, "NagiCoreTextNormal"),
+                new SettingOption(WallpaperVeil.Off, "NagiCoreTextOff"), new SettingOption(WallpaperVeil.Low, "NagiCoreTextLow"),
+                new SettingOption(WallpaperVeil.Normal, "NagiCoreTextNormal"),
                 new SettingOption(WallpaperVeil.High, "NagiCoreTextHigh"))));
             tiles.Add(new ThemeTile(SettingRow.Info("NagiCoreTextShuffleMyWallpapers", "", () => own.Count == 0 ? Words.Say("NagiCoreTextNoPicturesYet") :
                 store.Current.ShuffleWallpapers ? Words.Say("NagiCoreTextOn") : Words.Say("NagiCoreTextOff"))));
@@ -375,7 +417,10 @@ namespace Nagi.Core
                 tiles[i].Next = new ActionCommand(() => ClickStep(at, 1));
             }
 
-            model = new ThemesModel(this.palettes, tiles);
+            model = new ThemesModel(this.palettes, tiles)
+            {
+                GoBack = new ActionCommand(() => Handle(new NagiInput(PadButton.B, NagiAction.Back, InputKind.Press, InputSource.Keyboard)))
+            };
             store.Changed += (s, e) =>
             {
                 if (IsOpen && focus.Mode != ThemesMode.Editing) Refresh();
@@ -384,6 +429,8 @@ namespace Nagi.Core
         }
 
         public event Action Closed;
+        // The screen under the Quick menu, which B returns to.
+        internal Func<string> PlaceName { get; set; }
 
         public event Action LeftSettings;
 
@@ -393,11 +440,19 @@ namespace Nagi.Core
 
         internal bool IsFirstSetupOpen => IsOpen && model.FirstSetup;
 
+        internal bool WallpaperOpen => IsOpen && model.Picker != null;
+
         public HintPlace HintPlace =>
+            model.WallpaperDialog?.Browser?.HasPages == true ? HintPlace.WallpaperBrowserPages :
+            model.WallpaperDialog?.Importing == true ? HintPlace.WallpaperPicker :
+            model.WallpaperDialog != null || (focus.Mode == ThemesMode.Picker && model.Picker?.Focused?.Key == null) ? HintPlace.ThemesList :
+            focus.Mode == ThemesMode.Picker && model.Picker?.Focused?.Custom == true ? HintPlace.CustomWallpaper :
             focus.Mode == ThemesMode.Picker ? HintPlace.WallpaperPicker : focus.Mode == ThemesMode.Editing ? HintPlace.ThemesEditing :
             focus.Mode == ThemesMode.Tiles ? HintPlace.ThemesTile : model.FirstSetup && setupBack == null ? HintPlace.WizardTheme : HintPlace.ThemesList;
 
-        internal string HintAction => focus.Mode == ThemesMode.Tiles && tiles[focus.Tile].Row.IsAction ? "NagiCoreTextDone" : null;
+        internal string HintAction => focus.Mode == ThemesMode.Picker && model.Picker?.Focused?.Clip != null && Playback?.Playing == true
+            ? Playback.Paused ? "NagiCoreTextResumePreview" : "NagiCoreTextPausePreview"
+            : focus.Mode == ThemesMode.Tiles && tiles[focus.Tile].Row.IsAction ? "NagiCoreTextDone" : null;
 
         public bool Attach(DependencyObject root)
         {
@@ -420,6 +475,8 @@ namespace Nagi.Core
                 viewportRefresh.Stop();
                 CheckViewport();
             };
+            thumbnailTimer = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher) { Interval = TimeSpan.FromMilliseconds(16) };
+            thumbnailTimer.Tick += (s, e) => LoadThumbnailRow();
             host.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(ViewportMoved));
             host.PreviewMouseWheel += (s, e) => StopGlide();
             host.SizeChanged += (s, e) => QueueViewport(false);
@@ -444,7 +501,9 @@ namespace Nagi.Core
         // Done then returns to Look in Nagi settings instead of closing them.
         public void OpenFromSettings()
         {
-            if (Open(null, null, null, null, null, false)) fromSettings = true;
+            if (!Open(null, null, null, null, null, false)) return;
+            fromSettings = true;
+            model.BackLabel = Words.Say("NagiCoreTextSettings");
         }
 
         internal bool OpenSetup(NagiSettings seed, string name, Func<string, string, bool> finish, Action completed, Action back,
@@ -462,6 +521,7 @@ namespace Nagi.Core
             setupBack = back;
             setupStart = seed;
             model.FirstSetup = finish != null;
+            model.BackLabel = model.FirstSetup ? null : PlaceName?.Invoke();
             model.SetupProblem = null;
             IsOpen = true;
             trial = (seed ?? store.Current).Clone();
@@ -495,6 +555,11 @@ namespace Nagi.Core
             if (host == null || !IsOpen) return false;
             var press = input.Kind == InputKind.Press;
             if (!press && input.Kind != InputKind.Repeat) return true;
+            if (model.WallpaperDialog != null)
+            {
+                model.WallpaperDialog.Handle(input.Action, press);
+                return true;
+            }
             switch (input.Action)
             {
                 case NagiAction.QuickMenu:
@@ -514,6 +579,12 @@ namespace Nagi.Core
                     }
 
                     break;
+                case NagiAction.Search when focus.Mode == ThemesMode.Picker:
+                    if (press && model.Picker?.Focused?.Custom == true) ConfirmDelete(model.Picker.Focused);
+                    return true;
+                case NagiAction.GameMenu when focus.Mode == ThemesMode.Picker:
+                    if (press && HintAction != null) Playback.Toggle();
+                    return true;
                 case NagiAction.GameMenu when focus.Mode == ThemesMode.Tiles:
                     if (press) Finish();
                     return true;
@@ -567,6 +638,7 @@ namespace Nagi.Core
             }
             if (was.Mode != next.Mode && (was.Mode == ThemesMode.Picker || next.Mode == ThemesMode.Picker))
             {
+                if (Playback?.Paused == true) Playback.Toggle();
                 model.Picker?.GridFocus(next.Mode == ThemesMode.Picker);
                 if (next.Mode == ThemesMode.Picker) QueueViewport(true);
             }
@@ -576,7 +648,8 @@ namespace Nagi.Core
         {
             var brush = model.PreviewAccent;
             var from = brush.Color;
-            var color = Palette.TryParseColor(trial.Accent, out var accent) ? accent : ((SolidColorBrush)palette.Accent).Color;
+            var color = !SettingsCatalog.HidesAccent(trial.Accent, palette.IsLight) && Palette.TryParseColor(trial.Accent, out var accent)
+                ? accent : ((SolidColorBrush)palette.Accent).Color;
             brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
             brush.Color = color;
             if (!animate || !motion.Profile.Slide || color == from) return;
@@ -593,7 +666,7 @@ namespace Nagi.Core
         {
             if (previewRest == null)
             {
-                previewRest = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher) { Interval = TimeSpan.FromMilliseconds(PreviewRestMs) };
+                previewRest = new DispatcherTimer(DispatcherPriority.Background, host.Dispatcher);
                 previewRest.Tick += (s, e) =>
                 {
                     previewRest.Stop();
@@ -603,17 +676,50 @@ namespace Nagi.Core
                 };
             }
             previewRest.Stop();
+            // Let the ring and grid settle before a palette change invalidates every visible brush.
+            // Repeated value edits keep the shorter delay and individual edits still apply immediately.
+            previewRest.Interval = focus.Mode == ThemesMode.List
+                ? motion.Profile.ThemesScroll.TimeSpan + motion.Profile.SettingsCategory.TimeSpan
+                : TimeSpan.FromMilliseconds(EditPreviewRestMs);
             previewRest.Start();
         }
 
         private void PreviewTrial()
         {
+            // A plain palette can be previewed in just this page. Wallpaper veils and setup
+            // also affect the shared backdrop, so those still use the full display publisher.
+            if (Appearance != null && !model.FirstSetup && focus.Mode == ThemesMode.List &&
+                string.IsNullOrEmpty(trial.Wallpaper) && !trial.ShuffleWallpapers)
+            {
+                var palette = paletteList[focus.Palette];
+                var colors = Appearance.PaletteResources(trial, palette);
+                var layers = host.Resources.MergedDictionaries;
+                if (previewColors == null) layers.Add(colors);
+                else layers[layers.IndexOf(previewColors)] = colors;
+                previewColors = colors;
+                previewGlass = VisualTree.Named<FrameworkElement>(host, "NagiGlassBackdrop");
+                if (previewGlass != null && !trial.PerformanceMode)
+                    PageGlass.UseLocalTone(previewGlass, Appearance.ToneFor(palette, accent: AccentShades.Shown(palette, trial.Accent)));
+                return;
+            }
+
+            ClearPalettePreview();
             previewed = true;
             preview(trial);
         }
 
+        private void ClearPalettePreview()
+        {
+            if (previewColors == null) return;
+            host.Resources.MergedDictionaries.Remove(previewColors);
+            previewColors = null;
+            if (previewGlass != null) PageGlass.UseLocalTone(previewGlass, null);
+            previewGlass = null;
+        }
+
         private void RestoreLook()
         {
+            ClearPalettePreview();
             if (!previewed) return;
             previewed = false;
             preview(store.Current);
@@ -645,6 +751,7 @@ namespace Nagi.Core
                     s.Wallpaper = "";
                 });
             else if (pending) PreviewTrial();
+            ClearPalettePreview();
             trial = store.Current.Clone();
             OpenPicker();
         }
@@ -720,16 +827,57 @@ namespace Nagi.Core
             focus = new ThemesFocus(ThemesMode.Picker, focus.Palette, 0);
             Refresh();
             pickerBackdrop = new WallpaperBackdrop(host.Resources, sources?.Pictures ?? new WallpaperPictures(), motion,
-                key => sources?.LocalPath(sources.Resolve(key)?.Path) ?? Task.FromResult<string>(null));
+                key => sources?.LocalPath(sources.Resolve(key)?.Path) ?? Task.FromResult<string>(null), sources, picker: true);
+            if (Playback != null) Playback.Changed += PlaybackChanged;
             model.Picker = new WallpaperPicker(paletteList, trial.Palette, trial.Wallpaper, own, games,
                 online, PreviewWallpaper, UseWallpaper, path => sources?.LocalPath(path) ?? Task.FromResult(path));
             model.Picker.Changed += PickerChanged;
             model.Picker.Clicked += FocusGrid;
+            model.Picker.AddRequested += OpenImport;
+            if (Playback != null)
+            {
+                model.Picker.CanUseClip = clip => sources.Resolve(clip.Source.Key) != null && !Playback.Failed;
+                clipScan = new CancellationTokenSource();
+                _ = LoadClips(model.Picker, trial.Wallpaper, clipScan.Token);
+            }
             model.Preview.ShowsSection = true;
             model.IsCustomizeStep = true;
             RevealStep();
             QueueViewport(true);
             ShowFocus();
+        }
+
+        private async Task LoadClips(WallpaperPicker picker, string selected, CancellationToken token)
+        {
+            try
+            {
+                var videos = await Task.Run(() => sources.Videos(), token);
+                foreach (var video in videos.OrderByDescending(v => v.Key == selected))
+                {
+                    token.ThrowIfCancellationRequested();
+                    var clip = await sources.Clips.Read(video.Key, video, Playback.CanDecode, token);
+                    token.ThrowIfCancellationRequested();
+                    if (clip?.Source != null) picker.AddClip(clip, selected);
+                }
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            catch (Exception e) { NagiLog.Error("Wallpaper list could not load videos", e); }
+            finally
+            {
+                if (!token.IsCancellationRequested && selected?.StartsWith("live:", StringComparison.Ordinal) == true)
+                    picker.FinishClipScan();
+            }
+        }
+
+        private void PlaybackChanged()
+        {
+            if (model.Picker == null) return;
+            var item = model.Picker.Focused;
+            model.Preview.VideoStatus = item?.Clip == null || item.IsUnavailable ? null :
+                Playback.Failed ? Words.Say("NagiCoreTextNotAvailable") :
+                !Playback.Playing ? Words.Say("NagiCoreTextStillPreview") :
+                Playback.Paused ? Words.Say("NagiCoreTextPreviewPaused") : Words.Say("NagiCoreTextLivePreview");
+            if (IsOpen) FocusMoved?.Invoke();
         }
 
         private void UseWallpaper(string key)
@@ -775,10 +923,19 @@ namespace Nagi.Core
 
         private void PreviewWallpaper(WallpaperItem item)
         {
-            var copy = trial.Clone();
-            copy.Wallpaper = item.IsUnavailable || item.Key == null || item.Online != null && item.PreviewPath == null
-                ? "" : item.Key;
-            _ = pickerBackdrop.Apply(copy, paletteList[focus.Palette].IsLight, copy.Wallpaper.Length == 0 ? null : item.PreviewPath);
+            if (item.Online != null && item.PreviewPath == null && !item.IsUnavailable)
+            {
+                pickerBackdrop.CancelPending();
+            }
+            else
+            {
+                var copy = trial.Clone();
+                copy.Wallpaper = item.IsUnavailable ? "" : item.Key ?? trial.Wallpaper;
+                var path = item.Key?.StartsWith("file:", StringComparison.Ordinal) == true ? item.Path : item.PreviewPath;
+                _ = pickerBackdrop.Apply(copy, paletteList[focus.Palette], path, clip: item.Clip);
+            }
+            if (Playback != null) PlaybackChanged();
+            else FocusMoved?.Invoke();
         }
 
         private void PickerChanged(bool focusMoved) => QueueViewport(focusMoved);
@@ -828,6 +985,7 @@ namespace Nagi.Core
                 }
                 else bringFocus = target != null;
             }
+            pendingThumbnails.Clear();
             foreach (var entry in entries)
             {
                 if (!entry.IsVisible || entry.ActualHeight == 0) continue;
@@ -835,9 +993,25 @@ namespace Nagi.Core
                 var settledY = y - (viewportShift?.Y ?? 0);
                 if ((y >= scroll.ActualHeight || y + entry.ActualHeight <= 0) &&
                     (settledY >= scroll.ActualHeight || settledY + entry.ActualHeight <= 0)) continue;
-                if (entry.Content is PaletteItem tile) _ = tile.Visible(online);
+                if (entry.Content is PaletteItem tile && tile.NeedsThumbnail) pendingThumbnails.Enqueue(tile);
                 if (picker != null && entry.Content is WallpaperGroup group) picker.Visible(group);
                 if (picker != null && entry.Content is WallpaperItem item) _ = picker.Visible(item);
+            }
+            if (pendingThumbnails.Count > 0 && !thumbnailTimer.IsEnabled) thumbnailTimer.Start();
+        }
+
+        // A warm disk cache can otherwise deliver the entire grid to WPF during the opening transition.
+        private void LoadThumbnailRow()
+        {
+            if (IsOpen && model.IsThemeStep)
+            {
+                for (var i = 0; i < ThemesMoves.Columns && pendingThumbnails.Count > 0; i++)
+                    _ = pendingThumbnails.Dequeue().Visible(online);
+            }
+            if (pendingThumbnails.Count == 0 || !IsOpen || !model.IsThemeStep)
+            {
+                thumbnailTimer.Stop();
+                pendingThumbnails.Clear();
             }
         }
 
@@ -899,11 +1073,17 @@ namespace Nagi.Core
         {
             ++catalogueVersion;
             openingPicker = false;
+            clipScan?.Cancel();
+            clipScan?.Dispose();
+            clipScan = null;
+            if (Playback != null) Playback.Changed -= PlaybackChanged;
             pickerBackdrop?.CancelPending();
             if (model.Picker != null)
             {
                 model.Picker.Changed -= PickerChanged;
                 model.Picker.Clicked -= FocusGrid;
+                model.Picker.AddRequested -= OpenImport;
+                CloseWallpaperMenu();
                 model.Picker.Close();
             }
         }
@@ -968,6 +1148,8 @@ namespace Nagi.Core
             CancelPreview();
             RestoreLook();
             IsOpen = false;
+            thumbnailTimer.Stop();
+            pendingThumbnails.Clear();
             viewportRefresh.Stop();
             StopGlide();
             viewport = null;

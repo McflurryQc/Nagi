@@ -15,11 +15,13 @@ namespace Nagi.Core
         public string Picture { get; set; }
         public string Price { get; set; }
         public string OldPrice { get; set; }
+        internal DateTime FreshUntil { get; set; }
         public long PriceCents { get; set; } = -1;
         public int Discount { get; set; }
         public bool IsFree { get; set; }
         public bool FreeToKeep { get; set; }
         public string Release { get; set; }
+        public DateTime? ReleaseDate { get; set; }
         public int ReviewPercent { get; set; }
         public int Reviews { get; set; }
         public DateTime? SaleEnds { get; set; }
@@ -112,9 +114,8 @@ namespace Nagi.Core
                     || !kinds.Contains((int)SteamWeb.Number(SteamWeb.At(item, "type")))) continue;
                 var game = new StoreGame { AppId = (int)SteamWeb.Number(SteamWeb.At(item, "appid")), Name = name, Picture = Picture(item) };
                 var option = SteamWeb.At(item, "best_purchase_option");
-                if (option != null)
+                if (option != null && long.TryParse(SteamWeb.At(option, "final_price_in_cents")?.ToString(), out var final) && final >= 0)
                 {
-                    var final = SteamWeb.Number(SteamWeb.At(option, "final_price_in_cents"));
                     var original = SteamWeb.Number(SteamWeb.At(option, "original_price_in_cents"));
                     if (final == 0)
                     {
@@ -135,7 +136,11 @@ namespace Nagi.Core
                     if (end > 0 && game.Discount > 0) game.SaleEnds = DateTimeOffset.FromUnixTimeSeconds(end).LocalDateTime;
                 }
                 else if (SteamWeb.At(item, "is_free") is bool free && free) game.IsFree = true;
-                else game.Release = ReleaseText(SteamWeb.At(item, "release"));
+                var release = SteamWeb.At(item, "release");
+                var seconds = SteamWeb.Number(SteamWeb.At(release, "steam_release_date"));
+                if (seconds > 0 && seconds <= 253402300799 && string.IsNullOrWhiteSpace(SteamWeb.At(release, "custom_release_date_message") as string))
+                    game.ReleaseDate = DateTimeOffset.FromUnixTimeSeconds(seconds).LocalDateTime;
+                if (option == null && !game.IsFree) game.Release = ReleaseText(release);
 
                 var reviews = SteamWeb.At(item, "reviews", "summary_filtered");
                 if (reviews != null)

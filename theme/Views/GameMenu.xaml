@@ -36,7 +36,6 @@
                         <Trigger Property="IsFocused" Value="True">
                             <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
                             <Setter TargetName="Fill" Property="TextElement.Foreground" Value="{DynamicResource NagiOnFocusBrush}" />
-                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Fill" Property="Opacity" Value="0.5" />
@@ -267,7 +266,7 @@
         <Setter Property="CornerRadius" Value="{DynamicResource NagiCornerRadiusInner}" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
-                <Setter Property="BorderBrush" Value="{DynamicResource NagiAccentBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource NagiFocusBrush}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
@@ -385,7 +384,6 @@
                         </MultiTrigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Fill" Property="Background" Value="{DynamicResource NagiFocusBrush}" />
-                            <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Fill" Property="Opacity" Value="0.5" />

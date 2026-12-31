@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -51,14 +52,18 @@ namespace Nagi.Core
                     MotionPublisher.Hold(cachedArt, UIElement.CacheModeProperty, new BitmapCache());
                 }
             }
-            publish();
-            if (!animate || next.Length == 0) return TimeSpan.Zero;
+            if (!animate || next.Length == 0)
+            {
+                publish();
+                return TimeSpan.Zero;
+            }
 
-            // Visibility is owned by the section bindings. The outgoing layout is already collapsed.
+            // When both sections have art, reveal the page at the same pace as its backdrop.
+            var crossfade = outgoingArt != null && nextArt != null;
             var profile = motion.Profile;
             animated = next;
             var x = profile.Slide ? direction * Travel : 0;
-            var opacityFactor = profile.Slide ? SlideOpacity : ReducedOpacity;
+            var opacityFactor = crossfade ? 0 : profile.Slide ? SlideOpacity : ReducedOpacity;
             if (cacheEntrance && x != 0 && next.Length == 1 && next[0].CacheMode == null && RenderCapability.Tier >> 16 >= 2)
             {
                 cached = next[0];
@@ -75,10 +80,14 @@ namespace Nagi.Core
             if (blendArt && nextArt != null)
             {
                 incomingArt = nextArt;
-                MotionPublisher.Hold(incomingArt, UIElement.OpacityProperty, nextOpacity ?? 0);
+                var shownAtOnce = outgoingArt != null && !IsAbove(nextArt, outgoingArt);
+                MotionPublisher.Hold(incomingArt, UIElement.OpacityProperty,
+                    shownAtOnce ? (double)nextArt.GetAnimationBaseValue(UIElement.OpacityProperty) : nextOpacity ?? 0);
             }
 
-            // Stage the starting pose before rendering, then start the clocks after the new section has been laid out.
+            publish();
+
+            // Start the clocks after the new section has been laid out.
             entrance = next[0].Dispatcher.BeginInvoke(new Action(() =>
             {
                 entrance = null;
@@ -89,32 +98,43 @@ namespace Nagi.Core
                     MotionPublisher.Start(cached, UIElement.CacheModeProperty, cacheForEntrance);
                 }
                 foreach (var part in next)
-                    StartEntrance(part, x, profile.Section);
+                    StartEntrance(part, x, profile.Section, crossfade ? motion.MoveEase : fadeEase);
                 if (blendArt || pendingExit) BlendArtwork(nextArt, previousOpacity, nextOpacity, profile.Section);
                 if (x != 0) follow?.Invoke(profile.Section.TimeSpan);
             }), DispatcherPriority.Loaded);
             return profile.Section.TimeSpan;
         }
 
-        private void StartEntrance(FrameworkElement part, double x, Duration duration)
+        private void StartEntrance(FrameworkElement part, double x, Duration duration, IEasingFunction ease)
         {
             var opacity = (double)part.GetAnimationBaseValue(UIElement.OpacityProperty);
-            MotionPublisher.Start(part, UIElement.OpacityProperty, motion.Tween(part.Opacity, opacity, duration, ease: fadeEase));
+            MotionPublisher.Start(part, UIElement.OpacityProperty, motion.Tween(part.Opacity, opacity, duration, ease: ease));
             if (x == 0 || !(part.RenderTransform is TranslateTransform shift) || shift.IsFrozen) return;
             var atRest = (double)shift.GetAnimationBaseValue(TranslateTransform.XProperty);
             MotionPublisher.Start(shift, TranslateTransform.XProperty, motion.Tween(shift.X, atRest, duration, ease: slideEase));
         }
 
+        // Only the upper of two pictures fades. Fading both at once lets the palette ground show through midway.
         private void BlendArtwork(FrameworkElement next, double previousOpacity, double? nextOpacity, Duration duration)
         {
-            if (next != null)
+            var version = artworkVersion;
+            var nextOnTop = next != null && outgoingArt != null && IsAbove(next, outgoingArt);
+            if (next != null && (outgoingArt == null || nextOnTop))
             {
                 var target = (double)next.GetAnimationBaseValue(UIElement.OpacityProperty);
-                MotionPublisher.Start(next, UIElement.OpacityProperty, motion.Tween(nextOpacity ?? 0, target, duration));
+                var fadeIn = motion.Tween(nextOpacity ?? 0, target, duration);
+                if (nextOnTop)
+                {
+                    fadeIn.Completed += (s, e) =>
+                    {
+                        if (version == artworkVersion) ClearOutgoingArtwork();
+                    };
+                }
+                MotionPublisher.Start(next, UIElement.OpacityProperty, fadeIn);
             }
-            if (outgoingArt == null) return;
-            var version = artworkVersion;
-            var fade = motion.Tween(previousOpacity, 0, duration, leaving: true);
+            else next?.BeginAnimation(UIElement.OpacityProperty, null);
+            if (outgoingArt == null || nextOnTop) return;
+            var fade = motion.Tween(previousOpacity, 0, duration, leaving: next == null);
             fade.FillBehavior = FillBehavior.HoldEnd;
             fade.Completed += (s, e) =>
             {
@@ -123,6 +143,10 @@ namespace Nagi.Core
             };
             MotionPublisher.Start(outgoingArt, UIElement.OpacityProperty, fade);
         }
+
+        private static bool IsAbove(FrameworkElement art, FrameworkElement other) =>
+            VisualTreeHelper.GetParent(art) is Panel panel && ReferenceEquals(panel, VisualTreeHelper.GetParent(other))
+            && panel.Children.IndexOf(art) > panel.Children.IndexOf(other);
 
         public void Stop() => Stop(false);
 

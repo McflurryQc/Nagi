@@ -132,6 +132,8 @@ namespace Nagi.Core.Tests
                     Assert.Equal(14, library.RenderTransform.Value.OffsetX);
                     Assert.Equal(0, libraryArt.Opacity);
                     Assert.Equal(cacheArt, homeArt.CacheMode is BitmapCache);
+                    await WaitUntil(() => libraryArt.Opacity > 0);
+                    var beforeReversal = libraryArt.Opacity;
                     transition.Switch(new FrameworkElement[] { home }, -1, () =>
                     {
                         library.Visibility = libraryArt.Visibility = Visibility.Collapsed;
@@ -141,6 +143,8 @@ namespace Nagi.Core.Tests
                     Assert.True(libraryArt.IsVisible);
                     Assert.Null(homeArt.CacheMode);
                     Assert.Equal(cacheArt, libraryArt.CacheMode is BitmapCache);
+                    Assert.Equal(beforeReversal, libraryArt.Opacity);
+                    Assert.Equal(1, homeArt.Opacity);
                     Assert.Equal(-14, home.RenderTransform.Value.OffsetX);
                     await WaitUntil(() => !libraryArt.IsVisible);
                     Assert.Null(libraryArt.CacheMode);
@@ -383,6 +387,108 @@ namespace Nagi.Core.Tests
             private void Image1FadeOut_Completed(object sender, EventArgs e) => NativeCleanup = true;
             public void FreezeTimeline() => Image1FadeOut.Freeze();
             public void Play() => Image1FadeOut.Begin(this);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void OnlyTheUpperArtFadesBetweenHomeAndLibrary(bool performance)
+        {
+            WallpaperTests.OnDispatcher(async () =>
+            {
+                var home = new Border();
+                var library = new Border { Visibility = Visibility.Collapsed };
+                var libraryArt = new Border { Visibility = Visibility.Collapsed };
+                var homeArt = new Border();
+                var window = TestWindow(new Grid { Children = { libraryArt, homeArt, home, library } });
+                var motion = new MotionPublisher(window.Resources);
+                motion.Apply(new NagiSettings { PerformanceMode = performance });
+                var transition = new SectionMotion(motion, null);
+                try
+                {
+                    window.Show();
+                    transition.Switch(new FrameworkElement[] { library }, 1, () =>
+                    {
+                        home.Visibility = homeArt.Visibility = Visibility.Collapsed;
+                        library.Visibility = libraryArt.Visibility = Visibility.Visible;
+                    }, previousArt: homeArt, nextArt: libraryArt);
+                    Assert.Equal(1, libraryArt.Opacity);
+                    Assert.Equal(0, library.Opacity);
+                    await WaitUntil(() => homeArt.Opacity < 1);
+                    Assert.Equal(1, libraryArt.Opacity);
+                    Assert.Equal(1 - homeArt.Opacity, library.Opacity, 3);
+                    await WaitUntil(() => !homeArt.IsVisible);
+                    Assert.Equal(1, libraryArt.Opacity);
+
+                    transition.Switch(new FrameworkElement[] { home }, -1, () =>
+                    {
+                        library.Visibility = libraryArt.Visibility = Visibility.Collapsed;
+                        home.Visibility = homeArt.Visibility = Visibility.Visible;
+                    }, previousArt: libraryArt, nextArt: homeArt);
+                    Assert.Equal(0, homeArt.Opacity);
+                    Assert.Equal(homeArt.Opacity, home.Opacity);
+                    await WaitUntil(() => homeArt.Opacity > 0);
+                    Assert.Equal(homeArt.Opacity, home.Opacity, 3);
+                    Assert.True(libraryArt.IsVisible);
+                    Assert.Equal(1, libraryArt.Opacity);
+                    await WaitUntil(() => !libraryArt.IsVisible);
+                    Assert.Equal(1, homeArt.Opacity);
+                }
+                finally
+                {
+                    transition.Stop();
+                    window.Close();
+                }
+            });
+        }
+
+        [Fact]
+        public void LibraryArtKeepsPlaynitesBlurAndDarkeningOff()
+        {
+            WallpaperTests.OnDispatcher(() =>
+            {
+                var libraryFade = new FadeStub();
+                var otherFade = new FadeStub();
+                _ = new Grid { Name = PlayniteArtEffects.LibraryArtHolder, Children = { libraryFade } };
+                _ = new Grid { Name = "NagiArtZoom", Children = { otherFade } };
+
+                PlayniteArtEffects.Clear(libraryFade);
+                PlayniteArtEffects.Clear(otherFade);
+                Assert.False((bool)libraryFade.GetValue(FadeStub.IsBlurEnabledProperty));
+                Assert.Null(libraryFade.GetValue(FadeStub.ImageDarkeningBrushProperty));
+                Assert.True((bool)otherFade.GetValue(FadeStub.IsBlurEnabledProperty));
+                Assert.NotNull(otherFade.GetValue(FadeStub.ImageDarkeningBrushProperty));
+
+                libraryFade.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+                // Playnite applies its Visuals settings again when they change.
+                libraryFade.SetValue(FadeStub.IsBlurEnabledProperty, true);
+                libraryFade.SetValue(FadeStub.ImageDarkeningBrushProperty, Brushes.Black);
+                Assert.False((bool)libraryFade.GetValue(FadeStub.IsBlurEnabledProperty));
+                Assert.Null(libraryFade.GetValue(FadeStub.ImageDarkeningBrushProperty));
+                libraryFade.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+                return Task.CompletedTask;
+            });
+        }
+
+        private sealed class FadeStub : FrameworkElement
+        {
+            public static readonly DependencyProperty IsBlurEnabledProperty =
+                DependencyProperty.Register("IsBlurEnabled", typeof(bool), typeof(FadeStub), new PropertyMetadata(true));
+            public static readonly DependencyProperty ImageDarkeningBrushProperty =
+                DependencyProperty.Register("ImageDarkeningBrush", typeof(Brush), typeof(FadeStub), new PropertyMetadata(Brushes.Black));
+
+            // Like Playnite's FadeImage, which a property descriptor needs to watch them.
+            public bool IsBlurEnabled
+            {
+                get => (bool)GetValue(IsBlurEnabledProperty);
+                set => SetValue(IsBlurEnabledProperty, value);
+            }
+
+            public Brush ImageDarkeningBrush
+            {
+                get => (Brush)GetValue(ImageDarkeningBrushProperty);
+                set => SetValue(ImageDarkeningBrushProperty, value);
+            }
         }
 
         private static Window TestWindow(FrameworkElement content) => new Window

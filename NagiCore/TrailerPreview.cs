@@ -80,7 +80,7 @@ namespace Nagi.Core
         public bool StartAudible { get; set; }
         public Action SilenceMusic { get; set; }
 
-        private bool HasPlayer => video != null || stream != null;
+        internal bool HasPlayer => video != null || stream != null;
         private bool CanToggleAudio => (video?.HasAudio == true || stream?.HasAudio == true) && host.Opacity == 1;
         public bool IsAudible => video != null && !video.IsMuted || stream != null && !streamMuted;
         public string AudioHint => CanToggleAudio && inFront()
@@ -177,6 +177,7 @@ namespace Nagi.Core
                 Stretch = Stretch.UniformToFill
             };
             var file = path;
+            var loops = GameTrailer.IsShortClip(file);
             opened = (s, e) =>
             {
                 if (!visit.IsCurrent(attempt)) return;
@@ -185,7 +186,16 @@ namespace Nagi.Core
             };
             ended = (s, e) =>
             {
-                if (visit.IsCurrent(attempt)) Interrupt();
+                if (!visit.IsCurrent(attempt)) return;
+                if (!loops)
+                {
+                    Interrupt();
+                    return;
+                }
+
+                // A short clip lasts seconds, so it starts over in place instead of handing back to the artwork.
+                video.Position = TimeSpan.Zero;
+                video.Play();
             };
             failed = (s, e) => Failed(attempt, file, e.ErrorException);
             video.MediaOpened += opened;

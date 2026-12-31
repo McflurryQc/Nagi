@@ -209,6 +209,34 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void TimesFollowTheWindowsClockWhenNagiCoreSetsIt()
+        {
+            var afternoon = new DateTime(2026, 12, 16, 13, 5, 0);
+            try
+            {
+                Assert.Equal("1:05 PM", Dates.Time(afternoon));
+                Dates.TimeCulture = () => new System.Globalization.CultureInfo("fr-FR", false);
+                Assert.Equal("13:05", Dates.Time(afternoon));
+                Assert.Equal("December 16 · 13:05", Dates.DayAndTime(afternoon, afternoon));
+                Dates.TimeCulture = () => new System.Globalization.CultureInfo("en-US", false);
+                Assert.Equal("1:05 PM", Dates.Time(afternoon));
+            }
+            finally
+            {
+                Dates.TimeCulture = null;
+            }
+        }
+
+        [Fact]
+        public void ManageGamesWritesLastPlayedLikeEveryOtherScreen()
+        {
+            var now = new DateTime(2026, 12, 16);
+            Assert.Equal("May 12", StorageScreen.Played(new StorageGame { Played = new DateTime(2026, 5, 12, 12, 0, 0).ToUniversalTime() }, now));
+            Assert.Equal("May 12, 2025", StorageScreen.Played(new StorageGame { Played = new DateTime(2025, 5, 12, 12, 0, 0).ToUniversalTime() }, now));
+            Assert.Equal("Never", StorageScreen.Played(new StorageGame(), now));
+        }
+
+        [Fact]
         public void TitlesDropTheYearOnlyInTheCurrentYear()
         {
             Assert.Equal("March 14, 2025", GameTimeline.Title(new DateTime(2025, 3, 14), Today));

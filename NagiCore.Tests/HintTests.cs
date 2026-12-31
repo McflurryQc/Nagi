@@ -153,12 +153,23 @@ namespace Nagi.Core.Tests
         [InlineData(HintPlace.Trophies, "A Open", "⧉ Home / hold to sort")]
         [InlineData(HintPlace.AchievementsPage, "A Details", "X Game page", "⧉ Show", "B Back")]
         [InlineData(HintPlace.AchievementsPageHidden, "A Details", "X Game page", "Y Reveal", "⧉ Show", "B Back")]
+        [InlineData(HintPlace.StoreWishlistEmpty, "X Search", "LB RB Tabs", "⧉ Home")]
+        [InlineData(HintPlace.StoreAlert, "A Open", "X Search", "Y Set price alert", "LB RB Tabs", "⧉ Home")]
         [InlineData(HintPlace.Store, "A Open", "X Search", "Y Steam store", "LB RB Tabs", "⧉ Home")]
         [InlineData(HintPlace.Activity, "A Open", "⧉ Home")]
         [InlineData(HintPlace.ActivityEmpty, "⧉ Home")]
         public void SectionHintsFollowTheLayout(HintPlace place, params string[] expected)
         {
             Assert.Equal(expected, HintSets.For(place, ButtonStyle.Xbox)
+                .Select(h => (h.Key + " " + h.SecondKey).Trim() + " " + h.Label));
+        }
+
+        [Theory]
+        [InlineData(HintPlace.Activity, "A Open", "X Nagi Replay", "⧉ Home")]
+        [InlineData(HintPlace.ActivityEmpty, "X Nagi Replay", "⧉ Home")]
+        public void ActivityOffersReplayWhenAvailable(HintPlace place, params string[] expected)
+        {
+            Assert.Equal(expected, HintSets.For(place, ButtonStyle.Xbox, action: "NagiCoreTextReplay")
                 .Select(h => (h.Key + " " + h.SecondKey).Trim() + " " + h.Label));
         }
 
@@ -191,11 +202,12 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
-        public void KeyboardHintsListTheSeparateLibraryFilterKeys()
+        public void KeyboardHintsShareOneFilterHintAndStayWithinFivePlusView()
         {
             var hints = HintSets.For(HintPlace.Library, null);
-            Assert.Contains(hints, hint => hint.Key == "Home" && hint.Label == "Filters");
-            Assert.Contains(hints, hint => hint.Key == "P" && hint.Label == "Quick filters");
+            Assert.Contains(hints, hint => hint.Key == "Home" && hint.SecondKey == "P" && hint.Label == "Filters");
+            Assert.True(hints.Count <= 6);
+            Assert.True(HintSets.For(HintPlace.Library, ButtonStyle.Xbox).Count <= 6);
         }
 
         [Theory]
