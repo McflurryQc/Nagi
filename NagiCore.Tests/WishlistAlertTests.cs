@@ -48,6 +48,22 @@ namespace Nagi.Core.Tests
             Assert.Equal(39.99m, Assert.Single(first.Load()).Value.Amount);
         }
 
+        [Theory]
+        [InlineData("{not json")]
+        [InlineData("{\"Version\":9,\"Accounts\":{}}")]
+        [InlineData("[]")]
+        public void AnUnreadableFileIsKeptAsideAndAlertsStartOver(string text)
+        {
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, "wishlist-price-alerts.json");
+            File.WriteAllText(path, text);
+            var file = new PriceTargetFile(folder, 1);
+            Assert.Empty(file.Load());
+            Assert.Equal(text, File.ReadAllText(path + ".bad"));
+            file.Save(new[] { Target() });
+            Assert.Equal(39.99m, Assert.Single(file.Load()).Value.Amount);
+        }
+
         [Fact]
         public void CurrentSourcesTieBreakExpiryPreferencesAndFree()
         {
@@ -257,6 +273,34 @@ namespace Nagi.Core.Tests
             await monitor.Tick();
             await monitor.Tick();
             Assert.Empty(monitor.Ids);
+        }
+
+        [Fact]
+        public async Task ANoticeShowsOnceEvenWhenItCannotBeSaved()
+        {
+            var link = new Link();
+            var wishlist = new StoreWishlist(link, () => now);
+            var blocked = true;
+            var monitor = new WishlistAlerts(wishlist, new AlertChecks(new StoreClient(url => Task.FromResult("{}"), () => now),
+                new StorePrices(null, () => "", () => now), new StoreShops(null, () => "", () => now)), () => folder, () => ca,
+                () => false, () => false, () => !blocked, _ => false, () => now);
+            var cards = new List<StoreGame>();
+            monitor.Notice += (game, offer, target) => cards.Add(game);
+            await monitor.Tick();
+            await wishlist.Read();
+            Assert.True(await monitor.Edit(Game(), 39.99m));
+            await monitor.Tick();
+            Directory.CreateDirectory(Path.Combine(folder, "wishlist-price-alerts.json.tmp"));
+            blocked = false;
+            await monitor.Tick();
+            Assert.Single(cards);
+            for (var minute = 0; minute < 3; minute++)
+            {
+                now = now.AddMinutes(1);
+                await monitor.Tick();
+            }
+            Assert.Single(cards, c => c != null);
+            Assert.False(monitor.Target(7).Pending);
         }
 
         [Fact]

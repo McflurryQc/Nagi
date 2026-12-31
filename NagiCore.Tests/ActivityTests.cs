@@ -192,6 +192,9 @@ namespace Nagi.Core.Tests
             game.CoverImage = "new-cover.png";
             Assert.False(model.AlreadyShowing(Read(), Today));
             game.CoverImage = "cover.png";
+            model.Show(Read(), Today);
+            game.LastActivity = Today.AddHours(-30);
+            Assert.False(model.AlreadyShowing(Read(), Today));
             Write(game, new PlaySession(Today, 1200));
             Assert.False(model.AlreadyShowing(Read(), Today));
         }

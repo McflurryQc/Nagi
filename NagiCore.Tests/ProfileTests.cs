@@ -49,7 +49,7 @@ namespace Nagi.Core.Tests
             Assert.Equal(game, Assert.Single(saved.Members(list)));
             Assert.Equal(14, saved.Lists[0].Icon);
             Assert.Empty(loaded.Find(two.Id).Personal.Lists);
-            foreach (var name in new[] { "  ", " weekEND ", "Favorites", " favoris " })
+            foreach (var name in new[] { "  ", " weekEND ", "Favorites", " favoris ", "favoritos", "Favoriten", "Избранное", "收藏夹" })
                 Assert.False(saved.Valid(name, Guid.Empty));
             Assert.True(saved.Valid("Pinned", Guid.Empty));
             Assert.True(saved.Valid("Weekend", list));

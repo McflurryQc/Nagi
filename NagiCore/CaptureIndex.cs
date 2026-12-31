@@ -67,16 +67,19 @@ namespace Nagi.Core
             return () => Find(steam, gameBar, who, library, accountId);
         }
 
-        internal static Func<List<GalleryFile>> GalleryReader(IPlayniteAPI api, CancellationToken token)
+        // Steam screenshots come only from the player signed in to this profile, as on the Hub and in the Guide.
+        internal static Func<List<GalleryFile>> GalleryReader(IPlayniteAPI api, SteamAccount player, CancellationToken token)
         {
             var games = api.Database.Games.Select(CaptureGame.Of).ToArray();
             var steam = BigPicture.SteamPath();
             var bar = GameBarFolder();
-            return () => Gallery(steam, bar, games, token);
+            var account = player?.SignedIn == true ? SteamRules.AccountId(player.Connection.SteamId) : 0;
+            return () => Gallery(steam, bar, games, token, account);
         }
 
+        // A null account reads every Steam account on the PC; 0 reads none.
         internal static List<GalleryFile> Gallery(string steam, string bar, IEnumerable<CaptureGame> games,
-            CancellationToken token = default)
+            CancellationToken token = default, uint? accountId = null)
         {
             token.ThrowIfCancellationRequested();
             var library = games.ToList();
@@ -101,9 +104,10 @@ namespace Nagi.Core
                 result.Add(new GalleryFile(game, new Capture(file, kind, date ?? Created(file)), fromSteam));
             }
 
-            var accounts = string.IsNullOrEmpty(steam) ? Array.Empty<string>() : Folders(Path.Combine(steam, "userdata"));
+            var accounts = string.IsNullOrEmpty(steam) || accountId == 0 ? Array.Empty<string>() : Folders(Path.Combine(steam, "userdata"));
             foreach (var account in accounts)
             {
+                if (accountId.HasValue && Path.GetFileName(account) != accountId.Value.ToString(CultureInfo.InvariantCulture)) continue;
                 foreach (var app in Folders(Path.Combine(account, "760", "remote")))
                 {
                     token.ThrowIfCancellationRequested();

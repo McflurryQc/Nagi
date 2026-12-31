@@ -319,7 +319,7 @@
     <sys:String x:Key="NagiCoreTextGameMusicInGameInformation">Jouer sur la page du jeu</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicInGameInformationDescription">Faites jouer la musique du jeu dont la page est ouverte.</sys:String>
     <sys:String x:Key="NagiCoreTextGameMusicVolume">Volume de la musique des jeux</sys:String>
-    <sys:String x:Key="NagiCoreTextGameMusicVolumeDescription">Réglez le volume de la musique des jeux. À 0 %, elle est coupée.</sys:String>
+    <sys:String x:Key="NagiCoreTextGameMusicVolumeDescription">Réglez le volume de la musique des jeux. À 0 %, elle est coupée.</sys:String>
     <sys:String x:Key="NagiCoreTextInvisible">Invisible</sys:String>
     <sys:String x:Key="NagiCoreTextIreland">Irlande</sys:String>
     <sys:String x:Key="NagiCoreTextIsOnline">Est en ligne</sys:String>
@@ -414,7 +414,7 @@
     <sys:String x:Key="NagiCoreTextMostPlayedAllTime">Les plus joués · Depuis toujours</sys:String>
     <sys:String x:Key="NagiCoreTextMostPlayedLast30Days">Les plus joués · 30 derniers jours</sys:String>
     <sys:String x:Key="NagiCoreTextMotion">Mouvement</sys:String>
-    <sys:String x:Key="NagiCoreTextMotionDescription">Choisissez comment les choses bougent : Calme est plus lent, Réduit ne fait que des fondus.</sys:String>
+    <sys:String x:Key="NagiCoreTextMotionDescription">Choisissez comment les choses bougent : Calme est plus lent, Réduit ne fait que des fondus.</sys:String>
     <sys:String x:Key="NagiCoreTextMultipleDevicesConnected">Plusieurs appareils connectés</sys:String>
     <sys:String x:Key="NagiCoreTextMusic">Musique</sys:String>
     <sys:String x:Key="NagiCoreTextMute">Couper le son</sys:String>
@@ -1544,7 +1544,7 @@
     <sys:String x:Key="NagiCoreTextSinceYouLastPlayed">Depuis votre dernière partie</sys:String>
     <sys:String x:Key="NagiCoreText0DayAway">{0} jour d’absence</sys:String>
     <sys:String x:Key="NagiCoreText0DaysAway">{0} jours d’absence</sys:String>
-    <sys:String x:Key="NagiCoreTextLastSession0">Dernière session : {0}</sys:String>
+    <sys:String x:Key="NagiCoreTextLastSession0">Dernière session : {0}</sys:String>
     <sys:String x:Key="NagiCoreText0InTotal">{0} au total</sys:String>
     <sys:String x:Key="NagiCoreTextDaysAway">Jours d’absence</sys:String>
     <sys:String x:Key="NagiCoreTextYourProgress">Votre progression</sys:String>

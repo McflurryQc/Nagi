@@ -55,6 +55,18 @@ namespace Nagi.Core.Tests
         }
 
         [Fact]
+        public void GalleryReadsOnlyTheSignedInSteamAccount()
+        {
+            var mine = Write("Steam", "userdata", "11", "760", "remote", "42", "screenshots", "mine.jpg");
+            Write("Steam", "userdata", "22", "760", "remote", "42", "screenshots", "theirs.jpg");
+            var clip = Write("Captures", "Night 2026-12-24 20-45-00.mp4");
+            var games = new[] { Game("Night", "42") };
+            Assert.Equal(new[] { clip, mine }.OrderBy(p => p),
+                CaptureIndex.Gallery(Steam, GameBar, games, default, 11).Select(f => f.Media.Path).OrderBy(p => p));
+            Assert.Equal(new[] { clip }, CaptureIndex.Gallery(Steam, GameBar, games, default, 0).Select(f => f.Media.Path));
+        }
+
+        [Fact]
         public void GalleryCanCancelBeforeEnumeratingFiles()
         {
             var canceled = new System.Threading.CancellationToken(true);

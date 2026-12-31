@@ -134,12 +134,23 @@ namespace Nagi.Core
             account = steamId.ToString(CultureInfo.InvariantCulture);
         }
 
+        // A file Nagi cannot understand is kept aside as .bad and alerts start over, so players can set them again.
+        // Failing to read the disk still throws, and the caller retries.
         private Data Read()
         {
             if (!File.Exists(path)) return new Data();
-            var data = new JavaScriptSerializer().Deserialize<Data>(File.ReadAllText(path));
-            if (data?.Version != 1 || data.Accounts == null) throw new InvalidDataException();
-            return data;
+            var text = File.ReadAllText(path);
+            try
+            {
+                var data = new JavaScriptSerializer().Deserialize<Data>(text);
+                if (data?.Version == 1 && data.Accounts != null) return data;
+            }
+            catch (Exception e) when (e is ArgumentException || e is InvalidOperationException) { }
+            var aside = path + ".bad";
+            if (File.Exists(aside)) File.Delete(aside);
+            File.Move(path, aside);
+            NagiLog.Info("Wishlist alerts: the alerts file could not be read; it was kept as " + Path.GetFileName(aside) + " and alerts start over");
+            return new Data();
         }
 
         internal Dictionary<int, PriceTarget> Load()

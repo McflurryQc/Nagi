@@ -267,7 +267,9 @@ namespace Nagi.Core
                         var delivered = new Dictionary<int, PriceTarget>(targets);
                         delivered[showing] = pending.Copy();
                         delivered[showing].Pending = false;
-                        await Save(delivered);
+                        // A failed write must not bring the same notice back; the next save stores it.
+                        var destination = file;
+                        if (!await Save(delivered) && destination == file && Current) targets = delivered;
                         return;
                     }
                 }
