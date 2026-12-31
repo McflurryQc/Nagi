@@ -1,5 +1,22 @@
 AddonId: Nagi_1a652947-0ebe-4c0d-b161-cded20bbdee6
 Packages:
+  - Version: 2.0.0
+    RequiredApiVersion: 2.10.0
+    ReleaseDate: 2026-12-31
+    PackageUrl: https://github.com/McflurryQc/Nagi/releases/download/v2.0.0/Nagi_2.0.0.pthm
+    Changelog:
+      - 'Install Nagi and Nagi Core 2.0.0 together and restart Playnite.'
+      - 'Customize your Hub with games, friends, achievements, captures and deals. Choose where Nagi opens.'
+      - 'Pick one of four Home layouts and organize games with personal collections, smart rules and reorderable Favorites.'
+      - 'Open Manage games to see disk usage by drive and manage installations.'
+      - 'Look back at your month or year with Nagi Replay. Welcome back recaps help you return to games after 30 days away.'
+      - 'Browse Steam and Xbox Game Bar captures in one gallery and find similar games on game pages.'
+      - 'Customize the in-game Guide for supported games. Games detected as online keep running.'
+      - 'Set target prices for Steam wishlist games and get notified when a deal meets your target.'
+      - 'Choose fonts, live wallpapers, separate blur levels, compact navigation and short trailer previews.'
+      - 'Use Hibernate on supported PCs or End stream from the Quick menu while streaming with Vibepollo.'
+      - 'Nagi now supports German, Spanish, Brazilian Portuguese, Simplified Chinese and Russian alongside English and French.'
+      - 'Reduced artwork memory use, smoothed Home and Library transitions and fixed focus, profile recovery and duplicate deal notifications.'
   - Version: 1.2.1
     RequiredApiVersion: 2.10.0
     ReleaseDate: 2026-12-23
