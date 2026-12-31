@@ -569,6 +569,11 @@ namespace Nagi.Core.Tests
             Assert.Contains(HintSets.For(HintPlace.HubPlay, null), hint => hint.LabelKey == "NagiCoreTextDetails");
             Assert.Contains(HintSets.For(HintPlace.Hub, null), hint => hint.LabelKey == "NagiCoreTextCustomize");
             Assert.DoesNotContain(HintSets.For(HintPlace.HubEdit, null), hint => hint.LabelKey == "NagiCoreTextPlay");
+            Assert.Single(HintSets.For(HintPlace.HubEmpty, null, action: "NagiCoreTextCustomize"), hint => hint.LabelKey == "NagiCoreTextCustomize");
+            var companion = HintSets.For(HintPlace.HubEmpty, null, action: "NagiCoreTextOpen");
+            Assert.Equal(new[] { "NagiCoreTextOpen", "NagiCoreTextCustomize" }, companion.Select(hint => hint.LabelKey));
+            Assert.Equal(new[] { "NagiCoreTextCustomize", "NagiCoreTextBack" },
+                HintSets.For(HintPlace.HubHidden, null, action: "NagiCoreTextCustomize").Select(hint => hint.LabelKey));
         }
 
         [Fact]
@@ -596,6 +601,65 @@ namespace Nagi.Core.Tests
                 Assert.Equal("Week:Medium,Music:Small", store.Current.HubWidgets);
             }
             finally { File.Delete(a); File.Delete(b); }
+        }
+
+        [Fact]
+        public void LibraryChangesAreReadOnceQuietAndDuringLongImports()
+        {
+            var start = new DateTime(2026, 12, 31, 12, 0, 0);
+            Assert.Equal(start.AddSeconds(2), HubData.LibraryReadAt(start, start));
+            Assert.Equal(start.AddSeconds(7), HubData.LibraryReadAt(start, start.AddSeconds(5)));
+            // A steady import still reads every ten seconds.
+            Assert.Equal(start.AddSeconds(10), HubData.LibraryReadAt(start, start.AddSeconds(9.5)));
+            Assert.Equal(start.AddSeconds(10), HubData.LibraryReadAt(start, start.AddSeconds(30)));
+        }
+
+        [Fact]
+        public void HubCountsOnlyFinishedEmptyWidgetsAsHidden()
+        {
+            var saved = new[] { Widget.Continue, Widget.Friends, Widget.Week, Widget.Latest, Widget.Suggestion };
+            HubStatus Read(Widget[] shown, Widget[] pending, bool updating = false) =>
+                HubData.Status(saved, shown, pending, updating, id => id == Widget.Friends || id == Widget.Week, id => id == Widget.Week);
+
+            var board = Read(new[] { Widget.Continue }, new[] { Widget.Suggestion });
+            Assert.Equal(HubState.Board, board.State);
+            Assert.Equal(new[] { Widget.Friends, Widget.Week, Widget.Latest }, board.Hidden);
+            // Hidden widgets lists the same rows over a board.
+            Assert.Equal(board.Hidden, board.Rows);
+            Assert.True(board.NeedsAddon);
+
+            var importing = Read(new[] { Widget.Continue }, new Widget[0], updating: true);
+            Assert.Equal(HubState.Board, importing.State);
+            Assert.True(importing.Updating);
+
+            Assert.Empty(Read(saved, new Widget[0]).Hidden);
+        }
+
+        [Fact]
+        public void EmptyHubWaitsForLibraryReadsAndExplainsWhatEachWidgetNeeds()
+        {
+            var saved = new[] { Widget.Continue, Widget.Friends, Widget.Week, Widget.Latest, Widget.Suggestion };
+            var none = new Widget[0];
+            Assert.Equal(HubState.GettingReady, HubData.Status(saved, none, none, true, _ => true, _ => true).State);
+            Assert.Equal(HubState.GettingReady, HubData.Status(saved, none, new[] { Widget.Suggestion }, false, _ => true, _ => true).State);
+            // Only a slow online read left: the library widgets can already explain themselves.
+            var online = HubData.Status(saved.Concat(new[] { Widget.Deals }), none, new[] { Widget.Deals }, false, id => id == Widget.Week, _ => false);
+            Assert.Equal(HubState.NeedsSetup, online.State);
+            Assert.DoesNotContain(Widget.Deals, online.Rows);
+
+            var setup = HubData.Status(saved, none, none, false, id => id == Widget.Week, id => id == Widget.Week);
+            Assert.Equal(HubState.NeedsSetup, setup.State);
+            Assert.True(setup.NeedsAddon);
+            Assert.Equal(saved, setup.Rows);
+            Assert.Equal(0, setup.More);
+
+            var nothing = HubData.Status(saved, none, none, false, _ => false, _ => false);
+            Assert.Equal(HubState.NothingYet, nothing.State);
+            Assert.False(nothing.NeedsAddon);
+
+            var many = HubData.Status(HubLayout.Catalog, none, none, false, _ => false, _ => false);
+            Assert.Equal(HubStatus.RowLimit, many.Rows.Count);
+            Assert.Equal(HubLayout.Catalog.Length - HubStatus.RowLimit, many.More);
         }
     }
 }

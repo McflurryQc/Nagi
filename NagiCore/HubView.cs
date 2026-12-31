@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
@@ -55,6 +56,24 @@ namespace Nagi.Core
             }
         }
 
+        // Unavailable because a companion add-on is missing or off, rather than a setting or a sign-in.
+        private bool NeedsAddon(Widget id)
+        {
+            if (Unavailable(id) == null) return false;
+            switch (id)
+            {
+                case Widget.Week: case Widget.Replay: return addons.Sessions == null;
+                case Widget.Latest: case Widget.Almost: return addons.Achievements == null;
+                case Widget.Short: return addons.Hltb == null;
+                case Widget.Voice: case Widget.Messages: return Options.ShowDiscord && !discord.Enabled;
+                default: return false;
+            }
+        }
+
+        // What a widget needs before it can show anything, as Customize Hub and the empty Hub say it.
+        private string Reason(Widget id) => Unavailable(id) ?? Words.Say(id == Widget.Continue ? "NagiCoreTextHubNeedPlay" :
+            id == Widget.Suggestion ? "NagiCoreTextHubNeedPlays" : "NagiCoreTextHubNoData");
+
         public void Play(Guid id)
         {
             var game = api.Database.Games.Get(id);
@@ -100,10 +119,41 @@ namespace Nagi.Core
                 if (old != null) AnimateMove(old);
                 return;
             }
-            if (key == PadButton.Y || Current == null && key == PadButton.A)
+            // The empty card and Hidden widgets share their buttons: Customize Hub, then Companion add-ons.
+            var reasons = Current == null || hiddenOpen;
+            if (reasons && (key == PadButton.Left || key == PadButton.Right))
             {
-                editor = new HubEditor(Options, Current?.Id ?? remembered, (p, widgets) => settings.SaveHub(p, widgets, editor.Drive), Unavailable) { Drives = drives };
+                var next = key == PadButton.Right && status.NeedsAddon ? 1 : 0;
+                if (next == cardFocus) return;
+                cardFocus = next;
                 Render();
+                return;
+            }
+            if (reasons && key == PadButton.A)
+            {
+                if (CompanionFocused) OpenCompanionAddons?.Invoke();
+                else OpenEditor(status.Hidden.Count > 0 ? status.Hidden[0] : remembered);
+                return;
+            }
+            if (hiddenOpen)
+            {
+                if (key == PadButton.B) CloseHidden();
+                return;
+            }
+            if (key == PadButton.Y)
+            {
+                OpenEditor(Current?.Id ?? (status.Hidden.Count > 0 ? status.Hidden[0] : remembered));
+                return;
+            }
+            if (infoFocused)
+            {
+                if (key == PadButton.A) OpenHidden();
+                else if (key == PadButton.Down || key == PadButton.B) FocusInfo(false);
+                return;
+            }
+            if (key == PadButton.Up && UnderInfo)
+            {
+                FocusInfo(true);
                 return;
             }
             if (Current == null || !Directions.Contains(key) && key != PadButton.L3 && key != PadButton.A && key != PadButton.X) return;
@@ -183,9 +233,15 @@ namespace Nagi.Core
             {
                 requested.Add(Widget.Deals);
                 requested.Add(Widget.Upcoming);
+                pending.Add(Widget.Deals);
+                pending.Add(Widget.Upcoming);
                 ReadStore(token);
             }
-            if (wanted.Remove(Widget.Storage)) ReadDrives(token);
+            if (wanted.Remove(Widget.Storage))
+            {
+                pending.Add(Widget.Storage);
+                ReadDrives(token);
+            }
             if (wanted.Contains(Widget.Music)) ReadMusic(token);
             wanted.ExceptWith(new[] { Widget.Continue, Widget.Friends, Widget.Together, Widget.Voice, Widget.Messages,
                 Widget.Deals, Widget.Upcoming, Widget.Music, Widget.Battery });
@@ -193,8 +249,14 @@ namespace Nagi.Core
             {
                 requested.Add(Widget.Almost);
                 requested.Add(Widget.Latest);
+                wanted.Add(Widget.Almost);
+                wanted.Add(Widget.Latest);
             }
-            if (wanted.Count > 0) ReadLocal(library, resume, wanted, token);
+            if (wanted.Count == 0) return;
+            pending.UnionWith(wanted);
+            // A library change cancels these reads alone, so offers and music carry on.
+            if (libraryReads == null) libraryReads = CancellationTokenSource.CreateLinkedTokenSource(token);
+            ReadLocal(library, resume, wanted, libraryReads.Token);
         }
 
         private void AnimateMove(Dictionary<Widget, Point> old)
@@ -384,7 +446,7 @@ namespace Nagi.Core
             else Highlight(tile, selected, false, editor != null);
             if (click != null) Click(tile, name, click);
             cards.TryGetValue(id, out var data);
-            var title = data?.Title ?? Unavailable(id) ?? Words.Say("NagiCoreTextHubNoData");
+            var title = data?.Title ?? Reason(id);
             var hero = id == Widget.Continue && w > 750 && h >= 285;
             var trophy = id == Widget.Latest && !string.IsNullOrWhiteSpace(data?.Art);
             var hasArt = !trophy && (!string.IsNullOrWhiteSpace(data?.Art) || data?.Offer?.Picture != null);
@@ -569,6 +631,11 @@ namespace Nagi.Core
         private void SelectTile(int index)
         {
             if (Current != null && tiles.TryGetValue(Current.Id, out var previous)) Highlight(previous, false, true);
+            if (infoFocused)
+            {
+                infoFocused = false;
+                PaintNote();
+            }
             at = index;
             showSelection = true;
             focusChanged = false;
@@ -586,6 +653,7 @@ namespace Nagi.Core
             if (!Editing && dashboard != null && layout.Count > 0)
             {
                 UpdateDashboard();
+                UpdateNote();
                 changed();
                 return;
             }
@@ -614,17 +682,193 @@ namespace Nagi.Core
                 greeting = Greeting();
                 // The greeting's letters start at the same height as the other sections' titles.
                 Label(canvas, greeting, 96, 135, 1430, 42, true);
-                if (layout.Count == 0)
-                {
-                    Label(canvas, Words.Say("NagiCoreTextHubEmpty"), 410, 408, 1200, 34, true);
-                    ButtonAt(canvas, Words.Say("NagiCoreTextHubEdit"), 750, 520, 420, 70, true, () => Press(PadButton.Y));
-                }
+                note = null;
+                status = ReadStatus();
+                if (layout.Count == 0) DrawReasons(false);
                 else
                 {
                     Board(layout, 80, 197, 1760, 811, at);
+                    DrawNote();
+                    if (hiddenOpen) DrawReasons(true);
                 }
             }
             changed();
+        }
+
+        private HubStatus ReadStatus()
+        {
+            var next = HubData.Status(Saved.Select(s => s.Id), cards.Keys, pending, playniteUpdating, id => Unavailable(id) != null, NeedsAddon);
+            statusKey = next.Key;
+            return next;
+        }
+
+        private bool CompanionFocused => cardFocus == 1 && status.NeedsAddon;
+        private bool InfoShown => status.State == HubState.Board && !status.Updating && status.Hidden.Count > 0;
+
+        // The widget whose top edge meets the greeting row under ⓘ, at the board's right edge.
+        private bool UnderInfo
+        {
+            get
+            {
+                if (!InfoShown || layout.Count == 0) return false;
+                var cells = HubGrid.Pack(layout);
+                return cells[at].Y == 0 && cells[at].Right >= cells.Where(c => c.Y == 0).Max(c => c.Right) - 1;
+            }
+        }
+
+        // Reads, library changes and Playnite's update can change what Hub says without changing a card.
+        private void RefreshStatus()
+        {
+            if (!active || Editing || host == null) return;
+            var next = HubData.Status(Saved.Select(s => s.Id), cards.Keys, pending, playniteUpdating, id => Unavailable(id) != null, NeedsAddon);
+            if (next.Key != statusKey) Render();
+        }
+
+        private void OpenEditor(Widget focus)
+        {
+            if (hiddenOpen) dashboard = null;
+            hiddenOpen = false;
+            editor = new HubEditor(Options, focus, (p, widgets) => settings.SaveHub(p, widgets, editor.Drive), Unavailable) { Drives = drives };
+            Render();
+        }
+
+        private void OpenHidden()
+        {
+            if (!InfoShown) return;
+            hiddenOpen = true;
+            cardFocus = 0;
+            Render();
+        }
+
+        private void CloseHidden()
+        {
+            hiddenOpen = false;
+            dashboard = null;
+            infoFocused = InfoShown;
+            Render();
+        }
+
+        // ⓘ takes the selection from the widget under it, as a widget would, and gives it back on Down or B.
+        private void FocusInfo(bool focus)
+        {
+            infoFocused = focus;
+            showSelection = true;
+            if (Current != null && tiles.TryGetValue(Current.Id, out var tile)) Highlight(tile, !focus, true);
+            PaintNote();
+            changed();
+        }
+
+        // ⓘ on the greeting row, or the updating note in its place. It never moves the widgets.
+        private void DrawNote()
+        {
+            // The shared icon style draws the glyph at its own size with round ends, which the dot of the i needs.
+            noteIcon = new System.Windows.Shapes.Path { VerticalAlignment = VerticalAlignment.Center };
+            noteIcon.SetResourceReference(FrameworkElement.StyleProperty, "NagiIconStyle");
+            noteIcon.SetResourceReference(System.Windows.Shapes.Path.DataProperty, "NagiIconInfo");
+            noteText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(10, 0, 0, 0) };
+            var content = new StackPanel { Orientation = Orientation.Horizontal };
+            content.Children.Add(noteIcon);
+            content.Children.Add(noteText);
+            note = new Button { Content = content, Focusable = false, IsTabStop = false, FontSize = 20, Height = 48, MinWidth = 48,
+                HorizontalAlignment = HorizontalAlignment.Right, Cursor = Cursors.Hand };
+            note.SetResourceReference(FrameworkElement.StyleProperty, "NagiCompactGlassButtonStyle");
+            note.Click += (s, e) =>
+            {
+                e.Handled = true;
+                if (Editing) return;
+                if (!infoFocused) FocusInfo(true);
+                OpenHidden();
+            };
+            var row = Put(canvas, new Grid(), 1144, 141, 680, 48);
+            row.Children.Add(note);
+            UpdateNote();
+        }
+
+        private void UpdateNote()
+        {
+            if (note == null) return;
+            status = ReadStatus();
+            if (infoFocused && !InfoShown)
+            {
+                infoFocused = false;
+                if (Current != null && tiles.TryGetValue(Current.Id, out var tile)) Highlight(tile, showSelection, false);
+            }
+            noteText.Text = status.Updating ? Words.Say("NagiCoreTextHubUpdatingLibrary") : "";
+            noteText.Visibility = status.Updating ? Visibility.Visible : Visibility.Collapsed;
+            note.Padding = status.Updating ? new Thickness(16, 0, 20, 0) : new Thickness(0);
+            note.Visibility = status.Updating || InfoShown ? Visibility.Visible : Visibility.Collapsed;
+            AutomationProperties.SetName(note, status.Updating ? noteText.Text : Words.Say("NagiCoreTextHubHiddenWidgets"));
+            PaintNote();
+        }
+
+        // The button's own ink stays on its label; the icon and text are drawn here, so they follow the focus fill.
+        private void PaintNote()
+        {
+            if (note == null) return;
+            var focused = infoFocused && showSelection && !Editing;
+            note.Tag = focused ? "HubSelected" : null;
+            var ink = focused ? "NagiOnFocusBrush" : "NagiInkBrush";
+            noteIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, ink);
+            noteText.SetResourceReference(TextBlock.ForegroundProperty, ink);
+        }
+
+        // The empty Hub's card and Hidden widgets: what Hub is waiting for and what each widget needs.
+        private void DrawReasons(bool dialog)
+        {
+            const double width = 1040, pad = 44, pitch = 52;
+            var state = status.State;
+            var rows = status.Rows;
+            var buttons = status.NeedsAddon ? 2 : 1;
+            if (!status.NeedsAddon) cardFocus = 0;
+            var listHeight = rows.Count == 0 ? 0 : 24 + rows.Count * pitch + (status.More > 0 ? 34 : 0);
+            var height = pad + 52 + 64 + listHeight + 32 + 64 + pad;
+            var left = (1920 - width) / 2;
+            var top = dialog ? (1080 - height) / 2 : Math.Max(230, 590 - height / 2);
+            if (dialog)
+            {
+                var shade = Put(canvas, new Border(), 0, 0, 1920, 1080);
+                shade.SetResourceReference(Border.BackgroundProperty, "NagiScrimSoftBrush");
+                Click(shade, Words.Say("NagiCoreTextBack"), () => Press(PadButton.B));
+            }
+            var panel = PanelAt(canvas, left, top, width, height);
+            if (dialog) panel.SetResourceReference(FrameworkElement.StyleProperty, "NagiDialogGlassStyle");
+            var content = (Canvas)panel.Child;
+
+            var title = dialog ? "NagiCoreTextHubHiddenWidgets" : state == HubState.GettingReady ? "NagiCoreTextHubGettingReady" :
+                state == HubState.NeedsSetup ? "NagiCoreTextHubNeedsSetup" : "NagiCoreTextHubNothingYet";
+            var info = dialog ? "NagiCoreTextHubHiddenWidgetsInfo" : state == HubState.GettingReady ? "NagiCoreTextHubGettingReadyInfo" :
+                state == HubState.NeedsSetup ? "NagiCoreTextHubNeedsSetupInfo" : "NagiCoreTextHubNothingYetInfo";
+            Label(content, Words.Say(title), pad, pad, width - 2 * pad, 34, true);
+            Label(content, Words.Say(info), pad, pad + 52, width - 2 * pad, 21, false, "NagiMutedInkBrush", 2);
+
+            var y = pad + 52 + 64 + 24;
+            foreach (var id in rows)
+            {
+                var icon = Put(content, new System.Windows.Shapes.Path { Stretch = Stretch.Uniform, StrokeThickness = 2 }, pad, y + 2, 26, 26);
+                icon.SetResourceReference(System.Windows.Shapes.Path.DataProperty, "NagiIcon" + Icons[(int)id]);
+                icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "NagiInkBrush");
+                Label(content, Name(id), pad + 44, y, 330, 22, true);
+                Label(content, Reason(id), pad + 390, y + 1, width - pad * 2 - 390, 20, false, "NagiMutedInkBrush");
+                y += pitch;
+            }
+            if (status.More > 0) Label(content, Words.Say("NagiCoreTextHubMoreWidgets", status.More), pad + 44, y, 400, 20, false, "NagiMutedInkBrush");
+
+            const double buttonWidth = 340, gap = 24;
+            var buttonsLeft = (width - (buttons * buttonWidth + (buttons - 1) * gap)) / 2;
+            var buttonsTop = height - pad - 64;
+            ButtonAt(content, Words.Say("NagiCoreTextHubEdit"), buttonsLeft, buttonsTop, buttonWidth, 64, cardFocus == 0, () =>
+            {
+                cardFocus = 0;
+                Press(PadButton.A);
+            }, 22);
+            if (status.NeedsAddon)
+                ButtonAt(content, Words.Say("NagiCoreTextCompanionAddons"), buttonsLeft + buttonWidth + gap, buttonsTop, buttonWidth, 64, cardFocus == 1, () =>
+                {
+                    cardFocus = 1;
+                    Render();
+                    OpenCompanionAddons?.Invoke();
+                }, 22);
         }
 
         private string Greeting()
@@ -651,7 +895,7 @@ namespace Nagi.Core
                 var id = slot.Id;
                 var rect = cells[index];
                 rect.Offset(16, 16);
-                bool selected = index == at && showSelection;
+                bool selected = index == at && showSelection && !infoFocused;
                 var data = cards[id];
                 if (tiles.TryGetValue(id, out var existing))
                 {
@@ -674,7 +918,7 @@ namespace Nagi.Core
                 });
                 drawn[id] = data;
             }
-            if (showSelection)
+            if (showSelection && !infoFocused)
                 tiles[layout[at].Id].BringIntoView(new Rect(-16, -16, cells[at].Width + 32, cells[at].Height + 32));
         }
 

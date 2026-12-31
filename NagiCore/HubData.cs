@@ -69,8 +69,63 @@ namespace Nagi.Core
 
     internal enum HubTarget { Play, Friends, Activity, Achievements, Details, Store, Viewer, News, Chat, Voice, Music, Storage, Battery, Replay }
 
+    internal enum HubState { Board, GettingReady, NeedsSetup, NothingYet }
+
+    // What Hub says about itself: the board with its hidden widgets, or the card that replaces an empty board.
+    internal sealed class HubStatus
+    {
+        public const int RowLimit = 6;
+        public HubState State;
+        public bool Updating;
+        public List<Widget> Hidden = new List<Widget>();
+        public List<Widget> Rows = new List<Widget>();
+        public int More;
+        public bool NeedsAddon;
+
+        public string Key => State + "|" + Updating + "|" + NeedsAddon + "|" + string.Join(",", Hidden) + "|" + string.Join(",", Rows);
+    }
+
     internal static class HubData
     {
+        public static readonly TimeSpan LibraryQuiet = TimeSpan.FromSeconds(2);
+        public static readonly TimeSpan LibraryCeiling = TimeSpan.FromSeconds(10);
+
+        // The widgets whose content comes from the Playnite library, read again when it changes.
+        public static readonly Widget[] LibraryWidgets =
+        {
+            Widget.Continue, Widget.Suggestion, Widget.Short, Widget.Together, Widget.Week, Widget.Replay,
+            Widget.Latest, Widget.Almost, Widget.News, Widget.Captures
+        };
+
+        // An import changes the library once per game: read once it goes quiet, and now and then while it lasts.
+        public static DateTime LibraryReadAt(DateTime firstChange, DateTime lastChange)
+        {
+            var quiet = lastChange + LibraryQuiet;
+            var ceiling = firstChange + LibraryCeiling;
+            return quiet < ceiling ? quiet : ceiling;
+        }
+
+        // A widget still being read is neither shown nor hidden. An empty board waits for the library reads before
+        // it says there is nothing, so a first visit doesn't flash the wrong message.
+        public static HubStatus Status(IEnumerable<Widget> saved, ICollection<Widget> shown, ICollection<Widget> pending,
+            bool updating, Func<Widget, bool> needsSetup, Func<Widget, bool> needsAddon)
+        {
+            var order = saved.ToList();
+            var status = new HubStatus { Updating = updating };
+            status.Hidden = order.Where(id => !shown.Contains(id) && !pending.Contains(id)).ToList();
+            if (order.Any(shown.Contains)) status.State = HubState.Board;
+            else if (updating || pending.Any(LibraryWidgets.Contains))
+            {
+                status.State = HubState.GettingReady;
+                return status;
+            }
+            else status.State = status.Hidden.Any(needsSetup) ? HubState.NeedsSetup : HubState.NothingYet;
+            status.NeedsAddon = status.Hidden.Any(needsAddon);
+            status.Rows = status.Hidden.Take(HubStatus.RowLimit).ToList();
+            status.More = status.Hidden.Count - status.Rows.Count;
+            return status;
+        }
+
         public static HubTarget Target(Widget id, bool details = false)
         {
             switch (id)

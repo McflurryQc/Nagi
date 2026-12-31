@@ -43,7 +43,7 @@ namespace Nagi.Core
         }
     }
 
-    public enum HintPlace { None, Hub, HubPlay, HubNext, HubEdit, HubMove, HubPick, HubLayouts, Gallery, GalleryEmpty, GalleryClear, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickMusic, QuickConfirm, GamePage, GamePageAbout, RunningGame, WhoIsPlaying, WhoIsPlayingAdd, FirstProfileName, ProfileName, ProfileAvatar, ProfileAvatarPages, QuickMenuProfile, WizardTheme, WizardPreferences, CompanionAddons, CompanionAddonsFromSettings, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileGame, FriendProfileStoreGame, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, GamePageTimeline, GamePageTimelineTrophy, GamePageTimelineTrophies, TrophyDetail, TrophyDetailHidden, Store, StoreWishlistEmpty, StoreAlert, AlertAmount, AlertActions, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults, StorePrices, StorePricesGgDeals, Activity, ActivityEmpty, SettingsInfo, SettingsOpen, AchievementsPage, AchievementsPageHidden, GamePageShot, WallpaperPicker, CustomWallpaper, WallpaperBrowserPages, Trailer, TrailerPaused, TrailerFailed, GamePageCapture, CaptureViewer, CaptureViewerClip, GamePageTimelineCapture, StorePricesEmpty, StorePricesEmptyGgDeals, LibraryFilters, ProfileNameWithDelete, Confirmation, GameMenu, GameMenuList, Keyboard, LibraryFiltersList, GamePageNews, NewsReader, GamePageOneTab, GamePageShotOneTab, GamePageDlc, GamePageDlcOneTab, GamePageSimilar, GamePageSimilarOneTab, Discord, DiscordWrite, DiscordNavigation, IncomingCall, IncomingCallFailed, StorageDrives, StorageGames }
+    public enum HintPlace { None, Hub, HubPlay, HubNext, HubEdit, HubMove, HubPick, HubLayouts, HubEmpty, HubHidden, Gallery, GalleryEmpty, GalleryClear, HomeShelf, HomeActions, TopBar, TopBarCard, Library, LibraryEmpty, LibrarySort, LibraryRail, SettingsGroups, SettingsSwitch, SettingsValue, SettingsLink, SettingsEntry, QuickMenu, QuickVolume, QuickOutput, QuickMusic, QuickConfirm, GamePage, GamePageAbout, RunningGame, WhoIsPlaying, WhoIsPlayingAdd, FirstProfileName, ProfileName, ProfileAvatar, ProfileAvatarPages, QuickMenuProfile, WizardTheme, WizardPreferences, CompanionAddons, CompanionAddonsFromSettings, ThemesList, ThemesTile, ThemesEditing, Friends, FriendsMe, FriendsSignIn, FriendStatus, FriendProfile, FriendProfileGame, FriendProfileStoreGame, FriendProfileFailed, SteamSignIn, SteamSignInFailed, ChatKeys, ChatReplies, ChatMessages, ChatRetry, ChatLoadAgain, Trophies, TrophiesEmpty, TrophiesOrder, GamePageTrophies, GamePageTrophiesHidden, GamePageTimeline, GamePageTimelineTrophy, GamePageTimelineTrophies, TrophyDetail, TrophyDetailHidden, Store, StoreWishlistEmpty, StoreAlert, AlertAmount, AlertActions, StorePage, StorePageWishlist, StoreShot, StoreSearchKeys, StoreSearchResults, StorePrices, StorePricesGgDeals, Activity, ActivityEmpty, SettingsInfo, SettingsOpen, AchievementsPage, AchievementsPageHidden, GamePageShot, WallpaperPicker, CustomWallpaper, WallpaperBrowserPages, Trailer, TrailerPaused, TrailerFailed, GamePageCapture, CaptureViewer, CaptureViewerClip, GamePageTimelineCapture, StorePricesEmpty, StorePricesEmptyGgDeals, LibraryFilters, ProfileNameWithDelete, Confirmation, GameMenu, GameMenuList, Keyboard, LibraryFiltersList, GamePageNews, NewsReader, GamePageOneTab, GamePageShotOneTab, GamePageDlc, GamePageDlcOneTab, GamePageSimilar, GamePageSimilarOneTab, Discord, DiscordWrite, DiscordNavigation, IncomingCall, IncomingCallFailed, StorageDrives, StorageGames }
 
     public static class ButtonLabels
     {
@@ -154,6 +154,7 @@ namespace Nagi.Core
                 case HintPlace.Hub:
                 case HintPlace.HubPlay:
                 case HintPlace.HubNext:
+                case HintPlace.HubEmpty:
                 case HintPlace.ActivityEmpty:
                 case HintPlace.StoreWishlistEmpty:
                 case HintPlace.StoreAlert:
@@ -334,6 +335,12 @@ namespace Nagi.Core
                     if (place == HintPlace.HubNext) hints.Add(On(PadButton.X, "NagiCoreTextNext"));
                     hints.Add(On(PadButton.Y, "NagiCoreTextCustomize"));
                     return hints;
+                // The empty Hub's A is the focused button, so Customize shows once.
+                case HintPlace.HubEmpty:
+                    hints = new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextCustomize") };
+                    if (action != null && action != "NagiCoreTextCustomize") hints.Add(On(PadButton.Y, "NagiCoreTextCustomize"));
+                    return hints;
+                case HintPlace.HubHidden: return new List<Hint> { On(PadButton.A, action ?? "NagiCoreTextCustomize"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.HubMove: return new List<Hint> { On(PadButton.A, "NagiCoreTextHubPlace"), On(PadButton.B, "NagiCoreTextCancel") };
                 case HintPlace.HubEdit: return new List<Hint> { On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.X, "NagiCoreTextHubMove"), On(PadButton.Y, "NagiCoreTextHubResize"), Tabs("NagiCoreTextTabs"), On(PadButton.B, "NagiCoreTextBack") };
                 case HintPlace.HubPick: return new List<Hint> { Tabs("NagiCoreTextHubCategory"), On(PadButton.Y, "NagiCoreTextHubResize"), On(PadButton.A, "NagiCoreTextSelect"), On(PadButton.B, "NagiCoreTextBack") };
